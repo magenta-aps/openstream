@@ -29,6 +29,10 @@ variables:
   FRONTEND_RELEASE_IMAGE_TAG: ${FRONTEND_RELEASE_IMAGE}:${CI_COMMIT_TAG}
   FRONTEND_RELEASE_IMAGE_LATEST: ${FRONTEND_RELEASE_IMAGE}:latest
   FRONTEND_CONTEXT: $CI_PROJECT_DIR/frontend
+  # URLs for different environments
+  VITE_BASE_URL_PRODUCTION: "https://api.openstream.dk"
+  VITE_BASE_URL_STAGING: "https://api.staging.openstream.dk"
+  VITE_BASE_URL_TEST: "https://api.test.openstream.dk"
 
 #############
 #  Linting  #
@@ -104,8 +108,32 @@ Build app image:
   # Minimize unnecessary builds, specified because the extended template sets needs to []
   needs: [Lint Python, Django Tests]
 
+# Custom rules template for frontend builds
+.frontend-build-rules:
+  variables:
+    # This line passes the final variable to the docker build command
+    DOCKER_BUILD_ARGS: "--build-arg VITE_BASE_URL=${VITE_BASE_URL}"
+  rules:
+    # Rule for Production (matches tags like v1.2.3)
+    - if: '$CI_COMMIT_TAG'
+      variables:
+        VITE_BASE_URL: $VITE_BASE_URL_PRODUCTION
+
+    # Rule for Staging (matches the 'main' or 'master' branch)
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"'
+      variables:
+        VITE_BASE_URL: $VITE_BASE_URL_STAGING
+
+    # Catch-all Rule for Test (matches any other branch)
+    - if: '$CI_COMMIT_BRANCH'
+      variables:
+        VITE_BASE_URL: $VITE_BASE_URL_TEST
+
+# This job now extends the custom rules template
 Build Frontend image:
-  extends: .build-docker
+  extends:
+    - .build-docker 
+    - .frontend-build-rules 
   variables:
     DOCKERFILE: $FRONTEND_DOCKERFILE
     CONTEXT: $FRONTEND_CONTEXT
