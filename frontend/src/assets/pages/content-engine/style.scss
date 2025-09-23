@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
+
 /* SPDX-License-Identifier: AGPL-3.0-only */
 @import "../../scss/main";
 
@@ -98,12 +99,6 @@ body {
 .overlay.visible {
   opacity: 100%;
   visibility: visible;
-}
-
-.autosave-info {
-  font-family: Arial, sans-serif;
-
-  /* Optionally, add some spacing or a border if needed */
 }
 
 .top-toolbar {
@@ -434,7 +429,7 @@ span {
 }
 
 .slide-name {
-  word-wrap: break-word;
+  overflow-wrap: break-word;
   word-break: break-all;
   width: 100%;
   border-bottom: 0.5px solid $dark-gray;
@@ -535,12 +530,6 @@ span {
   align-items: center;
 }
 
-.wysiwyg-toolbar {
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
 .wysiwyg-toolbar button {
   background: none;
   border: none;
@@ -556,6 +545,7 @@ span {
   background: none;
   padding: 0;
   position: relative;
+  display: block !important;
 
   /* Needed for absolutely positioned pseudo-element */
 }
