@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 from django.contrib import admin
-from django.urls import path, include, re_path
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from django.urls import path, include
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from osauth.views import SSOAuthCodeView, SignInView, WhoAmIView
+from osauth.views import SSOAuthCodeView, SSOSignInView, SignInView, WhoAmIView
 
 # DRF API Views
 from app.views import (
@@ -83,7 +83,6 @@ from app.views import (
     KMDDataAPIView,
     KMDLocationsAPIView,
 )
-from sso.views import sso_login, sso_callback
 
 
 urlpatterns = [
@@ -471,5 +470,6 @@ urlpatterns = [
     ###############################################################################
     path("auth/signin/", SignInView.as_view(), name="osauth_signin"),
     path("auth/whoami/", WhoAmIView.as_view(), name="osauth_whoami"),
+    path("auth/sso/signin/", SSOSignInView.as_view(), name="osauth_sso_signin"),
     path("auth/sso/code/", SSOAuthCodeView.as_view(), name="osauth_sso_code"),
 ]
