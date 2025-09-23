@@ -848,3 +848,58 @@ export function initOrgQueryParams() {
     true,
   );
 }
+
+// Cookie utils
+
+export const setCookie = (name, value, options = {}) => {
+  const {
+    ttl = 3600,  // default 1 hour
+    path = "/",
+    secure = false,
+    sameSite = "Strict", // or "Lax" if cookies needs to be shared between domains
+    domain
+  } = options;
+
+  // Configure cookie expiration date
+  const date = new Date();
+  date.setTime(date.getTime() + ttl * 1000);
+
+  // Configure the cookie string
+  let cookieString = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; expires=${date.toUTCString()}; path=${path}`;
+  if (domain) {
+    cookieString += `; domain=${domain}`;
+  }
+  if (secure) {
+    cookieString += "; Secure";
+  }
+  if (sameSite) {
+    cookieString += `; SameSite=${sameSite}`;
+  }
+
+  document.cookie = cookieString;
+}
+
+export const getCookie = (name) => {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === name + "=") {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+export const deleteCookie = (name, path = "/", domain) => {
+  let cookieString = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${path}`;
+
+  if (domain) {
+    cookieString += `; domain=${domain}`;
+  }
+
+  document.cookie = cookieString;
+}
