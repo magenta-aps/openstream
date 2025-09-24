@@ -4,7 +4,6 @@ import "bootstrap";
 import "./style.scss";
 import {
   translateHTML,
-  gettext,
   fetchUserLangugage,
 } from "../../utils/locales";
 
@@ -14,9 +13,14 @@ translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
 import {
+  authRequired,
+  authSignOut,
   fetchUserLanguageFromBackend,
-  initSignOutButton,
 } from "../../utils/utils";
+
+// Authentication
+const token = await authRequired();
+
 // Get DOM elements
 const errorMessage = document.getElementById("error-message");
 const errorText = document.getElementById("error-text");
@@ -25,21 +29,9 @@ const emptyState = document.getElementById("empty-state");
 const usernameDisplay = document.getElementById("username-display");
 const signOutBtn = document.getElementById("sign-out-btn");
 
-// Get token from localStorage
-const token = localStorage.getItem("accessToken");
-
-// Check if user is authenticated
-if (!token) {
-  window.location.href = "/sign-in";
-  throw new Error("No access token found");
-}
-
 // Sign out functionality
 signOutBtn.addEventListener("click", () => {
-  localStorage.removeItem("accessToken");
-  localStorage.removeItem("refreshToken");
-  localStorage.removeItem("username");
-  localStorage.removeItem("myUserId");
+  authSignOut()
   window.location.href = "/sign-in";
 });
 
@@ -75,7 +67,8 @@ async function fetchOrganisations() {
     if (!response.ok) {
       if (response.status === 401) {
         // Token expired or invalid
-        localStorage.removeItem("accessToken");
+        // localStorage.removeItem("accessToken");
+        authSignOut()
         window.location.href = "/";
         return;
       }
@@ -124,8 +117,8 @@ function createOrganisationCard(org) {
                         </div>
                         <div class="flex-grow-1">
                             <div class="organisation-name fw-bold fs-3">${escapeHtml(
-                              org.name,
-                            )}</div>
+    org.name,
+  )}</div>
                             <div class="organisation-id">ID: ${org.id}</div>
                         </div>
                         <div>
