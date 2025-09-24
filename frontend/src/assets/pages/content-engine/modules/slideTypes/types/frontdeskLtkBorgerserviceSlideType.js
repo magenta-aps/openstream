@@ -6,6 +6,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
+import { authGetAccessToken } from "../../../../../utils/utils.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 import * as bootstrap from "bootstrap";
 
@@ -22,7 +23,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     if (this._apiKey) return this._apiKey;
 
     try {
-      const token = localStorage.getItem("accessToken");
+      const token = await authGetAccessToken()
       const response = await fetch(
         `${BASE_URL}/api/frontdesk_ltk_borgerservice_api_key`,
         {

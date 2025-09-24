@@ -21,7 +21,7 @@ export const KmdForeningsportalenSlideType = {
     if (this._locationsData) return this._locationsData;
 
     try {
-      const token = localStorage.getItem("accessToken");
+      const token = await authGetAccessToken()
       const response = await fetch(`${BASE_URL}/api/kmd/locations`, {
         method: "GET",
         headers: {

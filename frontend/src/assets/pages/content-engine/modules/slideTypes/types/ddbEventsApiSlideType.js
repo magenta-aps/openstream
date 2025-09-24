@@ -1,21 +1,8 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-/*******************    try {
-      const token = localStorage.getItem("accessToken");
-      const response = await fetch(`${BASE_URL}/api/ddb/options`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {******************************
- * ddbEventsApiSlideType.js
- * DDB Events API slide type definition
- ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
+import { authGetAccessToken } from "../../../../../utils/utils.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const DdbEventsApiSlideType = {
@@ -31,7 +18,7 @@ export const DdbEventsApiSlideType = {
     if (this._librariesData) return this._librariesData;
 
     try {
-      const token = localStorage.getItem("accessToken");
+      const token = await authGetAccessToken()
       const response = await fetch(`${BASE_URL}/api/ddb/options`, {
         method: "GET",
         headers: {

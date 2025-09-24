@@ -21,7 +21,7 @@ const scrollSpeed = Number(queryParams.scroll_speed) || 100; // pixels per secon
 const baseUrl = queryParams.baseUrl || BASE_URL;
 
 // Authentication setup
-const token = localStorage.getItem("accessToken");
+const token = await authGetAccessToken()
 const apiKey = localStorage.getItem("apiKey");
 
 const headers = { "Content-Type": "application/json" };

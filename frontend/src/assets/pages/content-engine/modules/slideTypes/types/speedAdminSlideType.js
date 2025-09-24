@@ -21,7 +21,7 @@ export const SpeedAdminSlideType = {
     if (this._schoolsData) return this._schoolsData;
 
     try {
-      const token = localStorage.getItem("accessToken");
+      const token = await authGetAccessToken()
       const response = await fetch(`${BASE_URL}/api/speedadmin/schools`, {
         method: "GET",
         headers: {

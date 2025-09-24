@@ -21,7 +21,7 @@ export const NewstickerSlideType = {
     if (this._weatherLocations) return this._weatherLocations;
 
     try {
-      const token = localStorage.getItem("accessToken");
+      const token = await authGetAccessToken()
       const response = await fetch(`${BASE_URL}/api/rss/weather/locations/`, {
         method: "GET",
         headers: {
