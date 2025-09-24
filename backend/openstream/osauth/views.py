@@ -43,11 +43,29 @@ class SignInView(APIView):
         return Response(serializer.data)
 
 
+class RefreshView(APIView):
+    serializer_class = TokenResponseSerializer
+
+    def post(self, request: Request):
+        try:
+            resp_refresh = kc_client.refresh(request.data["refresh_token"])
+            serializer = self.serializer_class(
+                instance=resp_refresh, context={"request": request}
+            )
+
+            return Response(serializer.data)
+        except KeyError as e:
+            raise exceptions.ParseError(f"Missing {e}")
+        except Exception as e:
+            logger.exception("error refreshing Keycloak access_tokens")
+            raise exceptions.APIException
+
+
 class WhoAmIView(APIView):
     authentication_classes = [OSAuthRequired]
     serializer_class = UserSerializer
 
-    def get(self, request: HttpRequest, format=None):
+    def get(self, request: Request, format=None):
         serializer = self.serializer_class(
             instance=request.user, context={"request": request}
         )
