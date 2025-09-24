@@ -30,6 +30,7 @@ from django.contrib.admin.models import LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -92,7 +93,8 @@ from app.serializers import (
     CustomFontSerializer,
     RegisteredSlideTypesSerializer,
 )
-from django.conf import settings
+
+from osauth.authentication import OSAuth
 from project.settings import FRONTDESK_API_KEY
 
 logger = logging.getLogger(__name__)
@@ -2403,6 +2405,7 @@ class OrganisationAPIView(APIView):
     - GET: Returns a list of all organisations with their id and name
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -2530,6 +2533,7 @@ class CreateUserAPIView(APIView):
     Creates a basic Django user + associated UserExtended.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -2570,6 +2574,7 @@ class CreateUserAPIView(APIView):
 
 
 class UpdateUserAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def patch(self, request):
@@ -2581,6 +2586,7 @@ class UpdateUserAPIView(APIView):
 
 
 class ShowUsernameAndEmailView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -2589,6 +2595,7 @@ class ShowUsernameAndEmailView(APIView):
 
 
 class ShowAllUserInfoView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -2603,6 +2610,7 @@ class ShowAllUserInfoView(APIView):
 
 
 class ChangePasswordAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):

@@ -13,7 +13,7 @@ from osauth.utils import kc_user_info_2_local_user
 logger = logging.getLogger(__name__)
 
 
-class OSAuthRequired(BaseAuthentication):
+class OSAuth(BaseAuthentication):
     token_type = "Bearer"
 
     def __init__(self):
