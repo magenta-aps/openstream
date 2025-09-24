@@ -294,6 +294,7 @@ def check_api_access(user, api_name):
 
 
 class SubOrganisationListCreateAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -360,6 +361,7 @@ class SubOrganisationListCreateAPIView(APIView):
 
 
 class SubOrganisationDetailAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -469,6 +471,7 @@ class BranchNameAPIView(APIView):
 
 
 class BranchListCreateAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -572,6 +575,7 @@ class BranchListCreateAPIView(APIView):
 
 
 class BranchDetailAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -612,6 +616,7 @@ class BranchDetailAPIView(APIView):
 
 
 class SlideshowCRUDView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -689,6 +694,7 @@ class SlideshowCRUDView(APIView):
 
 
 class WayfindingCRUDView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = []  # We handle auth manually
 
     def get(self, request, pk=None):
@@ -805,6 +811,7 @@ class WayfindingCRUDView(APIView):
 
 
 class SlideshowPlaylistAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -865,6 +872,7 @@ class SlideshowPlaylistAPIView(APIView):
 
 
 class SlideshowPlaylistItemAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -990,6 +998,7 @@ class LatestEditedSlideshowsAPIView(APIView):
     Returns paginated JSON with 20 items per page.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -1064,6 +1073,7 @@ class LatestEditedPlaylistsAPIView(APIView):
     Returns paginated JSON with 20 items per page.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -1129,6 +1139,7 @@ class LatestEditedPlaylistsAPIView(APIView):
 
 
 class DisplayWebsiteAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
@@ -1183,6 +1194,7 @@ class DisplayWebsiteAPIView(APIView):
 
 
 class DisplayWebsiteGroupAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
@@ -1242,6 +1254,7 @@ class DisplayWebsiteGroupAPIView(APIView):
 
 
 class ScheduledContentAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -1316,6 +1329,7 @@ class ScheduledContentAPIView(APIView):
 
 
 class RecurringScheduledContentAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -1407,6 +1421,7 @@ class RecurringScheduledContentAPIView(APIView):
 
 
 class BranchAPIKeyView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -1455,6 +1470,7 @@ class BranchAPIKeyView(APIView):
 
 
 class GetActiveContentAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = []  # We handle both user & API-key auth ourselves
 
     def wrap_slideshow_as_playlist_item(self, slideshow_data, position=0):
@@ -1630,6 +1646,7 @@ class BranchActiveContentAPIView(APIView):
     Authentication: Accepts X-API-KEY header (branch-bound) or normal user auth.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = []  # we handle auth internally
 
     def get_playlist_items(self, content, content_type):
@@ -1831,6 +1848,7 @@ class BranchUpcomingContentAPIView(APIView):
     Authentication: Accepts X-API-KEY header (branch-bound) or normal user auth.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = []
 
     def get_next_recurring_instance(self, rsc, now_dt):
@@ -1987,6 +2005,7 @@ class BranchUpcomingContentAPIView(APIView):
 
 
 class DocumentListView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -2101,6 +2120,7 @@ class DocumentListView(APIView):
 
 
 class DocumentAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -2233,6 +2253,7 @@ class DocumentFileView(APIView):
     with a secure link.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, document_id):
@@ -2286,6 +2307,7 @@ class DocumentFileTokenView(APIView):
 
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]  # Because we do our own checks below.
 
     def get(self, request, document_id):
@@ -2386,6 +2408,7 @@ class ValidateTokenView(APIView):
     Relies on IsAuthenticated permission class to handle validation.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -2448,6 +2471,7 @@ class RegisteredSlideTypesAPIView(APIView):
     For API key authentication, organisation is derived from the branch.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = []  # We handle both user & API-key auth ourselves
 
     def get(self, request):
@@ -2628,6 +2652,7 @@ class ChangePasswordAPIView(APIView):
 
 
 class MembershipAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -2704,6 +2729,7 @@ class MembershipAPIView(APIView):
 
 
 class MembershipDetailAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, pk):
@@ -2752,6 +2778,7 @@ class OrganisationUsersListAPIView(ListAPIView):
     """
 
     serializer_class = UserSerializer
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -2781,6 +2808,7 @@ class OrganisationUsersListAPIView(ListAPIView):
 
 
 class UserDetailAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, pk):
@@ -2849,6 +2877,7 @@ class UserDetailAPIView(APIView):
 
 
 class UserSuborganisationsAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def delete(self, request, pk):
@@ -2935,6 +2964,7 @@ class CategoryAPIView(APIView):
     - POST/PUT/PATCH/DELETE: Only org_admin or super_admin users
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
@@ -3144,6 +3174,7 @@ class TagListCreateAPIView(APIView):
     Lists all Tags or creates a new Tag.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -3222,6 +3253,7 @@ class TagDetailAPIView(APIView):
     Retrieve, update, or delete a single Tag.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -3337,6 +3369,7 @@ class TagListAPIView(APIView):
     Retrieve, update, or delete a single Tag.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -3364,6 +3397,7 @@ def user_belongs_to_organisation(user, organisation):
 
 
 class SlideTemplateAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
@@ -3654,6 +3688,7 @@ class SuborgTemplateAPIView(APIView):
 
 
 class FrontdeskAPIKey(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -3662,6 +3697,7 @@ class FrontdeskAPIKey(APIView):
 
 
 class BranchURLCollectionItemAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
@@ -3744,6 +3780,7 @@ class BranchURLCollectionItemAPIView(APIView):
 
 
 class CustomColorAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -3918,6 +3955,7 @@ class CustomColorAPIView(APIView):
 
 
 class CustomFontAPIView(APIView):
+    authentication_classes = [OSAuth]
     # AllowAny because we perform our own auth check supporting X-API-KEY or user token
     permission_classes = [AllowAny]
 
@@ -4292,6 +4330,7 @@ class CustomFontAPIView(APIView):
 
 
 class UserLanguagePreferenceView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -4344,6 +4383,7 @@ class SendLoginEmailView(APIView):
     Test endpoint to send a "You logged in" email to the authenticated user.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -4415,6 +4455,7 @@ OpenStream Team
 
 
 class ResetPasswordView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -4493,6 +4534,7 @@ The OpenStream Team
 
 
 class ConfirmPasswordResetView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -4573,6 +4615,7 @@ class RegisterScreenAPIView(APIView):
     Replaces the register_screen Django template view.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]
 
     def get(self, request):
@@ -4627,6 +4670,7 @@ class CreateScreenAPIView(APIView):
     Replaces the create_screen Django view.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -4744,6 +4788,7 @@ class CheckScreenGroupAPIView(APIView):
     Replaces the check_screen_group Django view.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [AllowAny]
 
     def get(self, request):
@@ -4848,6 +4893,7 @@ class GetUsernameFromTokenView(APIView):
     Endpoint to retrieve the username based on the provided JWT token.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs) -> Response:
@@ -4876,6 +4922,7 @@ class UserAPIKeyView(APIView):
     This view is used for fetching and (optionally) regenerating a user's API key.
     """
 
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
