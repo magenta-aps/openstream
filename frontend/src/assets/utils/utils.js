@@ -903,3 +903,78 @@ export const deleteCookie = (name, path = "/", domain) => {
 
   document.cookie = cookieString;
 }
+
+// Authentication utilities
+
+export const refreshAuthTokens = async (refresh_token) => {
+  const url = new URL("http://localhost:8000/auth/refresh/", window.location.origin);
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": `application/json`,
+    },
+    body: JSON.stringify({ "refresh_token": refresh_token })
+  })
+
+  if (resp.status !== 200) {
+    const resp_data = await resp.json()
+
+    let errMsg = "Internal server error"
+    if (typeof resp_data === "object" && "error_description" in resp_data) {
+      errMsg = resp_data.error_description
+    }
+
+    console.error(errMsg)
+    return null
+  }
+
+  return await resp.json()
+}
+
+export const getAuthAccessToken = async () => {
+  const cookie_access_token = getCookie("access_token")
+  if (!cookie_access_token) {
+    return cookie_access_token
+  }
+
+  // No access token, check if we can refresh it
+  const cookie_refresh_token = getCookie("refresh_token")
+  if (!cookie_refresh_token) {
+    console.log("No refresh_token")
+    return null
+  }
+
+  // Refresh tokens
+  const refreshed_tokens = await refreshAuthTokens(cookie_refresh_token)
+  if (!refreshed_tokens) {
+    return null
+  }
+
+  // Fetch the user related to the new access token
+  const url_user = new URL("http://localhost:8000/auth/whoami/", window.location.origin);
+  const resp = await fetch(url_user, {
+    headers: {
+      "Authorization": `Bearer ${refreshed_tokens.access_token}`
+    }
+  })
+
+  if (resp.status !== 200) {
+    const resp_data = await resp.json()
+    let errMsg = "Internal server error"
+    if (typeof resp_data === "object" && "error_description" in resp_data) {
+      errMsg = resp_data.error_description
+    }
+
+    console.error("Unable to fetch user from newly refreshed access_token!")
+    return null
+  }
+
+  const auth_user = await resp.json()
+
+  // Persist auth data in cookies
+  setCookie("access_token", refreshed_tokens.access_token, { ttl: refreshed_tokens.expires_in })
+  setCookie("refresh_token", refreshed_tokens.refresh_token, { ttl: refreshed_tokens.refresh_expires_in })
+  setCookie("auth_user", JSON.stringify(auth_user), { ttl: refreshed_tokens.expires_in })
+
+  return refreshed_tokens.access_token
+}
