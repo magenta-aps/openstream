@@ -14,7 +14,7 @@ translateHTML();
 import { BASE_URL } from "../../utils/constants";
 import {
   authRequired,
-  authSignOut,
+  signOut,
   fetchUserLanguageFromBackend,
 } from "../../utils/utils";
 
@@ -31,8 +31,7 @@ const signOutBtn = document.getElementById("sign-out-btn");
 
 // Sign out functionality
 signOutBtn.addEventListener("click", () => {
-  authSignOut()
-  window.location.href = "/sign-in";
+  signOut()
 });
 
 // Fetch user info
@@ -66,10 +65,7 @@ async function fetchOrganisations() {
 
     if (!response.ok) {
       if (response.status === 401) {
-        // Token expired or invalid
-        // localStorage.removeItem("accessToken");
-        authSignOut()
-        window.location.href = "/";
+        signOut() // Token expired or invalid
         return;
       }
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);

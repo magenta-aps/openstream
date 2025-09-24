@@ -24,7 +24,7 @@ document
 const baseUrl = queryParams.baseUrl || BASE_URL;
 
 // Authentication setup
-const token = localStorage.getItem("accessToken");
+const token = await authGetAccessToken()
 const apiKey = localStorage.getItem("apiKey");
 
 const headers = { "Content-Type": "application/json" };

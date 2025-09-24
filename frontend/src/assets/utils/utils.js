@@ -12,7 +12,7 @@ for (const [key, value] of urlSearchParams.entries()) {
   queryParams[key] = value;
 }
 
-export const token = localStorage.getItem("accessToken");
+export const token = null;
 
 export const parentOrgID = queryParams.orgId || "";
 
@@ -23,13 +23,12 @@ export const selectedBranchID = queryParams.branchId || "";
 export const myUserId = localStorage.getItem("myUserId") || "";
 
 export async function validateToken() {
+  const token = await authGetAccessToken()
+
   if (queryParams.mode !== "slideshow-player") {
-    if (
-      !localStorage.getItem("accessToken") &&
-      queryParams.mode !== "slideshow-player"
-    ) {
+    if (!token && queryParams.mode !== "slideshow-player") {
       alert("No token found in localStorage");
-      signOut();
+      signOut()
       return false;
     }
 
@@ -37,7 +36,7 @@ export async function validateToken() {
       const response = await fetch(`${BASE_URL}/api/token/validate/`, {
         method: "GET",
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -45,7 +44,7 @@ export async function validateToken() {
         console.error("Token validation failed:", response.status);
         if (queryParams.mode !== "slideshow-player") {
           alert("Token validation failed, signing out");
-          signOut();
+          signOut()
         }
         return false;
       }
@@ -56,7 +55,7 @@ export async function validateToken() {
       console.error("Error validating token:", error);
       if (queryParams.mode !== "slideshow-player") {
         alert("Token validation error, signing out");
-        signOut();
+        signOut()
       }
       return false;
     }
@@ -125,7 +124,8 @@ export function showToast(message, type = "Info") {
 }
 
 export function signOut() {
-  localStorage.removeItem("accessToken");
+  authSignOut()
+
   localStorage.removeItem("apiKey");
   localStorage.removeItem("parentOrgID");
   localStorage.removeItem("parentOrgName");
@@ -208,9 +208,13 @@ export async function genericFetch(
   fetchPath,
   method,
   body,
-  headers = { Authorization: `Bearer ${localStorage.getItem("accessToken")}` },
+  headers = undefined,
 ) {
   method = method?.toUpperCase();
+
+  const token = await authGetAccessToken()
+  headers = headers ?? { Authorization: `Bearer ${token ?? ""}` }
+
   // If the body is formdata we shouldn't touch the content header
   if (
     ["POST", "PUT", "PATCH"].includes(method) &&
@@ -262,7 +266,8 @@ export async function genericFetch(
 }
 
 export async function updateUserLanguagePreference() {
-  if (!localStorage.getItem("accessToken")) {
+  const token = await authGetAccessToken()
+  if (!token) {
     return;
   }
 
@@ -270,7 +275,7 @@ export async function updateUserLanguagePreference() {
     const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+        Authorization: `Bearer ${token}`,
       },
     });
 
@@ -306,7 +311,8 @@ export async function updateUserLanguagePreference() {
 }
 
 export async function fetchUserLanguageFromBackend() {
-  if (!localStorage.getItem("accessToken")) {
+  const token = await authGetAccessToken()
+  if (!token) {
     return null;
   }
 
@@ -314,7 +320,7 @@ export async function fetchUserLanguageFromBackend() {
     const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
       method: "GET",
       headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+        Authorization: `Bearer ${token}`,
       },
     });
 
@@ -907,10 +913,11 @@ export const deleteCookie = (name, path = "/", domain) => {
 // Authentication utilities
 export const authGetAccessToken = async () => {
   const cookie_access_token = getCookie("access_token")
-  if (!cookie_access_token) {
-    console.log("No refresh_token")
+  if (cookie_access_token) {
     return cookie_access_token
   }
+
+  console.log("No refresh_token")
 
   // No access token, check if we can refresh it
   const cookie_refresh_token = getCookie("refresh_token")
@@ -951,7 +958,7 @@ export const authGetAccessToken = async () => {
   setCookie("refresh_token", refreshed_tokens.refresh_token, { ttl: refreshed_tokens.refresh_expires_in })
   setCookie("auth_user", JSON.stringify(auth_user), { ttl: refreshed_tokens.expires_in })
 
-  return refreshed_tokens.access_token
+  return String(refreshed_tokens.access_token)
 }
 
 export const authRefreshTokens = async (refresh_token) => {
