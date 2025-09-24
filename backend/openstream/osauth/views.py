@@ -3,21 +3,21 @@
 import logging
 from urllib.parse import urlencode
 from django.conf import settings
-from django.http import HttpRequest
 from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 from rest_framework import exceptions
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from osauth.errors import handle_keycloak_error
-from osauth.authentication import OSAuthRequired
+from osauth.authentication import OSAuth
 from osauth.keycloak import KeycloakError, kc_client_from_settings
 from osauth.serializers import TokenResponseSerializer
 
 from app.serializers import UserSerializer
-from osauth.authentication import OSAuthRequired
+
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,9 @@ class RefreshView(APIView):
 
 
 class WhoAmIView(APIView):
-    authentication_classes = [OSAuthRequired]
+    authentication_classes = [OSAuth]
+    permission_classes = [IsAuthenticated]
+
     serializer_class = UserSerializer
 
     def get(self, request: Request, format=None):
