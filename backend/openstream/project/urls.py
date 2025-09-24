@@ -5,7 +5,13 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from osauth.views import SSOAuthCodeView, SSOSignInView, SignInView, WhoAmIView
+from osauth.views import (
+    RefreshView,
+    SSOAuthCodeView,
+    SSOSignInView,
+    SignInView,
+    WhoAmIView,
+)
 
 # DRF API Views
 from app.views import (
@@ -470,6 +476,7 @@ urlpatterns = [
     ###############################################################################
     path("auth/signin/", SignInView.as_view(), name="osauth_signin"),
     path("auth/whoami/", WhoAmIView.as_view(), name="osauth_whoami"),
+    path("auth/refresh/", RefreshView.as_view(), name="osauth_refresh"),
     path("auth/sso/signin/", SSOSignInView.as_view(), name="osauth_sso_signin"),
     path("auth/sso/code/", SSOAuthCodeView.as_view(), name="osauth_sso_code"),
 ]
