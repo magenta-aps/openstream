@@ -3,7 +3,7 @@
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
-import { showToast, token, parentOrgID } from "../../../../utils/utils.js";
+import { showToast, parentOrgID, authGetAccessToken } from "../../../../utils/utils.js";
 import { showSavingStatus } from "./slideshowDataManager.js"; // Assuming this can be reused
 import { updateResolution } from "./virutalPreviewResolution.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
@@ -99,6 +99,8 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
     console.error("fetchAllOrgTemplates: Organisation ID is missing.");
     return false;
   }
+
+  const token = await authGetAccessToken()
 
   try {
     const resp = await fetch(
@@ -264,6 +266,8 @@ export async function saveCurrentTemplateData() {
     );
     return Promise.reject("Missing templateId");
   }
+
+  const token = await authGetAccessToken()
 
   const slideDataToSave = { ...currentSlideObject };
   delete slideDataToSave.templateId;
@@ -453,6 +457,8 @@ export async function duplicateTemplateOnBackend(templateId) {
     return false;
   }
 
+  const token = await authGetAccessToken()
+
   try {
     // First, get the original template
     const getResp = await fetch(
@@ -531,6 +537,7 @@ export async function deleteTemplateOnBackend(templateId) {
   const queryParams = new URLSearchParams(window.location.search);
   const isSuborgMode = queryParams.get("mode") === "suborg_templates";
   const suborgId = queryParams.get("suborg_id");
+  const token = await authGetAccessToken()
 
   try {
     // Use appropriate endpoint based on mode

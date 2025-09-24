@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  token,
   selectedBranchID,
   genericFetch,
   showToast,
   parentOrgID,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -35,6 +35,8 @@ async function fetchCustomColors() {
     // Keep only the default black and white colors
     return;
   }
+
+  const token = await authGetAccessToken()
 
   try {
     const colors = await genericFetch(

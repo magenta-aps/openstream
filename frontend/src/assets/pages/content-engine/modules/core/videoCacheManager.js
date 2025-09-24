@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
-  token,
   queryParams,
   selectedBranchID,
   parentOrgID,
@@ -46,6 +45,8 @@ class VideoCacheManager {
       // First get the tokenized URL
       const apiKey = queryParams.apiKey;
       const headers = { "Content-Type": "application/json" };
+      const token = await authGetAccessToken()
+
       if (apiKey) {
         headers["X-API-KEY"] = apiKey;
       } else if (token) {
@@ -94,6 +95,8 @@ class VideoCacheManager {
   async getFallbackUrl(videoId) {
     const apiKey = queryParams.apiKey;
     const headers = { "Content-Type": "application/json" };
+    const token = await authGetAccessToken()
+
     if (apiKey) {
       headers["X-API-KEY"] = apiKey;
     } else if (token) {

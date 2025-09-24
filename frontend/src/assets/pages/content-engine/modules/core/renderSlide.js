@@ -3,7 +3,6 @@
 import {
   queryParams,
   selectedBranchID,
-  token,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { _renderBackgroundColor } from "../element_formatting/backgroundColor.js";
@@ -47,6 +46,10 @@ import {
   getCurrentZoomInfo,
 } from "../utils/zoomController.js";
 import { gettext } from "../../../../utils/locales.js";
+
+// TODO: Move this into the function when it becomes ASYNC.
+//       tokens don't last long, so it should be requested when needed
+const token = await authGetAccessToken()
 
 export function loadSlide(
   slide,
