@@ -905,35 +905,10 @@ export const deleteCookie = (name, path = "/", domain) => {
 }
 
 // Authentication utilities
-
-export const refreshAuthTokens = async (refresh_token) => {
-  const url = new URL("http://localhost:8000/auth/refresh/", window.location.origin);
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": `application/json`,
-    },
-    body: JSON.stringify({ "refresh_token": refresh_token })
-  })
-
-  if (resp.status !== 200) {
-    const resp_data = await resp.json()
-
-    let errMsg = "Internal server error"
-    if (typeof resp_data === "object" && "error_description" in resp_data) {
-      errMsg = resp_data.error_description
-    }
-
-    console.error(errMsg)
-    return null
-  }
-
-  return await resp.json()
-}
-
-export const getAuthAccessToken = async () => {
+export const authGetAccessToken = async () => {
   const cookie_access_token = getCookie("access_token")
   if (!cookie_access_token) {
+    console.log("No refresh_token")
     return cookie_access_token
   }
 
@@ -945,7 +920,7 @@ export const getAuthAccessToken = async () => {
   }
 
   // Refresh tokens
-  const refreshed_tokens = await refreshAuthTokens(cookie_refresh_token)
+  const refreshed_tokens = await authRefreshTokens(cookie_refresh_token)
   if (!refreshed_tokens) {
     return null
   }
@@ -977,4 +952,45 @@ export const getAuthAccessToken = async () => {
   setCookie("auth_user", JSON.stringify(auth_user), { ttl: refreshed_tokens.expires_in })
 
   return refreshed_tokens.access_token
+}
+
+export const authRefreshTokens = async (refresh_token) => {
+  const url = new URL("http://localhost:8000/auth/refresh/", window.location.origin);
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": `application/json`,
+    },
+    body: JSON.stringify({ "refresh_token": refresh_token })
+  })
+
+  if (resp.status !== 200) {
+    const resp_data = await resp.json()
+
+    let errMsg = "Internal server error"
+    if (typeof resp_data === "object" && "error_description" in resp_data) {
+      errMsg = resp_data.error_description
+    }
+
+    console.error(errMsg)
+    return null
+  }
+
+  return await resp.json()
+}
+
+export const authRequired = async () => {
+  const access_token = await authGetAccessToken()
+  if (!access_token) {
+    window.location.href = "/sign-in";
+    throw new Error("Not authorized");
+  }
+
+  return access_token
+}
+
+export const authSignOut = () => {
+  deleteCookie("access_token")
+  deleteCookie("refresh_token")
+  deleteCookie("auth_user")
 }
