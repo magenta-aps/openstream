@@ -9,7 +9,6 @@ import {
 } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
-  token,
   updateNavbarBranchName,
   updateNavbarUsername,
   makeActiveInNav,
@@ -19,7 +18,10 @@ import {
   selectedSubOrgID,
   getSubOrgName,
   parentOrgID,
+  authRequired,
 } from "../../utils/utils.js";
+
+const token_required = await authRequired()
 
 // Fetch branch-level active content and render into the "Afspilles nu" column
 let nowPlayingState = {
@@ -30,6 +32,7 @@ let nowPlayingState = {
 };
 
 async function fetchNowPlaying(
+  token,
   page = nowPlayingState.page,
   pageSize = nowPlayingState.pageSize,
 ) {
@@ -311,13 +314,13 @@ function renderNowPlayingGrouped(groups) {
 }
 
 // Initial load
-fetchNowPlaying();
+fetchNowPlaying(token_required);
 
 // Latest edited slideshows and playlists state
 let latestSlideshowsState = { page: 1, pageSize: 20 };
 let latestPlaylistsState = { page: 1, pageSize: 20 };
 
-async function fetchLatestSlideshows() {
+async function fetchLatestSlideshows(token) {
   const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
@@ -340,7 +343,7 @@ async function fetchLatestSlideshows() {
   }
 }
 
-async function fetchLatestPlaylists() {
+async function fetchLatestPlaylists(token) {
   const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
@@ -462,11 +465,11 @@ function renderLatestPlaylists(items) {
 }
 
 // Initial fetch for lists
-fetchLatestSlideshows();
-fetchLatestPlaylists();
+fetchLatestSlideshows(token_required);
+fetchLatestPlaylists(token_required);
 
 // Upcoming (Planlagt) - show next 10 results for the branch
-async function fetchUpcoming() {
+async function fetchUpcoming(token) {
   const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
@@ -561,7 +564,7 @@ function renderUpcoming(items) {
 })();
 
 // Initial upcoming load
-fetchUpcoming();
+fetchUpcoming(token_required);
 
 document.addEventListener("DOMContentLoaded", async () => {
   await fetchUserLangugage();

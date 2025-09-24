@@ -9,12 +9,17 @@ import { getDefaultFont } from "./fontUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
-  token,
+  // token,
   selectedBranchID,
   parentOrgID,
   queryParams,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
+
+// TODO: Move this into the function when it becomes ASYNC.
+//       tokens don't last long, so it should be requested when needed
+const token = await authGetAccessToken()
 
 /**
  * Default element configurations for each type
@@ -25,7 +30,7 @@ function getElementDefaults() {
   return {
     textbox: {
       type: "textbox",
-      text: `<span><span 
+      text: `<span><span
                data-font-size-key="12"
                data-font-family="${defaultFont}"
                style="font-size: 1.5rem; font-family: '${defaultFont}'; line-height: 1.2;"

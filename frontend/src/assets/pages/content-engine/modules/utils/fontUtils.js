@@ -8,9 +8,9 @@
 import {
   parentOrgID,
   showToast,
-  token,
   genericFetch,
   queryParams,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -44,6 +44,7 @@ export async function fetchAndInitializeFonts() {
 }
 
 async function _doFetchAndInitializeFonts() {
+  const token = await authGetAccessToken()
   try {
     const headers = {};
 
@@ -165,7 +166,7 @@ function injectFontFacesIntoStylesheet(fonts) {
     if (font.name && font.font_url) {
       const rule = `
         @font-face {
-          font-family: '${font.name}'; 
+          font-family: '${font.name}';
           src: url('${font.font_url}');
         }
       `;

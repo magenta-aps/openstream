@@ -6,8 +6,8 @@ import { fetchUnifiedTemplates } from "../core/addSlide.js";
 import {
   parentOrgID,
   showToast,
-  token,
   queryParams,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { fetchAllOrgTemplatesAndPopulateStore } from "../core/templateDataManager.js"; // Removed initTemplateEditor
 import { loadSlide, scaleAllSlides } from "../core/renderSlide.js";
@@ -159,6 +159,8 @@ async function fetchCategoriesForTemplate(selectedCategoryId = null) {
   if (!templateCategorySelect) return;
   templateCategorySelect.innerHTML =
     '<option value="">' + gettext("-- None --") + "</option>";
+
+  const token = await authGetAccessToken()
   try {
     const resp = await fetch(
       `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
@@ -200,6 +202,8 @@ async function fetchTagsForTemplate(selectedTagIds = []) {
 
   // Clear previous options
   tagCheckboxes.innerHTML = "";
+
+  const token = await authGetAccessToken()
 
   try {
     const resp = await fetch(
@@ -406,6 +410,8 @@ if (confirmBtn) {
         ? `${BASE_URL}/api/suborg-templates/${store.editingTemplateId}/`
         : `${BASE_URL}/api/slide-templates/${store.editingTemplateId}/`;
 
+      const token = await authGetAccessToken()
+
       try {
         const resp = await fetch(apiEndpoint, {
           method: "PATCH",
@@ -498,6 +504,8 @@ if (confirmBtn) {
     previewHeight: selectedResolution.height || store.emulatedHeight || 1080,
         // organisation_id is part of the URL for POST
       };
+
+      const token = await authGetAccessToken()
 
       try {
         const resp = await fetch(

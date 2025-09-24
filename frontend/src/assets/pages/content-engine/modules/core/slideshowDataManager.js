@@ -6,8 +6,8 @@ import { updateSlideSelector } from "./slideSelector.js";
 import {
   autoHyphenate,
   showToast,
-  token,
   selectedBranchID,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { openAddSlideModal } from "./addSlide.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -16,6 +16,7 @@ import { gettext } from "../../../../utils/locales.js";
 let autosaveTimer = null;
 
 export async function fetchSlideshow(slideshowId) {
+  const token = await authGetAccessToken()
   try {
     const resp = await fetch(
       `${BASE_URL}/api/manage_content/?id=${slideshowId}&includeSlideshowData=true&branch_id=${selectedBranchID}`,
@@ -173,6 +174,8 @@ export function initAutoSave(slideshowId) {
 }
 
 export async function saveSlideshow(slideshowId) {
+  const token = await authGetAccessToken()
+
   const payload = {
     ...(store.emulatedHeight && { previewHeight: store.emulatedHeight }),
     ...(store.emulatedWidth && { previewWidth: store.emulatedWidth }),
@@ -205,7 +208,7 @@ export function showSavingStatus() {
 
   autosaveInfo.innerHTML = `
     <span>
-      <i class="material-symbols-outlined text-secondary me-1 saving-icon" 
+      <i class="material-symbols-outlined text-secondary me-1 saving-icon"
          >sync</i>
       ${gettext("Saving...")}
     </span>
@@ -220,9 +223,9 @@ export function showSavingStatus() {
     });
     autosaveInfo.innerHTML = `
       <span class="text-muted small">
-        <i class="material-symbols-outlined text-secondary me-1" 
+        <i class="material-symbols-outlined text-secondary me-1"
           >sync</i>
-          
+
            <i class="material-symbols-outlined text-secondary me-1" >save</i>
          <strong>${timeStr}</strong>
       </span>

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  authGetAccessToken,
   parentOrgID,
   queryParams,
   selectedBranchID,
-  token,
   showToast,
 } from "../../../../utils/utils.js";
 import { selectElement } from "../core/elementSelector.js";
@@ -16,6 +16,10 @@ import { displayMediaModal } from "../modals/mediaModal.js";
 import { GridUtils } from "../config/gridConfig.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+
+// TODO: Move this into the function when it becomes ASYNC.
+//       tokens don't last long, so it should be requested when needed
+const token = await authGetAccessToken()
 
 // Define image extensions list locally
 const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];

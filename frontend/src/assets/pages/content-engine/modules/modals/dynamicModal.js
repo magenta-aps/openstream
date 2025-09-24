@@ -6,16 +6,20 @@
  ************************************************************/
 
 import {
+  authGetAccessToken,
   createMiniSearchInstance,
   searchItems,
   selectedBranchID,
   showToast,
-  token,
 } from "../../../../utils/utils.js";
 import { addIframe } from "../elements/iframeElement.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
+
+// TODO: Move this into the function when it becomes ASYNC.
+//       tokens don't last long, so it should be requested when needed
+const token = await authGetAccessToken()
 
 /************************************************************
  * PART 1: The simple #dynamicContentModal

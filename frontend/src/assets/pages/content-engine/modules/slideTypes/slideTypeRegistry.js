@@ -7,12 +7,13 @@
 
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
-  token,
+  authGetAccessToken,
   queryParams,
   selectedBranchID,
   parentOrgID,
 } from "../../../../utils/utils.js";
 
+const token = await authGetAccessToken()
 const allowedSlideTypes = [];
 
 try {
@@ -119,13 +120,13 @@ export const SlideTypeUtils = {
           <meta charset="UTF-8">
           <title>${slideTypeName} - Error</title>
           <style>
-            body { 
-              font-family: Arial, sans-serif; 
-              display: flex; 
-              align-items: center; 
-              justify-content: center; 
-              height: 100vh; 
-              margin: 0; 
+            body {
+              font-family: Arial, sans-serif;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 100vh;
+              margin: 0;
               background-color: #f8f9fa;
             }
             .error-container {

@@ -6,10 +6,10 @@ import { store } from "./slideStore.js";
 import {
   createMiniSearchInstance,
   searchItems,
-  token,
   showToast,
   parentOrgID,
   selectedSubOrgID,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -204,6 +204,7 @@ function updateCategorySidebar(templates) {
 }
 
 async function fetchUnifiedTemplates() {
+  const token = await authGetAccessToken()
   const orgId = parentOrgID;
   const suborgId = selectedSubOrgID;
 

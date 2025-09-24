@@ -6,10 +6,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import {
-  token,
   selectedBranchID,
   queryParams,
   showToast,
+  authGetAccessToken,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -39,6 +39,7 @@ if (embedWebsiteOption) {
     window.branchWebsites = [];
 
     async function fetchBranchWebsites() {
+      const token = await authGetAccessToken()
       const response = await fetch(
         `${BASE_URL}/api/branch-url-items?branch_id=${selectedBranchID}`,
         {
@@ -275,7 +276,7 @@ function updateExistingEmbedWebsiteElement(url) {
 
      <p class="fs-3 m-0"><br>
   ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
+</p>
         </div>
   </div>
   `;
@@ -328,6 +329,7 @@ function updateExistingEmbedWebsiteElement(url) {
 }
 
 async function addWebsiteToList(url) {
+  const token = await authGetAccessToken()
   const response = await fetch(
     `${BASE_URL}/api/branch-url-items/?branch_id=${selectedBranchID}`,
     {
@@ -368,7 +370,7 @@ export function _renderEmbedWebsite(el, container) {
 
      <p class="fs-3 m-0"><br>
   ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
+</p>
         </div>
   </div>
   `;

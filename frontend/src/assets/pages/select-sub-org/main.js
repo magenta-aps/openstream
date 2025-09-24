@@ -7,11 +7,9 @@ import {
   gettext,
   fetchUserLangugage,
 } from "../../utils/locales";
-import { getOrgId, getSuborgId, initOrgQueryParams, parentOrgID, showToast, getOrgName } from "../../utils/utils";
-import { token } from "../../utils/utils";
+import { getOrgId, getSuborgId, initOrgQueryParams, parentOrgID, showToast, getOrgName, authGetAccessToken, authRequired } from "../../utils/utils";
 import { myUserId } from "../../utils/utils";
 import { signOut } from "../../utils/utils";
-import { validateToken } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { makeActiveInNav } from "../../utils/utils";
 import { updateNavbarUsername } from "../../utils/utils";
@@ -38,7 +36,7 @@ function showAddSuborgModal() {
   modal.show();
 }
 
-async function createSuborg(orgId, suborgName) {
+async function createSuborg(token, orgId, suborgName) {
   try {
     const resp = await fetch(`${BASE_URL}/api/suborganisations/`, {
       method: "POST",
@@ -67,6 +65,7 @@ async function createSuborg(orgId, suborgName) {
 }
 
 async function onSubmitAddSuborg() {
+  const token = await authGetAccessToken()
   const orgId = parentOrgID
   if (!orgId) {
     showToast(gettext("Organisation id missing"), "Error");
@@ -91,7 +90,7 @@ async function onSubmitAddSuborg() {
     err.textContent = gettext("A suborganisation with this name already exists in this organisation.");
     return;
   }
-  const createdSuborg = await createSuborg(orgId, suborgName);
+  const createdSuborg = await createSuborg(token, orgId, suborgName);
   if (createdSuborg) {
     showToast(gettext("Suborganisation created successfully!"), "Success");
     // Close the modal after successful creation
@@ -101,7 +100,7 @@ async function onSubmitAddSuborg() {
     if (modal) {
       modal.hide();
     }
-    fetchSubOrgs();
+    fetchSubOrgs(token);
   }
 }
 
@@ -117,7 +116,7 @@ function showAddBranchModalFor(suborgId) {
   modal.show();
 }
 
-async function createBranch(suborgId, branchName) {
+async function createBranch(token, suborgId, branchName) {
   try {
     const resp = await fetch(
       `${BASE_URL}/api/branches/?suborg_id=${suborgId}`,
@@ -148,6 +147,7 @@ async function createBranch(suborgId, branchName) {
 }
 
 async function onSubmitAddBranch() {
+  const token = await authGetAccessToken()
   const suborgId = document.getElementById("selectedSuborgIdForBranch").value;
   if (!suborgId) {
     showToast(gettext("No suborg selected for branch creation!"), "Error");
@@ -172,7 +172,7 @@ async function onSubmitAddBranch() {
     err.textContent = gettext("A branch with this name already exists in this suborganisation.");
     return;
   }
-  const createdBranch = await createBranch(suborgId, branchName);
+  const createdBranch = await createBranch(token, suborgId, branchName);
   if (createdBranch) {
     showToast(gettext("Branch created successfully!"), "Success");
     // Close the modal after successful creation
@@ -182,7 +182,7 @@ async function onSubmitAddBranch() {
     if (modal) {
       modal.hide();
     }
-    fetchSubOrgs();
+    fetchSubOrgs(token);
   }
 }
 
@@ -317,7 +317,7 @@ function onUserRoleChange(e) {
   validateCreateUserForm();
 }
 
-function showManageUsersModal() {
+async function showManageUsersModal() {
   document.getElementById("selectedUserDetails").style.display = "none";
   document.getElementById("userListContainer").innerHTML = "";
   const modal = new bootstrap.Modal(
@@ -329,10 +329,12 @@ function showManageUsersModal() {
     showToast(gettext("Organisation id missing"), "Warning");
     return;
   }
-  fetchOrgUsers(orgId);
+
+  const token = await authGetAccessToken()
+  fetchOrgUsers(token, orgId);
 }
 
-async function fetchOrgUsers(orgId) {
+async function fetchOrgUsers(token, orgId) {
   try {
     const resp = await fetch(`${BASE_URL}/api/organisations/${orgId}/users/`, {
       method: "GET",
@@ -382,7 +384,7 @@ async function fetchOrgUsers(orgId) {
         item.textContent = u.username;
         item.addEventListener("click", () => {
           currentSelectedUserId = u.id;
-          displayUserDetails(u);
+          displayUserDetails(token, u);
           const items = document.querySelectorAll(
             "#userListContainer button.list-group-item-action",
           );
@@ -407,7 +409,7 @@ async function fetchOrgUsers(orgId) {
       item.textContent = u.username;
       item.addEventListener("click", () => {
         currentSelectedUserId = u.id;
-        displayUserDetails(u);
+        displayUserDetails(token, u);
         const items = document.querySelectorAll(
           "#userListContainer button.list-group-item-action",
         );
@@ -421,7 +423,7 @@ async function fetchOrgUsers(orgId) {
   }
 }
 
-function displayUserDetails(userObj) {
+function displayUserDetails(token, userObj) {
   document.getElementById("selectedUserDetails").style.display = "block";
   document.getElementById("detailUsername").textContent = userObj.username;
   document.getElementById("detailEmail").textContent = userObj.email;
@@ -450,7 +452,7 @@ function displayUserDetails(userObj) {
     deleteUserBtn.style.display = "none";
     deleteUserBtn.onclick = null;
   }
-  fetchUserMemberships(userObj.id);
+  fetchUserMemberships(token, userObj.id);
 }
 
 async function confirmDeleteUser(userObj) {
@@ -486,7 +488,7 @@ async function confirmDeleteUser(userObj) {
   setTimeout(() => document.getElementById("deleteUserInput").focus(), 200);
 }
 
-async function fetchUserMemberships(userId) {
+async function fetchUserMemberships(token, userId) {
   try {
     const resp = await fetch(`${BASE_URL}/api/memberships/?user=${userId}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -533,7 +535,7 @@ cancel
 </span>&nbsp;${gettext("Remove Access")}</button>
         `;
         row.querySelector("button").addEventListener("click", () => {
-          removeMembership(m.id, userId);
+          removeMembership(token, m.id, userId);
         });
         container.appendChild(row);
       });
@@ -579,14 +581,14 @@ cancel
   }
 }
 
-async function removeMembership(membershipId, userId) {
+async function removeMembership(token, membershipId, userId) {
   try {
     const resp = await fetch(`${BASE_URL}/api/memberships/${membershipId}/`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
     if (resp.ok) {
-      fetchUserMemberships(userId);
+      fetchUserMemberships(token, userId);
     } else {
       console.error(
         gettext("Failed to remove membership, status:"),
@@ -616,7 +618,7 @@ function populateBranchSelectManage() {
   });
 }
 
-async function fetchSubOrgs() {
+async function fetchSubOrgs(token) {
   try {
     const response = await fetch(`${BASE_URL}/api/user/suborganisations/`, {
       method: "GET",
@@ -999,6 +1001,7 @@ function selectBranch(
 }
 
 async function createUser(
+  token,
   username,
   email,
   password,
@@ -1037,7 +1040,7 @@ async function createUser(
   }
 }
 
-async function addMembership(membershipData) {
+async function addMembership(token, membershipData) {
   try {
     const resp = await fetch(`${BASE_URL}/api/memberships/`, {
       method: "POST",
@@ -1074,7 +1077,7 @@ function showEditSuborgModal(suborgId, suborgName) {
   modal.show();
 }
 
-async function updateSuborg(suborgId, suborgName) {
+async function updateSuborg(token, suborgId, suborgName) {
   try {
     const resp = await fetch(`${BASE_URL}/api/suborganisations/${suborgId}/`, {
       method: "PATCH",
@@ -1102,6 +1105,7 @@ async function updateSuborg(suborgId, suborgName) {
 }
 
 async function onSubmitEditSuborg() {
+  const token = await authGetAccessToken()
   const suborgId = document.getElementById("editSuborgId").value;
   if (!suborgId) {
     showToast(gettext("No suborg ID found!"), "Error");
@@ -1129,7 +1133,7 @@ async function onSubmitEditSuborg() {
     err.textContent = gettext("A suborganisation with this name already exists in this organisation.");
     return;
   }
-  const updatedSuborg = await updateSuborg(suborgId, suborgName);
+  const updatedSuborg = await updateSuborg(token, suborgId, suborgName);
   if (updatedSuborg) {
     showToast(gettext("Suborganisation updated successfully!"), "Success");
     // Close the modal after successful update
@@ -1139,7 +1143,7 @@ async function onSubmitEditSuborg() {
     if (modal) {
       modal.hide();
     }
-    fetchSubOrgs();
+    fetchSubOrgs(token);
   }
 }
 
@@ -1218,7 +1222,7 @@ function showEditBranchModal(branchId, branchName) {
   modal.show();
 }
 
-async function updateBranch(branchId, branchName) {
+async function updateBranch(token, branchId, branchName) {
   try {
     const resp = await fetch(`${BASE_URL}/api/branches/${branchId}/`, {
       method: "PATCH",
@@ -1246,6 +1250,7 @@ async function updateBranch(branchId, branchName) {
 }
 
 async function onSubmitEditBranch() {
+  const token = await authGetAccessToken()
   const branchId = document.getElementById("editBranchId").value;
   if (!branchId) {
     showToast(gettext("No branch ID found!"), "Error");
@@ -1280,7 +1285,7 @@ async function onSubmitEditBranch() {
     err.textContent = gettext("A branch with this name already exists in this suborganisation.");
     return;
   }
-  const updatedBranch = await updateBranch(branchId, branchName);
+  const updatedBranch = await updateBranch(token, branchId, branchName);
   if (updatedBranch) {
     showToast(gettext("Branch updated successfully!"), "Success");
     // Close the modal after successful update
@@ -1290,7 +1295,7 @@ async function onSubmitEditBranch() {
     if (modal) {
       modal.hide();
     }
-    fetchSubOrgs();
+    fetchSubOrgs(token);
   }
 }
 
@@ -1387,6 +1392,8 @@ function validateCreateUserForm() {
 }
 
 async function onSubmitAddNewUser() {
+  const token = await authGetAccessToken()
+
   if (!validateCreateUserForm()) {
     showToast(gettext("Please fill out all required fields."), "Warning");
     return;
@@ -1407,6 +1414,7 @@ async function onSubmitAddNewUser() {
   }
 
   const newUser = await createUser(
+    token,
     username,
     email,
     password,
@@ -1434,7 +1442,7 @@ async function onSubmitAddNewUser() {
     membershipPayload.branch = branchId;
   }
 
-  const membership = await addMembership(membershipPayload);
+  const membership = await addMembership(token, membershipPayload);
   if (membership) {
     showToast(gettext("User created successfully!"), "Success");
     const modal = bootstrap.Modal.getInstance(
@@ -1451,8 +1459,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   translateHTML();
   makeActiveInNav("/select-sub-org");
 
-  await validateToken();
-  await fetchSubOrgs();
+  const token_required = await authRequired()
+  await fetchSubOrgs(token_required);
 
   updateNavbarUsername();
 
@@ -1494,8 +1502,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       } else {
         payload.branch = "";
       }
-      await addMembership(payload);
-      fetchUserMemberships(currentSelectedUserId);
+
+      const token = await authGetAccessToken()
+      await addMembership(token. payload);
+      fetchUserMemberships(token, currentSelectedUserId);
     });
 
   document.getElementById("suborgRoleManage").addEventListener("change", () => {
@@ -1598,6 +1608,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ?.addEventListener("click", async () => {
       const branchId = document.getElementById("deleteBranchId").value;
       const branchName = document.getElementById("deleteBranchName").value;
+      const token = await authGetAccessToken()
 
       try {
         const resp = await fetch(`${BASE_URL}/api/branches/${branchId}/`, {
@@ -1611,7 +1622,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           );
         } else {
           await showToast(gettext("Branch deleted successfully!"));
-          fetchSubOrgs();
+          fetchSubOrgs(token);
           // Close modal
           const modal = bootstrap.Modal.getInstance(
             document.getElementById("deleteBranchModal"),
@@ -1629,6 +1640,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ?.addEventListener("click", async () => {
       const userId = document.getElementById("deleteUserId").value;
       const userName = document.getElementById("deleteUserName").value;
+      const token = await authGetAccessToken()
 
       try {
         const resp = await fetch(`${BASE_URL}/api/users/${userId}/`, {
@@ -1647,7 +1659,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           );
           const orgId = parentOrgID;
           if (orgId) {
-            fetchOrgUsers(orgId);
+            fetchOrgUsers(token, orgId);
           }
           document.getElementById("selectedUserDetails").style.display = "none";
           // Close modal
@@ -1667,6 +1679,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ?.addEventListener("click", async () => {
       const suborgId = document.getElementById("deleteSuborgId").value;
       const suborgName = document.getElementById("deleteSuborgName").value;
+      const token = await authGetAccessToken()
 
       try {
         const resp = await fetch(
@@ -1683,7 +1696,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           );
         } else {
           await showToast(gettext("Suborganisation deleted successfully!"));
-          fetchSubOrgs();
+          fetchSubOrgs(token);
           // Close modal
           const modal = bootstrap.Modal.getInstance(
             document.getElementById("deleteSuborgModal"),
