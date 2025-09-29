@@ -324,6 +324,7 @@ async function addFont() {
     if (file) {
       body = new FormData();
       body.append("name", name);
+      // Use original file name; backend will suffix with a content hash
       body.append("file", file);
     } else {
       body = { name, font_url: addFontUrlInput.value.trim() };
@@ -387,6 +388,7 @@ async function updateFont() {
     if (newFile) {
       body = new FormData();
       body.append("name", formData.name);
+      // Use original file name; backend will suffix with a content hash
       body.append("file", newFile);
     } else {
       body = { name: formData.name };
