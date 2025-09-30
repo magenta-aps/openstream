@@ -1,39 +1,26 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as bootstrap from "bootstrap";
-import "./style.scss";
+import { gettext } from "../../../../utils/locales";
 import {
-  translateHTML,
-  gettext,
-  fetchUserLangugage,
-} from "../../utils/locales";
-import {
-  token,
-  myUserId,
-  signOut,
-  validateToken,
-  makeActiveInNav,
-  updateNavbarUsername,
-  updateNavbarBranchName,
   genericFetch,
   showToast,
-  parentOrgID,
-  initSignOutButton,
-} from "../../utils/utils";
-import { BASE_URL } from "../../utils/constants";
+  parentOrgID
+} from "../../../../utils/utils";
+import { BASE_URL } from "../../../../utils/constants";
 
 let colors = [];
 let colorBeingEdited = null;
 let deleteId = null;
 
 // DOM elements
-const adminRequiredMessage = document.getElementById("admin-required-message");
-const loadingSpinner = document.getElementById("loading-spinner");
+const adminRequiredMessage = document.getElementById("admin-required-message-colors");
+const loadingSpinner = document.getElementById("loading-spinner-colors");
 const colorsTable = document.getElementById("colors-table");
 const colorsTableBody = document.getElementById("colors-table-body");
-const deleteModalEl = document.getElementById("deleteModal");
+const deleteModalEl = document.getElementById("deleteColorModal");
 const deleteModal = new bootstrap.Modal(deleteModalEl);
-const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
+const confirmDeleteBtn = document.getElementById("confirm-delete-color-btn");
 const deleteNameEl = document.getElementById("delete-color-name");
 
 // Modal elements
@@ -45,19 +32,15 @@ const modalTypeSelect = document.getElementById("modal-color-type");
 const modalEditIdInput = document.getElementById("modal-edit-color-id");
 const modalSaveBtn = document.getElementById("modal-save-btn");
 
-// Initialize page on load
-document.addEventListener("DOMContentLoaded", async () => {
-  await fetchUserLangugage();
-  translateHTML();
-  makeActiveInNav("/manage-color-scheme");
-  await validateToken();
-  updateNavbarBranchName();
-  updateNavbarUsername();
+/**
+ * Initialize color scheme management
+ */
+export default async function initializeManageColorScheme() {
   await loadColors();
   setupEventListeners();
-});
+}
 
-// Load colors from API
+/** Load colors from API */
 async function loadColors() {
   show(loadingSpinner);
   hide(colorsTable);
@@ -81,7 +64,7 @@ async function loadColors() {
   }
 }
 
-// Render colors table
+/** Render colors table */
 function renderColors() {
   colorsTableBody.innerHTML = "";
   if (!colors || colors.length === 0) {
@@ -102,16 +85,17 @@ function renderColors() {
     previewTd.appendChild(previewDiv);
     // Actions
     const actionsTd = document.createElement("td");
+    actionsTd.className = "action-cell-td";
     // Edit
     const editBtn = document.createElement("button");
-    editBtn.className = "btn btn-sm btn-outline-secondary me-2";
-    editBtn.innerHTML = '<span class="material-symbols-outlined">edit</span>';
+    editBtn.className = "btn btn-sm btn-outline-secondary-light me-2";
+    editBtn.innerHTML = '<span class="material-symbols-outlined text-secondary-hover">edit</span>';
     editBtn.title = gettext("Edit");
     editBtn.addEventListener("click", () => openEditModal(color));
     // Delete
     const delBtn = document.createElement("button");
-    delBtn.className = "btn btn-sm btn-outline-danger";
-    delBtn.innerHTML = '<span class="material-symbols-outlined">delete</span>';
+    delBtn.className = "btn btn-sm btn-outline-secondary-light";
+    delBtn.innerHTML = '<span class="material-symbols-outlined text-secondary-hover">delete_forever</span>';
     delBtn.title = gettext("Delete");
     delBtn.addEventListener("click", () => showDeleteConfirmation(color));
     actionsTd.appendChild(editBtn);
@@ -129,7 +113,7 @@ function renderColors() {
   show(colorsTable);
 }
 
-// Open add color modal
+/** Open add color modal */
 function openAddModal() {
   modalEditIdInput.value = "";
   modalNameInput.value = "";
@@ -141,7 +125,7 @@ function openAddModal() {
   colorModal.show();
 }
 
-// Open edit color modal
+/** Open edit color modal */
 function openEditModal(color) {
   colorBeingEdited = color;
   modalEditIdInput.value = color.id;
@@ -154,7 +138,7 @@ function openEditModal(color) {
   colorModal.show();
 }
 
-// Handle modal save
+/** Handle modal save */
 async function handleModalSave() {
   const payload = {
     name: modalNameInput.value,
@@ -190,14 +174,14 @@ async function handleModalSave() {
   }
 }
 
-// Show delete confirmation
+/** Show delete confirmation */ 
 function showDeleteConfirmation(color) {
   deleteId = color.id;
   deleteNameEl.textContent = color.name;
   deleteModal.show();
 }
 
-// Delete color
+/** Delete color */ 
 async function deleteColor() {
   if (!deleteId) return;
   try {
@@ -219,7 +203,7 @@ async function deleteColor() {
   }
 }
 
-// Utility show/hide
+/** Utility show/hide */
 function show(el) {
   if (el) el.classList.remove("d-none");
 }
@@ -227,16 +211,9 @@ function hide(el) {
   if (el) el.classList.add("d-none");
 }
 
+/** Setup EventListeners */
 function setupEventListeners() {
   openModalBtn.addEventListener("click", openAddModal);
   modalSaveBtn.addEventListener("click", handleModalSave);
   confirmDeleteBtn.addEventListener("click", deleteColor);
 }
-
-function activateNavLink() {
-  const navLink = document.querySelector('a[href="/manage-color-scheme"]');
-  if (navLink) navLink.classList.add("active");
-}
-setTimeout(activateNavLink, 200);
-
-initSignOutButton();
