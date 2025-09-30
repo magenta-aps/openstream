@@ -616,6 +616,7 @@ async function submitMediaUpdate(event) {
       showToast(gettext("Please select a file to upload."), "Error");
       return;
     }
+    // Use original file name; backend will suffix with a content hash
     body.append("file", newFile);
     method = "POST";
   } else {
@@ -667,15 +668,23 @@ async function submitMultipleMediaUpload(formFile, body) {
   showLoadingOverlay(true);
   try {
     const uploads = files.map(async (file) => {
-      // Use filename (without extension) as title
+      const form = formFile.form;
+      const originalName = file.name;
       const fileName =
-        file.name.substring(0, file.name.lastIndexOf(".")) || file.name;
-      body.set("title", fileName);
-      body.set("file", file);
+        originalName.substring(0, originalName.lastIndexOf(".")) ||
+        originalName;
+      const uploadBody = new FormData();
+      uploadBody.append("branch_id", body.get("branch_id"));
+      const category = form.category.value;
+      if (category) uploadBody.append("category", category);
+      currentMediaTags.forEach((tag) => uploadBody.append("tags[]", tag));
+      uploadBody.append("title", fileName);
+      // Use original file; backend will suffix with a content hash
+      uploadBody.append("file", file);
       await genericFetch(
         `${BASE_URL}/api/documents/?branch_id=${selectedBranchID}`,
         "POST",
-        body,
+        uploadBody,
       );
     });
 
