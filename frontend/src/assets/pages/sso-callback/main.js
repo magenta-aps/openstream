@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { BACKEND_HOST, FRONTEND_HOST } from "../../utils/constants";
 import { getCookie, setCookie } from "../../utils/utils";
 
 
@@ -17,10 +18,10 @@ if (cookie_current_access_user) {
     // Fetch user information from auth-code
     const params = new URLSearchParams({
         "code": authCode,
-        "redirect_uri": "http://localhost:5173/sso-callback",
+        "redirect_uri": FRONTEND_HOST + "/sso-callback",
     })
 
-    const url = new URL("http://localhost:8000/auth/sso/code/?" + params.toString(), window.location.origin);
+    const url = new URL(BACKEND_HOST + "/auth/sso/code/?" + params.toString(), window.location.origin);
     const resp = await fetch(url)
 
     // Handle SSO code response
@@ -36,7 +37,7 @@ if (cookie_current_access_user) {
         const resp_data = await resp.json()
 
         // Get user information
-        const url_user = new URL("http://localhost:8000/auth/whoami/", window.location.origin);
+        const url_user = new URL(BACKEND_HOST + "/auth/whoami/", window.location.origin);
         const resp_auth_user = await fetch(url_user, {
             headers: {
                 "Authorization": `Bearer ${resp_data.access_token}`

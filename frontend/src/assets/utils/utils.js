@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
-import { BASE_URL } from "./constants";
+import { BACKEND_HOST, BASE_URL } from "./constants";
 import { gettext } from "./locales";
 
 const urlSearchParams = new URLSearchParams(window.location.search);
@@ -28,7 +28,7 @@ export async function validateToken() {
   if (queryParams.mode !== "slideshow-player") {
     if (!token && queryParams.mode !== "slideshow-player") {
       alert("No token found in localStorage");
-      signOut()
+      await signOut()
       return false;
     }
 
@@ -44,7 +44,7 @@ export async function validateToken() {
         console.error("Token validation failed:", response.status);
         if (queryParams.mode !== "slideshow-player") {
           alert("Token validation failed, signing out");
-          signOut()
+          await signOut()
         }
         return false;
       }
@@ -55,7 +55,7 @@ export async function validateToken() {
       console.error("Error validating token:", error);
       if (queryParams.mode !== "slideshow-player") {
         alert("Token validation error, signing out");
-        signOut()
+        await signOut()
       }
       return false;
     }
@@ -123,8 +123,8 @@ export function showToast(message, type = "Info") {
   toast.show();
 }
 
-export function signOut() {
-  authSignOut()
+export async function signOut() {
+  await authSignOut()
 
   localStorage.removeItem("apiKey");
   localStorage.removeItem("parentOrgID");
@@ -135,7 +135,10 @@ export function signOut() {
   localStorage.removeItem("selectedSubOrgID");
   localStorage.removeItem("selectedSubOrgName");
   localStorage.removeItem("username");
-  window.location.href = "/"; // Redirect to root
+
+  setTimeout(() => {
+    window.location.href = "/";
+  }, 200); // give the cleanup time to propagate
 }
 
 export function initSignOutButton() {
@@ -933,7 +936,7 @@ export const authGetAccessToken = async () => {
   }
 
   // Fetch the user related to the new access token
-  const url_user = new URL("http://localhost:8000/auth/whoami/", window.location.origin);
+  const url_user = new URL(BACKEND_HOST + "/auth/whoami/", window.location.origin);
   const resp = await fetch(url_user, {
     headers: {
       "Authorization": `Bearer ${refreshed_tokens.access_token}`
@@ -962,7 +965,7 @@ export const authGetAccessToken = async () => {
 }
 
 export const authRefreshTokens = async (refresh_token) => {
-  const url = new URL("http://localhost:8000/auth/refresh/", window.location.origin);
+  const url = new URL(BACKEND_HOST + "/auth/refresh/", window.location.origin);
   const resp = await fetch(url, {
     method: "POST",
     headers: {
@@ -996,7 +999,25 @@ export const authRequired = async () => {
   return access_token
 }
 
-export const authSignOut = () => {
+export const authSignOut = async () => {
+  // IMPORTANT: Since access_token might trigger a "token refresh", refresh_token
+  // must be fetched afterwards
+  const refreshed_access_token = await authGetAccessToken()
+  const cookie_refresh_token = getCookie("refresh_token")
+
+  if (cookie_refresh_token) {
+    const url = new URL(BACKEND_HOST + "/auth/signout/", window.location.origin);
+    const resp = fetch(url, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${refreshed_access_token}`,
+        "Content-Type": `application/json`,
+      },
+      body: JSON.stringify({ "refresh_token": cookie_refresh_token })
+    })
+  }
+
+  // Remove authentication information from cookies
   deleteCookie("access_token")
   deleteCookie("refresh_token")
   deleteCookie("auth_user")

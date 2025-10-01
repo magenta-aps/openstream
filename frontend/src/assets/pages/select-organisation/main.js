@@ -30,8 +30,8 @@ const usernameDisplay = document.getElementById("username-display");
 const signOutBtn = document.getElementById("sign-out-btn");
 
 // Sign out functionality
-signOutBtn.addEventListener("click", () => {
-  signOut()
+signOutBtn.addEventListener("click", async () => {
+  await signOut()
 });
 
 // Fetch user info
@@ -65,7 +65,7 @@ async function fetchOrganisations() {
 
     if (!response.ok) {
       if (response.status === 401) {
-        signOut() // Token expired or invalid
+        await signOut() // Token expired or invalid
         return;
       }
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
