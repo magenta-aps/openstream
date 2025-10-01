@@ -7,8 +7,25 @@ import {
   gettext,
   fetchUserLangugage,
 } from "../../utils/locales";
-import { BASE_URL } from "../../utils/constants";
-import { initSignOutButton } from "../../utils/utils";
+import { BACKEND_HOST, BASE_URL, FRONTEND_HOST } from "../../utils/constants";
+import { authGetAccessToken, initSignOutButton } from "../../utils/utils";
+
+// TODO: Fetch Auth token
+const token = await authGetAccessToken()
+if (!token) {
+  const params = new URLSearchParams({
+    "redirect_uri": FRONTEND_HOST + "/sso-callback"
+  })
+
+  const redirectUrl = new URL(
+    `${BACKEND_HOST}/auth/sso/signin/?` + params.toString(),
+    window.location.origin
+  );
+
+  window.location.href = redirectUrl.toString();
+} else {
+  window.location.href = "/select-organisation";
+}
 
 await fetchUserLangugage();
 
