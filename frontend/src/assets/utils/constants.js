@@ -73,3 +73,9 @@ export const CONVERTER_BASE =
   import.meta.env.VITE_CONVERTER_BASE ||
   deriveConverterBaseFromHostname() ||
   "http://localhost:8001";
+
+// Frontend specific constants
+export const FRONTEND_HOST = import.meta.env.VITE_FRONTEND_HOST || "http://localhost:5173"
+
+// Backend specific constants
+export const BACKEND_HOST = import.meta.env.VITE_BACKEND_HOST || "http://localhost:8000"
