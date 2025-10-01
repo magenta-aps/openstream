@@ -10,6 +10,7 @@ from osauth.views import (
     SSOAuthCodeView,
     SSOSignInView,
     SignInView,
+    SignOutView,
     WhoAmIView,
 )
 
@@ -475,8 +476,9 @@ urlpatterns = [
     # Authentication endpoints
     ###############################################################################
     path("auth/signin/", SignInView.as_view(), name="osauth_signin"),
-    path("auth/whoami/", WhoAmIView.as_view(), name="osauth_whoami"),
+    path("auth/signout/", SignOutView.as_view(), name="osauth_signout"),
     path("auth/refresh/", RefreshView.as_view(), name="osauth_refresh"),
+    path("auth/whoami/", WhoAmIView.as_view(), name="osauth_whoami"),
     path("auth/sso/signin/", SSOSignInView.as_view(), name="osauth_sso_signin"),
     path("auth/sso/code/", SSOAuthCodeView.as_view(), name="osauth_sso_code"),
 ]

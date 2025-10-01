@@ -119,6 +119,24 @@ class KeycloakClient:
 
         return TokenResponse.model_validate(resp.json())
 
+    def sign_out(self, refresh_token: str) -> None:
+        resp = requests.post(
+            f"{self.url_realm()}/protocol/openid-connect/logout",
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            data={
+                "client_id": self.client_id,
+                "client_secret": self.client_secret,
+                "refresh_token": refresh_token,
+            },
+        )
+
+        if resp.status_code != 204:
+            # Some Keycloak setups return 200 instead of 204
+            if resp.status_code not in (200, 204):
+                raise KeycloakError(resp.status_code, data=resp.json())
+
     def user_info(self, access_token: str) -> UserInfo:
         resp = requests.get(
             f"{self.url_realm()}/protocol/openid-connect/userinfo",
