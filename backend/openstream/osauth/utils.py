@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
+from django.conf import settings
 from osauth.keycloak import UserInfo
-from app.models import User
+from app.models import OrganisationMembership, User
 
 
 def kc_user_info_2_local_user(kc_user: UserInfo) -> User:
@@ -15,3 +16,76 @@ def kc_user_info_2_local_user(kc_user: UserInfo) -> User:
     )
 
     return local_user
+
+
+def sync_kc_user_org_memberships(kc_user: UserInfo, os_user: User):
+    # Fetch all current memberships once
+    current_org_memberships = list(OrganisationMembership.objects.filter(user=os_user))
+    current_roles_by_role = {}
+
+    # Organize existing memberships by role for O(1) lookups later
+    for m in current_org_memberships:
+        current_roles_by_role.setdefault(m.role, []).append(m)
+
+    # --- Realm Roles Sync ---
+    kc_realm_roles = set(getattr(kc_user.realm_access, "roles", []))
+    for os_role in settings.OSAUTH_KC_REALM_ROLES_TO_ORG_MEMBERSHIP:
+        existing = current_roles_by_role.get(os_role, [])
+        has_role_in_kc = os_role in kc_realm_roles
+
+        if existing and not has_role_in_kc:
+            OrganisationMembership.objects.filter(
+                id__in=[e.id for e in existing]
+            ).delete()
+        elif not existing and has_role_in_kc:
+            OrganisationMembership.objects.create(user=os_user, role=os_role)
+
+    # --- User Attribute Roles Sync ---
+    for os_role in settings.OSAUTH_KC_USER_ATTRS_TO_ORG_MEMBERSHIP:
+        role_existing = current_roles_by_role.get(os_role, [])
+        kc_user_role_value: str | None = getattr(kc_user, os_role, None)
+
+        if kc_user_role_value is None:
+            if role_existing:
+                OrganisationMembership.objects.filter(
+                    id__in=[e.id for e in role_existing]
+                ).delete()
+            continue
+
+        kc_user_attr_org_memberships = set(kc_user_role_value.split(","))
+
+        if os_role in ["org_admin", "employee"]:
+            id_field = "organisation_id"
+        elif os_role == "suborg_admin":
+            id_field = "suborganisation_id"
+        elif os_role == "branch_admin":
+            id_field = "branch_id"
+        else:
+            raise Exception(
+                f"Unable to determine OrganisationMembership ID field from role: {os_role}"
+            )
+
+        # Build lookup for existing memberships by ID field
+        existing_by_id = {
+            getattr(e, id_field): e for e in role_existing if getattr(e, id_field, None)
+        }
+
+        # Determine sets of IDs to delete and create
+        existing_ids = set(existing_by_id.keys())
+        ids_to_delete = existing_ids - kc_user_attr_org_memberships
+        ids_to_add = kc_user_attr_org_memberships - existing_ids
+
+        if ids_to_delete:
+            OrganisationMembership.objects.filter(
+                id__in=[existing_by_id[eid].id for eid in ids_to_delete]
+            ).delete()
+
+        if ids_to_add:
+            OrganisationMembership.objects.bulk_create(
+                [
+                    OrganisationMembership(
+                        user=os_user, role=os_role, **{id_field: eid}
+                    )
+                    for eid in ids_to_add
+                ]
+            )

@@ -8,7 +8,7 @@ from rest_framework.authentication import BaseAuthentication, get_authorization_
 
 from osauth.errors import handle_keycloak_error
 from osauth.keycloak import KeycloakClient, KeycloakError
-from osauth.utils import kc_user_info_2_local_user
+from osauth.utils import kc_user_info_2_local_user, sync_kc_user_org_memberships
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +49,26 @@ class OSAuth(BaseAuthentication):
         return self.authenticate_credentials(token)
 
     def authenticate_credentials(self, token):
+        os_user = None
+
         try:
-            keycloak_user = self.client.user_info(token)
-            return (kc_user_info_2_local_user(keycloak_user), None)
+            kc_user = self.client.user_info(token)
+            os_user = kc_user_info_2_local_user(kc_user)
         except KeycloakError as e:
             handle_keycloak_error(e)
+
+        if not os_user:
+            raise Exception(
+                (
+                    "Unable find corrosponding OpenStream user "
+                    "for Keycloak user: {USER} ({USER_ID})".format(
+                        USER=kc_user.preferred_username, USER_ID=kc_user.sub
+                    )
+                )
+            )
+
+        sync_kc_user_org_memberships(kc_user, os_user)
+        return (os_user, token)
 
     def authenticate_header(self, request):
         return self.token_type
