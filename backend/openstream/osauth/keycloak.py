@@ -46,6 +46,12 @@ class UserInfo(BaseModel):
 
     realm_access: Optional["RealmAccess"] = None
 
+    # Custom User-Attributes
+    org_admin: Optional[str] = None
+    suborg_admin: Optional[str] = None
+    branch_admin: Optional[str] = None
+    employee: Optional[str] = None
+
 
 class RealmAccess(BaseModel):
     roles: List[str]
