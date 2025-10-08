@@ -364,3 +364,22 @@ KEYCLOAK_CLIENT_SECRET = os.environ.get(
 )
 
 KEYCLOAK_TIMEOUT = int(os.environ.get("KEYCLOAK_TIMEOUT", "5"))
+
+###############################################################################
+# OpenStream Auth Configurations
+###############################################################################
+
+# Keycloak realm roles, which will be translated into a Organisation Membership
+# NOTE: These memberships cannot have a reference to a organisation - which is why
+#       we only use it for "super_admin" for now
+OSAUTH_KC_REALM_ROLES_TO_ORG_MEMBERSHIP = ["super_admin"]
+
+# Keycloak User Attributes which will be translated into a Organisation Membership
+# NOTE: The values of these attrs, are expected to be a comma separated list
+#       of org_id's
+OSAUTH_KC_USER_ATTRS_TO_ORG_MEMBERSHIP = [
+    "org_admin",
+    "suborg_admin",
+    "branch_admin",
+    "employee",
+]
