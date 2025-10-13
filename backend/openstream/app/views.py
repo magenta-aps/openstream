@@ -4551,8 +4551,26 @@ class CreateScreenAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Create a new DisplayWebsite record (with no group)
-        screen = DisplayWebsite.objects.create(branch=branch)
+        # Create a new DisplayWebsite record. The model validates that
+        # `name` is non-blank on save, so provide a temporary unique
+        # name when creating, then update it to the desired `SCR{ id }`
+        # format after the object has an id.
+        import uuid
+
+        temp_name = f"SCR-temp-{uuid.uuid4().hex[:8]}"
+
+        # Accept optional aspect_ratio from request body or query params
+        aspect_ratio = (
+            request.data.get("aspect_ratio")
+            or request.query_params.get("aspect_ratio")
+            or DisplayWebsite._meta.get_field("aspect_ratio").get_default()
+        )
+
+        screen = DisplayWebsite.objects.create(
+            branch=branch, name=temp_name, aspect_ratio=aspect_ratio
+        )
+
+        # Now set the desired name using the assigned id and save again.
         screen.name = f"SCR{screen.id}"
         screen.save()
 

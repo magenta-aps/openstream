@@ -15,6 +15,7 @@ import {
   makeActiveInNav,
   initSignOutButton,
 } from "../../utils/utils.js";
+import { getCurrentAspectRatio } from "./modules/core/addSlide.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
 import { initContextMenu } from "./modules/core/contextMenu.js";
 import { initDeleteElement } from "./modules/core/deleteElement.js";
@@ -57,6 +58,7 @@ import { initListElement } from "./modules/elements/listElement.js";
 import { initTextbox } from "./modules/elements/textbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
 import { initPlaceholderElement } from "./modules/elements/placeholderElement.js";
+import { initQRCodeElement } from "./modules/elements/qrcodeElement.js";
 import { openSaveAsTemplateModal } from "./modules/modals/templatesModal.js";
 import {
   initActivationModal,
@@ -133,9 +135,23 @@ const initCommonEditorFeatures = () => {
   initPersistElement();
   initLockElement();
   initPlaceholderElement();
+  initQRCodeElement();
 };
 
 if (queryParams.mode === "edit") {
+  const button = document.querySelector("#aspect-ratio-container button");
+  const aspectRatioSeparator = document.getElementById(
+    "aspect-ratio-separator",
+  );
+
+  if (button) {
+    button.remove();
+  }
+
+  if (aspectRatioSeparator) {
+    aspectRatioSeparator.remove();
+  }
+
   makeActiveInNav("/manage-content");
   initSlideshowPlayer();
   const navbar = document.getElementById("navbar");
