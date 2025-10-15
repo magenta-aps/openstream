@@ -71,7 +71,7 @@ services:
 
   keycloak:
     container_name: openstream-keycloak
-    image: docker.io/magentaaps/openstream-keycloak:0.2.5
+    image: docker.io/magentaaps/openstream-keycloak:0.3.0
     entrypoint: ["/opt/keycloak/bin/kc.sh", "start-dev", "--import-realm"]
     env_file:
       - *env-keycloak
