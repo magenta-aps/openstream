@@ -1161,6 +1161,30 @@ class CustomColorSerializer(serializers.ModelSerializer):
             "organisation",
         ]  # Organisation is set based on user context
 
+    def validate(self, data):
+        """
+        Ensure the color name is unique within the same organisation.
+        """
+        # Get organisation via context
+        organisation = self.context.get("organisation")
+        name = data.get("name")
+
+        if organisation and name:
+            # If this serializer is updating an existing color, exclude it from the check
+            color_id = self.instance.id if self.instance else None
+            if (
+                CustomColor.objects.filter(organisation=organisation, name=name)
+                .exclude(id=color_id)
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "message": "A color with this name already exists in this organisation."
+                    }
+                )
+
+        return data
+
 
 ###############################################################################
 # Custom Font Serializer
@@ -1172,6 +1196,30 @@ class CustomFontSerializer(serializers.ModelSerializer):
         model = CustomFont
         fields = ["id", "name", "font_url", "organisation"]
         read_only_fields = ["id", "organisation"]
+
+    def validate(self, data):
+        """
+        Ensure the font name is unique within the same organisation.
+        """
+        # Get organisation via context
+        organisation = self.context.get("organisation")
+        name = data.get("name")
+
+        if organisation and name:
+            # If this serializer is updating an existing font, exclude it from the check
+            font_id = self.instance.id if self.instance else None
+            if (
+                CustomFont.objects.filter(organisation=organisation, name=name)
+                .exclude(id=font_id)
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "message": "A font with this name already exists in this organisation."
+                    }
+                )
+
+        return data
 
 
 ###############################################################################
