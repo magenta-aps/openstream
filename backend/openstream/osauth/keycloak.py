@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
+import json
 from uuid import UUID
 from http import HTTPStatus
-from typing import Any, Optional, List
+from typing import Any, Dict, Optional, List
 from django.conf import settings
 from pydantic import BaseModel, Field
 import requests
@@ -65,13 +66,46 @@ class TokenResponse(BaseModel):
     refresh_token: str
     refresh_expires_in: int
 
-    id_token: str
+    id_token: Optional[str] = None
     not_before_policy: int = Field(alias="not-before-policy")
     session_state: str
     scope: str
 
 
-# Keycloak Client Class
+class UserRepresentation(BaseModel):
+    """Ref: https://www.keycloak.org/docs-api/latest/rest-api/index.html#UserRepresentation"""
+
+    id: str | None = None
+    username: str
+    email: str
+    emailVerified: bool
+    enabled: bool
+
+    createdTimestamp: int | None = None
+    totp: bool | None = None
+    disableableCredentialTypes: List[Any] | None = None
+    requiredActions: List[Any] | None = None
+    notBefore: int | None = None
+    access: Dict[str, Any] | None = None
+
+
+# Keycloak Clients
+
+
+class KeycloakBaseClient:
+    def __init__(self, host: str, port: str, realm: str, client_id: str):
+        self.host = host
+        self.port = port
+        self.realm = realm
+        self.client_id = client_id
+
+    def url(self):
+        return "{schema}://{host}{port}".format(
+            schema="http" if self.port is not None else "https",
+            host=self.host,
+            port=f":{self.port}" if self.port else "",
+            realm=self.realm,
+        )
 
 
 class KeycloakClient:
@@ -188,6 +222,110 @@ class KeycloakClient:
 
     def url_realm(self):
         return f"{self.url()}/realms/{self.realm}"
+
+
+class KeycloakAdminClient(KeycloakBaseClient):
+    auth_token = None
+
+    def __init__(self, host: str, port: str, client_id: str):
+        super().__init__(host=host, port=port, realm="master", client_id=client_id)
+
+    def auth(self, username: str, password: str):
+        resp = requests.post(
+            f"{self.url()}/realms/{self.realm}/protocol/openid-connect/token",
+            headers={
+                "Content-Type": f"application/x-www-form-urlencoded",
+            },
+            data={
+                "grant_type": "password",
+                "client_id": self.client_id,
+                "username": username,
+                "password": password,
+            },
+        )
+
+        if resp.status_code != 200:
+            raise KeycloakError(resp.status_code, data=resp.json())
+
+        return TokenResponse.model_validate(resp.json())
+
+    def count_realm_users(self, token: TokenResponse, realm: str):
+        resp = requests.get(
+            f"{self.url()}/admin/realms/{realm}/users/count",
+            headers={"Authorization": f"Bearer {token.access_token}"},
+        )
+
+        if resp.status_code != 200:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
+        return int(resp.json())
+
+    def list_realm_users(
+        self, token: TokenResponse, realm: str, total_count: int | None = None
+    ):
+        headers = {"Authorization": f"Bearer {token.access_token}"}
+        first = 0
+        max_fetch = 100
+
+        # only fetch first page if total_count is not defined
+        if total_count is None:
+            resp = requests.get(
+                f"{self.url()}/admin/realms/{realm}/users",
+                headers=headers,
+                params={"first": first, "max": max_fetch},
+            )
+
+            if resp.status_code != 200:
+                raise KeycloakError(
+                    resp.status_code, data=resp.json() if resp.content else None
+                )
+
+            return [UserRepresentation.model_validate(user) for user in resp.json()]
+
+        # Fetch in batches
+        users = []
+        for first in range(0, total_count, max_fetch):
+            resp = requests.get(
+                f"{self.url()}/admin/realms/{realm}/users",
+                headers=headers,
+                params={"first": first, "max": max_fetch},
+            )
+
+            if resp.status_code != 200:
+                raise KeycloakError(
+                    resp.status_code, data=resp.json() if resp.content else None
+                )
+
+            batch = resp.json()
+            users.extend(UserRepresentation.model_validate(user) for user in batch)
+
+            # Stop early if fewer than max_results users were returned
+            if len(batch) < max_fetch:
+                break
+
+        return users
+
+    def create_realm_user(
+        self, token: TokenResponse, realm: str, new_user: UserRepresentation
+    ):
+        resp = requests.post(
+            f"{self.url()}/admin/realms/{realm}/users",
+            headers={
+                "Authorization": f"Bearer {token.access_token}",
+                "Content-Type": f"application/json",
+            },
+            json=new_user.model_dump(),
+        )
+
+        if resp.status_code != 201:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
+
+# Helper methods
 
 
 def kc_client_from_settings() -> KeycloakClient:
