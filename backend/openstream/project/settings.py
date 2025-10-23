@@ -364,6 +364,11 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or "noreply@openstream.dk"
 KEYCLOAK_HOST = os.environ.get("KEYCLOAK_HOST", "auth.openstream.dk")
 KEYCLOAK_PORT = os.environ.get("KEYCLOAK_PORT", "")
 
+KEYCLOAK_ADMIN_CLIENT_ID = os.environ.get("KEYCLOAK_ADMIN_CLIENT_ID", "admin")
+KEYCLOAK_ADMIN_CLIENT_SECRET = os.environ.get(
+    "KEYCLOAK_ADMIN_CLIENT_SECRET", "your_keycloak_admin_password_here"
+)
+
 KEYCLOAK_REALM = os.environ.get("KEYCLOAK_REALM", "openstream-customer_name-here")
 KEYCLOAK_CLIENT_ID = os.environ.get(
     "KEYCLOAK_CLIENT_ID", "openstream-customer_name-client_id-here"
