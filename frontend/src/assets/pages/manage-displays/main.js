@@ -447,11 +447,21 @@ function openEditDisplayModal(groupId, displayId) {
   const copyNotification = document.getElementById("copyNotification");
   if (copyNotification) copyNotification.style.display = "none";
 
-  const group = groupsData.find((g) => g.id === groupId);
-  if (!group) {
-    console.warn("openEditDisplayModal: group not found", groupId);
-    return;
+  let group = null;
+  
+  // Handle ungrouped displays (inactive screens)
+  if (groupId === "inactive") {
+    group = { displays: ungroupedDisplays };
+  } else {
+    // Check if group exist
+    group = groupsData.find((g) => g.id === groupId);
+    if (!group) {
+      console.warn("openEditDisplayModal: group not found", groupId);
+      return;
+    }
   }
+
+  // Check if display exist in the group
   const display =
     group.displays && group.displays.find((d) => d.id === displayId);
   if (!display) {
@@ -732,7 +742,7 @@ function renderUngroupedDisplays() {
   // Create a "group"-styled container for ungrouped displays
   const groupDiv = document.createElement("div");
   groupDiv.classList.add("group", "group-ungrouped");
-  groupDiv.setAttribute("data-group-id", "null"); // so we know it's ungrouped
+  groupDiv.setAttribute("data-group-id", "inactive"); // so we know it's the ungrouped ones / inactive displays
 
   // Create the group header
   const headerDiv = document.createElement("div");
@@ -749,8 +759,9 @@ function renderUngroupedDisplays() {
   leftDiv.appendChild(warningEmoji);
 
   const titleSpan = document.createElement("span");
-  titleSpan.classList.add("group-title");
+  titleSpan.classList.add("text-truncate", "fw-bolder");
   titleSpan.textContent = gettext("Inactive Displays");
+  titleSpan.title = gettext("Inactive Displays");
   leftDiv.appendChild(titleSpan);
 
   headerDiv.appendChild(leftDiv);
@@ -789,7 +800,9 @@ function renderUngroupedDisplays() {
     displayDiv.appendChild(tvIcon);
 
     const displayTitle = document.createElement("span");
+    displayTitle.classList.add("text-truncate");
     displayTitle.textContent = display.name;
+    displayTitle.title = display.name;
     displayDiv.appendChild(displayTitle);
 
     // Add aspect ratio badge for ungrouped display
@@ -798,6 +811,18 @@ function renderUngroupedDisplays() {
     displayAspectRatioBadge.style.fontSize = "0.6rem";
     displayAspectRatioBadge.textContent = display.aspect_ratio || "16:9";
     displayDiv.appendChild(displayAspectRatioBadge);
+
+    const displayEditIcon = document.createElement("span");
+    displayEditIcon.classList.add(
+      "material-symbols-outlined",
+      "edit-icon-btn",
+    );
+    displayEditIcon.textContent = "edit";
+    displayEditIcon.onclick = (e) => {
+      e.stopPropagation();
+      openEditDisplayModal("inactive", display.id);
+    };
+    displayDiv.appendChild(displayEditIcon);
 
     ungroupedDisplaysDiv.appendChild(displayDiv);
   });
@@ -1880,8 +1905,9 @@ function renderGroups() {
     leftDiv.appendChild(checkboxDiv);
 
     const titleSpan = document.createElement("span");
-    titleSpan.classList.add("group-title");
+    titleSpan.classList.add("group-title", "text-truncate");
     titleSpan.innerHTML = autoHyphenate(group.name);
+    titleSpan.title = group.name;
     leftDiv.appendChild(titleSpan);
 
     // Add aspect ratio badge
@@ -1967,7 +1993,9 @@ function renderGroups() {
       displayDiv.appendChild(tvIcon);
 
       const displayTitle = document.createElement("span");
+      displayTitle.classList.add("text-truncate");
       displayTitle.textContent = display.name;
+      displayTitle.title = display.name;
       displayDiv.appendChild(displayTitle);
 
       // Add aspect ratio badge for display
@@ -3781,7 +3809,7 @@ function toggleCheckAll() {
   const allGroupIds = [];
   groups.forEach((group) => {
     const groupIdAttr = group.getAttribute("data-group-id");
-    if (groupIdAttr && groupIdAttr !== "null") {
+    if (groupIdAttr && groupIdAttr !== "inactive") {
       const groupId = parseInt(groupIdAttr);
       if (!isNaN(groupId)) {
         allGroupIds.push(groupId);
