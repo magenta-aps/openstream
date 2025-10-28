@@ -36,16 +36,15 @@
                 </div>
             </div>
             
-            <div class="d-flex gap-2">
-                <button type="button" id="btnEditMediaPreview" class="btn btn-primary">
-                    <span class="material-symbols-outlined me-1">edit</span>
-                    {% trans "Edit" %}
-                </button>
-                <button type="button" id="btnDeleteMediaPreview" class="btn btn-danger">
-                    <span class="material-symbols-outlined me-1">delete</span>
-                    {% trans "Delete" %}
-                </button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <div class="d-flex gap-2" id="actionButtonsMediaPreview">
+                <button 
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal" 
+                    {{#if returnModal}}
+                        data-bs-target="#{{returnModal}}"
+                        data-bs-toggle="modal"
+                    {{/if}}>
                     <span class="material-symbols-outlined me-1">cancel</span>
                     {% trans "Cancel" %}
                 </button>
