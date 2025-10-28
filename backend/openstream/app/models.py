@@ -162,6 +162,10 @@ class Branch(models.Model):
     def __str__(self):
         return f"{self.suborganisation.organisation.name} / {self.suborganisation.name} / {self.name}"
 
+    class Meta:
+        # Ensure branch names are unique within the same suborganisation
+        unique_together = (("suborganisation", "name"),)
+
 
 class BranchURLCollectionItem(models.Model):
     branch = models.ForeignKey(
@@ -615,6 +619,9 @@ class DisplayWebsiteGroup(models.Model):
 
 class DisplayWebsite(models.Model):
     name = models.CharField(max_length=255)
+    # Optional UID provided by external management systems to uniquely
+    # identify a screen across hostname changes. Not required.
+    uid = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     display_website_group = models.ForeignKey(
         DisplayWebsiteGroup,
         on_delete=models.CASCADE,
@@ -646,15 +653,34 @@ class DisplayWebsite(models.Model):
             raise ValidationError(
                 f"Display aspect ratio ({self.aspect_ratio}) does not match group aspect ratio ({self.display_website_group.aspect_ratio}). Only displays with matching aspect ratios can be added to this group."
             )
-        super().clean()
+            # Ensure uid is globally unique within the same organisation
+            if self.uid:
+                org = None
+                if getattr(self.branch, "suborganisation", None):
+                    org = getattr(self.branch.suborganisation, "organisation", None)
+                # If we have an organisation, search for same uid within that organisation
+                if org:
+                    if (
+                        DisplayWebsite.objects.filter(
+                            uid=self.uid, branch__suborganisation__organisation=org
+                        )
+                        .exclude(pk=self.pk)
+                        .exists()
+                    ):
+                        raise ValidationError(
+                            f"UID '{self.uid}' must be unique within the same organisation."
+                        )
+            super().clean()
 
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
 
     class Meta:
-        # If you want the name unique within the Branch:
-        unique_together = ("name", "branch")
+        # Preserve name uniqueness within a branch. Additionally allow
+        # lookups by uid within a branch. uid itself is optional so we do
+        # not enforce uniqueness across null uids at the DB level here.
+        unique_together = (("name", "branch"),)
 
     def __str__(self):
         return self.name

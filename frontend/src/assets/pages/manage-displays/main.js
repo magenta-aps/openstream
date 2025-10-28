@@ -11,6 +11,7 @@ import {
   showToast,
   autoHyphenate,
   initSignOutButton,
+  initOrgQueryParams,
 } from "../../utils/utils";
 import {
   translateHTML,
@@ -977,15 +978,6 @@ async function copyAPIKey() {
       regApiKeyInputEl.value = apiKey || "";
     }
 
-    // Show which branch this registration applies to (if available in localStorage)
-    const branchNameEl = document.getElementById("registrationBranchName");
-    try {
-      const branchName = localStorage.getItem("selectedBranchName") || "";
-      if (branchNameEl) branchNameEl.innerText = branchName || "(unknown)";
-    } catch (e) {
-      // ignore localStorage access errors
-    }
-
     // If the user changes the aspect ratio in the modal, update the input live.
     const aspectSelector = document.getElementById("registrationAspectRatio");
     const updateRegistrationUrlInput = () => {
@@ -1731,6 +1723,8 @@ document.addEventListener("DOMContentLoaded", async function () {
   // Load all data and initialize UI and calendar
   await refreshData();
   initCalendar();
+
+  initOrgQueryParams();
 });
 
 function populateDropdown(

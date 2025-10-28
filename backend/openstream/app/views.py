@@ -403,6 +403,65 @@ class SubOrganisationDetailAPIView(APIView):
 
 
 ###############################################################################
+# Simple name lookup endpoints
+###############################################################################
+
+
+class OrganisationNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        org = get_object_or_404(Organisation, pk=pk)
+
+        # Allow if user is super_admin or member of the organisation
+        if not (
+            user_is_super_admin(request.user)
+            or OrganisationMembership.objects.filter(
+                user=request.user, organisation=org
+            ).exists()
+        ):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        return Response({"name": org.name}, status=200)
+
+
+class SubOrganisationNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        suborg = get_object_or_404(SubOrganisation, pk=pk)
+
+        # Allow super_admin, org_admin for parent org, or any membership tied to the suborganisation
+        if user_is_super_admin(request.user):
+            return Response({"name": suborg.name}, status=200)
+
+        if OrganisationMembership.objects.filter(
+            user=request.user, organisation=suborg.organisation, role="org_admin"
+        ).exists():
+            return Response({"name": suborg.name}, status=200)
+
+        if OrganisationMembership.objects.filter(
+            user=request.user, suborganisation=suborg
+        ).exists():
+            return Response({"name": suborg.name}, status=200)
+
+        return Response({"detail": "Not allowed."}, status=403)
+
+
+class BranchNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        branch = get_object_or_404(Branch, pk=pk)
+
+        # Use existing helper to determine access
+        if not user_can_access_branch(request.user, branch):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        return Response({"name": branch.name}, status=200)
+
+
+###############################################################################
 # Branch CRUD
 ###############################################################################
 
@@ -4585,14 +4644,12 @@ class CreateScreenAPIView(APIView):
                 {"error": "API key does not map to a valid branch."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        # Create a new DisplayWebsite record. The model validates that
-        # `name` is non-blank on save, so provide a temporary unique
-        # name when creating, then update it to the desired `SCR{ id }`
-        # format after the object has an id.
         import uuid
 
-        temp_name = f"SCR-temp-{uuid.uuid4().hex[:8]}"
+        # Read optional parameters: uid and hostname. uid is an optional
+        # external identifier that should be unique per branch.
+        uid = request.data.get("uid") or request.query_params.get("uid")
+        hostname = request.data.get("hostname") or request.query_params.get("hostname")
 
         # Accept optional aspect_ratio from request body or query params
         aspect_ratio = (
@@ -4601,15 +4658,73 @@ class CreateScreenAPIView(APIView):
             or DisplayWebsite._meta.get_field("aspect_ratio").get_default()
         )
 
+        # If a uid is provided, try to find an existing screen in this branch
+        # matching the uid. If found, update the hostname if provided and
+        # different, then return the existing screen. If not found, create
+        # a new DisplayWebsite with the provided uid and hostname.
+        if uid:
+            try:
+                screen = DisplayWebsite.objects.get(uid=uid, branch=branch)
+                # Update name if hostname provided and different
+                if hostname and screen.name != hostname:
+                    screen.name = hostname
+                    screen.save()
+                return Response(
+                    {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
+                )
+            except DisplayWebsite.DoesNotExist:
+                # If a screen with this uid exists elsewhere in the SAME organisation,
+                # reassign it to this branch and clear its group (mark as not-activated).
+                try:
+                    # Resolve organisation from branch -> suborganisation -> organisation
+                    org = None
+                    if getattr(branch, "suborganisation", None):
+                        org = getattr(branch.suborganisation, "organisation", None)
+                    if org:
+                        existing = DisplayWebsite.objects.get(
+                            uid=uid, branch__suborganisation__organisation=org
+                        )
+                    else:
+                        # Fallback: try a global uid lookup
+                        existing = DisplayWebsite.objects.get(uid=uid)
+                    # Reassign only if it's on a different branch
+                    if existing.branch_id != branch.id:
+                        existing.branch = branch
+                        existing.display_website_group = None
+                        # Keep name, but update if hostname provided
+                        if hostname:
+                            existing.name = hostname
+                        existing.save()
+                    return Response(
+                        {
+                            "screenId": existing.id,
+                            "name": existing.name,
+                            "branch_id": branch.id,
+                        }
+                    )
+                except DisplayWebsite.DoesNotExist:
+                    # Create new with uid and hostname (or temporary name)
+                    name = hostname or f"SCR-temp-{uuid.uuid4().hex[:8]}"
+                    screen = DisplayWebsite.objects.create(
+                        branch=branch, name=name, uid=uid, aspect_ratio=aspect_ratio
+                    )
+                # If we used a temp name and no hostname was provided, set SCR{id}
+                if not hostname:
+                    screen.name = f"SCR{screen.id}"
+                    screen.save()
+                return Response(
+                    {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
+                )
+
+        # No uid provided: fall back to original behavior creating a screen
+        # with a temporary name and returning SCR{id}.
+        temp_name = f"SCR-temp-{uuid.uuid4().hex[:8]}"
         screen = DisplayWebsite.objects.create(
             branch=branch, name=temp_name, aspect_ratio=aspect_ratio
         )
-
-        # Now set the desired name using the assigned id and save again.
         screen.name = f"SCR{screen.id}"
         screen.save()
 
-        # Return the new screen details as JSON.
         return Response(
             {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
         )
@@ -4627,6 +4742,9 @@ class CheckScreenGroupAPIView(APIView):
         # Get the parameters from the query string.
         screen_id = request.query_params.get("screenId")
         api_key_value = request.query_params.get("apiKey")
+        # Optional uid and hostname for lookup
+        uid = request.query_params.get("uid")
+        hostname = request.query_params.get("hostname")
 
         if not screen_id or not api_key_value:
             return Response(
@@ -4651,13 +4769,54 @@ class CheckScreenGroupAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Lookup the screen for this branch.
-        try:
-            screen = DisplayWebsite.objects.get(id=screen_id, branch=branch)
-        except DisplayWebsite.DoesNotExist:
-            return Response(
-                {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+        # If uid is provided, prefer lookup by uid within this branch. If found,
+        # ensure hostname updates if provided. Otherwise, fall back to id lookup.
+        screen = None
+        if uid:
+            try:
+                screen = DisplayWebsite.objects.get(uid=uid, branch=branch)
+                # If hostname provided and differs, update name
+                if hostname and screen.name != hostname:
+                    screen.name = hostname
+                    screen.save()
+            except DisplayWebsite.DoesNotExist:
+                # No screen with this uid found in this branch. Check if a screen
+                # with this uid exists elsewhere in the SAME organisation. If so,
+                # reassign it to this branch and clear its group (mark not-activated).
+                try:
+                    # Resolve organisation from branch -> suborganisation -> organisation
+                    org = None
+                    if getattr(branch, "suborganisation", None):
+                        org = getattr(branch.suborganisation, "organisation", None)
+                    if org:
+                        existing = DisplayWebsite.objects.get(
+                            uid=uid, branch__suborganisation__organisation=org
+                        )
+                    else:
+                        # Fallback: try a global uid lookup
+                        existing = DisplayWebsite.objects.get(uid=uid)
+                    # Reassign if it's on a different branch
+                    if existing.branch_id != branch.id:
+                        existing.branch = branch
+                        existing.display_website_group = None
+                        if hostname:
+                            existing.name = hostname
+                        existing.save()
+                    screen = existing
+                except DisplayWebsite.DoesNotExist:
+                    # No screen with this uid found anywhere in the organisation
+                    return Response(
+                        {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
+                    )
+
+        if screen is None:
+            # Lookup by provided screen id
+            try:
+                screen = DisplayWebsite.objects.get(id=screen_id, branch=branch)
+            except DisplayWebsite.DoesNotExist:
+                return Response(
+                    {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
+                )
 
         # Return group information if available.
         if screen.display_website_group:
