@@ -95,8 +95,8 @@ class Command(BaseCommand):
 
     def signin_keycloak_admin(self) -> TokenResponse:
         return self.kc_adm.auth(
-            username=settings.KEYCLOAK_ADMIN_CLIENT_ID,
-            password=settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
+            username=settings.KEYCLOAK_ADMIN_USERNAME,
+            password=settings.KEYCLOAK_ADMIN_PASSWORD,
         )
 
     def get_keycloak_users(self):
@@ -272,8 +272,8 @@ class Command(BaseCommand):
 
         # Get Keycloak users
         kc_token = self.kc_adm.auth(
-            username=settings.KEYCLOAK_ADMIN_CLIENT_ID,
-            password=settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
+            username=settings.KEYCLOAK_ADMIN_USERNAME,
+            password=settings.KEYCLOAK_ADMIN_PASSWORD,
         )
 
         kc_users_total = self.kc_adm.count_realm_users(
