@@ -325,6 +325,65 @@ class KeycloakAdminClient(KeycloakBaseClient):
                 resp.status_code, data=resp.json() if resp.content else None
             )
 
+        new_kc_user_id = resp.headers["Location"].rstrip("/").split("/")[-1]
+        return new_kc_user_id
+
+    def add_realm_role_to_user(
+        self, token: TokenResponse, realm: str, user_id: str, role
+    ):
+        resp = requests.post(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}/role-mappings/realm",
+            headers={
+                "Authorization": f"Bearer {token.access_token}",
+                "Content-Type": "application/json",
+            },
+            json=[role],
+        )
+
+        if resp.status_code != 204:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
+    def get_realm_role(self, token: TokenResponse, realm: str, role_name: str):
+        resp = requests.get(
+            f"{self.url()}/admin/realms/{realm}/roles/{role_name}",
+            headers={"Authorization": f"Bearer {token.access_token}"},
+        )
+
+        if resp.status_code != 200:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
+        return resp.json()
+
+    def set_realm_user_password(
+        self,
+        token: TokenResponse,
+        realm: str,
+        user_id: str,
+        new_password: str,
+        temporary: bool = True,
+    ):
+        resp = requests.put(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}/reset-password",
+            headers={
+                "Authorization": f"Bearer {token.access_token}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "type": "password",
+                "value": new_password,
+                "temporary": temporary,
+            },
+        )
+
+        if resp.status_code != 204:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
 
 # Helper methods
 
