@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import { showToast, token, parentOrgID } from "../../../../utils/utils.js";
+import { showToast, token, parentOrgID, authGetAccessToken } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
@@ -296,7 +296,9 @@ export async function openCreateSuborgTemplateModal(suborgId) {
       }
 
       // Refresh template list and automatically select the newly created template
+      const token = await authGetAccessToken()
       await fetchAllSuborgTemplatesAndPopulateStore(
+        token,
         currentSuborgId,
         newTemplate.id,
       );

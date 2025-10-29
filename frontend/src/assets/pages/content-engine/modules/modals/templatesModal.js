@@ -443,6 +443,7 @@ if (confirmBtn) {
           const suborgId = queryParams.suborg_id;
           if (suborgId) {
             await fetchAllSuborgTemplatesAndPopulateStore(
+              token,
               suborgId,
               store.editingTemplateId,
             );

@@ -17,7 +17,7 @@
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
-import { showToast, token } from "../../../../utils/utils.js";
+import { authGetAccessToken, showToast } from "../../../../utils/utils.js";
 import { updateResolution } from "./virutalPreviewResolution.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
 import { getCurrentAspectRatio } from "./addSlide.js";
@@ -103,7 +103,7 @@ export function updateAspectRatioDisplay() {
  * Check if a 'suborg_templates' branch exists for the suborg, create it if not
  * Returns the branch ID to use for media operations
  */
-async function ensureSuborgTemplatesBranch(suborgIdToUse) {
+async function ensureSuborgTemplatesBranch(token, suborgIdToUse) {
   try {
     // First, fetch all branches for the suborg to check if 'suborg_templates' exists
     const resp = await fetch(
@@ -170,6 +170,7 @@ async function ensureSuborgTemplatesBranch(suborgIdToUse) {
  * Fetch all templates available for a suborg (global + suborg-specific)
  */
 export async function fetchAllSuborgTemplatesAndPopulateStore(
+  token,
   suborgIdToUse,
   templateIdToPreserve = null,
 ) {
@@ -346,13 +347,15 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
  * Initialize the suborg template editor
  */
 export async function initSuborgTemplateEditor(suborgIdToUse) {
+  const token = await authGetAccessToken()
+
   suborgId = suborgIdToUse;
   store.editorMode = "suborg_templates";
   console.log(`Initializing suborg template editor for suborg ID: ${suborgId}`);
 
   try {
     // Ensure 'suborg_templates' branch exists and get its ID
-    const suborgTemplatesBranchId = await ensureSuborgTemplatesBranch(suborgId);
+    const suborgTemplatesBranchId = await ensureSuborgTemplatesBranch(token, suborgId);
 
     // Set the selectedBranchID in localStorage so media operations work
     localStorage.setItem("selectedBranchID", suborgTemplatesBranchId);
@@ -360,7 +363,7 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
       `Set selectedBranchID to suborg_templates branch: ${suborgTemplatesBranchId}`,
     );
 
-    const success = await fetchAllSuborgTemplatesAndPopulateStore(suborgId);
+    const success = await fetchAllSuborgTemplatesAndPopulateStore(token, suborgId);
     if (!success) {
       console.error(gettext("Failed to fetch and populate suborg templates."));
       return;
@@ -386,6 +389,8 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
  * Update a suborg template
  */
 export async function updateSuborgTemplate(templateId, templateData) {
+  const token = await authGetAccessToken()
+
   try {
     const resp = await fetch(
       `${BASE_URL}/api/suborg-templates/${templateId}/`,
@@ -415,6 +420,8 @@ export async function updateSuborgTemplate(templateId, templateData) {
  * Delete a suborg template
  */
 export async function deleteSuborgTemplate(templateId) {
+  const token = await authGetAccessToken()
+
   try {
     const resp = await fetch(
       `${BASE_URL}/api/suborg-templates/${templateId}/`,
