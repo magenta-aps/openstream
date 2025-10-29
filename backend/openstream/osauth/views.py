@@ -98,15 +98,16 @@ class SSOSignInView(APIView):
         if not redirect_uri:
             raise exceptions.APIException("Missing SSO redirect_uri")
 
+        kc_client = kc_client_from_settings()
         params = {
-            "client_id": settings.KEYCLOAK_CLIENT_ID,
+            "client_id": kc_client.client_id,
             "response_type": "code",
             "scope": "openid email profile",
             "redirect_uri": redirect_uri,
         }
 
         return redirect(
-            f"http://localhost:8080/realms/{settings.KEYCLOAK_REALM}/protocol/openid-connect/auth?{urlencode(params)}"
+            f"{kc_client.url_realm()}/protocol/openid-connect/auth?{urlencode(params)}"
         )
 
 
