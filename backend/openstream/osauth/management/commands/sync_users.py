@@ -4,6 +4,7 @@
 from datetime import datetime
 import math
 from logging import getLogger
+import secrets
 import textwrap
 from typing import Dict, List
 from django.conf import settings
@@ -11,6 +12,7 @@ from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.core.management import BaseCommand
 
+from app.models import OrganisationMembership
 from osauth.keycloak import (
     KeycloakAdminClient,
     KeycloakError,
@@ -113,37 +115,13 @@ class Command(BaseCommand):
             fail_silently=False,
         )
 
-    def handle(self, *args, **options):
-        logger.info("Sync Users Management Command")
-        logger.info("-----------------------------")
-        self.verbose = options["verbose"]
-        self.dry_run = options["dry_run"]
-        self.batch_size = options["batch_size"]
-        self.compare_field = options["compare_field"]
-
-        # Get Keycloak users
-        kc_token = self.kc_adm.auth(
-            username=settings.KEYCLOAK_ADMIN_CLIENT_ID,
-            password=settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
-        )
-
-        kc_users_total = self.kc_adm.count_realm_users(
-            kc_token, settings.KEYCLOAK_REALM
-        )
-        logger.info(f"Total Keycloak-users: {kc_users_total}")
-        kc_users = self.kc_adm.list_realm_users(
-            kc_token, settings.KEYCLOAK_REALM, kc_users_total
-        )
-
-        # Get local users
-        total = User.objects.count()
-        logger.info(f"Total Django-users: {total}")
-
-        # Go through users in batch and check if they need to be synced
+    def get_django_users(
+        self, kc_users: List[UserRepresentation], django_users_total: int
+    ):
         users_to_create: List[User] = []
         users_to_update: List[User] = []
 
-        num_batches = math.ceil(total / self.batch_size)
+        num_batches = math.ceil(django_users_total / self.batch_size)
         for batch_index in range(num_batches):
             start = batch_index * self.batch_size
             end = start + self.batch_size
@@ -174,28 +152,103 @@ class Command(BaseCommand):
 
                 # TODO: Check if user needs to be updated
 
+        return users_to_create, users_to_update
+
+    def get_django_user_org_memberships(
+        self, user: User
+    ) -> tuple[bool, List[int], List[int], List[int], List[int]]:
+        user_memberships = OrganisationMembership.objects.filter(user=user)
+        return (
+            user_memberships.filter(role="super_admin").count() > 0,
+            list(
+                user_memberships.filter(role="org_admin").values_list("id", flat=True)
+            ),
+            list(
+                user_memberships.filter(role="suborg_admin").values_list(
+                    "id", flat=True
+                )
+            ),
+            list(
+                user_memberships.filter(role="branch_admin").values_list(
+                    "id", flat=True
+                )
+            ),
+            list(user_memberships.filter(role="employee").values_list("id", flat=True)),
+        )
+
+    def handle(self, *args, **options):
+        logger.info("Sync Users Management Command")
+        logger.info("-----------------------------")
+        self.verbose = options["verbose"]
+        self.dry_run = options["dry_run"]
+        self.batch_size = options["batch_size"]
+        self.compare_field = options["compare_field"]
+
+        # Get Keycloak users
+        kc_token = self.kc_adm.auth(
+            username=settings.KEYCLOAK_ADMIN_CLIENT_ID,
+            password=settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
+        )
+
+        kc_users_total = self.kc_adm.count_realm_users(
+            kc_token, settings.KEYCLOAK_REALM
+        )
+        logger.info(f"Total Keycloak-users: {kc_users_total}")
+        kc_users = self.kc_adm.list_realm_users(
+            kc_token, settings.KEYCLOAK_REALM, kc_users_total
+        )
+
+        # Get local users
+        django_users_total = User.objects.count()
+        logger.info(f"Total Django-users: {django_users_total}")
+        django_users_to_create, django_users_to_update = self.get_django_users(
+            kc_users, django_users_total
+        )
+
         # Perform creates
         kc_users_created: List[UserRepresentation] = []
         kc_users_created_failed: List[UserRepresentation] = []
 
-        for user in users_to_create:
+        for user in django_users_to_create:
+            (
+                super_admin_membership,
+                org_admin_memberships,
+                subOrg_admin_memberships,
+                branch_admin_memberships,
+                employee_memberships,
+            ) = self.get_django_user_org_memberships(user.id)
+
             try:
-                # NOTE: `emailVerified=True` since we will send a password-reset mail
                 new_kc_user = UserRepresentation(
                     username=user.username,
                     email=user.email,
+                    # NOTE: `emailVerified=True` since we will send a password-reset mail
                     emailVerified=True,
                     enabled=True,
+                    attributes={
+                        "organistationAdmin": ",".join(
+                            str(om) for om in org_admin_memberships
+                        ),
+                        "subOrganisationAdmin": ",".join(
+                            str(om) for om in subOrg_admin_memberships
+                        ),
+                        "branchAdmin": ",".join(
+                            str(om) for om in branch_admin_memberships
+                        ),
+                        "employee": ",".join(str(om) for om in employee_memberships),
+                    },
                 )
 
                 if not self.dry_run:
                     self.kc_adm.create_realm_user(
                         kc_token, settings.KEYCLOAK_REALM, new_kc_user
                     )
-                kc_users_created.append(user)
+                    kc_users_created.append(user)
             except KeycloakError:
                 logger.exception("Failed to create keycloak user")
                 kc_users_created_failed.append(user)
+
+            # TODO: Create existing OrganisationMembership's in Keycloak
 
         # TODO: Perform updates
         kc_users_updated = []
@@ -207,7 +260,7 @@ class Command(BaseCommand):
         password_resets_total = len(kc_users_created)
         for user in kc_users_created:
             # TODO: Generate a new temporary password for the user
-            temp_pass = "magenta-testtest"
+            temp_pass = secrets.token_urlsafe(8)
 
             # Send mail with temp password
             send_mail_dict = {
@@ -220,8 +273,7 @@ class Command(BaseCommand):
             try:
                 if not self.dry_run:
                     send_mail(**send_mail_dict)
-
-                password_resets_sent.append(send_mail_dict)
+                    password_resets_sent.append(send_mail_dict)
             except Exception:
                 logger.exception("Error sending password-reset mail")
                 password_resets_fails.append(send_mail_dict)
@@ -230,10 +282,10 @@ class Command(BaseCommand):
         logger.info("\nReport:")
         logger.info("-----------------------------")
         logger.info(
-            f"  - Created users: {len(kc_users_created)} / {len(users_to_create)}"
+            f"  - Created users: {len(kc_users_created)} / {len(django_users_to_create)}"
         )
         logger.info(
-            f"  - Updated users: {len(kc_users_updated)} / {len(users_to_update)}"
+            f"  - Updated users: {len(kc_users_updated)} / {len(django_users_to_update)}"
         )
         logger.info(
             f"  - Password resets: {len(password_resets_sent)} / {password_resets_total}"

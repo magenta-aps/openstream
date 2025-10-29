@@ -81,12 +81,13 @@ class UserRepresentation(BaseModel):
     emailVerified: bool
     enabled: bool
 
-    createdTimestamp: int | None = None
+    attributes: Dict[str, Any] = {}
     totp: bool | None = None
     disableableCredentialTypes: List[Any] | None = None
     requiredActions: List[Any] | None = None
     notBefore: int | None = None
     access: Dict[str, Any] | None = None
+    createdTimestamp: int | None = None
 
 
 # Keycloak Clients
