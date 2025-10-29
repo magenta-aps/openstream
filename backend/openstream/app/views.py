@@ -412,6 +412,7 @@ class SubOrganisationDetailAPIView(APIView):
 
 
 class OrganisationNameAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -430,6 +431,7 @@ class OrganisationNameAPIView(APIView):
 
 
 class SubOrganisationNameAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
@@ -453,6 +455,7 @@ class SubOrganisationNameAPIView(APIView):
 
 
 class BranchNameAPIView(APIView):
+    authentication_classes = [OSAuth]
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
