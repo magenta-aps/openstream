@@ -677,13 +677,13 @@ async function fetchSubOrgs(token) {
     }
     subOrgsData = data;
 
-    renderSuborgsAndBranches(data, isAnyTypeOfAdmin);
+    renderSuborgsAndBranches(token, data, isAnyTypeOfAdmin);
   } catch (error) {
     console.error(gettext("Error fetching suborganisations:"), error);
   }
 }
 
-function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
+function renderSuborgsAndBranches(token, suborgList, isAnyTypeOfAdmin) {
   const container = document.getElementById("suborgAccordion");
   container.innerHTML = "";
 
@@ -747,7 +747,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         }
 
         if (!templateBranchId && (isActingUserOrgAdmin || suborg.user_role === "suborg_admin")) {
-          const suborgBranch = await createBranch(suborg.id, "suborg_templates");
+          const suborgBranch = await createBranch(token, suborg.id, "suborg_templates");
           templateBranchId = suborgBranch.id;
         }
 

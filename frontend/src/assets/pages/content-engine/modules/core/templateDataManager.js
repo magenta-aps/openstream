@@ -568,7 +568,7 @@ export async function deleteTemplateOnBackend(templateId) {
       // Refresh suborg templates; do not reapply a previously captured
       // resolution. The populate function will set resolution based on
       // the currently selected template (or defaults) when applicable.
-      await fetchAllSuborgTemplatesAndPopulateStore(suborgId);
+      await fetchAllSuborgTemplatesAndPopulateStore(token, suborgId);
     } else if (parentOrgID) {
       // Refresh org templates; do not reapply a previously captured
       // resolution. The populate function will set resolution based on

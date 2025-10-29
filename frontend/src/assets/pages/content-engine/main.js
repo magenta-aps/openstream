@@ -15,6 +15,7 @@ import {
   makeActiveInNav,
   initSignOutButton,
   initOrgQueryParams,
+  authGetAccessToken,
 } from "../../utils/utils.js";
 import { getCurrentAspectRatio } from "./modules/core/addSlide.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
@@ -277,7 +278,9 @@ if (queryParams.mode === "suborg_templates") {
   if (suborgId) {
     // Fetch and display suborg name
     const { BASE_URL } = await import("../../utils/constants.js");
-    const { token } = await import("../../utils/utils.js");
+    // const { token } = await import("../../utils/utils.js");
+    const token = await authGetAccessToken();
+
 
     try {
       const response = await fetch(
