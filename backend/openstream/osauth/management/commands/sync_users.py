@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 from datetime import datetime
+import email
 import math
 from logging import getLogger
 import secrets
 import textwrap
-from typing import Dict, List
+from typing import Dict, List, Set
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
@@ -51,6 +52,7 @@ class Command(BaseCommand):
     dry_run = False
     batch_size = 100
     compare_field = "username"
+    temp_password = ""
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -83,6 +85,12 @@ class Command(BaseCommand):
             type=str,
             default=self.compare_field,
             help=f"What user-field to use for getting Keycloak user equivilent (default: {self.batch_size}).",
+        )
+        parser.add_argument(
+            "--temp_password",
+            type=str,
+            default=self.temp_password,
+            help=f"Number of users to process per batch (default: {self.batch_size}).",
         )
 
     def signin_keycloak_admin(self) -> TokenResponse:
@@ -134,6 +142,13 @@ class Command(BaseCommand):
                 )
 
             for user in users:
+                if not user.email:
+                    if self.verbose:
+                        logger.warning(
+                            f"  - {user.username} - Missing 'email' - skipping"
+                        )
+                    continue
+
                 if self.verbose:
                     logger.info(f"  - {user.username}")
 
@@ -156,25 +171,95 @@ class Command(BaseCommand):
 
     def get_django_user_org_memberships(
         self, user: User
-    ) -> tuple[bool, List[int], List[int], List[int], List[int]]:
+    ) -> tuple[bool, Set[int], Set[int], Set[int], Set[int]]:
         user_memberships = OrganisationMembership.objects.filter(user=user)
         return (
             user_memberships.filter(role="super_admin").count() > 0,
-            list(
-                user_memberships.filter(role="org_admin").values_list("id", flat=True)
+            set(
+                user_memberships.filter(role="org_admin").values_list(
+                    "organisation_id", flat=True
+                )
             ),
-            list(
+            set(
                 user_memberships.filter(role="suborg_admin").values_list(
-                    "id", flat=True
+                    "suborganisation_id", flat=True
                 )
             ),
-            list(
+            set(
                 user_memberships.filter(role="branch_admin").values_list(
-                    "id", flat=True
+                    "branch_id", flat=True
                 )
             ),
-            list(user_memberships.filter(role="employee").values_list("id", flat=True)),
+            set(
+                user_memberships.filter(role="employee").values_list(
+                    "organisation_id", flat=True
+                )
+            ),
         )
+
+    def create_django_users_in_keycloak(
+        self, token: TokenResponse, django_users: List[User]
+    ) -> tuple[List[UserRepresentation], List[UserRepresentation]]:
+        kc_users_created: List[UserRepresentation] = []
+        kc_users_created_failed: List[UserRepresentation] = []
+
+        for user in django_users:
+            (
+                super_admin_membership,
+                org_admin_memberships,
+                subOrg_admin_memberships,
+                branch_admin_memberships,
+                employee_memberships,
+            ) = self.get_django_user_org_memberships(user.id)
+
+            # Create the user in Keycloak
+            try:
+                new_kc_user = UserRepresentation(
+                    username=user.username,
+                    email=user.email,
+                    # NOTE: `emailVerified=True` since we will send a password-reset mail
+                    emailVerified=True,
+                    enabled=True,
+                    attributes={
+                        "organistationAdmin": ",".join(
+                            str(om) for om in org_admin_memberships
+                        ),
+                        "subOrganisationAdmin": ",".join(
+                            str(om) for om in subOrg_admin_memberships
+                        ),
+                        "branchAdmin": ",".join(
+                            str(om) for om in branch_admin_memberships
+                        ),
+                        "employee": ",".join(str(om) for om in employee_memberships),
+                    },
+                )
+
+                if self.dry_run:
+                    continue
+
+                new_kc_user.id = self.kc_adm.create_realm_user(
+                    token, settings.KEYCLOAK_REALM, new_kc_user
+                )
+
+                kc_users_created.append(new_kc_user)
+
+                # Check if we need to assign "super_admin" priviliges
+                if super_admin_membership:
+                    kc_role_super_admin = self.kc_adm.get_realm_role(
+                        token, settings.KEYCLOAK_REALM, "super_admin"
+                    )
+
+                    self.kc_adm.add_realm_role_to_user(
+                        token,
+                        settings.KEYCLOAK_REALM,
+                        new_kc_user.id,
+                        kc_role_super_admin,
+                    )
+            except KeycloakError:
+                logger.exception("Failed to create keycloak user")
+                kc_users_created_failed.append(user)
+
+        return kc_users_created, kc_users_created_failed
 
     def handle(self, *args, **options):
         logger.info("Sync Users Management Command")
@@ -183,6 +268,7 @@ class Command(BaseCommand):
         self.dry_run = options["dry_run"]
         self.batch_size = options["batch_size"]
         self.compare_field = options["compare_field"]
+        self.temp_password = options["temp_password"]
 
         # Get Keycloak users
         kc_token = self.kc_adm.auth(
@@ -206,77 +292,67 @@ class Command(BaseCommand):
         )
 
         # Perform creates
-        kc_users_created: List[UserRepresentation] = []
-        kc_users_created_failed: List[UserRepresentation] = []
-
-        for user in django_users_to_create:
-            (
-                super_admin_membership,
-                org_admin_memberships,
-                subOrg_admin_memberships,
-                branch_admin_memberships,
-                employee_memberships,
-            ) = self.get_django_user_org_memberships(user.id)
-
-            try:
-                new_kc_user = UserRepresentation(
-                    username=user.username,
-                    email=user.email,
-                    # NOTE: `emailVerified=True` since we will send a password-reset mail
-                    emailVerified=True,
-                    enabled=True,
-                    attributes={
-                        "organistationAdmin": ",".join(
-                            str(om) for om in org_admin_memberships
-                        ),
-                        "subOrganisationAdmin": ",".join(
-                            str(om) for om in subOrg_admin_memberships
-                        ),
-                        "branchAdmin": ",".join(
-                            str(om) for om in branch_admin_memberships
-                        ),
-                        "employee": ",".join(str(om) for om in employee_memberships),
-                    },
-                )
-
-                if not self.dry_run:
-                    self.kc_adm.create_realm_user(
-                        kc_token, settings.KEYCLOAK_REALM, new_kc_user
-                    )
-                    kc_users_created.append(user)
-            except KeycloakError:
-                logger.exception("Failed to create keycloak user")
-                kc_users_created_failed.append(user)
-
-            # TODO: Create existing OrganisationMembership's in Keycloak
+        kc_users_created, kc_users_created_failed = (
+            self.create_django_users_in_keycloak(kc_token, django_users_to_create)
+        )
 
         # TODO: Perform updates
         kc_users_updated = []
         kc_users_updated_fails = []
 
         # TODO: Handle password reset for new users
-        password_resets_sent: List[Dict] = []
-        password_resets_fails: List[Dict] = []
+        password_resets_sent: List[str] = []
+        password_resets_fails: List[str] = []
         password_resets_total = len(kc_users_created)
-        for user in kc_users_created:
-            # TODO: Generate a new temporary password for the user
+
+        if self.temp_password:
+            logger.warning(
+                "\nTEMP_PASSWORD is active - "
+                "Temporary password set directly instead of generating a random "
+                "password and sending by email."
+            )
+
+        for kc_user in kc_users_created:
+            if self.temp_password:
+                try:
+                    self.kc_adm.set_realm_user_password(
+                        kc_token,
+                        settings.KEYCLOAK_REALM,
+                        kc_user.id,
+                        self.temp_password,
+                    )
+                    password_resets_sent.append(kc_user.id)
+                except KeycloakError:
+                    logger.exception("Error sending password-reset mail")
+                    password_resets_fails.append(kc_user.id)
+                continue
+
+            if not kc_user.email:
+                logger.warning(
+                    f"User '{kc_user.username}' is missing a valid 'email' - Skipping password-reset email!"
+                )
+                continue
+
+            # Generate a new temporary password for the user
             temp_pass = secrets.token_urlsafe(8)
 
             # Send mail with temp password
             send_mail_dict = {
                 "subject": "OpenStream authentication migration - Password Reset",
-                "message": get_user_sync_password_reset_mail_template(user, temp_pass),
+                "message": get_user_sync_password_reset_mail_template(
+                    kc_user, temp_pass
+                ),
                 "from_email": settings.DEFAULT_FROM_EMAIL,
-                "recipient_list": [user.email],
+                "recipient_list": [kc_user.email],
             }
 
             try:
                 if not self.dry_run:
                     send_mail(**send_mail_dict)
-                    password_resets_sent.append(send_mail_dict)
+                password_resets_sent.append(kc_user.id)
             except Exception:
                 logger.exception("Error sending password-reset mail")
-                password_resets_fails.append(send_mail_dict)
+                password_resets_fails.append(kc_user.id)
 
         # Final report
         logger.info("\nReport:")
