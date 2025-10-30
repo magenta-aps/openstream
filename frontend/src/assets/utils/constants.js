@@ -74,8 +74,36 @@ export const CONVERTER_BASE =
   deriveConverterBaseFromHostname() ||
   "http://localhost:8001";
 
-// Frontend specific constants
-export const FRONTEND_HOST = import.meta.env.VITE_FRONTEND_HOST || "https://openstream.dk"
+function deriveFrontendHostFromHostname() {
+  if (typeof window === "undefined" || !window.location) {
+    return null;
+  }
 
-// Backend specific constants
-export const BACKEND_HOST = import.meta.env.VITE_BACKEND_HOST || "https://api.openstream.dk"
+  const host = window.location.hostname;
+
+  switch (host) {
+    case 'localhost':
+    case '127.0.0.1':
+      return "http://localhost:5173";
+    case 'test.openstream.dk':
+      return "https://test.openstream.dk";
+    case 'staging.openstream.dk':
+      return "https://staging.openstream.dk";
+    case 'openstream.dk':
+      return "https://openstream.dk";
+  }
+
+  return null
+}
+
+// FRTONED & BACKEND hosts
+
+export const FRONTEND_HOST =
+  import.meta.env.VITE_FRONTEND_HOST ||
+  deriveFrontendHostFromHostname() ||
+  "https://openstream.dk";
+
+export const BACKEND_HOST =
+  import.meta.env.VITE_BACKEND_HOST ||
+  deriveBaseFromHostname() ||
+  "https://api.openstream.dk";
