@@ -2,12 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 from datetime import datetime
-import email
 import math
 from logging import getLogger
 import secrets
 import textwrap
-from typing import Dict, List, Set
+from typing import List, Set
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
