@@ -56,7 +56,7 @@ import { initShape } from "./modules/elements/shapeElement.js";
 import { initBoxElement } from "./modules/elements/boxElement.js";
 import { initTableElement } from "./modules/elements/tableElement.js";
 import { initListElement } from "./modules/elements/listElement.js";
-import { initTextbox } from "./modules/elements/textbox.js";
+import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
 import { initPlaceholderElement } from "./modules/elements/placeholderElement.js";
 import { initQRCodeElement } from "./modules/elements/qrcodeElement.js";
@@ -76,13 +76,14 @@ import {
   fetchAndInitializeFonts,
   waitForFontsReady,
 } from "./modules/utils/fontUtils.js";
+import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
 import initSlideElementsSidebar from "./modules/core/slideElementsSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
 import * as bootstrap from "bootstrap";
 
-await fetchAndInitializeFonts();
+await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
 (async () => {
   await fetchUserLangugage();
   translateHTML();
@@ -101,7 +102,7 @@ initStatusBar();
 initZoomController();
 
 const initCommonEditorFeatures = () => {
-  initTextbox();
+  initTiptapTextbox();
   initUndoRedo();
   initDeleteElement();
   initDeselectElement();
@@ -141,19 +142,27 @@ const initCommonEditorFeatures = () => {
   initQRCodeElement();
 };
 
-if (queryParams.mode === "edit") {
-  const button = document.querySelector("#aspect-ratio-container button");
+const disableAspectRatioControls = () => {
+  const aspectRatioContainer = document.getElementById(
+    "aspect-ratio-container",
+  );
+  const aspectRatioButton = aspectRatioContainer
+    ? aspectRatioContainer.querySelector("button")
+    : null;
+  if (aspectRatioButton) {
+    aspectRatioButton.remove();
+  }
+
   const aspectRatioSeparator = document.getElementById(
     "aspect-ratio-separator",
   );
-
-  if (button) {
-    button.remove();
-  }
-
   if (aspectRatioSeparator) {
     aspectRatioSeparator.remove();
   }
+};
+
+if (queryParams.mode === "edit") {
+  disableAspectRatioControls();
 
   makeActiveInNav("/manage-content");
   initSlideshowPlayer();
@@ -253,6 +262,7 @@ if (queryParams.mode === "suborg_templates") {
   document.getElementById("slideshow-mode-text").innerText = gettext(
     "Suborganisation Templates",
   );
+  disableAspectRatioControls();
   const navbar = document.getElementById("navbar");
   if (navbar) {
     navbar.style.display = "block";

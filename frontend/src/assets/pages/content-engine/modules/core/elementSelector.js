@@ -11,9 +11,9 @@ import {
 import { setupImageSizeMode } from "../elements/imageElement.js";
 import { setupTableToolbar } from "../elements/tableElement.js";
 import {
-  updateModeRadioButtons,
-  updateToolbarDropdowns,
-} from "../elements/textbox.js";
+  updateTiptapToolbarState,
+  finalizeAllTiptapEditors,
+} from "../elements/tiptapTextbox.js";
 import { setupQRCodeToolbar } from "../elements/qrcodeElement.js";
 
 // Helper function to safely access toolbar-general
@@ -208,6 +208,8 @@ export function selectElement(el, dataObj) {
     }
   });
 
+  finalizeAllTiptapEditors();
+
   hideResizeHandles();
   // Make these globally accessible
   window.selectedElementForUpdate = { element: dataObj, container: el };
@@ -345,17 +347,20 @@ export function selectElement(el, dataObj) {
     createGradientWrapper(el);
   } else if (dataObj.type === "textbox") {
     hideElementToolbars();
-    const wysiwygToolbar = document.querySelector(".wysiwyg-toolbar");
-    wysiwygToolbar?.classList.replace("d-none", "d-flex");
-    wysiwygToolbar?.classList.remove("disabled");
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     // Create gradient wrapper instead of applying border image directly
     createGradientWrapper(el);
     // Update mode radio buttons based on element's state
-    updateModeRadioButtons();
-    // Update toolbar dropdowns (font size, family, line height) based on element's properties
-    updateToolbarDropdowns();
+  } else if (dataObj.type === "tiptap-textbox") {
+    hideElementToolbars();
+    const tiptapToolbar = document.querySelector(".tiptap-toolbar");
+    tiptapToolbar?.classList.replace("d-none", "d-flex");
+    tiptapToolbar?.classList.remove("disabled");
+    setToolbarGeneralVisibility("visible");
+    el.style.outline = "3px dashed blue";
+    createGradientWrapper(el);
+    updateTiptapToolbarState();
   } else if (dataObj.type === "video") {
     setupMuteButtons();
     setupMediaAlignmentRadioButtons();
