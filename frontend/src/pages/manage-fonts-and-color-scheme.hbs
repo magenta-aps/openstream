@@ -25,6 +25,7 @@
                             <table class="table table-hover mb-0">
                                 <thead class="sticky-top bg-white">
                                     <tr>
+                                        <th class="fw-semibold w-1"><span class="visually-hidden">{% trans "Reorder" %}</span></th>
                                         <th class="fw-semibold">{% trans "Font Name" %}</th>
                                         <th class="fw-semibold">{% trans "Example" %}</th>
                                         <th class="fw-semibold">{% trans "Actions" %}</th>
@@ -41,7 +42,7 @@
                     </div>
                     <div class="card shadow-xl rounded-4 border-0 p-3 d-flex flex-column gap-3" id="text-options-card">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h4 class="m-0 text-secondary">{% trans "Tiptap Toolbar Options" %}</h4>
+                            <h4 class="m-0 text-secondary">{% trans "Textbox Toolbar Options" %}</h4>
                         </div>
                         <p class="text-muted small mb-0">{% trans "Choose which formatting controls are available in the text toolbar." %}</p>
                         <div id="admin-required-message-text-options" class="alert alert-warning d-none" role="alert">
@@ -89,6 +90,7 @@
                             <table id="colors-table" class="table table-hover mb-0 d-none">
                                 <thead class="sticky-top bg-white">
                                     <tr>
+                                        <th class="fw-semibold w-1"><span class="visually-hidden">{% trans "Reorder" %}</span></th>
                                         <th class="fw-semibold">{% trans "Name" %}</th>
                                         <th class="fw-semibold"></th>
                                         <th class="fw-semibold">{% trans "HEX" %}</th>
