@@ -7,7 +7,14 @@ import {
   gettext,
   fetchUserLangugage,
 } from "../../utils/locales";
-import { showToast } from "../../utils/utils";
+import {
+  getOrgId,
+  getSuborgId,
+  initOrgQueryParams,
+  parentOrgID,
+  showToast,
+  getOrgName,
+} from "../../utils/utils";
 import { token } from "../../utils/utils";
 import { myUserId } from "../../utils/utils";
 import { signOut } from "../../utils/utils";
@@ -22,8 +29,18 @@ let isActingUserOrgAdmin = false;
 let currentSelectedUserId = null;
 let isSuborgAdmin = false;
 
+// Helper function to filter out suborg_templates branches (magic branches used for template management)
+function filterVisibleBranches(branches) {
+  return branches.filter((branch) => !branch.name.includes("suborg_templates"));
+}
+
 function showAddSuborgModal() {
   document.getElementById("suborgNameInput").value = "";
+  // Clear previous validation state
+  const input = document.getElementById("suborgNameInput");
+  input.classList.remove("is-invalid");
+  const err = document.getElementById("suborgNameError");
+  if (err) err.textContent = "";
   const modal = new bootstrap.Modal(document.getElementById("addSuborgModal"));
   modal.show();
 }
@@ -57,14 +74,30 @@ async function createSuborg(orgId, suborgName) {
 }
 
 async function onSubmitAddSuborg() {
-  const orgId = localStorage.getItem("parentOrgID");
+  const orgId = parentOrgID;
   if (!orgId) {
-    showToast(gettext("No organisation ID in localStorage!", "Error"));
+    showToast(gettext("Organisation id missing"), "Error");
     return;
   }
   const suborgName = document.getElementById("suborgNameInput").value.trim();
   if (!suborgName) {
     showToast(gettext("Please enter a suborg name."), "Warning");
+    return;
+  }
+  // Client-side duplicate-name validation within the same organisation
+  if (isDuplicateSuborgName(orgId, suborgName)) {
+    const input = document.getElementById("suborgNameInput");
+    input.classList.add("is-invalid");
+    let err = document.getElementById("suborgNameError");
+    if (!err) {
+      err = document.createElement("div");
+      err.id = "suborgNameError";
+      err.className = "invalid-feedback d-block";
+      input.parentElement.appendChild(err);
+    }
+    err.textContent = gettext(
+      "A suborganisation with this name already exists in this organisation.",
+    );
     return;
   }
   const createdSuborg = await createSuborg(orgId, suborgName);
@@ -84,6 +117,11 @@ async function onSubmitAddSuborg() {
 function showAddBranchModalFor(suborgId) {
   document.getElementById("branchNameInput").value = "";
   document.getElementById("selectedSuborgIdForBranch").value = suborgId;
+  // Clear previous validation state for branch input
+  const input = document.getElementById("branchNameInput");
+  input.classList.remove("is-invalid");
+  const err = document.getElementById("branchNameError");
+  if (err) err.textContent = "";
   const modal = new bootstrap.Modal(document.getElementById("addBranchModal"));
   modal.show();
 }
@@ -127,6 +165,22 @@ async function onSubmitAddBranch() {
   const branchName = document.getElementById("branchNameInput").value.trim();
   if (!branchName) {
     showToast(gettext("Please enter a branch name."), "Warning");
+    return;
+  }
+  // Client-side duplicate branch validation within the same suborganisation
+  if (isDuplicateBranchName(suborgId, branchName)) {
+    const input = document.getElementById("branchNameInput");
+    input.classList.add("is-invalid");
+    let err = document.getElementById("branchNameError");
+    if (!err) {
+      err = document.createElement("div");
+      err.id = "branchNameError";
+      err.className = "invalid-feedback d-block";
+      input.parentElement.appendChild(err);
+    }
+    err.textContent = gettext(
+      "A branch with this name already exists in this suborganisation.",
+    );
     return;
   }
   const createdBranch = await createBranch(suborgId, branchName);
@@ -218,7 +272,7 @@ function showAddUserModal() {
   )} --</option>`;
 
   // Filter subOrgsData to only show suborgs from the current organization
-  const currentOrgId = localStorage.getItem("parentOrgID");
+  const currentOrgId = parentOrgID;
   const filteredSubOrgs = currentOrgId
     ? subOrgsData.filter((s) => String(s.organisation) === String(currentOrgId))
     : subOrgsData;
@@ -281,9 +335,9 @@ function showManageUsersModal() {
     document.getElementById("manageUsersModal"),
   );
   modal.show();
-  const orgId = localStorage.getItem("parentOrgID");
+  const orgId = parentOrgID;
   if (!orgId) {
-    showToast(gettext("No org ID in localStorage!", "Warning"));
+    showToast(gettext("Organisation id missing"), "Warning");
     return;
   }
   fetchOrgUsers(orgId);
@@ -506,7 +560,7 @@ cancel
     )} --</option>`;
 
     // Filter subOrgsData to only show suborgs from the current organization
-    const currentOrgId = localStorage.getItem("parentOrgID");
+    const currentOrgId = parentOrgID;
     const filteredSubOrgs = currentOrgId
       ? subOrgsData.filter(
           (s) => String(s.organisation) === String(currentOrgId),
@@ -565,7 +619,7 @@ function populateBranchSelectManage() {
     (s) => String(s.id) === String(chosenSuborgId),
   );
   if (!suborgObj || !suborgObj.branches) return;
-  suborgObj.branches.forEach((b) => {
+  filterVisibleBranches(suborgObj.branches).forEach((b) => {
     const opt = document.createElement("option");
     opt.value = b.id;
     opt.textContent = b.name;
@@ -605,8 +659,6 @@ async function fetchSubOrgs() {
     });
 
     if (data.length === 1) {
-      localStorage.setItem("parentOrgID", data[0].organisation);
-      localStorage.setItem("parentOrgName", data[0].organisation_name);
     }
 
     isActingUserOrgAdmin = data.some((d) => d.user_role === "org_admin");
@@ -653,11 +705,12 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
   let nrOfSubOrgs = null;
 
   suborgList.forEach((suborg) => {
-    nrOfSubOrgs += suborg.branches.length;
+    nrOfSubOrgs += filterVisibleBranches(suborg.branches).length;
   });
 
   if (nrOfSubOrgs === 1 && !isAnyTypeOfAdmin) {
-    let branch = suborgList[0].branches[0];
+    let visibleBranches = filterVisibleBranches(suborgList[0].branches);
+    let branch = visibleBranches[0];
     selectBranch(
       branch.id,
       branch.name,
@@ -668,11 +721,8 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
     );
   }
 
-  suborgList.forEach((suborg) => {
-    if (
-      parseInt(suborg.organisation) ===
-      parseInt(localStorage.getItem("parentOrgID"))
-    ) {
+  suborgList.forEach(async (suborg) => {
+    if (parseInt(suborg.organisation) === parseInt(parentOrgID)) {
       if (suborg.name === "Global") {
         const selectBtn = document.createElement("button");
 
@@ -680,7 +730,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         selectBtn.className =
           "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-settings-btn";
 
-        suborg.branches.forEach((branch) => {
+        filterVisibleBranches(suborg.branches).forEach((branch) => {
           selectBtn.onclick = function () {
             selectBranch(
               branch.id,
@@ -694,6 +744,25 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         });
         document.getElementById("admin-buttons").appendChild(selectBtn);
       } else {
+        let templateBranchId = null;
+
+        for (const branch of suborg.branches) {
+          if (branch.name === "suborg_templates") {
+            templateBranchId = branch.id;
+          }
+        }
+
+        if (
+          !templateBranchId &&
+          (isActingUserOrgAdmin || suborg.user_role === "suborg_admin")
+        ) {
+          const suborgBranch = await createBranch(
+            suborg.id,
+            "suborg_templates",
+          );
+          templateBranchId = suborgBranch.id;
+        }
+
         // Create card container for each suborganisation
         const card = document.createElement("div");
         card.className = "mb-4";
@@ -709,6 +778,19 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         // Add buttons container for suborg actions
         const suborgButtonsContainer = document.createElement("div");
         suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
+
+        // Manage Templates button (for org_admin or suborg_admin)
+        if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
+          const manageTemplatesBtn = document.createElement("button");
+          manageTemplatesBtn.className =
+            "btn btn-sm btn-secondary me-2 d-flex align-items-center";
+          manageTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">note_stack</span>&nbsp;${gettext("Manage Templates")}`;
+          manageTemplatesBtn.onclick = function (e) {
+            e.stopPropagation();
+            window.location.href = `/manage-templates?mode=suborg_templates&orgId=${parentOrgID}&suborgId=${suborg.id}&branchId=${templateBranchId}`;
+          };
+          suborgButtonsContainer.appendChild(manageTemplatesBtn);
+        }
 
         // Add branch button (for org_admin or suborg_admin)
         if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
@@ -762,7 +844,8 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         cardBody.style.boxShadow = "1px 1px 10px 5px rgba(72, 99, 115, 0.12)";
         cardBody.style.overflow = "hidden";
 
-        if (suborg.branches && suborg.branches.length > 0) {
+        const visibleBranches = filterVisibleBranches(suborg.branches || []);
+        if (visibleBranches.length > 0) {
           const table = document.createElement("table");
           table.className = "table table-sm mb-0";
           table.style.border = "none";
@@ -806,7 +889,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
 
           // Create table body
           const tbody = document.createElement("tbody");
-          suborg.branches.forEach((branch, index) => {
+          visibleBranches.forEach((branch, index) => {
             const row = document.createElement("tr");
 
             // Branch name cell
@@ -818,7 +901,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
             branchCell.style.padding = "12px 16px";
             branchCell.style.width = "25%";
             branchCell.style.fontSize = "1rem";
-            if (index < suborg.branches.length - 1) {
+            if (index < visibleBranches.length - 1) {
               branchCell.style.borderBottom = "1px solid #dee2e6";
             }
 
@@ -829,7 +912,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
             actionsCell.style.border = "none";
             actionsCell.style.padding = "12px 16px";
             actionsCell.style.width = "25%";
-            if (index < suborg.branches.length - 1) {
+            if (index < visibleBranches.length - 1) {
               actionsCell.style.borderBottom = "1px solid #dee2e6";
             }
 
@@ -895,7 +978,7 @@ arrow_outward
             fillerCell.style.border = "none";
             fillerCell.style.padding = "12px 16px";
             fillerCell.style.width = "50%";
-            if (index < suborg.branches.length - 1) {
+            if (index < visibleBranches.length - 1) {
               fillerCell.style.borderBottom = "1px solid #dee2e6";
             }
 
@@ -926,13 +1009,13 @@ function selectBranch(
   orgId,
   orgName,
 ) {
-  localStorage.setItem("selectedBranchName", branchName);
-  localStorage.setItem("selectedBranchID", branchId);
-  localStorage.setItem("selectedSubOrgName", suborgName);
-  localStorage.setItem("selectedSubOrgID", suborgId);
-  localStorage.setItem("parentOrgID", orgId);
-  localStorage.setItem("parentOrgName", orgName);
-  window.location.href = "/dashboard";
+  window.location.href =
+    "/dashboard?orgId=" +
+    orgId +
+    "&suborgId=" +
+    suborgId +
+    "&branchId=" +
+    branchId;
 }
 
 async function createUser(
@@ -1002,6 +1085,11 @@ async function addMembership(membershipData) {
 function showEditSuborgModal(suborgId, suborgName) {
   document.getElementById("editSuborgNameInput").value = suborgName;
   document.getElementById("editSuborgId").value = suborgId;
+  // Clear previous validation state
+  const input = document.getElementById("editSuborgNameInput");
+  input.classList.remove("is-invalid");
+  const err = document.getElementById("editSuborgNameError");
+  if (err) err.textContent = "";
   const modal = new bootstrap.Modal(document.getElementById("editSuborgModal"));
   modal.show();
 }
@@ -1046,6 +1134,23 @@ async function onSubmitEditSuborg() {
     showToast(gettext("Please enter a suborg name."), "Warning");
     return;
   }
+  // Client-side duplicate-name validation (allow same name if it's the suborg being edited)
+  const orgId = parentOrgID;
+  if (isDuplicateSuborgName(orgId, suborgName, suborgId)) {
+    const input = document.getElementById("editSuborgNameInput");
+    input.classList.add("is-invalid");
+    let err = document.getElementById("editSuborgNameError");
+    if (!err) {
+      err = document.createElement("div");
+      err.id = "editSuborgNameError";
+      err.className = "invalid-feedback d-block";
+      input.parentElement.appendChild(err);
+    }
+    err.textContent = gettext(
+      "A suborganisation with this name already exists in this organisation.",
+    );
+    return;
+  }
   const updatedSuborg = await updateSuborg(suborgId, suborgName);
   if (updatedSuborg) {
     showToast(gettext("Suborganisation updated successfully!"), "Success");
@@ -1059,6 +1164,34 @@ async function onSubmitEditSuborg() {
     fetchSubOrgs();
   }
 }
+
+// Helper: check for duplicate suborg name within an organisation
+// If excludeId is provided, ignore that suborg (used for edit flow)
+function isDuplicateSuborgName(orgId, name, excludeId = null) {
+  if (!orgId || !name || !subOrgsData) return false;
+  const lower = name.toLowerCase();
+  return subOrgsData.some((s) => {
+    if (excludeId && String(s.id) === String(excludeId)) return false;
+    return (
+      String(s.organisation) === String(orgId) &&
+      String(s.name).toLowerCase() === lower
+    );
+  });
+}
+
+// Clear validation when user edits the inputs
+document.addEventListener("input", (e) => {
+  if (e.target && e.target.id === "suborgNameInput") {
+    e.target.classList.remove("is-invalid");
+    const err = document.getElementById("suborgNameError");
+    if (err) err.textContent = "";
+  }
+  if (e.target && e.target.id === "editSuborgNameInput") {
+    e.target.classList.remove("is-invalid");
+    const err = document.getElementById("editSuborgNameError");
+    if (err) err.textContent = "";
+  }
+});
 
 async function deleteSuborg(suborgObj) {
   // Set up the delete suborg modal
@@ -1098,6 +1231,11 @@ async function deleteSuborg(suborgObj) {
 function showEditBranchModal(branchId, branchName) {
   document.getElementById("editBranchNameInput").value = branchName;
   document.getElementById("editBranchId").value = branchId;
+  // Clear previous validation state
+  const input = document.getElementById("editBranchNameInput");
+  input.classList.remove("is-invalid");
+  const err = document.getElementById("editBranchNameError");
+  if (err) err.textContent = "";
   const modal = new bootstrap.Modal(document.getElementById("editBranchModal"));
   modal.show();
 }
@@ -1142,6 +1280,36 @@ async function onSubmitEditBranch() {
     showToast(gettext("Please enter a branch name."), "Warning");
     return;
   }
+  // Client-side duplicate branch validation (allow same name if editing that branch)
+  // Need to find the suborg id for this branch from subOrgsData
+  let parentSuborgId = null;
+  for (const s of subOrgsData) {
+    if (
+      s.branches &&
+      s.branches.some((b) => String(b.id) === String(branchId))
+    ) {
+      parentSuborgId = s.id;
+      break;
+    }
+  }
+  if (
+    parentSuborgId &&
+    isDuplicateBranchName(parentSuborgId, branchName, branchId)
+  ) {
+    const input = document.getElementById("editBranchNameInput");
+    input.classList.add("is-invalid");
+    let err = document.getElementById("editBranchNameError");
+    if (!err) {
+      err = document.createElement("div");
+      err.id = "editBranchNameError";
+      err.className = "invalid-feedback d-block";
+      input.parentElement.appendChild(err);
+    }
+    err.textContent = gettext(
+      "A branch with this name already exists in this suborganisation.",
+    );
+    return;
+  }
   const updatedBranch = await updateBranch(branchId, branchName);
   if (updatedBranch) {
     showToast(gettext("Branch updated successfully!"), "Success");
@@ -1156,6 +1324,33 @@ async function onSubmitEditBranch() {
   }
 }
 
+// Helper: check for duplicate branch name within a suborganisation
+// If excludeId is provided, ignore that branch (used for edit flow)
+function isDuplicateBranchName(suborgId, name, excludeId = null) {
+  if (!suborgId || !name || !subOrgsData) return false;
+  const lower = name.toLowerCase();
+  const sub = subOrgsData.find((s) => String(s.id) === String(suborgId));
+  if (!sub || !sub.branches) return false;
+  return sub.branches.some((b) => {
+    if (excludeId && String(b.id) === String(excludeId)) return false;
+    return String(b.name).toLowerCase() === lower;
+  });
+}
+
+// Clear branch validation when user edits the inputs
+document.addEventListener("input", (e) => {
+  if (e.target && e.target.id === "branchNameInput") {
+    e.target.classList.remove("is-invalid");
+    const err = document.getElementById("branchNameError");
+    if (err) err.textContent = "";
+  }
+  if (e.target && e.target.id === "editBranchNameInput") {
+    e.target.classList.remove("is-invalid");
+    const err = document.getElementById("editBranchNameError");
+    if (err) err.textContent = "";
+  }
+});
+
 function populateBranchSelect(suborgId) {
   const branchSelect = document.getElementById("branchSelect");
   branchSelect.innerHTML = `<option disabled selected value="">-- ${gettext(
@@ -1165,7 +1360,7 @@ function populateBranchSelect(suborgId) {
   const suborgObj = subOrgsData.find((s) => String(s.id) === String(suborgId));
   if (!suborgObj || !suborgObj.branches) return;
 
-  suborgObj.branches.forEach((branch) => {
+  filterVisibleBranches(suborgObj.branches).forEach((branch) => {
     if (branch.name !== "Global") {
       const opt = document.createElement("option");
       opt.value = branch.id;
@@ -1234,10 +1429,10 @@ async function onSubmitAddNewUser() {
   const firstName = document.getElementById("userFirstNameInput").value.trim();
   const lastName = document.getElementById("userLastNameInput").value.trim();
   const language = document.getElementById("userLanguageSelect").value;
-  const orgId = localStorage.getItem("parentOrgID");
+  const orgId = parentOrgID;
 
   if (!orgId) {
-    showToast(gettext("No organisation ID in localStorage!"), "Error");
+    showToast(gettext("Organisation id missing"), "Error");
     return;
   }
 
@@ -1301,6 +1496,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       const subId = document.getElementById("suborgSelectManage").value;
       const role = document.getElementById("suborgRoleManage").value;
       let branchId = null;
+      // Require a selected suborganisation for suborg_admin and employee roles
+      if ((role === "suborg_admin" || role === "employee") && !subId) {
+        showToast(
+          gettext("Please select a suborganisation for this role."),
+          "Warning",
+        );
+        return;
+      }
       if (role === "employee") {
         branchId = document.getElementById("branchSelectManage").value;
         if (!branchId) {
@@ -1308,9 +1511,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
       }
-      const orgId = localStorage.getItem("parentOrgID");
+      const orgId = parentOrgID;
       if (!orgId) {
-        showToast(gettext("No org ID in localStorage!"));
+        showToast(gettext("Organisation id missing"), "Error");
         return;
       }
       const payload = {
@@ -1396,7 +1599,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     localStorage.getItem("username");
 
   document.getElementById("org-name").innerText =
-    localStorage.getItem("parentOrgName");
+    (await getOrgName(parentOrgID)) || "";
 
   if (isActingUserOrgAdmin === false) {
     document.getElementById("add-user-btn").className = "d-none";
@@ -1475,7 +1678,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           await showToast(
             gettext("User removed from organization successfully!"),
           );
-          const orgId = localStorage.getItem("parentOrgID");
+          const orgId = parentOrgID;
           if (orgId) {
             fetchOrgUsers(orgId);
           }
@@ -1525,4 +1728,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         await showToast(gettext("Error deleting suborg: ") + err);
       }
     });
+
+  initOrgQueryParams();
 });

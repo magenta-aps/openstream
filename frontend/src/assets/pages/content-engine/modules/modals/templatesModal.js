@@ -17,73 +17,212 @@ import { updateResolution } from "../core/virutalPreviewResolution.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DISPLAYABLE_ASPECT_RATIOS,
+  ORIENTATION,
+  getAspectRatioDefinition,
+  getAspectRatiosByOrientation,
+  getResolutionForAspectRatio,
+} from "../../../../utils/availableAspectRatios.js";
 
 const modalEl = document.getElementById("saveAsTemplateModal");
 const modalTitleEl = document.getElementById("saveAsTemplateModalLabel");
 const templateNameField = document.getElementById("templateName");
 const templateCategorySelect = document.getElementById("templateCategory");
 const confirmBtn = document.getElementById("confirmSaveTemplateBtn");
-const selectAllLandscape = document.getElementById("selectAllLandscape");
-const selectAllPortrait = document.getElementById("selectAllPortrait");
-const landscapeRatiosContainer = document.getElementById("landscapeRatios");
-const portraitRatiosContainer = document.getElementById("portraitRatios");
+const templateAspectRatioInput = document.getElementById("templateAspectRatio");
+const templateAspectRatioContainers = document.querySelectorAll(
+  ".js-template-aspect-ratio-options",
+);
+const templateAspectRatioGroup = document.querySelector(
+  ".js-template-aspect-ratio-group",
+);
 
-// Initialize aspect ratio checkboxes event listeners
-if (selectAllLandscape) {
-  selectAllLandscape.addEventListener("change", (e) => {
-    const landscapeRatios = document.querySelectorAll(".landscape-ratio");
-    landscapeRatios.forEach((checkbox) => {
-      checkbox.checked = e.target.checked;
-    });
-    updateAspectRatioSummary();
-  });
+const templateAspectRatioOptionMap = new Map();
+
+function getTemplateAspectRatiosForOrientation(orientation) {
+  if (orientation === ORIENTATION.LANDSCAPE) {
+    return getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
+  }
+
+  if (orientation === ORIENTATION.PORTRAIT) {
+    return getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
+  }
+
+  if (orientation === ORIENTATION.SQUARE) {
+    return getAspectRatiosByOrientation(ORIENTATION.SQUARE);
+  }
+
+  return DISPLAYABLE_ASPECT_RATIOS;
 }
 
-if (selectAllPortrait) {
-  selectAllPortrait.addEventListener("change", (e) => {
-    const portraitRatios = document.querySelectorAll(".portrait-ratio");
-    portraitRatios.forEach((checkbox) => {
-      checkbox.checked = e.target.checked;
-    });
-    updateAspectRatioSummary();
+function createTemplateAspectRatioOption(container, ratio) {
+  const wrapper = document.createElement("div");
+  wrapper.className =
+    "template-resolution-option-wrapper d-flex flex-column align-items-center";
+
+  if (ratio.note) {
+    const note = document.createElement("div");
+    note.className =
+      "template-resolution-option-note text-muted text-center";
+    note.textContent = ratio.note;
+    wrapper.appendChild(note);
+  }
+
+  const option = document.createElement("div");
+  option.className =
+    "template-resolution-option d-flex justify-content-center align-items-center border bg-light fw-bold cursor-pointer";
+  option.setAttribute("data-ratio", ratio.value);
+  option.setAttribute("data-width", ratio.width);
+  option.setAttribute("data-height", ratio.height);
+  option.style.width = `${ratio.smallMenuPreviewWidth || 60}px`;
+  option.style.height = `${ratio.smallMenuPreviewHeight || 40}px`;
+  option.title = ratio.label;
+  option.textContent = ratio.value;
+
+  option.addEventListener("click", () => {
+    selectTemplateAspectRatio(ratio.value, { force: true });
   });
+
+  wrapper.addEventListener("click", (event) => {
+    if (event.target !== option) {
+      selectTemplateAspectRatio(ratio.value, { force: true });
+    }
+  });
+
+  wrapper.appendChild(option);
+  container.appendChild(wrapper);
+  templateAspectRatioOptionMap.set(ratio.value, { option, wrapper, ratio });
 }
 
-// Add change listeners to all ratio checkboxes
-document.addEventListener("DOMContentLoaded", () => {
-  document
-    .querySelectorAll('input[name="aspectRatios"]')
-    .forEach((checkbox) => {
-      checkbox.addEventListener("change", updateAspectRatioSummary);
-    });
-});
+function ensureTemplateAspectRatioOption(value) {
+  if (!value || templateAspectRatioOptionMap.has(value)) {
+    return;
+  }
 
-// Function to update aspect ratio selection summary
-function updateAspectRatioSummary() {
-  const selectedRatios = Array.from(
-    document.querySelectorAll('input[name="aspectRatios"]:checked'),
-  ).map((checkbox) => checkbox.value);
+  const definition = getAspectRatioDefinition(value);
+  if (!definition) {
+    return;
+  }
 
-  const countSummary =
-    document.getElementById("aspectRatioSummary") ||
-    document.createElement("div");
-  if (!document.getElementById("aspectRatioSummary")) {
-    countSummary.id = "aspectRatioSummary";
-    countSummary.className = "mt-2 text-info small";
-    const container = document.querySelector(
-      ".modal-body form .mb-3:last-of-type",
+  const orientation = definition.orientation || ORIENTATION.LANDSCAPE;
+  const container = Array.from(templateAspectRatioContainers).find(
+    (node) => node.getAttribute("data-orientation") === orientation,
+  );
+
+  if (!container) {
+    return;
+  }
+
+  createTemplateAspectRatioOption(container, definition);
+}
+
+function updateTemplateAspectRatioActiveState(selectedValue) {
+  templateAspectRatioOptionMap.forEach(({ option }) => {
+    option.classList.toggle(
+      "active",
+      option.getAttribute("data-ratio") === selectedValue,
     );
-    if (container) container.appendChild(countSummary);
+  });
+}
+
+function selectTemplateAspectRatio(value, { force = false } = {}) {
+  const definition = getAspectRatioDefinition(value);
+  const resolvedValue = definition ? definition.value : DEFAULT_ASPECT_RATIO;
+
+  ensureTemplateAspectRatioOption(resolvedValue);
+
+  if (!force && templateAspectRatioInput?.value === resolvedValue) {
+    updateTemplateAspectRatioActiveState(resolvedValue);
+    return;
   }
 
-  if (selectedRatios.length > 0) {
-    countSummary.innerHTML = `<i class="material-symbols-outlined" style="font-size: 14px; vertical-align: middle;">check_circle</i> ${selectedRatios.length} ${gettext("aspect ratio")}${selectedRatios.length !== 1 ? gettext("s") : ""} ${gettext("selected")}`;
-  } else {
-    countSummary.innerHTML = `<i class="material-symbols-outlined" style="font-size: 14px; vertical-align: middle;">info</i> ${gettext("No aspect ratios selected yet")}`;
+  if (templateAspectRatioInput) {
+    templateAspectRatioInput.value = resolvedValue;
   }
 
-  // Update select all checkboxes
-  updateSelectAllCheckboxes();
+  updateTemplateAspectRatioActiveState(resolvedValue);
+}
+
+function renderTemplateAspectRatioOptions() {
+  if (!templateAspectRatioContainers.length) {
+    return;
+  }
+
+  templateAspectRatioOptionMap.clear();
+
+  templateAspectRatioContainers.forEach((container) => {
+    const orientation = container.getAttribute("data-orientation");
+    const ratios = getTemplateAspectRatiosForOrientation(orientation);
+
+    container.innerHTML = "";
+
+    ratios.forEach((ratio) => {
+      createTemplateAspectRatioOption(container, ratio);
+    });
+
+    const card = container.closest(".card");
+    if (card) {
+      card.classList.toggle("d-none", ratios.length === 0);
+    }
+  });
+
+  const initialValue =
+    templateAspectRatioInput?.value || DEFAULT_ASPECT_RATIO;
+  selectTemplateAspectRatio(initialValue, { force: true });
+}
+
+function setTemplateAspectRatioDisabled(disabled) {
+  templateAspectRatioOptionMap.forEach(({ option, wrapper }) => {
+    if (disabled) {
+      option.classList.add("disabled", "opacity-50");
+      option.setAttribute("aria-disabled", "true");
+      wrapper.style.pointerEvents = "none";
+    } else {
+      option.classList.remove("disabled", "opacity-50");
+      option.removeAttribute("aria-disabled");
+      wrapper.style.pointerEvents = "";
+    }
+  });
+}
+
+renderTemplateAspectRatioOptions();
+
+function isAspectRatioLocked() {
+  return queryParams.mode === "suborg_templates";
+}
+
+function getAspectRatioForIndex(index = null) {
+  if (typeof index === "number" && index > -1 && store.slides[index]) {
+    return store.slides[index].aspect_ratio || DEFAULT_ASPECT_RATIO;
+  }
+
+  if (store.currentSlideIndex > -1 && store.slides[store.currentSlideIndex]) {
+    return (
+      store.slides[store.currentSlideIndex].aspect_ratio ||
+      DEFAULT_ASPECT_RATIO
+    );
+  }
+
+  if (store.slides.length > 0) {
+    return store.slides[0].aspect_ratio || DEFAULT_ASPECT_RATIO;
+  }
+
+  return DEFAULT_ASPECT_RATIO;
+}
+
+function applyAspectRatioSelectState(preferredValue, lockSelection) {
+  const resolvedValue =
+    preferredValue || templateAspectRatioInput?.value || DEFAULT_ASPECT_RATIO;
+
+  selectTemplateAspectRatio(resolvedValue, { force: true });
+
+  if (templateAspectRatioGroup) {
+    templateAspectRatioGroup.style.display = lockSelection ? "none" : "";
+  }
+
+  setTemplateAspectRatioDisabled(lockSelection);
 }
 
 export function openSaveAsTemplateModal(index = null, isBlank = false) {
@@ -111,27 +250,15 @@ export function openSaveAsTemplateModal(index = null, isBlank = false) {
 
   fetchCategoriesForTemplate();
   fetchTagsForTemplate();
-  resetAspectRatios(); // Reset aspect ratio checkboxes when opening modal
+  // Reset aspect ratio to default when opening modal
+  const allowAspectRatioChanges = !isAspectRatioLocked();
+  const defaultAspectRatio = allowAspectRatioChanges
+    ? DEFAULT_ASPECT_RATIO
+    : getAspectRatioForIndex(isBlank ? store.currentSlideIndex : index);
+  applyAspectRatioSelectState(defaultAspectRatio, !allowAspectRatioChanges);
 
   const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
   bsModal.show();
-}
-
-// Function to reset aspect ratio checkboxes
-function resetAspectRatios() {
-  // Uncheck all checkboxes
-  document
-    .querySelectorAll('input[name="aspectRatios"]')
-    .forEach((checkbox) => {
-      checkbox.checked = false;
-    });
-
-  // Uncheck select all checkboxes
-  if (selectAllLandscape) selectAllLandscape.checked = false;
-  if (selectAllPortrait) selectAllPortrait.checked = false;
-
-  // We intentionally don't auto-select any aspect ratios by default
-  // This allows users to manually choose which aspect ratios the template supports
 }
 
 export function openEditTemplateMetadataModal(index) {
@@ -156,66 +283,15 @@ export function openEditTemplateMetadataModal(index) {
 
   fetchCategoriesForTemplate(templateToEdit.categoryId);
   fetchTagsForTemplate(templateToEdit.tagIds || []);
-  loadAspectRatios(templateToEdit.accepted_aspect_ratios || []);
+  loadAspectRatio(templateToEdit.aspect_ratio || DEFAULT_ASPECT_RATIO);
 
   const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
   bsModal.show();
 }
 
-// Function to load aspect ratios from template data
-function loadAspectRatios(aspectRatios = []) {
-  // First clear all checkboxes without applying defaults
-  document
-    .querySelectorAll('input[name="aspectRatios"]')
-    .forEach((checkbox) => {
-      checkbox.checked = false;
-    });
-
-  // Uncheck select all checkboxes
-  if (selectAllLandscape) selectAllLandscape.checked = false;
-  if (selectAllPortrait) selectAllPortrait.checked = false;
-
-  // Then check the ones included in the template
-  aspectRatios.forEach((ratio) => {
-    const checkbox = document.querySelector(
-      `input[name="aspectRatios"][value="${ratio}"]`,
-    );
-    if (checkbox) checkbox.checked = true;
-  });
-
-  // Check if all landscape or portrait ratios are selected and update "select all" checkboxes
-  updateSelectAllCheckboxes();
-
-  // Show selected ratio count in a summary element
-  const countSummary =
-    document.getElementById("aspectRatioSummary") ||
-    document.createElement("div");
-  if (!document.getElementById("aspectRatioSummary")) {
-    countSummary.id = "aspectRatioSummary";
-    countSummary.className = "mt-2 text-info small";
-    const container = document.querySelector(
-      ".modal-body form .mb-3:last-of-type",
-    );
-    if (container) container.appendChild(countSummary);
-  }
-}
-
-// Function to update "select all" checkboxes based on individual selections
-function updateSelectAllCheckboxes() {
-  const landscapeRatios = document.querySelectorAll(".landscape-ratio");
-  const portraitRatios = document.querySelectorAll(".portrait-ratio");
-
-  // Check if all landscape ratios are selected
-  const allLandscapeSelected = Array.from(landscapeRatios).every(
-    (checkbox) => checkbox.checked,
-  );
-  if (selectAllLandscape) selectAllLandscape.checked = allLandscapeSelected;
-
-  // Check if all portrait ratios are selected
-  const allPortraitSelected = Array.from(portraitRatios).every(
-    (checkbox) => checkbox.checked,
-  );
-  if (selectAllPortrait) selectAllPortrait.checked = allPortraitSelected;
+function loadAspectRatio(aspectRatio = DEFAULT_ASPECT_RATIO) {
+  ensureTemplateAspectRatioOption(aspectRatio);
+  applyAspectRatioSelectState(aspectRatio, isAspectRatioLocked());
 }
 
 async function fetchCategoriesForTemplate(selectedCategoryId = null) {
@@ -401,6 +477,7 @@ function updateTagsDropdownState() {
 
 if (confirmBtn) {
   confirmBtn.addEventListener("click", async () => {
+    // Start with current emulated resolution as fallback
     let selectedResolution = {
       width: store.emulatedWidth,
       height: store.emulatedHeight,
@@ -412,10 +489,32 @@ if (confirmBtn) {
       ? document.getElementById("templateTags").value.split(",")
       : [];
 
-    // Get selected aspect ratios
-    const aspectRatios = Array.from(
-      document.querySelectorAll('input[name="aspectRatios"]:checked'),
-    ).map((checkbox) => checkbox.value);
+    const canEditAspectRatio = !isAspectRatioLocked();
+    const contextSlideIndex =
+      typeof store.editingTemplateIndex === "number"
+        ? store.editingTemplateIndex
+        : typeof store.currentTemplateSlideIndex === "number"
+          ? store.currentTemplateSlideIndex
+          : store.currentSlideIndex;
+    const enforcedAspectRatio = getAspectRatioForIndex(contextSlideIndex);
+
+    // Get selected aspect ratio
+    const aspectRatio = canEditAspectRatio
+      ? templateAspectRatioInput?.value || enforcedAspectRatio
+      : enforcedAspectRatio;
+
+    ensureTemplateAspectRatioOption(aspectRatio);
+
+    // Map common aspect ratios to sensible preview resolutions.
+    // This ensures the server receives previewWidth/previewHeight matching
+    // the chosen aspect ratio instead of the currently selected template's values.
+    if (canEditAspectRatio && aspectRatio) {
+      const resolution = getResolutionForAspectRatio(aspectRatio);
+      selectedResolution = {
+        width: resolution.width,
+        height: resolution.height,
+      };
+    }
 
     if (!name) {
       showToast(gettext("Please enter a template name."), "Warning");
@@ -430,22 +529,29 @@ if (confirmBtn) {
         name: name,
         category_id: categoryId ? parseInt(categoryId) : null,
         tag_ids: tagValues.map((t) => parseInt(t)),
-        accepted_aspect_ratios: aspectRatios,
+        aspect_ratio: aspectRatio,
         organisation_id: parentOrgID, // Include if your API requires/uses it for PATCH
       };
 
+      // Check if we're editing a suborg template by looking at the current template
+      const currentTemplate = store.slides[store.editingTemplateIndex];
+      const isSuborgTemplate =
+        currentTemplate && currentTemplate.isSuborgTemplate;
+
+      // Use the appropriate API endpoint based on template type
+      const apiEndpoint = isSuborgTemplate
+        ? `${BASE_URL}/api/suborg-templates/${store.editingTemplateId}/`
+        : `${BASE_URL}/api/slide-templates/${store.editingTemplateId}/`;
+
       try {
-        const resp = await fetch(
-          `${BASE_URL}/api/slide-templates/${store.editingTemplateId}/`,
-          {
-            method: "PATCH",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
+        const resp = await fetch(apiEndpoint, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
-        );
+          body: JSON.stringify(payload),
+        });
 
         if (!resp.ok) {
           const errTxt = await resp.text();
@@ -460,6 +566,18 @@ if (confirmBtn) {
         // Refresh the templates list to show changes
         if (queryParams.mode === "template_editor") {
           await fetchAllOrgTemplatesAndPopulateStore(store.editingTemplateId);
+        } else if (queryParams.mode === "suborg_templates") {
+          // For suborg templates, we need to import and use the suborg-specific refresh function
+          const { fetchAllSuborgTemplatesAndPopulateStore } = await import(
+            "../core/suborgTemplateDataManager.js"
+          );
+          const suborgId = queryParams.suborg_id;
+          if (suborgId) {
+            await fetchAllSuborgTemplatesAndPopulateStore(
+              suborgId,
+              store.editingTemplateId,
+            );
+          }
         }
         if (bsModalInstance) bsModalInstance.hide();
       } catch (err) {
@@ -504,16 +622,18 @@ if (confirmBtn) {
       delete slideData.templateOriginalName;
       delete slideData.categoryId;
       delete slideData.tagIds;
-      delete slideData.accepted_aspect_ratios;
+      delete slideData.aspect_ratio;
 
       const payload = {
         name: name,
         category_id: categoryId ? parseInt(categoryId) : null,
         tag_ids: tagValues.map((t) => parseInt(t)),
-        accepted_aspect_ratios: aspectRatios,
+        aspect_ratio: aspectRatio,
         slideData: slideData,
-        previewWidth: store.emulatedWidth || 1920,
-        previewHeight: store.emulatedHeight || 1080,
+        // Prefer the resolution derived from the selected aspect ratio.
+        previewWidth: selectedResolution.width || store.emulatedWidth || 1920,
+        previewHeight:
+          selectedResolution.height || store.emulatedHeight || 1080,
         // organisation_id is part of the URL for POST
       };
 
@@ -539,7 +659,10 @@ if (confirmBtn) {
         showToast(gettext("Template saved: ") + savedTemplate.name, "Success");
         await fetchUnifiedTemplates(); // This might be for a different template list
 
-        if (queryParams.mode === "template_editor") {
+        if (
+          queryParams.mode === "template_editor" ||
+          queryParams.mode === "suborg_templates"
+        ) {
           await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
           const newTemplateIndex = store.slides.findIndex(
             (slide) => slide.templateId === savedTemplate.id,
@@ -551,9 +674,9 @@ if (confirmBtn) {
 
             updateSlideSelector(); // Update selector to highlight new template
             // Ensure proper scaling after adding slide from template
-            const previewContainer = document.querySelector(
-              ".slide-canvas .preview-container",
-            );
+            const previewContainer =
+              document.querySelector(".preview-column .preview-container") ||
+              document.querySelector(".slide-canvas .preview-container");
             if (previewContainer) {
               scaleSlide(previewContainer);
             }

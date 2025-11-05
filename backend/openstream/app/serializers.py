@@ -40,6 +40,7 @@ from app.models import (
     BranchURLCollectionItem,
     CustomColor,
     CustomFont,
+    TextFormattingSettings,
     RegisteredSlideTypes,
 )
 
@@ -150,6 +151,13 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = ["id", "name", "organisation", "organisation_id"]
+        validators = [
+            serializers.UniqueTogetherValidator(
+                queryset=Category.objects.all(),
+                fields=["name", "organisation"],
+                message="A category with this name already exists in your organisation.",
+            )
+        ]
 
     def to_representation(self, instance):
         """Customize the output representation"""
@@ -172,6 +180,13 @@ class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
         fields = ["id", "name", "organisation", "organisation_id"]
+        validators = [
+            serializers.UniqueTogetherValidator(
+                queryset=Tag.objects.all(),
+                fields=["name", "organisation"],
+                message="A tag with this name already exists in your organisation.",
+            )
+        ]
 
     def to_representation(self, instance):
         """Customize the output representation"""
@@ -231,9 +246,10 @@ class SlideshowSerializer(serializers.ModelSerializer):
             "previewHeight",
             "isCustomDimensions",
             "slideshow_data",
+            "aspect_ratio",  # read-only calculated property
         ]
         # If you want to prevent branch or created_by from changing:
-        read_only_fields = ("branch", "created_by")
+        read_only_fields = ("branch", "created_by", "aspect_ratio")
 
     def to_representation(self, instance):
         """
@@ -1055,13 +1071,15 @@ class UserMembershipDetailSerializer(serializers.ModelSerializer):
 class SlideTemplateSerializer(serializers.ModelSerializer):
     """
     Serializer for the SlideTemplate model.
-    - Includes read-only nested Category, Tag, and Organisation.
-    - Allows writing by specifying `category_id`, `tag_ids`, and `organisation_id`.
+    - Includes read-only nested Category, Tag, Organisation, and SubOrganisation.
+    - Allows writing by specifying `category_id`, `tag_ids`, `organisation_id`, `suborganisation_id`, and `parent_template_id`.
     """
 
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     organisation = OrganisationSerializer(read_only=True)
+    suborganisation = SubOrganisationSerializer(read_only=True)
+    parent_template = serializers.SerializerMethodField()
 
     category_id = serializers.PrimaryKeyRelatedField(
         source="category",
@@ -1082,6 +1100,28 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
         queryset=Organisation.objects.all(),
         write_only=True,
     )
+    suborganisation_id = serializers.PrimaryKeyRelatedField(
+        source="suborganisation",
+        queryset=SubOrganisation.objects.all(),
+        write_only=True,
+        allow_null=True,
+        required=False,
+    )
+    parent_template_id = serializers.PrimaryKeyRelatedField(
+        source="parent_template",
+        queryset=SlideTemplate.objects.all(),
+        write_only=True,
+        allow_null=True,
+        required=False,
+    )
+
+    def get_parent_template(self, obj):
+        if obj.parent_template:
+            return {
+                "id": obj.parent_template.id,
+                "name": obj.parent_template.name,
+            }
+        return None
 
     class Meta:
         model = SlideTemplate
@@ -1092,10 +1132,14 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
             "category",
             "tags",
             "organisation",
+            "suborganisation",
+            "parent_template",
             "category_id",
             "tag_ids",
             "organisation_id",
-            "accepted_aspect_ratios",
+            "suborganisation_id",
+            "parent_template_id",
+            "aspect_ratio",
         ]
 
     def create(self, validated_data):
@@ -1126,11 +1170,35 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
 class CustomColorSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomColor
-        fields = ["id", "name", "hexValue", "type", "organisation"]
+        fields = ["id", "name", "hexValue", "type", "position", "organisation"]
         read_only_fields = [
             "id",
             "organisation",
         ]  # Organisation is set based on user context
+
+    def validate(self, data):
+        """
+        Ensure the color name is unique within the same organisation.
+        """
+        # Get organisation via context
+        organisation = self.context.get("organisation")
+        name = data.get("name")
+
+        if organisation and name:
+            # If this serializer is updating an existing color, exclude it from the check
+            color_id = self.instance.id if self.instance else None
+            if (
+                CustomColor.objects.filter(organisation=organisation, name=name)
+                .exclude(id=color_id)
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "message": "A color with this name already exists in this organisation."
+                    }
+                )
+
+        return data
 
 
 ###############################################################################
@@ -1141,7 +1209,45 @@ class CustomColorSerializer(serializers.ModelSerializer):
 class CustomFontSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomFont
-        fields = ["id", "name", "font_url", "organisation"]
+        fields = ["id", "name", "font_url", "position", "organisation"]
+        read_only_fields = ["id", "organisation"]
+
+    def validate(self, data):
+        """
+        Ensure the font name is unique within the same organisation.
+        """
+        # Get organisation via context
+        organisation = self.context.get("organisation")
+        name = data.get("name")
+
+        if organisation and name:
+            # If this serializer is updating an existing font, exclude it from the check
+            font_id = self.instance.id if self.instance else None
+            if (
+                CustomFont.objects.filter(organisation=organisation, name=name)
+                .exclude(id=font_id)
+                .exists()
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "message": "A font with this name already exists in this organisation."
+                    }
+                )
+
+        return data
+
+
+class TextFormattingSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TextFormattingSettings
+        fields = [
+            "id",
+            "organisation",
+            "allow_bold",
+            "allow_italic",
+            "allow_underline",
+            "allow_font_weight",
+        ]
         read_only_fields = ["id", "organisation"]
 
 

@@ -6,6 +6,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const KmdForeningsportalenSlideType = {
@@ -49,6 +50,8 @@ export const KmdForeningsportalenSlideType = {
     return {
       location: config.location || "",
       sub_locations: config.sub_locations || [],
+      // Marquee-only: use infinite-marquee like WinKAS (scroll 1..10)
+      scroll_speed: config.scroll_speed || 5,
     };
   },
 
@@ -62,6 +65,7 @@ export const KmdForeningsportalenSlideType = {
         "/slide-types/kmd-foreningsportalen-form",
         "KMD Foreningsportalen Form",
         () => {
+          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },
@@ -78,19 +82,32 @@ export const KmdForeningsportalenSlideType = {
   populateFormData(config) {
     this.populateLocationOptions(config.location);
     this.updateSubLocationOptions(config.location, config.sub_locations);
+    // Populate marquee (scroll speed) control
+    const scrollSpeedInput = document.getElementById("scroll-speed");
+    const scrollSpeedValue = document.getElementById("scroll-speed-value");
+
+    if (scrollSpeedInput) {
+      scrollSpeedInput.value = config.scroll_speed || 5;
+    }
+    if (scrollSpeedValue) {
+      scrollSpeedValue.textContent = scrollSpeedInput
+        ? scrollSpeedInput.value
+        : config.scroll_speed || 5;
+    }
   },
 
   populateLocationOptions(selectedLocation) {
     const locationSelect = document.getElementById("location-input");
     if (!locationSelect || !this.currentLocationsData) return;
 
-    locationSelect.innerHTML = '<option value="">Select a location...</option>';
+    locationSelect.innerHTML = `<option value="">${gettext("Select a location...")}</option>`;
 
-    Object.keys(this.currentLocationsData).forEach((location) => {
+    Object.entries(this.currentLocationsData).forEach(([key, value]) => {
       const option = document.createElement("option");
-      option.value = location;
-      option.textContent = location;
-      option.selected = location === selectedLocation;
+      option.value = key;
+      // try to match common shape: prefer location_name, fallback to name
+      option.textContent = value.location_name || value.name || key;
+      option.selected = key === selectedLocation;
       locationSelect.appendChild(option);
     });
   },
@@ -118,7 +135,12 @@ export const KmdForeningsportalenSlideType = {
 
     const subLocations = this.currentLocationsData[selectedLocation];
 
-    if (!subLocations || subLocations.length === 0) {
+    if (
+      !subLocations ||
+      (Array.isArray(subLocations) && subLocations.length === 0) ||
+      (typeof subLocations === "object" &&
+        Object.keys(subLocations).length === 0)
+    ) {
       if (noLocationsMessage) {
         noLocationsMessage.textContent =
           "No sub-locations available for this location.";
@@ -128,22 +150,42 @@ export const KmdForeningsportalenSlideType = {
     }
 
     // Create checkboxes in a grid layout
-    subLocations.forEach((subLocation) => {
-      const isChecked = selectedSubLocations.includes(subLocation);
-      const checkboxHtml = `
-        <div class="col-md-6 col-lg-4 mb-2">
-          <div class="form-check">
-            <input class="form-check-input sub_loc_box" type="checkbox" value="${subLocation}" id="sub-loc-${subLocation}" ${isChecked ? "checked" : ""}>
-            <label class="form-check-label text-white" for="sub-loc-${subLocation}">
-              ${subLocation}
-            </label>
+    // Support both array-of-values and object map shapes
+    if (Array.isArray(subLocations)) {
+      subLocations.forEach((subLocation) => {
+        const valueStr = String(subLocation);
+        const isChecked = selectedSubLocations.includes(valueStr);
+        const checkboxHtml = `
+          <div class="col-md-6 col-lg-4 mb-2">
+            <div class="form-check">
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${valueStr}" id="sub-loc-${valueStr}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${valueStr}">
+                ${valueStr}
+              </label>
+            </div>
           </div>
-        </div>
-      `;
-      if (multiSelectContainer) {
-        multiSelectContainer.insertAdjacentHTML("beforeend", checkboxHtml);
-      }
-    });
+        `;
+        if (multiSelectContainer)
+          multiSelectContainer.insertAdjacentHTML("beforeend", checkboxHtml);
+      });
+    } else {
+      Object.entries(subLocations).forEach(([key, value]) => {
+        const isChecked = selectedSubLocations.includes(key);
+        const label = value && value.name ? value.name : key;
+        const checkboxHtml = `
+          <div class="col-md-6 col-lg-4 mb-2">
+            <div class="form-check">
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${key}" id="sub-loc-${key}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${key}">
+                ${label}
+              </label>
+            </div>
+          </div>
+        `;
+        if (multiSelectContainer)
+          multiSelectContainer.insertAdjacentHTML("beforeend", checkboxHtml);
+      });
+    }
 
     // Reset "Select All" checkbox
     const allSelector = document.querySelector("#all-selector");
@@ -153,6 +195,8 @@ export const KmdForeningsportalenSlideType = {
   setupFormEventListeners() {
     const locationSelect = document.getElementById("location-input");
     const allSelector = document.getElementById("all-selector");
+    const scrollSpeedInput = document.getElementById("scroll-speed");
+    const scrollSpeedValue = document.getElementById("scroll-speed-value");
 
     if (!locationSelect) {
       setTimeout(() => this.setupFormEventListeners(), 100);
@@ -173,15 +217,26 @@ export const KmdForeningsportalenSlideType = {
 
     // Select all toggle listener
     if (allSelector) {
-      const toggleAllHandler = () => {
-        const allStatus = allSelector.checked;
-        document.querySelectorAll("input.sub_loc_box").forEach((ele) => {
-          ele.checked = allStatus;
+      const allSelectorHandler = (ev) => {
+        const checkboxes = document.querySelectorAll(".sub_loc_box");
+        checkboxes.forEach((cb) => {
+          cb.checked = ev.target.checked;
         });
       };
-      allSelector.addEventListener("click", toggleAllHandler);
+      allSelector.addEventListener("change", allSelectorHandler);
       this.eventListenerCleanup.push(() =>
-        allSelector.removeEventListener("click", toggleAllHandler),
+        allSelector.removeEventListener("change", allSelectorHandler),
+      );
+    }
+
+    // Scroll speed listener
+    if (scrollSpeedInput && scrollSpeedValue) {
+      const speedHandler = (e) => {
+        scrollSpeedValue.textContent = e.target.value;
+      };
+      scrollSpeedInput.addEventListener("input", speedHandler);
+      this.eventListenerCleanup.push(() =>
+        scrollSpeedInput.removeEventListener("input", speedHandler),
       );
     }
   },
@@ -198,6 +253,9 @@ export const KmdForeningsportalenSlideType = {
     const params = {
       location: config.location || "",
       sub_locations: (config.sub_locations || []).join(","),
+      // marquee mode
+      continuous_scroll: "1",
+      scroll_speed: config.scroll_speed || 5,
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -213,6 +271,8 @@ export const KmdForeningsportalenSlideType = {
       ".sub_loc_box:checked",
     );
 
+    const scrollSpeedInput = document.getElementById("scroll-speed");
+
     const subLocations = Array.from(subLocationCheckboxes).map(
       (checkbox) => checkbox.value,
     );
@@ -220,6 +280,9 @@ export const KmdForeningsportalenSlideType = {
     return {
       location: locationSelect?.value || "",
       sub_locations: subLocations,
+      // marquee-only mode
+      continuous_scroll: true,
+      scroll_speed: scrollSpeedInput ? Number(scrollSpeedInput.value) : 5,
     };
   },
 
@@ -238,6 +301,16 @@ export const KmdForeningsportalenSlideType = {
       return false;
     }
 
+    // ensure scroll speed is within the allowed 1..10 range (marquee)
+    if (
+      isNaN(data.scroll_speed) ||
+      data.scroll_speed < 1 ||
+      data.scroll_speed > 10
+    ) {
+      alert("Scroll speed must be a number between 1 (fast) and 10 (slow).");
+      return false;
+    }
+
     return true;
   },
 
@@ -251,7 +324,7 @@ export const KmdForeningsportalenSlideType = {
       gridX: defaults.gridX,
       gridY: defaults.gridY,
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: "kmd-foreningsportalen",
+      slideTypeId: 9,
       config: config,
       integrationName: "KMD - Foreningsportalen",
     };

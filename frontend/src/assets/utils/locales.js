@@ -2,6 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import translations from "./translations.json";
 
+try {
+  const storedLanguage = localStorage.getItem("userLanguage");
+  if (storedLanguage) {
+    document.documentElement.lang = storedLanguage;
+  }
+} catch (error) {
+  // Ignore storage access errors and fall back to the default document language.
+}
+
 export function translateHTML() {
   const lang = document.documentElement.lang;
 
@@ -62,9 +71,12 @@ export function gettext(key) {
   }
   const translated = translations[key][lang];
   if (!translated) {
-    console.error(
-      `Translation not found for key: "${key}" in language: "${lang}"`,
-    );
+    // don't log errors for keys that are just numbers
+    if (!/^\s*\d+\s*$/.test(String(key))) {
+      console.error(
+        `Translation not found for key: "${key}" in language: "${lang}"`,
+      );
+    }
     return key;
   }
   return translated;

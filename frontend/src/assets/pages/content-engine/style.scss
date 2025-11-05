@@ -3,13 +3,29 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 @import "../../scss/main";
 
+/* Prevent overflow in content-engine */
+#main-container {
+  overflow: hidden;
+}
+
+#right-content-container {
+  overflow: hidden;
+  height: 100%;
+}
+
 #right-content-container.resize-for-zoom {
   width: calc(100vw - 18rem);
+}
+
+#aspect-ratio-label {
+  color: #72787b;
+  font-size: 0.75rem;
 }
 
 #sidebar {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .player-mode {
@@ -28,7 +44,6 @@ body.player-mode .toolbar-container,
 body.player-mode .toolbar-general,
 body.player-mode .top-panel,
 body.player-mode .toolbar-section,
-body.player-mode .wysiwyg-toolbar,
 body.player-mode .sidebar-and-content-container > .left-sidebar,
 body.player-mode .main-content > :not(.slide-canvas),
 body.player-mode .slide-item,
@@ -61,6 +76,11 @@ body.player-mode .persistent-elements-container {
   max-width: none !important;
 }
 
+.zoom-wrapper {
+  container-type: size;
+  container-name: zoom-wrapper;
+}
+
 /* CSS Custom Properties for Grid Configuration */
 :root {
   --grid-columns: 100;
@@ -69,11 +89,15 @@ body.player-mode .persistent-elements-container {
 
 /* Status bar styles and layout adjustments */
 .content-engine-status-bar {
-  font-feature-settings: "tnum"; /* Tabular numbers for consistent spacing */
+  font-feature-settings: "tnum";
+
+  /* Tabular numbers for consistent spacing */
 }
 
 .main-content {
-  padding-bottom: 32px; /* Account for status bar height */
+  padding-bottom: 32px;
+
+  /* Account for status bar height */
 }
 
 /* Ensure the image container is positioned relatively */
@@ -133,6 +157,7 @@ body.player-mode .persistent-elements-container {
 
 .material-symbols-outlined {
   vertical-align: middle;
+  font-size: 24px;
 }
 
 body {
@@ -162,6 +187,37 @@ body {
   align-items: center;
   gap: 8px;
   height: 100%;
+}
+
+/* Sidebar pin icon styling */
+.pin-icon {
+  font-size: 18px;
+
+  /* slightly larger than normal material icon */
+  line-height: 1;
+  vertical-align: middle;
+  color: var(--bs-secondary, #6c757d);
+}
+
+.list-group-item .rank-badge {
+  display: inline-block;
+  min-width: 1.6rem;
+  text-align: center;
+  background-color: $dark;
+  color: $white;
+
+  @extend .rounded;
+}
+
+.list-group-item .pin-indicator,
+.list-group-item .pin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.list-group-item .pin-indicator .material-symbols-outlined {
+  font-size: 18px;
 }
 
 .general-settings {
@@ -195,10 +251,6 @@ body {
   justify-content: center;
 }
 
-.material-symbols-outlined {
-  font-size: 24px;
-}
-
 .add-icon {
   font-size: 16px;
   position: absolute;
@@ -213,31 +265,79 @@ body {
   right: -10px;
 }
 
+/* Element indicators (top-right icons on slide elements) */
+.element-indicators-wrapper {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  z-index: 1015;
+  pointer-events: none;
+
+  /* don't block interactions */
+}
+
+.element-indicators-wrapper div {
+  box-shadow: none !important;
+}
+
+.element-indicator,
+.persistent-indicator,
+.lock-indicator,
+.blocked-indicator,
+.force-settings-indicator,
+.always-on-top-indicator {
+  /* shared indicator appearance */
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 22px;
+  color: $white;
+  background: rgb(0 0 0 / 60%);
+  border: 3px solid $white;
+  pointer-events: none;
+}
+
+/* Per-indicator color / minor variants */
+.lock-indicator {
+  background: #dc3545;
+}
+
+.persistent-indicator {
+  background: #000;
+}
+
+.element-indicators-wrapper .blocked-indicator {
+  background: rgb(0 0 0 / 80%);
+  z-index: 1016;
+
+  /* sits above other indicators */
+}
+
+/* When using the new wrapper, existing indicator classes may have absolute positioning.
+   Ensure they behave as normal flex items when inside the wrapper. */
+.element-indicators-wrapper .lock-indicator,
+.element-indicators-wrapper .blocked-indicator,
+.element-indicators-wrapper .force-settings-indicator,
+.element-indicators-wrapper .always-on-top-indicator,
+.element-indicators-wrapper .persistent-indicator {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: auto !important;
+  border-radius: 8px !important;
+}
+
 /* Add Elements Section */
 .add-elements {
   flex-grow: 1;
   justify-content: flex-end;
   padding-right: 8px;
-}
-
-.divider-vertical {
-  width: 1px;
-  background-color: $gray;
-  height: 24px;
-  margin: 0 4px;
-}
-
-.toolbar-btn {
-  padding: 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  width: 32px;
 }
 
 .toolbar-btn {
@@ -312,14 +412,15 @@ body {
   transform: translate(-50%, -50%);
 }
 
-.wysiwyg-toolbar.disabled {
+.tiptap-toolbar.disabled {
   pointer-events: none;
 
   /* disable clicking */
   visibility: hidden;
 }
 
-.text-content span {
+.text-content span,
+.text-content div {
   font-family: inherit;
 }
 
@@ -450,11 +551,37 @@ span {
 .top-panel-options {
   width: 100%;
   align-items: center;
+  overflow: auto hidden;
 }
 
 .top-option {
   cursor: pointer;
   text-align: center;
+}
+
+.slide-right-sidebar.collapsed {
+  width: 2rem !important;
+}
+
+.slide-right-sidebar .sidebar-section {
+  transition: opacity 120ms ease;
+}
+
+.slide-right-sidebar.collapsed .sidebar-section {
+  visibility: hidden;
+}
+
+.sidebar-collapse-btn {
+  position: absolute;
+  right: 0;
+  width: 2rem;
+  background-color: transparent !important;
+  border: none;
+}
+
+.sidebar-collapse-btn .collapse-icon {
+  font-weight: 700;
+  color: $darker-gray;
 }
 
 .top-option-utils {
@@ -504,10 +631,6 @@ span {
   box-sizing: border-box;
 }
 
-.material-symbols-outlined {
-  vertical-align: center;
-}
-
 .link-change-btn {
   left: auto;
   right: 0;
@@ -518,6 +641,7 @@ span {
   width: 1px;
   height: 100%;
   background-color: $gray;
+  margin: 0 4px;
 }
 
 /* Selected Element Toolbar */
@@ -549,6 +673,8 @@ span {
 #toolbar-general-container {
   background-color: $lighter-gray;
   height: 45px;
+  overflow-x: auto;
+  overflow-y: hidden !important;
 }
 
 .toolbar-general {
@@ -557,6 +683,9 @@ span {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden !important;
+  min-width: 100%;
 }
 
 .toolbar-general button {
@@ -579,14 +708,14 @@ span {
   align-items: center;
 }
 
-.wysiwyg-toolbar button {
+.tiptap-toolbar button {
   background: none;
   border: none;
   cursor: pointer;
   margin-right: 5px;
 }
 
-.wysiwyg-toolbar .text-color-picker {
+.tiptap-toolbar .tiptap-text-color-picker {
   border: none;
   width: 32px;
   height: 32px;
@@ -599,11 +728,19 @@ span {
   /* Needed for absolutely positioned pseudo-element */
 }
 
-.wysiwyg-toolbar i {
+.tiptap-toolbar i {
   display: block;
   font-size: 24px;
   line-height: 32px;
   text-align: center;
+}
+
+#sidebar {
+  flex-shrink: 0;
+}
+
+#selected-element-toolbar {
+  overflow: auto hidden;
 }
 
 /* ---------------- Slide Preview Area ---------------- */
@@ -624,7 +761,7 @@ span {
 .preview-container {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 32px);
 
   /* Instead of padding-bottom, force full height */
 
@@ -632,9 +769,378 @@ span {
   background-color: $secondary-accent-hover;
 }
 
+/* Right sidebar (10rem) that sits to the right of the slide preview */
+.slide-right-sidebar {
+  width: 14rem;
+
+  /* fixed width requirement */
+  height: 100%;
+  background: $lighter-gray;
+  border-left: 1px solid $dark-gray;
+  box-sizing: border-box;
+
+  /* place to the right inside .slide-canvas flex layout */
+}
+
+/* Slide elements list inside the right sidebar */
+.slide-right-sidebar .sidebar-section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.slide-right-sidebar h6 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: $darkest-gray;
+  font-weight: 600;
+}
+
+#slide-elements-list {
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.element-indicators-wrapper i {
+  color: inherit;
+  background: inherit;
+  padding: inherit;
+  border-bottom-width: inherit;
+}
+
+#slide-elements-list .list-group-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: none;
+  background: $secondary-accent;
+  color: $darkest-gray;
+  border-radius: 6px;
+  transition:
+    background-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+#slide-elements-list .list-group-item:hover {
+  background: rgba($secondary, 0.04);
+  cursor: pointer;
+  transform: translateY(-1px);
+}
+
+/* Active/selected state: use a subtle primary tint to match controls */
+#slide-elements-list .list-group-item.active,
+#slide-elements-list .list-group-item.active:hover {
+  background: $cold-purple-light;
+  color: $darkest-gray !important;
+  border: $dark-gray;
+  box-shadow: 0 1px 0 rgba($black, 0.03) inset;
+}
+
+#slide-elements-list .list-group-item .fw-bold {
+  font-size: 0.9rem;
+  color: $darkest-gray;
+}
+
+#slide-elements-list .list-group-item .text-muted.small {
+  color: $darker-gray;
+  font-size: 0.78rem;
+}
+
+/* Rank badge on the right side (z-order rank) */
+#slide-elements-list .list-group-item .text-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+#slide-elements-list .list-group-item .rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  max-width: 3rem;
+  height: 1.6rem;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: transparent;
+  color: $darker-gray;
+  font-size: 0.75rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Slightly dim badge on inactive rows to keep hierarchy subtle */
+#slide-elements-list .list-group-item:not(.active) .text-end .rank-badge {
+  opacity: 0.7;
+}
+
+/* Active element has slightly more prominent badge */
+#slide-elements-list .list-group-item.active .text-end .rank-badge {
+  border-color: rgba($secondary, 0.3);
+  color: $secondary;
+}
+
+/* Hidden element styling in sidebar */
+#slide-elements-list .list-group-item.element-hidden {
+  opacity: 0.5;
+
+  .fw-bold,
+  .text-muted {
+    color: $darker-gray !important;
+  }
+}
+
+/* Locked element from template: show gray overlay and lock icon */
+#slide-elements-list .list-group-item.element-locked-from-template {
+  position: relative;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+#slide-elements-list .list-group-item.element-locked-from-template::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba($light-gray, 0.5);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+#slide-elements-list .list-group-item.element-locked-from-template::before {
+  content: "lock_person";
+  font-family: "Material Symbols Outlined";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2rem;
+  color: black;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Reduce scrollbar visual footprint inside the small sidebar list */
+#slide-elements-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+#slide-elements-list::-webkit-scrollbar-thumb {
+  background: $light-gray;
+  border-radius: 6px;
+}
+
+/* Active setting icons - small, clean display */
+.active-setting-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: rgba($secondary, 0.1);
+
+  i {
+    font-size: 14px;
+    color: $secondary;
+    font-variation-settings: "FILL" 1;
+  }
+}
+
+/* Settings button in sidebar */
+.element-settings-btn {
+  color: $darker-gray;
+  text-decoration: none;
+
+  &:hover {
+    color: $secondary;
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+/* Visibility toggle button in sidebar */
+.visibility-toggle-btn {
+  color: $darker-gray;
+  text-decoration: none;
+  border: none;
+  background: none;
+  padding: 2px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: $secondary;
+    background: rgba($secondary, 0.1);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba($secondary, 0.3);
+  }
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  /* When element is hidden, make button slightly more prominent */
+  &.element-hidden {
+    color: $warning;
+    background: rgba($warning, 0.1);
+
+    &:hover {
+      color: darken($warning, 10%);
+      background: rgba($warning, 0.2);
+    }
+  }
+}
+
+/* Settings popover */
+.element-settings-popover {
+  position: fixed;
+  z-index: 100000;
+  width: 300px;
+  background: $white;
+  border: 1px solid $light-gray;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba($black, 0.15);
+  display: none;
+
+  .popover-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid $light-gray;
+
+    strong {
+      font-size: 0.9rem;
+      color: $darkest-gray;
+    }
+
+    .popover-close-btn {
+      color: $darker-gray;
+      text-decoration: none;
+
+      &:hover {
+        color: $darkest-gray;
+      }
+
+      .material-symbols-outlined {
+        font-size: 20px;
+      }
+    }
+  }
+
+  .popover-body {
+    padding: 12px 16px;
+  }
+
+  .setting-item {
+    .form-check-label {
+      font-size: 0.875rem;
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+
+    .text-muted {
+      line-height: 1.3;
+    }
+  }
+}
+
+/* Small icons in labels */
+.small-icon {
+  font-size: 16px !important;
+  vertical-align: middle;
+}
+
+/* Template lock setting */
+.template-lock-setting {
+  padding: 8px;
+  background: rgba($secondary, 0.05);
+  border-radius: 6px;
+  border: 1px solid rgba($secondary, 0.15);
+
+  .form-check-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    .small-icon {
+      font-size: 14px;
+      vertical-align: middle;
+    }
+  }
+
+  .form-check-input {
+    cursor: pointer;
+  }
+}
+
+/* Ensure slide-canvas lays out preview and right sidebar side-by-side */
+.slide-canvas {
+  flex-direction: row;
+
+  /* override earlier column so children are horizontal */
+  align-items: stretch;
+}
+
+/* Reserve space for the right sidebar so preview-container doesn't overlap */
+.slide-canvas > .preview-container {
+  /* Take remaining space left of the sidebar */
+  width: calc(100% - 10rem);
+  min-width: 0;
+
+  /* allow flex shrink */
+}
+
+/* Preview column: stacks preview-container and the status bar vertically
+   so the status bar is part of normal flow instead of absolutely positioned */
+.preview-column {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+
+  /* take remaining horizontal space in .slide-canvas */
+  min-width: 0;
+}
+
+/* Make preview-container take remaining vertical space inside the column
+   and allow the status bar to occupy its own 32px height below it */
+.preview-column > .preview-container {
+  height: calc(100% - 32px);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Status bar becomes a normal flex item at the bottom of the preview column */
+.content-engine-status-bar {
+  box-sizing: border-box;
+  height: 32px;
+  flex: 0 0 32px;
+  width: 100%;
+}
+
+/* Ensure the main-content padding accounts for status bar height */
+.main-content {
+  padding-bottom: 32px;
+
+  /* matches status bar height */
+}
+
 /* Zoom mode styling for scrollable container */
 .preview-container.zoom-mode {
-  overflow: auto;
+  overflow: auto !important;
 
   /* Ensure zoom mode container has flex layout reset */
   display: block;
@@ -675,6 +1181,29 @@ span {
 
 .preview-container.zoom-mode::-webkit-scrollbar-corner {
   background: $secondary-accent-hover;
+}
+
+/* Ensure the slide sidebar is never affected by zoom transformations */
+.slide-right-sidebar {
+  transform: none !important;
+  scale: none !important;
+  zoom: 1 !important;
+  position: relative;
+
+  /* Ensure sidebar maintains its fixed width */
+  flex-shrink: 0;
+  width: 12rem;
+}
+
+/* Ensure sidebar children are also protected from zoom effects */
+.slide-right-sidebar * {
+  transform: none !important;
+  scale: none !important;
+}
+
+/* Ensure preview-column layout doesn't interfere with sidebar positioning */
+.preview-column {
+  z-index: 1;
 }
 
 /* Zoom controls styling */
@@ -764,7 +1293,7 @@ span {
   min-width: 0;
   min-height: 0;
   opacity: 0;
-  animation: fadeIn 1s forwards;
+  animation: fadeIn 0.1s forwards;
 }
 
 .text-content {
@@ -821,10 +1350,6 @@ span {
   cursor: pointer;
   position: relative;
   bottom: 0;
-}
-
-.media-title {
-  max-width: 80%;
 }
 
 /* iFrame / embed websites optimization */
@@ -1018,6 +1543,15 @@ span {
 .table-popover .form-control,
 .table-popover .form-select {
   font-size: 0.875rem;
+}
+
+.form-select {
+  min-width: 4rem;
+  text-overflow: ellipsis;
+}
+
+.tiptap-font-family-select {
+  min-width: 6rem;
 }
 
 .table-popover .form-check-label {
@@ -1250,13 +1784,6 @@ span {
 .bg-light.border.rounded {
   background-color: $lightest-gray !important;
 }
-
-.form-select-sm,
-.form-control-sm {
-  padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
-}
-
 .text-muted.small {
   font-size: 0.8rem;
   font-weight: 500;
@@ -1277,58 +1804,66 @@ span {
 
 .resolution-option {
   cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 72px;
+  min-height: 48px;
+  padding: 8px;
+  text-align: center;
 }
 
-/* Landscape ratios */
-#resolution-16-9 {
-  width: 160px;
-  height: 90px;
+.resolution-option:hover {
+  background-color: $lighter-gray !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba($black, 0.1);
 }
 
-#resolution-4-3 {
-  width: 120px;
-  height: 90px;
+.template-resolution-option {
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  text-align: center;
 }
 
-#resolution-21-9 {
-  width: 210px;
-  height: 90px;
+.template-resolution-option:hover {
+  background-color: $lighter-gray !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba($black, 0.1);
 }
 
-#resolution-1-85-1 {
-  width: 185px;
-  height: 100px;
+.template-resolution-option.active {
+  border: 2px solid $neutral-blue !important;
+  background-color: $lightest-gray !important;
+  color: $neutral-blue;
 }
 
-#resolution-2-39-1 {
-  width: 239px;
-  height: 100px;
+.template-resolution-option-wrapper {
+  min-width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-/* Portrait ratios */
-#resolution-9-16 {
-  width: 90px;
-  height: 160px;
-}
-
-#resolution-3-4 {
-  width: 90px;
-  height: 120px;
-}
-
-#resolution-9-21 {
-  width: 90px;
-  height: 210px;
-}
-
-#resolution-1-1-85 {
-  width: 100px;
-  height: 185px;
-}
-
-#resolution-1-2-39 {
-  width: 100px;
-  height: 239px;
+.template-resolution-option-note {
+  min-height: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  text-transform: none;
+  font-size: 0.75rem;
 }
 
 .element-toolbar-name {
@@ -1341,7 +1876,7 @@ span {
 }
 
 #templateSlideSection {
-  display: none;
+  display: block;
 }
 
 #elementLinkDropdown {
@@ -1412,49 +1947,30 @@ span {
   position: relative;
   z-index: 1;
   display: block;
+  object-fit: contain;
   max-width: 100%;
   height: auto;
+  max-height: 100%;
   background: none !important;
   border: none !important;
   padding: 0 !important;
-}
-
-#imageGrid {
-  background: none;
-}
-
-#imageGrid .image-box {
-  width: 210px;
-  height: 250px;
-  border: 1px solid $lighter-gray;
-  border-radius: 4px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  background-color: $lightest-gray;
-  box-shadow: 0 1px 3px rgba($black, 0.1);
-  overflow: hidden;
-}
-
-#imageGrid .image-box .checkerboard-bg {
-  flex-grow: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.checkerboard-bg img,
-.checkerboard-bg video {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
   margin: auto;
 }
 
+#imageGrid {
+  background: none;
+}
+
+#imageGrid .image-box .checkerboard-bg {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
 #imageGrid .image-box .media-info {
   display: flex;
   justify-content: space-between;
@@ -1465,17 +1981,12 @@ span {
 }
 
 #imageGrid .image-box .media-title {
-  flex-grow: 1;
-  white-space: normal;
-  word-break: break-word;
-  text-align: left;
-  margin-right: 8px;
+  margin: 0;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
   overflow: hidden;
-  font-size: 0.85rem;
-  line-height: 1.3;
-  display: box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  white-space: nowrap;
+  margin-bottom: 5px;
 
   /* Added standard property */
   -webkit-box-orient: vertical;
@@ -1487,20 +1998,15 @@ span {
   line-height: 1;
 }
 
-#imageGrid {
-  background: none;
-}
-
 #imageGrid .image-box {
-  width: 210px;
+  width: 205px;
+  height: 205px;
   border: 1px solid $lighter-gray;
   border-radius: 4px;
-  padding: 8px;
   display: flex;
   flex-direction: column;
   background-color: $lightest-gray;
   box-shadow: 0 1px 3px rgba($black, 0.1);
-  overflow: hidden;
 }
 
 #imageGrid .image-box .checkerboard-bg {
@@ -1519,38 +2025,6 @@ span {
   max-height: 100%;
   object-fit: contain;
   display: block;
-}
-
-#imageGrid .image-box .media-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  width: 100%;
-  min-height: 40px;
-  flex-shrink: 0;
-}
-
-#imageGrid .image-box .media-title {
-  flex-grow: 1;
-  white-space: normal;
-  word-break: break-word;
-  text-align: left;
-  margin-right: 8px;
-  overflow: hidden;
-  font-size: 0.85rem;
-  line-height: 1.3;
-  display: box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-
-  /* Added standard property */
-  -webkit-box-orient: vertical;
-}
-
-#imageGrid .image-box .edit-media-btn {
-  flex-shrink: 0;
-  padding: 2px 4px;
-  line-height: 1;
 }
 
 #slide-background-options,
@@ -1562,8 +2036,24 @@ span {
   font-size: 0.75rem;
 }
 
+#slideshow-mode-text {
+  display: none;
+}
+
 #addSlideBtn span {
   font-size: 0.9rem;
+}
+
+.toolbar-general button,
+.toolbar-general span,
+.toolbar-general div,
+.element-type-toolbar span,
+.autosave-info {
+  white-space: nowrap !important;
+}
+
+#aspect-ratio-label {
+  display: none;
 }
 
 #slideshow-name {
@@ -1576,8 +2066,7 @@ span {
   color: $secondary;
 }
 
-#add-elements-container i,
-#element-options-container i {
+#add-elements-container i {
   color: $secondary;
 }
 
@@ -1626,23 +2115,15 @@ span {
   box-shadow: 0 0 0 0.2rem rgba($secondary, 0.35) !important;
 }
 
-/* Lock indicator styles */
+/* Lock indicator: position + any small overrides (shared appearance in base class) */
 .lock-indicator {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  background: $error-red;
-  color: $white;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
+  top: 8px;
+  right: 8px;
   z-index: 1000;
-  pointer-events: none;
-  box-shadow: 0 2px 4px rgba($black, 0.2);
+  border-radius: 50%;
+
+  /* keep circular lock for better affordance */
 }
 
 /* Locked element visual styling */
@@ -1660,6 +2141,64 @@ span {
   /* Add a subtle inset margin to create visual separation between adjacent placeholders */
   box-sizing: border-box;
 }
+
+/* Blocked selection indicator (when element disallows user interactions) */
+.blocked-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  background: #6c757d;
+
+  /* match neutral gray used in JS */
+  box-shadow: 0 3px 8px rgb(0 0 0 / 50%);
+}
+
+/* If the element is also persistent, move the blocked indicator left so it doesn't overlap the pin */
+.slide-element.is-persistent .blocked-indicator {
+  right: 56px;
+}
+
+/* Slightly dim blocked elements on hover to hint non-interactivity */
+.slide-element.is-selection-blocked:hover {
+  opacity: 0.9;
+}
+
+/* Indicator for elements whose settings are forced in templates (non-changeable by template users) */
+.force-settings-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  font-size: 20px;
+  background: $secondary;
+
+  /* use secondary theme color */
+}
+
+/* When element is persistent, offset the force-settings indicator to avoid overlap */
+.slide-element.is-persistent .force-settings-indicator {
+  right: 56px;
+}
+
+/* If element is locked too, move further left */
+.slide-element.is-locked .force-settings-indicator {
+  right: 104px;
+}
+
+/* Always-on-top indicator (shows that element is top-most) */
+.always-on-top-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+  font-size: 20px;
+  background: $neutral-blue;
+
+  /* choose a distinct but consistent color */
+}
+
+/* Offsetting handled in JS to prevent complicated combinatorial CSS rules */
 
 .slide-element.placeholder-element > div {
   /* The inner wrapper already has margin: 4px from JS,
@@ -1710,43 +2249,14 @@ span {
   }
 }
 
-/* New styles for search input to match filter dropdown height */
-.search-input-wrapper {
-  min-height: 3rem;
-  border: 1px solid rgb(127 127 127);
-  background-color: #fff;
-  transition:
-    border-color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-input-wrapper:hover {
-  border-color: #86b7fe;
-}
-
-.search-input-wrapper:focus-within {
-  border-color: #86b7fe;
-  box-shadow: 0 0 0 0.25rem rgb(13 110 253 / 25%);
-}
-
-.search-input {
-  border: none !important;
-  background: transparent !important;
-  padding: 0.5rem 0.75rem !important;
-  font-size: 1rem !important;
-  height: 100% !important;
-  box-shadow: none !important;
-  outline: none !important;
-  line-height: normal !important;
-}
-
-.search-input:focus {
-  border: none !important;
-  box-shadow: none !important;
-  outline: none !important;
+/* Search Input */
+.search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 5;
 }
 
 /* Header design improvements */
@@ -1821,4 +2331,28 @@ span {
   font-weight: 600;
   color: #343a40;
   margin: 0;
+}
+
+/* Fix overflow issues in content-engine layout */
+.slide-canvas {
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+.preview-container {
+  overflow: hidden !important;
+}
+
+.slide-right-sidebar {
+  overflow: hidden auto !important;
+}
+
+/* Ensure flex containers don't cause overflow */
+.d-flex.h-100 {
+  overflow: hidden;
+}
+
+#right-content-container {
+  display: flex;
+  flex-direction: column;
 }

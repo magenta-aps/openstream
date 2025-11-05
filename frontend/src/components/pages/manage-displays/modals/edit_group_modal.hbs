@@ -15,6 +15,14 @@
             {{> base/form/input type="text" id="editGroupName"}}
             {{> base/form/invalid-feedback id="editGroupNameFeedback" text="Please enter a valid group name"}}
         </div>
+        <!-- Aspect Ratio Selection -->
+        <div class="mb-3">
+            {{> base/form/label for="editGroupAspectRatio" text="Aspect Ratio"}}
+            {{#> base/form/dropdown id="editGroupAspectRatio" class="js-aspect-ratio-select" required=true}}
+                {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true}}
+        {{/base/form/dropdown}}
+            {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
+        </div>
         <!-- Content Type Selection -->
         <div class="mb-3">
             {{> base/form/label for="editDefaultContentType" text="Default Content Type"}}

@@ -24,6 +24,51 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
+
+###############################################################################
+# Utility Functions
+###############################################################################
+
+
+def calculate_aspect_ratio(width, height):
+    """
+    Calculate aspect ratio from width and height and return as a standardized string.
+    Common aspect ratios are simplified to their standard format.
+    """
+    from math import gcd
+
+    if not width or not height or width <= 0 or height <= 0:
+        return "16:9"  # Default fallback
+
+    # Calculate GCD to simplify the ratio
+    common_divisor = gcd(int(width), int(height))
+    simplified_width = int(width) // common_divisor
+    simplified_height = int(height) // common_divisor
+
+    # Map common ratios to their standard representation
+    ratio_map = {
+        (16, 9): "16:9",
+        (4, 3): "4:3",
+        (21, 9): "21:9",
+        (9, 16): "9:16",
+        (3, 4): "3:4",
+        (9, 21): "9:21",
+        (64, 27): "21:9",  # 2.37:1 mapped to 21:9
+        (37, 20): "1.85:1",  # Common cinema ratio
+        (239, 100): "2.39:1",  # Common widescreen ratio
+        (185, 100): "1.85:1",
+        (1, 1): "1:1",  # Square
+    }
+
+    # Check if this matches a common ratio
+    ratio_key = (simplified_width, simplified_height)
+    if ratio_key in ratio_map:
+        return ratio_map[ratio_key]
+
+    # For uncommon ratios, return the simplified form
+    return f"{simplified_width}:{simplified_height}"
+
+
 ###############################################################################
 # Organisations and Memberships
 ###############################################################################
@@ -116,6 +161,10 @@ class Branch(models.Model):
 
     def __str__(self):
         return f"{self.suborganisation.organisation.name} / {self.suborganisation.name} / {self.name}"
+
+    class Meta:
+        # Ensure branch names are unique within the same suborganisation
+        unique_together = (("suborganisation", "name"),)
 
 
 class BranchURLCollectionItem(models.Model):
@@ -350,6 +399,11 @@ class Slideshow(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def aspect_ratio(self):
+        """Calculate and return the aspect ratio based on previewWidth and previewHeight."""
+        return calculate_aspect_ratio(self.previewWidth, self.previewHeight)
+
 
 ###############################################################################
 # Wayfinding
@@ -408,6 +462,13 @@ class SlideshowPlaylist(models.Model):
     # Track when this playlist was last edited (auto-updated on save)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # Aspect ratio for this playlist - all slideshows in this playlist must match this ratio
+    aspect_ratio = models.CharField(
+        max_length=10,
+        default="16:9",
+        help_text='The aspect ratio for this playlist, e.g. "16:9", "4:3", "9:16". All slideshows in this playlist must have the same aspect ratio.',
+    )
+
     class Meta:
         ordering = ["name"]
 
@@ -438,6 +499,18 @@ class SlideshowPlaylistItem(models.Model):
             raise ValidationError(
                 _("Interactive manage_content cannot be added to playlists.")
             )
+
+        # Ensure slideshow aspect ratio matches playlist aspect ratio
+        if self.slideshow and self.slideshow_playlist:
+            slideshow_aspect_ratio = self.slideshow.aspect_ratio
+            playlist_aspect_ratio = self.slideshow_playlist.aspect_ratio
+            if slideshow_aspect_ratio != playlist_aspect_ratio:
+                raise ValidationError(
+                    _(
+                        f"Slideshow aspect ratio ({slideshow_aspect_ratio}) does not match playlist aspect ratio ({playlist_aspect_ratio}). Only slideshows with matching aspect ratios can be added to this playlist."
+                    )
+                )
+
         super().clean()
 
     def save(self, *args, **kwargs):
@@ -505,6 +578,13 @@ class DisplayWebsiteGroup(models.Model):
         related_name="default_playlist_groups",
     )
 
+    # Aspect ratio for this display group - only displays with matching aspect ratios can be added
+    aspect_ratio = models.CharField(
+        max_length=10,
+        default="16:9",
+        help_text='The aspect ratio for this display group, e.g. "16:9", "4:3", "9:16". Only displays with matching aspect ratios can be added to this group.',
+    )
+
     def clean(self):
         # Ensure exactly one is set
         if (self.default_slideshow is None and self.default_playlist is None) or (
@@ -513,6 +593,21 @@ class DisplayWebsiteGroup(models.Model):
             raise ValidationError(
                 "Exactly one of default_slideshow or default_playlist must be set."
             )
+
+        # Validate aspect ratio compatibility with default content
+        if self.default_slideshow:
+            slideshow_aspect_ratio = self.default_slideshow.aspect_ratio
+            if slideshow_aspect_ratio != self.aspect_ratio:
+                raise ValidationError(
+                    f"Default slideshow aspect ratio ({slideshow_aspect_ratio}) does not match group aspect ratio ({self.aspect_ratio})."
+                )
+
+        if self.default_playlist:
+            playlist_aspect_ratio = self.default_playlist.aspect_ratio
+            if playlist_aspect_ratio != self.aspect_ratio:
+                raise ValidationError(
+                    f"Default playlist aspect ratio ({playlist_aspect_ratio}) does not match group aspect ratio ({self.aspect_ratio})."
+                )
 
     def save(self, *args, **kwargs):
         self.clean()  # Validate before saving
@@ -524,6 +619,9 @@ class DisplayWebsiteGroup(models.Model):
 
 class DisplayWebsite(models.Model):
     name = models.CharField(max_length=255)
+    # Optional UID provided by external management systems to uniquely
+    # identify a screen across hostname changes. Not required.
+    uid = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     display_website_group = models.ForeignKey(
         DisplayWebsiteGroup,
         on_delete=models.CASCADE,
@@ -539,9 +637,50 @@ class DisplayWebsite(models.Model):
         related_name="display_websites",
     )
 
+    # Aspect ratio for this screen/display
+    aspect_ratio = models.CharField(
+        max_length=10,
+        default="16:9",
+        help_text='The aspect ratio for this display screen, e.g. "16:9", "4:3", "9:16"',
+    )
+
+    def clean(self):
+        # Validate that the display's aspect ratio matches the group's aspect ratio
+        if (
+            self.display_website_group
+            and self.display_website_group.aspect_ratio != self.aspect_ratio
+        ):
+            raise ValidationError(
+                f"Display aspect ratio ({self.aspect_ratio}) does not match group aspect ratio ({self.display_website_group.aspect_ratio}). Only displays with matching aspect ratios can be added to this group."
+            )
+            # Ensure uid is globally unique within the same organisation
+            if self.uid:
+                org = None
+                if getattr(self.branch, "suborganisation", None):
+                    org = getattr(self.branch.suborganisation, "organisation", None)
+                # If we have an organisation, search for same uid within that organisation
+                if org:
+                    if (
+                        DisplayWebsite.objects.filter(
+                            uid=self.uid, branch__suborganisation__organisation=org
+                        )
+                        .exclude(pk=self.pk)
+                        .exists()
+                    ):
+                        raise ValidationError(
+                            f"UID '{self.uid}' must be unique within the same organisation."
+                        )
+            super().clean()
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
     class Meta:
-        # If you want the name unique within the Branch:
-        unique_together = ("name", "branch")
+        # Preserve name uniqueness within a branch. Additionally allow
+        # lookups by uid within a branch. uid itself is optional so we do
+        # not enforce uniqueness across null uids at the DB level here.
+        unique_together = (("name", "branch"),)
 
     def __str__(self):
         return self.name
@@ -582,6 +721,24 @@ class ScheduledContent(models.Model):
             self.slideshow is not None and self.playlist is not None
         ):
             raise ValidationError("Exactly one of slideshow or playlist must be set.")
+
+        # Validate aspect ratio compatibility with the display group
+        if self.display_website_group:
+            group_aspect_ratio = self.display_website_group.aspect_ratio
+
+            if self.slideshow:
+                slideshow_aspect_ratio = self.slideshow.aspect_ratio
+                if slideshow_aspect_ratio != group_aspect_ratio:
+                    raise ValidationError(
+                        f"Slideshow aspect ratio ({slideshow_aspect_ratio}) does not match display group aspect ratio ({group_aspect_ratio})."
+                    )
+
+            if self.playlist:
+                playlist_aspect_ratio = self.playlist.aspect_ratio
+                if playlist_aspect_ratio != group_aspect_ratio:
+                    raise ValidationError(
+                        f"Playlist aspect ratio ({playlist_aspect_ratio}) does not match display group aspect ratio ({group_aspect_ratio})."
+                    )
 
         # New validation:
         # Check if there is any scheduled content for the same group that overlaps this instance's time period
@@ -669,6 +826,24 @@ class RecurringScheduledContent(models.Model):
         ):
             raise ValidationError("Exactly one of slideshow or playlist must be set.")
 
+        # Validate aspect ratio compatibility with the display group
+        if self.display_website_group:
+            group_aspect_ratio = self.display_website_group.aspect_ratio
+
+            if self.slideshow:
+                slideshow_aspect_ratio = self.slideshow.aspect_ratio
+                if slideshow_aspect_ratio != group_aspect_ratio:
+                    raise ValidationError(
+                        f"Slideshow aspect ratio ({slideshow_aspect_ratio}) does not match display group aspect ratio ({group_aspect_ratio})."
+                    )
+
+            if self.playlist:
+                playlist_aspect_ratio = self.playlist.aspect_ratio
+                if playlist_aspect_ratio != group_aspect_ratio:
+                    raise ValidationError(
+                        f"Playlist aspect ratio ({playlist_aspect_ratio}) does not match display group aspect ratio ({group_aspect_ratio})."
+                    )
+
         # Validate that start time is before end time
         if self.start_time >= self.end_time:
             raise ValidationError("Start time must be before end time.")
@@ -755,6 +930,26 @@ class Document(models.Model):
     def save(self, *args, **kwargs):
         ext = self.clean()
         detected_type = self.VALID_EXTENSIONS[ext]
+
+        # If this is an existing instance and the file attribute hasn't changed
+        # we should skip all file-processing and storage operations. This avoids
+        # unnecessary reads/writes to S3/MinIO which can mutate object ACLs.
+        if self.pk:
+            try:
+                orig = type(self).objects.get(pk=self.pk)
+                # If both original and current refer to the same storage name,
+                # assume no file update was intended and just persist metadata.
+                if (
+                    getattr(orig, "file", None)
+                    and getattr(self, "file", None)
+                    and orig.file.name == self.file.name
+                ):
+                    # Preserve file_type if already present, else use detected
+                    self.file_type = orig.file_type or detected_type
+                    return super().save(*args, **kwargs)
+            except type(self).DoesNotExist:
+                # New object race — continue with normal save flow
+                pass
 
         # Helper to produce a filename suffixed with a short content hash
         def _name_with_hash(filename, content_bytes):
@@ -874,16 +1069,28 @@ class CustomColor(models.Model):
             ("text", "Text"),
         ],
     )
+    position = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         unique_together = (
             "organisation",
             "name",
         )  # Ensure unique names within an organisation
-        ordering = ["organisation", "type", "name"]
+        ordering = ["organisation", "position", "name"]
 
     def __str__(self):
         return f"{self.organisation.name} - {self.type}: {self.name} ({self.hexValue})"
+
+    def save(self, *args, **kwargs):
+        if self.position in (None, 0) and self.organisation_id:
+            max_position = (
+                CustomColor.objects.filter(organisation=self.organisation)
+                .exclude(pk=self.pk)
+                .aggregate(models.Max("position"))["position__max"]
+                or 0
+            )
+            self.position = max_position + 1
+        super().save(*args, **kwargs)
 
 
 ###############################################################################
@@ -905,6 +1112,7 @@ class CustomFont(models.Model):
     font_url = models.URLField(
         max_length=500, help_text=_("URL to the font file (e.g., WOFF2, TTF)")
     )
+    position = models.PositiveIntegerField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.name} ({self.organisation.name})"
@@ -916,6 +1124,33 @@ class CustomFont(models.Model):
             "organisation",
             "name",
         )  # Ensure unique font names per organisation
+        ordering = ["organisation", "position", "name"]
+
+    def save(self, *args, **kwargs):
+        if self.position in (None, 0) and self.organisation_id:
+            max_position = (
+                CustomFont.objects.filter(organisation=self.organisation)
+                .exclude(pk=self.pk)
+                .aggregate(models.Max("position"))["position__max"]
+                or 0
+            )
+            self.position = max_position + 1
+        super().save(*args, **kwargs)
+
+
+class TextFormattingSettings(models.Model):
+    organisation = models.OneToOneField(
+        Organisation,
+        on_delete=models.CASCADE,
+        related_name="text_formatting_settings",
+    )
+    allow_bold = models.BooleanField(default=True)
+    allow_italic = models.BooleanField(default=True)
+    allow_underline = models.BooleanField(default=True)
+    allow_font_weight = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"Text formatting settings for {self.organisation.name}"
 
 
 ###############################################################################
@@ -984,6 +1219,22 @@ class SlideTemplate(models.Model):
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="slide_templates"
     )
+    suborganisation = models.ForeignKey(
+        SubOrganisation,
+        on_delete=models.CASCADE,
+        related_name="slide_templates",
+        null=True,
+        blank=True,
+        help_text="If set, this template is only available to branches in this suborganisation",
+    )
+    parent_template = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="suborg_copies",
+        help_text="If this is a suborg template, reference to the global template it was created from",
+    )
 
     name = models.CharField(max_length=255)
     slideData = models.JSONField(default=dict, blank=True, null=True)
@@ -996,10 +1247,10 @@ class SlideTemplate(models.Model):
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name="slide_templates")
 
-    accepted_aspect_ratios = models.JSONField(
-        default=list,
-        blank=True,
-        help_text='List of supported aspect ratios, e.g. ["16:9","4:3","9:16"]',
+    aspect_ratio = models.CharField(
+        max_length=10,
+        default="16:9",
+        help_text='The aspect ratio for this template, e.g. "16:9", "4:3", "9:16"',
     )
 
     class Meta:

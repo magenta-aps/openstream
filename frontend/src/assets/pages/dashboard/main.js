@@ -14,6 +14,11 @@ import {
   updateNavbarUsername,
   makeActiveInNav,
   initSignOutButton,
+  initOrgQueryParams,
+  selectedBranchID,
+  selectedSubOrgID,
+  getSubOrgName,
+  parentOrgID,
 } from "../../utils/utils.js";
 
 // Fetch branch-level active content and render into the "Afspilles nu" column
@@ -28,7 +33,7 @@ async function fetchNowPlaying(
   page = nowPlayingState.page,
   pageSize = nowPlayingState.pageSize,
 ) {
-  const branchId = localStorage.getItem("selectedBranchID");
+  const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -124,13 +129,7 @@ function renderNowPlaying(items) {
     time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
-    const right = document.createElement("div");
-    right.className = "calendar-entry-right-action";
-    right.innerHTML = `
-      <button class=\"icon-btn\" aria-label=\"${gettext("Change view")}\">\n        <span class=\"material-symbols-outlined icon-16 text-darkest-gray\" aria-hidden=\"true\">swap_horiz</span>\n      </button>`;
-
     article.appendChild(left);
-    article.appendChild(right);
     container.appendChild(article);
   });
 }
@@ -294,13 +293,7 @@ function renderNowPlayingGrouped(groups) {
     time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
-    const right = document.createElement("div");
-    right.className = "calendar-entry-right-action";
-    right.innerHTML = `
-      <button class=\"icon-btn\" aria-label=\"${gettext("Change view")}\">\n        <span class=\"material-symbols-outlined icon-16 text-darkest-gray\" aria-hidden=\"true\">swap_horiz</span>\n      </button>`;
-
     article.appendChild(left);
-    article.appendChild(right);
     container.appendChild(article);
   });
 }
@@ -313,7 +306,7 @@ let latestSlideshowsState = { page: 1, pageSize: 20 };
 let latestPlaylistsState = { page: 1, pageSize: 20 };
 
 async function fetchLatestSlideshows() {
-  const branchId = localStorage.getItem("selectedBranchID");
+  const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -336,7 +329,7 @@ async function fetchLatestSlideshows() {
 }
 
 async function fetchLatestPlaylists() {
-  const branchId = localStorage.getItem("selectedBranchID");
+  const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -399,7 +392,15 @@ function renderLatestSlideshows(items) {
     btn.addEventListener("click", () => {
       // Open manage content page for this slideshow
       localStorage.setItem("selectedSlideshowID", it.id);
-      window.location.href = "/edit-content?id=" + it.id + "&mode=edit";
+      window.location.href =
+        "/edit-content?id=" +
+        it.id +
+        "&mode=edit&orgId=" +
+        parentOrgID +
+        "&suborgId=" +
+        selectedSubOrgID +
+        "&branchId=" +
+        selectedBranchID;
     });
 
     details.appendChild(btn);
@@ -447,7 +448,15 @@ function renderLatestPlaylists(items) {
     btn.className = "btn btn-sm dashboard-btn-outline";
     btn.textContent = gettext("Open");
     btn.addEventListener("click", () => {
-      window.location.href = "/slideshow-playlists/?playlist_id=" + it.id;
+      window.location.href =
+        "/slideshow-playlists?playlist_id=" +
+        it.id +
+        "&orgId=" +
+        parentOrgID +
+        "&suborgId=" +
+        selectedSubOrgID +
+        "&branchId=" +
+        selectedBranchID;
     });
 
     details.appendChild(btn);
@@ -462,7 +471,7 @@ fetchLatestPlaylists();
 
 // Upcoming (Planlagt) - show next 10 results for the branch
 async function fetchUpcoming() {
-  const branchId = localStorage.getItem("selectedBranchID");
+  const branchId = selectedBranchID;
   if (!branchId) return;
   const headers = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -541,7 +550,7 @@ function renderUpcoming(items) {
 
     const right = document.createElement("div");
     right.className = "calendar-entry-right-action";
-    right.innerHTML = `<span class=\"material-symbols-outlined icon-16 text-darkest-gray\" aria-hidden=\"true\">event</span>`;
+    
 
     article.appendChild(left);
     article.appendChild(right);
@@ -549,9 +558,17 @@ function renderUpcoming(items) {
   });
 }
 
-if (localStorage.getItem("selectedSubOrgName") === "Global") {
-  window.location.href = "/manage-color-scheme";
-}
+(async () => {
+  if ((await getSubOrgName(selectedSubOrgID)) === "Global") {
+    window.location.href =
+      "/manage-fonts-and-color-scheme?branchId=" +
+      selectedBranchID +
+      "&suborgId=" +
+      selectedSubOrgID +
+      "&orgId=" +
+      parentOrgID;
+  }
+})();
 
 // Initial upcoming load
 fetchUpcoming();
@@ -563,4 +580,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateNavbarBranchName();
   makeActiveInNav("/dashboard");
   initSignOutButton();
+  initOrgQueryParams();
 });

@@ -6,6 +6,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const NewstickerSlideType = {
@@ -54,6 +55,7 @@ export const NewstickerSlideType = {
       selectedLocation: config.selectedLocation || "",
       tickerSpeed: config.tickerSpeed || 80,
       fontSize: config.fontSize || 2,
+      lightMode: config.lightMode || false,
     };
   },
 
@@ -67,6 +69,7 @@ export const NewstickerSlideType = {
         "/slide-types/newsticker-form",
         "Newsticker Form",
         () => {
+          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },
@@ -87,6 +90,7 @@ export const NewstickerSlideType = {
     this.setElementChecked("showNews-input", config.showNews);
     this.setElementChecked("showClock-input", config.showClock);
     this.setElementChecked("showWeather-input", config.showWeather);
+    this.setElementChecked("lightMode-input", config.lightMode);
     this.setElementValue("ticker-speed-input", config.tickerSpeed);
     this.setElementValue("font-size-input", config.fontSize);
     this.setElementValue("weather-location-input", config.selectedLocation);
@@ -96,7 +100,7 @@ export const NewstickerSlideType = {
     const locationSelect = document.getElementById("weather-location-input");
     if (!locationSelect || !this.currentWeatherLocations) return;
 
-    locationSelect.innerHTML = '<option value="">Select location...</option>';
+    locationSelect.innerHTML = `<option value="">${gettext("Select location...")}</option>`;
 
     this.currentWeatherLocations.forEach((location) => {
       const option = document.createElement("option");
@@ -136,6 +140,7 @@ export const NewstickerSlideType = {
       selectedLocation: config.selectedLocation || "",
       tickerSpeed: config.tickerSpeed || "80",
       fontSize: config.fontSize || "2",
+      lightMode: config.lightMode || "false",
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -157,6 +162,7 @@ export const NewstickerSlideType = {
       selectedLocation: getElementValue("weather-location-input"),
       tickerSpeed: Number(getElementValue("ticker-speed-input")) || 80,
       fontSize: Number(getElementValue("font-size-input")) || 2,
+      lightMode: getElementChecked("lightMode-input"),
     };
   },
 
@@ -188,7 +194,7 @@ export const NewstickerSlideType = {
       gridX: 0,
       gridY: 188,
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: "newsticker",
+      slideTypeId: 5,
       config: config,
       integrationName: "Newsticker",
     };

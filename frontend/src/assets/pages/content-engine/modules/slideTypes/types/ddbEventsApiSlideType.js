@@ -16,6 +16,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const DdbEventsApiSlideType = {
@@ -79,6 +80,7 @@ export const DdbEventsApiSlideType = {
         "/slide-types/ddb-events-form",
         "DDB Events Form",
         () => {
+          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },
@@ -123,7 +125,7 @@ export const DdbEventsApiSlideType = {
     const kommuneSelect = document.getElementById("kommuneSelect");
     if (!kommuneSelect || !this.currentLibrariesData) return;
 
-    kommuneSelect.innerHTML = '<option value="">Select municipality</option>';
+    kommuneSelect.innerHTML = `<option value="">${gettext("Select municipality")}</option>`;
 
     Object.keys(this.currentLibrariesData).forEach((municipalityName) => {
       const option = document.createElement("option");
@@ -150,7 +152,7 @@ export const DdbEventsApiSlideType = {
     const librarySelect = document.getElementById("librarySelect");
     if (!librarySelect) return;
 
-    librarySelect.innerHTML = '<option value="">Select library</option>';
+    librarySelect.innerHTML = `<option value="">${gettext("Select library")}</option>`;
 
     if (
       selectedMunicipality &&
@@ -184,6 +186,36 @@ export const DdbEventsApiSlideType = {
       (event) => this.updateLibraryOptions(event.target.value),
       this,
     );
+
+    // Handle layout selection changes
+    const layoutRadios = document.querySelectorAll('input[name="layout"]');
+    layoutRadios.forEach((radio) => {
+      radio.addEventListener("change", this.updateLayoutVisuals.bind(this));
+    });
+
+    // Set initial state
+    this.updateLayoutVisuals();
+  },
+
+  updateLayoutVisuals() {
+    const layoutRadios = document.querySelectorAll('input[name="layout"]');
+    const visualRadios = document.querySelectorAll(
+      'input[name="layout-visual"]',
+    );
+    const selectedValue = document.querySelector(
+      'input[name="layout"]:checked',
+    )?.value;
+
+    layoutRadios.forEach((r, index) => {
+      const card = r.closest("label").querySelector(".card");
+      if (r.checked) {
+        card.classList.add("bg-secondary-accent-lighter");
+        if (visualRadios[index]) visualRadios[index].checked = true;
+      } else {
+        card.classList.remove("bg-secondary-accent-lighter");
+        if (visualRadios[index]) visualRadios[index].checked = false;
+      }
+    });
   },
 
   cleanupFormEventListeners() {
@@ -263,7 +295,7 @@ export const DdbEventsApiSlideType = {
       gridX: defaults.gridX,
       gridY: defaults.gridY,
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: "ddb-events-api",
+      slideTypeId: 1,
       config: config,
       integrationName: "Det Digitale Folkebibliotek Events API",
     };

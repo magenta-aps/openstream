@@ -6,10 +6,7 @@
 
 @import "../../scss/main";
 
-:root {
-  --ticker-distance: 100%;
-  --ticker-duration: 60s;
-}
+/* Removed :root CSS variables for --ticker-distance and --ticker-duration */
 
 body {
   margin: 0;
@@ -17,6 +14,11 @@ body {
   overflow: hidden;
   font-family: Arial, sans-serif;
   background: $black;
+}
+
+body.light-mode {
+  background: $white;
+  color: $black;
 }
 
 #newsTickerBox {
@@ -28,8 +30,12 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 20px;
   box-sizing: border-box;
+}
+
+body.light-mode #newsTickerBox {
+  background: $lighter-gray;
+  color: $black;
 }
 
 #clock,
@@ -60,14 +66,11 @@ body {
   flex: 1;
   overflow: hidden;
   position: relative;
+
+  /* vanilla-marquee adds its own inner styles for animation */
 }
 
-.news-wrapper {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: scroll var(--ticker-duration) linear infinite;
-}
+/* Removed .news-wrapper styles */
 
 .news-items {
   display: flex;
@@ -77,29 +80,34 @@ body {
 .news-items a {
   color: $white;
   text-decoration: none;
-  margin-right: 80px;
+}
+
+body.light-mode .news-items a {
+  color: $black;
+}
+
+.news-items .separator {
+  color: $white;
+  margin: 0 70px;
+  font-weight: 200;
+}
+
+body.light-mode .news-items .separator {
+  color: $black;
 }
 
 .news-items .feed_name {
   color: $neutral-blue-light;
 }
 
+body.light-mode .news-items .feed_name {
+  color: $neutral-blue;
+}
+
 .news-items .item_title {
   font-weight: $font-weight-bold;
 }
 
-@keyframes scroll {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(calc(-1 * var(--ticker-distance)));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .news-wrapper {
-    animation: none;
-  }
+#clock {
+  font-variant-numeric: tabular-nums;
 }
