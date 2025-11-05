@@ -1,8 +1,13 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
+
+import base64
 from django.conf import settings
 from osauth.keycloak import UserInfo
 from app.models import OrganisationMembership, User
+
+import xml.etree.ElementTree as ET
+from collections import defaultdict
 
 
 def kc_user_info_2_local_user(kc_user: UserInfo) -> User:
@@ -54,12 +59,20 @@ def sync_kc_user_org_memberships(kc_user: UserInfo, os_user: User):
 
         kc_user_attr_org_memberships = set(kc_user_role_value.split(","))
 
-        if os_role in ["org_admin", "employee"]:
+        if os_role in [
+            settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN,
+        ]:
             id_field = "organisation_id"
-        elif os_role == "suborg_admin":
+            role_name = "org_admin"
+        elif os_role == settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN:
             id_field = "suborganisation_id"
-        elif os_role == "branch_admin":
+            role_name = "suborg_admin"
+        elif os_role == settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN:
             id_field = "branch_id"
+            role_name = "suborg_admin"
+        elif os_role == settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE:
+            id_field = "organisation_id"
+            role_name = "employee"
         else:
             raise Exception(
                 f"Unable to determine OrganisationMembership ID field from role: {os_role}"
@@ -84,8 +97,24 @@ def sync_kc_user_org_memberships(kc_user: UserInfo, os_user: User):
             OrganisationMembership.objects.bulk_create(
                 [
                     OrganisationMembership(
-                        user=os_user, role=os_role, **{id_field: eid}
+                        user=os_user, role=role_name, **{id_field: eid}
                     )
                     for eid in ids_to_add
                 ]
             )
+
+
+def parse_kc_sso_privilege_list(privilege_list: str):
+    privilege_list_xml = base64.b64decode(privilege_list)
+    xml_root = ET.fromstring(privilege_list_xml)
+    xml_privileges = xml_root.findall(".//Privilege")
+
+    privilege_dict = defaultdict(list)
+    for priv in xml_privileges:
+        url = priv.text.strip()
+        parts = url.split("/")
+        role = parts[-2]
+        value = parts[-1]
+        privilege_dict[role].append(value)
+
+    return {k: ",".join(v) for k, v in privilege_dict.items()}

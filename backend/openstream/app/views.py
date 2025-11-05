@@ -2036,8 +2036,6 @@ class DocumentListView(APIView):
         # JSON body input
         data = request.data
 
-        print(data)
-
         title = data.get("title")
         if title:
             docs = docs.filter(title__icontains=title)

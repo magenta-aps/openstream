@@ -390,9 +390,14 @@ OSAUTH_KC_REALM_ROLES_TO_ORG_MEMBERSHIP = ["super_admin"]
 # Keycloak User Attributes which will be translated into a Organisation Membership
 # NOTE: The values of these attrs, are expected to be a comma separated list
 #       of org_id's
+OSAUTH_KC_USER_ATTR_ORG_ADMIN = "organistationAdmin"  # "org_admin",
+OSAUTH_KC_USER_ATTR_SUBORG_ADMIN = "subOrganisationAdmin"  # "suborg_admin",
+OSAUTH_KC_USER_ATTR_BRANCH_ADMIN = "BranchAdmin"  # "branch_admin",
+OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE = "employee"  # "employee",
+
 OSAUTH_KC_USER_ATTRS_TO_ORG_MEMBERSHIP = [
-    "org_admin",
-    "suborg_admin",
-    "branch_admin",
-    "employee",
+    OSAUTH_KC_USER_ATTR_ORG_ADMIN,
+    OSAUTH_KC_USER_ATTR_SUBORG_ADMIN,
+    OSAUTH_KC_USER_ATTR_BRANCH_ADMIN,
+    OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE,
 ]

@@ -11,10 +11,17 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+
 from osauth.errors import handle_keycloak_error
 from osauth.authentication import OSAuth
-from osauth.keycloak import KeycloakError, kc_client_from_settings
+from osauth.keycloak import (
+    KeycloakError,
+    UserUpdate,
+    kc_adm_client_from_settings,
+    kc_client_from_settings,
+)
 from osauth.serializers import TokenResponseSerializer
+from osauth.utils import parse_kc_sso_privilege_list
 
 from app.serializers import UserSerializer
 
@@ -124,11 +131,58 @@ class SSOAuthCodeView(APIView):
             raise exceptions.APIException("Missing SSO redirect_uri")
 
         # Fetch access- & refresh-token using the authroization code
+        token = None
         try:
-            token_resp = kc_client.token_from_code(code, redirect_uri)
-            serializer = self.serializer_class(
-                instance=token_resp, context={"request": request}
-            )
-            return Response(serializer.data)
+            token = kc_client.token_from_code(code, redirect_uri)
         except KeycloakError as e:
             handle_keycloak_error(e)
+
+        if not token:
+            logger.error("Token is None after successful fetch from Keycloak")
+            raise exceptions.AuthenticationFailed()
+
+        # Get user-info & sync SSO permissions to keycloak
+        user_info = kc_client.user_info(token.access_token)
+        if user_info.Base64EncodedPrivilegeList:
+            privilege_list = parse_kc_sso_privilege_list(
+                user_info.Base64EncodedPrivilegeList
+            )
+
+            kc_adm_client = kc_adm_client_from_settings()
+            kc_adm_token = kc_adm_client.auth(
+                username=settings.KEYCLOAK_ADMIN_USERNAME,
+                password=settings.KEYCLOAK_ADMIN_PASSWORD,
+            )
+            kc_user = kc_adm_client.get_realm_user(
+                kc_adm_token, settings.KEYCLOAK_REALM, user_info.sub
+            )
+
+            # Update user attributes
+            kc_user.attributes.organistationAdmin = (
+                [privilege_list["org_admin"]] if "org_admin" in privilege_list else []
+            )
+
+            kc_user.attributes.subOrganisationAdmin = (
+                [privilege_list["suborg_admin"]]
+                if "suborg_admin" in privilege_list
+                else []
+            )
+            kc_user.attributes.BranchAdmin = (
+                [privilege_list["branch_admin"]]
+                if "branch_admin" in privilege_list
+                else []
+            )
+            kc_user.attributes.employee = (
+                [privilege_list["employee"]] if "employee" in privilege_list else []
+            )
+
+            kc_adm_client.update_realm_user(
+                kc_adm_token,
+                settings.KEYCLOAK_REALM,
+                user_info.sub,
+                kc_user,
+            )
+
+        # Return the token to the frontend
+        serializer = self.serializer_class(instance=token, context={"request": request})
+        return Response(serializer.data)

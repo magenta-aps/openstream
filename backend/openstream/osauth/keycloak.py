@@ -48,10 +48,14 @@ class UserInfo(BaseModel):
     realm_access: Optional["RealmAccess"] = None
 
     # Custom User-Attributes
-    org_admin: Optional[str] = None
-    suborg_admin: Optional[str] = None
-    branch_admin: Optional[str] = None
-    employee: Optional[str] = None
+    organistationAdmin: Optional[str] = Field(None, alias="org_admin")
+    subOrganisationAdmin: Optional[str] = Field(None, alias="suborg_admin")
+    BranchAdmin: Optional[str] = Field(None, alias="branch_admin")
+    employee: Optional[str] = Field(None, alias="employee")
+
+    # Custom attrs for SSO integrations
+    Base64EncodedPrivilegeList: Optional[str] = Field(None, alias="sso_privilege_list")
+    IdpSubjectNameID: Optional[str] = Field(None, alias="sso_name_id")
 
 
 class RealmAccess(BaseModel):
@@ -72,6 +76,15 @@ class TokenResponse(BaseModel):
     scope: str
 
 
+class UserRepresentationAttrs(BaseModel):
+    organistationAdmin: List[str] = []
+    subOrganisationAdmin: List[str] = []
+    BranchAdmin: List[str] = []
+    employee: List[str] = []
+    Base64EncodedPrivilegeList: List[str] = []
+    IdpSubjectNameID: List[str] = []
+
+
 class UserRepresentation(BaseModel):
     """Ref: https://www.keycloak.org/docs-api/latest/rest-api/index.html#UserRepresentation"""
 
@@ -81,13 +94,18 @@ class UserRepresentation(BaseModel):
     emailVerified: bool
     enabled: bool
 
-    attributes: Dict[str, Any] = {}
+    attributes: UserRepresentationAttrs | None = None
+
     totp: bool | None = None
     disableableCredentialTypes: List[Any] | None = None
     requiredActions: List[Any] | None = None
     notBefore: int | None = None
     access: Dict[str, Any] | None = None
     createdTimestamp: int | None = None
+
+
+class UserUpdate(BaseModel):
+    attributes: Dict[str, Any] = {}
 
 
 # Keycloak Clients
@@ -308,6 +326,19 @@ class KeycloakAdminClient(KeycloakBaseClient):
 
         return users
 
+    def get_realm_user(self, token: TokenResponse, realm: str, user_id: str):
+        resp = requests.get(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}",
+            headers={"Authorization": f"Bearer {token.access_token}"},
+        )
+
+        if resp.status_code != 200:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
+        return UserRepresentation.model_validate(resp.json())
+
     def create_realm_user(
         self, token: TokenResponse, realm: str, new_user: UserRepresentation
     ):
@@ -384,6 +415,27 @@ class KeycloakAdminClient(KeycloakBaseClient):
                 resp.status_code, data=resp.json() if resp.content else None
             )
 
+    def update_realm_user(
+        self,
+        token: TokenResponse,
+        realm: str,
+        user_id: str,
+        updated_user: UserRepresentation,
+    ):
+        resp = requests.put(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}",
+            headers={
+                "Authorization": f"Bearer {token.access_token}",
+                "Content-Type": "application/json",
+            },
+            json=updated_user.model_dump(),
+        )
+
+        if resp.status_code not in (204, 200):
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
 
 # Helper methods
 
@@ -395,4 +447,12 @@ def kc_client_from_settings() -> KeycloakClient:
         realm=settings.KEYCLOAK_REALM,
         client_id=settings.KEYCLOAK_CLIENT_ID,
         client_secret=settings.KEYCLOAK_CLIENT_SECRET,
+    )
+
+
+def kc_adm_client_from_settings() -> KeycloakAdminClient:
+    return KeycloakAdminClient(
+        host=settings.KEYCLOAK_HOST,
+        port=settings.KEYCLOAK_PORT,
+        client_id="admin-cli",
     )
