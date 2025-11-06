@@ -58,29 +58,13 @@ def sync_kc_user_org_memberships(kc_user: UserInfo, os_user: User):
             continue
 
         kc_user_attr_org_memberships = set(kc_user_role_value.split(","))
-
-        if os_role in [
-            settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN,
-        ]:
-            id_field = "organisation_id"
-            role_name = "org_admin"
-        elif os_role == settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN:
-            id_field = "suborganisation_id"
-            role_name = "suborg_admin"
-        elif os_role == settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN:
-            id_field = "branch_id"
-            role_name = "suborg_admin"
-        elif os_role == settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE:
-            id_field = "organisation_id"
-            role_name = "employee"
-        else:
-            raise Exception(
-                f"Unable to determine OrganisationMembership ID field from role: {os_role}"
-            )
+        os_role_db_id_field, os_role_db_role_name = get_openstream_role_db_vars(os_role)
 
         # Build lookup for existing memberships by ID field
         existing_by_id = {
-            getattr(e, id_field): e for e in role_existing if getattr(e, id_field, None)
+            getattr(e, os_role_db_id_field): e
+            for e in role_existing
+            if getattr(e, os_role_db_id_field, None)
         }
 
         # Determine sets of IDs to delete and create
@@ -97,11 +81,30 @@ def sync_kc_user_org_memberships(kc_user: UserInfo, os_user: User):
             OrganisationMembership.objects.bulk_create(
                 [
                     OrganisationMembership(
-                        user=os_user, role=role_name, **{id_field: eid}
+                        user=os_user,
+                        role=os_role_db_role_name,
+                        **{os_role_db_id_field: eid},
                     )
                     for eid in ids_to_add
                 ]
             )
+
+
+def get_openstream_role_db_vars(role: str) -> tuple[str, str]:
+    if role not in settings.OSAUTH_KC_USER_ATTRS_TO_ORG_MEMBERSHIP:
+        raise Exception(f"invalid openstream role: {role}")
+
+    match (role):
+        case settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN:
+            return "organisation_id", "org_admin"
+        case settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN:
+            return "suborganisation_id", "suborg_admin"
+        case settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN:
+            return "branch_id", "suborg_admin"
+        case settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE:
+            return "organisation_id", "employee"
+
+    raise NotImplementedError(f'OpenStream role "{role}" not implemented')
 
 
 def parse_kc_sso_privilege_list(privilege_list: str):

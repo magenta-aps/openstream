@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
-import json
 from uuid import UUID
 from http import HTTPStatus
 from typing import Any, Dict, Optional, List
@@ -35,54 +34,12 @@ class KeycloakError(Exception):
 # Models
 
 
-class UserInfo(BaseModel):
-    sub: UUID
-    preferred_username: str
-    email: str
-    email_verified: bool
-
-    name: Optional[str] = None
-    given_name: Optional[str] = None
-    family_name: Optional[str] = None
-
-    realm_access: Optional["RealmAccess"] = None
-
-    # Custom User-Attributes
-    organistationAdmin: Optional[str] = Field(None, alias="org_admin")
-    subOrganisationAdmin: Optional[str] = Field(None, alias="suborg_admin")
-    BranchAdmin: Optional[str] = Field(None, alias="branch_admin")
-    employee: Optional[str] = Field(None, alias="employee")
-
-    # Custom attrs for SSO integrations
-    Base64EncodedPrivilegeList: Optional[str] = Field(None, alias="sso_privilege_list")
-    IdpSubjectNameID: Optional[str] = Field(None, alias="sso_name_id")
-
-
-class RealmAccess(BaseModel):
-    roles: List[str]
-
-
-class TokenResponse(BaseModel):
-    token_type: str
-    access_token: str
-    expires_in: int
-
-    refresh_token: str
-    refresh_expires_in: int
-
-    id_token: Optional[str] = None
-    not_before_policy: int = Field(alias="not-before-policy")
-    session_state: str
-    scope: str
-
-
 class UserRepresentationAttrs(BaseModel):
-    organistationAdmin: List[str] = []
-    subOrganisationAdmin: List[str] = []
-    BranchAdmin: List[str] = []
+    org_admin: List[str] = []
+    suborg_admin: List[str] = []
+    branch_admin: List[str] = []
     employee: List[str] = []
-    Base64EncodedPrivilegeList: List[str] = []
-    IdpSubjectNameID: List[str] = []
+    sso_privilege_list: List[str] = []
 
 
 class UserRepresentation(BaseModel):
@@ -104,8 +61,42 @@ class UserRepresentation(BaseModel):
     createdTimestamp: int | None = None
 
 
-class UserUpdate(BaseModel):
-    attributes: Dict[str, Any] = {}
+class UserInfo(BaseModel):
+    sub: UUID
+    preferred_username: str
+    email: str
+    email_verified: bool
+
+    name: Optional[str] = None
+    given_name: Optional[str] = None
+    family_name: Optional[str] = None
+
+    realm_access: Optional["RealmAccess"] = None
+
+    # Custom keycloak UserInfo-attributes
+    org_admin: Optional[str] = None
+    suborg_admin: Optional[str] = None
+    branch_admin: Optional[str] = None
+    employee: Optional[str] = None
+    sso_privilege_list: Optional[str] = None
+
+
+class RealmAccess(BaseModel):
+    roles: List[str]
+
+
+class TokenResponse(BaseModel):
+    token_type: str
+    access_token: str
+    expires_in: int
+
+    refresh_token: str
+    refresh_expires_in: int
+
+    id_token: Optional[str] = None
+    not_before_policy: int = Field(alias="not-before-policy")
+    session_state: str
+    scope: str
 
 
 # Keycloak Clients

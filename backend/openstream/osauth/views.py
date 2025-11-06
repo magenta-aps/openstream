@@ -16,7 +16,6 @@ from osauth.errors import handle_keycloak_error
 from osauth.authentication import OSAuth
 from osauth.keycloak import (
     KeycloakError,
-    UserUpdate,
     kc_adm_client_from_settings,
     kc_client_from_settings,
 )
@@ -143,10 +142,8 @@ class SSOAuthCodeView(APIView):
 
         # Get user-info & sync SSO permissions to keycloak
         user_info = kc_client.user_info(token.access_token)
-        if user_info.Base64EncodedPrivilegeList:
-            privilege_list = parse_kc_sso_privilege_list(
-                user_info.Base64EncodedPrivilegeList
-            )
+        if user_info.sso_privilege_list:
+            privilege_list = parse_kc_sso_privilege_list(user_info.sso_privilege_list)
 
             kc_adm_client = kc_adm_client_from_settings()
             kc_adm_token = kc_adm_client.auth(
@@ -158,22 +155,25 @@ class SSOAuthCodeView(APIView):
             )
 
             # Update user attributes
-            kc_user.attributes.organistationAdmin = (
-                [privilege_list["org_admin"]] if "org_admin" in privilege_list else []
-            )
-
-            kc_user.attributes.subOrganisationAdmin = (
-                [privilege_list["suborg_admin"]]
-                if "suborg_admin" in privilege_list
+            kc_user.attributes.org_admin = (
+                [privilege_list[settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN]]
+                if settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN in privilege_list
                 else []
             )
-            kc_user.attributes.BranchAdmin = (
-                [privilege_list["branch_admin"]]
-                if "branch_admin" in privilege_list
+            kc_user.attributes.suborg_admin = (
+                [privilege_list[settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN]]
+                if settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN in privilege_list
+                else []
+            )
+            kc_user.attributes.branch_admin = (
+                [privilege_list[settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN]]
+                if settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN in privilege_list
                 else []
             )
             kc_user.attributes.employee = (
-                [privilege_list["employee"]] if "employee" in privilege_list else []
+                [privilege_list[settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE]]
+                if settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE in privilege_list
+                else []
             )
 
             kc_adm_client.update_realm_user(
