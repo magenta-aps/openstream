@@ -220,16 +220,18 @@ class Command(BaseCommand):
                     emailVerified=True,
                     enabled=True,
                     attributes={
-                        "organistationAdmin": ",".join(
-                            str(om) for om in org_admin_memberships
-                        ),
-                        "subOrganisationAdmin": ",".join(
-                            str(om) for om in subOrg_admin_memberships
-                        ),
-                        "branchAdmin": ",".join(
-                            str(om) for om in branch_admin_memberships
-                        ),
-                        "employee": ",".join(str(om) for om in employee_memberships),
+                        settings.OSAUTH_KC_USER_ATTR_ORG_ADMIN: [
+                            ",".join(str(om) for om in org_admin_memberships)
+                        ],
+                        settings.OSAUTH_KC_USER_ATTR_SUBORG_ADMIN: [
+                            ",".join(str(om) for om in subOrg_admin_memberships)
+                        ],
+                        settings.OSAUTH_KC_USER_ATTR_BRANCH_ADMIN: [
+                            ",".join(str(om) for om in branch_admin_memberships)
+                        ],
+                        settings.OSAUTH_KC_USER_ATTR_ORG_EMPLOYEE: [
+                            ",".join(str(om) for om in employee_memberships)
+                        ],
                     },
                 )
 
