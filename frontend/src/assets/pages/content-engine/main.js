@@ -14,7 +14,6 @@ import {
   updateNavbarUsername,
   makeActiveInNav,
   initSignOutButton,
-  initOrgQueryParams,
   initOrgUrlRouting,
 } from "../../utils/utils.js";
 import { getCurrentAspectRatio } from "./modules/core/addSlide.js";
@@ -424,7 +423,6 @@ function generalInit() {
       (tooltipTriggerEl) => new bootstrap.Tooltip(tooltipTriggerEl),
     );
   }, 2000);
-  initOrgQueryParams();
   initOrgUrlRouting();
 }
 
