@@ -191,7 +191,6 @@ class KeycloakClient(KeycloakBaseClient):
             data={
                 "grant_type": "authorization_code",
                 "client_id": self.client_id,
-                "client_secret": self.client_secret,
                 "code": code,
                 "redirect_uri": redirect_uri,
             },
