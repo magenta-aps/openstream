@@ -13,6 +13,14 @@
             {{> base/form/input type="text" id="addGroupName" placeholder="Enter group name"}}
             {{> base/form/invalid-feedback id="addGroupNameFeedback" text="Please enter a valid group name"}}
         </div>
+        <!-- Aspect Ratio Selection -->
+        <div class="mb-3">
+            {{> base/form/label for="addGroupAspectRatio" text="Aspect Ratio"}}
+            {{#> base/form/dropdown id="addGroupAspectRatio" class="js-aspect-ratio-select" required=true}}
+                {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
+        {{/base/form/dropdown}}
+            {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
+        </div>
         <!-- Content Type Selection -->
         <div class="mb-3">
             <label class="form-label">{% trans "Default Content Type" %}</label>

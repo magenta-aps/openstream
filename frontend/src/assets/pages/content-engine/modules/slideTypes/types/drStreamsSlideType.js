@@ -5,6 +5,7 @@
  * DR Video Streams slide type definition
  ************************************************************/
 
+import { translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const DrStreamsSlideType = {
@@ -32,6 +33,7 @@ export const DrStreamsSlideType = {
         "/slide-types/dr-streams-form",
         "DR Streams Form",
         () => {
+          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },
@@ -49,8 +51,11 @@ export const DrStreamsSlideType = {
     // Set channel selection
     this.setElementValue("choose-channel", config.channel_url);
 
-    // Set mute toggle
-    this.setElementValue("mute-toggle", config.mute ? "muted" : "sound");
+    // Set mute checkbox
+    const muteCheckbox = document.getElementById("mute-toggle");
+    if (muteCheckbox) {
+      muteCheckbox.checked = config.mute;
+    }
   },
 
   setElementValue(selector, value) {
@@ -87,11 +92,11 @@ export const DrStreamsSlideType = {
     const getElementValue = (id) => document.getElementById(id)?.value || "";
 
     const channelUrl = getElementValue("choose-channel");
-    const muteValue = getElementValue("mute-toggle");
+    const muteCheckbox = document.getElementById("mute-toggle");
 
     return {
       channel_url: channelUrl,
-      mute: muteValue === "muted",
+      mute: muteCheckbox ? muteCheckbox.checked : true, // Default to muted if checkbox not found
     };
   },
 
@@ -116,7 +121,7 @@ export const DrStreamsSlideType = {
       gridX: 50,
       gridY: 50,
       backgroundColor: "transparent",
-      slideTypeId: "dr-streams",
+      slideTypeId: 8,
       config: config,
       integrationName: "DR Streams",
     };

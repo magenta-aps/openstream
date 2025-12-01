@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
+//import VanillaMarquee from 'vanilla-marquee';
 import { BASE_URL } from "../../utils/constants";
 import { queryParams } from "../../utils/utils";
+
+import InfiniteMarquee from "vanilla-infinite-marquee";
 
 // Parse config from query parameters
 const config = {
@@ -10,6 +13,22 @@ const config = {
   sub_locations: queryParams.sub_locations
     ? queryParams.sub_locations.split(",")
     : [],
+};
+
+// Marquee options from query params
+const scrollSpeed = Number(queryParams.scroll_speed);
+
+const speeds = {
+  1: 20,
+  2: 40,
+  3: 60,
+  4: 80,
+  5: 100,
+  6: 120,
+  7: 140,
+  8: 160,
+  9: 180,
+  10: 200,
 };
 
 const baseUrl = queryParams.baseUrl || BASE_URL;
@@ -26,31 +45,45 @@ if (apiKey) {
 }
 
 let locationData = {};
-let currentPageIndex = 0;
-let totalPages = 0;
-let bookingPages = [];
 
 // Fetch location data and bookings
 async function initializeSlide() {
   try {
+    // Set up date header
+    updateDateHeader();
+
     // Fetch location data to get location name
     await fetchLocationData();
 
     // Fetch and display bookings
     await fetchAndDisplayBookings();
-
-    // Start time updates
-    updateCurrentTime();
-    setInterval(updateCurrentTime, 60000); // Update every minute
-
-    // Start page rotation if multiple pages
-    if (totalPages > 1) {
-      setInterval(rotatePage, 15000); // Rotate every 15 seconds
-    }
   } catch (error) {
     console.error("Error initializing slide:", error);
     displayError("Failed to load booking data");
   }
+}
+
+function updateDateHeader() {
+  const header = document.querySelector("#formatted-date-header");
+  if (!header) return;
+
+  const currentDate = new Date();
+  const dayNames = [
+    "SØNDAG",
+    "MANDAG",
+    "TIRSDAG",
+    "ONSDAG",
+    "TORSDAG",
+    "FREDAG",
+    "LØRDAG",
+  ];
+
+  const day = String(currentDate.getDate()).padStart(2, "0");
+  const month = String(currentDate.getMonth() + 1).padStart(2, "0");
+  const year = String(currentDate.getFullYear()).slice(-2);
+  const formattedDate = `${dayNames[currentDate.getDay()]} ${day}-${month}-${year}`;
+
+  header.textContent = formattedDate;
 }
 
 async function fetchLocationData() {
@@ -65,6 +98,8 @@ async function fetchLocationData() {
     }
 
     locationData = await response.json();
+
+    console.log("locationData:", locationData);
 
     // Update location title
     const locationTitle = document.getElementById("location-title");
@@ -96,6 +131,7 @@ async function fetchAndDisplayBookings() {
     }
 
     const data = await response.json();
+    console.log("Fetched bookings data:", data);
     displayBookingsInCarousel(data);
   } catch (error) {
     console.error("Error fetching bookings:", error);
@@ -103,15 +139,28 @@ async function fetchAndDisplayBookings() {
   }
 }
 
-function displayBookingsInCarousel(data) {
-  const carousel = document.getElementById("booking-carousel");
-  if (!carousel) return;
+function displayBookingsInCarousel(locationBookings) {
+  const locationTitle = document.getElementById("location-title");
+  const bookingBody = document.getElementById("booking-body");
 
-  carousel.innerHTML = "";
+  if (!bookingBody) return;
 
-  if (!data.bookings || data.bookings.length === 0) {
-    carousel.innerHTML = `
-      <div class="booking-page">
+  // Update location title
+  if (locationTitle && locationBookings.location_name) {
+    locationTitle.textContent = locationBookings.location_name;
+  }
+
+  // Clear existing content
+  bookingBody.innerHTML = "";
+
+  if (
+    !locationBookings ||
+    !locationBookings.bookings ||
+    locationBookings.bookings.length === 0
+  ) {
+    // Show no bookings message inside a .booking-list to maintain layout
+    bookingBody.innerHTML = `
+      <div class="booking-list">
         <div class="no-bookings-message">
           <span class="material-symbols-outlined">event_busy</span>
           <h3>No bookings scheduled</h3>
@@ -119,158 +168,203 @@ function displayBookingsInCarousel(data) {
         </div>
       </div>
     `;
-    totalPages = 1;
     return;
   }
 
-  // Group bookings by pages (max 6 per page)
-  const bookingsPerPage = 6;
-  bookingPages = [];
+  const bookings = locationBookings.bookings;
 
-  for (let i = 0; i < data.bookings.length; i += bookingsPerPage) {
-    bookingPages.push(data.bookings.slice(i, i + bookingsPerPage));
-  }
+  // --- Marquee-only Logic ---
 
-  totalPages = bookingPages.length;
+  // 1. Create the single list element for vanilla-marquee
+  const list = document.createElement("div");
+  list.className = "booking-list";
 
-  // Create carousel pages
-  bookingPages.forEach((pageBookings, pageIndex) => {
-    const pageElement = document.createElement("div");
-    pageElement.className = "booking-page";
-    if (pageIndex !== 0) pageElement.style.display = "none";
-
-    pageBookings.forEach((booking) => {
-      const bookingElement = createBookingElement(booking);
-      pageElement.appendChild(bookingElement);
-    });
-
-    carousel.appendChild(pageElement);
+  // 2. Loop through ALL bookings and append them to the single list
+  bookings.forEach((booking) => {
+    const bookingDiv = createBookingElement(
+      booking,
+      locationBookings.location_name,
+    );
+    list.appendChild(bookingDiv);
   });
 
-  currentPageIndex = 0;
+  // 3. Add the single list to the body container
+  bookingBody.appendChild(list);
+
+  // calculate pxPrSec before style.height is set to 100%, so scrollHeight is based on the number of bookings so we can set a proper speed. If we set the style.height first,
+  // scrollHeight will be equal to the container height and speed will be way off.
+
+  const pxPrSec = (bookingBody.scrollHeight / speeds[scrollSpeed]) * 1000;
+
+  // Set booking body height to 100% to enable proper scrolling so Infinite-marquee can be initialized correctly.
+
+  bookingBody.style.height = "100%";
+
+
+  console.log("booking body height", bookingBody.clientHeight)
+  console.log("list height", list.clientHeight)
+  const headerHeight = document.getElementById("header").clientHeight;
+
+  console.log("header height", headerHeight)
+
+
+  if (list.clientHeight > (bookingBody.clientHeight - headerHeight)) {
+    
+    // START: Added empty booking as requested
+    // Add one empty booking entry to the end of the list if the marquee is running.
+    // This creates a visual spacer when the list loops.
+    const emptyBooking = document.createElement("div");
+    emptyBooking.className = "booking-entry empty-booking-spacer"; // Use base class + new class
+    
+    // Add minimal structure to mimic a real booking's height/padding
+    // using non-breaking spaces to ensure elements have height.
+    emptyBooking.innerHTML = `
+      <div class="booking-details">
+        <div class="time-column">
+          <div class="start-time">&nbsp;</div>
+          <div class="time-divider" style="visibility: hidden;"></div>
+          <div class="end-time">&nbsp;</div>
+        </div>
+        <div class="booking-info">
+          <div class="booking-title">&nbsp;</div>
+          <div class="booking-location">&nbsp;</div>
+          <div class="booking-organizer">&nbsp;</div>
+        </div>
+      </div>
+    `;
+    list.appendChild(emptyBooking);
+    // END: Added empty booking
+
+     new InfiniteMarquee({
+    element: "#booking-body",
+    speed: pxPrSec,
+    direction: "top",
+    duplicate: 0,
+    on: {
+      beforeInit: () => {
+        console.log("Not Yet Initialized");
+      },
+
+      afterInit: () => {
+        console.log("Initialized");
+      },
+    },
+  });
+  }
+  else {
+    console.log("should not scroll")
+  }
 }
 
-function createBookingElement(booking) {
-  const bookingData = booking.booking_data;
-  const locationName = booking.location_name;
+// Parse WinKAS timestamp formats into JS Date objects.
+function parseWinKASDate(input) {
+  if (!input && input !== 0) return null;
+  if (input instanceof Date) return input;
 
-  // Format time
-  const startTime = new Date(bookingData.start);
-  const endTime = new Date(bookingData.stop);
+  // numeric timestamp
+  if (typeof input === "number" && isFinite(input)) {
+    // treat as seconds if small
+    const ms = input > 1e12 ? input : input * 1000;
+    const d = new Date(ms);
+    return isFinite(d.getTime()) ? d : null;
+  }
+
+  if (typeof input === "string") {
+    // try native parse (ISO etc.)
+    const isoTry = new Date(input);
+    if (isFinite(isoTry.getTime())) return isoTry;
+
+    // match DD-MM-YYYY HH:MM:SS (WinKAS)
+    const m = input
+      .trim()
+      .match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (m) {
+      const [, dd, mm, yyyy, hh, min, sec] = m;
+      const d = new Date(
+        parseInt(yyyy, 10),
+        parseInt(mm, 10) - 1,
+        parseInt(dd, 10),
+        parseInt(hh, 10),
+        parseInt(min, 10),
+        parseInt(sec || "0", 10),
+      );
+      return isFinite(d.getTime()) ? d : null;
+    }
+  }
+
+  return null;
+}
+
+function createBookingElement(booking, fallbackLocationName = "") {
+  // booking expected shape: { sub_location, sub_location_id, booking_data: { subject, start, stop, booked_by } }
+  const bookingData = booking.booking_data || booking;
+  const locationName =
+    booking.sub_location || booking.location_name || fallbackLocationName || "";
+
+  // Parse and format times
+  const startTime = parseWinKASDate(bookingData.start);
+  const endTime = parseWinKASDate(bookingData.stop);
 
   const timeFormatter = new Intl.DateTimeFormat("da-DK", {
     hour: "2-digit",
     minute: "2-digit",
   });
 
-  const dateFormatter = new Intl.DateTimeFormat("da-DK", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  // Helper to safely format a date or return a fallback
+  const safeFormatTime = (d) => {
+    if (!d || !isFinite(d.getTime())) {
+      console.warn(
+        "Invalid date encountered while formatting time:",
+        d,
+        bookingData.start,
+        bookingData.stop,
+      );
+      return "--:--";
+    }
+    return timeFormatter.format(d);
+  };
 
-  const startTimeStr = timeFormatter.format(startTime);
-  const endTimeStr = timeFormatter.format(endTime);
-  const dateStr = dateFormatter.format(startTime);
+  const startTimeStr = safeFormatTime(startTime);
+  const endTimeStr = safeFormatTime(endTime);
 
   // Determine status
   const now = new Date();
   let statusClass = "upcoming";
-  let statusText = "Upcoming";
-
-  if (now >= startTime && now <= endTime) {
-    statusClass = "ongoing";
-    statusText = "Ongoing";
-  } else if (now > endTime) {
-    statusClass = "completed";
-    statusText = "Completed";
+  if (startTime && endTime) {
+    if (now >= startTime && now <= endTime) {
+      statusClass = "ongoing";
+    } else if (now > endTime) {
+      statusClass = "completed";
+    }
   }
 
   const bookingElement = document.createElement("div");
   bookingElement.className = `booking-entry ${statusClass}`;
 
   bookingElement.innerHTML = `
-    <div class="booking-header">
-      <div class="booking-subject">${bookingData.subject || "Untitled Booking"}</div>
-      <div class="booking-status ${statusClass}">${statusText}</div>
-    </div>
     <div class="booking-details">
-      <div class="booking-time">
-        <span class="material-symbols-outlined">schedule</span>
-        <span>${startTimeStr} - ${endTimeStr}</span>
+      <div class="time-column">
+        <div class="start-time">${startTimeStr}</div>
+        <div class="time-divider"></div>
+        <div class="end-time">${endTimeStr}</div>
       </div>
-      <div class="booking-date">
-        <span class="material-symbols-outlined">calendar_today</span>
-        <span>${dateStr}</span>
+      <div class="booking-info">
+        <div class="booking-title">${bookingData.subject || "Untitled Booking"}</div>
+        <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
+        ${bookingData.booked_by ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${bookingData.booked_by}</div>` : ""}
       </div>
-      <div class="booking-location">
-        <span class="material-symbols-outlined">location_on</span>
-        <span>${locationName}</span>
-      </div>
-      ${
-        bookingData.booked_by
-          ? `
-        <div class="booking-owner">
-          <span class="material-symbols-outlined">person</span>
-          <span>${bookingData.booked_by}</span>
-        </div>
-      `
-          : ""
-      }
     </div>
   `;
 
   return bookingElement;
 }
 
-function rotatePage() {
-  if (totalPages <= 1) return;
-
-  const currentPage = document.querySelector(
-    '.booking-page:not([style*="display: none"])',
-  );
-  if (currentPage) {
-    currentPage.style.display = "none";
-  }
-
-  currentPageIndex = (currentPageIndex + 1) % totalPages;
-
-  const nextPage = document.querySelectorAll(".booking-page")[currentPageIndex];
-  if (nextPage) {
-    nextPage.style.display = "flex";
-  }
-}
-
-function updateCurrentTime() {
-  const timeElement = document.getElementById("current-time");
-  if (!timeElement) return;
-
-  const now = new Date();
-  const timeFormatter = new Intl.DateTimeFormat("da-DK", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-
-  const dateFormatter = new Intl.DateTimeFormat("da-DK", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
-  timeElement.innerHTML = `
-    <div class="current-time">${timeFormatter.format(now)}</div>
-    <div class="current-date">${dateFormatter.format(now)}</div>
-  `;
-}
-
 function displayError(message) {
-  const carousel = document.getElementById("booking-carousel");
-  if (!carousel) return;
+  const bookingBody = document.getElementById("booking-body");
+  if (!bookingBody) return;
 
-  carousel.innerHTML = `
-    <div class="booking-page">
+  bookingBody.innerHTML = `
+    <div class="booking-list">
       <div class="error-message">
         <span class="material-symbols-outlined">error</span>
         <h3>Error</h3>

@@ -1,0 +1,113 @@
+/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
+
+/* SPDX-License-Identifier: AGPL-3.0-only */
+// Newsticker Slide Type Styles
+// Inherits from main.scss and adds slide-specific styling
+
+@import "../../scss/main";
+
+/* Removed :root CSS variables for --ticker-distance and --ticker-duration */
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: $black;
+}
+
+body.light-mode {
+  background: $white;
+  color: $black;
+}
+
+#newsTickerBox {
+  position: absolute;
+  inset: 0;
+  background: $black;
+  color: $white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+body.light-mode #newsTickerBox {
+  background: $lighter-gray;
+  color: $black;
+}
+
+#clock,
+#news,
+#weather {
+  font-size: var(--ticker-font-size);
+}
+
+.news-items a {
+  font-size: var(--ticker-font-size);
+}
+
+.ticker-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+#clock,
+#news,
+#weather {
+  margin: 0 10px;
+  white-space: nowrap;
+}
+
+#news {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+
+  /* vanilla-marquee adds its own inner styles for animation */
+}
+
+/* Removed .news-wrapper styles */
+
+.news-items {
+  display: flex;
+  white-space: nowrap;
+}
+
+.news-items a {
+  color: $white;
+  text-decoration: none;
+}
+
+body.light-mode .news-items a {
+  color: $black;
+}
+
+.news-items .separator {
+  color: $white;
+  margin: 0 70px;
+  font-weight: 200;
+}
+
+body.light-mode .news-items .separator {
+  color: $black;
+}
+
+.news-items .feed_name {
+  color: $neutral-blue-light;
+}
+
+body.light-mode .news-items .feed_name {
+  color: $neutral-blue;
+}
+
+.news-items .item_title {
+  font-weight: $font-weight-bold;
+}
+
+#clock {
+  font-variant-numeric: tabular-nums;
+}

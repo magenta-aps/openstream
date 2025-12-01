@@ -17,6 +17,9 @@ import {
 // Get API key from URL parameters
 const urlParams = new URLSearchParams(window.location.search);
 const apiKey = urlParams.get("apiKey");
+const aspectRatio = urlParams.get("aspect_ratio");
+const uid = urlParams.get("uid");
+const hostname = urlParams.get("hostname");
 
 // DOM elements
 const loadingState = document.getElementById("loading-state");
@@ -24,6 +27,20 @@ const registrationState = document.getElementById("registration-state");
 const errorState = document.getElementById("error-state");
 const screenIdElement = document.getElementById("screen-id");
 const errorMessageElement = document.getElementById("error-message");
+
+/**
+ * Safely parse a Response as JSON. If response body is not JSON, return
+ * an object containing the raw text under __rawText so callers can handle it.
+ */
+async function parseJsonSafe(response) {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    return { __rawText: text };
+  }
+}
 
 /**
  * Show error state with a specific message
@@ -43,6 +60,9 @@ function showRegistration(screenId) {
   errorState.style.display = "none";
   registrationState.style.display = "block";
   screenIdElement.textContent = screenId;
+  if (hostname) {
+    screenIdElement.textContent = hostname;
+  }
 }
 
 /**
@@ -50,23 +70,44 @@ function showRegistration(screenId) {
  */
 async function createScreen() {
   try {
+    const body = { apiKey: apiKey };
+    if (aspectRatio) body.aspect_ratio = aspectRatio;
+    if (uid) body.uid = uid;
+    if (hostname) body.hostname = hostname;
+
     const response = await fetch(`${BASE_URL}/api/create-screen/`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        apiKey: apiKey,
-      }),
+      body: JSON.stringify(body),
     });
 
+    const parsed = await parseJsonSafe(response);
+
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || `HTTP ${response.status}`);
+      const raw =
+        parsed && parsed.__rawText
+          ? parsed.__rawText
+          : JSON.stringify(parsed || {});
+      console.error("Create screen failed (raw):", raw);
+      const message =
+        parsed && parsed.error ? parsed.error : `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
-    const data = await response.json();
-    return data.screenId;
+    if (parsed && parsed.__rawText) {
+      // Server returned non-JSON body even though request succeeded.
+      console.warn(
+        "createScreen: server returned non-JSON response:",
+        parsed.__rawText,
+      );
+      throw new Error(
+        gettext("Unexpected server response when creating screen."),
+      );
+    }
+
+    return parsed && parsed.screenId;
   } catch (error) {
     console.error("Error creating screen:", error);
     throw error;
@@ -78,16 +119,26 @@ async function createScreen() {
  */
 async function checkForGroupAssignment(screenId) {
   try {
-    const response = await fetch(
-      `${BASE_URL}/api/check-screen-group/?screenId=${screenId}&apiKey=${apiKey}`,
-      {
-        method: "GET",
-      },
-    );
+    // If uid or hostname provided, include them in the check querystring
+    const checkUrl = new URL(`${BASE_URL}/api/check-screen-group/`);
+    checkUrl.searchParams.set("screenId", screenId);
+    checkUrl.searchParams.set("apiKey", apiKey);
+    if (uid) checkUrl.searchParams.set("uid", uid);
+    if (hostname) checkUrl.searchParams.set("hostname", hostname);
+    const response = await fetch(checkUrl.toString(), { method: "GET" });
 
     if (response.ok) {
-      const data = await response.json();
-      if (data.groupId) {
+      const data = await parseJsonSafe(response);
+      if (data && data.__rawText) {
+        console.warn(
+          "checkForGroupAssignment: server returned non-JSON response:",
+          data.__rawText,
+        );
+        // Treat as not assigned so we show registration and continue polling
+        return false;
+      }
+
+      if (data && data.groupId) {
         // Redirect to the open-screen URL when a group is assigned.
         window.location.href = `/open-screen?displayWebsiteId=${screenId}&apiKey=${apiKey}&mode=slideshow-player`;
         return true;
@@ -100,8 +151,15 @@ async function checkForGroupAssignment(screenId) {
       showRegistration(newScreenId);
       return false;
     } else {
-      const errorData = await response.json();
-      throw new Error(errorData.error || `HTTP ${response.status}`);
+      const parsed = await parseJsonSafe(response);
+      const raw =
+        parsed && parsed.__rawText
+          ? parsed.__rawText
+          : JSON.stringify(parsed || {});
+      console.error("checkForGroupAssignment failed (raw):", raw);
+      const message =
+        parsed && parsed.error ? parsed.error : `HTTP ${response.status}`;
+      throw new Error(message);
     }
   } catch (error) {
     console.error("Error checking group assignment:", error);

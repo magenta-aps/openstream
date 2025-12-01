@@ -11,6 +11,7 @@ import {
   showToast,
   autoHyphenate,
   initSignOutButton,
+  initOrgQueryParams,
 } from "../../utils/utils";
 import {
   translateHTML,
@@ -18,6 +19,11 @@ import {
   gettext,
 } from "../../utils/locales";
 import Sortable from "sortablejs";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DISPLAYABLE_ASPECT_RATIOS,
+  getAspectRatioDefinition,
+} from "../../utils/availableAspectRatios";
 
 // Initialize translations
 (async () => {
@@ -112,6 +118,100 @@ async function fetchAPIKey() {
 
 fetchAPIKey();
 
+function ensureAspectRatioOption(selectElement, ratioValue) {
+  if (!selectElement || !ratioValue) {
+    return;
+  }
+
+  const existingOption = Array.from(selectElement.options).find(
+    (option) => option.value === ratioValue,
+  );
+  if (existingOption) {
+    return;
+  }
+
+  const definition = getAspectRatioDefinition(ratioValue);
+  const option = document.createElement("option");
+  option.value = ratioValue;
+  option.textContent = definition?.label || ratioValue;
+  selectElement.appendChild(option);
+}
+
+function populateAspectRatioSelect(
+  selectElement,
+  {
+    includePlaceholder = true,
+    selectedValue = null,
+    placeholderText = gettext("Select aspect ratio"),
+    placeholderValue = "",
+    placeholderSelectedWhenEmpty = true,
+    placeholderDisabled = true,
+  } = {},
+) {
+  if (!selectElement) {
+    return;
+  }
+
+  const resolvedSelected = selectedValue ?? selectElement.value ?? "";
+
+  selectElement.innerHTML = "";
+
+  if (includePlaceholder) {
+    const placeholderOption = document.createElement("option");
+    placeholderOption.value = placeholderValue;
+    placeholderOption.textContent = placeholderText;
+    placeholderOption.disabled = placeholderDisabled;
+    placeholderOption.selected =
+      placeholderSelectedWhenEmpty && !resolvedSelected;
+    selectElement.appendChild(placeholderOption);
+  }
+
+  DISPLAYABLE_ASPECT_RATIOS.forEach((ratio) => {
+    const option = document.createElement("option");
+    option.value = ratio.value;
+    option.textContent = ratio.label;
+    selectElement.appendChild(option);
+  });
+
+  if (resolvedSelected) {
+    ensureAspectRatioOption(selectElement, resolvedSelected);
+    selectElement.value = resolvedSelected;
+  } else if (!includePlaceholder) {
+    selectElement.value = DEFAULT_ASPECT_RATIO;
+  }
+}
+
+function setAspectRatioSelectValue(selectElement, ratioValue) {
+  if (!selectElement) {
+    return;
+  }
+
+  const resolvedValue = ratioValue || DEFAULT_ASPECT_RATIO;
+  ensureAspectRatioOption(selectElement, resolvedValue);
+  selectElement.value = resolvedValue;
+}
+
+[
+  {
+    element: document.getElementById("addGroupAspectRatio"),
+  },
+  {
+    element: document.getElementById("editGroupAspectRatio"),
+  },
+  {
+    element: document.getElementById("editDisplayAspectRatio"),
+  },
+  {
+    element: document.getElementById("registrationAspectRatio"),
+    options: {
+      placeholderText: gettext("Default (16:9)"),
+      placeholderValue: "",
+      placeholderSelectedWhenEmpty: true,
+      placeholderDisabled: false,
+    },
+  },
+].forEach(({ element, options }) => populateAspectRatioSelect(element, options));
+
 function showConfirmModal(message, onConfirm) {
   const confirmModalEl = document.getElementById("confirmModal");
   const confirmModal = new bootstrap.Modal(confirmModalEl);
@@ -149,7 +249,13 @@ function showConfirmModal(message, onConfirm) {
 }
 
 async function deleteDisplay() {
-  const displayId = document.getElementById("editDisplayId").value;
+  const displayIdEl = document.getElementById("editDisplayId");
+  if (!displayIdEl) {
+    console.error("deleteDisplay: editDisplayId element not found");
+    showToast(gettext("Internal error: missing display id."), gettext("Error"));
+    return;
+  }
+  const displayId = displayIdEl.value;
   showConfirmModal(
     gettext("Are you sure you want to delete this display?"),
     async () => {
@@ -184,12 +290,50 @@ function getDistinctColor(id) {
   return `hsl(${hue}, 70%, 50%)`;
 }
 
+function validateDisplayGroupAspectRatio(displayId, targetGroupId) {
+  const display = displaysData.find((d) => d.id === displayId);
+  if (!display) return false;
+
+  if (
+    targetGroupId === null ||
+    targetGroupId === undefined ||
+    Number.isNaN(targetGroupId)
+  ) {
+    return true;
+  }
+
+  const targetGroup = groupsData.find((g) => g.id === targetGroupId);
+  if (!targetGroup) return false;
+
+  const displayAspectRatio = display.aspect_ratio || DEFAULT_ASPECT_RATIO;
+  const groupAspectRatio = targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO;
+
+  return displayAspectRatio === groupAspectRatio;
+}
+
+function getGroupIdFromElement(groupEl) {
+  if (!groupEl) return null;
+  const groupIdAttr = groupEl.getAttribute("data-group-id");
+  if (!groupIdAttr || groupIdAttr === "inactive") {
+    return null;
+  }
+  const parsedId = parseInt(groupIdAttr, 10);
+  return Number.isNaN(parsedId) ? null : parsedId;
+}
+
 function populateSlideshowPlaylistDropdown(
   dropdownId,
   selectedValue = null,
   placeholder = gettext("Please select a default slideshow playlist..."),
+  aspectRatioFilter = null,
 ) {
-  populateDropdown(dropdownId, slideshowPlaylists, placeholder, selectedValue);
+  let filteredPlaylists = slideshowPlaylists;
+  if (aspectRatioFilter) {
+    filteredPlaylists = slideshowPlaylists.filter(
+      (playlist) => playlist.aspect_ratio === aspectRatioFilter,
+    );
+  }
+  populateDropdown(dropdownId, filteredPlaylists, placeholder, selectedValue);
 }
 
 // -------------------------
@@ -236,6 +380,7 @@ function openAddGroupModal() {
       "addGroupDefaultSlideshow",
       null,
       gettext("Select a default slideshow"),
+      DEFAULT_ASPECT_RATIO,
     );
   } else {
     // Show playlist container, hide slideshow container.
@@ -248,6 +393,7 @@ function openAddGroupModal() {
       "addGroupDefaultPlaylist",
       null,
       gettext("Select a default slideshow playlist"),
+      DEFAULT_ASPECT_RATIO,
     );
   }
 
@@ -261,6 +407,10 @@ function openEditGroupModal(groupId) {
   if (!group) return;
   document.getElementById("editGroupId").value = group.id;
   document.getElementById("editGroupName").value = group.name;
+  const editGroupAspectRatioSelect = document.getElementById(
+    "editGroupAspectRatio",
+  );
+  setAspectRatioSelectValue(editGroupAspectRatioSelect, group.aspect_ratio);
 
   // Check which default content is set
   if (group.default_slideshow) {
@@ -276,6 +426,7 @@ function openEditGroupModal(groupId) {
       "editGroupDefaultSlideshow",
       group.default_slideshow.id,
       gettext("Select a default slideshow"),
+      group.aspect_ratio || DEFAULT_ASPECT_RATIO,
     );
   } else if (group.default_playlist) {
     // Set the radio button for playlist
@@ -290,6 +441,7 @@ function openEditGroupModal(groupId) {
       "editGroupDefaultPlaylist",
       group.default_playlist.id,
       gettext("Select a default slideshow playlist"),
+      group.aspect_ratio || DEFAULT_ASPECT_RATIO,
     );
   }
   if (editGroupModal) {
@@ -300,13 +452,18 @@ function openEditGroupModal(groupId) {
 async function saveGroupChanges() {
   const groupId = document.getElementById("editGroupId").value;
   const groupName = document.getElementById("editGroupName").value.trim();
+  const aspectRatio = document.getElementById("editGroupAspectRatio").value;
 
   if (!groupName) {
     alert(gettext("Group name cannot be empty!"));
     return;
   }
+  if (!aspectRatio) {
+    alert(gettext("Please select an aspect ratio."));
+    return;
+  }
 
-  let payload = { name: groupName };
+  let payload = { name: groupName, aspect_ratio: aspectRatio };
 
   // Check which default content type is selected
   const defaultContentType = document.querySelector(
@@ -400,25 +557,74 @@ async function deleteGroup() {
 }
 
 function openEditDisplayModal(groupId, displayId) {
-  document.getElementById("copyNotification").style.display = "none";
-  const group = groupsData.find((g) => g.id === groupId);
-  if (!group) return;
-  const display = group.displays.find((d) => d.id === displayId);
-  if (!display) return;
+  const copyNotification = document.getElementById("copyNotification");
+  if (copyNotification) copyNotification.style.display = "none";
 
-  document.getElementById("editDisplayGroupId").value = groupId;
-  document.getElementById("editDisplayId").value = displayId;
-  document.getElementById("editDisplayName").value = display.name;
+  let group = null;
+
+  // Handle ungrouped displays (inactive screens)
+  if (groupId === "inactive") {
+    group = { displays: ungroupedDisplays };
+  } else {
+    // Check if group exist
+    group = groupsData.find((g) => g.id === groupId);
+    if (!group) {
+      console.warn("openEditDisplayModal: group not found", groupId);
+      return;
+    }
+  }
+
+  // Check if display exist in the group
+  const display =
+    group.displays && group.displays.find((d) => d.id === displayId);
+  if (!display) {
+    console.warn("openEditDisplayModal: display not found", displayId);
+    return;
+  }
+
+  const editDisplayGroupIdEl = document.getElementById("editDisplayGroupId");
+  const editDisplayIdEl = document.getElementById("editDisplayId");
+  const editDisplayNameEl = document.getElementById("editDisplayName");
+  const editDisplayAspectRatioEl = document.getElementById(
+    "editDisplayAspectRatio",
+  );
+  const editDisplayUrlInputEl = document.getElementById("editDisplayUrlInput");
+
+  if (editDisplayGroupIdEl) editDisplayGroupIdEl.value = groupId;
+  if (editDisplayIdEl) editDisplayIdEl.value = displayId;
+  if (editDisplayNameEl) editDisplayNameEl.value = display.name || "";
+  const aspectRatioNoticeEl = document.getElementById(
+    "editDisplayAspectRatioNotice",
+  );
+
+  if (editDisplayAspectRatioEl) {
+    setAspectRatioSelectValue(editDisplayAspectRatioEl, display.aspect_ratio);
+
+    const isInGroup =
+      groupId !== "inactive" && groupId !== null && groupId !== undefined;
+
+    editDisplayAspectRatioEl.disabled = isInGroup;
+
+    if (aspectRatioNoticeEl) {
+      if (isInGroup) {
+        aspectRatioNoticeEl.removeAttribute("hidden");
+      } else {
+        aspectRatioNoticeEl.setAttribute("hidden", "true");
+      }
+    }
+  } else if (aspectRatioNoticeEl) {
+    aspectRatioNoticeEl.setAttribute("hidden", "true");
+  }
 
   // Build URL dynamically using current domain
   const urlPath =
     "/open-screen?displayWebsiteId=" +
     display.id +
     "&apiKey=" +
-    apiKey +
+    (apiKey || "") +
     "&mode=slideshow-player";
   const fullUrl = window.location.origin + urlPath;
-  document.getElementById("editDisplayUrlInput").value = fullUrl;
+  if (editDisplayUrlInputEl) editDisplayUrlInputEl.value = fullUrl;
 
   if (editDisplayModal) {
     editDisplayModal.show();
@@ -426,11 +632,18 @@ function openEditDisplayModal(groupId, displayId) {
 }
 
 function copyDisplayUrl() {
-  const url = document.getElementById("editDisplayUrlInput").value;
+  const inputEl = document.getElementById("editDisplayUrlInput");
+  if (!inputEl) {
+    console.warn("copyDisplayUrl: editDisplayUrlInput not found");
+    showToast(gettext("No URL to copy."), gettext("Error"));
+    return;
+  }
+  const url = inputEl.value || "";
   navigator.clipboard
     .writeText(url)
     .then(() => {
-      document.getElementById("copyNotification").style.display = "block";
+      const note = document.getElementById("copyNotification");
+      if (note) note.style.display = "block";
     })
     .catch((err) => {
       console.error("Failed to copy: ", err);
@@ -438,36 +651,38 @@ function copyDisplayUrl() {
     });
 }
 
-function copyRegistrationUrl() {
-  const urlInput = document.getElementById("registrationUrlInput");
-  // Select the text inside the input.
-  urlInput.select();
-  urlInput.setSelectionRange(0, 99999); // For mobile devices.
-
-  navigator.clipboard
-    .writeText(urlInput.value)
-    .then(() => {
-      const notification = document.getElementById(
-        "registrationCopyNotification",
-      );
-      notification.style.display = "block";
-      setTimeout(() => {
-        notification.style.display = "none";
-      }, 2000);
-    })
-    .catch((err) => {
-      console.error("Failed to copy: ", err);
-    });
-}
+// copyRegistrationUrl implemented later with aspect_ratio support and improved UX
 
 async function saveDisplayChanges() {
-  const displayId = document.getElementById("editDisplayId").value;
-  const displayName = document.getElementById("editDisplayName").value.trim();
+  const displayIdEl = document.getElementById("editDisplayId");
+  const displayNameEl = document.getElementById("editDisplayName");
+  const aspectRatioEl = document.getElementById("editDisplayAspectRatio");
+
+  if (!displayIdEl) {
+    console.error("saveDisplayChanges: editDisplayId element not found");
+    showToast(gettext("Internal error: missing display id."), gettext("Error"));
+    return;
+  }
+  const displayId = displayIdEl.value;
+  const displayName = displayNameEl ? displayNameEl.value.trim() : "";
+  const aspectRatioLocked = aspectRatioEl ? aspectRatioEl.disabled : false;
+  const aspectRatio = aspectRatioEl ? aspectRatioEl.value : "";
+
   if (!displayName) {
     alert(gettext("Display name cannot be empty!"));
     return;
   }
+  if (!aspectRatioLocked && !aspectRatio) {
+    alert(gettext("Please select an aspect ratio."));
+    return;
+  }
+
   try {
+    const payload = { name: displayName };
+    if (!aspectRatioLocked) {
+      payload.aspect_ratio = aspectRatio;
+    }
+
     const res = await fetch(
       `${BASE_URL}/api/display-websites/${displayId}/?branch_id=${selectedBranchID}`,
       {
@@ -476,7 +691,7 @@ async function saveDisplayChanges() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name: displayName }),
+        body: JSON.stringify(payload),
       },
     );
     if (res.ok) {
@@ -586,15 +801,22 @@ async function loadRecurringScheduledEvents() {
 
 async function saveNewGroup() {
   const groupName = document.getElementById("addGroupName").value.trim();
+  const aspectRatio = document.getElementById("addGroupAspectRatio").value;
+
   if (!groupName) {
     alert(gettext("Please enter a group name."));
     return;
   }
+  if (!aspectRatio) {
+    alert(gettext("Please select an aspect ratio."));
+    return;
+  }
+
   // Determine selected default content type
   const contentType = document.querySelector(
     'input[name="defaultContentType"]:checked',
   ).value;
-  let payload = { name: groupName };
+  let payload = { name: groupName, aspect_ratio: aspectRatio };
   if (contentType === "slideshow") {
     const slideshowId = document.getElementById(
       "addGroupDefaultSlideshow",
@@ -651,21 +873,16 @@ function combineGroupsAndDisplays() {
 }
 
 function renderUngroupedDisplays() {
-  // If there are no ungrouped displays, exit early
-  if (!ungroupedDisplays || !ungroupedDisplays.length) return;
-
   const groupsContainer = document.getElementById("groupsContainer");
+  if (!groupsContainer) return;
 
-  // Create a "group"-styled container for ungrouped displays
   const groupDiv = document.createElement("div");
   groupDiv.classList.add("group", "group-ungrouped");
-  groupDiv.setAttribute("data-group-id", "null"); // so we know it's ungrouped
+  groupDiv.setAttribute("data-group-id", "inactive");
 
-  // Create the group header
   const headerDiv = document.createElement("div");
   headerDiv.classList.add("group-header");
 
-  // Left side: icon + title
   const leftDiv = document.createElement("div");
   leftDiv.classList.add("d-flex", "align-items-center");
 
@@ -676,68 +893,164 @@ function renderUngroupedDisplays() {
   leftDiv.appendChild(warningEmoji);
 
   const titleSpan = document.createElement("span");
-  titleSpan.classList.add("group-title");
+  titleSpan.classList.add("text-truncate", "fw-bolder");
   titleSpan.textContent = gettext("Inactive Displays");
+  titleSpan.title = gettext("Inactive Displays");
   leftDiv.appendChild(titleSpan);
 
   headerDiv.appendChild(leftDiv);
 
-  // Right side: just the expand/collapse icon
   const rightDiv = document.createElement("div");
   rightDiv.classList.add("d-flex", "align-items-center");
 
+  const expandIcon = document.createElement("span");
+  expandIcon.classList.add("expand-icon", "material-symbols-outlined");
+  expandIcon.textContent = "expand_less";
+  expandIcon.style.cursor = "pointer";
+  expandIcon.onclick = (e) => {
+    e.stopPropagation();
+    toggleGroup(expandIcon);
+  };
+  rightDiv.appendChild(expandIcon);
+
   headerDiv.appendChild(rightDiv);
 
-  // Append the header to the main group div
-  groupDiv.appendChild(headerDiv);
-
-  // Create the container for the ungrouped display items
-  const ungroupedDisplaysDiv = document.createElement("div");
-  ungroupedDisplaysDiv.classList.add("group-displays");
-  // By default, keep it expanded (like your current groups)
-  ungroupedDisplaysDiv.style.display = "block";
-
-  // Render each ungrouped display
-  ungroupedDisplays.forEach((display) => {
-    const displayDiv = document.createElement("div");
-    displayDiv.classList.add("display-item");
-    displayDiv.setAttribute("data-display-id", display.id);
-
-    const dragIndicator = document.createElement("span");
-    dragIndicator.classList.add("material-symbols-outlined", "me-2");
-    dragIndicator.textContent = "drag_indicator";
-    dragIndicator.style.color = "var(--gray)";
-    displayDiv.appendChild(dragIndicator);
-
-    const tvIcon = document.createElement("span");
-    tvIcon.classList.add("material-symbols-outlined", "me-2");
-    tvIcon.textContent = "tv";
-    tvIcon.style.color = "var(--dark-gray)";
-    displayDiv.appendChild(tvIcon);
-
-    const displayTitle = document.createElement("span");
-    displayTitle.textContent = display.name;
-    displayDiv.appendChild(displayTitle);
-
-    ungroupedDisplaysDiv.appendChild(displayDiv);
+  headerDiv.addEventListener("click", () => {
+    toggleGroup(expandIcon);
   });
 
-  groupDiv.appendChild(ungroupedDisplaysDiv);
+  groupDiv.appendChild(headerDiv);
 
-  // Finally, append our “ungrouped group” block to the groups container
+  const ungroupedDisplaysDiv = document.createElement("div");
+  ungroupedDisplaysDiv.classList.add("group-displays");
+  ungroupedDisplaysDiv.style.display = "block";
+
+  if (!ungroupedDisplays || ungroupedDisplays.length === 0) {
+    const emptyState = document.createElement("div");
+    emptyState.classList.add(
+      "inactive-empty",
+      "text-muted",
+      "fst-italic",
+      "py-2",
+    );
+    emptyState.textContent = gettext("No inactive displays");
+    ungroupedDisplaysDiv.appendChild(emptyState);
+  } else {
+    ungroupedDisplays.forEach((display) => {
+      const displayDiv = document.createElement("div");
+      displayDiv.classList.add("display-item");
+      displayDiv.setAttribute("data-display-id", display.id);
+
+      const dragIndicator = document.createElement("span");
+      dragIndicator.classList.add("material-symbols-outlined", "me-2");
+      dragIndicator.textContent = "drag_indicator";
+      dragIndicator.style.color = "var(--gray)";
+      displayDiv.appendChild(dragIndicator);
+
+      const tvIcon = document.createElement("span");
+      tvIcon.classList.add("material-symbols-outlined", "me-2");
+      tvIcon.textContent = "tv";
+      tvIcon.style.color = "var(--dark-gray)";
+      displayDiv.appendChild(tvIcon);
+
+      const displayTitle = document.createElement("span");
+      displayTitle.classList.add("text-truncate");
+      displayTitle.textContent = display.name;
+      displayTitle.title = display.name;
+      displayDiv.appendChild(displayTitle);
+
+      const displayAspectRatioBadge = document.createElement("span");
+      displayAspectRatioBadge.classList.add("badge", "bg-info", "ms-2");
+      displayAspectRatioBadge.style.fontSize = "0.6rem";
+      displayAspectRatioBadge.textContent =
+        display.aspect_ratio || DEFAULT_ASPECT_RATIO;
+      displayDiv.appendChild(displayAspectRatioBadge);
+
+      const displayEditIcon = document.createElement("span");
+      displayEditIcon.classList.add(
+        "material-symbols-outlined",
+        "edit-icon-btn",
+      );
+      displayEditIcon.textContent = "edit";
+      displayEditIcon.onclick = (e) => {
+        e.stopPropagation();
+        openEditDisplayModal("inactive", display.id);
+      };
+      displayDiv.appendChild(displayEditIcon);
+
+      ungroupedDisplaysDiv.appendChild(displayDiv);
+    });
+  }
+
+  groupDiv.appendChild(ungroupedDisplaysDiv);
   groupsContainer.appendChild(groupDiv);
 
-  // Make the ungrouped container sortable so displays can be dragged into real groups
   Sortable.create(ungroupedDisplaysDiv, {
-    group: "shared", // Must match the same "shared" group used by real groups
+    group: { name: "shared", pull: true, put: true },
     animation: 150,
+    draggable: ".display-item",
+    onStart: function (evt) {
+      draggedItem = evt.item;
+    },
     onEnd: async function (evt) {
-      const movedDisplayId = parseInt(evt.item.getAttribute("data-display-id"));
-      // If the user drags it into another real group
-      const newGroupEl = evt.to.closest(".group");
-      const newGroupId = newGroupEl
-        ? parseInt(newGroupEl.getAttribute("data-group-id"))
-        : null; // Or remain null if not dropped in a real group
+      draggedItem = null;
+      if (!evt.to || !evt.from) {
+        await refreshData();
+        return;
+      }
+
+      const movedEl = evt.item;
+      const movedDisplayId = parseInt(
+        movedEl.getAttribute("data-display-id"),
+        10,
+      );
+      if (Number.isNaN(movedDisplayId)) {
+        await refreshData();
+        return;
+      }
+
+      const destinationGroupEl = evt.to.closest(".group");
+      if (!destinationGroupEl) {
+        await refreshData();
+        return;
+      }
+      const destinationGroupId = getGroupIdFromElement(destinationGroupEl);
+      const originGroupId = getGroupIdFromElement(evt.from.closest(".group"));
+
+      if (destinationGroupId === originGroupId) {
+        await refreshData();
+        return;
+      }
+
+      if (
+        !validateDisplayGroupAspectRatio(movedDisplayId, destinationGroupId)
+      ) {
+        const display = displaysData.find((d) => d.id === movedDisplayId);
+        const targetGroup =
+          destinationGroupId === null
+            ? null
+            : groupsData.find((g) => g.id === destinationGroupId);
+
+        if (targetGroup) {
+          showToast(
+            gettext(
+              `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
+            ),
+            "Error",
+          );
+        }
+
+        await refreshData();
+        return;
+      }
+
+      if (destinationGroupId === null) {
+        const emptyStateEl =
+          destinationGroupEl.querySelector(".inactive-empty");
+        if (emptyStateEl) {
+          emptyStateEl.remove();
+        }
+      }
 
       try {
         const res = await fetch(
@@ -748,16 +1061,22 @@ function renderUngroupedDisplays() {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({ display_website_group: newGroupId }),
+            body: JSON.stringify({
+              display_website_group: destinationGroupId,
+            }),
           },
         );
         if (res.ok) {
           await refreshData();
         } else {
           console.error("Failed to update display group");
+          showToast(gettext("Failed to update display group"), "Error");
+          await refreshData();
         }
       } catch (error) {
         console.error("Error updating display group:", error);
+        showToast(gettext("Error updating display group"), "Error");
+        await refreshData();
       }
     },
   });
@@ -853,10 +1172,56 @@ async function copyAPIKey() {
     const apiKey = data.api_key;
 
     // Build the full registration URL. Adjust the base URL if needed.
-    const registrationUrl = `${window.location.origin}/connect-screen?apiKey=${apiKey}`;
+    let registrationUrl = `${window.location.origin}/connect-screen?apiKey=${apiKey}`;
+    const selector = document.getElementById("registrationAspectRatio");
+    if (selector && selector.value) {
+      registrationUrl += `&aspect_ratio=${encodeURIComponent(selector.value)}`;
+    }
 
     // Set the URL into the modal's input.
-    document.getElementById("registrationUrlInput").value = registrationUrl;
+    const regUrlInputEl = document.getElementById("registrationUrlInput");
+    if (regUrlInputEl) {
+      regUrlInputEl.value = registrationUrl;
+    }
+
+    // Also set the API key into the dedicated API key field (read-only)
+    const regApiKeyInputEl = document.getElementById("registrationApiKeyInput");
+    if (regApiKeyInputEl) {
+      regApiKeyInputEl.value = apiKey || "";
+    }
+
+    // If the user changes the aspect ratio in the modal, update the input live.
+    const aspectSelector = document.getElementById("registrationAspectRatio");
+    const updateRegistrationUrlInput = () => {
+      const inputEl = document.getElementById("registrationUrlInput");
+      if (!inputEl) return;
+      let url = inputEl.value || "";
+      try {
+        const u = new URL(url);
+        // remove any existing aspect_ratio param
+        u.searchParams.delete("aspect_ratio");
+        if (aspectSelector && aspectSelector.value) {
+          u.searchParams.set("aspect_ratio", aspectSelector.value);
+        }
+        inputEl.value = u.toString();
+      } catch (e) {
+        // fallback: simple append/remove
+        url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
+        url = url.replace(/[?&]$/, "");
+        if (aspectSelector && aspectSelector.value) {
+          url +=
+            (url.includes("?") ? "&" : "?") +
+            `aspect_ratio=${encodeURIComponent(aspectSelector.value)}`;
+        }
+        inputEl.value = url;
+      }
+    };
+
+    if (aspectSelector) {
+      // Make sure we don't attach multiple listeners if modal opened repeatedly
+      aspectSelector.removeEventListener("change", updateRegistrationUrlInput);
+      aspectSelector.addEventListener("change", updateRegistrationUrlInput);
+    }
 
     // Show the modal.
     if (registrationUrlModal) {
@@ -918,6 +1283,31 @@ function initEventListeners() {
       copyRegistrationUrl();
     });
 
+  // Copy API key button in registration modal
+  document
+    .getElementById("copy-registration-api-key-btn")
+    ?.addEventListener("click", async () => {
+      const inputEl = document.getElementById("registrationApiKeyInput");
+      const notifId = "registrationApiKeyCopyNotification";
+      if (!inputEl) {
+        console.warn("registrationApiKeyInput not found");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(inputEl.value || "");
+        const notif = document.getElementById(notifId);
+        if (notif) {
+          notif.style.display = "inline-block";
+          setTimeout(() => {
+            notif.style.display = "none";
+          }, 1500);
+        }
+      } catch (e) {
+        console.error("Failed to copy API key:", e);
+        alert(gettext("Failed to copy API key to clipboard."));
+      }
+    });
+
   document
     .getElementById("save-scheduled-content-btn")
     ?.addEventListener("click", async () => {
@@ -967,6 +1357,49 @@ function initEventListeners() {
       await updateScheduledContent();
     });
 
+  // Helper function to refresh edit group content dropdowns based on aspect ratio
+  function refreshEditGroupContentDropdowns() {
+    const aspectRatio = document.getElementById("editGroupAspectRatio").value;
+    const contentType = document.querySelector(
+      'input[name="editDefaultContentType"]:checked',
+    )?.value;
+
+    if (contentType === "slideshow") {
+      populateSlideshowsDropdown(
+        "editGroupDefaultSlideshow",
+        null,
+        gettext("Select a default slideshow"),
+        aspectRatio,
+      );
+    } else if (contentType === "playlist") {
+      populateSlideshowPlaylistDropdown(
+        "editGroupDefaultPlaylist",
+        null,
+        gettext("Select a default slideshow playlist"),
+        aspectRatio,
+      );
+    }
+  }
+
+  // Add aspect ratio change listener for edit group modal
+  document
+    .getElementById("editGroupAspectRatio")
+    ?.addEventListener("change", refreshEditGroupContentDropdowns);
+
+  // Add group change listeners for scheduled content
+  document
+    .getElementById("scheduledGroup")
+    ?.addEventListener("change", refreshScheduledContentDropdowns);
+  document
+    .getElementById("editScheduledGroup")
+    ?.addEventListener("change", refreshEditScheduledContentDropdowns);
+  document
+    .getElementById("recurringScheduledGroup")
+    ?.addEventListener("change", refreshRecurringScheduledContentDropdowns);
+  document
+    .getElementById("editRecurringScheduledGroup")
+    ?.addEventListener("change", refreshEditRecurringScheduledContentDropdowns);
+
   // Content type toggle event listeners
   document.getElementsByName("editDefaultContentType").forEach((elem) => {
     elem.addEventListener("change", function () {
@@ -975,24 +1408,45 @@ function initEventListeners() {
           "block";
         document.getElementById("editDefaultPlaylistContainer").style.display =
           "none";
-        populateSlideshowsDropdown(
-          "editGroupDefaultSlideshow",
-          null,
-          gettext("Select a default slideshow"),
-        );
+        refreshEditGroupContentDropdowns();
       } else {
         document.getElementById("editDefaultPlaylistContainer").style.display =
           "block";
         document.getElementById("editDefaultSlideshowContainer").style.display =
           "none";
-        populateSlideshowPlaylistDropdown(
-          "editGroupDefaultPlaylist",
-          null,
-          gettext("Select a default slideshow playlist"),
-        );
+        refreshEditGroupContentDropdowns();
       }
     });
   });
+
+  // Helper function to refresh add group content dropdowns based on aspect ratio
+  function refreshAddGroupContentDropdowns() {
+    const aspectRatio = document.getElementById("addGroupAspectRatio").value;
+    const contentType = document.querySelector(
+      'input[name="defaultContentType"]:checked',
+    )?.value;
+
+    if (contentType === "slideshow") {
+      populateSlideshowsDropdown(
+        "addGroupDefaultSlideshow",
+        null,
+        gettext("Select a default slideshow"),
+        aspectRatio,
+      );
+    } else if (contentType === "playlist") {
+      populateSlideshowPlaylistDropdown(
+        "addGroupDefaultPlaylist",
+        null,
+        gettext("Select a default slideshow playlist"),
+        aspectRatio,
+      );
+    }
+  }
+
+  // Add aspect ratio change listener for add group modal
+  document
+    .getElementById("addGroupAspectRatio")
+    ?.addEventListener("change", refreshAddGroupContentDropdowns);
 
   document
     .getElementById("addDefaultSlideshow")
@@ -1001,11 +1455,7 @@ function initEventListeners() {
         "block";
       document.getElementById("addDefaultPlaylistContainer").style.display =
         "none";
-      populateSlideshowsDropdown(
-        "addGroupDefaultSlideshow",
-        null,
-        gettext("Select a default slideshow"),
-      );
+      refreshAddGroupContentDropdowns();
     });
 
   document
@@ -1015,11 +1465,7 @@ function initEventListeners() {
         "none";
       document.getElementById("addDefaultPlaylistContainer").style.display =
         "block";
-      populateSlideshowPlaylistDropdown(
-        "addGroupDefaultPlaylist",
-        null,
-        gettext("Select a default slideshow playlist"),
-      );
+      refreshAddGroupContentDropdowns();
     });
 
   document.getElementsByName("scheduledContentType").forEach((elem) => {
@@ -1029,17 +1475,13 @@ function initEventListeners() {
           "block";
         document.getElementById("scheduledPlaylistContainer").style.display =
           "none";
-        populateSlideshowsDropdown("scheduledSlideshowSelect");
+        refreshScheduledContentDropdowns();
       } else {
         document.getElementById("scheduledSlideshowContainer").style.display =
           "none";
         document.getElementById("scheduledPlaylistContainer").style.display =
           "block";
-        populateSlideshowPlaylistDropdown(
-          "scheduledPlaylistSelect",
-          null,
-          gettext("Select a slideshow playlist"),
-        );
+        refreshScheduledContentDropdowns();
       }
     });
   });
@@ -1055,11 +1497,7 @@ function initEventListeners() {
           document.getElementById(
             "recurringScheduledPlaylistContainer",
           ).style.display = "none";
-          populateSlideshowsDropdown(
-            "recurringScheduledSlideshowSelect",
-            null,
-            gettext("Select Content"),
-          );
+          refreshRecurringScheduledContentDropdowns();
         } else {
           document.getElementById(
             "recurringScheduledSlideshowContainer",
@@ -1067,11 +1505,7 @@ function initEventListeners() {
           document.getElementById(
             "recurringScheduledPlaylistContainer",
           ).style.display = "block";
-          populateSlideshowPlaylistDropdown(
-            "recurringScheduledPlaylistSelect",
-            null,
-            gettext("Select a playlist"),
-          );
+          refreshRecurringScheduledContentDropdowns();
         }
       });
     });
@@ -1087,11 +1521,7 @@ function initEventListeners() {
           document.getElementById(
             "editRecurringScheduledPlaylistContainer",
           ).style.display = "none";
-          populateSlideshowsDropdown(
-            "editRecurringScheduledSlideshowSelect",
-            null,
-            gettext("Select Content"),
-          );
+          refreshEditRecurringScheduledContentDropdowns();
         } else {
           document.getElementById(
             "editRecurringScheduledSlideshowContainer",
@@ -1099,11 +1529,7 @@ function initEventListeners() {
           document.getElementById(
             "editRecurringScheduledPlaylistContainer",
           ).style.display = "block";
-          populateSlideshowPlaylistDropdown(
-            "editRecurringScheduledPlaylistSelect",
-            null,
-            gettext("Select a playlist"),
-          );
+          refreshEditRecurringScheduledContentDropdowns();
         }
       });
     });
@@ -1123,6 +1549,331 @@ function initEventListeners() {
         syncDefaultToggleAndGroup();
       });
   });
+}
+
+function copyRegistrationUrl() {
+  const input = document.getElementById("registrationUrlInput");
+  const selector = document.getElementById("registrationAspectRatio");
+
+  if (!input) return;
+
+  // If user changed selector after the modal opened, update the URL.
+  let url = input.value || "";
+  if (selector && selector.value) {
+    try {
+      const u = new URL(url);
+      u.searchParams.delete("aspect_ratio");
+      u.searchParams.set("aspect_ratio", selector.value);
+      url = u.toString();
+    } catch (e) {
+      // fallback: append
+      url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
+      url = url.replace(/[?&]$/, "");
+      url +=
+        (url.includes("?") ? "&" : "?") +
+        `aspect_ratio=${encodeURIComponent(selector.value)}`;
+    }
+  }
+
+  input.value = url;
+
+  // Programmatic copy: copy the input value to clipboard and show notification if present
+  try {
+    navigator.clipboard.writeText(url);
+    const note = document.getElementById("registrationCopyNotification");
+    if (note) {
+      note.textContent = gettext("Copied!");
+      note.classList.add("show");
+      setTimeout(() => note.classList.remove("show"), 1200);
+    }
+  } catch (err) {
+    // Fallback to selecting the input and using execCommand
+    input.select();
+    document.execCommand("copy");
+  }
+}
+
+// Helper functions to refresh scheduled content dropdowns based on selected group's aspect ratio
+function refreshScheduledContentDropdowns() {
+  const groupId = document.getElementById("scheduledGroup")?.value;
+  const slideshowSelect = document.getElementById("scheduledSlideshowSelect");
+  const playlistSelect = document.getElementById("scheduledPlaylistSelect");
+
+  // Group aspect ratio indicator
+  const groupAspectRatioIndicator = document.getElementById(
+    "scheduledGroupAspectRatio",
+  );
+  const groupAspectRatioValue = document.getElementById(
+    "scheduledGroupAspectRatioValue",
+  );
+
+  // Content aspect ratio indicators
+  const slideshowAspectRatioIndicator = document.getElementById(
+    "scheduledSlideshowAspectRatio",
+  );
+  const slideshowAspectRatioValue = document.getElementById(
+    "scheduledSlideshowAspectRatioValue",
+  );
+  const playlistAspectRatioIndicator = document.getElementById(
+    "scheduledPlaylistAspectRatio",
+  );
+  const playlistAspectRatioValue = document.getElementById(
+    "scheduledPlaylistAspectRatioValue",
+  );
+
+  if (!groupId || groupId === "") {
+    // Disable content dropdowns if no group selected
+    slideshowSelect.disabled = true;
+    playlistSelect.disabled = true;
+    slideshowSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+
+    // Hide aspect ratio indicators
+    groupAspectRatioIndicator.style.display = "none";
+    slideshowAspectRatioIndicator.style.display = "none";
+    playlistAspectRatioIndicator.style.display = "none";
+    return;
+  }
+
+  // Enable content dropdowns
+  slideshowSelect.disabled = false;
+  playlistSelect.disabled = false;
+
+  const group = groupsData.find((g) => g.id == groupId);
+  const aspectRatio = group ? group.aspect_ratio : null;
+
+  // Show group aspect ratio
+  if (aspectRatio) {
+    groupAspectRatioValue.textContent = aspectRatio;
+    groupAspectRatioIndicator.style.display = "block";
+  } else {
+    groupAspectRatioIndicator.style.display = "none";
+  }
+
+  const contentType = document.querySelector(
+    'input[name="scheduledContentType"]:checked',
+  )?.value;
+
+  if (contentType === "slideshow") {
+    populateSlideshowsDropdown(
+      "scheduledSlideshowSelect",
+      null,
+      gettext("Select a slideshow"),
+      aspectRatio,
+    );
+    if (aspectRatio) {
+      slideshowAspectRatioValue.textContent = aspectRatio;
+      slideshowAspectRatioIndicator.style.display = "block";
+    } else {
+      slideshowAspectRatioIndicator.style.display = "none";
+    }
+    playlistAspectRatioIndicator.style.display = "none";
+  } else if (contentType === "playlist") {
+    populateSlideshowPlaylistDropdown(
+      "scheduledPlaylistSelect",
+      null,
+      gettext("Select a slideshow playlist"),
+      aspectRatio,
+    );
+    if (aspectRatio) {
+      playlistAspectRatioValue.textContent = aspectRatio;
+      playlistAspectRatioIndicator.style.display = "block";
+    } else {
+      playlistAspectRatioIndicator.style.display = "none";
+    }
+    slideshowAspectRatioIndicator.style.display = "none";
+  }
+}
+
+function refreshEditScheduledContentDropdowns() {
+  const groupId = document.getElementById("editScheduledGroup")?.value;
+  const slideshowSelect = document.getElementById(
+    "editScheduledSlideshowSelect",
+  );
+  const playlistSelect = document.getElementById("editScheduledPlaylistSelect");
+
+  if (!groupId || groupId === "") {
+    // Disable content dropdowns if no group selected
+    slideshowSelect.disabled = true;
+    playlistSelect.disabled = true;
+    slideshowSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    return;
+  }
+
+  // Enable content dropdowns
+  slideshowSelect.disabled = false;
+  playlistSelect.disabled = false;
+
+  const group = groupsData.find((g) => g.id == groupId);
+  const aspectRatio = group ? group.aspect_ratio : null;
+  const contentType = document.querySelector(
+    'input[name="editScheduledContentType"]:checked',
+  )?.value;
+
+  if (contentType === "slideshow") {
+    populateSlideshowsDropdown(
+      "editScheduledSlideshowSelect",
+      null,
+      gettext("Select a slideshow"),
+      aspectRatio,
+    );
+  } else if (contentType === "playlist") {
+    populateSlideshowPlaylistDropdown(
+      "editScheduledPlaylistSelect",
+      null,
+      gettext("Select a slideshow playlist"),
+      aspectRatio,
+    );
+  }
+}
+
+function refreshRecurringScheduledContentDropdowns() {
+  const groupId = document.getElementById("recurringScheduledGroup")?.value;
+  const slideshowSelect = document.getElementById(
+    "recurringScheduledSlideshowSelect",
+  );
+  const playlistSelect = document.getElementById(
+    "recurringScheduledPlaylistSelect",
+  );
+
+  // Group aspect ratio indicator
+  const groupAspectRatioIndicator = document.getElementById(
+    "recurringScheduledGroupAspectRatio",
+  );
+  const groupAspectRatioValue = document.getElementById(
+    "recurringScheduledGroupAspectRatioValue",
+  );
+
+  // Content aspect ratio indicators
+  const slideshowAspectRatioIndicator = document.getElementById(
+    "recurringScheduledSlideshowAspectRatio",
+  );
+  const slideshowAspectRatioValue = document.getElementById(
+    "recurringScheduledSlideshowAspectRatioValue",
+  );
+  const playlistAspectRatioIndicator = document.getElementById(
+    "recurringScheduledPlaylistAspectRatio",
+  );
+  const playlistAspectRatioValue = document.getElementById(
+    "recurringScheduledPlaylistAspectRatioValue",
+  );
+
+  if (!groupId || groupId === "") {
+    // Disable content dropdowns if no group selected
+    slideshowSelect.disabled = true;
+    playlistSelect.disabled = true;
+    slideshowSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+
+    // Hide aspect ratio indicators
+    groupAspectRatioIndicator.style.display = "none";
+    slideshowAspectRatioIndicator.style.display = "none";
+    playlistAspectRatioIndicator.style.display = "none";
+    return;
+  }
+
+  // Enable content dropdowns
+  slideshowSelect.disabled = false;
+  playlistSelect.disabled = false;
+
+  const group = groupsData.find((g) => g.id == groupId);
+  const aspectRatio = group ? group.aspect_ratio : null;
+
+  // Show group aspect ratio
+  if (aspectRatio) {
+    groupAspectRatioValue.textContent = aspectRatio;
+    groupAspectRatioIndicator.style.display = "block";
+  } else {
+    groupAspectRatioIndicator.style.display = "none";
+  }
+
+  const contentType = document.querySelector(
+    'input[name="recurringScheduledContentType"]:checked',
+  )?.value;
+
+  if (contentType === "slideshow") {
+    populateSlideshowsDropdown(
+      "recurringScheduledSlideshowSelect",
+      null,
+      gettext("Select a slideshow"),
+      aspectRatio,
+    );
+    if (aspectRatio) {
+      slideshowAspectRatioValue.textContent = aspectRatio;
+      slideshowAspectRatioIndicator.style.display = "block";
+    } else {
+      slideshowAspectRatioIndicator.style.display = "none";
+    }
+    playlistAspectRatioIndicator.style.display = "none";
+  } else if (contentType === "playlist") {
+    populateSlideshowPlaylistDropdown(
+      "recurringScheduledPlaylistSelect",
+      null,
+      gettext("Select a slideshow playlist"),
+      aspectRatio,
+    );
+    if (aspectRatio) {
+      playlistAspectRatioValue.textContent = aspectRatio;
+      playlistAspectRatioIndicator.style.display = "block";
+    } else {
+      playlistAspectRatioIndicator.style.display = "none";
+    }
+    slideshowAspectRatioIndicator.style.display = "none";
+  }
+}
+
+function refreshEditRecurringScheduledContentDropdowns() {
+  const groupId = document.getElementById("editRecurringScheduledGroup")?.value;
+  const slideshowSelect = document.getElementById(
+    "editRecurringScheduledSlideshowSelect",
+  );
+  const playlistSelect = document.getElementById(
+    "editRecurringScheduledPlaylistSelect",
+  );
+
+  if (!groupId || groupId === "") {
+    // Disable content dropdowns if no group selected
+    slideshowSelect.disabled = true;
+    playlistSelect.disabled = true;
+    slideshowSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML =
+      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    return;
+  }
+
+  // Enable content dropdowns
+  slideshowSelect.disabled = false;
+  playlistSelect.disabled = false;
+
+  const group = groupsData.find((g) => g.id == groupId);
+  const aspectRatio = group ? group.aspect_ratio : null;
+  const contentType = document.querySelector(
+    'input[name="editRecurringScheduledContentType"]:checked',
+  )?.value;
+
+  if (contentType === "slideshow") {
+    populateSlideshowsDropdown(
+      "editRecurringScheduledSlideshowSelect",
+      null,
+      gettext("Select a slideshow"),
+      aspectRatio,
+    );
+  } else if (contentType === "playlist") {
+    populateSlideshowPlaylistDropdown(
+      "editRecurringScheduledPlaylistSelect",
+      null,
+      gettext("Select a slideshow playlist"),
+      aspectRatio,
+    );
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -1184,6 +1935,8 @@ document.addEventListener("DOMContentLoaded", async function () {
   // Load all data and initialize UI and calendar
   await refreshData();
   initCalendar();
+
+  initOrgQueryParams();
 });
 
 function populateDropdown(
@@ -1248,8 +2001,15 @@ function populateSlideshowsDropdown(
   dropdownId,
   selectedValue = null,
   placeholder = gettext("Select Content"),
+  aspectRatioFilter = null,
 ) {
-  populateDropdown(dropdownId, slideshows, placeholder, selectedValue);
+  let filteredSlideshows = slideshows;
+  if (aspectRatioFilter) {
+    filteredSlideshows = slideshows.filter(
+      (slideshow) => slideshow.aspect_ratio === aspectRatioFilter,
+    );
+  }
+  populateDropdown(dropdownId, filteredSlideshows, placeholder, selectedValue);
 }
 
 /**
@@ -1332,9 +2092,18 @@ function renderGroups() {
     leftDiv.appendChild(checkboxDiv);
 
     const titleSpan = document.createElement("span");
-    titleSpan.classList.add("group-title");
+    titleSpan.classList.add("group-title", "text-truncate");
     titleSpan.innerHTML = autoHyphenate(group.name);
+    titleSpan.title = group.name;
     leftDiv.appendChild(titleSpan);
+
+    // Add aspect ratio badge
+    const aspectRatioBadge = document.createElement("span");
+    aspectRatioBadge.classList.add("badge", "bg-secondary", "ms-2");
+    aspectRatioBadge.style.fontSize = "0.65rem";
+    aspectRatioBadge.textContent =
+      group.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    leftDiv.appendChild(aspectRatioBadge);
 
     const editIcon = document.createElement("span");
     editIcon.classList.add("material-symbols-outlined", "edit-icon-btn");
@@ -1350,7 +2119,7 @@ function renderGroups() {
 
     const expandIcon = document.createElement("span");
     expandIcon.classList.add("expand-icon", "material-symbols-outlined");
-    expandIcon.textContent = "expand_more";
+    expandIcon.textContent = "expand_less";
     // Make sure the expand icon also shows the pointer cursor
     expandIcon.style.cursor = "pointer";
 
@@ -1412,8 +2181,18 @@ function renderGroups() {
       displayDiv.appendChild(tvIcon);
 
       const displayTitle = document.createElement("span");
+      displayTitle.classList.add("text-truncate");
       displayTitle.textContent = display.name;
+      displayTitle.title = display.name;
       displayDiv.appendChild(displayTitle);
+
+      // Add aspect ratio badge for display
+      const displayAspectRatioBadge = document.createElement("span");
+      displayAspectRatioBadge.classList.add("badge", "bg-info", "ms-2");
+      displayAspectRatioBadge.style.fontSize = "0.6rem";
+      displayAspectRatioBadge.textContent =
+        display.aspect_ratio || DEFAULT_ASPECT_RATIO;
+      displayDiv.appendChild(displayAspectRatioBadge);
 
       const displayEditIcon = document.createElement("span");
       displayEditIcon.classList.add(
@@ -1435,20 +2214,61 @@ function renderGroups() {
 
     // Sortable for drag-and-drop
     Sortable.create(displaysDiv, {
-      group: "shared",
+      group: { name: "shared", pull: true, put: true },
       animation: 150,
+      draggable: ".display-item",
       onStart: function (evt) {
         draggedItem = evt.item;
       },
       onEnd: async function (evt) {
         draggedItem = null;
-        if (!evt.to || !evt.from) return;
+        if (!evt.to || !evt.from) {
+          await refreshData();
+          return;
+        }
         const movedEl = evt.item;
-        const newGroupEl = evt.to.closest(".group");
-        const newGroupId = parseInt(newGroupEl.getAttribute("data-group-id"));
         const movedDisplayId = parseInt(
           movedEl.getAttribute("data-display-id"),
+          10,
         );
+        if (Number.isNaN(movedDisplayId)) {
+          await refreshData();
+          return;
+        }
+
+        const destinationGroupEl = evt.to.closest(".group");
+        if (!destinationGroupEl) {
+          await refreshData();
+          return;
+        }
+        const newGroupId = getGroupIdFromElement(destinationGroupEl);
+        const originGroupId = getGroupIdFromElement(evt.from.closest(".group"));
+
+        if (newGroupId === originGroupId) {
+          await refreshData();
+          return;
+        }
+
+        if (!validateDisplayGroupAspectRatio(movedDisplayId, newGroupId)) {
+          const display = displaysData.find((d) => d.id === movedDisplayId);
+          const targetGroup =
+            newGroupId === null
+              ? null
+              : groupsData.find((g) => g.id === newGroupId);
+
+          if (targetGroup) {
+            showToast(
+              gettext(
+                    `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
+              ),
+              "Error",
+            );
+          }
+
+          await refreshData();
+          return;
+        }
+
         try {
           const res = await fetch(
             `${BASE_URL}/api/display-websites/${movedDisplayId}/?branch_id=${selectedBranchID}`,
@@ -1465,9 +2285,13 @@ function renderGroups() {
             await refreshData();
           } else {
             console.error("Failed to update display group");
+            showToast(gettext("Failed to update display group"), "Error");
+            await refreshData();
           }
         } catch (error) {
           console.error("Error updating display group:", error);
+          showToast(gettext("Error updating display group"), "Error");
+          await refreshData();
         }
       },
     });
@@ -1541,17 +2365,6 @@ async function initCalendar() {
           ? '<span class="material-symbols-outlined recurring-icon text-white mx-1" style="font-size: 24px; opacity: 0.9;">autorenew</span>'
           : '<span class="material-symbols-outlined event-icon text-white mx-1" style="font-size: 24px; opacity: 0.9;">event</span>';
 
-        // Check if this event combines with default or overrides
-        const eventData = arg.event.extendedProps?.eventData;
-        const combineWithDefault = eventData?.combine_with_default || false;
-        const combineIcon = combineWithDefault
-          ? `<span class="material-symbols-outlined combine-icon text-white" style="font-size: 24px;  opacity: 0.9;" title="${gettext(
-              "Combines with default content",
-            )}">stack</span>`
-          : `<span class="material-symbols-outlined override-icon text-white " style="font-size: 24px; opacity: 0.9;" title="${gettext(
-              "Overrides default content",
-            )}">swap_horiz</span>`;
-
         // Split title by newline to separate group name and content
         const titleParts = arg.event.title.split("\n");
         const groupName = titleParts[0] || "";
@@ -1614,7 +2427,7 @@ async function initCalendar() {
                 </div>
                 <div style="line-height: 1.1; background-color: rgba(0,0,0,0.3); display: flex; justify-content: space-between; align-items: center;" class="p-1">
                   <div style="display: flex; align-items: center;">
-                    ${eventIcon}${combineIcon}
+                    ${eventIcon}
                   </div>
                   <div style="font-size: 13px; opacity: 0.8; max-width: calc(100% - 60px) !important; word-break: normal !important;">
                     ${timeDisplay}
@@ -1641,7 +2454,7 @@ async function initCalendar() {
                 </div>
                 <div style="line-height: 1.1; background-color: rgba(0,0,0,0.3); display: flex; justify-content: space-between; align-items: center;" class="p-1">
                   <div style="display: flex;  align-items: center;">
-                    ${eventIcon}${combineIcon}
+                    ${eventIcon}
                   </div>
                    <div style="font-size: 13px; opacity: 0.8; max-width: calc(100% - 60px) !important; word-break: normal !important;">
                     ${timeDisplay}
@@ -2089,8 +2902,6 @@ function createListEventElement(event) {
   const startDate = new Date(event.start);
   const endDate = new Date(event.end);
   const isRecurring = event.extendedProps?.isRecurring || false;
-  const eventData = event.extendedProps?.eventData;
-  const combineWithDefault = eventData?.combine_with_default || false;
 
   // Check if this is a multi-day event and which day we're showing
   const isMultiDay = event._isMultiDay || false;
@@ -2207,15 +3018,6 @@ function createListEventElement(event) {
                   "Recurring",
                 )}</span>`
               : ""
-          }
-          ${
-            combineWithDefault
-              ? `<span class="badge bg-info"><span class="material-symbols-outlined">add</span> ${gettext(
-                  "Combines",
-                )}</span>`
-              : `<span class="badge bg-warning"><span class="material-symbols-outlined">swap_horiz</span> ${gettext(
-                  "Overrides",
-                )}</span>`
           }
         </div>
       </div>
@@ -2485,13 +3287,22 @@ function openAddScheduledModal(startStr = "", endStr = "") {
   // Set minimum dates before opening modal
   setMinimumDatesForInputs();
 
-  // Populate the group dropdown.
+  // Populate the group dropdown with placeholder.
   const groupSelect = document.getElementById("scheduledGroup");
   groupSelect.innerHTML = "";
+
+  // Add placeholder option
+  let placeholderOpt = document.createElement("option");
+  placeholderOpt.value = "";
+  placeholderOpt.textContent = gettext("Select Group");
+  placeholderOpt.disabled = true;
+  placeholderOpt.selected = true;
+  groupSelect.appendChild(placeholderOpt);
+
   groupsData.forEach((g) => {
     let opt = document.createElement("option");
     opt.value = g.id;
-    opt.textContent = g.name;
+    opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
     groupSelect.appendChild(opt);
   });
 
@@ -2504,26 +3315,15 @@ function openAddScheduledModal(startStr = "", endStr = "") {
       "block";
     document.getElementById("scheduledPlaylistContainer").style.display =
       "none";
-    // Populate slideshow dropdown with manage_content.
-    const shows = combineToggleCreate.checked
-      ? filteredSlideshows()
-      : slideshows;
-    populateSlidesWrapper({
-      dropdownId: "scheduledSlideshowSelect",
-      slideshows: shows,
-    });
   } else {
     document.getElementById("scheduledSlideshowContainer").style.display =
       "none";
     document.getElementById("scheduledPlaylistContainer").style.display =
       "block";
-    // Populate playlist dropdown with slideshow playlists.
-    populateSlideshowPlaylistDropdown(
-      "scheduledPlaylistSelect",
-      null,
-      gettext("Select a slideshow playlist"),
-    );
   }
+
+  // Initialize content dropdowns as disabled (they will be enabled when group is selected)
+  refreshScheduledContentDropdowns();
 
   // Set start and end times.
   document.getElementById("scheduledStart").value = startStr
@@ -2756,13 +3556,22 @@ function openAddRecurringScheduledModal() {
   // Set minimum dates before opening modal
   setMinimumDatesForInputs();
 
-  // Populate the group dropdown.
+  // Populate the group dropdown with placeholder.
   const groupSelect = document.getElementById("recurringScheduledGroup");
   groupSelect.innerHTML = "";
+
+  // Add placeholder option
+  let placeholderOpt = document.createElement("option");
+  placeholderOpt.value = "";
+  placeholderOpt.textContent = gettext("Select Group");
+  placeholderOpt.disabled = true;
+  placeholderOpt.selected = true;
+  groupSelect.appendChild(placeholderOpt);
+
   groupsData.forEach((g) => {
     let opt = document.createElement("option");
     opt.value = g.id;
-    opt.textContent = g.name;
+    opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
     groupSelect.appendChild(opt);
   });
 
@@ -2782,14 +3591,6 @@ function openAddRecurringScheduledModal() {
     document.getElementById(
       "recurringScheduledPlaylistContainer",
     ).style.display = "none";
-    // Populate slideshow dropdown
-    const shows = recurringCombineToggle.checked
-      ? filteredSlideshows()
-      : slideshows;
-    populateSlidesWrapper({
-      dropdownId: "recurringScheduledSlideshowSelect",
-      slideshows: shows,
-    });
   } else {
     document.getElementById(
       "recurringScheduledSlideshowContainer",
@@ -2797,12 +3598,10 @@ function openAddRecurringScheduledModal() {
     document.getElementById(
       "recurringScheduledPlaylistContainer",
     ).style.display = "block";
-    populateSlideshowPlaylistDropdown(
-      "recurringScheduledPlaylistSelect",
-      null,
-      gettext("Select a slideshow playlist"),
-    );
   }
+
+  // Initialize content dropdowns as disabled (they will be enabled when group is selected)
+  refreshRecurringScheduledContentDropdowns();
 
   // Clear form fields
   document.getElementById("recurringStartTime").value = "";
@@ -3192,7 +3991,7 @@ function toggleCheckAll() {
   const allGroupIds = [];
   groups.forEach((group) => {
     const groupIdAttr = group.getAttribute("data-group-id");
-    if (groupIdAttr && groupIdAttr !== "null") {
+    if (groupIdAttr && groupIdAttr !== "inactive") {
       const groupId = parseInt(groupIdAttr);
       if (!isNaN(groupId)) {
         allGroupIds.push(groupId);

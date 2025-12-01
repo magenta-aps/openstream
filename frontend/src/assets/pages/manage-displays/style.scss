@@ -1,4 +1,5 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
+
 /* SPDX-License-Identifier: AGPL-3.0-only */
 @import "../../scss/main";
 
@@ -196,7 +197,7 @@ a {
 
 /* ========== Group Management ========== */
 .group {
-  padding: 10px;
+  padding: 10px 0;
   border-bottom: 1px solid $light-gray;
   position: relative;
 }
@@ -210,18 +211,22 @@ a {
 
 .group-title {
   font-weight: bold;
-  word-break: break-all;
-  max-width: 9rem;
+  max-width: 6.5rem;
 }
 
 .group-displays {
-  margin: 5px 0 0 36px;
+  margin: 5px 0 0 1rem;
+  min-height: 1rem;
+}
+
+.inactive-empty {
+  font-size: 0.85rem;
 }
 
 .display-item {
   display: flex;
   align-items: center;
-  padding: 5px 10px;
+  padding: 5px;
   border-radius: 4px;
   margin-bottom: 5px;
   cursor: move;
@@ -249,7 +254,6 @@ a {
   border: 1px solid $gray;
   cursor: pointer;
   position: relative;
-  margin-left: 10px;
   border-radius: 4px;
 
   &.checkbox-checked {
@@ -439,7 +443,7 @@ a {
 }
 
 /* ========== Responsive Design ========== */
-@media (max-width: 768px) {
+@media (width <= 768px) {
   .list-event-header {
     flex-direction: column;
     align-items: flex-start;

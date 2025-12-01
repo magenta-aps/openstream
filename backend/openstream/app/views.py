@@ -10,11 +10,13 @@ import json
 import requests
 import feedparser
 import dateutil.parser
+import unicodedata
 from zoneinfo import ZoneInfo
 import pytz
 import pandas as pd
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from django.core.cache import cache
 
 import copy
@@ -59,6 +61,7 @@ from app.models import (
     BranchURLCollectionItem,
     CustomColor,
     CustomFont,
+    TextFormattingSettings,
     RegisteredSlideTypes,
 )
 from app.serializers import (
@@ -90,6 +93,7 @@ from app.serializers import (
     BranchURLCollectionItemSerializer,  # optional
     CustomColorSerializer,
     CustomFontSerializer,
+    TextFormattingSettingsSerializer,
     RegisteredSlideTypesSerializer,
 )
 from django.conf import settings
@@ -347,7 +351,10 @@ class SubOrganisationListCreateAPIView(APIView):
         )
         if not is_authorized:
             return Response(
-                {"error": "You are not org_admin for this organisation."}, status=403
+                {
+                    "error": "You must be org_admin for this organisation or super_admin."
+                },
+                status=403,
             )
 
         new_suborg = serializer.save()
@@ -390,10 +397,72 @@ class SubOrganisationDetailAPIView(APIView):
         )
         if not is_authorized:
             return Response(
-                {"error": "You must be org_admin to delete this suborg."}, status=403
+                {
+                    "error": "You must be org_admin or super_admin to delete this suborg."
+                },
+                status=403,
             )
         suborg.delete()
         return Response(status=204)
+
+
+###############################################################################
+# Simple name lookup endpoints
+###############################################################################
+
+
+class OrganisationNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        org = get_object_or_404(Organisation, pk=pk)
+
+        # Allow if user is super_admin or member of the organisation
+        if not (
+            user_is_super_admin(request.user)
+            or OrganisationMembership.objects.filter(
+                user=request.user, organisation=org
+            ).exists()
+        ):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        return Response({"name": org.name}, status=200)
+
+
+class SubOrganisationNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        suborg = get_object_or_404(SubOrganisation, pk=pk)
+
+        # Allow super_admin, org_admin for parent org, or any membership tied to the suborganisation
+        if user_is_super_admin(request.user):
+            return Response({"name": suborg.name}, status=200)
+
+        if OrganisationMembership.objects.filter(
+            user=request.user, organisation=suborg.organisation, role="org_admin"
+        ).exists():
+            return Response({"name": suborg.name}, status=200)
+
+        if OrganisationMembership.objects.filter(
+            user=request.user, suborganisation=suborg
+        ).exists():
+            return Response({"name": suborg.name}, status=200)
+
+        return Response({"detail": "Not allowed."}, status=403)
+
+
+class BranchNameAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        branch = get_object_or_404(Branch, pk=pk)
+
+        # Use existing helper to determine access
+        if not user_can_access_branch(request.user, branch):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        return Response({"name": branch.name}, status=200)
 
 
 ###############################################################################
@@ -1921,7 +1990,6 @@ class BranchUpcomingContentAPIView(APIView):
 
 class DocumentListView(APIView):
     permission_classes = [IsAuthenticated]
-    page_size = 10
 
     def post(self, request):
         # Returns a filtered and paginated list of media files
@@ -1995,8 +2063,23 @@ class DocumentListView(APIView):
         if tag_ids:
             docs = docs.filter(tags__id__in=tag_ids).distinct()
 
+        # Pagination
+        DEFAULT_PAGE_SIZE = 10
+        MAX_PAGE_SIZE = 100
+
+        # Validate and sanitize page_size param
+        try:
+            page_size = int(request.query_params.get("page_size", DEFAULT_PAGE_SIZE))
+        except ValueError:
+            page_size = DEFAULT_PAGE_SIZE
+
+        if page_size < 1:
+            page_size = DEFAULT_PAGE_SIZE  # Fallback for negative or zero page_size
+        elif page_size > MAX_PAGE_SIZE:
+            page_size = MAX_PAGE_SIZE
+
         # Paginate the results.
-        paginator = Paginator(docs, self.page_size)
+        paginator = Paginator(docs, page_size)
         page_number = request.query_params.get("page", 1)
         page_obj = paginator.get_page(page_number)
         serializer = DocumentSerializer(
@@ -2229,7 +2312,14 @@ class DocumentFileTokenView(APIView):
                 branch__suborganisation__organisation=branch.suborganisation.organisation,
             )
 
-            file_url = request.build_absolute_uri(doc.file.url)
+            from django.conf import settings as _dj_settings
+            from urllib.parse import urljoin as _urljoin
+
+            media_url = getattr(_dj_settings, "MEDIA_URL", "")
+            if media_url and media_url.startswith("http"):
+                file_url = _urljoin(media_url, doc.file.name)
+            else:
+                file_url = request.build_absolute_uri(doc.file.url)
             return Response({"file_url": file_url}, status=200)
 
         else:
@@ -2276,7 +2366,14 @@ class DocumentFileTokenView(APIView):
                 branch__suborganisation__organisation=dw.branch.suborganisation.organisation,
             )
 
-            file_url = request.build_absolute_uri(doc.file.url)
+            from django.conf import settings as _dj_settings
+            from urllib.parse import urljoin as _urljoin
+
+            media_url = getattr(_dj_settings, "MEDIA_URL", "")
+            if media_url and media_url.startswith("http"):
+                file_url = _urljoin(media_url, doc.file.name)
+            else:
+                file_url = request.build_absolute_uri(doc.file.url)
             return Response({"file_url": file_url}, status=200)
 
 
@@ -2342,40 +2439,81 @@ class RegisteredSlideTypesAPIView(APIView):
     API view for fetching registered slide types for an organisation.
     - GET: Returns a list of registered slide types for the specified organisation
 
-    Query params:
+    Query params (for user authentication):
       - org_id (required): The organisation ID to fetch slide types for
+
+    Query params (for API key authentication):
+      - branch_id (optional): Required when using non-branch-limited API key
+
+    Authentication: Supports both user authentication and X-API-KEY header.
+    For API key authentication, organisation is derived from the branch.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = []  # We handle both user & API-key auth ourselves
 
     def get(self, request):
         """
         Returns a list of registered slide types for the specified organisation.
-        Users must belong to the organisation to access its slide types.
+        Supports both user authentication and API key authentication.
         """
-        org_id = request.query_params.get("org_id")
-        if not org_id:
-            return Response(
-                {"error": "org_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        # --- Authentication Section ---
+        api_key_value = request.headers.get("X-API-KEY")
 
-        try:
-            organisation = Organisation.objects.get(id=org_id)
-        except Organisation.DoesNotExist:
-            return Response(
-                {"error": "Organisation not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+        if api_key_value:
+            # API key authentication
+            key_obj = SlideshowPlayerAPIKey.objects.filter(
+                key=api_key_value, is_active=True
+            ).first()
+            if not key_obj:
+                return Response({"detail": "Invalid or inactive API key."}, status=403)
 
-        # Check if user belongs to this organisation or is super_admin
-        if not user_is_super_admin(request.user):
-            if not user_belongs_to_organisation(request.user, organisation):
+            # For API key access, get branch from the key or use branch_id param
+            if key_obj.branch:
+                branch = key_obj.branch
+            else:
+                # If API key is not branch-limited, require branch_id parameter
+                branch_id = request.query_params.get("branch_id")
+                if not branch_id:
+                    return Response(
+                        {
+                            "detail": "branch_id is required when using non-branch-limited API key."
+                        },
+                        status=400,
+                    )
+                branch = get_object_or_404(Branch, id=branch_id)
+
+            # Get organisation from the branch
+            organisation = branch.suborganisation.organisation
+        else:
+            # User authentication
+            if not request.user or not request.user.is_authenticated:
+                return Response({"detail": "Authentication required."}, status=401)
+
+            # For user authentication, org_id parameter is required
+            org_id = request.query_params.get("org_id")
+            if not org_id:
                 return Response(
-                    {
-                        "error": "You do not have permission to access slide types for this organisation"
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
+                    {"error": "org_id parameter is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
+
+            try:
+                organisation = Organisation.objects.get(id=org_id)
+            except Organisation.DoesNotExist:
+                return Response(
+                    {"error": "Organisation not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            # Check if user belongs to this organisation or is super_admin
+            if not user_is_super_admin(request.user):
+                if not user_belongs_to_organisation(request.user, organisation):
+                    return Response(
+                        {
+                            "error": "You do not have permission to access slide types for this organisation"
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
         # Fetch registered slide types for the organisation
         slide_types = RegisteredSlideTypes.objects.filter(
@@ -2402,6 +2540,9 @@ class CreateUserAPIView(APIView):
         username = request.data.get("username")
         email = request.data.get("email")
         password = request.data.get("password")
+        first_name = request.data.get("first_name", "")
+        last_name = request.data.get("last_name", "")
+        language_preference = request.data.get("language_preference", "en")
 
         if not username or not email or not password:
             return Response(
@@ -2412,11 +2553,23 @@ class CreateUserAPIView(APIView):
             return Response({"error": "Username already taken."}, status=400)
 
         user = User.objects.create_user(
-            username=username, email=email, password=password
+            username=username,
+            email=email,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
         )
-        UserExtended.objects.create(user=user)
+        UserExtended.objects.create(user=user, language_preference=language_preference)
         return Response(
-            {"id": user.id, "username": user.username, "email": user.email}, status=201
+            {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "language_preference": language_preference,
+            },
+            status=201,
         )
 
 
@@ -2630,39 +2783,60 @@ class UserDetailAPIView(APIView):
         target_user = get_object_or_404(User, pk=pk)
 
         if target_user == request.user:
-            return Response({"error": "You cannot delete yourself."}, status=403)
-
-        # gather the orgs that the target user belongs to
-        user_org_ids = (
-            OrganisationMembership.objects.filter(user=target_user)
-            .values_list("organisation_id", flat=True)
-            .distinct()
-        )
-
-        if not user_org_ids:
             return Response(
-                {"error": f"User {target_user.username} has no org memberships."},
+                {"error": "You cannot remove yourself from organizations."}, status=403
+            )
+
+        # Super admins can delete users from any organization
+        if user_is_super_admin(request.user):
+            # Get all organizations where the target user has memberships
+            admin_orgs = OrganisationMembership.objects.filter(
+                user=target_user
+            ).values_list("organisation_id", flat=True)
+        else:
+            # Get the orgs where the request.user is org_admin
+            admin_orgs = OrganisationMembership.objects.filter(
+                user=request.user, role="org_admin"
+            ).values_list("organisation_id", flat=True)
+
+        if not admin_orgs:
+            if user_is_super_admin(request.user):
+                error_msg = "No organizations found for the target user."
+            else:
+                error_msg = "You must be org_admin in at least one organization to perform this action."
+            return Response(
+                {"error": error_msg},
                 status=403,
             )
 
-        # Must be org_admin in at least one of those orgs or super_admin
-        is_authorized = (
-            user_is_super_admin(request.user)
-            or OrganisationMembership.objects.filter(
-                user=request.user, organisation_id__in=user_org_ids, role="org_admin"
-            ).exists()
+        # Remove memberships for target_user in the appropriate organizations
+        memberships_to_remove = OrganisationMembership.objects.filter(
+            user=target_user, organisation_id__in=admin_orgs
         )
 
-        if not is_authorized:
+        if not memberships_to_remove.exists():
+            if user_is_super_admin(request.user):
+                error_msg = (
+                    f"User {target_user.username} is not a member of any organizations."
+                )
+            else:
+                error_msg = f"User {target_user.username} is not a member of any organizations where you are admin."
             return Response(
-                {
-                    "error": "You must be org_admin for at least one shared org to delete this user."
-                },
+                {"error": error_msg},
                 status=403,
             )
 
-        target_user.delete()
-        return Response(status=204)
+        memberships_to_remove.delete()
+
+        if user_is_super_admin(request.user):
+            message = "User removed from all organizations."
+        else:
+            message = "User removed from organizations where you are admin."
+
+        return Response(
+            {"message": message},
+            status=200,
+        )
 
 
 ###############################################################################
@@ -2754,7 +2928,7 @@ class CategoryAPIView(APIView):
 
     Permissions:
     - GET: Any authenticated user who belongs to the organisation
-    - POST/PUT/PATCH/DELETE: Only org_admin users
+    - POST/PUT/PATCH/DELETE: Only org_admin or super_admin users
     """
 
     permission_classes = [IsAuthenticated]
@@ -2840,7 +3014,7 @@ class CategoryAPIView(APIView):
 
     def put(self, request, pk):
         """
-        Fully update a category. Only org_admin users can do this.
+        Fully update a category. Only org_admin or super_admin users can do this.
         Requires ?organisation_id=<ORG_ID> parameter.
         """
         org_id = request.query_params.get("organisation_id")
@@ -2883,7 +3057,7 @@ class CategoryAPIView(APIView):
 
     def patch(self, request, pk):
         """
-        Partially update a category. Only org_admin users can do this.
+        Partially update a category. Only org_admin or super_admin users can do this.
         Requires ?organisation_id=<ORG_ID> parameter.
         """
         org_id = request.query_params.get("organisation_id")
@@ -2926,7 +3100,7 @@ class CategoryAPIView(APIView):
 
     def delete(self, request, pk):
         """
-        Delete a category. Only org_admin users can do this.
+        Delete a category. Only org_admin or super_admin users can do this.
         Requires ?organisation_id=<ORG_ID> parameter.
         """
         org_id = request.query_params.get("organisation_id")
@@ -3081,7 +3255,7 @@ class TagDetailAPIView(APIView):
 
     def patch(self, request, pk):
         """
-        Update a tag. Only org_admin users can do this.
+        Update a tag. Only org_admin or super_admin users can do this.
         Requires ?organisation_id=<ORG_ID> parameter.
         """
         org_id = request.query_params.get("organisation_id")
@@ -3117,7 +3291,7 @@ class TagDetailAPIView(APIView):
 
     def delete(self, request, pk):
         """
-        Delete a tag. Only org_admin users can do this.
+        Delete a tag. Only org_admin or super_admin users can do this.
         Requires ?organisation_id=<ORG_ID> parameter.
         """
         org_id = request.query_params.get("organisation_id")
@@ -3191,7 +3365,7 @@ class SlideTemplateAPIView(APIView):
     def get(self, request, pk=None):
         """
         - If pk is provided, return that template detail (check membership).
-        - Otherwise, expect ?organisation_id=... to list all templates of that org.
+        - Otherwise, expect ?organisation_id=... to list all templates of that org (global templates only).
         """
         if pk:
             template = get_object_or_404(SlideTemplate, pk=pk)
@@ -3202,7 +3376,7 @@ class SlideTemplateAPIView(APIView):
             serializer = SlideTemplateSerializer(template)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
-        # List
+        # List - only global templates (no suborganisation)
         org_id = request.query_params.get("organisation_id")
         if not org_id:
             return Response(
@@ -3213,9 +3387,9 @@ class SlideTemplateAPIView(APIView):
         if not user_belongs_to_organisation(request.user, org):
             return Response({"detail": "Not allowed."}, status=403)
 
-        templates = SlideTemplate.objects.filter(organisation=org).order_by(
-            "slideData__id"
-        )
+        templates = SlideTemplate.objects.filter(
+            organisation=org, suborganisation__isnull=True
+        ).order_by("slideData__id")
         serializer = SlideTemplateSerializer(templates, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -3275,6 +3449,194 @@ class SlideTemplateAPIView(APIView):
 
         # Ensure the user is an admin in the template's organisation
         if not user_is_admin_in_org(request.user, template.organisation):
+            return Response(
+                {"detail": "Not authorized to delete this template."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        template.delete()
+        return Response(
+            {"detail": "Template deleted successfully."},
+            status=status.HTTP_204_NO_CONTENT,
+        )
+
+
+###############################################################################
+# SubOrganisation Template Management
+###############################################################################
+
+
+class SuborgTemplateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk=None):
+        """
+        GET /api/suborg-templates/?suborg_id=<id> - List all templates available for a suborg
+          (includes global templates and suborg-specific templates)
+        GET /api/suborg-templates/<pk>/ - Get details of a specific template
+        """
+        if pk:
+            template = get_object_or_404(SlideTemplate, pk=pk)
+            # Check if user can access this template
+            if template.suborganisation:
+                if not user_can_manage_suborg(request.user, template.suborganisation):
+                    return Response(
+                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
+                    )
+            else:
+                if not user_belongs_to_organisation(
+                    request.user, template.organisation
+                ):
+                    return Response(
+                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
+                    )
+            serializer = SlideTemplateSerializer(template)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        # List templates for a suborg
+        suborg_id = request.query_params.get("suborg_id")
+        if not suborg_id:
+            return Response(
+                {"detail": "suborg_id query param is required."}, status=400
+            )
+
+        suborg = get_object_or_404(SubOrganisation, pk=suborg_id)
+
+        # User must be able to access this suborg
+        if (
+            not user_can_access_branch(request.user, suborg.branches.first())
+            if suborg.branches.exists()
+            else user_can_manage_suborg(request.user, suborg)
+        ):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        # Get global templates (no suborganisation) and suborg-specific templates
+        global_templates = SlideTemplate.objects.filter(
+            organisation=suborg.organisation, suborganisation__isnull=True
+        )
+        suborg_templates = SlideTemplate.objects.filter(suborganisation=suborg)
+
+        templates = (global_templates | suborg_templates).distinct().order_by("name")
+        serializer = SlideTemplateSerializer(templates, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        """
+        Create a new suborg template based on a global template.
+        Required: suborg_id, parent_template_id
+        Optional: name (defaults to parent template name)
+        """
+        suborg_id = request.data.get("suborg_id")
+        parent_template_id = request.data.get("parent_template_id")
+
+        if not suborg_id:
+            return Response(
+                {"detail": "suborg_id is required."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if not parent_template_id:
+            return Response(
+                {"detail": "parent_template_id is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        suborg = get_object_or_404(SubOrganisation, pk=suborg_id)
+        parent_template = get_object_or_404(SlideTemplate, pk=parent_template_id)
+
+        # Check permissions - user must be suborg_admin or org_admin
+        if not user_can_manage_suborg(request.user, suborg):
+            return Response(
+                {
+                    "detail": "Not authorized to create templates for this suborganisation."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Verify parent template is a global template from the same organisation
+        if parent_template.suborganisation is not None:
+            return Response(
+                {"detail": "Parent template must be a global template."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if parent_template.organisation != suborg.organisation:
+            return Response(
+                {"detail": "Parent template must belong to the same organisation."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Create the new suborg template
+        # Note: slideData is copied as-is, including any preventSettingsChanges flags
+        # from the parent template. These will be enforced in the frontend so that
+        # suborg admins cannot modify settings that were locked by the global template.
+        new_template_name = request.data.get("name", f"{parent_template.name} (Copy)")
+
+        data = {
+            "name": new_template_name,
+            "slideData": parent_template.slideData,
+            "organisation_id": suborg.organisation.id,
+            "suborganisation_id": suborg.id,
+            "parent_template_id": parent_template.id,
+            "aspect_ratio": parent_template.aspect_ratio,
+        }
+
+        if parent_template.category:
+            data["category_id"] = parent_template.category.id
+
+        serializer = SlideTemplateSerializer(data=data)
+        if serializer.is_valid():
+            template = serializer.save()
+            # Copy tags from parent
+            template.tags.set(parent_template.tags.all())
+            return Response(
+                SlideTemplateSerializer(template).data, status=status.HTTP_201_CREATED
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, pk):
+        """
+        Update a suborg template.
+        Only the suborg_admin, org_admin, or super_admin can update.
+        """
+        template = get_object_or_404(SlideTemplate, pk=pk)
+
+        # Must be a suborg template
+        if not template.suborganisation:
+            return Response(
+                {"detail": "This endpoint is only for suborg templates."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not user_can_manage_suborg(request.user, template.suborganisation):
+            return Response(
+                {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Don't allow changing organisation, suborganisation, or parent_template
+        data = request.data.copy()
+        data.pop("organisation_id", None)
+        data.pop("suborganisation_id", None)
+        data.pop("parent_template_id", None)
+
+        serializer = SlideTemplateSerializer(template, data=data, partial=True)
+        if serializer.is_valid():
+            updated = serializer.save()
+            return Response(SlideTemplateSerializer(updated).data, status=200)
+        return Response(serializer.errors, status=400)
+
+    def delete(self, request, pk):
+        """
+        Delete a suborg template.
+        Only suborg_admin, org_admin, or super_admin can delete.
+        """
+        template = get_object_or_404(SlideTemplate, pk=pk)
+
+        # Must be a suborg template
+        if not template.suborganisation:
+            return Response(
+                {"detail": "This endpoint is only for suborg templates."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not user_can_manage_suborg(request.user, template.suborganisation):
             return Response(
                 {"detail": "Not authorized to delete this template."},
                 status=status.HTTP_403_FORBIDDEN,
@@ -3410,7 +3772,9 @@ class CustomColorAPIView(APIView):
             )
 
         # Filter colors by the organisation
-        colors = CustomColor.objects.filter(organisation=organisation)
+        colors = CustomColor.objects.filter(organisation=organisation).order_by(
+            "position", "name"
+        )
         serializer = CustomColorSerializer(colors, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -3446,7 +3810,9 @@ class CustomColorAPIView(APIView):
 
         # Create a new color
         data = request.data.copy()
-        serializer = CustomColorSerializer(data=data)
+        serializer = CustomColorSerializer(
+            data=data, context={"organisation": organisation}
+        )
 
         if serializer.is_valid():
             # Assign the color to the specified organization
@@ -3494,7 +3860,12 @@ class CustomColorAPIView(APIView):
 
         # Update the color
         data = request.data.copy()
-        serializer = CustomColorSerializer(custom_color, data=data, partial=True)
+        serializer = CustomColorSerializer(
+            custom_color,
+            data=data,
+            context={"organisation": organisation},
+            partial=True,
+        )
 
         if serializer.is_valid():
             serializer.save()
@@ -3545,7 +3916,8 @@ class CustomColorAPIView(APIView):
 
 
 class CustomFontAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    # AllowAny because we perform our own auth check supporting X-API-KEY or user token
+    permission_classes = [AllowAny]
 
     def get(self, request, pk=None):
         """
@@ -3554,28 +3926,105 @@ class CustomFontAPIView(APIView):
         Optional: Provide pk to get a specific font.
         """
         org_id = request.query_params.get("organisation_id")
+        dw = None
+        # If no organisation_id provided, try to infer it from a display website id
+        # Support common param names used across the app: 'displayWebsiteId', 'display_website_id', or 'id'
         if not org_id:
-            return Response(
-                {"detail": "organisation_id parameter is required."},
-                status=status.HTTP_400_BAD_REQUEST,
+            display_website_id = (
+                request.query_params.get("displayWebsiteId")
+                or request.query_params.get("display_website_id")
+                or request.query_params.get("id")
             )
+            if not display_website_id:
+                return Response(
+                    {"detail": "organisation_id parameter is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        try:
-            organisation = get_object_or_404(Organisation, pk=org_id)
-        except:
-            return Response(
-                {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            # Resolve the display website and derive organisation from its branch
+            try:
+                dw = get_object_or_404(DisplayWebsite, id=display_website_id)
+            except Exception:
+                return Response(
+                    {"detail": "Display website not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
-        # Check if user has permission to access this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_belongs_to_organisation(request.user, organisation)
-        ):
-            return Response(
-                {"detail": "You don't have permission to access this organization."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            if not dw.branch or not dw.branch.suborganisation:
+                return Response(
+                    {"detail": "Display website missing branch/suborganisation."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            organisation = dw.branch.suborganisation.organisation
+            org_id = organisation.id
+        else:
+            try:
+                organisation = get_object_or_404(Organisation, pk=org_id)
+            except:
+                return Response(
+                    {"detail": "Organization not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        # Allow access via X-API-KEY (e.g. slideshow player) when the key belongs
+        # to a branch under the requested organisation. Otherwise validate the
+        # requesting user as before.
+        api_key = request.headers.get("X-API-KEY")
+        api_key_authenticated = False
+        if api_key:
+            try:
+                key_obj = SlideshowPlayerAPIKey.objects.filter(
+                    key=api_key, is_active=True
+                ).first()
+            except Exception:
+                key_obj = None
+
+            if not key_obj:
+                return Response(
+                    {"detail": "Invalid API key."}, status=status.HTTP_403_FORBIDDEN
+                )
+
+            # If we resolved a DisplayWebsite (dw) prefer to validate the api key against that branch.
+            if dw:
+                if key_obj.branch and key_obj.branch != dw.branch:
+                    return Response(
+                        {"detail": "API key not valid for this branch."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+            else:
+                # Fallback: ensure the api key's branch belongs to the requested organisation
+                try:
+                    key_org = key_obj.branch.suborganisation.organisation
+                except Exception:
+                    return Response(
+                        {"detail": "API key not linked to an organisation."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
+                if str(key_org.id) != str(org_id):
+                    return Response(
+                        {
+                            "detail": "API key does not grant access to this organisation."
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
+            api_key_authenticated = True
+
+        if not api_key_authenticated:
+            # Check if user has permission to access this organization
+            if not (
+                hasattr(request, "user")
+                and user_is_super_admin(request.user)
+                or user_belongs_to_organisation(request.user, organisation)
+            ):
+                return Response(
+                    {
+                        "detail": "You don't have permission to access this organization."
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
         if pk:
             # Get a single font by ID
@@ -3589,7 +4038,9 @@ class CustomFontAPIView(APIView):
                 )
         else:
             # Get all fonts for the organization
-            custom_fonts = CustomFont.objects.filter(organisation=organisation)
+            custom_fonts = CustomFont.objects.filter(
+                organisation=organisation
+            ).order_by("position", "name")
             serializer = CustomFontSerializer(custom_fonts, many=True)
             return Response(serializer.data)
 
@@ -3623,13 +4074,78 @@ class CustomFontAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        # Create a new font
+        # Create a new font. Accept an uploaded file in request.FILES['file'] or a font_url in data.
         data = request.data.copy()
-        serializer = CustomFontSerializer(data=data)
-        if serializer.is_valid():
-            # Assign the font to the specified organization
-            serializer.save(organisation=organisation)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        uploaded_file = request.FILES.get("file")
+        allowed_extensions = (".woff2", ".woff", ".ttf", ".otf")
+        saved_path = None
+
+        if uploaded_file:
+            # Validate extension
+            from django.core.files.storage import default_storage
+            from django.core.files.base import ContentFile
+            import os
+
+            filename = uploaded_file.name
+            ext = os.path.splitext(filename)[1].lower()
+            if ext not in allowed_extensions:
+                return Response(
+                    {
+                        "detail": f"Unsupported font file type: {ext}. Allowed: {', '.join(allowed_extensions)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Build storage path: uploads/fonts/<org_id>/<unique_filename>
+            safe_dir = f"uploads/fonts/{organisation.id}"
+            # Ensure unique filename to avoid collisions
+            unique_suffix = secrets.token_hex(6)
+            storage_filename = f"{os.path.splitext(filename)[0]}-{unique_suffix}{ext}"
+            storage_path = f"{safe_dir}/{storage_filename}"
+
+            try:
+                saved_path = default_storage.save(
+                    storage_path, ContentFile(uploaded_file.read())
+                )
+                # Prefer using MEDIA_URL (which may point to MINIO_PUBLIC_URL) for
+                # public-facing URLs so we don't return internal presigned URLs.
+                from django.conf import settings as _dj_settings
+                from urllib.parse import urljoin as _urljoin
+
+                if getattr(_dj_settings, "MEDIA_URL", "").startswith("http"):
+                    font_url = _urljoin(_dj_settings.MEDIA_URL, saved_path)
+                else:
+                    font_url = request.build_absolute_uri(
+                        default_storage.url(saved_path)
+                    )
+                data["font_url"] = font_url
+                # Default name to filename (without extension) if not provided
+                if not data.get("name"):
+                    data["name"] = os.path.splitext(filename)[0]
+            except Exception as e:
+                logger.error(f"Failed to save uploaded font: {e}")
+                return Response(
+                    {"detail": "Failed to store uploaded font."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            # If uploaded_file not provided, expect client to send font_url in body
+            serializer = CustomFontSerializer(
+                data=data, context={"organisation": organisation}
+            )
+            if serializer.is_valid():
+                # Assign the font to the specified organization
+                serializer.save(organisation=organisation)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        # If serializer invalid and we saved a file, attempt to clean up the saved file
+        if uploaded_file and saved_path:
+            try:
+                default_storage.delete(saved_path)
+            except Exception:
+                pass
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def patch(self, request, pk):
@@ -3672,10 +4188,67 @@ class CustomFontAPIView(APIView):
 
         # Update the font
         data = request.data.copy()
-        serializer = CustomFontSerializer(custom_font, data=data, partial=True)
+
+        uploaded_file = request.FILES.get("file")
+        allowed_extensions = (".woff2", ".woff", ".ttf", ".otf")
+        saved_path = None
+
+        if uploaded_file:
+            # Validate extension
+            from django.core.files.storage import default_storage
+            from django.core.files.base import ContentFile
+            import os
+
+            filename = uploaded_file.name
+            ext = os.path.splitext(filename)[1].lower()
+            if ext not in allowed_extensions:
+                return Response(
+                    {
+                        "detail": f"Unsupported font file type: {ext}. Allowed: {', '.join(allowed_extensions)}"
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Build storage path: uploads/fonts/<org_id>/<unique_filename>
+            safe_dir = f"uploads/fonts/{organisation.id}"
+            # Ensure unique filename to avoid collisions
+            unique_suffix = secrets.token_hex(6)
+            storage_filename = f"{os.path.splitext(filename)[0]}-{unique_suffix}{ext}"
+            storage_path = f"{safe_dir}/{storage_filename}"
+
+            try:
+                saved_path = default_storage.save(
+                    storage_path, ContentFile(uploaded_file.read())
+                )
+                from django.conf import settings as _dj_settings
+                from urllib.parse import urljoin as _urljoin
+
+                if getattr(_dj_settings, "MEDIA_URL", "").startswith("http"):
+                    font_url = _urljoin(_dj_settings.MEDIA_URL, saved_path)
+                else:
+                    font_url = request.build_absolute_uri(
+                        default_storage.url(saved_path)
+                    )
+                data["font_url"] = font_url
+            except Exception as e:
+                logger.error(f"Failed to save uploaded font: {e}")
+                return Response(
+                    {"detail": "Failed to store uploaded font."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+        serializer = CustomFontSerializer(
+            custom_font, data=data, context={"organisation": organisation}, partial=True
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
+        # If serializer invalid and we saved a file, attempt to cleanup the saved file
+        if uploaded_file and saved_path:
+            try:
+                default_storage.delete(saved_path)
+            except Exception:
+                pass
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, pk):
@@ -3719,6 +4292,77 @@ class CustomFontAPIView(APIView):
         # Delete the font
         custom_font.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class TextFormattingSettingsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def _get_organisation_from_request(request):
+        org_id = request.query_params.get("organisation_id")
+        if not org_id:
+            return None, Response(
+                {"detail": "organisation_id parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            organisation = Organisation.objects.get(pk=org_id)
+        except Organisation.DoesNotExist:
+            return None, Response(
+                {"detail": "Organization not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return organisation, None
+
+    def get(self, request):
+        organisation, error_response = self._get_organisation_from_request(request)
+        if error_response:
+            return error_response
+
+        if not (
+            user_is_super_admin(request.user)
+            or user_belongs_to_organisation(request.user, organisation)
+        ):
+            return Response(
+                {"detail": "You don't have permission to access this organization."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        settings_obj, _ = TextFormattingSettings.objects.get_or_create(
+            organisation=organisation
+        )
+        serializer = TextFormattingSettingsSerializer(settings_obj)
+        return Response(serializer.data)
+
+    def patch(self, request):
+        organisation, error_response = self._get_organisation_from_request(request)
+        if error_response:
+            return error_response
+
+        if not (
+            user_is_super_admin(request.user)
+            or user_is_admin_in_org(request.user, organisation)
+        ):
+            return Response(
+                {
+                    "detail": "You must be an organization admin to modify toolbar options."
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        settings_obj, _ = TextFormattingSettings.objects.get_or_create(
+            organisation=organisation
+        )
+        serializer = TextFormattingSettingsSerializer(
+            settings_obj, data=request.data, partial=True
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class UserLanguagePreferenceView(APIView):
@@ -3864,8 +4508,7 @@ class ResetPasswordView(APIView):
             signer = TimestampSigner()
             token = signer.sign(f"password_reset_{user.id}")
 
-            # Create the reset URL
-            reset_url = f"{request.build_absolute_uri('/reset-password-confirm/')}?token={token}"
+            reset_url = self._resolve_reset_url(request, token)
 
             # Send email with reset link
             subject = "OpenStream - Password Reset Request"
@@ -3920,6 +4563,27 @@ The OpenStream Team
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+    @staticmethod
+    def _resolve_reset_url(request, token):
+        """Resolve where to send the password reset based on settings."""
+        frontend_reset_url = getattr(settings, "FRONTEND_PASSWORD_RESET_URL", None)
+
+        if frontend_reset_url:
+            # Support simple token placeholders for convenience
+            if "{token}" in frontend_reset_url:
+                return frontend_reset_url.replace("{token}", token)
+
+            # Ensure the token query parameter is appended/overwritten
+            parsed = urlparse(frontend_reset_url)
+            query = parse_qs(parsed.query, keep_blank_values=True)
+            query["token"] = [token]
+            new_query = urlencode(query, doseq=True)
+            return urlunparse(parsed._replace(query=new_query))
+
+        base_url = request.build_absolute_uri("/reset-password-confirm/")
+        separator = "&" if "?" in base_url else "?"
+        return f"{base_url}{separator}token={token}"
 
 
 class ConfirmPasswordResetView(APIView):
@@ -4082,13 +4746,87 @@ class CreateScreenAPIView(APIView):
                 {"error": "API key does not map to a valid branch."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        import uuid
 
-        # Create a new DisplayWebsite record (with no group)
-        screen = DisplayWebsite.objects.create(branch=branch)
+        # Read optional parameters: uid and hostname. uid is an optional
+        # external identifier that should be unique per branch.
+        uid = request.data.get("uid") or request.query_params.get("uid")
+        hostname = request.data.get("hostname") or request.query_params.get("hostname")
+
+        # Accept optional aspect_ratio from request body or query params
+        aspect_ratio = (
+            request.data.get("aspect_ratio")
+            or request.query_params.get("aspect_ratio")
+            or DisplayWebsite._meta.get_field("aspect_ratio").get_default()
+        )
+
+        # If a uid is provided, try to find an existing screen in this branch
+        # matching the uid. If found, update the hostname if provided and
+        # different, then return the existing screen. If not found, create
+        # a new DisplayWebsite with the provided uid and hostname.
+        if uid:
+            try:
+                screen = DisplayWebsite.objects.get(uid=uid, branch=branch)
+                # Update name if hostname provided and different
+                if hostname and screen.name != hostname:
+                    screen.name = hostname
+                    screen.save()
+                return Response(
+                    {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
+                )
+            except DisplayWebsite.DoesNotExist:
+                # If a screen with this uid exists elsewhere in the SAME organisation,
+                # reassign it to this branch and clear its group (mark as not-activated).
+                try:
+                    # Resolve organisation from branch -> suborganisation -> organisation
+                    org = None
+                    if getattr(branch, "suborganisation", None):
+                        org = getattr(branch.suborganisation, "organisation", None)
+                    if org:
+                        existing = DisplayWebsite.objects.get(
+                            uid=uid, branch__suborganisation__organisation=org
+                        )
+                    else:
+                        # Fallback: try a global uid lookup
+                        existing = DisplayWebsite.objects.get(uid=uid)
+                    # Reassign only if it's on a different branch
+                    if existing.branch_id != branch.id:
+                        existing.branch = branch
+                        existing.display_website_group = None
+                        # Keep name, but update if hostname provided
+                        if hostname:
+                            existing.name = hostname
+                        existing.save()
+                    return Response(
+                        {
+                            "screenId": existing.id,
+                            "name": existing.name,
+                            "branch_id": branch.id,
+                        }
+                    )
+                except DisplayWebsite.DoesNotExist:
+                    # Create new with uid and hostname (or temporary name)
+                    name = hostname or f"SCR-temp-{uuid.uuid4().hex[:8]}"
+                    screen = DisplayWebsite.objects.create(
+                        branch=branch, name=name, uid=uid, aspect_ratio=aspect_ratio
+                    )
+                # If we used a temp name and no hostname was provided, set SCR{id}
+                if not hostname:
+                    screen.name = f"SCR{screen.id}"
+                    screen.save()
+                return Response(
+                    {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
+                )
+
+        # No uid provided: fall back to original behavior creating a screen
+        # with a temporary name and returning SCR{id}.
+        temp_name = f"SCR-temp-{uuid.uuid4().hex[:8]}"
+        screen = DisplayWebsite.objects.create(
+            branch=branch, name=temp_name, aspect_ratio=aspect_ratio
+        )
         screen.name = f"SCR{screen.id}"
         screen.save()
 
-        # Return the new screen details as JSON.
         return Response(
             {"screenId": screen.id, "name": screen.name, "branch_id": branch.id}
         )
@@ -4106,6 +4844,9 @@ class CheckScreenGroupAPIView(APIView):
         # Get the parameters from the query string.
         screen_id = request.query_params.get("screenId")
         api_key_value = request.query_params.get("apiKey")
+        # Optional uid and hostname for lookup
+        uid = request.query_params.get("uid")
+        hostname = request.query_params.get("hostname")
 
         if not screen_id or not api_key_value:
             return Response(
@@ -4130,13 +4871,54 @@ class CheckScreenGroupAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Lookup the screen for this branch.
-        try:
-            screen = DisplayWebsite.objects.get(id=screen_id, branch=branch)
-        except DisplayWebsite.DoesNotExist:
-            return Response(
-                {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
-            )
+        # If uid is provided, prefer lookup by uid within this branch. If found,
+        # ensure hostname updates if provided. Otherwise, fall back to id lookup.
+        screen = None
+        if uid:
+            try:
+                screen = DisplayWebsite.objects.get(uid=uid, branch=branch)
+                # If hostname provided and differs, update name
+                if hostname and screen.name != hostname:
+                    screen.name = hostname
+                    screen.save()
+            except DisplayWebsite.DoesNotExist:
+                # No screen with this uid found in this branch. Check if a screen
+                # with this uid exists elsewhere in the SAME organisation. If so,
+                # reassign it to this branch and clear its group (mark not-activated).
+                try:
+                    # Resolve organisation from branch -> suborganisation -> organisation
+                    org = None
+                    if getattr(branch, "suborganisation", None):
+                        org = getattr(branch.suborganisation, "organisation", None)
+                    if org:
+                        existing = DisplayWebsite.objects.get(
+                            uid=uid, branch__suborganisation__organisation=org
+                        )
+                    else:
+                        # Fallback: try a global uid lookup
+                        existing = DisplayWebsite.objects.get(uid=uid)
+                    # Reassign if it's on a different branch
+                    if existing.branch_id != branch.id:
+                        existing.branch = branch
+                        existing.display_website_group = None
+                        if hostname:
+                            existing.name = hostname
+                        existing.save()
+                    screen = existing
+                except DisplayWebsite.DoesNotExist:
+                    # No screen with this uid found anywhere in the organisation
+                    return Response(
+                        {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
+                    )
+
+        if screen is None:
+            # Lookup by provided screen id
+            try:
+                screen = DisplayWebsite.objects.get(id=screen_id, branch=branch)
+            except DisplayWebsite.DoesNotExist:
+                return Response(
+                    {"error": "Screen not found"}, status=status.HTTP_404_NOT_FOUND
+                )
 
         # Return group information if available.
         if screen.display_website_group:
@@ -4446,6 +5228,7 @@ DDB_EVENT_API_URLS = {
             "Hovedbiblioteket",
             "BIBLIOTEKET Rentemestervej",
             "Bibliotekshuset",
+            "Ørestad Bibliotek",
         ],
     },
     "Lyngby-Taarbaek": {
@@ -4477,6 +5260,214 @@ DDB_EVENT_API_URLS = {
 }
 
 
+class DDBEventFetchError(Exception):
+    """Raised when fetching DDB events fails."""
+
+    def __init__(self, message, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _normalize_text(value):
+    if not isinstance(value, (str, int, float)):
+        return ""
+
+    text = str(value).strip()
+    if not text:
+        return ""
+
+    normalized = unicodedata.normalize("NFKC", text)
+    return normalized.casefold()
+
+
+def _extract_unique_categories(events):
+    unique_categories = {}
+
+    for event in events or []:
+        categories = event.get("categories")
+
+        if isinstance(categories, list):
+            iterable = categories
+        elif categories is None:
+            iterable = []
+        else:
+            iterable = [categories]
+
+        for category in iterable:
+            normalized = _normalize_text(category)
+            if not normalized:
+                continue
+
+            label = str(category).strip()
+            unique_categories.setdefault(normalized, label)
+
+    # Return categories sorted alphabetically (case-insensitive) while keeping original casing
+    return sorted(unique_categories.values(), key=lambda value: value.casefold())
+
+
+def _collect_event_identifiers(event):
+    identifiers = []
+    if not isinstance(event, dict):
+        return identifiers
+
+    candidate_keys = (
+        "id",
+        "event_id",
+        "eventId",
+        "record_id",
+        "recordId",
+        "uuid",
+        "slug",
+    )
+
+    for key in candidate_keys:
+        value = event.get(key)
+        if isinstance(value, (str, int, float)):
+            text = str(value).strip()
+            if text:
+                identifiers.append(text)
+
+    url_value = event.get("url")
+    if isinstance(url_value, str):
+        text = url_value.strip()
+        if text:
+            identifiers.append(text)
+
+    title = event.get("title")
+    start_time = event.get("date_time", {}).get("start")
+    if isinstance(title, (str, int, float)) and isinstance(
+        start_time, (str, int, float)
+    ):
+        composite = f"{title}|{start_time}"
+        text = composite.strip()
+        if text:
+            identifiers.append(text)
+
+    return identifiers
+
+
+def _event_matches_search(event, normalized_query):
+    if not normalized_query:
+        return True
+
+    if not isinstance(event, dict):
+        return False
+
+    candidate_values = []
+
+    for key in (
+        "title",
+        "subtitle",
+        "body",
+        "description",
+        "summary",
+        "teaser",
+        "location",
+        "venue_name",
+        "branch",
+    ):
+        value = event.get(key)
+        if isinstance(value, (str, int, float)):
+            candidate_values.append(str(value))
+
+    address = event.get("address")
+    if isinstance(address, dict):
+        for key in ("location", "street", "city"):
+            value = address.get(key)
+            if isinstance(value, (str, int, float)):
+                candidate_values.append(str(value))
+
+    categories = event.get("categories")
+    if isinstance(categories, list):
+        candidate_values.extend(str(category) for category in categories)
+    elif isinstance(categories, (str, int, float)):
+        candidate_values.append(str(categories))
+
+    tags = event.get("tags")
+    if isinstance(tags, list):
+        candidate_values.extend(str(tag) for tag in tags)
+
+    for value in candidate_values:
+        normalized_value = _normalize_text(value)
+        if normalized_value and normalized_query in normalized_value:
+            return True
+
+    return False
+
+
+def fetch_cached_ddb_events(kommune):
+    if kommune not in DDB_EVENT_API_URLS:
+        raise DDBEventFetchError(
+            f"{kommune} is an invalid kommune.",
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+    cache_key = f"ddb_events_{kommune}"
+    categories_cache_key = f"ddb_events_categories_{kommune}"
+    cached_events = cache.get(cache_key)
+
+    if isinstance(cached_events, list):
+        if cache.get(categories_cache_key) is None:
+            cache.set(
+                categories_cache_key,
+                _extract_unique_categories(cached_events),
+                timeout=1800,
+            )
+        return cached_events
+
+    api_url = DDB_EVENT_API_URLS[kommune]["url"]
+
+    try:
+        resp = requests.get(api_url, timeout=15)
+        resp.raise_for_status()
+        raw_response_text = resp.text
+        events = json.loads(raw_response_text)
+    except requests.RequestException as exc:
+        raise DDBEventFetchError(
+            "Failed to fetch data from external API",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+        ) from exc
+    except json.JSONDecodeError as exc:
+        raise DDBEventFetchError(
+            f"Failed to decode JSON: {exc}",
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+        ) from exc
+    except Exception as exc:
+        raise DDBEventFetchError(
+            f"Unexpected error processing response: {exc}",
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+        ) from exc
+
+    valid_events = [event for event in events if isinstance(event, dict)]
+
+    cache.set(cache_key, valid_events, timeout=1800)
+    cache.set(
+        categories_cache_key,
+        _extract_unique_categories(valid_events),
+        timeout=1800,
+    )
+
+    return valid_events
+
+
+def get_cached_ddb_categories(kommune, events=None):
+    categories_cache_key = f"ddb_events_categories_{kommune}"
+    cached_categories = cache.get(categories_cache_key)
+
+    if isinstance(cached_categories, list):
+        return cached_categories
+
+    if events is None:
+        events = cache.get(f"ddb_events_{kommune}") or []
+
+    if not isinstance(events, list):
+        events = []
+
+    categories = _extract_unique_categories(events)
+    cache.set(categories_cache_key, categories, timeout=1800)
+    return categories
+
+
 class DDBProxyAPIView(APIView, TokenOrAPIKeyMixin):
     """Simple proxy endpoint for testing"""
 
@@ -4492,7 +5483,64 @@ class DDBEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response(DDB_EVENT_API_URLS)
+        include_categories_param = request.query_params.get(
+            "include_categories", "false"
+        )
+        include_categories = include_categories_param.lower() in {
+            "true",
+            "1",
+            "yes",
+        }
+
+        requested_kommune = request.query_params.get("kommune")
+
+        if requested_kommune and requested_kommune not in DDB_EVENT_API_URLS:
+            valid_keys = ", ".join(DDB_EVENT_API_URLS.keys())
+            return Response(
+                {
+                    "error": f"{requested_kommune} is an invalid kommune. Supported kommuner are: {valid_keys}",
+                    "validKommuner": list(DDB_EVENT_API_URLS.keys()),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        kommuner = (
+            [requested_kommune]
+            if requested_kommune
+            else list(DDB_EVENT_API_URLS.keys())
+        )
+
+        response_payload = {}
+
+        for kommune_name in kommuner:
+            kommune_data = copy.deepcopy(DDB_EVENT_API_URLS[kommune_name])
+
+            if include_categories:
+                categories = []
+                try:
+                    events = fetch_cached_ddb_events(kommune_name)
+                except DDBEventFetchError as error:
+                    logger.warning(
+                        "Failed to load DDB events for %s: %s",
+                        kommune_name,
+                        error,
+                    )
+                    if error.status_code == status.HTTP_400_BAD_REQUEST:
+                        return Response(
+                            {
+                                "error": str(error),
+                                "validKommuner": list(DDB_EVENT_API_URLS.keys()),
+                            },
+                            status=error.status_code,
+                        )
+                else:
+                    categories = get_cached_ddb_categories(kommune_name, events)
+
+                kommune_data["categories"] = categories
+
+            response_payload[kommune_name] = kommune_data
+
+        return Response(response_payload)
 
 
 class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
@@ -4508,7 +5556,18 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        days = int(request.query_params.get("days", 0))
+        days_param = request.query_params.get("days")
+
+        if days_param is None or str(days_param).strip() == "":
+            days = 0
+        else:
+            try:
+                days = int(str(days_param).strip())
+            except (TypeError, ValueError):
+                return Response(
+                    {"error": "'days' parameter must be a positive integer."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         # Validate the 'days' parameter.
         if days < 0:
@@ -4527,47 +5586,90 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        api_url = DDB_EVENT_API_URLS[kommune]["url"]
+        available_libraries = {}
+        for library in DDB_EVENT_API_URLS[kommune].get("libraries", []):
+            normalized_library = _normalize_text(library)
+            if normalized_library:
+                available_libraries[normalized_library] = library
 
-        # Define a cache key unique for each kommune.
-        cache_key = f"ddb_events_{kommune}"
-        valid_events = cache.get(cache_key)
+        def _parse_multi_value_param(param_name):
+            values = []
+            raw_values = request.query_params.getlist(param_name)
+            for raw_value in raw_values:
+                if not raw_value:
+                    continue
+                # Allow comma-separated lists as well as repeated parameters.
+                split_values = [
+                    item.strip() for item in raw_value.split(",") if item.strip()
+                ]
+                values.extend(split_values)
+            return values
 
-        if valid_events is None:
-            try:
-                resp = requests.get(api_url)
-                resp.raise_for_status()
-                raw_response_text = resp.text
+        selected_libraries = _parse_multi_value_param("libraries")
+        if not selected_libraries:
+            selected_libraries = _parse_multi_value_param("branches")
+        if not selected_libraries:
+            selected_libraries = _parse_multi_value_param("library")
 
-                # Parse the raw response directly
-                events = json.loads(raw_response_text)
+        normalized_libraries = set()
+        for requested_library in selected_libraries:
+            lookup_key = _normalize_text(requested_library)
+            if lookup_key in available_libraries:
+                normalized_libraries.add(lookup_key)
 
-            except requests.RequestException as e:
-                return Response(
-                    {"error": "Failed to fetch data from external API"},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            except json.JSONDecodeError as e:
-                return Response(
-                    {"error": f"Failed to decode JSON: {str(e)}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
-            except Exception as e:
-                return Response(
-                    {"error": f"Unexpected error processing response: {str(e)}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
+        if selected_libraries and not normalized_libraries:
+            return Response(
+                {
+                    "error": "None of the requested libraries are available for the selected kommune.",
+                    "requested": selected_libraries,
+                    "available": list(available_libraries.values()),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-            # Basic validation of events
-            valid_events = []
-            for event_data in events:
-                if isinstance(event_data, dict):
-                    valid_events.append(event_data)
+        try:
+            valid_events = fetch_cached_ddb_events(kommune)
+        except DDBEventFetchError as error:
+            return Response({"error": str(error)}, status=error.status_code)
 
-            if valid_events:
-                cache.set(cache_key, valid_events, timeout=1800)
-            else:
-                return Response([])
+        available_categories = {}
+        for category in get_cached_ddb_categories(kommune, valid_events):
+            normalized_category = _normalize_text(category)
+            if normalized_category:
+                available_categories[normalized_category] = category
+
+        selected_categories = _parse_multi_value_param("categories")
+        if not selected_categories:
+            selected_categories = _parse_multi_value_param("category")
+
+        normalized_categories = set()
+        for requested_category in selected_categories:
+            lookup_key = _normalize_text(requested_category)
+            if lookup_key in available_categories:
+                normalized_categories.add(lookup_key)
+
+        if selected_categories and not normalized_categories:
+            return Response(
+                {
+                    "error": "None of the requested categories are available for the selected kommune.",
+                    "requested": selected_categories,
+                    "available": list(available_categories.values()),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        search_query = request.query_params.get("search")
+        normalized_search_query = _normalize_text(search_query) if search_query else ""
+
+        selected_event_ids = _parse_multi_value_param("event_ids")
+        if not selected_event_ids:
+            selected_event_ids = _parse_multi_value_param("eventIds")
+
+        normalized_event_id_set = {
+            _normalize_text(value)
+            for value in selected_event_ids
+            if _normalize_text(value)
+        }
 
         # Filter events based on the 'days' parameter.
         if not valid_events:
@@ -4602,11 +5704,123 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
         except Exception as e:
             pass
 
+        if normalized_libraries:
+
+            def _event_matches_selected_libraries(event):
+                event_branches = event.get("branches")
+                candidate_names = set()
+
+                if isinstance(event_branches, list):
+                    candidate_names.update(
+                        _normalize_text(branch)
+                        for branch in event_branches
+                        if _normalize_text(branch)
+                    )
+                elif isinstance(event_branches, (str, int, float)):
+                    normalized_branch = _normalize_text(event_branches)
+                    if normalized_branch:
+                        candidate_names.add(normalized_branch)
+
+                branch_name = event.get("branch")
+                if isinstance(branch_name, (str, int, float)):
+                    normalized_branch = _normalize_text(branch_name)
+                    if normalized_branch:
+                        candidate_names.add(normalized_branch)
+
+                address_location = event.get("address", {}).get("location")
+                if isinstance(address_location, (str, int, float)):
+                    normalized_branch = _normalize_text(address_location)
+                    if normalized_branch:
+                        candidate_names.add(normalized_branch)
+
+                location_name = event.get("location")
+                if isinstance(location_name, (str, int, float)):
+                    normalized_branch = _normalize_text(location_name)
+                    if normalized_branch:
+                        candidate_names.add(normalized_branch)
+
+                venue_name = event.get("venue_name")
+                if isinstance(venue_name, (str, int, float)):
+                    normalized_branch = _normalize_text(venue_name)
+                    if normalized_branch:
+                        candidate_names.add(normalized_branch)
+
+                return bool(candidate_names & normalized_libraries)
+
+            filtered_events = [
+                event
+                for event in filtered_events
+                if _event_matches_selected_libraries(event)
+            ]
+
+        if normalized_categories:
+
+            def _event_matches_selected_categories(event):
+                event_categories = event.get("categories")
+                candidate_categories = set()
+
+                if isinstance(event_categories, list):
+                    candidate_categories.update(
+                        _normalize_text(category)
+                        for category in event_categories
+                        if _normalize_text(category)
+                    )
+                elif isinstance(event_categories, (str, int, float)):
+                    normalized_value = _normalize_text(event_categories)
+                    if normalized_value:
+                        candidate_categories.add(normalized_value)
+
+                return bool(candidate_categories & normalized_categories)
+
+            filtered_events = [
+                event
+                for event in filtered_events
+                if _event_matches_selected_categories(event)
+            ]
+
+        if normalized_search_query:
+
+            def _event_matches_query(event):
+                return _event_matches_search(event, normalized_search_query)
+
+            filtered_events = [
+                event for event in filtered_events if _event_matches_query(event)
+            ]
+
+        if normalized_event_id_set:
+
+            def _event_matches_selected_ids(event):
+                identifiers = {
+                    _normalize_text(identifier)
+                    for identifier in _collect_event_identifiers(event)
+                    if _normalize_text(identifier)
+                }
+                return bool(identifiers & normalized_event_id_set)
+
+            filtered_events = [
+                event for event in filtered_events if _event_matches_selected_ids(event)
+            ]
+
         # Apply additional filters
         extra_filters = {
             key: value.lower()
             for key, value in request.query_params.items()
-            if key not in ["sort", "order", "kommune", "days"]
+            if key
+            not in [
+                "sort",
+                "order",
+                "kommune",
+                "days",
+                "libraries",
+                "library",
+                "branches",
+                "categories",
+                "category",
+                "eventIds",
+                "event_ids",
+                "search",
+                "selectionMode",
+            ]
         }
         if extra_filters:
             final_filtered_events = [
@@ -4763,25 +5977,21 @@ def fetch_weather_data(location):
 
         def get_precipitation_text(precip):
             if precip < 0.1:
-                return "Ingen regn"
-            elif precip < 1:
-                return "Let regn"
+                return ""
             elif precip < 5:
-                return "Regn"
-            elif precip < 10:
-                return "Kraftig regn"
+                return "💦"
             else:
-                return "Meget kraftig regn"
+                return ""
 
         def get_cloud_cover_text(cloud_cover):
             if cloud_cover < 10:
-                return "Klar himmel"
+                return "☀️"
             elif cloud_cover < 50:
-                return "Let skyet"
+                return "⛅"
             elif cloud_cover < 80:
-                return "Skyet"
+                return "☁️"
             else:
-                return "Overskyet"
+                return ""
 
         cached_weather_data[location] = {
             "temperature": temperature,

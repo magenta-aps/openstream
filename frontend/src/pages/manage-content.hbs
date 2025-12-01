@@ -4,7 +4,7 @@
     {{> base/navbar/navbar_branch }}
     {{#> base/containers/main-container }}
 
-        {{#> base/containers/sidebar-and-content-container pageTitle="Administrer Indhold" }}
+        {{#> base/containers/sidebar-and-content-container pageTitle="Manage Content" }}
             <!-- Sidebar -->
             {{#*inline "sidebarContent"}}
                 <div class="pt-1 section-buttons">
@@ -33,7 +33,7 @@
                         <!-- Search Field -->
                         <div class="position-relative w-100">
                             <i class="material-symbols-outlined search-icon text-darkest-gray">search</i>
-                            <input type="text" id="searchInput" style="border-radius: 3.125rem" class="form-control ps-5 " placeholder="{% trans 'Search name, category, or tags...' %}" autocomplete="off">
+                            <input type="text" id="searchInput" style="border-radius: 3.125rem" class="form-control ps-5 " placeholder="{% trans 'Search name, mode, category, aspect ratio, or tags...' %}" autocomplete="off">
                         </div>
                         <div class="form-check d-none align-items-center">
                             <input type="checkbox" class="form-check-input me-2" id="orderByMatching" role="button" checked>
@@ -60,6 +60,9 @@
                                     </th>
                                     <th style="width: 10rem" id="th-tags" class="sortable fs-medium semibold">
                                         {% trans "Tags" %}<span class="material-symbols-outlined sort-indicator" id="sortIndicatorTags"></span>
+                                    </th>
+                                    <th style="width: 8rem" id="th-aspect" class="sortable fs-medium semibold">
+                                        {% trans "Aspect ratio" %}<span class="material-symbols-outlined sort-indicator" id="sortIndicatorAspect"></span>
                                     </th>
                                     <th class="fs-medium semibold" style="width: 18rem">{% trans "Actions" %}</th>
                                 </tr>

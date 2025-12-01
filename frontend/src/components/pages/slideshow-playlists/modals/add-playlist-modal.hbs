@@ -13,6 +13,13 @@
                 {{> base/form/input type="text" id="new-playlist-name" required=true}}
                 {{> base/form/invalid-feedback text="Please provide a playlist name."}}
             </div>
+            <div class="mb-3">
+                {{> base/form/label for="playlist-aspect-ratio" text="Aspect Ratio"}}
+                {{#> base/form/dropdown id="playlist-aspect-ratio" class="js-aspect-ratio-select" required=true}}
+                    {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
+        {{/base/form/dropdown}}
+                {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
+            </div>
         </form>
     {{/inline}}
 

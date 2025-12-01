@@ -9,6 +9,7 @@ import { slideTypeRegistry } from "./slideTypeRegistry.js";
 import MiniSearch from "minisearch";
 import { addIframe } from "../elements/iframeElement.js";
 import * as bootstrap from "bootstrap";
+import { gettext } from "../../../../utils/locales.js";
 
 class FrontendSlideTypeModal {
   constructor() {
@@ -54,7 +55,7 @@ class FrontendSlideTypeModal {
         <div class="modal-dialog modal-xl">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title" id="frontendSlideTypeModalLabel">Add Dynamic Content</h5>
+              <h5 class="modal-title" id="frontendSlideTypeModalLabel">${gettext("Add Dynamic Content")}</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -63,7 +64,7 @@ class FrontendSlideTypeModal {
                 <div class="row">
                   <!-- Categories Column -->
                   <div class="col-md-3">
-                    <h6>Categories</h6>
+                    <h6>${gettext("Categories")}</h6>
                     <div id="categoryCheckboxes">
                       <!-- Category checkboxes will be populated here -->
                     </div>
@@ -72,7 +73,7 @@ class FrontendSlideTypeModal {
                   <!-- Search and Table Column -->
                   <div class="col-md-9">
                     <div class="mb-3">
-                      <input type="text" class="form-control" id="slideTypeSearchInput" placeholder="Search slide types...">
+                      <input type="text" class="form-control" id="slideTypeSearchInput" placeholder="${gettext("Search slide types...")}">
                     </div>
                     
                     <div class="table-responsive">
@@ -80,12 +81,12 @@ class FrontendSlideTypeModal {
                         <thead>
                           <tr>
                             <th class="sortable-col" data-sort-key="name" style="cursor: pointer;">
-                              Name ↕
+                              ${gettext("Name")} ↕
                             </th>
                             <th class="sortable-col" data-sort-key="categoryName" style="cursor: pointer;">
-                              Category ↕
+                              ${gettext("Category")} ↕
                             </th>
-                            <th>Action</th>
+                            <th>${gettext("Action")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -109,8 +110,8 @@ class FrontendSlideTypeModal {
               </div>
             </div>
             <div class="modal-footer" id="slideTypeModalFooter">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-              <button type="button" class="btn btn-primary" id="generateSlideBtn" style="display: none;">Generate Slide</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${gettext("Cancel")}</button>
+              <button type="button" class="btn btn-primary" id="generateSlideBtn" style="display: none;">${gettext("Generate Slide")}</button>
             </div>
           </div>
         </div>
@@ -251,7 +252,36 @@ class FrontendSlideTypeModal {
     // If editing existing element, preselect its slide type
     if (existingElement?.slideTypeId) {
       setTimeout(() => {
-        this.selectSlideType(existingElement.slideTypeId);
+        // Try to resolve numeric id first
+        const candidate = existingElement.slideTypeId;
+        const numeric = Number(candidate);
+        if (
+          Number.isInteger(numeric) &&
+          slideTypeRegistry.getSlideType(numeric)
+        ) {
+          this.selectSlideType(numeric);
+          return;
+        }
+
+        // If candidate is a string identifier (legacy), attempt to find the
+        // registered slide type whose metadata matches that identifier.
+        const lowerCandidate = String(candidate).toLowerCase();
+        for (const [key, slideType] of slideTypeRegistry.slideTypes.entries()) {
+          // Check common properties that may match the legacy id
+          if (
+            (slideType.slideTypeId &&
+              String(slideType.slideTypeId).toLowerCase() === lowerCandidate) ||
+            (slideType.id && String(slideType.id) === String(candidate)) ||
+            (slideType.name &&
+              slideType.name.toLowerCase().includes(lowerCandidate))
+          ) {
+            this.selectSlideType(key);
+            return;
+          }
+        }
+
+        // Fallback: try selecting by numeric conversion again (no-op if invalid)
+        this.selectSlideType(numeric);
       }, 200);
     }
   }
@@ -304,7 +334,7 @@ class FrontendSlideTypeModal {
           <div class="form-check">
             <input class="form-check-input category-checkbox" type="checkbox" value="${category.id}" id="category-${category.id}" checked>
             <label class="form-check-label" for="category-${category.id}">
-              ${category.name} (${allowedSlideTypesInCategory.length})
+              ${gettext(category.name)} (${allowedSlideTypesInCategory.length})
             </label>
           </div>
         `;
@@ -327,11 +357,11 @@ class FrontendSlideTypeModal {
     this.visibleSlideTypes.forEach((slideType) => {
       html += `
         <tr>
-          <td>${slideType.name}</td>
-          <td>${slideType.categoryName}</td>
+          <td>${gettext(slideType.name)}</td>
+          <td>${gettext(slideType.categoryName)}</td>
           <td>
             <button type="button" class="btn btn-primary btn-sm open-slide-type-btn" data-slide-type-id="${slideType.id}">
-              Open
+              ${gettext("Open")}
             </button>
           </td>
         </tr>
@@ -450,7 +480,21 @@ class FrontendSlideTypeModal {
       "#frontendSlideTypeModalLabel",
     );
     if (titleElement) {
-      titleElement.textContent = "Add Dynamic Content";
+      titleElement.textContent = gettext("Add Dynamic Content");
+    }
+    // If a slide type was previously active, ensure it cleans up its event listeners
+    // so handlers (like the Frontdesk click handler) don't persist and hijack
+    // the centralized generate button when another slide type is selected.
+    if (this.currentSlideTypeId) {
+      const prev = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
+      if (prev && typeof prev.cleanupFormEventListeners === "function") {
+        try {
+          prev.cleanupFormEventListeners();
+        } catch (e) {
+          console.debug("Error during slide type cleanup:", e);
+        }
+      }
+      this.currentSlideTypeId = null;
     }
   }
 
@@ -483,6 +527,20 @@ class FrontendSlideTypeModal {
   }
 
   async selectSlideType(slideTypeId) {
+    // If a different slide type is currently active, call its cleanup so that
+    // any event listeners it registered (for example on #generateSlideBtn)
+    // are removed before the new slide type is shown.
+    if (this.currentSlideTypeId && this.currentSlideTypeId !== slideTypeId) {
+      const prev = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
+      if (prev && typeof prev.cleanupFormEventListeners === "function") {
+        try {
+          prev.cleanupFormEventListeners();
+        } catch (e) {
+          console.debug("Error during previous slide type cleanup:", e);
+        }
+      }
+    }
+
     this.currentSlideTypeId = slideTypeId;
     await this.showForm();
   }
@@ -527,7 +585,8 @@ class FrontendSlideTypeModal {
         const backButtonHTML = `
           <div class="mb-3">
             <button type="button" class="btn btn-outline-secondary btn-sm" id="backToOverviewBtn">
-              ← Back to Overview
+            <span class="material-symbols-outlined">arrow_back</span>
+              ${gettext("Back to Overview")}
             </button>
           </div>
         `;
@@ -629,12 +688,41 @@ class FrontendSlideTypeModal {
       // Get slide type info
       const slideType = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
 
-      // Create the iframe element
-      addIframe(slideHTML, {
+      // Get slide data which may include default size properties
+      const slideData = slideTypeRegistry.generateSlideData(
+        this.currentSlideTypeId,
+      );
+
+      // Ensure slideData cannot override the numeric slideTypeId (some slide types
+      // incorrectly return a string id like "winkas" which breaks later lookup).
+      if (
+        slideData &&
+        Object.prototype.hasOwnProperty.call(slideData, "slideTypeId")
+      ) {
+        delete slideData.slideTypeId;
+      }
+
+      // Prepare overrides - start with slide data defaults. Explicitly set the
+      // numeric slideTypeId (this.currentSlideTypeId) so slideData can't override it.
+      const overrides = {
+        ...slideData, // include defaults from the slide type (without slideTypeId)
         slideTypeId: this.currentSlideTypeId,
         config: config,
         integrationName: slideType.name,
-      });
+        ...slideData, // re-apply slideData to allow its config to be present
+      };
+
+      // If we're updating an existing element (e.g., from placeholder conversion),
+      // remove size properties so we preserve the existing element's size
+      if (window.selectedElementForUpdate) {
+        delete overrides.gridX;
+        delete overrides.gridY;
+        delete overrides.gridWidth;
+        delete overrides.gridHeight;
+      }
+
+      // Create the iframe element
+      addIframe(slideHTML, overrides);
 
       // Close modal
       this.hide();

@@ -3,15 +3,84 @@
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
-import { showToast, token, parentOrgID } from "../../../../utils/utils.js";
+import {
+  showToast,
+  token,
+  parentOrgID,
+  selectedSubOrgID,
+} from "../../../../utils/utils.js";
 import { showSavingStatus } from "./slideshowDataManager.js"; // Assuming this can be reused
 import { updateResolution } from "./virutalPreviewResolution.js";
+import { updateAllSlidesZoom } from "../utils/zoomController.js";
+import { getCurrentAspectRatio } from "./addSlide.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import {
+  DEFAULT_ASPECT_RATIO,
+  getResolutionForAspectRatio,
+} from "../../../../utils/availableAspectRatios.js";
 
 let templateAutosaveTimer = null;
 
 let lastStoredSingleSlideStr = null;
+
+/**
+ * Set the resolution based on aspect ratio and update resolution modal
+ */
+function setResolutionFromAspectRatio(aspectRatio) {
+  const { width, height } = getResolutionForAspectRatio(aspectRatio);
+  store.emulatedWidth = width;
+  store.emulatedHeight = height;
+
+  // Update resolution modal to show the correct active option
+  updateResolutionModalSelection(width, height);
+
+  // Update the aspect ratio display in the UI
+  updateAspectRatioDisplay();
+
+  // Trigger zoom adjustment to fit the new aspect ratio
+  setTimeout(() => {
+    scaleAllSlides();
+    updateAllSlidesZoom();
+  }, 50);
+
+  console.log(
+    `Set resolution to ${width}x${height} for aspect ratio ${aspectRatio}`,
+  );
+}
+
+/**
+ * Update the resolution modal to show the correct active selection
+ */
+function updateResolutionModalSelection(width, height) {
+  const options = document.querySelectorAll(".resolution-option");
+  options.forEach((option) => {
+    const optionWidth = parseInt(option.getAttribute("data-width"), 10);
+    const optionHeight = parseInt(option.getAttribute("data-height"), 10);
+
+    if (optionWidth === width && optionHeight === height) {
+      option.classList.add("active");
+    } else {
+      option.classList.remove("active");
+    }
+  });
+}
+
+/**
+ * Update the aspect ratio display in the UI
+ */
+function updateAspectRatioDisplay() {
+  const currentAspectRatio = getCurrentAspectRatio();
+  const aspectRatioElement = document.getElementById("aspect-ratio");
+  const aspectRatioValueElement = document.getElementById("aspect-ratio-value");
+
+  if (aspectRatioElement) {
+    aspectRatioElement.innerText = currentAspectRatio;
+  }
+  if (aspectRatioValueElement) {
+    aspectRatioValueElement.innerText = currentAspectRatio;
+  }
+}
 
 export async function fetchAllOrgTemplatesAndPopulateStore(
   templateIdToPreserve = null,
@@ -45,6 +114,8 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
     const fetchedTemplates = await resp.json();
 
     store.slides.length = 0;
+    store.currentSlideIndex = -1;
+    store.lastSlideIndex = null;
 
     if (fetchedTemplates && fetchedTemplates.length > 0) {
       fetchedTemplates.forEach((template) => {
@@ -59,8 +130,8 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
         slideObject.templateId = template.id;
         slideObject.templateOriginalName = template.name;
         slideObject.name = template.name;
-        slideObject.accepted_aspect_ratios =
-          template.accepted_aspect_ratios || [];
+        slideObject.aspect_ratio =
+          template.aspect_ratio || DEFAULT_ASPECT_RATIO;
 
         slideObject.categoryId =
           template.category_id ||
@@ -136,8 +207,17 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
 
     if (store.currentSlideIndex !== -1) {
       const currentTemplateSlide = store.slides[store.currentSlideIndex];
-      store.emulatedWidth = currentTemplateSlide.previewWidth || 1920;
-      store.emulatedHeight = currentTemplateSlide.previewHeight || 1080;
+
+      // Set resolution based on template's aspect ratio
+      const aspectRatio =
+        currentTemplateSlide.aspect_ratio || DEFAULT_ASPECT_RATIO;
+      setResolutionFromAspectRatio(aspectRatio);
+
+      // Fallback to previewWidth/Height if needed
+      if (!store.emulatedWidth || !store.emulatedHeight) {
+        store.emulatedWidth = currentTemplateSlide.previewWidth || 1920;
+        store.emulatedHeight = currentTemplateSlide.previewHeight || 1080;
+      }
 
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
@@ -190,29 +270,56 @@ export async function saveCurrentTemplateData() {
   delete slideDataToSave.previewHeight;
   delete slideDataToSave.categoryId;
   delete slideDataToSave.tagIds;
-  delete slideDataToSave.accepted_aspect_ratios;
+  delete slideDataToSave.aspect_ratio;
+  delete slideDataToSave.isSuborgTemplate;
+  delete slideDataToSave.isGlobalTemplate;
+  delete slideDataToSave.organisationId;
+  delete slideDataToSave.suborganisationId;
+  delete slideDataToSave.parentTemplate;
+
+  // Remove frontend-only properties from elements
+  if (slideDataToSave.elements && Array.isArray(slideDataToSave.elements)) {
+    slideDataToSave.elements.forEach((element) => {
+      delete element.lockedFromParent;
+    });
+  }
+
+  // For suborg templates, use organisationId from slide object; otherwise use parentOrgID
+  const orgId =
+    currentSlideObject.isSuborgTemplate && currentSlideObject.organisationId
+      ? currentSlideObject.organisationId
+      : parentOrgID;
 
   const payload = {
     name: currentSlideObject.name,
     slideData: slideDataToSave,
     previewWidth: store.emulatedWidth,
     previewHeight: store.emulatedHeight,
-    organisation_id: parentOrgID,
-    accepted_aspect_ratios: currentSlideObject.accepted_aspect_ratios || [],
+    organisation_id: orgId,
+  aspect_ratio: currentSlideObject.aspect_ratio || DEFAULT_ASPECT_RATIO,
   };
 
+  // Use the correct endpoint based on whether it's a suborg template or global template
+  const isSuborgTemplate = currentSlideObject.isSuborgTemplate === true;
+  const apiEndpoint = isSuborgTemplate
+    ? `${BASE_URL}/api/suborg-templates/${templateIdToSave}/`
+    : `${BASE_URL}/api/slide-templates/${templateIdToSave}/`;
+
+  console.log(`Saving template ${templateIdToSave} to ${apiEndpoint}`, {
+    isSuborgTemplate,
+    editorMode: store.editorMode,
+    templateId: templateIdToSave,
+  });
+
   try {
-    const resp = await fetch(
-      `${BASE_URL}/api/slide-templates/${templateIdToSave}/`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
+    const resp = await fetch(apiEndpoint, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
-    );
+      body: JSON.stringify(payload),
+    });
 
     if (!resp.ok) {
       const errTxt = await resp.text();
@@ -224,8 +331,8 @@ export async function saveCurrentTemplateData() {
     currentSlideObject.templateOriginalName = updatedTemplateFromServer.name;
     currentSlideObject.previewWidth = updatedTemplateFromServer.previewWidth;
     currentSlideObject.previewHeight = updatedTemplateFromServer.previewHeight;
-    currentSlideObject.accepted_aspect_ratios =
-      updatedTemplateFromServer.accepted_aspect_ratios || [];
+    currentSlideObject.aspect_ratio =
+  updatedTemplateFromServer.aspect_ratio || DEFAULT_ASPECT_RATIO;
 
     lastStoredSingleSlideStr = JSON.stringify(currentSlideObject);
 
@@ -238,17 +345,27 @@ export async function saveCurrentTemplateData() {
 }
 
 export function initTemplateAutoSave() {
+  console.log("initTemplateAutoSave called", {
+    editorMode: store.editorMode,
+    currentSlideIndex: store.currentSlideIndex,
+    hasSlide: !!store.slides[store.currentSlideIndex],
+  });
+
   if (templateAutosaveTimer) {
     clearInterval(templateAutosaveTimer);
   }
   if (
     store.currentSlideIndex === -1 ||
-    store.editorMode !== "template_editor" ||
+    (store.editorMode !== "template_editor" &&
+      store.editorMode !== "suborg_templates") ||
     !store.slides[store.currentSlideIndex]
   ) {
+    console.warn("Auto-save not initialized - conditions not met");
     lastStoredSingleSlideStr = null;
     return;
   }
+
+  console.log("Auto-save initialized successfully for template mode");
   lastStoredSingleSlideStr = JSON.stringify(
     store.slides[store.currentSlideIndex],
   );
@@ -265,8 +382,13 @@ export function initTemplateAutoSave() {
     const currentStateStr = JSON.stringify(currentSlideObject);
 
     if (currentStateStr !== lastStoredSingleSlideStr) {
+      console.log("Template changed - auto-saving...", {
+        templateId: currentSlideObject.templateId,
+        isSuborgTemplate: currentSlideObject.isSuborgTemplate,
+      });
       saveCurrentTemplateData()
         .then(() => {
+          console.log("Auto-save successful");
           showSavingStatus();
         })
         .catch((err) => {
@@ -321,7 +443,17 @@ export async function duplicateTemplateOnBackend(templateId) {
     return false;
   }
 
-  if (!parentOrgID) {
+  const queryParams = new URLSearchParams(window.location.search);
+  const isSuborgMode = queryParams.get("mode") === "suborg_templates";
+  const suborgIdFromParams =
+    queryParams.get("suborgId") ??
+    queryParams.get("suborg_id") ??
+    selectedSubOrgID ??
+    "";
+  const suborgIdInt = parseInt(suborgIdFromParams, 10);
+  const hasValidSuborgId = !Number.isNaN(suborgIdInt);
+
+  if (!isSuborgMode && !parentOrgID) {
     showToast(
       gettext("Organisation ID is missing. Cannot duplicate template."),
       "Error",
@@ -329,8 +461,119 @@ export async function duplicateTemplateOnBackend(templateId) {
     return false;
   }
 
+  if (isSuborgMode && !hasValidSuborgId) {
+    showToast(
+      gettext("Suborganisation ID is missing. Cannot duplicate template."),
+      "Error",
+    );
+    return false;
+  }
+
   try {
-    // First, get the original template
+    if (isSuborgMode && hasValidSuborgId) {
+      // Fetch the existing suborg template
+      const originalResp = await fetch(
+        `${BASE_URL}/api/suborg-templates/${templateId}/`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      if (!originalResp.ok) {
+        throw new Error(
+          `Failed to fetch suborg template. Status: ${originalResp.status} ${await originalResp.text()}`,
+        );
+      }
+
+      const originalTemplate = await originalResp.json();
+
+      if (!originalTemplate?.parent_template?.id) {
+        showToast(
+          gettext(
+            "Cannot duplicate this template because the parent template reference is missing.",
+          ),
+          "Error",
+        );
+        return false;
+      }
+
+      // Step 1: create a fresh copy from the parent global template
+      const createPayload = {
+        suborg_id: suborgIdInt,
+        parent_template_id: originalTemplate.parent_template.id,
+        name: gettext("Copy of ") + originalTemplate.name,
+      };
+
+      const createResp = await fetch(`${BASE_URL}/api/suborg-templates/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(createPayload),
+      });
+
+      if (!createResp.ok) {
+        throw new Error(
+          `Failed to create duplicate template. Status: ${createResp.status} ${await createResp.text()}`,
+        );
+      }
+
+      const createdTemplate = await createResp.json();
+
+      // Step 2: apply the customised data from the original suborg template
+      const patchPayload = {
+        slideData: originalTemplate.slideData,
+        previewWidth: originalTemplate.previewWidth,
+        previewHeight: originalTemplate.previewHeight,
+        aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
+      };
+
+      if (originalTemplate.category?.id) {
+        patchPayload.category_id = originalTemplate.category.id;
+      }
+
+      if (originalTemplate.tags && originalTemplate.tags.length > 0) {
+        patchPayload.tag_ids = originalTemplate.tags.map((tag) => tag.id);
+      }
+
+      const patchResp = await fetch(
+        `${BASE_URL}/api/suborg-templates/${createdTemplate.id}/`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(patchPayload),
+        },
+      );
+
+      if (!patchResp.ok) {
+        throw new Error(
+          `Failed to update duplicated template. Status: ${patchResp.status} ${await patchResp.text()}`,
+        );
+      }
+
+      const duplicatedTemplate = await patchResp.json();
+      showToast(gettext("Template duplicated successfully."), "success");
+
+      const { fetchAllSuborgTemplatesAndPopulateStore } = await import(
+        "./suborgTemplateDataManager.js"
+      );
+      await fetchAllSuborgTemplatesAndPopulateStore(
+        suborgIdInt,
+        duplicatedTemplate.id,
+      );
+
+      return duplicatedTemplate;
+    }
+
+    // Global template duplication fallback
     const getResp = await fetch(
       `${BASE_URL}/api/slide-templates/${templateId}/`,
       {
@@ -350,13 +593,12 @@ export async function duplicateTemplateOnBackend(templateId) {
 
     const originalTemplate = await getResp.json();
 
-    // Create the duplicate with modified name
     const duplicatePayload = {
       name: gettext("Copy of ") + originalTemplate.name,
       slideData: originalTemplate.slideData,
       previewWidth: originalTemplate.previewWidth,
       previewHeight: originalTemplate.previewHeight,
-      accepted_aspect_ratios: originalTemplate.accepted_aspect_ratios || [],
+      aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
       category_id: originalTemplate.category_id,
       tags: originalTemplate.tags || [],
     };
@@ -381,16 +623,7 @@ export async function duplicateTemplateOnBackend(templateId) {
 
     const duplicatedTemplate = await createResp.json();
     showToast(gettext("Template duplicated successfully."), "success");
-
-    let selectedResolution = {
-      width: store.emulatedWidth,
-      height: store.emulatedHeight,
-    };
-
-    // Refresh the template list and preserve selection of the new duplicate
     await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
-
-    updateResolution(selectedResolution);
 
     return duplicatedTemplate;
   } catch (err) {
@@ -405,8 +638,23 @@ export async function deleteTemplateOnBackend(templateId) {
     showToast(gettext("Cannot delete: Template ID is missing."), "Error");
     return false;
   }
+
+  // Check if we're in suborg templates mode
+  const queryParams = new URLSearchParams(window.location.search);
+  const isSuborgMode = queryParams.get("mode") === "suborg_templates";
+  const suborgId =
+    queryParams.get("suborgId") ??
+    queryParams.get("suborg_id") ??
+    selectedSubOrgID ??
+    "";
+
   try {
-    const resp = await fetch(`${BASE_URL}/api/slide-templates/${templateId}/`, {
+    // Use appropriate endpoint based on mode
+    const endpoint = isSuborgMode
+      ? `${BASE_URL}/api/suborg-templates/${templateId}/`
+      : `${BASE_URL}/api/slide-templates/${templateId}/`;
+
+    const resp = await fetch(endpoint, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -419,15 +667,22 @@ export async function deleteTemplateOnBackend(templateId) {
       );
     }
     showToast(gettext("Template deleted successfully."), "success");
-    if (parentOrgID) {
-      let selectedResolution = {
-        width: store.emulatedWidth,
-        height: store.emulatedHeight,
-      };
 
-      await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
-
-      updateResolution(selectedResolution);
+    // Refresh the appropriate template list
+    if (isSuborgMode && suborgId) {
+      // Import and call suborg template refresh
+      const { fetchAllSuborgTemplatesAndPopulateStore } = await import(
+        "./suborgTemplateDataManager.js"
+      );
+      // Refresh suborg templates; do not reapply a previously captured
+      // resolution. The populate function will set resolution based on
+      // the currently selected template (or defaults) when applicable.
+      await fetchAllSuborgTemplatesAndPopulateStore(suborgId);
+    } else if (parentOrgID) {
+      // Refresh org templates; do not reapply a previously captured
+      // resolution. The populate function will set resolution based on
+      // the currently selected template (or defaults) when applicable.
+      await fetchAllOrgTemplatesAndPopulateStore();
     }
     return true;
   } catch (err) {

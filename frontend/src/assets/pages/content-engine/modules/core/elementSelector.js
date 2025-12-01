@@ -10,6 +10,11 @@ import {
 } from "../utils/mediaElementUtils.js";
 import { setupImageSizeMode } from "../elements/imageElement.js";
 import { setupTableToolbar } from "../elements/tableElement.js";
+import {
+  updateTiptapToolbarState,
+  finalizeAllTiptapEditors,
+} from "../elements/tiptapTextbox.js";
+import { setupQRCodeToolbar } from "../elements/qrcodeElement.js";
 
 // Helper function to safely access toolbar-general
 function setToolbarGeneralVisibility(visibility) {
@@ -27,7 +32,32 @@ import {
   isElementLocked,
 } from "../element_formatting/lockElement.js";
 import { gettext } from "../../../../utils/locales.js";
+import { showToast } from "../../../../utils/utils.js";
 // Helper function to create a temporary wrapper element with gradient border
+function getNumericZIndex(element) {
+  if (!element) return 0;
+  let computedZ = 0;
+
+  try {
+    const computedStyle = window.getComputedStyle(element);
+    const parsed = parseInt(computedStyle.zIndex, 10);
+    if (!isNaN(parsed)) {
+      computedZ = parsed;
+    }
+  } catch (err) {
+    // Ignore getComputedStyle errors (element might be detached temporarily)
+  }
+
+  if (computedZ === 0) {
+    const inline = parseInt(element.style?.zIndex ?? "", 10);
+    if (!isNaN(inline)) {
+      computedZ = inline;
+    }
+  }
+
+  return Number.isFinite(computedZ) ? computedZ : 0;
+}
+
 function createGradientWrapper(element) {
   // Remove any existing wrapper first
   removeGradientWrapper(element);
@@ -37,9 +67,8 @@ function createGradientWrapper(element) {
   wrapper.style.cssText = `
     position: absolute;
     pointer-events: none;
-    outline: 3px dashed yellow; box-shadow: 
+    outline: 3px dashed yellow;
     border-radius: inherit;
-    z-index: 1000;
   `;
 
   // Position the wrapper to match the element exactly
@@ -73,6 +102,24 @@ function createGradientWrapper(element) {
   // Store observer reference for cleanup
   element._gradientWrapperObserver = observer;
 
+  // Watch for element removal to avoid leaving orphaned wrappers behind
+  if (element.parentNode) {
+    const parentObserver = new MutationObserver((mutations, obs) => {
+      for (const mutation of mutations) {
+        for (const removedNode of mutation.removedNodes) {
+          if (removedNode === element) {
+            removeGradientWrapper(element);
+            obs.disconnect();
+            return;
+          }
+        }
+      }
+    });
+
+    parentObserver.observe(element.parentNode, { childList: true });
+    element._gradientWrapperParentObserver = parentObserver;
+  }
+
   // Also listen for drag events if the element is draggable
   const dragHandler = () => {
     requestAnimationFrame(() => updateWrapperPosition(element, wrapper));
@@ -95,6 +142,9 @@ function updateWrapperPosition(element, wrapper) {
   wrapper.style.top = element.offsetTop - 3 + "px";
   wrapper.style.width = element.offsetWidth + 6 + "px";
   wrapper.style.height = element.offsetHeight + 6 + "px";
+
+  const elementZIndex = getNumericZIndex(element);
+  wrapper.style.zIndex = String(elementZIndex + 1);
 }
 
 // Helper function to remove the temporary wrapper element
@@ -108,6 +158,11 @@ export function removeGradientWrapper(element) {
   if (element && element._gradientWrapperObserver) {
     element._gradientWrapperObserver.disconnect();
     delete element._gradientWrapperObserver;
+  }
+
+  if (element && element._gradientWrapperParentObserver) {
+    element._gradientWrapperParentObserver.disconnect();
+    delete element._gradientWrapperParentObserver;
   }
 
   // Clean up drag event listeners
@@ -172,6 +227,15 @@ if (linkDropdown) {
 }
 
 export function selectElement(el, dataObj) {
+  // Respect selection-block flag to make elements unselectable even from sidebar/canvas
+  if (dataObj && dataObj.isSelectionBlocked) {
+    try {
+      showToast(gettext("Selection is blocked for this element"), "Info");
+    } catch (err) {
+      // ignore
+    }
+    return;
+  }
   const lockElementBtn = document.getElementById("lock-element-btn");
   if (lockElementBtn) {
     if (!dataObj.isLocked && queryParams.mode !== "template_editor") {
@@ -180,6 +244,20 @@ export function selectElement(el, dataObj) {
       lockElementBtn.classList.remove("d-none");
     }
   }
+
+  // Exit edit mode for contentEditable elements only if selecting a different element
+  const activeEditableElements = document.querySelectorAll(
+    '[contenteditable="true"]',
+  );
+  activeEditableElements.forEach((editableEl) => {
+    // Only exit edit mode if the new element being selected is not the same as or within the editable element
+    if (!editableEl.contains(el) && editableEl !== el) {
+      editableEl.blur();
+      editableEl.contentEditable = false;
+    }
+  });
+
+  finalizeAllTiptapEditors();
 
   hideResizeHandles();
   // Make these globally accessible
@@ -212,10 +290,15 @@ export function selectElement(el, dataObj) {
   updateLockButtonForSelectedElement();
 
   // Show resizer, etc...
-  const resizer = el.querySelector(".resize-handle");
+  const resizer = el._resizeHandle || el.querySelector(".resize-handle");
   if (resizer) {
-    // Hide resize handle for locked elements in non-template editor mode
-    if (queryParams.mode !== "template_editor" && isElementLocked(dataObj)) {
+    // Update position before showing
+    if (el._updateResizerPosition) {
+      el._updateResizerPosition();
+    }
+
+    // Hide resize handle for locked elements across editor modes
+    if (isElementLocked(dataObj)) {
       resizer.style.display = "none";
     } else {
       resizer.style.display = "block";
@@ -244,9 +327,23 @@ export function selectElement(el, dataObj) {
     }
   }
 
+  const borderRadiusBtn = document.getElementById(
+    "selected-element-border-radius",
+  );
+  if (borderRadiusBtn) {
+    if (dataObj.borderRadius) {
+      borderRadiusBtn.style.border = "3px solid #007bff";
+    } else {
+      borderRadiusBtn.style.border = "";
+    }
+  }
+
   const boxShadowBtn = document.getElementById("selected-element-boxshadow");
   if (boxShadowBtn) {
-    if (dataObj.boxShadow) {
+    if (dataObj.boxShadowData) {
+      boxShadowBtn.style.border = `3px solid ${dataObj.boxShadowData.color}`;
+    } else if (dataObj.boxShadow) {
+      // Legacy support
       boxShadowBtn.style.border = "5px solid " + dataObj.boxShadow;
     } else {
       boxShadowBtn.style.border = "";
@@ -299,13 +396,20 @@ export function selectElement(el, dataObj) {
     createGradientWrapper(el);
   } else if (dataObj.type === "textbox") {
     hideElementToolbars();
-    const wysiwygToolbar = document.querySelector(".wysiwyg-toolbar");
-    wysiwygToolbar?.classList.replace("d-none", "d-flex");
-    wysiwygToolbar?.classList.remove("disabled");
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     // Create gradient wrapper instead of applying border image directly
     createGradientWrapper(el);
+    // Update mode radio buttons based on element's state
+  } else if (dataObj.type === "tiptap-textbox") {
+    hideElementToolbars();
+    const tiptapToolbar = document.querySelector(".tiptap-toolbar");
+    tiptapToolbar?.classList.replace("d-none", "d-flex");
+    tiptapToolbar?.classList.remove("disabled");
+    setToolbarGeneralVisibility("visible");
+    el.style.outline = "3px dashed blue";
+    createGradientWrapper(el);
+    updateTiptapToolbarState();
   } else if (dataObj.type === "video") {
     setupMuteButtons();
     setupMediaAlignmentRadioButtons();
@@ -428,6 +532,15 @@ export function selectElement(el, dataObj) {
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
+  } else if (dataObj.type === "box") {
+    // Box: simple generic element, show box toolbar
+    hideElementToolbars();
+    document
+      .querySelector(".box-element-toolbar")
+      ?.classList.replace("d-none", "d-flex");
+    setToolbarGeneralVisibility("visible");
+    el.style.outline = "3px dashed blue";
+    createGradientWrapper(el);
   } else if (dataObj.type === "html") {
     // HTML Element handling
     hideElementToolbars();
@@ -500,6 +613,39 @@ export function selectElement(el, dataObj) {
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
+  } else if (dataObj.type === "qrcode") {
+    // QR Code Element handling
+    hideElementToolbars();
+    document
+      .querySelector(".qrcode-toolbar")
+      ?.classList.replace("d-none", "d-flex");
+    setToolbarGeneralVisibility("visible");
+
+    // Update the toolbar inputs with current values
+    const urlInput = document.getElementById("qrcode-url-input");
+    const darkColorInput = document.getElementById("qrcode-dark-color");
+    const lightColorInput = document.getElementById("qrcode-light-color");
+    const sizeSelect = document.getElementById("qrcode-size-select");
+    const marginSelect = document.getElementById("qrcode-margin-select");
+
+    if (urlInput) urlInput.value = dataObj.content || "";
+    if (darkColorInput)
+      darkColorInput.value = dataObj.qrOptions?.color?.dark || "#000000";
+    if (lightColorInput)
+      lightColorInput.value = dataObj.qrOptions?.color?.light || "#ffffff";
+    if (sizeSelect) sizeSelect.value = dataObj.qrOptions?.width || "300";
+    if (marginSelect) marginSelect.value = dataObj.qrOptions?.margin || "2";
+
+    // Also update the visible toolbar controls (button borders, dataset) via the element-specific setup
+    try {
+      setupQRCodeToolbar(dataObj);
+    } catch (err) {
+      // Non-fatal: if toolbar isn't present yet, ignore
+      // console.debug('setupQRCodeToolbar not available or failed', err);
+    }
+
+    el.style.outline = "3px dashed blue";
+    createGradientWrapper(el);
   }
 
   // Add more element-type conditions if needed...
@@ -533,13 +679,37 @@ export function selectElement(el, dataObj) {
     }
 
     // Show/hide or enable/disable based on slideshowMode
-    if (store.slideshowMode === "interactive" && queryParams.mode === "edit") {
-      linkDropdown.disabled = false;
-    } else {
-      linkDropdown.style.display = "none";
-      // either hide it, or simply disable it
-      linkDropdown.disabled = true;
-      // linkDropdown.value = ""; // or revert to “Open page by clicking ..”
-    }
+    linkDropdown.style.display = "none";
+    linkDropdown.disabled = true;
+  }
+}
+
+export function deselectElement() {
+  if (store.selectedElement || store.selectedElementData) {
+    // Exit edit mode for any currently contentEditable elements before deselecting
+    const activeEditableElements = document.querySelectorAll(
+      '[contenteditable="true"]',
+    );
+    activeEditableElements.forEach((editableEl) => {
+      editableEl.blur();
+      editableEl.contentEditable = false;
+    });
+
+    // Clear selection from store
+    store.selectedElement = null;
+    store.selectedElementData = null;
+    window.selectedElementForUpdate = null;
+
+    // Hide resize handles and toolbars
+    hideResizeHandles();
+    hideElementToolbars();
+
+    // Clear grid info from status bar
+    clearGridInfo();
+
+    // Remove any gradient wrappers
+    document
+      .querySelectorAll(".gradient-border-wrapper")
+      .forEach((node) => node.remove());
   }
 }

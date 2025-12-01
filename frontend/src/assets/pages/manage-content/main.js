@@ -13,11 +13,12 @@ import {
   showToast,
   parentOrgID,
   genericFetch,
-  promptDelete,
+  initOrgQueryParams,
   updateNavbarBranchName,
   updateNavbarUsername,
   initSignOutButton,
   setupDeleteConfirmation,
+  selectedSubOrgID,
 } from "../../utils/utils";
 
 updateNavbarUsername();
@@ -30,6 +31,14 @@ import {
   fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
+import {
+  DEFAULT_ASPECT_RATIO,
+  DISPLAYABLE_ASPECT_RATIOS,
+  ORIENTATION,
+  findAspectRatioValueByDimensions,
+  getAspectRatiosByOrientation,
+  getResolutionForAspectRatio,
+} from "../../utils/availableAspectRatios";
 
 // Initialize translations
 (async () => {
@@ -47,20 +56,144 @@ let tagsList = [];
 let sortBy = "name";
 let sortDir = "asc";
 
-function customTagsExtractField(document, fieldName) {
-  if (fieldName === "tags") {
-    return document.tags.map((tag) => tag.name);
+function getAspectRatioInfo(slideshow) {
+  const width = slideshow.previewWidth || slideshow.preview_width || 0;
+  const height = slideshow.previewHeight || slideshow.preview_height || 0;
+  const widthInt = parseInt(width, 10);
+  const heightInt = parseInt(height, 10);
+  if (widthInt > 0 && heightInt > 0) {
+    return {
+      ratioText: findAspectRatioValueByDimensions(widthInt, heightInt),
+      pixelText: `${widthInt}x${heightInt}`,
+    };
   }
-  return document[fieldName];
+  if (slideshow.aspect_ratio) {
+    return {
+      ratioText: slideshow.aspect_ratio,
+      pixelText: slideshow.aspect_ratio,
+    };
+  }
+  return null;
 }
 
-const miniSearchSlideshows = createMiniSearchInstance(["name", "tags"], {
-  extractField: customTagsExtractField,
-});
+function normalizeSearchTerm(rawValue) {
+  if (!rawValue) {
+    return "";
+  }
+  return rawValue.toString().trim();
+}
 
+function reorderSlideshowsByQuery(slideshows, query) {
+  if (!query) {
+    return slideshows;
+  }
+
+  const reorderedByAspect = reorderSlideshowsByAspectRatio(slideshows, query);
+  return reorderedByAspect ?? slideshows;
+}
+
+function reorderSlideshowsByAspectRatio(slideshows, query) {
+  const ratioMatch = query.match(/^(\d+)\s*:\s*(\d+)$/);
+  if (!ratioMatch) {
+    return null;
+  }
+
+  const queryWidth = parseInt(ratioMatch[1], 10);
+  const queryHeight = parseInt(ratioMatch[2], 10);
+  if (!queryWidth || !queryHeight) {
+    return null;
+  }
+
+  const exactMatches = [];
+  const flippedMatches = [];
+  const remainder = [];
+
+  slideshows.forEach((slideshow) => {
+    const aspectInfo = getAspectRatioInfo(slideshow);
+    if (!aspectInfo?.ratioText) {
+      remainder.push(slideshow);
+      return;
+    }
+
+    const ratioParts = aspectInfo.ratioText
+      .split(":")
+      .map((part) => parseInt(part, 10));
+    if (
+      ratioParts.length !== 2 ||
+      ratioParts.some((part) => Number.isNaN(part))
+    ) {
+      remainder.push(slideshow);
+      return;
+    }
+
+    const [ratioWidth, ratioHeight] = ratioParts;
+    if (ratioWidth === queryWidth && ratioHeight === queryHeight) {
+      exactMatches.push(slideshow);
+    } else if (ratioWidth === queryHeight && ratioHeight === queryWidth) {
+      flippedMatches.push(slideshow);
+    } else {
+      remainder.push(slideshow);
+    }
+  });
+
+  if (exactMatches.length === 0 && flippedMatches.length === 0) {
+    return null;
+  }
+
+  return [...exactMatches, ...flippedMatches, ...remainder];
+}
+
+function customSlideshowExtractField(document, fieldName) {
+  switch (fieldName) {
+    case "tags": {
+      const tags = Array.isArray(document.tags) ? document.tags : [];
+      return tags.map((tag) => tag.name);
+    }
+    case "category": {
+      if (document.category?.name) {
+        return document.category.name;
+      }
+      return [gettext("(None)"), "(None)"];
+    }
+    case "mode": {
+      if (!document.mode) {
+        return "";
+      }
+      const translatedMode =
+        document.mode === "interactive"
+          ? gettext("Interactive")
+          : gettext("Slideshow");
+      return [document.mode, translatedMode];
+    }
+    case "aspect_ratio": {
+      const aspectInfo = getAspectRatioInfo(document);
+      if (!aspectInfo) {
+        return "";
+      }
+      const tokens = [aspectInfo.ratioText];
+      if (
+        aspectInfo.pixelText &&
+        aspectInfo.pixelText !== aspectInfo.ratioText
+      ) {
+        tokens.push(aspectInfo.pixelText);
+      }
+      return tokens;
+    }
+    default:
+      return document[fieldName];
+  }
+}
+
+const miniSearchSlideshows = createMiniSearchInstance(
+  ["name", "mode", "category", "tags", "aspect_ratio"],
+  {
+    extractField: customSlideshowExtractField,
+  },
+);
 const miniSearchTags = createMiniSearchInstance(["name"]);
 
 let searchQuery = "";
+let rawSearchQuery = "";
 let selectedCategoryIds = new Set();
 let selectedModes = new Set(["slideshow", "interactive"]);
 
@@ -89,11 +222,13 @@ const thName = document.getElementById("th-name");
 const thMode = document.getElementById("th-mode");
 const thCategory = document.getElementById("th-category");
 const thTags = document.getElementById("th-tags");
+const thAspect = document.getElementById("th-aspect");
 
 const sortIndicatorName = document.getElementById("sortIndicatorName");
 const sortIndicatorMode = document.getElementById("sortIndicatorMode");
 const sortIndicatorCategory = document.getElementById("sortIndicatorCategory");
 const sortIndicatorTags = document.getElementById("sortIndicatorTags");
+const sortIndicatorAspect = document.getElementById("sortIndicatorAspect");
 
 const categoryModalEl = document.getElementById("categoryModal");
 const categoryModal = new bootstrap.Modal(categoryModalEl);
@@ -112,6 +247,7 @@ let currentlyEditingSlideshowId = null;
    1) Initialization: fetch data, set up event listeners
 ============================================================================= */
 document.addEventListener("DOMContentLoaded", async () => {
+  initOrgQueryParams();
   initSignOutButton();
   categoriesList = await fetchCategories();
   await fetchTags();
@@ -121,7 +257,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   applySearchFilterSort();
 
   searchInput.addEventListener("input", (e) => {
-    searchQuery = e.target.value.toLowerCase();
+    rawSearchQuery = normalizeSearchTerm(e.target.value);
+    searchQuery = rawSearchQuery.toLowerCase();
     applySearchFilterSort();
   });
 
@@ -131,6 +268,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   thMode.addEventListener("click", () => handleSortClick("mode"));
   thCategory.addEventListener("click", () => handleSortClick("category"));
   thTags.addEventListener("click", () => handleSortClick("tags"));
+  thAspect?.addEventListener("click", () => handleSortClick("aspect_ratio"));
 
   const createSlideshowModalEl = document.getElementById(
     "createSlideshowModal",
@@ -149,6 +287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Initialize aspect ratio selection
   let selectedAspectRatio = null;
+  renderAspectRatioSelection();
   initializeAspectRatioSelection();
 
   createSlideshowMode.addEventListener("input", (e) => {
@@ -166,10 +305,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       createSlideshowName.value = "";
       createSlideshowMode.value = "slideshow";
 
-      // Reset aspect ratio selection - default to 16:9
+      // Reset aspect ratio selection - default to configured default
       resetAspectRatioSelection();
       const defaultOption = document.querySelector(
-        '.create-resolution-option[data-ratio="16:9"]',
+        `.create-resolution-option[data-ratio="${DEFAULT_ASPECT_RATIO}"]`,
       );
       if (defaultOption) {
         defaultOption.classList.add("active");
@@ -177,6 +316,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           width: parseInt(defaultOption.getAttribute("data-width")),
           height: parseInt(defaultOption.getAttribute("data-height")),
           ratio: defaultOption.getAttribute("data-ratio"),
+        };
+      } else {
+        const resolution = getResolutionForAspectRatio(DEFAULT_ASPECT_RATIO);
+        selectedAspectRatio = {
+          width: resolution.width,
+          height: resolution.height,
+          ratio: DEFAULT_ASPECT_RATIO,
         };
       }
 
@@ -220,6 +366,69 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (queryParams.createSlideshow === "true") {
     openCreateSlideshowModal();
+  }
+
+  function renderAspectRatioSelection() {
+    const containers = document.querySelectorAll(
+      ".js-aspect-ratio-options",
+    );
+
+    containers.forEach((container) => {
+      const orientation = container.getAttribute("data-orientation");
+      let ratios;
+      if (orientation === ORIENTATION.LANDSCAPE) {
+        ratios = getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
+      } else if (orientation === ORIENTATION.PORTRAIT) {
+        ratios = getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
+      } else if (orientation === ORIENTATION.SQUARE) {
+        ratios = getAspectRatiosByOrientation(ORIENTATION.SQUARE);
+      } else {
+        ratios = DISPLAYABLE_ASPECT_RATIOS;
+      }
+
+      container.innerHTML = "";
+
+      ratios.forEach((ratio) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "resolution-option-wrapper d-flex flex-column align-items-center";
+
+        if (ratio.note) {
+          const note = document.createElement("div");
+          note.className = "resolution-option-note text-muted small text-center";
+          note.textContent = ratio.note;
+          wrapper.appendChild(note);
+        }
+
+        const option = document.createElement("div");
+        option.className =
+          "create-resolution-option d-flex justify-content-center align-items-center border bg-light fw-bold cursor-pointer";
+        option.setAttribute("data-width", ratio.width);
+        option.setAttribute("data-height", ratio.height);
+        option.setAttribute("data-ratio", ratio.value);
+        option.setAttribute("data-small-preview-width", ratio.smallMenuPreviewWidth);
+        option.setAttribute("data-small-preview-height", ratio.smallMenuPreviewHeight);
+        option.setAttribute("data-medium-preview-width", ratio.mediumMenuPreviewWidth);
+        option.setAttribute("data-medium-preview-height", ratio.mediumMenuPreviewHeight);
+        option.style.width = `${ratio.smallMenuPreviewWidth}px`;
+        option.style.height = `${ratio.smallMenuPreviewHeight}px`;
+        option.title = ratio.label;
+        option.textContent = ratio.value;
+
+        wrapper.appendChild(option);
+        container.appendChild(wrapper);
+
+        wrapper.addEventListener("click", (event) => {
+          if (event.target !== option) {
+            option.click();
+          }
+        });
+      });
+
+      const card = container.closest(".card");
+      if (card) {
+        card.classList.toggle("d-none", ratios.length === 0);
+      }
+    });
   }
 
   function initializeAspectRatioSelection() {
@@ -338,13 +547,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       slideshowCreatedModal.show();
 
       openSlideshowBtn.onclick = () => {
-        window.location.href = `/edit-content?id=${data.id}&mode=edit`;
+        window.location.href = `/edit-content?id=${data.id}&mode=edit&orgId=${parentOrgID}&suborgId=${selectedSubOrgID}&branchId=${selectedBranchID}`;
       };
     } catch (err) {
       console.error(err);
       showToast(gettext(err.message), "Error");
     }
   });
+  initOrgQueryParams();
 });
 
 async function fetchCategories() {
@@ -454,8 +664,10 @@ function applySearchFilterSort() {
     return selectedModes.has(ss.mode);
   });
 
-  const skipSorting = relevantResultsFirst.checked && searchQuery;
-  if (!skipSorting) {
+  const skipSorting = Boolean(relevantResultsFirst.checked && rawSearchQuery);
+  if (skipSorting) {
+    filtered = reorderSlideshowsByQuery(filtered, rawSearchQuery);
+  } else {
     filtered.sort((a, b) => {
       let valA;
       let valB;
@@ -472,6 +684,16 @@ function applySearchFilterSort() {
       } else if (sortBy === "category") {
         valA = a.category?.name?.toLowerCase() || "";
         valB = b.category?.name?.toLowerCase() || "";
+      } else if (sortBy === "aspect_ratio") {
+        // We want a stable sort by numeric ratio (width/height) if available, otherwise fallback to string
+        const aW = a.previewWidth || a.preview_width || 0;
+        const aH = a.previewHeight || a.preview_height || 0;
+        const bW = b.previewWidth || b.preview_width || 0;
+        const bH = b.previewHeight || b.preview_height || 0;
+        const aRatio = aW && aH ? aW / aH : 0;
+        const bRatio = bW && bH ? bW / bH : 0;
+        valA = String(aRatio).toLowerCase();
+        valB = String(bRatio).toLowerCase();
       } else {
         valA = a[sortBy]?.toLowerCase() || "";
         valB = b[sortBy]?.toLowerCase() || "";
@@ -493,6 +715,7 @@ function updateSortIndicators(onlyReset) {
     sortIndicatorMode,
     sortIndicatorCategory,
     sortIndicatorTags,
+    sortIndicatorAspect,
   ];
   indicators.forEach((entry) => (entry.textContent = ""));
 
@@ -534,9 +757,7 @@ function renderSlideshowsTable(slideshows) {
     emptyListAlert.textContent =
       allSlideshows.length > 0
         ? gettext("No matching content found")
-        : gettext(
-            'No content found. Use the "Add Slideshow" button to the left',
-          );
+        : gettext("No content found. Use the 'Add Content' button to the left");
     return;
   }
   emptyListAlert.classList.add("d-none");
@@ -589,6 +810,11 @@ function renderSlideshowsTable(slideshows) {
     tagsCell
       .querySelector("i")
       .addEventListener("click", () => showTagsModal(ss.id, ss.tags));
+
+    const aspectCell = row.insertCell();
+    const aspectInfo = getAspectRatioInfo(ss);
+    const aspectDisplay = aspectInfo?.ratioText || "-";
+    aspectCell.innerHTML = `<div>${aspectDisplay}</div>`;
 
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");

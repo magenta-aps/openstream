@@ -47,8 +47,12 @@ from app.views import (
     ChangePasswordAPIView,
     BranchListCreateAPIView,
     BranchDetailAPIView,
+    OrganisationNameAPIView,
+    SubOrganisationNameAPIView,
+    BranchNameAPIView,
     BranchAPIKeyView,
     SlideTemplateAPIView,
+    SuborgTemplateAPIView,
     FrontdeskAPIKey,
     BranchURLCollectionItemAPIView,
     DocumentListView,
@@ -56,6 +60,7 @@ from app.views import (
     ValidateTokenView,
     CustomColorAPIView,
     CustomFontAPIView,
+    TextFormattingSettingsAPIView,
     UserLanguagePreferenceView,
     SendLoginEmailView,
     ResetPasswordView,
@@ -330,6 +335,20 @@ urlpatterns = [
         "api/branches/", BranchListCreateAPIView.as_view(), name="branches_list_create"
     ),
     path("api/branches/<int:pk>/", BranchDetailAPIView.as_view(), name="branch_detail"),
+    # Name lookup endpoints
+    path(
+        "api/organisations/<int:pk>/name/",
+        OrganisationNameAPIView.as_view(),
+        name="organisation_name",
+    ),
+    path(
+        "api/suborganisations/<int:pk>/name/",
+        SubOrganisationNameAPIView.as_view(),
+        name="suborganisation_name",
+    ),
+    path(
+        "api/branches/<int:pk>/name/", BranchNameAPIView.as_view(), name="branch_name"
+    ),
     path(
         "api/slide-templates/",
         SlideTemplateAPIView.as_view(),
@@ -339,6 +358,16 @@ urlpatterns = [
         "api/slide-templates/<int:pk>/",
         SlideTemplateAPIView.as_view(),
         name="slide_templates_detail",
+    ),
+    path(
+        "api/suborg-templates/",
+        SuborgTemplateAPIView.as_view(),
+        name="suborg_templates_list_create",
+    ),
+    path(
+        "api/suborg-templates/<int:pk>/",
+        SuborgTemplateAPIView.as_view(),
+        name="suborg_templates_detail",
     ),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",
@@ -380,6 +409,11 @@ urlpatterns = [
         "api/fonts/<int:pk>/",
         CustomFontAPIView.as_view(),
         name="font_detail_crud",
+    ),
+    path(
+        "api/text-formatting-settings/",
+        TextFormattingSettingsAPIView.as_view(),
+        name="text_formatting_settings",
     ),
     path(
         "api/user-language-preference/",

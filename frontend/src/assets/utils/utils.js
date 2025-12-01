@@ -5,30 +5,22 @@ import * as bootstrap from "bootstrap";
 import { BASE_URL } from "./constants";
 import { gettext } from "./locales";
 
-export const token = localStorage.getItem("accessToken");
-
-export const parentOrgID = localStorage.getItem("parentOrgID") || "";
-
-export const parentOrgName = localStorage.getItem("parentOrgName") || "";
-
-export const selectedSubOrgID = localStorage.getItem("selectedSubOrgID") || "";
-
-export const selectedSubOrgName =
-  localStorage.getItem("selectedSubOrgName") || "";
-
-export const selectedBranchID = localStorage.getItem("selectedBranchID") || "";
-
-export const selectedBranchName =
-  localStorage.getItem("selectedBranchName") || "";
-
-export const myUserId = localStorage.getItem("myUserId") || "";
-
 const urlSearchParams = new URLSearchParams(window.location.search);
 
 export const queryParams = {};
 for (const [key, value] of urlSearchParams.entries()) {
   queryParams[key] = value;
 }
+
+export const token = localStorage.getItem("accessToken");
+
+export const parentOrgID = queryParams.orgId || "";
+
+export const selectedSubOrgID = queryParams.suborgId || "";
+
+export const selectedBranchID = queryParams.branchId || "";
+
+export const myUserId = localStorage.getItem("myUserId") || "";
 
 export async function validateToken() {
   if (queryParams.mode !== "slideshow-player") {
@@ -269,6 +261,63 @@ export async function genericFetch(
   return result;
 }
 
+let cachedSuborganisationsPromise = null;
+
+async function fetchUserSuborganisationsWithRoles() {
+  if (!localStorage.getItem("accessToken")) {
+    return [];
+  }
+  if (!cachedSuborganisationsPromise) {
+    cachedSuborganisationsPromise = genericFetch(
+      `${BASE_URL}/api/user/suborganisations/`,
+      "GET",
+    ).catch((err) => {
+      cachedSuborganisationsPromise = null;
+      throw err;
+    });
+  }
+  return cachedSuborganisationsPromise;
+}
+
+export async function isUserOrgAdminForOrganisation(orgId) {
+  if (!orgId) {
+    return false;
+  }
+
+  try {
+    const suborgs = await fetchUserSuborganisationsWithRoles();
+    if (!Array.isArray(suborgs)) {
+      return false;
+    }
+
+    const actingOrgId = String(orgId);
+    return (
+      suborgs.some(
+        (s) =>
+          String(s.organisation) === actingOrgId &&
+          s.user_role === "org_admin",
+      ) ||
+      suborgs.some(
+        (s) =>
+          s.user_role === "org_admin" &&
+          (!s.organisation || String(s.organisation) === actingOrgId),
+      ) ||
+      suborgs.some(
+        (s) =>
+          s.user_role === null &&
+          s.organisation &&
+          String(s.organisation) === actingOrgId,
+      )
+    );
+  } catch (error) {
+    console.warn(
+      "Failed to determine organisation admin status from suborganisations response:",
+      error,
+    );
+    return false;
+  }
+}
+
 export async function updateUserLanguagePreference() {
   if (!localStorage.getItem("accessToken")) {
     return;
@@ -358,12 +407,13 @@ export function updateNavbarUsername() {
   }
 }
 
-export function updateNavbarBranchName() {
+export async function updateNavbarBranchName() {
   const branchNameEl = document.getElementById("branch-name");
   if (branchNameEl) {
-    let branchName = localStorage.getItem("selectedBranchName");
+    let branchName = await getBranchName(selectedBranchID);
+    if (!branchName) branchName = "";
     if (branchName === "Global") {
-      branchName = "Global Settings";
+      branchName = gettext("Global Settings");
     }
     branchNameEl.innerText = branchName;
   }
@@ -378,7 +428,7 @@ export function promptDelete(
   let deleteModalEl = document.querySelector("#deleteConfirmModal");
   if (!deleteModalEl) {
     // Dynamically insert a modal if it's not already found. This way the function can be used anywhere
-    document.querySelector("#main-content")?.insertAdjacentHTML(
+    document.querySelector("#main-container")?.insertAdjacentHTML(
       "beforeend",
       `
             <div class="modal fade"
@@ -413,7 +463,7 @@ export function promptDelete(
     deleteModalEl = document.querySelector("#deleteConfirmModal");
     if (!deleteModalEl)
       return console.error(
-        gettext("Unable to insert the delete modal. #main-content not found"),
+        "Unable to insert the delete modal. #main-content not found",
       );
   } else {
     deleteModalEl = cloneAndReplaceNode(deleteModalEl); // clean any previous events
@@ -475,7 +525,7 @@ export function createPageSelector(pageData, updateFunc) {
       <small class="text-muted">
         ${(pageData.current_page - 1) * pageData.items_per_page + 1}–
         ${Math.min(pageData.current_page * pageData.items_per_page, pageData.count)}
-        ${gettext("of")} ${pageData.count}
+        ${gettext("of")} ${pageData.count} ${gettext("files")}
       </small>
     </div>
     <nav aria-label="Page navigation">
@@ -536,10 +586,18 @@ export function addTagToDisplay(container, tag, callBack) {
   if (isStreamlined) {
     // Create new styled tag badge
     const tagBadge = document.createElement("div");
-    tagBadge.classList.add("tag-badge");
+    tagBadge.classList.add(
+      "border",
+      "border-light-gray",
+      "d-inline-flex",
+      "gap-2",
+      "align-items-center",
+      "rounded",
+      "p-1",
+    );
     tagBadge.innerHTML = `
       ${tag}
-      <button type="button" class="remove-tag" data-id="${tag}">
+      <button type="button" class="btn p-0" data-id="${tag}">
         <span class="material-symbols-outlined">close</span>
       </button>
     `;
@@ -563,135 +621,21 @@ export function createCheckboxDropdown(
   container,
   buttonText,
   options,
-  checkAll = true,
+  checkAll = false,
 ) {
   // Options should be an array of objects with a "value" key and an optional "display" key
   // If no "display" key is provided, the "value" value will be used both as a display and internal input value attribute
   // Display can be replaced with a "name" attribute and "value" can be replaced with "id"
-  // Check if container has streamlined-dropdown class for special styling
-  const isStreamlined = container.classList.contains("streamlined-dropdown");
 
-  if (isStreamlined) {
-    // Create streamlined dropdown for media modal
-    createStreamlinedDropdown(container, buttonText, options, checkAll);
-  } else {
-    // Create original dropdown for backwards compatibility
-    createOriginalDropdown(container, buttonText, options, checkAll);
-  }
-}
-
-function createStreamlinedDropdown(container, buttonText, options, checkAll) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "dropdown w-100";
-
-  // Count selected items for display
-  const selectedCount = options.filter(
-    (entry) =>
-      checkAll || (entry.selected !== undefined ? entry.selected : false),
-  ).length;
-
-  const displayText =
-    selectedCount > 0
-      ? selectedCount === 1
-        ? `${selectedCount} ${gettext("item selected")}`
-        : `${selectedCount} ${gettext("items selected")}`
-      : `${gettext("Select")} ${buttonText.toLowerCase()}...`;
-
-  wrapper.innerHTML = `
-    <button class="dropdown-toggle w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      <span class="dropdown-text">${displayText}</span>
-    </button>
-    <ul class="dropdown-menu">
-      <li class="border-bottom">
-        <label class="form-check">
-          <input id="toggleAll" class="form-check-input" type="checkbox" ${checkAll ? "checked" : ""} value="all">
-          <span class="form-check-label">${gettext("Select all")}</span>
-        </label>
-      </li>
-    </ul>`;
-
-  const ul = wrapper.querySelector("ul");
-  const dropdownToggle = wrapper.querySelector(".dropdown-toggle");
-  const dropdownText = wrapper.querySelector(".dropdown-text");
-
-  options.forEach((entry) => {
-    const isSelected =
-      checkAll || (entry.selected !== undefined ? entry.selected : false);
-    ul.insertAdjacentHTML(
-      "beforeend",
-      `
-        <li>
-          <label class="form-check">
-            <input class="form-check-input extension-checkbox" type="checkbox" ${isSelected ? "checked" : ""} value="${entry.value ?? entry.id}">
-            <span class="form-check-label">${entry.display ?? entry.name ?? entry.value ?? entry.id}</span>
-          </label>
-        </li>
-      `,
-    );
-  });
-
-  // Prevent the dropdown from closing when clicking inside
-  ul.addEventListener("click", (e) => e.stopPropagation());
-
-  const checkBoxes = wrapper.querySelectorAll(".extension-checkbox");
-  const toggleAll = wrapper.querySelector("#toggleAll");
-
-  // Function to update the display text
-  function updateDisplayText() {
-    const selectedBoxes = Array.from(checkBoxes).filter((box) => box.checked);
-    const selectedCount = selectedBoxes.length;
-
-    if (selectedCount === 0) {
-      dropdownText.textContent = `${gettext("Select")} ${buttonText.toLowerCase()}...`;
-    } else if (selectedCount === 1) {
-      const selectedLabel =
-        selectedBoxes[0].parentElement.querySelector(
-          ".form-check-label",
-        ).textContent;
-      dropdownText.textContent = selectedLabel;
-    } else if (selectedCount <= 3) {
-      const selectedLabels = selectedBoxes.map(
-        (box) =>
-          box.parentElement.querySelector(".form-check-label").textContent,
-      );
-      dropdownText.textContent = selectedLabels.join(", ");
-    } else {
-      dropdownText.textContent = `${selectedCount} ${gettext("items selected")}`;
-    }
-  }
-
-  // Toggle all functionality
-  toggleAll.addEventListener("input", () => {
-    checkBoxes.forEach((box) => (box.checked = toggleAll.checked));
-    updateDisplayText();
-  });
-
-  // Individual checkbox functionality
-  checkBoxes.forEach((box) => {
-    box.addEventListener("change", () => {
-      // Update toggle all state
-      const allChecked = Array.from(checkBoxes).every((cb) => cb.checked);
-      const noneChecked = Array.from(checkBoxes).every((cb) => !cb.checked);
-
-      toggleAll.checked = allChecked;
-      toggleAll.indeterminate = !allChecked && !noneChecked;
-
-      updateDisplayText();
-    });
-  });
-
-  // Initial display update
-  updateDisplayText();
-
-  container.innerHTML = "";
-  container.appendChild(wrapper);
+  // Create original dropdown for backwards compatibility
+  createOriginalDropdown(container, buttonText, options, checkAll);
 }
 
 function createOriginalDropdown(container, buttonText, options, checkAll) {
   const wrapper = document.createElement("div");
-  wrapper.className = "dropdown m-3";
+  wrapper.className = "dropdown";
   wrapper.innerHTML = `
-    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <button class="form-select py-2 fs-5 rounded text-black w-100 d-flex justify-content-between align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
     ${buttonText}
     </button>
     <ul class="dropdown-menu p-2" id="extensionDropdown" style="max-height: 500px; overflow-y: auto;">
@@ -730,7 +674,9 @@ function createOriginalDropdown(container, buttonText, options, checkAll) {
 
 export function getSelectedExtensions(container) {
   const nodes = container.querySelectorAll(".extension-checkbox");
-  return [...nodes].filter((cb) => cb.checked).map((cb) => cb.value);
+  return [...nodes]
+    .filter((cb) => cb.checked)
+    .map((cb) => String(cb.value).trim().toLowerCase());
 }
 
 export function capitalizeStartLetters(string) {
@@ -856,4 +802,115 @@ export async function updateTagSearchSuggestions(
   });
 
   suggestionContainer.classList.remove("d-none");
+}
+
+// Ensure these functions are defined and return the correct values (or null/undefined)
+// function getOrgId() { return 'org_123'; }
+// function getSuborgId() { return 'sub_789'; }
+
+export function getOrgId() {
+  return parentOrgID;
+}
+
+export function getBranchId() {
+  return selectedBranchID;
+}
+
+export function getSuborgId() {
+  return selectedSubOrgID;
+}
+
+/**
+ * Fetches organisation/suborg/branch name by id and returns the name string or null
+ */
+export async function getOrgName(id) {
+  if (!id) return null;
+  try {
+    const res = await genericFetch(
+      `${BASE_URL}/api/organisations/${id}/name/`,
+      "GET",
+    );
+    return res?.name ?? null;
+  } catch (err) {
+    console.error("getOrgName error:", err);
+    return null;
+  }
+}
+
+export async function getSubOrgName(id) {
+  if (!id) return null;
+  try {
+    const res = await genericFetch(
+      `${BASE_URL}/api/suborganisations/${id}/name/`,
+      "GET",
+    );
+    return res?.name ?? null;
+  } catch (err) {
+    console.error("getSuborgName error:", err);
+    return null;
+  }
+}
+
+export async function getBranchName(id) {
+  if (!id) return null;
+  try {
+    const res = await genericFetch(
+      `${BASE_URL}/api/branches/${id}/name/`,
+      "GET",
+    );
+    return res?.name ?? null;
+  } catch (err) {
+    console.error("getBranchName error:", err);
+    return null;
+  }
+}
+export function initOrgQueryParams() {
+  window.addEventListener(
+    "click",
+    function (event) {
+      const anchor = event.target.closest("a");
+      if (!anchor) return;
+
+      let linkHref;
+      try {
+        linkHref = new URL(anchor.href);
+      } catch (e) {
+        return;
+      }
+
+      if (linkHref.origin !== window.location.origin) return;
+      if (!["http:", "https:"].includes(linkHref.protocol)) return;
+
+      if (
+        linkHref.pathname === window.location.pathname &&
+        linkHref.search === window.location.search
+      ) {
+        if (linkHref.hash) return;
+      }
+
+      const orgId = getOrgId();
+      const suborgId = getSuborgId();
+      const branchId = getBranchId();
+
+      // Normalize pathname (remove trailing slashes) to compare reliably
+      const normalizedPath = linkHref.pathname.replace(/\/+$/, "");
+
+      if (normalizedPath === "/select-sub-org") {
+        // For /select-sub-org only ensure orgId is present; remove others
+        if (orgId) {
+          linkHref.searchParams.set("orgId", orgId);
+        }
+        linkHref.searchParams.delete("suborgId");
+        linkHref.searchParams.delete("branchId");
+      } else {
+        // Default behavior: add/update all available ids
+        if (orgId) linkHref.searchParams.set("orgId", orgId);
+        if (suborgId) linkHref.searchParams.set("suborgId", suborgId);
+        if (branchId) linkHref.searchParams.set("branchId", branchId);
+      }
+
+      anchor.href = linkHref.href;
+    },
+    true,
+  );
 }
