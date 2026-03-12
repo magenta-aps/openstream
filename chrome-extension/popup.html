@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenStream iFrame Unlocker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      width: 260px;
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    header h1 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .row + .row {
+      border-top: 1px solid #2a2a4a;
+    }
+
+    .label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .label span {
+      font-size: 12px;
+      font-weight: 500;
+      color: #e0e0e0;
+    }
+
+    .label small {
+      font-size: 10px;
+      color: #666;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #3a3a5a;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .slider {
+      background: #4f8ef7;
+    }
+
+    .toggle input:checked + .slider::before {
+      transform: translateX(16px);
+    }
+
+    .toggle input:disabled + .slider {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .warning {
+      margin: 0 16px 12px;
+      padding: 8px 10px;
+      background: #3a2a0a;
+      border: 1px solid #6a4a0a;
+      border-radius: 6px;
+      font-size: 10px;
+      color: #c8a050;
+      display: none;
+    }
+
+    .warning.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OpenStream iFrame Unlocker</h1>
+    <p>Strips iframe-blocking headers on OpenStream pages</p>
+  </header>
+
+  <div class="row">
+    <div class="label">
+      <span>Production</span>
+      <small>openstream.dk &amp; subdomains</small>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggle-production" disabled>
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="row">
+    <div class="label">
+      <span>Localhost</span>
+      <small>Any port on 127.0.0.1 / localhost</small>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="toggle-localhost">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="warning" id="localhost-warning">
+    Localhost is enabled. Any service running locally can have its headers stripped when embedded in an OpenStream page.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
