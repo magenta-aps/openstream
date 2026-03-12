@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "OpenStream iFrame Unlocker",
+  "version": "1.1.0",
+  "description": "Removes X-Frame-Options and Content-Security-Policy headers for whitelisted OpenStream domains so embedded iframes load correctly in the editor.",
+
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+
+  "host_permissions": [
+    "<all_urls>"
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OpenStream iFrame Unlocker"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://openstream.dk/*",
+        "https://*.openstream.dk/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_production",
+        "enabled": true,
+        "path": "rules.json"
+      },
+      {
+        "id": "ruleset_localhost",
+        "enabled": false,
+        "path": "rules_localhost.json"
+      }
+    ]
+  }
+}

@@ -9,7 +9,6 @@ import { GridUtils } from "../config/gridConfig.js";
 import {
   token,
   selectedBranchID,
-  queryParams,
   showToast,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -251,62 +250,9 @@ function updateExistingEmbedWebsiteElement(url) {
   // Try to update the DOM directly so the change is visible immediately
   const containerEl = document.getElementById("el-" + elementId);
   if (containerEl) {
-    // Update any existing webview inside the element
-    const webviewEl = containerEl.querySelector("webview");
-    if (webviewEl) {
-      try {
-        webviewEl.src = url;
-      } catch (e) {
-        // setting src might throw in some environments, but continue
-        console.error("Failed to set webview src:", e);
-      }
-
-      // Update the placeholder text inside the webview (used in editor mode)
-      try {
-        webviewEl.innerHTML = `
-    <div id="electron-placeholder" class="d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary" style="border-width: 10px !important;">
-        <!-- Faint background icon -->
-        <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">
-          language
-        </span>
-        <!-- Foreground message -->
-        <div class="bg-dark p-4 rounded shadow-lg">
-          <p class="fs-3 m-0">
-  ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
-</p> <p class="fs-2 fw-bold m-0">${url.split("?")[0]}</p>
-
-     <p class="fs-3 m-0"><br>
-  ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
-        </div>
-  </div>
-  `;
-      } catch (e) {
-        // Some environments disallow writing innerHTML to the webview — ignore silently
-        console.warn("Could not update webview innerHTML:", e);
-      }
-
-      // Update mute state if possible
-      const webMuted =
-        typeof window.selectedElementForUpdate.element.muted !== "undefined"
-          ? window.selectedElementForUpdate.element.muted
-          : true;
-      const shouldMute = queryParams.mode === "edit" || webMuted;
-      if (typeof webviewEl.setAudioMuted === "function") {
-        try {
-          webviewEl.setAudioMuted(shouldMute);
-        } catch (e) {
-          console.warn("setAudioMuted failed:", e);
-        }
-      } else {
-        // fallback: set muted attribute
-        try {
-          if (shouldMute) webviewEl.setAttribute("muted", "");
-          else webviewEl.removeAttribute("muted");
-        } catch (e) {
-          // ignore
-        }
-      }
+    const iframeEl = containerEl.querySelector("iframe");
+    if (iframeEl) {
+      iframeEl.src = url;
     }
   }
 
@@ -350,41 +296,31 @@ async function addWebsiteToList(url) {
 
 // Helper function used by the rendering engine in renderSlide.js
 export function _renderEmbedWebsite(el, container) {
-  const webviewEl = document.createElement("webview");
-  webviewEl.src = el.url;
-  webviewEl.style.width = "100%";
-  webviewEl.style.height = "100%";
-  webviewEl.style.border = "none";
-  webviewEl.style.pointerEvents = "none";
-  webviewEl.innerHTML = `
-    <div id="electron-placeholder" class="d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary" style="border-width: 10px !important;">
-        <!-- Faint background icon -->
-        <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">
-          language
-        </span>
-        <!-- Foreground message -->
-        <div class="bg-dark p-4 rounded shadow-lg">
-          <p class="fs-3 m-0">
-  ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
-</p> <p class="fs-2 fw-bold m-0">${el.url.split("?")[0]}</p>
+  if (!window.__openstream_iframe_unlocker) {
+    const placeholder = document.createElement("div");
+    placeholder.className = "d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary";
+    placeholder.style.borderWidth = "10px";
+    placeholder.innerHTML = `
+      <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">language</span>
+      <div class="bg-dark p-4 rounded shadow-lg">
+        <p class="fs-3 m-0">${gettext("To preview embedded websites in the editor, install the OpenStream iFrame Unlocker Chrome extension.")}</p>
+        <p class="fs-2 fw-bold mt-3 mb-0">${el.url.split("?")[0]}</p>
+      </div>
+    `;
+    container.appendChild(placeholder);
+    return;
+  }
 
-     <p class="fs-3 m-0"><br>
-  ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
-        </div>
-  </div>
-  `;
+  const iframeEl = document.createElement("iframe");
+  iframeEl.src = el.url;
+  iframeEl.style.width = "100%";
+  iframeEl.style.height = "100%";
+  iframeEl.style.border = "none";
+  iframeEl.style.pointerEvents = "none";
+  iframeEl.setAttribute("allowfullscreen", "");
+  iframeEl.setAttribute("allow", "autoplay");
 
-  // Use el.muted if provided, otherwise default to true.
-  const webMuted = typeof el.muted !== "undefined" ? el.muted : true;
-  // Always mute if in edit mode, otherwise use webMuted
-  const shouldMute = queryParams.mode === "edit" || webMuted;
-
-  webviewEl.addEventListener("dom-ready", () => {
-    webviewEl.setAudioMuted(shouldMute);
-  });
-
-  container.appendChild(webviewEl);
+  container.appendChild(iframeEl);
 }
 
 export function initEmbedWebsite() {

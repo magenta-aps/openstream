@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "x-frame-options", "operation": "remove" },
+        { "header": "content-security-policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "initiatorDomains": [
+        "test.openstream.dk",
+        "staging.openstream.dk",
+        "openstream.dk"
+      ],
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  }
+]
