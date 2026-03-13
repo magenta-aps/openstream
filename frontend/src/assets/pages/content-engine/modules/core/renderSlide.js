@@ -577,7 +577,8 @@ async function _startSlideshowPlayer() {
             `/connect-screen?apiKey=${queryParams.apiKey}` +
             (queryParams.hostname ? `&hostname=${queryParams.hostname}` : "") +
             (queryParams.uid ? `&uid=${queryParams.uid}` : "") +
-            (queryParams.displayWebsiteId ? `&displayWebsiteId=${queryParams.displayWebsiteId}` : "");
+            (queryParams.displayWebsiteId ? `&displayWebsiteId=${queryParams.displayWebsiteId}` : "") +
+            (queryParams.version ? `&version=${queryParams.version}` : "");
         }
         return;
       }
