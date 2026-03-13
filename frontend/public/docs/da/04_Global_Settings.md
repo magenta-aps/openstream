@@ -50,7 +50,7 @@ Farver kan redigeres eller slettes via handlingsknapperne *(Blyant ikonet)*.
 
 På denne side kan organisationsadministratorer opsætte de tilgængelige kategorier og tags i systemet. Tags bruges eksempelvis i slideshows og uploadede billeder. Brugere i systemet kan kun vælge tags eller kategorier, der er defineret her. Hvert stykke indhold eller billede kan have én kategori, men kan have flere tags.
 
-For at tilføje en kategori, tryk på "+ Tilføj Kategori". Indtast navnet på kategorien og tryk på Gem. Det samme gælder for tags. For at redigere et tag eller en kategori, tryk på 'Rediger', og en dialogboks vil åbne, hvor du kan indtaste det nye navn. For at slette en kategori eller et tag, tryk på 'Slet'.
+For at tilføje en kategori, tryk på **+ Tilføj Kategori**. Indtast navnet på kategorien og tryk på Gem. Det samme gælder for tags. For at redigere et tag eller en kategori, tryk på 'Rediger', og en dialogboks vil åbne, hvor du kan indtaste det nye navn. For at slette en kategori eller et tag, tryk på 'Slet'.
 
 ![Kategorier og tags](/docs/docs_images/da/manage_tags_and_cats_da.png)
 
@@ -65,7 +65,7 @@ På denne side kan de globale mediefiler administreres. Disse mediefiler er tilg
 ### Administrering af mediefiler  
 
 **Upload ny mediefil**  
-Klik på "+ Upload ny mediefil" knappen, der befinder sig til venstre på siden. Dette åbner et modal vindue, hvor én eller flere mediefiler kan vælges i fil inputfeltet. Hvis der uploades flere filer på samme tid, er det ikke muligt at navngive dem, da de i stedet vil beholde deres filnavn. Disse navne kan ændres bagefter, ved at redigere hver enkel fil. Ved upload af en enkelt mediefil kan filnavnet ændres med det samme.
+Klik på **+ Upload ny mediefil** knappen, der befinder sig til venstre på siden. Dette åbner et modal vindue, hvor én eller flere mediefiler kan vælges i fil inputfeltet. Hvis der uploades flere filer på samme tid, er det ikke muligt at navngive dem, da de i stedet vil beholde deres filnavn. Disse navne kan ændres bagefter, ved at redigere hver enkel fil. Ved upload af en enkelt mediefil kan filnavnet ændres med det samme.
 
 Det er muligt at tildele mediefilerne et eller flere tags og en kategori. Disse kan hjælpe brugerne i organisationen til at finde de korrekte mediefiler i deres redigering af indhold. Mediefilen gemmes og uploades ved klik på gem knappen.
 
