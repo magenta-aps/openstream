@@ -10,6 +10,7 @@ import {
   token,
   selectedBranchID,
   showToast,
+  queryParams,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -296,7 +297,7 @@ async function addWebsiteToList(url) {
 
 // Helper function used by the rendering engine in renderSlide.js
 export function _renderEmbedWebsite(el, container) {
-  if (!window.__openstream_iframe_unlocker) {
+  if (!window.__openstream_iframe_unlocker && queryParams.mode !== "slideshow-player") {
     const placeholder = document.createElement("div");
     placeholder.className = "d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary";
     placeholder.style.borderWidth = "10px";
