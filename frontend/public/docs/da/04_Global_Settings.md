@@ -28,7 +28,7 @@ Som standard lander du på siden "Skrifttyper og farver".
 
 Siden **Skrifttyper og farver** lader dig administrere organisationens fælles skrifttyper og farveskema. Indholdet er opdelt i to sektioner: Brugerdefinerede Skrifttyper og Brugerdefinerede Farver. Alle skrifttyper og farver, du konfigurerer her, bliver tilgængelige i organisationens indholdsredigering.
 
-![Manage Colors and Fonts](/docs/docs_images/da/manage_fonts_and_colors.png)
+![Skrifttyper og farver side](/docs/docs_images/da/manage_fonts_and_colors_da.png)
 
 ### Brugerdefinerede Skrifttyper
 Sektionen **Brugerdefinerede Skrifttyper** viser alle uploadede skrifttyper. Tryk på **Tilføj Skrifttype** for at uploade en ny skrifttype med tilhørende fil og visningsnavn. Eksisterende skrifttyper kan omarrangeres via drag-and-drop, hvilket ændrer den rækkefølge, de bliver vist i inde i editoren. Skrifttyper kan redigeres eller slettes via handlingsknapperne *(Blyant ikonet)*.
