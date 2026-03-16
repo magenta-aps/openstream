@@ -1,13 +1,79 @@
-import { queryParams } from "../../utils/utils";
+import "./style.scss";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
+import InfiniteMarquee from "vanilla-infinite-marquee";
+import { BASE_URL } from "../../utils/constants";
+import { gettext } from "../../utils/locales";
 
-function stringToBool(s) {
-  return s === "true";
-}
+/**
+ * @typedef {Object} DomCtx
+ * @property {HTMLElement} DomCtx.locationTitle
+ * @property {HTMLElement} DomCtx.eventContainer
+ */
 
-console.log(queryParams);
+/**
+ * @typedef {Object} Ctx
+ * @property {string} Ctx.lang
+ * @property {string} Ctx.baseUrl
+ * @property {string} Ctx.kommune
+ * @property {number} Ctx.days
+ * @property {Array<string>} Ctx.libraries
+ * @property {Array<string>} Ctx.categories
+ * @property {string} Ctx.selectionMode
+ * @property {Array<string>} Ctx.selectedEventIds
+ * @property {boolean} Ctx.showDateTime
+ * @property {boolean} Ctx.showDescription
+ * @property {boolean} Ctx.showFreeEvents
+ * @property {boolean} Ctx.showPaidEvents
+ * @property {boolean} Ctx.showLocation
+ * @property {boolean} Ctx.showPrice
+ * @property {boolean} Ctx.showTitle
+ * @property {boolean} Ctx.showSubtitle
+ */
+
+/**
+ * @typedef {Object} DDFAPIEvent doest not contain all fields returned from the api, only the relevant ones
+ * @property {string} DDFAPIEvent.title
+ * @property {string} DDFAPIEvent.subtitle
+ * @property {Object} DDFAPIEvent.date_time
+ * @property {string} DDFAPIEvent.date_time.start
+ * @property {Array<string>} DDFAPIEvent.branches
+ * @property {Object} DDFAPIEvent.address
+ * @property {string} DDFAPIEvent.address.street
+ * @property {string} DDFAPIEvent.address.location
+ * @property {string} DDFAPIEvent.body
+ * @property {Object} DDFAPIEvent.ticket_categories
+ * @property {Object} DDFAPIEvent.ticket_categories.price
+ * @property {string} DDFAPIEvent.ticket_categories.price.currency
+ * @property {number} DDFAPIEvent.ticket_categories.price.value
+ * @property {string} DDFAPIEvent.url
+ */
+
+/**
+ * @typedef {Object} DDFEvent
+ * @property {string} DDFEvent.title
+ * @property {string} DDFEvent.subtitle
+ * @property {Date} DDFEvent.date
+ * @property {string} DDFEvent.location
+ * @property {string} DDFEvent.description
+ * @property {string} DDFEvent.price
+ */
+
+/** @type {DomCtx} */
+const domCtx = initDomCtx();
+
+/** @type {Ctx} */
 const ctx = {
+  lang: queryParams.lang,
+  baseUrl: queryParams.baseUrl || BASE_URL,
+  kommune: queryParams.kommune,
   days: Number(queryParams.days),
   libraries: queryParams.libraries.split(","),
+  categories: queryParams.categories?.split(",") ?? [],
+  selectionMode: queryParams.selectionMode,
+  selectedEventIds: queryParams.selectedEventIds?.split(",") ?? [],
   showDateTime: stringToBool(queryParams.showDateTime),
   showDescription: stringToBool(queryParams.showDescription),
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
@@ -17,4 +83,457 @@ const ctx = {
   showSubtitle: stringToBool(queryParams.showSubtitle),
   showTitle: stringToBool(queryParams.showSubtitle),
 };
-console.log(ctx);
+
+/**
+ * @returns {DomCtx}
+ */
+function initDomCtx() {
+  /** @type {DomCtx} */
+  const domCtxPrimitive = {
+    locationTitle: null,
+    eventContainer: null,
+  };
+
+  return {
+    get locationTitle() {
+      if (!domCtxPrimitive.locationTitle) {
+        domCtxPrimitive.locationTitle =
+          document.getElementById("location-title");
+      }
+
+      return domCtxPrimitive.locationTitle;
+    },
+    get eventContainer() {
+      if (!domCtxPrimitive.eventContainer) {
+        domCtxPrimitive.eventContainer =
+          document.getElementById("event-container");
+      }
+
+      return domCtxPrimitive.eventContainer;
+    },
+  };
+}
+
+(async function init() {
+  const apiEvents = await fetchEvents();
+  updateDateHeader();
+
+  const events = apiEvents.map(createEvent);
+  const eventElements = events.map(createEventElement);
+
+  eventElements.forEach((eventElement) => {
+    domCtx.eventContainer.appendChild(eventElement);
+  });
+
+  new InfiniteMarquee({
+    element: "#booking-body",
+    speed: 20,
+    direction: "top",
+    duplicate: 0,
+    on: {
+      beforeInit: () => {},
+
+      afterInit: () => {},
+    },
+  });
+})();
+
+/**
+ *
+ * @returns {Promise<Array<DDFAPIEvent>>}
+ */
+async function fetchEvents() {
+  try {
+    if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length === 0) {
+      // TODO handle display here
+      return null;
+    }
+
+    const params = new URLSearchParams();
+    if (ctx.kommune) params.set("kommune", ctx.kommune);
+    if (ctx.days !== undefined && ctx.days !== null) {
+      params.set("days", String(ctx.days));
+    }
+
+    const normalizedLibraries = ctx.libraries
+      .map((library) => library.toLowerCase().trim())
+      .filter((library) => library.length > 0);
+    const libraryList = normalizedLibraries.join(",");
+    params.set("libraries", libraryList);
+    // Retain backward compatibility with earlier API versions.
+    params.set("branches", libraryList);
+    if (normalizedLibraries.length > 0) {
+      params.set("library", normalizedLibraries[0]);
+    }
+
+    // In automatic mode, apply category filtering
+    // In manual mode, don't filter by categories - show all selected events
+    if (ctx.selectionMode !== "manual") {
+      const normalizedCategories = ctx.categories
+        .map((category) => category.toLowerCase().trim())
+        .filter((category) => category.length > 0);
+      if (normalizedCategories.length > 0) {
+        const categoryList = normalizedCategories.join(",");
+        params.set("categories", categoryList);
+        params.set("category", normalizedCategories[0]);
+      }
+    }
+
+    if (ctx.selectionMode === "manual") {
+      params.set("selectionMode", "manual");
+      if (ctx.selectedEventIds.length > 0) {
+        params.set("eventIds", ctx.selectedEventIds.join(","));
+      }
+    }
+
+    const token = localStorage.getItem("accessToken");
+    const apiKey = localStorage.getItem("apiKey");
+
+    const headers = { "Content-Type": "application/json" };
+    if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
+      headers["X-API-KEY"] = apiKey;
+    } else if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(
+      `${ctx.baseUrl}/api/ddb/events?${params.toString()}`,
+      { method: "GET", headers },
+    );
+
+    if (!response.ok) {
+      console.error(
+        "Failed to fetch events:",
+        response.status,
+        response.statusText,
+      );
+      return null;
+    }
+
+    const data = /** @type {Array<DDFAPIEvent>} */ (await response.json());
+    let events = Array.isArray(data) ? [...data] : [];
+
+    // In automatic mode, filter events by price if needed
+    // In manual mode, show all selected events regardless of price filters
+    if (
+      ctx.selectionMode !== "manual" &&
+      (!ctx.showFreeEvents || !ctx.showPaidEvents)
+    ) {
+      events = events.filter((event) => {
+        const isFree = isEventFree(event);
+        return (
+          (ctx.showFreeEvents && isFree) || (ctx.showPaidEvents && !isFree)
+        );
+      });
+    }
+
+    if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length > 0) {
+      const orderLookup = new Map();
+      ctx.selectedEventIds.forEach((id, index) => {
+        const normalized = normalizeEventId(id);
+        if (normalized) orderLookup.set(normalized, index);
+      });
+
+      events = events
+        .filter((event) => {
+          const normalizedId = normalizeEventId(getPrimaryEventId(event));
+          return orderLookup.has(normalizedId);
+        })
+        .sort((a, b) => {
+          const aId = normalizeEventId(getPrimaryEventId(a));
+          const bId = normalizeEventId(getPrimaryEventId(b));
+          const aOrder = orderLookup.has(aId)
+            ? orderLookup.get(aId)
+            : Number.MAX_SAFE_INTEGER;
+          const bOrder = orderLookup.has(bId)
+            ? orderLookup.get(bId)
+            : Number.MAX_SAFE_INTEGER;
+          return aOrder - bOrder;
+        });
+    }
+
+    return events;
+  } catch (error) {
+    console.error("Error fetching events:", error);
+    return null;
+  }
+}
+
+function updateDateHeader() {
+  const header = document.querySelector("#formatted-date-header");
+  if (!header) return;
+
+  const currentDate = new Date();
+  const dayNames = [
+    "SØNDAG",
+    "MANDAG",
+    "TIRSDAG",
+    "ONSDAG",
+    "TORSDAG",
+    "FREDAG",
+    "LØRDAG",
+  ];
+
+  const day = String(currentDate.getDate()).padStart(2, "0");
+  const month = String(currentDate.getMonth() + 1).padStart(2, "0");
+  const year = String(currentDate.getFullYear()).slice(-2);
+  const formattedDate = `${dayNames[currentDate.getDay()]} ${day}-${month}-${year}`;
+
+  header.textContent = formattedDate;
+
+  domCtx.locationTitle.textContent = ctx.kommune;
+}
+
+/**
+ * @description
+ * Creates an event shaped object from the data recieved via the backend
+ * @param {DDFAPIEvent} apiEvent
+ * @returns {DDFEvent}
+ */
+function createEvent(apiEvent) {
+  const selectedLibrarySet = new Set(
+    (ctx.libraries || [])
+      .map((library) => library.toLowerCase().trim())
+      .filter((library) => library.length > 0),
+  );
+
+  const title = apiEvent.title || "Untitled Event";
+  const subtitle = apiEvent.subtitle || "";
+  const date = ctx.showDateTime ? new Date(apiEvent.date_time?.start) : null;
+
+  let branches = "";
+  if (Array.isArray(apiEvent.branches) && apiEvent.branches.length > 0) {
+    const filteredBranches =
+      selectedLibrarySet.size > 0
+        ? apiEvent.branches.filter((branch) =>
+            selectedLibrarySet.has(String(branch).toLowerCase()),
+          )
+        : apiEvent.branches;
+    branches = filteredBranches.join(", ");
+  }
+
+  // Show general location (e.g. library/branch) and the specific sub-location if available
+  const generalLocation = branches;
+  const subLocation = apiEvent.address
+    ? apiEvent.address.location || apiEvent.address.street || ""
+    : "";
+  const location = !ctx.showLocation
+    ? ""
+    : generalLocation && subLocation
+      ? ` &nbsp;|&nbsp; ${generalLocation}`
+      : generalLocation || subLocation;
+
+  const description = ctx.showDescription ? apiEvent.body : "";
+  const price = getEventPrice(apiEvent);
+
+  return {
+    title,
+    subtitle,
+    date,
+    location,
+    description,
+    price,
+  };
+}
+
+/**
+ * @param {DDFEvent} event
+ */
+function createEventElement(event) {
+  const dateFormatter = new Intl.DateTimeFormat(ctx.lang, {
+    day: "2-digit",
+    month: "long",
+  });
+
+  const timeFormatter = new Intl.DateTimeFormat(ctx.lang, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const eventElement = document.createElement("div");
+  eventElement.classList.add("event-entry");
+
+  eventElement.innerHTML = `
+    <div class="event-details">
+      <div class="time">
+        <p class="time-row">${dateFormatter.format(event.date)}</p>
+        <p class="time-row">kl. ${timeFormatter.format(event.date)}</p>
+      </div>
+
+      <div class="event-info">
+        <div class="event-title">${event.title || "Untitled Booking"}</div>
+        <div class="event-location">
+          ${event.location || "Ikke angivet"}
+          <span class="price">| ${event.price}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return eventElement;
+}
+
+/**
+ * @param {string} value
+ */
+function normalizeEventId(value) {
+  if (value === null || value === undefined) return "";
+  const text = String(value).trim();
+  return text ? text.toLowerCase() : "";
+}
+
+/**
+ * @param {DDFAPIEvent} event
+ */
+function isEventFree(event) {
+  if (!event || !Array.isArray(event.ticket_categories)) return true;
+
+  // Check if all ticket categories have price value of 0
+  return event.ticket_categories.every((category) => {
+    const price = normalizePriceValue(category?.price?.value);
+    return price === null || price === 0;
+  });
+}
+
+/**
+ * @param {DDFAPIEvent} event
+ */
+function getPrimaryEventId(event) {
+  const candidates = getEventIdCandidates(event);
+  return candidates.length > 0 ? candidates[0] : "";
+}
+
+/**
+ *
+ * @param {DDFAPIEvent} event
+ * @returns {Array<string>}
+ */
+function getEventIdCandidates(event) {
+  /** @type {Array<string>} */
+  const candidates = [];
+  if (!event || typeof event !== "object") return candidates;
+
+  const keys = [
+    "id",
+    "event_id",
+    "eventId",
+    "record_id",
+    "recordId",
+    "uuid",
+    "slug",
+  ];
+
+  keys.forEach((key) => {
+    const value = event[key];
+    if (value === null || value === undefined) return;
+    const text = String(value).trim();
+    if (text) candidates.push(text);
+  });
+
+  if (typeof event?.url === "string") {
+    const text = event.url.trim();
+    if (text) candidates.push(text);
+  }
+
+  if (event?.title && event?.date_time?.start) {
+    const text = `${event.title}|${event.date_time.start}`.trim();
+    if (text) candidates.push(text);
+  }
+
+  return candidates;
+}
+
+/**
+ * @description
+ * Retrieves the price for a given DDF event using the returned obj from the api
+ * @param {DDFAPIEvent} event
+ * @returns {string}
+ */
+function getEventPrice(event) {
+  if (
+    !event ||
+    !Array.isArray(event.ticket_categories) ||
+    event.ticket_categories.length === 0
+  ) {
+    return gettext("Free");
+  }
+
+  // Get the minimum price from all ticket categories
+  const prices = event.ticket_categories
+    .map((category) => normalizePriceValue(category?.price?.value))
+    .filter((price) => price !== null);
+
+  if (prices.length === 0 || prices.every((price) => price === 0)) {
+    return gettext("Free");
+  }
+
+  const minPrice = Math.min(...prices);
+  const currency = event.ticket_categories[0]?.price?.currency || "DKK";
+  const formattedPrice = Number.isFinite(minPrice)
+    ? minPrice.toLocaleString("da-DK", {
+        minimumFractionDigits: minPrice % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      })
+    : "0";
+
+  return `${formattedPrice} ${currency}`;
+}
+
+function normalizePriceValue(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  let str = String(value).trim();
+  if (!str) return null;
+
+  const lower = str.toLowerCase();
+  const freeKeywords = [
+    "gratis",
+    "free",
+    "fri entre",
+    "fri entr\u00e9",
+    "fri adgang",
+  ];
+
+  if (freeKeywords.some((keyword) => lower.includes(keyword))) {
+    return 0;
+  }
+
+  str = lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
+  if (!str) return null;
+
+  const commaCount = (str.match(/,/g) || []).length;
+  const dotCount = (str.match(/\./g) || []).length;
+
+  if (commaCount > 0 && dotCount > 0) {
+    if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
+      str = str.replace(/\./g, "");
+    } else {
+      str = str.replace(/,/g, "");
+    }
+  }
+
+  if (commaCount === 1 && dotCount === 0) {
+    str = str.replace(/,/g, ".");
+  } else if (commaCount > 1 && dotCount === 0) {
+    str = str.replace(/,/g, "");
+  }
+
+  if (dotCount > 1 && commaCount === 0) {
+    str = str.replace(/\./g, "");
+  }
+
+  const parsed = Number(str);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * @description
+ * Small helper function for converting the "show" properties of ctx to a boolean
+ * @param {string} s
+ */
+function stringToBool(s) {
+  return s === "true";
+}
