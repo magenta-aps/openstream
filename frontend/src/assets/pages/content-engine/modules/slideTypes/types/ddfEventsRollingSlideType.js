@@ -1946,7 +1946,9 @@ export const DDFEventsRolling = {
 
   async generateSlide(config) {
     const libraries = Array.isArray(config.libraries) ? config.libraries : [];
-    const categories = Array.isArray(config.categories) ? config.categories : [];
+    const categories = Array.isArray(config.categories)
+      ? config.categories
+      : [];
 
     const selectionMode =
       config.selectionMode === "manual" ? "manual" : "automatic";
@@ -1957,6 +1959,7 @@ export const DDFEventsRolling = {
       : [];
 
     const params = {
+      lang: document.documentElement.lang,
       kommune: config.kommune || "",
       days: selectionMode === "manual" ? "0" : config.days || "7",
       slideDuration: config.slideDuration || "",
