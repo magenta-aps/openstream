@@ -255,10 +255,6 @@ function updateExistingEmbedWebsiteElement(url) {
     if (iframeEl) {
       iframeEl.src = url;
     }
-    const webviewEl = containerEl.querySelector("webview");
-    if (webviewEl) {
-      webviewEl.src = url;
-    }
   }
 
   // Re-select the element to maintain selection and update toolbar
@@ -301,26 +297,7 @@ async function addWebsiteToList(url) {
 
 // Helper function used by the rendering engine in renderSlide.js
 export function _renderEmbedWebsite(el, container) {
-  const isSlideshowPlayer = queryParams.mode === "slideshow-player";
-
-  // slideshow-player v1 (or no version) falls back to webview
-  if (isSlideshowPlayer && queryParams.version !== "2") {
-    const webviewEl = document.createElement("webview");
-    webviewEl.src = el.url;
-    webviewEl.style.width = "100%";
-    webviewEl.style.height = "100%";
-    webviewEl.style.border = "none";
-    webviewEl.style.pointerEvents = "none";
-    const webMuted = typeof el.muted !== "undefined" ? el.muted : true;
-    webviewEl.addEventListener("dom-ready", () => {
-      webviewEl.setAudioMuted(webMuted);
-    });
-    container.appendChild(webviewEl);
-    return;
-  }
-
-  // Non-slideshow-player without the extension: show placeholder
-  if (!window.__openstream_iframe_unlocker && !isSlideshowPlayer) {
+  if (!window.__openstream_iframe_unlocker && queryParams.mode !== "slideshow-player") {
     const placeholder = document.createElement("div");
     placeholder.className = "d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary";
     placeholder.style.borderWidth = "10px";
@@ -335,7 +312,6 @@ export function _renderEmbedWebsite(el, container) {
     return;
   }
 
-  // slideshow-player v2 or editor with extension: use iframe
   const iframeEl = document.createElement("iframe");
   iframeEl.src = el.url;
   iframeEl.style.width = "100%";

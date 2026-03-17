@@ -603,27 +603,14 @@ function openEditDisplayModal(groupId, displayId) {
   }
 
   // Build URL dynamically using current domain
-  const versionCheckbox = document.getElementById("editDisplayVersionV2");
-  const buildDisplayUrl = () => {
-    const useV2 = versionCheckbox ? versionCheckbox.checked : true;
-    return (
-      window.location.origin +
-      "/open-screen?displayWebsiteId=" +
-      display.id +
-      "&apiKey=" +
-      (apiKey || "") +
-      "&mode=slideshow-player" +
-      (useV2 ? "&version=2" : "")
-    );
-  };
-  if (editDisplayUrlInputEl) editDisplayUrlInputEl.value = buildDisplayUrl();
-  if (versionCheckbox) {
-    versionCheckbox.removeEventListener("change", versionCheckbox._displayUrlHandler);
-    versionCheckbox._displayUrlHandler = () => {
-      if (editDisplayUrlInputEl) editDisplayUrlInputEl.value = buildDisplayUrl();
-    };
-    versionCheckbox.addEventListener("change", versionCheckbox._displayUrlHandler);
-  }
+  const urlPath =
+    "/open-screen?displayWebsiteId=" +
+    display.id +
+    "&apiKey=" +
+    (apiKey || "") +
+    "&mode=slideshow-player";
+  const fullUrl = window.location.origin + urlPath;
+  if (editDisplayUrlInputEl) editDisplayUrlInputEl.value = fullUrl;
 
   if (editDisplayModal) {
     editDisplayModal.show();
@@ -1136,24 +1123,17 @@ async function loadSlideshows() {
 }
 
 async function copyAPIKey() {
-  const regUrlInputEl = document.getElementById("registrationUrlInput");
-  const aspectSelector = document.getElementById("registrationAspectRatio");
-  const versionCheckbox = document.getElementById("registrationVersion");
-
-  const buildRegistrationUrl = () => {
-    let url = `${window.location.origin}/connect-screen?apiKey=${apiKey}`;
-    if (aspectSelector && aspectSelector.value) {
-      url += `&aspect_ratio=${encodeURIComponent(aspectSelector.value)}`;
-    }
-    if (versionCheckbox && versionCheckbox.checked) {
-      url += `&version=2`;
-    }
-    return url;
-  };
+  // Build the full registration URL. Adjust the base URL if needed.
+  let registrationUrl = `${window.location.origin}/connect-screen?apiKey=${apiKey}`;
+  const selector = document.getElementById("registrationAspectRatio");
+  if (selector && selector.value) {
+    registrationUrl += `&aspect_ratio=${encodeURIComponent(selector.value)}`;
+  }
 
   // Set the URL into the modal's input.
+  const regUrlInputEl = document.getElementById("registrationUrlInput");
   if (regUrlInputEl) {
-    regUrlInputEl.value = buildRegistrationUrl();
+    regUrlInputEl.value = registrationUrl;
   }
 
   // Also set the API key into the dedicated API key field (read-only)
@@ -1162,18 +1142,37 @@ async function copyAPIKey() {
     regApiKeyInputEl.value = apiKey || "";
   }
 
-  // If the user changes aspect ratio or version, rebuild the URL live.
+  // If the user changes the aspect ratio in the modal, update the input live.
+  const aspectSelector = document.getElementById("registrationAspectRatio");
   const updateRegistrationUrlInput = () => {
-    if (regUrlInputEl) regUrlInputEl.value = buildRegistrationUrl();
+    const inputEl = document.getElementById("registrationUrlInput");
+    if (!inputEl) return;
+    let url = inputEl.value || "";
+    try {
+      const u = new URL(url);
+      // remove any existing aspect_ratio param
+      u.searchParams.delete("aspect_ratio");
+      if (aspectSelector && aspectSelector.value) {
+        u.searchParams.set("aspect_ratio", aspectSelector.value);
+      }
+      inputEl.value = u.toString();
+    } catch (e) {
+      // fallback: simple append/remove
+      url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
+      url = url.replace(/[?&]$/, "");
+      if (aspectSelector && aspectSelector.value) {
+        url +=
+          (url.includes("?") ? "&" : "?") +
+          `aspect_ratio=${encodeURIComponent(aspectSelector.value)}`;
+      }
+      inputEl.value = url;
+    }
   };
 
   if (aspectSelector) {
+    // Make sure we don't attach multiple listeners if modal opened repeatedly
     aspectSelector.removeEventListener("change", updateRegistrationUrlInput);
     aspectSelector.addEventListener("change", updateRegistrationUrlInput);
-  }
-  if (versionCheckbox) {
-    versionCheckbox.removeEventListener("change", updateRegistrationUrlInput);
-    versionCheckbox.addEventListener("change", updateRegistrationUrlInput);
   }
 
   // Show the modal.

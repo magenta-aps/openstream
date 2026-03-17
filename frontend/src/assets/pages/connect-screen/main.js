@@ -21,7 +21,6 @@ const apiKey = urlParams.get("apiKey");
 const aspectRatio = urlParams.get("aspect_ratio");
 const uid = urlParams.get("uid");
 const hostname = urlParams.get("hostname");
-const version = urlParams.get("version");
 
 // DOM elements
 const loadingState = document.getElementById("loading-state");
@@ -148,7 +147,7 @@ async function checkForGroupAssignment(screenId) {
 
       if (data && data.groupId) {
         // Redirect to the open-screen URL when a group is assigned.
-        window.location.href = `/open-screen?displayWebsiteId=${screenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ''}${uid ? `&uid=${uid}` : ''}${version ? `&version=${version}` : ''}`;
+        window.location.href = `/open-screen?displayWebsiteId=${screenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ''}${uid ? `&uid=${uid}` : ''}`;
         return true;
       }
       return false;
