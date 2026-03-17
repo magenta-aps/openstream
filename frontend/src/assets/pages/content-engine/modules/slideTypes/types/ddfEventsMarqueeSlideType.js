@@ -7,9 +7,9 @@ import { SlideTypeUtils } from "../slideTypeRegistry.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 
 export const DDFEventsRolling = {
-  name: "DDF events rolling",
+  name: "DDF events marquee",
   description:
-    "Displays events from the Danish Digital Library, but in a rolling format",
+    "Displays events from the Danish Digital Library, but in a marquee format",
   categoryId: 1,
 
   ...SlideTypeUtils.getDefaultSlideSettings(),
@@ -61,7 +61,9 @@ export const DDFEventsRolling = {
         throw new Error(`Failed to fetch library data: ${response.statusText}`);
       }
 
-      this._librariesData = await response.json();
+      const data = await response.json();
+      this._librariesData = data.kommuner;
+
       return this._librariesData;
     } catch (error) {
       console.error("Error fetching library data:", error);
@@ -114,8 +116,8 @@ export const DDFEventsRolling = {
       this.initializeManualSelection(config);
 
       return await SlideTypeUtils.loadFormTemplateWithCallback(
-        "/slide-types/ddf-events-rolling-form",
-        "DDF Events Rolling Form",
+        "/slide-types/ddf-events-marquee-form",
+        "DDF Events Marquee Form",
         () => {
           translateHTML();
           this.populateFormData(config);
@@ -1994,7 +1996,7 @@ export const DDFEventsRolling = {
     }
 
     return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/ddf-events-rolling",
+      "/slide-types/ddf-events-marquee",
       params,
       "DDF Events Rolling",
     );
