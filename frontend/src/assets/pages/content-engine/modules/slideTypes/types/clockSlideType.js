@@ -19,7 +19,6 @@ export const ClockSlideType = {
     const config = existingConfig || {};
     return {
       color: config.color || "white",
-      size: config.size || 100,
     };
   },
 
@@ -67,9 +66,6 @@ export const ClockSlideType = {
         if (customColorPicker) customColorPicker.value = config.color;
       }
     }
-
-    // Set size
-    this.setElementValue("clock-size-input", config.size);
 
     // Update preview
     this.updatePreviewColor(config.color);
@@ -165,7 +161,6 @@ export const ClockSlideType = {
   async generateSlide(config) {
     const params = {
       color: config.color || "white",
-      size: config.size || "100",
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -178,7 +173,6 @@ export const ClockSlideType = {
   extractFormData() {
     const colorSelect = document.getElementById("choose-color");
     const customColorPicker = document.getElementById("custom-color-picker");
-    const sizeInput = document.getElementById("clock-size-input");
 
     let color = "white";
     if (colorSelect) {
@@ -189,11 +183,8 @@ export const ClockSlideType = {
       }
     }
 
-    const size = parseInt(sizeInput?.value) || 100;
-
     return {
       color: color,
-      size: size,
     };
   },
 

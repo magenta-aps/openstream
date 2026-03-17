@@ -5,7 +5,6 @@ import { queryParams } from "../../utils/utils";
 // Parse config from query parameters
 const config = {
   color: queryParams.color || "white",
-  size: parseInt(queryParams.size) || 100,
 };
 
 document.addEventListener("DOMContentLoaded", function () {
