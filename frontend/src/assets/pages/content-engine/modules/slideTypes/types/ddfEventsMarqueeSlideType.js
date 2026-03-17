@@ -680,7 +680,8 @@ export const DDFEventsRolling = {
       this.currentLibrariesData[selectedMunicipality]
         ? this.currentLibrariesData[selectedMunicipality]
         : null;
-    const libraries = municipalityData?.libraries || [];
+    const libraries =
+      municipalityData?.libraries?.map((library) => library.name) || [];
 
     if (!Array.isArray(libraries) || libraries.length === 0) {
       setPlaceholder(
@@ -1762,11 +1763,13 @@ export const DDFEventsRolling = {
       this.currentLibrariesData[kommune] &&
       Array.isArray(this.currentLibrariesData[kommune].libraries)
     ) {
-      this.currentLibrariesData[kommune].libraries.forEach((libraryName) => {
-        if (typeof libraryName === "string") {
-          lookup.set(libraryName.toLowerCase(), libraryName);
-        }
-      });
+      this.currentLibrariesData[kommune].libraries.forEach(
+        ({ name: libraryName }) => {
+          if (typeof libraryName === "string") {
+            lookup.set(libraryName.toLowerCase(), libraryName);
+          }
+        },
+      );
     }
 
     return lookup;
