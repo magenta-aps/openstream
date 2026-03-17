@@ -270,9 +270,9 @@ class SlideTypeRegistry {
       this.registerSlideType(13, DdbOpeningHoursSlideType);
 
       // Import ddf rolling slide type
-      const { DDFEventsRolling } =
-        await import("./types/ddfEventsRollingSlideType.js");
-      this.registerSlideType(14, DDFEventsRolling);
+      const { DDFEventsRolling: DDFEventsMarquee } =
+        await import("./types/ddfEventsMarqueeSlideType.js");
+      this.registerSlideType(14, DDFEventsMarquee);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }
