@@ -124,11 +124,11 @@ async function createScreen() {
 /**
  * Check if screen is assigned to a group
  */
-async function checkForGroupAssignment(screenId) {
+async function checkForGroupAssignment(checkScreenId) {
   try {
     // If uid or hostname provided, include them in the check querystring
     const checkUrl = new URL(`${BASE_URL}/api/check-screen-group/`);
-    checkUrl.searchParams.set("screenId", screenId);
+    checkUrl.searchParams.set("screenId", checkScreenId);
     checkUrl.searchParams.set("apiKey", apiKey);
     if (uid) checkUrl.searchParams.set("uid", uid);
     if (hostname) checkUrl.searchParams.set("hostname", hostname);
@@ -147,12 +147,14 @@ async function checkForGroupAssignment(screenId) {
 
       if (data && data.groupId) {
         // Redirect to the open-screen URL when a group is assigned.
-        window.location.href = `/open-screen?displayWebsiteId=${screenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ''}${uid ? `&uid=${uid}` : ''}`;
+        window.location.href = `/open-screen?displayWebsiteId=${checkScreenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ''}${uid ? `&uid=${uid}` : ''}`;
         return true;
       }
       return false;
     } else if (response.status === 404) {
-      // Screen not found, create a new one
+      // Screen not found — stale screenId (e.g. from a different branch in localStorage).
+      // Create a new screen and update the module-level screenId so subsequent SSE
+      // calls use the correct id instead of the stale one.
       const newScreenId = await createScreen();
       screenId = newScreenId;
       localStorage.setItem("screenId", newScreenId);
@@ -225,8 +227,8 @@ function initLiveReload() {
   eventSource.addEventListener('custom-event', (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.model == "DisplayWebsite") {
-      console.log("DisplayWebsite change detected");
+    if (data.model == "DisplayWebsite" && String(data.id) === String(screenId)) {
+      console.log("DisplayWebsite change detected for current screen");
       checkForGroupAssignment(screenId);
     }
   });
