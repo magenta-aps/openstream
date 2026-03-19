@@ -1943,6 +1943,9 @@
   "Title Font Size (rem)": {
     "da": "Titel skrift størrelse (rem)"
   },
+  "Date font size (px)": {
+    "da": "Dato skriftstørrelse (pixels)"
+  },
   "Description Font Size (rem)": {
     "da": "Beskrivelse skrift størrelse (rem)"
   },
