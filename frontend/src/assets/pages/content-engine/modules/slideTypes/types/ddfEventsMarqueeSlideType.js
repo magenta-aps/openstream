@@ -4,7 +4,10 @@
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
-import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../../../../utils/utils.js";
 
 export const DDFEventsRolling = {
   name: "DDF events marquee",
@@ -1986,6 +1989,7 @@ export const DDFEventsRolling = {
       : [];
 
     const params = {
+      mode: queryParams.mode,
       lang: document.documentElement.lang,
       kommune: config.kommune || "",
       days: selectionMode === "manual" ? "0" : config.days || "7",

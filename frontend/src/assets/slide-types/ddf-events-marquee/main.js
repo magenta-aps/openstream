@@ -16,6 +16,7 @@ import { asMarquee } from "../../utils/marqueeUtils";
 
 /**
  * @typedef {Object} Ctx
+ * @property {string} Ctx.mode
  * @property {string} Ctx.lang
  * @property {string} Ctx.baseUrl
  * @property {string} Ctx.kommune
@@ -68,6 +69,7 @@ const domCtx = initDomCtx();
 
 /** @type {Ctx} */
 const ctx = {
+  mode: queryParams.mode,
   lang: queryParams.lang,
   baseUrl: queryParams.baseUrl || BASE_URL,
   kommune: queryParams.kommune,
@@ -152,9 +154,12 @@ function initDomCtx() {
     direction: "up",
     speed: ctx.scrollSpeed,
   });
-  window.addEventListener("resize", () => {
-    update();
-  });
+
+  if (ctx.mode === "edit") {
+    window.addEventListener("resize", () => {
+      update();
+    });
+  }
 })();
 
 /**
