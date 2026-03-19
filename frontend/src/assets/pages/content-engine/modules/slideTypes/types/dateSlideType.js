@@ -466,7 +466,7 @@ export const DateSlideType = {
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the weekday value, expected to be called by an event listener function
    * @param {string} value
    */
   setWeekday(value) {
@@ -477,7 +477,7 @@ export const DateSlideType = {
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the day value, expected to be called by an event listener function
    * @param {string} value
    */
   setDay(value) {
@@ -488,7 +488,7 @@ export const DateSlideType = {
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the month value, expected to be called by an event listener function
    * @param {string} value
    */
   setMonth(value) {
