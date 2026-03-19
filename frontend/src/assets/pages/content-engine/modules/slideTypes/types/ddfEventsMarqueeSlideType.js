@@ -85,7 +85,7 @@ export const DDFEventsRolling = {
       libraries: normalizedLibraries,
       categories: normalizedCategories,
       days: config.days || "",
-      slideDuration: config.slideDuration || "",
+      scrollSpeed: config.scrollSpeed || "",
       showTitle: config.showTitle !== false,
       showSubtitle: config.showSubtitle || false,
       showDateTime: config.showDateTime !== false,
@@ -172,7 +172,12 @@ export const DDFEventsRolling = {
 
     // Set form values
     this.setElementValue("nrOfDaysInput", config.days);
-    this.setElementValue("slideDurationInput", config.slideDuration);
+
+    this.setElementValue("scroll-speed-input", config.scrollSpeed);
+    const scrollSpeedDisplayEl = document.getElementById(
+      "scroll-speed-display",
+    );
+    scrollSpeedDisplayEl.textContent = config.scrollSpeed;
 
     // Set checkboxes
     const checkboxMapping = {
@@ -1284,6 +1289,23 @@ export const DDFEventsRolling = {
     );
     if (selectedListListener)
       this.eventListenerCleanup.push(selectedListListener);
+
+    const scrollSpeedListener = SlideTypeUtils.setupEventListener(
+      "scroll-speed-input",
+      "input",
+      (event) => {
+        const scrollSpeedDisplayEl = document.getElementById(
+          "scroll-speed-display",
+        );
+        if (!scrollSpeedDisplayEl) {
+          return;
+        }
+        scrollSpeedDisplayEl.textContent = event.target.value;
+      },
+      this,
+    );
+    if (scrollSpeedListener)
+      this.eventListenerCleanup.push(scrollSpeedListener);
   },
 
   cleanupFormEventListeners() {
@@ -1967,7 +1989,7 @@ export const DDFEventsRolling = {
       lang: document.documentElement.lang,
       kommune: config.kommune || "",
       days: selectionMode === "manual" ? "0" : config.days || "7",
-      slideDuration: config.slideDuration || "",
+      scrollSpeed: config.scrollSpeed || "",
       showTitle: config.showTitle === false ? "false" : "true",
       showSubtitle: config.showSubtitle ? "true" : "false",
       showDescription: config.showDescription ? "true" : "false",
@@ -2049,7 +2071,7 @@ export const DDFEventsRolling = {
       libraries: selectedLibraries,
       categories: selectedCategories,
       days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
-      slideDuration: getElementValue("slideDurationInput"),
+      scrollSpeed: getElementValue("scroll-speed-input"),
       showTitle: getElementChecked("title"),
       showSubtitle: getElementChecked("subtitle"),
       showDateTime: getElementChecked("dateTime"),
