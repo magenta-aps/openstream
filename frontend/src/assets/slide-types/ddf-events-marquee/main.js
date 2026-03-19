@@ -3,7 +3,6 @@ import {
   queryParams,
   shouldUseApiKeyInSlideTypeIframe,
 } from "../../utils/utils";
-import InfiniteMarquee from "vanilla-infinite-marquee";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
 import { asMarquee } from "../../utils/marqueeUtils";
@@ -122,7 +121,7 @@ function initDomCtx() {
 (async function init() {
   const apiEvents = await fetchEvents();
   // header is updated after events have been loaded
-  updateDateHeader();
+  domCtx.locationTitle.textContent = ctx.kommune;
 
   const events = apiEvents.map(createEvent);
   const eventElements = events.map(createEventElement);
@@ -148,7 +147,6 @@ function initDomCtx() {
   eventElements.forEach((eventElement) => {
     domCtx.eventContainer.appendChild(eventElement);
   });
-  //domCtx.eventContainer.appendChild(emptyElement);
 
   const { update } = asMarquee(domCtx.eventContainer, emptyElement, {
     direction: "up",
@@ -281,31 +279,6 @@ async function fetchEvents() {
     console.error("Error fetching events:", error);
     return null;
   }
-}
-
-function updateDateHeader() {
-  const header = document.querySelector("#formatted-date-header");
-  if (!header) return;
-
-  const currentDate = new Date();
-  const dayNames = [
-    "SØNDAG",
-    "MANDAG",
-    "TIRSDAG",
-    "ONSDAG",
-    "TORSDAG",
-    "FREDAG",
-    "LØRDAG",
-  ];
-
-  const day = String(currentDate.getDate()).padStart(2, "0");
-  const month = String(currentDate.getMonth() + 1).padStart(2, "0");
-  const year = String(currentDate.getFullYear()).slice(-2);
-  const formattedDate = `${dayNames[currentDate.getDay()]} ${day}-${month}-${year}`;
-
-  header.textContent = formattedDate;
-
-  domCtx.locationTitle.textContent = ctx.kommune;
 }
 
 /**
