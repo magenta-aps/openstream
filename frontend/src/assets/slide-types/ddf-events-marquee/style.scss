@@ -1,113 +1,101 @@
 /* SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> */
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
-@import "../../scss/main";
-@import "../../../../node_modules/vanilla-infinite-marquee/infinite-marquee";
+@use "../../scss/main";
+@use "../../scss/marquee";
 
 html,
 body {
-    height: 100%;
-    margin: 0;
-    background-color: $darkest-gray;
+  height: 100%;
+  margin: 0;
+  background-color: main.$darkest-gray;
+  display: flex;
+  flex-direction: column;
 }
 
 * {
-    font-family: Figtree, sans-serif;
+  font-family: Figtree, sans-serif;
 }
 
 /* === 2. The Fixed-Size Header === */
 #header {
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: $white;
-    background-color: rgb(4 4 47);
-    padding: 1rem 2rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-shrink: 0; /* This tells the header NOT to shrink */
-    z-index: 2;
-    position: relative;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: main.$white;
+  background-color: rgb(4 4 47);
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0; /* This tells the header NOT to shrink */
+  z-index: 2;
+  position: relative;
 }
 
 .location-name-container {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.5em;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5em;
 }
 
 .location-name {
-    word-break: break-word;
-    text-align: left;
+  word-break: break-word;
+  text-align: left;
 }
 
 .date-display {
-    text-align: right;
-    font-weight: bold;
+  text-align: right;
+  font-weight: bold;
 }
 
 .event-entry {
-    color: $white;
-    background: $darkest-gray;
-    padding: 1.5rem;
-    box-shadow: 0 0 10px rgba($black, 0.05);
-    flex-shrink: 0;
-    border-bottom: 2px solid $lightest-gray;
-    width: 100vw;
+  color: main.$white;
+  background: main.$darkest-gray;
+  padding: 1.5rem;
+  box-shadow: 0 0 10px rgba(main.$black, 0.05);
+  flex-shrink: 0;
+  border-bottom: 2px solid main.$lightest-gray;
+  width: 100vw;
 }
 
 .event-details {
-    display: flex;
-    align-items: center;
-    gap: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
 }
 
 .time {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    min-width: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-width: 100px;
 
-    .time-row {
-        font-size: 1.4rem;
-        font-weight: bold;
-        color: $warning-yellow;
-    }
+  .time-row {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: main.$warning-yellow;
+  }
 }
 
 .event-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 
-    .event-title {
-        font-size: 1.6rem;
-        font-weight: bold;
-        color: $white;
-        margin-bottom: 0.5rem;
+  .event-title {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: main.$white;
+    margin-bottom: 0.5rem;
+  }
+
+  .event-location {
+    font-size: 1.2rem;
+    color: main.$neutral-blue-light;
+
+    .price {
+      color: main.$secondary-accent;
     }
-
-    .event-location {
-        font-size: 1.2rem;
-        color: $neutral-blue-light;
-
-        .price {
-            color: $secondary-accent;
-        }
-    }
-
-    .booking-organizer {
-        font-size: 1.2rem;
-        color: $orange-light;
-
-        strong {
-            color: $white;
-        }
-    }
-}
-
-#event-body {
-    width: 100%;
-    z-index: 1;
+  }
 }

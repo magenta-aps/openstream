@@ -6,6 +6,7 @@ import {
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
+import { asMarquee } from "../../utils/marqueeUtils";
 
 /**
  * @typedef {Object} DomCtx
@@ -21,6 +22,7 @@ import { gettext } from "../../utils/locales";
  * @property {number} Ctx.days
  * @property {Array<string>} Ctx.libraries
  * @property {Array<string>} Ctx.categories
+ * @property {number} Ctx.scrollSpeed
  * @property {string} Ctx.selectionMode
  * @property {Array<string>} Ctx.selectedEventIds
  * @property {boolean} Ctx.showDateTime
@@ -72,6 +74,7 @@ const ctx = {
   days: Number(queryParams.days),
   libraries: queryParams.libraries.split(","),
   categories: queryParams.categories?.split(",") ?? [],
+  scrollSpeed: Number(queryParams.scrollSpeed),
   selectionMode: queryParams.selectionMode,
   selectedEventIds: queryParams.selectedEventIds?.split(",") ?? [],
   showDateTime: stringToBool(queryParams.showDateTime),
@@ -116,25 +119,41 @@ function initDomCtx() {
 
 (async function init() {
   const apiEvents = await fetchEvents();
+  // header is updated after events have been loaded
   updateDateHeader();
 
   const events = apiEvents.map(createEvent);
   const eventElements = events.map(createEventElement);
 
+  const emptyElement = document.createElement("div");
+  emptyElement.classList.add("event-entry");
+  emptyElement.innerHTML = `
+      <div class="event-details">
+        <div class="time">
+          <p class="time-row"></p>
+          <p class="time-row"></p>
+        </div>
+
+        <div class="event-info">
+          <div class="event-title"></div>
+          <div class="event-location">
+            <span class="price"></span>
+          </div>
+        </div>
+      </div>
+    `;
+
   eventElements.forEach((eventElement) => {
     domCtx.eventContainer.appendChild(eventElement);
   });
+  //domCtx.eventContainer.appendChild(emptyElement);
 
-  new InfiniteMarquee({
-    element: "#booking-body",
-    speed: 20,
-    direction: "top",
-    duplicate: 0,
-    on: {
-      beforeInit: () => {},
-
-      afterInit: () => {},
-    },
+  const { update } = asMarquee(domCtx.eventContainer, emptyElement, {
+    direction: "up",
+    speed: ctx.scrollSpeed,
+  });
+  window.addEventListener("resize", () => {
+    update();
   });
 })();
 

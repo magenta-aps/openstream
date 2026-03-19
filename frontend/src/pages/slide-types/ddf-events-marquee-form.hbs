@@ -202,11 +202,12 @@
         </div>
     </div>
 
-
     <div class="mb-4">
-        <label for="slideDurationInput" class="form-label mb-1">
-            {% trans "Slide Duration (in seconds):" %}
-        </label>
-        <input required type="number" id="slideDurationInput" class="form-control border-gray" min="0" value="10" />
+        <label for="scroll-speed" class="form-label">{% trans "Scroll speed" %}</label>
+        <div class="d-flex align-items-center">
+            <input id="scroll-speed-input" type="range" min="1" max="10" step="1" value="5" class="form-range me-3">
+            <span id="scroll-speed-display">5</span>
+        </div>
+        <div class="form-text">{% trans "Lower values = faster scrolling. Adjust to taste." %}</div>
     </div>
 {{/ base/containers/html-container }}
