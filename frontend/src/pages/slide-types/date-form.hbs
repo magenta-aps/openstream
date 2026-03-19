@@ -16,9 +16,9 @@
 
                     <select id="date-format-weekday-select" class="form-select border-gray">
                         <option value="">{% trans "Select day of week format" %}</option>
-                        <option value="narrow">{% trans "Day of week narrow" %}</option>
-                        <option value="short">{% trans "Day of week short" %}</option>
-                        <option selected value="long">{% trans "Day of week long"%}</option>
+                        <option value="narrow">{% trans "Day of week, narrow (F)" %}</option>
+                        <option value="short">{% trans "Day of week, short (Fri)" %}</option>
+                        <option selected value="long">{% trans "Day of week, long (Friday)"%}</option>
                     </select>
                </div>
 
@@ -27,8 +27,8 @@
 
                     <select id="date-format-day-select" class="form-select border-gray">
                         <option value="">{% trans "Select day format" %}</option>
-                        <option value="2-digit">{% trans "Day two digits" %}</option>
-                        <option value="numeric">{% trans "Day numeric" %}</option>
+                        <option value="2-digit">{% trans "Day two digits (01)" %}</option>
+                        <option value="numeric">{% trans "Day numeric (1)" %}</option>
                     </select>
                 </div>
 
@@ -37,11 +37,11 @@
 
                      <select id="date-format-month-select" class="form-select border-gray">
                          <option value="">{% trans "Select month format" %}</option>
-                         <option value="2-digit">{% trans "Month two digits" %}</option>
-                         <option value="numeric">{% trans "Month numeric" %}</option>
-                         <option value="narrow">{% trans "Month narrow" %}</option>
-                         <option value="short">{% trans "Month short" %}</option>
-                         <option value="long">{% trans "Month long"%}</option>
+                         <option value="2-digit">{% trans "Month two digits (01)" %}</option>
+                         <option value="numeric">{% trans "Month numeric (1)" %}</option>
+                         <option value="narrow">{% trans "Month narrow (J)" %}</option>
+                         <option value="short">{% trans "Month short (Jan)" %}</option>
+                         <option value="long">{% trans "Month long (January)"%}</option>
                      </select>
                  </div>
             {{/section}}
