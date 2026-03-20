@@ -24,6 +24,7 @@ xxx
 ## 7.x Layers
 - Layers side panel
 - Element settings (modal / side panel)
+(opdater link til element indstillinger ved skabelon docs)
 
 ## 7.x Play Content
 - knap
