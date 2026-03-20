@@ -17,7 +17,7 @@ As a **sub-organization administrator**, you have full access to all branches wi
 * Creation of new branches.
 * Changing the names of branches.
 * Deletion of existing branches.
-* Creation of sub-organization templates.
+* Creation of sub-organization templates *(Read more about these in the chapter on [Templates](#05_Templates)).*
 
 ![View for an sub-organization administrator](/docs/docs_images/en/suborg_admin_en_select_sub_org.png)
 
