@@ -1140,7 +1140,7 @@
     "da": "I dag"
   },
   "Day": {
-    "da": "dag"
+    "da": "Dag"
   },
   "Add a one-time scheduled event": {
     "da": "Tilføj en engangs planlagt begivenhed"
@@ -1942,6 +1942,9 @@
   },
   "Title Font Size (rem)": {
     "da": "Titel skrift størrelse (rem)"
+  },
+  "Date font size (pixels)": {
+    "da": "Dato skriftstørrelse (pixels)"
   },
   "Description Font Size (rem)": {
     "da": "Beskrivelse skrift størrelse (rem)"
@@ -4205,41 +4208,41 @@
   "Select day of week format": {
     "da": "Vælg ugedag format"
   },
-  "Day of week narrow": {
-    "da": "Small (F)"
+  "Day of week, narrow (F)": {
+    "da": "Ugedag, small (F)"
   },
-  "Day of week short": {
-    "da": "Kort (Fre.)"
+  "Day of week, short (Fri)": {
+    "da": "Ugedag, kort (fre.)"
   },
-  "Day of week long": {
-    "da": "Lang (Fredag)"
+  "Day of week, long (Friday)": {
+    "da": "Ugedag, lang (fredag)"
   },
   "Select day format": {
     "da": "Vælg dag format"
   },
-  "Day two digits": {
+  "Day two digits (01)": {
     "da": "To decimaler (01)"
   },
-  "Day numeric": {
+  "Day numeric (1)": {
     "da": "Numerisk (1)"
   },
   "Select month format": {
     "da": "Vælg måned format"
   },
-  "Month two digits": {
+  "Month two digits (01)": {
     "da": "To decimaler (01)"
   },
-  "Month numeric": {
+  "Month numeric (1)": {
     "da": "Numerisk (1)"
   },
-  "Month narrow": {
+  "Month narrow (J)": {
     "da": "Small (J)"
   },
-  "Month short": {
-    "da": "Kort (jan)"
+  "Month short (Jan)": {
+    "da": "Kort (jan.)"
   },
-  "Month long": {
-    "da": "Lang (januar.)"
+  "Month long (January)": {
+    "da": "Lang (januar)"
   },
   "A demostration video of OpenStream will soon be shown here": {
     "da": "En demonstrations video af OpenStream vil blive vist her snart"
