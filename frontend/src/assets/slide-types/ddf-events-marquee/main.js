@@ -57,7 +57,9 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @typedef {Object} DDFEvent
  * @property {string} DDFEvent.title
  * @property {string} DDFEvent.subtitle
- * @property {Date} DDFEvent.date
+ * @property {Object} DDFEvent.dateTime
+ * @property {string} DDFEvent.dateTime.date
+ * @property {string} DDFEvent.dateTime.time
  * @property {string} DDFEvent.location
  * @property {string} DDFEvent.description
  * @property {string} DDFEvent.price
@@ -120,11 +122,41 @@ function initDomCtx() {
 
 (async function init() {
   const apiEvents = await fetchEvents();
+  const events = apiEvents.map(createEvent);
+
+  const dateMap = events.reduce((map, event) => {
+    let eventsForDate = map.get(event.dateTime.date) ?? [];
+    if (eventsForDate.length > 0) {
+      map.set(event.dateTime.date, [...eventsForDate, event]);
+    } else {
+      map.set(event.dateTime.date, [event]);
+    }
+
+    return map;
+  }, /** @type {Map<string, Array<DDFEvent>>} */ (new Map()));
+  const dateEventContainers = dateMap
+    .entries()
+    .map(([key, events]) => {
+      const dateEventsContainer = document.createElement("div");
+      dateEventsContainer.classList.add("date-events-container");
+
+      const dateEl = document.createElement("p");
+      dateEl.classList.add("events-date");
+      dateEl.textContent = key;
+
+      dateEventsContainer.appendChild(dateEl);
+
+      const eventElements = events.map(createEventElement);
+      eventElements.forEach((eventElement) =>
+        dateEventsContainer.appendChild(eventElement),
+      );
+
+      return dateEventsContainer;
+    })
+    .toArray();
+
   // header is updated after events have been loaded
   domCtx.locationTitle.textContent = ctx.kommune;
-
-  const events = apiEvents.map(createEvent);
-  const eventElements = events.map(createEventElement);
 
   const emptyElement = document.createElement("div");
   emptyElement.classList.add("event-entry");
@@ -144,7 +176,7 @@ function initDomCtx() {
       </div>
     `;
 
-  eventElements.forEach((eventElement) => {
+  dateEventContainers.forEach((eventElement) => {
     domCtx.eventContainer.appendChild(eventElement);
   });
 
@@ -296,7 +328,23 @@ function createEvent(apiEvent) {
 
   const title = apiEvent.title || "Untitled Event";
   const subtitle = apiEvent.subtitle || "";
-  const date = ctx.showDateTime ? new Date(apiEvent.date_time?.start) : null;
+
+  /** @type {string | null} */
+  let date = null;
+  /** @type {string | null} */
+  let time = null;
+  if (ctx.showDateTime) {
+    date = new Intl.DateTimeFormat(ctx.lang, {
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+      year: "2-digit",
+    }).format();
+    time = new Intl.DateTimeFormat(ctx.lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format();
+  }
 
   let branches = "";
   if (Array.isArray(apiEvent.branches) && apiEvent.branches.length > 0) {
@@ -326,7 +374,10 @@ function createEvent(apiEvent) {
   return {
     title,
     subtitle,
-    date,
+    dateTime: {
+      date,
+      time,
+    },
     location,
     description,
     price,
@@ -337,24 +388,13 @@ function createEvent(apiEvent) {
  * @param {DDFEvent} event
  */
 function createEventElement(event) {
-  const dateFormatter = new Intl.DateTimeFormat(ctx.lang, {
-    day: "2-digit",
-    month: "long",
-  });
-
-  const timeFormatter = new Intl.DateTimeFormat(ctx.lang, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
   const eventElement = document.createElement("div");
   eventElement.classList.add("event-entry");
 
   eventElement.innerHTML = `
     <div class="event-details">
-      <div class="time">
-        <p class="time-row">${dateFormatter.format(event.date)}</p>
-        <p class="time-row">kl. ${timeFormatter.format(event.date)}</p>
+      <div class="time-container">
+        <p class="time">kl. ${event.dateTime.time}</p>
       </div>
 
       <div class="event-info">

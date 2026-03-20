@@ -64,14 +64,23 @@ body {
   gap: 2rem;
 }
 
-.time {
+.events-date {
+  background-color: #50508e;
+  color: main.$white;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 20px;
+  font-size: 20px;
+}
+
+.time-container {
   display: flex;
   flex-direction: column;
   align-items: start;
   min-width: 100px;
 
-  .time-row {
-    font-size: 1.4rem;
+  .time {
+    font-size: 22px;
     font-weight: bold;
     color: main.$warning-yellow;
   }
