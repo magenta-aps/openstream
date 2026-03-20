@@ -541,6 +541,30 @@ function populateFontDropdown() {
   }
 }
 
+function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
+  let max = 0;
+  for (const m of matches) {
+    const val = parseFloat(m[1]);
+    if (val > max) max = val;
+  }
+  if (max === 0 && fallbackSizePx > 0) {
+    max = fallbackSizePx;
+  }
+  return max;
+}
+
+function applyGlyphOverflowPadding(wrapper, html, elementData) {
+  const fallback = parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
+  const maxSize = getMaxFontSizeFromHtml(html, fallback);
+  if (maxSize > 0) {
+    const padding = Math.round(maxSize * 0.2);
+    wrapper.style.paddingTop = `${padding}px`;
+  } else {
+    wrapper.style.removeProperty("padding-top");
+  }
+}
+
 function applyContainerStyles(elementData, wrapper) {
   if (!wrapper || !elementData) return;
 
@@ -1056,6 +1080,7 @@ function createEditorForElement(elementData, wrapper, container) {
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
+    applyGlyphOverflowPadding(wrapper, html, elementData);
     if (container) {
       autoResizeTextbox(wrapper, container, elementData);
     }
@@ -1092,6 +1117,7 @@ function createEditorForElement(elementData, wrapper, container) {
   tiptapEditors.set(elementData.id, editor);
   applyInitialTextFormatting(editor, elementData);
   applyContainerStyles(elementData, wrapper);
+  applyGlyphOverflowPadding(wrapper, elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML, elementData);
   if (container) {
     autoResizeTextbox(wrapper, container, elementData);
   }
