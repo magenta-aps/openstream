@@ -17,7 +17,7 @@ Som **underorganisationsadministrator** har du fuld adgang til alle afdelinger i
 * Oprettelse af nye afdelinger.
 * Ændring af afdelingers navne.
 * Sletning af eksisterende afdelinger.
-* Oprettelse af underorganisations skabeloner.
+* Oprettelse af underorganisations skabeloner *(Læs mere om dette i kapitlet om [Skabeloner](#05_Templates)).*
 
 ![Visning for en underorganisationsadministrator](/docs/docs_images/da/suborg_admin_da_select_sub_org.png)
 
