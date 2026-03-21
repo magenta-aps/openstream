@@ -77,7 +77,9 @@ def cache_emergency_slideshow_groups(sender, instance, **kwargs):
 @receiver(post_save, sender=RecurringScheduledContent)
 @receiver(post_delete, sender=RecurringScheduledContent)
 @receiver(post_save, sender=DisplayWebsiteGroup)
+@receiver(post_delete, sender=DisplayWebsiteGroup)
 @receiver(post_save, sender=DisplayWebsite)
+@receiver(post_delete, sender=DisplayWebsite)
 @receiver(post_save, sender=EmergencySlideshow)
 @receiver(post_delete, sender=EmergencySlideshow)
 def notify_express_of_change(sender, instance, **kwargs):
@@ -102,6 +104,10 @@ def notify_express_of_change(sender, instance, **kwargs):
     if sender is ScheduledContent or sender is RecurringScheduledContent:
         if instance.display_website_group_id:
             params["display_website_group_id"] = instance.display_website_group_id
+
+    if sender is DisplayWebsiteGroup:
+        if instance.branch_id:
+            params["branch_id"] = instance.branch_id
 
     if sender is DisplayWebsite:
         params["displaywebsite_id"] = instance.pk
