@@ -576,21 +576,26 @@ function applyContainerStyles(elementData, wrapper) {
 
   wrapper.style.display = "flex";
   wrapper.style.flexDirection = "column";
+  wrapper.style.justifyContent = "flex-start";
 
   const vAlign = elementData.verticalAlign || "top";
-  if (vAlign === "middle") {
-    wrapper.style.justifyContent = "center";
-  } else if (vAlign === "bottom") {
-    wrapper.style.justifyContent = "flex-end";
-  } else {
-    wrapper.style.justifyContent = "flex-start";
-  }
 
   const editorDom = wrapper.querySelector(".ProseMirror");
   if (editorDom) {
-    editorDom.style.display = "flex";
-    editorDom.style.flexDirection = "column";
-    editorDom.style.justifyContent = wrapper.style.justifyContent;
+    editorDom.style.removeProperty("display");
+    editorDom.style.removeProperty("flex-direction");
+    editorDom.style.removeProperty("justify-content");
+
+    if (vAlign === "middle") {
+      editorDom.style.marginTop = "auto";
+      editorDom.style.marginBottom = "auto";
+    } else if (vAlign === "bottom") {
+      editorDom.style.marginTop = "auto";
+      editorDom.style.removeProperty("margin-bottom");
+    } else {
+      editorDom.style.removeProperty("margin-top");
+      editorDom.style.removeProperty("margin-bottom");
+    }
   }
 }
 
@@ -1138,6 +1143,11 @@ function enterEditMode(elementData) {
   pushCurrentSlideState();
   editor.setEditable(true, false);
 
+  const wrapper = editor.options.element;
+  if (wrapper) {
+    wrapper.classList.add("editing");
+  }
+
   let lastSavedContent = elementData.tiptapContent || elementData.text || "";
 
   // Define the checker
@@ -1195,8 +1205,11 @@ export function finalizeEditorForElement(elementId) {
   }
 
   const wrapper = editor.options.element;
-  if (wrapper && data) {
-    applyContainerStyles(data, wrapper);
+  if (wrapper) {
+    wrapper.classList.remove("editing");
+    if (data) {
+      applyContainerStyles(data, wrapper);
+    }
   }
 }
 
@@ -1315,6 +1328,10 @@ export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
     textWrapper.addEventListener("mousedown", (event) => {
       if (editor.isEditable) {
         event.stopPropagation();
+        if (!event.target.closest(".ProseMirror")) {
+          event.preventDefault();
+          editor.chain().focus("end").run();
+        }
       }
     });
   }

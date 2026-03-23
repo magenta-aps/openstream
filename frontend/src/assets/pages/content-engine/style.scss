@@ -994,7 +994,11 @@ span {
 
 .ProseMirror-focused {
     cursor: text;
-    height: 100%;
+    outline: none;
+}
+
+.tiptap-text-content.editing {
+    cursor: text;
 }
 
 .selected-element-options {
