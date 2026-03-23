@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https: //magenta.dk>
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** Speed converter from ui range */
 const speeds = {
   1: 20,
