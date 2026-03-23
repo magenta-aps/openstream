@@ -541,7 +541,7 @@ function populateFontDropdown() {
   }
 }
 
-function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
   const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
   let max = 0;
   for (const m of matches) {
