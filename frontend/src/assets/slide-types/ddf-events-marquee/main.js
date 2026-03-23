@@ -217,11 +217,19 @@ function initDomCtx() {
 })();
 
 /**
+ * @returns {HTMLElement}
+ */
+function createStickyEl() {
+  const stickyEl = document.createElement("p");
+  stickyEl.classList.add("events-date", "events-date--sticky");
+  return stickyEl;
+}
+
+/**
  * @param {string} dateText
  */
 function attachDateToTop(dateText) {
-  const stickyEl = document.createElement("p");
-  stickyEl.classList.add("events-date", "events-date--sticky");
+  const stickyEl = createStickyEl();
   stickyEl.textContent = dateText;
   domCtx.marqueeEl.appendChild(stickyEl);
 
@@ -234,8 +242,7 @@ function setupStickyDateHeader() {
   const marqueeEl = domCtx.marqueeEl;
   const trackEl = domCtx.trackEl;
 
-  const stickyEl = document.createElement("p");
-  stickyEl.classList.add("events-date", "events-date--sticky");
+  const stickyEl = createStickyEl();
   stickyEl.style.display = "none";
   marqueeEl.appendChild(stickyEl);
 
