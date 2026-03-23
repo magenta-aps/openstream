@@ -189,7 +189,7 @@ export function makeDraggable(el, dataObj) {
   }
 }
 
-export function makeResizable(el, dataObj) {
+export function makeResizable(el, dataObj, options = {}) {
   const handles = Array.isArray(el._resizeHandles)
     ? el._resizeHandles
     : el._resizeHandle
@@ -297,10 +297,12 @@ export function makeResizable(el, dataObj) {
         }
       }
 
+      const minHeightCells = typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+
       if (activeDirection.includes("s")) {
         newHeight = startHeight + deltaRows;
-        if (newHeight < 1) {
-          newHeight = 1;
+        if (newHeight < minHeightCells) {
+          newHeight = minHeightCells;
         }
         if (newRowStart + newHeight - 1 > GRID_CONFIG.ROWS) {
           newHeight = GRID_CONFIG.ROWS - newRowStart + 1;
@@ -323,14 +325,14 @@ export function makeResizable(el, dataObj) {
         if (newRowStart < 1) {
           newRowStart = 1;
         }
-        if (newRowStart >= startBottom) {
-          newRowStart = startBottom;
+        if (newRowStart > startBottom - minHeightCells + 1) {
+          newRowStart = startBottom - minHeightCells + 1;
         }
         newHeight = startBottom - newRowStart + 1;
       }
 
       newWidth = Math.max(1, Math.min(newWidth, GRID_CONFIG.COLUMNS));
-      newHeight = Math.max(1, Math.min(newHeight, GRID_CONFIG.ROWS));
+      newHeight = Math.max(minHeightCells, Math.min(newHeight, GRID_CONFIG.ROWS));
 
       if (newColStart + newWidth - 1 > GRID_CONFIG.COLUMNS) {
         newColStart = GRID_CONFIG.COLUMNS - newWidth + 1;
