@@ -1121,18 +1121,6 @@ function finishEditing(input, applyChanges) {
     }
   }
 
-  // Create new span element
-  const span = document.createElement("span");
-  span.className = "editable-value";
-  span.dataset.type = type;
-  span.dataset.axis = axis;
-  span.dataset.value = validatedValue;
-  span.textContent = validatedValue;
-  span.title = `Click to edit ${axis === "x" ? "X position" : axis === "y" ? "Y position" : axis === "width" ? "width" : "height"}`;
-
-  // Replace input with span
-  input.parentNode.replaceChild(span, input);
-
   // Apply changes to the selected element if value changed and is valid
   if (
     applyChanges &&
