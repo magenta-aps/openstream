@@ -4023,6 +4023,7 @@ function initLiveReload() {
     }
 
     if (data.model === "DisplayWebsite" && Number(data.branchId) === Number(selectedBranchID)) {
+      // Display added, removed, or updated — refetch displays and re-render
       await loadDisplays();
       combineGroupsAndDisplays();
       renderGroups();
@@ -4034,6 +4035,7 @@ function initLiveReload() {
       (data.model === "ScheduledContent" || data.model === "RecurringScheduledContent") &&
       groupsData.some((g) => g.id === Number(data.displayWebsiteGroupId))
     ) {
+      // Scheduled or recurring content changed for a visible group — refresh calendar
       await refreshCalendarEvents();
     }
   });
