@@ -1139,11 +1139,6 @@ function enterEditMode(elementData) {
   pushCurrentSlideState();
   editor.setEditable(true, false);
 
-  const wrapper = editor.options.element;
-  if (wrapper) {
-    wrapper.classList.add("editing");
-  }
-
   let lastSavedContent = elementData.tiptapContent || elementData.text || "";
 
   // Define the checker
@@ -1201,11 +1196,8 @@ export function finalizeEditorForElement(elementId) {
   }
 
   const wrapper = editor.options.element;
-  if (wrapper) {
-    wrapper.classList.remove("editing");
-    if (data) {
-      applyContainerStyles(data, wrapper);
-    }
+  if (wrapper && data) {
+    applyContainerStyles(data, wrapper);
   }
 }
 
