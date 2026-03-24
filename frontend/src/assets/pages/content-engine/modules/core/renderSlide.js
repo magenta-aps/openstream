@@ -1003,6 +1003,7 @@ export async function _renderSlideElement(
         selectElement(container, el);
       });
       makeDraggable(container, el);
+      // For tiptap-textboxes, calculate the minimum height in pixels needed to fit the largest font size in the content (including padding)
       const resizeOptions = el.type === "tiptap-textbox"
         ? {
             getMinHeight() {
