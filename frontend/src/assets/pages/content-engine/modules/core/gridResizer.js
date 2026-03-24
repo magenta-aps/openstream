@@ -297,6 +297,7 @@ export function makeResizable(el, dataObj, options = {}) {
         }
       }
 
+      // If the element defines a getMinHeight function, use it to determine the minimum allowed height in grid cells; otherwise default to 1
       const minHeightCells = typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
 
       if (activeDirection.includes("s")) {
