@@ -1324,6 +1324,7 @@ export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
     textWrapper.addEventListener("mousedown", (event) => {
       if (editor.isEditable) {
         event.stopPropagation();
+        // Clicks in the wrapper's padding area don't naturally focus the editor — handle it manually
         if (!event.target.closest(".ProseMirror")) {
           event.preventDefault();
           editor.chain().focus("end").run();
