@@ -582,10 +582,6 @@ function applyContainerStyles(elementData, wrapper) {
 
   const editorDom = wrapper.querySelector(".ProseMirror");
   if (editorDom) {
-    editorDom.style.removeProperty("display");
-    editorDom.style.removeProperty("flex-direction");
-    editorDom.style.removeProperty("justify-content");
-
     if (vAlign === "middle") {
       editorDom.style.marginTop = "auto";
       editorDom.style.marginBottom = "auto";
