@@ -537,26 +537,28 @@ export function updateGridInfo(info) {
  * @returns {string} HTML string with interactive elements
  */
 function createInteractiveGridInfo(info) {
-  // Parse the info string to extract position and size values
-  const positionMatch = info.match(/Position: \((\d+), (\d+)\)/);
-  const sizeMatch = info.match(/Size: (\d+) × (\d+)/);
+  // Match the coordinates: (X, Y)
+  const positionMatch = info.match(/\((\d+),\s*(\d+)\)/);
+  // Match the size: W × H
+  const sizeMatch = info.match(/(\d+)\s*[×x]\s*(\d+)/);
 
   if (!positionMatch || !sizeMatch) {
     return info; // Return original if we can't parse it
   }
 
-  const [, posX, posY] = positionMatch;
-  const [, sizeWidth, sizeHeight] = sizeMatch;
+  const [fullPosStr, posX, posY] = positionMatch;
+  const [fullSizeStr, sizeWidth, sizeHeight] = sizeMatch;
 
+  // Use the full matched string (e.g., "(10, 20)") to perform the replacement
   // Replace the position and size parts with interactive elements
   let interactiveInfo = info.replace(
-    /Position: \(\d+, \d+\)/,
-    `Position: (<span class="editable-value" data-type="position" data-axis="x" data-value="${posX}" title="Click to edit X position (1-${GRID_CONFIG.COLUMNS})">${posX}</span>, <span class="editable-value" data-type="position" data-axis="y" data-value="${posY}" title="Click to edit Y position (1-${GRID_CONFIG.ROWS})">${posY}</span>)`,
+    fullPosStr,
+    `(<span class="editable-value" data-type="position" data-axis="x" data-value="${posX}" title="${gettext('Click to edit X position')} (1-${GRID_CONFIG.COLUMNS})">${posX}</span>, <span class="editable-value" data-type="position" data-axis="y" data-value="${posY}" title="${gettext('Click to edit Y position')} (1-${GRID_CONFIG.ROWS})">${posY}</span>)`
   );
 
   interactiveInfo = interactiveInfo.replace(
-    /Size: \d+ × \d+/,
-    `Size: <span class="editable-value" data-type="size" data-axis="width" data-value="${sizeWidth}" title="Click to edit width (1-${GRID_CONFIG.COLUMNS})">${sizeWidth}</span> × <span class="editable-value" data-type="size" data-axis="height" data-value="${sizeHeight}" title="Click to edit height (1-${GRID_CONFIG.ROWS})">${sizeHeight}</span>`,
+    fullSizeStr,
+    `<span class="editable-value" data-type="size" data-axis="width" data-value="${sizeWidth}" title="${gettext('Click to edit width')} (1-${GRID_CONFIG.COLUMNS})">${sizeWidth}</span> × <span class="editable-value" data-type="size" data-axis="height" data-value="${sizeHeight}" title="${gettext('Click to edit height')} (1-${GRID_CONFIG.ROWS})">${sizeHeight}</span>`
   );
 
   return interactiveInfo;
