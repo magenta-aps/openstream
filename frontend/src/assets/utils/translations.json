@@ -4246,5 +4246,17 @@
   },
   "A demostration video of OpenStream will soon be shown here": {
     "da": "En demonstrations video af OpenStream vil blive vist her snart"
+  },
+  "Click to edit width": {
+    "da": "Klik for at redigere bredde"
+  },
+  "Click to edit height": {
+    "da": "Klik for at redigere højde"
+  },
+  "Click to edit Y position": {
+    "da": "Klik for at redigere Y position"
+  },
+  "Click to edit X position": {
+    "da": "Klik for at redigere X position"
   }
 }
