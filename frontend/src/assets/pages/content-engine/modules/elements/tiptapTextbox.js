@@ -574,9 +574,9 @@ function applyContainerStyles(elementData, wrapper) {
     wrapper.style.removeProperty("text-align");
   }
 
+  // flex + column are required so that margin: auto on .ProseMirror works for vertical alignment (middle/bottom)
   wrapper.style.display = "flex";
   wrapper.style.flexDirection = "column";
-  wrapper.style.justifyContent = "flex-start";
 
   const vAlign = elementData.verticalAlign || "top";
 
