@@ -541,6 +541,30 @@ function populateFontDropdown() {
   }
 }
 
+export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
+  let max = 0;
+  for (const m of matches) {
+    const val = parseFloat(m[1]);
+    if (val > max) max = val;
+  }
+  if (max === 0 && fallbackSizePx > 0) {
+    max = fallbackSizePx;
+  }
+  return max;
+}
+
+function applyGlyphOverflowPadding(wrapper, html, elementData) {
+  const fallback = parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
+  const maxSize = getMaxFontSizeFromHtml(html, fallback);
+  if (maxSize > 0) {
+    const padding = Math.round(maxSize * 0.2);
+    wrapper.style.paddingTop = `${padding}px`;
+  } else {
+    wrapper.style.removeProperty("padding-top");
+  }
+}
+
 function applyContainerStyles(elementData, wrapper) {
   if (!wrapper || !elementData) return;
 
@@ -550,23 +574,24 @@ function applyContainerStyles(elementData, wrapper) {
     wrapper.style.removeProperty("text-align");
   }
 
+  // flex + column are required so that margin: auto on .ProseMirror works for vertical alignment (middle/bottom)
   wrapper.style.display = "flex";
   wrapper.style.flexDirection = "column";
 
   const vAlign = elementData.verticalAlign || "top";
-  if (vAlign === "middle") {
-    wrapper.style.justifyContent = "center";
-  } else if (vAlign === "bottom") {
-    wrapper.style.justifyContent = "flex-end";
-  } else {
-    wrapper.style.justifyContent = "flex-start";
-  }
 
   const editorDom = wrapper.querySelector(".ProseMirror");
   if (editorDom) {
-    editorDom.style.display = "flex";
-    editorDom.style.flexDirection = "column";
-    editorDom.style.justifyContent = wrapper.style.justifyContent;
+    if (vAlign === "middle") {
+      editorDom.style.marginTop = "auto";
+      editorDom.style.marginBottom = "auto";
+    } else if (vAlign === "bottom") {
+      editorDom.style.marginTop = "auto";
+      editorDom.style.removeProperty("margin-bottom");
+    } else {
+      editorDom.style.removeProperty("margin-top");
+      editorDom.style.removeProperty("margin-bottom");
+    }
   }
 }
 
@@ -1056,6 +1081,7 @@ function createEditorForElement(elementData, wrapper, container) {
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
+    applyGlyphOverflowPadding(wrapper, html, elementData);
     if (container) {
       autoResizeTextbox(wrapper, container, elementData);
     }
@@ -1092,6 +1118,7 @@ function createEditorForElement(elementData, wrapper, container) {
   tiptapEditors.set(elementData.id, editor);
   applyInitialTextFormatting(editor, elementData);
   applyContainerStyles(elementData, wrapper);
+  applyGlyphOverflowPadding(wrapper, elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML, elementData);
   if (container) {
     autoResizeTextbox(wrapper, container, elementData);
   }
@@ -1289,6 +1316,11 @@ export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
     textWrapper.addEventListener("mousedown", (event) => {
       if (editor.isEditable) {
         event.stopPropagation();
+        // Clicks in the wrapper's padding area don't naturally focus the editor — handle it manually
+        if (!event.target.closest(".ProseMirror")) {
+          event.preventDefault();
+          editor.chain().focus("end").run();
+        }
       }
     });
   }

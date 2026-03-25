@@ -31,7 +31,7 @@ import { _renderShape } from "../elements/shapeElement.js";
 import { _renderMask } from "../elements/maskElement.js";
 import { _renderBox } from "../elements/boxElement.js";
 import { _renderTable } from "../elements/tableElement.js";
-import { _renderTiptapTextbox } from "../elements/tiptapTextbox.js";
+import { _renderTiptapTextbox, getMaxFontSizeFromHtml } from "../elements/tiptapTextbox.js";
 import { _renderVideo } from "../elements/videoElement.js";
 import { _renderPlaceholder } from "../elements/placeholderElement.js";
 import {
@@ -1003,7 +1003,19 @@ export async function _renderSlideElement(
         selectElement(container, el);
       });
       makeDraggable(container, el);
-      makeResizable(container, el);
+      // For tiptap-textboxes, calculate the minimum height in pixels needed to fit the largest font size in the content (including padding)
+      const resizeOptions = el.type === "tiptap-textbox"
+        ? {
+            getMinHeight() {
+              const html = el.tiptapContent || el.text || "";
+              const fallback = parseFloat(el.fontSize) || 40;
+              const maxFontSize = getMaxFontSizeFromHtml(html, fallback);
+              const padding = Math.round(maxFontSize * 0.50);
+              return Math.ceil(maxFontSize + padding);
+            },
+          }
+        : {};
+      makeResizable(container, el, resizeOptions);
     } else {
       // Visual only; don't attach interactive handlers
       container.style.cursor = "default";

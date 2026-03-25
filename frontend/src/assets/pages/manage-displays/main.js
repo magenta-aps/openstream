@@ -1059,50 +1059,6 @@ function renderUngroupedDisplays() {
   });
 }
 
-async function checkForNewDisplays() {
-  try {
-    // Fetch the current list of displays from the API
-    const res = await fetch(
-      `${BASE_URL}/api/display-websites/?branch_id=${selectedBranchID}`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-
-    if (!res.ok) {
-      console.error("Polling failed: Failed to load displays:", res.statusText);
-      return; // Exit if the fetch failed
-    }
-
-    const fetchedDisplays = await res.json();
-
-    // Get the IDs of displays we currently know about
-    const currentDisplayIds = new Set(displaysData.map((d) => d.id));
-    let newDisplaysFound = false;
-
-    // Iterate through fetched displays and check for new ones
-    fetchedDisplays.forEach((display) => {
-      if (!currentDisplayIds.has(display.id)) {
-        displaysData.push(display); // Add the new display to the global array
-        newDisplaysFound = true;
-      }
-    });
-
-    // If new displays were added, refresh the UI
-    if (newDisplaysFound) {
-      // Re-combine displays with groups and re-render the necessary parts
-      combineGroupsAndDisplays(); // Ensure new displays are associated correctly
-      renderGroups(); // Re-render the groups list
-      renderUngroupedDisplays(); // Re-render the ungrouped list
-
-      // Note: Calling refreshData() might be simpler but less efficient
-      // as it refetches *all* data (groups, playlists, etc.).
-      // The targeted rendering above is generally better for polling.
-    }
-  } catch (error) {
-    console.error("Error during display polling:", error);
-  }
-}
 
 async function loadSlideshows() {
   try {
@@ -4054,14 +4010,33 @@ function initLiveReload() {
   };
 
   // 2. Listen for the "custom-event" sent by channel.broadcast()
-  eventSource.addEventListener('custom-event', (event) => {
+  eventSource.addEventListener('custom-event', async (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.model == "DisplayWebsite" && Number(data.branchId) === Number(selectedBranchID)) {
-    const currentDisplayIds = new Set(displaysData.map((d) => d.id));
-      if (!currentDisplayIds.has(data.id)) {
-        checkForNewDisplays();
-      }
+    if (data.model === "DisplayWebsiteGroup" && Number(data.branchId) === Number(selectedBranchID)) {
+      // New group added or existing group renamed — refetch groups and re-render
+      await loadGroups();
+      combineGroupsAndDisplays();
+      renderGroups();
+      renderUngroupedDisplays();
+      return;
+    }
+
+    if (data.model === "DisplayWebsite" && Number(data.branchId) === Number(selectedBranchID)) {
+      // Display added, removed, or updated — refetch displays and re-render
+      await loadDisplays();
+      combineGroupsAndDisplays();
+      renderGroups();
+      renderUngroupedDisplays();
+      return;
+    }
+
+    if (
+      (data.model === "ScheduledContent" || data.model === "RecurringScheduledContent") &&
+      groupsData.some((g) => g.id === Number(data.displayWebsiteGroupId))
+    ) {
+      // Scheduled or recurring content changed for a visible group — refresh calendar
+      await refreshCalendarEvents();
     }
   });
 
