@@ -286,10 +286,13 @@ body.player-mode .persistent-elements-container {
 
 .status-bar-left {
     flex: 1;
+}
+
+.status-bar-grid-info {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-width: 0;
+    flex-wrap: wrap;
+    margin-right: 1rem;
 }
 
 .status-bar-right {
