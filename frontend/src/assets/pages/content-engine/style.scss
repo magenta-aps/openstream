@@ -266,7 +266,6 @@ body.player-mode .persistent-elements-container {
 
     flex: 0 0 32px;
     background-color: $gray;
-    /* border-top: 1px solid var(--bs-darker-gray); */
     display: flex;
     align-items: center;
     padding: 0.25rem 1rem;
@@ -279,7 +278,6 @@ body.player-mode .persistent-elements-container {
     color: $black;
     box-sizing: border-box;
     z-index: 10;
-    opacity: 0;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     width: 100%;
     opacity: 0;
