@@ -181,7 +181,7 @@ function createSnapControls(rightSection) {
   // Snap toggle button (on/off)
   const snapToggle = createToggleButton(
     {
-      label: gettext("free-movement"),
+      label: gettext("Free movement"),
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) {
@@ -191,7 +191,7 @@ function createSnapControls(rightSection) {
       },
     },
     {
-      label: gettext("snapping"),
+      label: gettext("Snapping"),
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) {
