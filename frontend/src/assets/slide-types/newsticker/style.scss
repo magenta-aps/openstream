@@ -4,7 +4,8 @@
 // Newsticker Slide Type Styles
 // Inherits from main.scss and adds slide-specific styling
 
-@import "../../scss/main";
+@use "../../scss/colors" as *;
+@use "../../scss/font-weights" as *;
 
 /* Removed :root CSS variables for --ticker-distance and --ticker-duration */
 

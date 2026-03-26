@@ -4,7 +4,7 @@
 // DDB Events Slide Type Styles
 // Inherits from main.scss and adds slide-specific styling
 
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 // Override body styles for slide display
 body {

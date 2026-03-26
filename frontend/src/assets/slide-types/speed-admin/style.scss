@@ -2,7 +2,7 @@
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
 // Speed Admin School Schedule Styles
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 html,
 body {
