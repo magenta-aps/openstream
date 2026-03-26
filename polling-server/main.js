@@ -41,6 +41,10 @@ app.get('/trigger-refresh', (req, res) => {
     payload.displayWebsiteGroupId = req.query.display_website_group_id;
   }
 
+  if (req.query.displaywebsite_id) {
+    payload.displayWebsiteId = req.query.displaywebsite_id;
+  }
+
   channel.broadcast(payload, "custom-event");
   res.send('Content change logged');
 });

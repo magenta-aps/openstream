@@ -17,13 +17,13 @@ Som **underorganisationsadministrator** har du fuld adgang til alle afdelinger i
 * Oprettelse af nye afdelinger.
 * Ændring af afdelingers navne.
 * Sletning af eksisterende afdelinger.
-* Oprettelse af underorganisations skabeloner.
+* Oprettelse af underorganisations skabeloner *(Læs mere om dette i kapitlet om [Skabeloner](#05_Templates)).*
 
 ![Visning for en underorganisationsadministrator](/docs/docs_images/da/suborg_admin_da_select_sub_org.png)
 
 ## Organisationsadministrator visning
 
-Som **organisationsadministrator** har du den højeste adgangsrettighed og kan se og administrere samtlige underorganisationer og afdelinger. Du besidder de samme rettigheder som en underorganisationsadministrator for alle underorganisationer og kan derudover oprette og slette selve underorganisationerne.
+Som **organisationsadministrator** har du den højeste adgangsrettighed og kan se og administrere samtlige underorganisationer og afdelinger. Du besidder de samme rettigheder som en underorganisationsadministrator for alle underorganisationer og kan derudover oprette og slette selve underorganisationerne. Du har også adgang til organisationens Globale indstillinger, hvori skrifttyper og farver, kategorier og tags, globale mediefiler og globale skabeloner kan administreres. Læse mere om disse i afnittet om [Globale Indstillinger](#04_Global_Settings).
 
 ![Visning for en organisationsadministrator](/docs/docs_images/da/org_admin_da_select_sub_org.png)
 

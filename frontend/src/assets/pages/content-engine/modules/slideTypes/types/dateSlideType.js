@@ -9,7 +9,7 @@
  * @property {HTMLSelectElement} colorSelectEl - the selection element for the color value
  * @property {HTMLElement} colorPickerWrapperEl - the wrapper element for the custom color value
  * @property {HTMLInputElement} colorPickerEl - the input element for the color value
- * @property {HTMLSelectElement} fontSizeSelectEl - the select element for the font size value
+ * @property {HTMLInputElement} fontSizeInputEl - the select element for the font size value
  * @property {HTMLElement} previewEl - the preview element
  * @property {() => void} resetCtx - used for reseting the contexct between form generation
  */
@@ -30,7 +30,7 @@ function initDomCtx() {
     colorSelectEl: undefined,
     colorPickerWrapperEl: undefined,
     colorPickerEl: undefined,
-    fontSizeSelectEl: undefined,
+    fontSizeInputEl: undefined,
     previewEl: undefined,
     resetCtx() {
       this.weekdaySelectEl = undefined;
@@ -39,7 +39,7 @@ function initDomCtx() {
       this.colorSelectEl = undefined;
       this.colorPickerWrapperEl = undefined;
       this.colorPickerEl = undefined;
-      this.fontSizeSelectEl = undefined;
+      this.fontSizeInputEl = undefined;
       this.previewEl = undefined;
     },
   };
@@ -130,20 +130,18 @@ function initDomCtx() {
       return domCtxPrimitive.colorPickerEl;
     },
 
-    get fontSizeSelectEl() {
-      if (!domCtxPrimitive.fontSizeSelectEl) {
-        const fontSizeSelectEl = document.getElementById(
-          "date-font-size-select",
-        );
-        if (!(fontSizeSelectEl instanceof HTMLSelectElement)) {
-          console.error("Expected select element");
+    get fontSizeInputEl() {
+      if (!domCtxPrimitive.fontSizeInputEl) {
+        const fontSizeInputEl = document.getElementById("date-font-size-input");
+        if (!(fontSizeInputEl instanceof HTMLInputElement)) {
+          console.error("Expected input element");
           return;
         }
 
-        domCtxPrimitive.fontSizeSelectEl = fontSizeSelectEl;
+        domCtxPrimitive.fontSizeInputEl = fontSizeInputEl;
       }
 
-      return domCtxPrimitive.fontSizeSelectEl;
+      return domCtxPrimitive.fontSizeInputEl;
     },
 
     get previewEl() {
@@ -377,7 +375,7 @@ export const DateSlideType = {
     const monthSelectEl = this._domCtx.monthSelectEl;
     const colorSelectEl = this._domCtx.colorSelectEl;
     const colorPickerEl = this._domCtx.colorPickerEl;
-    const fontSizeEl = this._domCtx.fontSizeSelectEl;
+    const fontSizeEl = this._domCtx.fontSizeInputEl;
 
     // remove listeners
     weekdaySelectEl.removeEventListener("change", setWeekday);
@@ -409,7 +407,7 @@ export const DateSlideType = {
     this._currentData.color = colorSelectEl.value;
 
     // font size
-    const fontSizeEl = this._domCtx.fontSizeSelectEl;
+    const fontSizeEl = this._domCtx.fontSizeInputEl;
     this._currentData.fontSize = fontSizeEl.value;
   },
 
@@ -454,7 +452,7 @@ export const DateSlideType = {
 
     // font size
     this._currentData.fontSize = existingConfig.fontSize;
-    this._domCtx.fontSizeSelectEl.value = this._currentData.fontSize;
+    this._domCtx.fontSizeInputEl.value = this._currentData.fontSize;
   },
 
   initEventListeners() {
@@ -463,12 +461,12 @@ export const DateSlideType = {
     this._domCtx.monthSelectEl.addEventListener("change", setMonth);
     this._domCtx.colorSelectEl.addEventListener("change", setColorFromSelect);
     this._domCtx.colorPickerEl.addEventListener("change", setColorFromPicker);
-    this._domCtx.fontSizeSelectEl.addEventListener("change", setFontSize);
+    this._domCtx.fontSizeInputEl.addEventListener("change", setFontSize);
   },
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the weekday value, expected to be called by an event listener function
    * @param {string} value
    */
   setWeekday(value) {
@@ -479,7 +477,7 @@ export const DateSlideType = {
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the day value, expected to be called by an event listener function
    * @param {string} value
    */
   setDay(value) {
@@ -490,7 +488,7 @@ export const DateSlideType = {
 
   /**
    * @description
-   * Will set the color value, expected to be called by an event listener function
+   * Will set the month value, expected to be called by an event listener function
    * @param {string} value
    */
   setMonth(value) {
@@ -539,7 +537,6 @@ export const DateSlideType = {
    */
   setFontSize(value) {
     this._currentData.fontSize = value;
-    this.updatePreview();
   },
 
   updatePreview() {
@@ -563,7 +560,6 @@ export const DateSlideType = {
 
     previewEl.textContent = text;
     previewEl.style.color = this._currentData.color;
-    previewEl.style.fontSize = `${this._currentData.fontSize}px`;
   },
 };
 

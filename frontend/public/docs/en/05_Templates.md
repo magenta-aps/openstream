@@ -1,11 +1,45 @@
 # Templates
-*Documentation is in progress*
-<!-- Dette kapitel...
-- templates strukturen: global -> sub_org templates -> content
+In this chapter, the template structure in OpenStream is presented. Templates exist to enable an organization to control which layouts should be available for users to create content from. This can ensure a common look across the organization.
 
-## x.1 Global and Suborganisation Templates
-dette bliver lavet af... til at lave underorganisations skabeloner... holde design guiden...
+There are two levels of templates: **Global** and **Sub-organization templates**.  
 
-Bemærk at ændringer lavet i skabelonen efter den er i brug i et stykke indhold ikke ændre indholdet....
+## Global Templates
+The global templates can be created by organization administrators on the **Template** page at the [global settings](#04_Global_Settings). These templates can be used by all the sub-organizations, and it is based on these that a sub-organization can create sub-organization templates for their branches.  
 
-## Låsning af elementer -->
+To create a global template, click **+ Add Template**. This opens a modal window where the template can be given a name, aspect ratio *(eg 16:9 or 9:16)*, category and tags. The choice of aspect ratio determines which screen formats can use the template and this setting can **not** be changed afterwards.  
+
+![Global templates](/docs/docs_images/en/global_templates_en.png)  
+
+## Sub-organization templates
+Sub-organization templates can be created by organization administrators and the Sub-organization Administrator for each sub-organization. The templates are created based on the global templates, and branches must use the sub-organization templates for their content.
+
+You can access sub-organization templates by clicking **Manage Templates** on the [organization overview](#03_Organisation_Overview#32-sub-organization-administrator-view). To create a template, click **+ Add Template**. This opens a modal window where you can select which global template the template should be based on. In addition, a name and duration can be given to the template. It is possible to filter the selection of global templates by category, tags, aspect ratio or by searching for the template.  
+
+![Creating sub-organization templates](/docs/docs_images/en/add_suborg_templates_en.png)  
+
+## Common functions
+Both global and sub-organization templates have specific functions that only these can use. These are presented below: 
+
+### Placeholder element
+Both types of templates have an element type called placeholder. This element can be used to place an element on a slide where the type of the element is not specified. This gives users of the template the opportunity to decide for themselves which element to use, but the location and size can be determined by the administrator. See an example of a template that uses placeholder elements below:  
+![Placeholder element](/docs/docs_images/en/placeholder_templates_en.png)  
+
+These two elements can be changed to become any element. This is done by clicking on the placeholder element, where you can then choose which element to add in the placeholder:  
+![Pladsholder element muligheder](/docs/docs_images/en/placeholder_options_templates_en.png)  
+
+### Block editing of an element's settings
+It is possible to lock the settings of an element when creating a template. This prevents users of the template from changing the settings. When this setting is enabled, the settings menu becomes inaccessible to users of the template. This can make sense to enable if it should not be possible for users to change, delete or move the element.  
+![Block editing of settings](/docs/docs_images/en/blocking_settings_templates_en.png)  
+Read more about the other types of element settings in the "Edit content" chapter under [Element settings](#07_Edit_Content).  
+
+### Categories and tags for templates
+It is possible to assign a category and one or more tags to a template. This can make it easier for users in the organization to identify and find the template. Categories and tags can be given for both types of templates when editing the template after creation, or for global templates when creating the template. By clicking on the edit icon for a template, a modal window opens in which it is possible to edit the name, category and/or tags for the template.  
+![Categories and tags, templates](/docs/docs_images/en/edit_templates_en.png) 
+
+### Deleting and editing templates
+A template can be deleted by clicking the delete icon next to the template *(trash can icon)*. This removes the template from the organization or sub-organization, but it **does not** remove the existing content that is based on the template. For the same reason, when editing a template, the changes do not affect the existing content that is already based on the template.  
+
+### Filtering and sorting templates
+If you have a lot of templates, it can be nice to filter or sort the overview of the templates, which is seen on the left side. This can be done by category, tags or aspect ratio. The selected filtering options are seen as pill elements that can be removed by clicking on the cross icons. It is also possible to search for a template. The templates can be sorted by name, category or tags *(A-Z or Z-A)* and by creation or editing date *(Newest to oldest or vice versa)*.  
+![Filtering templates](/docs/docs_images/en/filter_templates_en.png) 
+

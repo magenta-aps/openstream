@@ -17,13 +17,13 @@ As a **sub-organization administrator**, you have full access to all branches wi
 * Creation of new branches.
 * Changing the names of branches.
 * Deletion of existing branches.
-* Creation of sub-organization templates.
+* Creation of sub-organization templates *(Read more about these in the chapter on [Templates](#05_Templates)).*
 
 ![View for an sub-organization administrator](/docs/docs_images/en/suborg_admin_en_select_sub_org.png)
 
 ## Organization administrator view
 
-As an **organization administrator**, you have the highest access rights and can see and manage all sub-organizations and branches. You have the same rights as a sub-organization administrator for all sub-organizations and can also create and delete the sub-organizations themselves.
+As an **organization administrator**, you have the highest access rights and can see and manage all sub-organizations and branches. You have the same rights as a sub-organization administrator for all sub-organizations and can also create and delete the sub-organizations themselves. You also have access to the Global settings for the organization. Here you can administrate the fonts and colors, categories and tags, global mediafiles and global templates. Read more about this in [Global Settings](#04_Global_Settings).
 
 ![Visning for en organisationsadministrator](/docs/docs_images/en/org_admin_en_select_sub_org.png)
 

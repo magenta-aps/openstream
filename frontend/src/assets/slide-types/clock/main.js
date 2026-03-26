@@ -5,7 +5,6 @@ import { queryParams } from "../../utils/utils";
 // Parse config from query parameters
 const config = {
   color: queryParams.color || "white",
-  size: parseInt(queryParams.size) || 100,
 };
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -31,7 +30,25 @@ document.addEventListener("DOMContentLoaded", function () {
     clockElement.textContent = `${hours}:${minutes}:${seconds}`;
   }
 
+  function fitClock() {
+    if (!clockElement) return;
+
+    // Reset to base size to get a stable measurement
+    clockElement.style.fontSize = "25px";
+
+    const clockWidth = clockElement.offsetWidth;
+    const clockHeight = clockElement.offsetHeight;
+    const containerWidth = document.documentElement.clientWidth;
+    const containerHeight = document.documentElement.clientHeight;
+
+    const padding = 16;
+    const scale = Math.min((containerWidth - padding * 2) / clockWidth, (containerHeight - padding * 2) / clockHeight);
+    clockElement.style.fontSize = `${25 * scale}px`;
+  }
+
   // Start the clock
   updateClock(); // Initial call to display clock immediately
+  fitClock();
   setInterval(updateClock, 1000);
+  window.addEventListener("resize", fitClock);
 });
