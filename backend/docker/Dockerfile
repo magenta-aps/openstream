@@ -52,9 +52,9 @@ RUN if [ "$INSTALL_DEV_DEPS" = "true" ]; \
 
 FROM base AS final
 
-ARG CACHEBUSTER_1006="CACHEBUSTER_1006"
-    
-RUN echo "Cachebuster: $CACHEBUSTER_1006"
+ARG CACHEBUSTER
+
+RUN echo "Cachebuster: $CACHEBUSTER"
 
 WORKDIR /app
 

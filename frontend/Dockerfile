@@ -16,6 +16,15 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Production dependencies stage (separate from base to avoid reinstalling in production target)
+FROM node:20-alpine AS prod-deps
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+
+RUN npm ci --omit=dev
+
 # Development target
 FROM base AS development
 
@@ -41,11 +50,8 @@ FROM node:20-alpine AS production
 # Set working directory
 WORKDIR /app
 
-# Copy package files for production dependencies
-COPY package.json package-lock.json* ./
-
-# Install only production dependencies
-RUN npm ci --omit=dev
+# Reuse production dependencies from prod-deps stage (avoids a second npm ci)
+COPY --from=prod-deps /app/node_modules ./node_modules
 
 # Copy built application from build stage
 COPY --from=build /app/dist ./dist
