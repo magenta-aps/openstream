@@ -68,8 +68,7 @@ function createStatusBar() {
     const gridIcon = document.createElement("span");
     gridIcon.textContent = "⌗";
     gridIcon.style.cssText = `
-      font-size: 14px;
-      opacity: 0.8;
+      font-weight: 600;
     `;
 
     const gridText = document.createElement("span");
@@ -854,16 +853,18 @@ function addInteractiveStyles() {
   const style = document.createElement("style");
   style.id = styleId;
   style.textContent = `
+    .grid-info-text span {
+      vertical-align: unset;    
+    }
+
     .grid-info-text .editable-value {
       color: var(--bs-darkest-gray) !important;
       cursor: pointer;
-      padding: 1px 3px;
       border-radius: 2px;
       transition: all 0.2s ease;
       border: 1px solid transparent;
       display: inline-block;
       min-width: 16px;
-      text-align: center;
     }
 
     .grid-info-text .editable-value:hover {
@@ -883,7 +884,6 @@ function addInteractiveStyles() {
       color: var(--bs-darkest-gray);
       border: 1px solid var(--bs-darker-gray);
       border-radius: 2px;
-      padding: 1px 3px;
       font-size: 12px;
       font-family: inherit;
       width: 48px;
