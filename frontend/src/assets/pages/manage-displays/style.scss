@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 /* ========== FullCalendar CSS Custom Property Overrides ========== */
 :root {
@@ -38,11 +38,13 @@
 }
 
 .fc-prev-button {
-  @extend .rounded-start; // This "passes in" the .rounded styles
+  border-top-left-radius: 0.375rem !important;
+  border-bottom-left-radius: 0.375rem !important;
 }
 
 .fc-next-button {
-  @extend .rounded-end; // This "passes in" the .rounded styles
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
 }
 
 /* ========== FullCalendar Component Overrides ========== */
@@ -63,7 +65,7 @@
   }
 
   .fc-view {
-    @extend .shadow;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
   }
 
   .fc-daygrid-event-harness {
@@ -113,7 +115,7 @@ a {
   margin: 0;
   position: relative;
 
-  @extend .shadow-xl;
+  box-shadow: rgba($darkest-gray, 0.12) 1px 1px 10px 5px;
 }
 
 /* ========== Custom Dropdown Styling ========== */
@@ -334,7 +336,7 @@ a {
   width: 100%;
   margin: 0;
 
-  @extend .p-4;
+  padding: 1.5rem !important;
 }
 
 .list-view-header {
@@ -375,7 +377,7 @@ a {
   border-style: solid !important;
 
   &:hover {
-    @extend .shadow-sm;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
 
     transform: translateY(-1px);
   }
