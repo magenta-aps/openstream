@@ -4,21 +4,17 @@
  * Status bar utility for showing information at the bottom of the content engine
  */
 
-import { queryParams, showToast } from "../../../../utils/utils.js";
+import { queryParams } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
-  GridUtils,
   GRID_CONFIG,
   onGridDimensionsChange,
   getCommonDivisors,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
-import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { createToggleButton, createCoherentDropdown } from "./domUtils.js";
 
 let statusBar = null;
-let statusBarContent = null;
-let gridSizeBadge = null;
 let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
@@ -56,43 +52,7 @@ function createStatusBar() {
     statusBar = document.createElement("div");
     statusBar.className = "content-engine-status-bar";
 
-    // Create content container (left side for grid info)
-    statusBarContent = document.createElement("div");
-    statusBarContent.className = "status-bar-left";
-
-    // Create grid info section
-    const gridInfoSection = document.createElement("div");
-    gridInfoSection.className = "status-bar-grid-info";
-
-
-    const gridIcon = document.createElement("span");
-    gridIcon.textContent = "⌗";
-    gridIcon.style.cssText = `
-      font-weight: 600;
-    `;
-
-    const gridText = document.createElement("span");
-    gridText.className = "grid-info-text";
-    gridText.textContent = "Ready";
-
-
-    gridSizeBadge = document.createElement("span");
-    gridSizeBadge.className = "grid-size-badge";
-
-
-    updateGridSizeDisplay();
     ensureGridSizeSubscription();
-
-    gridInfoSection.appendChild(gridIcon);
-    gridInfoSection.appendChild(gridSizeBadge);
-    gridInfoSection.appendChild(gridText);
-    statusBarContent.appendChild(gridInfoSection);
-
-    // Add CSS for interactive elements
-    addInteractiveStyles();
-
-    // Add event delegation for interactive elements
-    setupInteractiveHandlers(statusBar);
 
     // Add space for future features on the right
     const rightSection = document.createElement("div");
@@ -102,7 +62,6 @@ function createStatusBar() {
     createSnapControls(rightSection);
     createZoomControls(rightSection);
 
-    statusBar.appendChild(statusBarContent);
     statusBar.appendChild(rightSection);
   }
 
@@ -145,21 +104,9 @@ function ensureGridSizeSubscription() {
     return;
   }
   unsubscribeGridChange = onGridDimensionsChange(({ columns, rows }) => {
-    updateGridSizeDisplay(columns, rows);
     updateSnapAmountOptions(columns, rows);
     updateSnapControlsUI();
   });
-}
-
-function updateGridSizeDisplay(
-  columns = GRID_CONFIG.COLUMNS,
-  rows = GRID_CONFIG.ROWS,
-) {
-  if (!gridSizeBadge) {
-    return;
-  }
-  gridSizeBadge.textContent = `${gettext("Grid")}: ${columns} × ${rows}`;
-  gridSizeBadge.title = `${gettext("Grid size")}: ${columns} × ${rows}`;
 }
 
 function createSnapControls(rightSection) {
@@ -514,67 +461,6 @@ export function hideStatusBar() {
 }
 
 /**
- * Update grid information in the status bar
- * @param {string} info - The grid information text to display
- */
-export function updateGridInfo(info) {
-  const bar = createStatusBar(); // Ensure status bar exists
-  showStatusBar(); // Make sure it's visible
-  const gridText = bar.querySelector(".grid-info-text");
-  if (gridText) {
-    const interactiveInfo = createInteractiveGridInfo(info);
-    if (interactiveInfo && interactiveInfo.length) {
-      gridText.innerHTML = `<span class="grid-info-separator">•</span> ${interactiveInfo}`;
-    } else {
-      gridText.textContent = "Ready";
-    }
-  }
-}
-/**
- * Create interactive HTML for grid information with clickable position and size values
- * @param {string} info - The original grid information text
- * @returns {string} HTML string with interactive elements
- */
-function createInteractiveGridInfo(info) {
-  // Match the coordinates: (X, Y)
-  const positionMatch = info.match(/\((\d+),\s*(\d+)\)/);
-  // Match the size: W × H
-  const sizeMatch = info.match(/(\d+)\s*[×x]\s*(\d+)/);
-
-  if (!positionMatch || !sizeMatch) {
-    return info; // Return original if we can't parse it
-  }
-
-  const [fullPosStr, posX, posY] = positionMatch;
-  const [fullSizeStr, sizeWidth, sizeHeight] = sizeMatch;
-
-  // Use the full matched string (e.g., "(10, 20)") to perform the replacement
-  // Replace the position and size parts with interactive elements
-  let interactiveInfo = info.replace(
-    fullPosStr,
-    `(<span class="editable-value" data-type="position" data-axis="x" data-value="${posX}" title="${gettext('Click to edit X position')} (1-${GRID_CONFIG.COLUMNS})">${posX}</span>, <span class="editable-value" data-type="position" data-axis="y" data-value="${posY}" title="${gettext('Click to edit Y position')} (1-${GRID_CONFIG.ROWS})">${posY}</span>)`
-  );
-
-  interactiveInfo = interactiveInfo.replace(
-    fullSizeStr,
-    `<span class="editable-value" data-type="size" data-axis="width" data-value="${sizeWidth}" title="${gettext('Click to edit width')} (1-${GRID_CONFIG.COLUMNS})">${sizeWidth}</span> × <span class="editable-value" data-type="size" data-axis="height" data-value="${sizeHeight}" title="${gettext('Click to edit height')} (1-${GRID_CONFIG.ROWS})">${sizeHeight}</span>`
-  );
-
-  return interactiveInfo;
-}
-
-/**
- * Clear grid information (show ready state)
- */
-export function clearGridInfo() {
-  const bar = createStatusBar();
-  const gridText = bar.querySelector(".grid-info-text");
-  if (gridText) {
-    gridText.textContent = "Ready";
-  }
-}
-
-/**
  * Add content to the right section of the status bar
  * @param {HTMLElement} element - Element to add to the right section
  */
@@ -843,393 +729,5 @@ export function initStatusBar() {
   }
 }
 
-/**
- * Add CSS styles for interactive elements
- */
-function addInteractiveStyles() {
-  const styleId = "status-bar-interactive-styles";
-  if (document.getElementById(styleId)) return; // Already added
 
-  const style = document.createElement("style");
-  style.id = styleId;
-  style.textContent = `
-    .grid-info-text span {
-      vertical-align: unset;    
-    }
 
-    .grid-info-text .editable-value {
-      color: var(--bs-darkest-gray) !important;
-      cursor: pointer;
-      border-radius: 2px;
-      transition: all 0.2s ease;
-      border: 1px solid transparent;
-      display: inline-block;
-      min-width: 16px;
-    }
-
-    .grid-info-text .editable-value:hover {
-      background-color: rgba(54, 56, 57, 0.15);
-      border-color: var(--bs-darker-gray);
-    }
-
-    .grid-info-text .editable-value.editing {
-      background-color: var(--bs-white);
-      color: var(--bs-darkest-gray) !important;
-      border-color: var(--bs-darker-gray);
-      outline: none;
-    }
-
-    .grid-info-text .editable-input {
-      background: var(--bs-white);
-      color: var(--bs-darkest-gray);
-      border: 1px solid var(--bs-darker-gray);
-      border-radius: 2px;
-      font-size: 12px;
-      font-family: inherit;
-      width: 48px;
-      text-align: center;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-
-    .grid-info-text .editable-input:invalid,
-    .grid-info-text .editable-input[style*="var(--bs-error-red)"] {
-      border-color: var(--bs-error-red) !important;
-      background-color: var(--bs-error-red-light) !important;
-      box-shadow: 0 0 3px rgba(179, 0, 33, 0.3);
-    }
-
-    .grid-info-text .editable-input:valid,
-    .grid-info-text .editable-input[style*="var(--bs-darker-gray)"] {
-      border-color: var(--bs-darker-gray) !important;
-      background-color: var(--bs-white) !important;
-      box-shadow: 0 0 3px rgba(114, 120, 123, 0.3);
-    }
-    .grid-info-text .grid-info-separator {
-      color: var(--bs-darkest-gray);
-      margin: 0 6px 0 2px;
-      font-weight: 600;
-    }
-  `;
-
-  document.head.appendChild(style);
-}
-
-/**
- * Setup event handlers for interactive elements
- */
-function setupInteractiveHandlers(statusBar) {
-  statusBar.addEventListener("click", handleEditableClick);
-  statusBar.addEventListener("keydown", handleEditableKeydown);
-  statusBar.addEventListener("blur", handleEditableBlur, true); // Use capture
-}
-
-/**
- * Handle clicks on editable values
- */
-function handleEditableClick(e) {
-  if (
-    !e.target.classList.contains("editable-value") ||
-    e.target.classList.contains("editing")
-  ) {
-    return;
-  }
-
-  e.stopPropagation();
-  startEditing(e.target);
-}
-
-/**
- * Handle keydown events on editable elements
- */
-function handleEditableKeydown(e) {
-  if (!e.target.classList.contains("editable-input")) return;
-
-  if (e.key === "Enter") {
-    e.preventDefault();
-    finishEditing(e.target, true);
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    finishEditing(e.target, false);
-  }
-}
-
-/**
- * Handle blur events on editable elements
- */
-function handleEditableBlur(e) {
-  if (!e.target.classList.contains("editable-input")) return;
-
-  // Small delay to allow click events to process first
-  setTimeout(() => {
-    finishEditing(e.target, true);
-  }, 100);
-}
-
-/**
- * Start editing a value
- */
-function startEditing(element) {
-  const currentValue = element.dataset.value;
-  const type = element.dataset.type;
-  const axis = element.dataset.axis;
-
-  // Create input element
-  const input = document.createElement("input");
-  input.type = "number";
-  input.className = "editable-input";
-  input.value = currentValue;
-  input.dataset.originalValue = currentValue;
-  input.dataset.type = type;
-  input.dataset.axis = axis;
-  input.min = type === "position" ? "1" : "1"; // Position is 1-based, size minimum is 1
-
-  // Set appropriate max values based on current element state
-  const currentElement = store.selectedElementData;
-  if (currentElement) {
-    if (type === "position") {
-      if (axis === "x") {
-        // Max X position = COLUMNS - width + 1 (to account for 1-based indexing)
-        const maxX = GRID_CONFIG.COLUMNS - currentElement.gridWidth + 1;
-        input.max = maxX.toString();
-      } else {
-        // Max Y position = ROWS - height + 1 (to account for 1-based indexing)
-        const maxY = GRID_CONFIG.ROWS - currentElement.gridHeight + 1;
-        input.max = maxY.toString();
-      }
-    } else if (type === "size") {
-      if (axis === "width") {
-        // Max width = COLUMNS - currentX + 1 (to account for 1-based indexing)
-        const maxWidth = GRID_CONFIG.COLUMNS - currentElement.gridX;
-        input.max = maxWidth.toString();
-      } else {
-        // Max height = ROWS - currentY + 1 (to account for 1-based indexing)
-        const maxHeight = GRID_CONFIG.ROWS - currentElement.gridY;
-        input.max = maxHeight.toString();
-      }
-    }
-  } else {
-    // Fallback to basic limits if no element selected
-    if (type === "position") {
-      input.max = (
-        axis === "x" ? GRID_CONFIG.COLUMNS : GRID_CONFIG.ROWS
-      ).toString();
-    } else {
-      input.max = (
-        axis === "width" ? GRID_CONFIG.COLUMNS : GRID_CONFIG.ROWS
-      ).toString();
-    }
-  }
-
-  // Add real-time validation on input
-  input.addEventListener("input", () => {
-    validateInputValue(input);
-  });
-
-  // Replace element with input
-  element.parentNode.replaceChild(input, element);
-  input.focus();
-  input.select();
-}
-
-/**
- * Validate input value against grid constraints
- */
-function validateInputValue(input) {
-  const type = input.dataset.type;
-  const axis = input.dataset.axis;
-  const value = parseInt(input.value);
-  const currentElement = store.selectedElementData;
-
-  if (!currentElement || isNaN(value)) {
-    return false;
-  }
-
-  let isValid = true;
-  let errorMessage = "";
-
-  if (type === "position") {
-    if (axis === "x") {
-      // Check if position + width fits within grid
-      const maxAllowedX = GRID_CONFIG.COLUMNS - currentElement.gridWidth + 1;
-      if (value < 1 || value > maxAllowedX) {
-        isValid = false;
-        errorMessage = `X position must be between 1 and ${maxAllowedX} (width: ${currentElement.gridWidth})`;
-      }
-    } else if (axis === "y") {
-      // Check if position + height fits within grid
-      const maxAllowedY = GRID_CONFIG.ROWS - currentElement.gridHeight + 1;
-      if (value < 1 || value > maxAllowedY) {
-        isValid = false;
-        errorMessage = `Y position must be between 1 and ${maxAllowedY} (height: ${currentElement.gridHeight})`;
-      }
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      // Check if current position + new width fits within grid
-      const maxAllowedWidth = GRID_CONFIG.COLUMNS - currentElement.gridX;
-      if (value < 1 || value > maxAllowedWidth) {
-        isValid = false;
-        errorMessage = `Width must be between 1 and ${maxAllowedWidth} (X position: ${currentElement.gridX + 1})`;
-      }
-    } else if (axis === "height") {
-      // Check if current position + new height fits within grid
-      const maxAllowedHeight = GRID_CONFIG.ROWS - currentElement.gridY;
-      if (value < 1 || value > maxAllowedHeight) {
-        isValid = false;
-        errorMessage = `Height must be between 1 and ${maxAllowedHeight} (Y position: ${currentElement.gridY + 1})`;
-      }
-    }
-  }
-
-  // Visual feedback
-  if (isValid) {
-    input.style.borderColor = "var(--bs-darker-gray)";
-    input.style.backgroundColor = "var(--bs-white)";
-    input.title = "";
-  } else {
-    input.style.borderColor = "var(--bs-error-red)";
-    input.style.backgroundColor = "var(--bs-error-red-light)";
-    input.title = errorMessage;
-  }
-
-  return isValid;
-}
-
-/**
- * Finish editing and apply changes
- */
-function finishEditing(input, applyChanges) {
-  const originalValue = input.dataset.originalValue;
-  const newValue = applyChanges ? input.value : originalValue;
-  const type = input.dataset.type;
-  const axis = input.dataset.axis;
-
-  // Validate the new value before applying
-  let validatedValue = newValue;
-  if (applyChanges && newValue !== originalValue) {
-    // Set the input value for validation
-    input.value = newValue;
-    if (!validateInputValue(input)) {
-      // If invalid, revert to original value
-      validatedValue = originalValue;
-      // Show a toast message about the invalid value
-      showToast(
-        "Invalid value. Position and size must fit within the grid.",
-        "Error",
-      );
-    }
-  }
-
-  // Apply changes to the selected element if value changed and is valid
-  if (
-    applyChanges &&
-    validatedValue !== originalValue &&
-    validateFinalValue(type, axis, parseInt(validatedValue))
-  ) {
-    applyValueChange(
-      type,
-      axis,
-      parseInt(validatedValue),
-      parseInt(originalValue),
-    );
-  }
-}
-
-/**
- * Final validation before applying changes
- */
-function validateFinalValue(type, axis, newValue) {
-  const currentElement = store.selectedElementData;
-  if (!currentElement) return false;
-
-  // Create a temporary copy of the element data to test the new value
-  const testElement = { ...currentElement };
-
-  if (type === "position") {
-    if (axis === "x") {
-      testElement.gridX = newValue - 1; // Convert to 0-based
-    } else {
-      testElement.gridY = newValue - 1; // Convert to 0-based
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      testElement.gridWidth = newValue;
-    } else {
-      testElement.gridHeight = newValue;
-    }
-  }
-
-  // Check if the combination fits within grid boundaries
-  const fitsX =
-    testElement.gridX >= 0 &&
-    testElement.gridX + testElement.gridWidth <= GRID_CONFIG.COLUMNS;
-  const fitsY =
-    testElement.gridY >= 0 &&
-    testElement.gridY + testElement.gridHeight <= GRID_CONFIG.ROWS;
-
-  return fitsX && fitsY;
-}
-
-/**
- * Apply the changed value to the selected element
- */
-function applyValueChange(type, axis, newValue, originalValue) {
-  if (!store.selectedElement || !store.selectedElementData) {
-    console.warn("No element selected for value change");
-    return;
-  }
-
-  // Double-check validation before applying
-  if (!validateFinalValue(type, axis, newValue)) {
-    console.warn("Invalid value combination, reverting changes");
-    // Re-update the status bar to show the original values
-    const info = GridUtils.formatGridInfoCompact(
-      store.selectedElementData.gridX,
-      store.selectedElementData.gridY,
-      store.selectedElementData.gridWidth,
-      store.selectedElementData.gridHeight,
-    );
-    updateGridInfo(info);
-    return;
-  }
-
-  // Push undo state before making changes
-  pushCurrentSlideState();
-
-  const element = store.selectedElement;
-  const dataObj = store.selectedElementData;
-
-  if (type === "position") {
-    if (axis === "x") {
-      // Update X position (convert from 1-based to 0-based)
-      const newGridX = newValue - 1;
-      element.style.gridColumnStart = newValue.toString();
-      dataObj.gridX = newGridX;
-    } else if (axis === "y") {
-      // Update Y position (convert from 1-based to 0-based)
-      const newGridY = newValue - 1;
-      element.style.gridRowStart = newValue.toString();
-      dataObj.gridY = newGridY;
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      // Update width
-      element.style.gridColumnEnd = `span ${newValue}`;
-      dataObj.gridWidth = newValue;
-    } else if (axis === "height") {
-      // Update height
-      element.style.gridRowEnd = `span ${newValue}`;
-      dataObj.gridHeight = newValue;
-    }
-  }
-
-  // Update the status bar to reflect the changes
-  const info = GridUtils.formatGridInfoCompact(
-    dataObj.gridX,
-    dataObj.gridY,
-    dataObj.gridWidth,
-    dataObj.gridHeight,
-  );
-  updateGridInfo(info);
-}

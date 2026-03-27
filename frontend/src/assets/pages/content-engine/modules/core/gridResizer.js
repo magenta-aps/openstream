@@ -6,7 +6,7 @@ import { queryParams } from "../../../../utils/utils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
 import { GRID_CONFIG, GridUtils, getDragSnapSteps } from "../config/gridConfig.js";
-import { updateGridInfo, clearGridInfo } from "../utils/statusBar.js";
+
 
 export function makeDraggable(el, dataObj) {
   let initialOffsetCol, initialOffsetRow;
@@ -131,16 +131,6 @@ export function makeDraggable(el, dataObj) {
       el._updateResizerPosition();
     }
 
-    // Show grid info in status bar while dragging
-    if (hasDragged) {
-      const info = GridUtils.formatGridInfoCompact(
-        newCol - 1, // Convert to 0-based
-        newRow - 1, // Convert to 0-based
-        currentColSpan,
-        currentRowSpan,
-      );
-      updateGridInfo(info);
-    }
   }
 
   function stopElementDrag() {
@@ -421,13 +411,6 @@ export function makeResizable(el, dataObj, options = {}) {
         el._updateResizerPosition();
       }
 
-      const info = GridUtils.formatGridInfoCompact(
-        newColStart - 1,
-        newRowStart - 1,
-        newWidth,
-        newHeight,
-      );
-      updateGridInfo(info);
     });
   }
 
@@ -450,8 +433,6 @@ export function makeResizable(el, dataObj, options = {}) {
     if (el._updateResizerPosition) {
       el._updateResizerPosition();
     }
-
-    clearGridInfo();
   }
 
   handles.forEach((handle) => {
