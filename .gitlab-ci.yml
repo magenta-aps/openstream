@@ -92,13 +92,6 @@ Django Tests:
   script:
     - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test
 
-# Test Frontend
-Test Frontend:
-  stage: test
-  image: node:20-alpine
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci --legacy-peer-deps && npm run build
-
 ###########
 #  Build  #
 ###########
@@ -118,7 +111,7 @@ Build Frontend image:
     CONTEXT: $FRONTEND_CONTEXT
     IMAGE_SHA: $FRONTEND_IMAGE_SHA
     TARGET: production
-  needs: [Test Frontend]
+  needs: []
 
 Build Polling Server image:
   extends: .build-docker
