@@ -68,7 +68,7 @@ export function loadSlide(
   const isPreviewMode = options.previewMode === true;
   // Use lastSlideIndex if available, otherwise use currentSlideIndex
   if (!isPreviewMode) {
-    syncGridToCurrentSlide(slide);
+    syncGridToCurrentSlide();
 
     // Initial snap settings
     const defaultSnapSettings = getDefaultSnapSettings(
@@ -599,12 +599,6 @@ async function _startSlideshowPlayer() {
       if (data.items && data.items.length > 0) {
         const firstSlideshow = data.items[0].slideshow;
 
-        const showLegacy = firstSlideshow.is_legacy;
-
-        if (showLegacy) {
-          store.activeSlideshowIsLegacy = showLegacy;
-        }
-
         store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
         store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
         store.slideshowMode = firstSlideshow.mode;
@@ -866,10 +860,10 @@ export async function _renderSlideElement(
     container.classList.add("is-persistent");
   }
   container.id = "el-" + el.id;
-  container.style.gridColumnStart = el.gridX + 1;
-  container.style.gridColumnEnd = `span ${el.gridWidth}`;
-  container.style.gridRowStart = el.gridY + 1;
-  container.style.gridRowEnd = `span ${el.gridHeight}`;
+  container.style.left = el.gridX + "px";
+  container.style.top = el.gridY + "px";
+  container.style.width = el.gridWidth + "px";
+  container.style.height = el.gridHeight + "px";
 
   container.addEventListener("click", () => {
     document.querySelectorAll(".popover").forEach((popover) => {

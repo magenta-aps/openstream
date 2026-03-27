@@ -44,12 +44,6 @@ let templateSaveInFlight = false;
 
 let lastStoredSingleSlideStr = null;
 
-function ensureTemplateLegacyMap() {
-  if (!(store.templateLegacyFlags instanceof Map)) {
-    store.templateLegacyFlags = new Map();
-  }
-}
-
 /**
  * Set the resolution based on aspect ratio and update resolution modal
  */
@@ -116,10 +110,6 @@ export async function populateStoreFromTemplates({
     store.slides.length = 0;
     store.currentSlideIndex = -1;
     store.lastSlideIndex = null;
-    store.activeSlideshowIsLegacy = false;
-    store.legacyGridEnabled = false;
-    ensureTemplateLegacyMap();
-    store.templateLegacyFlags.clear();
 
     templates.forEach((template) => {
       if (!template?.slide_data) {
@@ -128,8 +118,6 @@ export async function populateStoreFromTemplates({
         );
         return;
       }
-
-      store.templateLegacyFlags.set(template.id, Boolean(template.is_legacy));
 
       const slideObject = JSON.parse(JSON.stringify(template.slide_data));
       slideObject.templateId = template.id;
@@ -405,14 +393,6 @@ export async function saveCurrentTemplateData() {
       updatedTemplateFromServer.preview_height;
     currentSlideObject.aspect_ratio =
       updatedTemplateFromServer.aspect_ratio || DEFAULT_ASPECT_RATIO;
-
-    if (updatedTemplateFromServer?.id) {
-      ensureTemplateLegacyMap();
-      store.templateLegacyFlags.set(
-        updatedTemplateFromServer.id,
-        Boolean(updatedTemplateFromServer.isLegacy),
-      );
-    }
 
     if (isGlobalTemplateContext) {
       currentSlideObject.thumbnail_url =

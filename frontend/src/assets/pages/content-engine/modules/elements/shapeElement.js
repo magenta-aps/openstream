@@ -202,9 +202,6 @@ export function _renderShape(el, container) {
   // `container` is the wrapper element from `_renderSlideElement`.
   // It already has id, classes, grid styles, and a resizer.
   // This function populates it with content specific to a shape element.
-  container.style.width = "100%";
-  container.style.height = "100%";
-
   const svgContainer = document.createElement("div");
   svgContainer.style.width = "100%";
   svgContainer.style.height = "100%";

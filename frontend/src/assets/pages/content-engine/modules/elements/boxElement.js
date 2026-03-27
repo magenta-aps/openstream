@@ -41,9 +41,6 @@ export function addBoxElement() {
  * Render helper used by renderSlide.js
  */
 export function _renderBox(el, container) {
-  // Ensure full-size container
-  container.style.width = "100%";
-  container.style.height = "100%";
 }
 
 export function initBoxElement() {

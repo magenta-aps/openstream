@@ -52,9 +52,6 @@ export async function fetchSlideshow(slideshowId) {
     const resumePersistedNotifications = suspendPersistedStateNotifications();
     try {
       const data = await resp.json();
-      const isLegacySlideshow = Boolean(data.is_legacy);
-      store.activeSlideshowIsLegacy = isLegacySlideshow;
-      store.legacyGridEnabled = isLegacySlideshow;
       store.slideshowMode = data.mode;
       document.querySelector("#contentEngineTitle").innerHTML = autoHyphenate(
         data.name,
