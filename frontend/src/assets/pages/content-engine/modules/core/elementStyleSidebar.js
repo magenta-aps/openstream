@@ -5,6 +5,9 @@ import { pushCurrentSlideState } from "./undoRedo.js";
 import { showColorPalette, hexToRGBA } from "../utils/colorUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 
+// Track which element was last rendered so we can force a rebuild on element change.
+let _lastRenderedElementId = null;
+
 // Persist collapse state across rebuilds. All collapsed by default.
 const _sectionCollapsed = {
   backgroundColor: true,
@@ -61,6 +64,14 @@ function applyFilter(el, property, value) {
 }
 
 function applyBorderToElement(element, thickness, color, sides) {
+  if (!thickness) {
+    element.style.border = "";
+    element.style.borderTop = "";
+    element.style.borderRight = "";
+    element.style.borderBottom = "";
+    element.style.borderLeft = "";
+    return;
+  }
   const borderValue = `${thickness}px solid ${color}`;
   element.style.border = "";
   element.style.borderTop = sides.top ? borderValue : "";
@@ -104,7 +115,7 @@ function buildStylePanelHtml(elData) {
     typeof elData.opacity === "number" ? elData.opacity : 1;
 
   const bd = elData.borderData || {
-    thickness: 1,
+    thickness: 0,
     color: "#000000",
     sides: { top: true, right: true, bottom: true, left: true },
   };
@@ -164,7 +175,6 @@ function buildStylePanelHtml(elData) {
       `<div class="d-flex align-items-center gap-2">
         <div class="style-color-swatch" data-role="bg-color-swatch" data-color="${bgColor}" style="${swatchStyle(bgColor)}" title="${gettext("Choose color")}"></div>
         <span class="small text-muted flex-fill" data-role="bg-color-text">${bgColor || gettext("None")}</span>
-        ${bgColor ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1" style="font-size:11px;" data-role="bg-color-remove">${gettext("Remove")}</button>` : ""}
       </div>`,
     ) +
     section(
@@ -186,7 +196,7 @@ function buildStylePanelHtml(elData) {
       gettext("Border"),
       `<div class="mb-2">
         <label class="form-label small mb-1">${gettext("Thickness")}: <span data-role="border-thickness-val">${bd.thickness}px</span></label>
-        <input type="range" class="form-range" min="1" max="60" value="${bd.thickness}" data-role="border-thickness-slider">
+        <input type="range" class="form-range" min="0" max="60" value="${bd.thickness}" data-role="border-thickness-slider">
       </div>
       <div class="mb-2 d-flex align-items-center gap-2">
         <span class="small">${gettext("Color")}:</span>
@@ -195,14 +205,14 @@ function buildStylePanelHtml(elData) {
       </div>
       <div class="mb-2">
         <span class="small">${gettext("Sides")}:</span>
-        <div class="d-flex gap-2 flex-wrap mt-1">
-          <label class="small"><input type="checkbox" data-role="border-side-top" ${bd.sides?.top ? "checked" : ""}> ${gettext("Top")}</label>
-          <label class="small"><input type="checkbox" data-role="border-side-right" ${bd.sides?.right ? "checked" : ""}> ${gettext("Right")}</label>
-          <label class="small"><input type="checkbox" data-role="border-side-bottom" ${bd.sides?.bottom ? "checked" : ""}> ${gettext("Bottom")}</label>
-          <label class="small"><input type="checkbox" data-role="border-side-left" ${bd.sides?.left ? "checked" : ""}> ${gettext("Left")}</label>
+        <div class="d-flex flex-wrap mt-1">
+          <label class="small w-50"><input type="checkbox" data-role="border-side-top" ${bd.sides?.top ? "checked" : ""}> ${gettext("Top")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-right" ${bd.sides?.right ? "checked" : ""}> ${gettext("Right")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-bottom" ${bd.sides?.bottom ? "checked" : ""}> ${gettext("Bottom")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-left" ${bd.sides?.left ? "checked" : ""}> ${gettext("Left")}</label>
         </div>
       </div>
-      <button type="button" class="btn btn-outline-danger btn-sm w-100" data-role="border-remove">${gettext("Remove Border")}</button>`,
+`,
     ) +
     section(
       "borderRadius",
@@ -223,7 +233,7 @@ function buildStylePanelHtml(elData) {
           <label class="small"><input type="checkbox" data-role="br-corner-bl" ${brc.bottomLeft && !brc.all ? "checked" : ""}> ${gettext("Bottom Left")}</label>
         </div>
       </div>
-      <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-2" data-role="border-radius-remove">${gettext("Remove")}</button>`,
+`,
     ) +
     section(
       "boxShadow",
@@ -250,7 +260,7 @@ function buildStylePanelHtml(elData) {
         <div class="style-color-swatch" data-role="shadow-color-swatch" data-color="${sd.color}" style="${swatchStyle(sd.color)}"></div>
         <span class="small text-muted" data-role="shadow-color-text">${sd.color}</span>
       </div>
-      <button type="button" class="btn btn-outline-danger btn-sm w-100" data-role="shadow-remove">${gettext("Remove Shadow")}</button>`,
+      <button type="button" style="font-size: 0.7rem !important;" class="btn btn-outline-danger btn-sm w-100" data-role="shadow-remove">${gettext("Remove Shadow")}</button>`,
     ) +
     section(
       "rotate",
@@ -258,7 +268,7 @@ function buildStylePanelHtml(elData) {
       gettext("Rotate"),
       `<div>
         <label class="form-label small mb-1">${gettext("Rotation")}: <span data-role="rotate-val">${rotation}°</span></label>
-        <input type="range" class="form-range" min="-180" max="180" step="1" value="${rotation}" data-role="rotate-slider">
+        <input type="range" class="form-range" min="-180" max="180" step="5" value="${rotation}" data-role="rotate-slider">
       </div>`,
     ) +
     section(
@@ -314,13 +324,17 @@ function buildStylePanelHtml(elData) {
       "mirror",
       "flip",
       gettext("Mirror"),
-      `<div class="d-flex gap-2">
-        <button type="button" class="btn btn-sm ${mirror.horizontal ? "btn-primary" : "btn-outline-primary"} flex-fill" data-role="mirror-h">
-          <span class="material-symbols-outlined align-middle" style="font-size:14px;">flip</span> ${gettext("Horizontal")}
-        </button>
-        <button type="button" class="btn btn-sm ${mirror.vertical ? "btn-primary" : "btn-outline-primary"} flex-fill" data-role="mirror-v">
-          <span class="material-symbols-outlined align-middle" style="font-size:14px;display:inline-block;transform:rotate(90deg);">flip</span> ${gettext("Vertical")}
-        </button>
+      `<div class="d-flex flex-column gap-1">
+        <label class="d-flex align-items-center gap-2 small" style="cursor:pointer;">
+          <input type="checkbox" data-role="mirror-h" ${mirror.horizontal ? "checked" : ""}>
+          <span class="material-symbols-outlined" style="font-size:16px;">flip</span>
+          ${gettext("Horizontal")}
+        </label>
+        <label class="d-flex align-items-center gap-2 small" style="cursor:pointer;">
+          <input type="checkbox" data-role="mirror-v" ${mirror.vertical ? "checked" : ""}>
+          <span class="material-symbols-outlined" style="font-size:16px;transform:rotate(90deg);">flip</span>
+          ${gettext("Vertical")}
+        </label>
       </div>`,
     )
   );
@@ -382,15 +396,6 @@ function attachStyleListeners(panel) {
     );
   });
 
-  const bgRemoveBtn = panel.querySelector('[data-role="bg-color-remove"]');
-  registerListener(bgRemoveBtn, "click", (e) => {
-    e.stopPropagation();
-    if (!el()) return;
-    safePush();
-    el().style.backgroundColor = "";
-    data().backgroundColor = "";
-  });
-
   // ── Opacity ───────────────────────────────────────────────────────────────
   const bgOpacitySlider = panel.querySelector('[data-role="bg-opacity-slider"]');
   const bgOpacityVal = panel.querySelector('[data-role="bg-opacity-val"]');
@@ -426,11 +431,11 @@ function attachStyleListeners(panel) {
   const borderSideRight = panel.querySelector('[data-role="border-side-right"]');
   const borderSideBottom = panel.querySelector('[data-role="border-side-bottom"]');
   const borderSideLeft = panel.querySelector('[data-role="border-side-left"]');
-  const borderRemoveBtn = panel.querySelector('[data-role="border-remove"]');
+
 
   const applyBorder = () => {
     if (!el() || !data()) return;
-    const thickness = parseInt(borderThicknessSlider?.value || 1);
+    const thickness = parseInt(borderThicknessSlider?.value ?? 0);
     const color = borderColorSwatch?.dataset.color || "#000000";
     const sides = {
       top: borderSideTop?.checked ?? true,
@@ -465,19 +470,6 @@ function attachStyleListeners(panel) {
     (cb) => registerListener(cb, "change", () => { safePush(); applyBorder(); }),
   );
 
-  registerListener(borderRemoveBtn, "click", (e) => {
-    e.stopPropagation();
-    if (!el() || !data()) return;
-    safePush();
-    el().style.border = "";
-    el().style.borderTop = "";
-    el().style.borderRight = "";
-    el().style.borderBottom = "";
-    el().style.borderLeft = "";
-    data().border = false;
-    data().borderData = null;
-  });
-
   // ── Border Radius ─────────────────────────────────────────────────────────
   const brSlider = panel.querySelector('[data-role="border-radius-slider"]');
   const brVal = panel.querySelector('[data-role="border-radius-val"]');
@@ -487,8 +479,6 @@ function attachStyleListeners(panel) {
   const brCornerTR = panel.querySelector('[data-role="br-corner-tr"]');
   const brCornerBR = panel.querySelector('[data-role="br-corner-br"]');
   const brCornerBL = panel.querySelector('[data-role="br-corner-bl"]');
-  const brRemoveBtn = panel.querySelector('[data-role="border-radius-remove"]');
-
   const applyBR = () => {
     if (!el() || !data()) return;
     const radius = parseInt(brSlider?.value || 0);
@@ -520,19 +510,6 @@ function attachStyleListeners(panel) {
   [brCornerTL, brCornerTR, brCornerBR, brCornerBL].forEach(
     (cb) => registerListener(cb, "change", () => { safePush(); applyBR(); }),
   );
-
-  registerListener(brRemoveBtn, "click", (e) => {
-    e.stopPropagation();
-    if (!el() || !data()) return;
-    safePush();
-    el().style.borderRadius = "";
-    el().style.borderTopLeftRadius = "";
-    el().style.borderTopRightRadius = "";
-    el().style.borderBottomRightRadius = "";
-    el().style.borderBottomLeftRadius = "";
-    data().borderRadius = null;
-    data().borderRadiusCorners = null;
-  });
 
   // ── Box Shadow ────────────────────────────────────────────────────────────
   const shadowH = panel.querySelector('[data-role="shadow-h-slider"]');
@@ -689,26 +666,22 @@ function attachStyleListeners(panel) {
   const mirrorHBtn = panel.querySelector('[data-role="mirror-h"]');
   const mirrorVBtn = panel.querySelector('[data-role="mirror-v"]');
 
-  registerListener(mirrorHBtn, "click", (e) => {
-    e.stopPropagation();
+  registerListener(mirrorHBtn, "change", () => {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: !mirror.horizontal, vertical: mirror.vertical };
+    const newMirror = { horizontal: mirrorHBtn.checked, vertical: mirror.vertical };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
-    mirrorHBtn.className = `btn btn-sm ${newMirror.horizontal ? "btn-primary" : "btn-outline-primary"} flex-fill`;
   });
 
-  registerListener(mirrorVBtn, "click", (e) => {
-    e.stopPropagation();
+  registerListener(mirrorVBtn, "change", () => {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: mirror.horizontal, vertical: !mirror.vertical };
+    const newMirror = { horizontal: mirror.horizontal, vertical: mirrorVBtn.checked };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
-    mirrorVBtn.className = `btn btn-sm ${newMirror.vertical ? "btn-primary" : "btn-outline-primary"} flex-fill`;
   });
 }
 
@@ -719,21 +692,25 @@ export function renderElementStyleSidebar() {
   if (!panel) return;
 
   const elData = store.selectedElementData;
+  const currentId = elData ? elData.id : null;
+  const elementChanged = currentId !== _lastRenderedElementId;
 
   // Suppress rebuild while a color palette is open (it lives outside the panel)
   const isColorPickerOpen = !!document.querySelector(".custom-color-palette.popover");
   const isFocused = panel.contains(document.activeElement) || isColorPickerOpen;
 
   if (!elData) {
-    if (!isFocused) {
+    if (!isFocused || elementChanged) {
+      _lastRenderedElementId = null;
       panel.innerHTML = `<div class="text-muted small py-2">${gettext("Select an element to view its styling")}</div>`;
     }
     return;
   }
 
-  // Only rebuild HTML when not focused — preserves slider positions mid-drag.
-  // Always re-attach listeners because beginRenderLifecycle() clears them every poll.
-  if (!isFocused) {
+  // Always rebuild when the selected element changes; otherwise only rebuild
+  // when not focused — preserves slider positions mid-drag on the same element.
+  if (elementChanged || !isFocused) {
+    _lastRenderedElementId = currentId;
     panel.innerHTML = buildStylePanelHtml(elData);
   }
 

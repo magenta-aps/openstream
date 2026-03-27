@@ -338,12 +338,7 @@ function _renderHtmlElement(el, container) {
   // `container` is the wrapper element from `_renderSlideElement`.
   // It already has id, classes, grid styles, and a resizer.
   // This function populates it with content specific to an HTML element.
-  Object.assign(container.style, {
-    width: "100%",
-    height: "100%",
-    overflow: "hidden",
-    position: "relative",
-  });
+  container.style.overflow = "hidden";
 
   const iframe = document.createElement("iframe");
   Object.assign(iframe.style, {

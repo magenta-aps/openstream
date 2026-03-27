@@ -40,12 +40,6 @@ export function alignMediaElement(hAlign, vAlign) {
 export function initMediaAlignment() {
   const imgHRadioBtns = document.querySelectorAll('input[name="imageHAlign"]');
   const imgVRadioBtns = document.querySelectorAll('input[name="imageVAlign"]');
-  const videoHRadioBtns = document.querySelectorAll(
-    'input[name="videoHAlign"]',
-  );
-  const videoVRadioBtns = document.querySelectorAll(
-    'input[name="videoVAlign"]',
-  );
 
   imgHRadioBtns.forEach((radio) => {
     radio.addEventListener("change", (event) => {
@@ -54,18 +48,6 @@ export function initMediaAlignment() {
   });
 
   imgVRadioBtns.forEach((radio) => {
-    radio.addEventListener("change", (event) => {
-      alignMediaElement(null, event.target.value); // Pass null for hAlign
-    });
-  });
-
-  videoHRadioBtns.forEach((radio) => {
-    radio.addEventListener("change", (event) => {
-      alignMediaElement(event.target.value, null); // Pass null for vAlign
-    });
-  });
-
-  videoVRadioBtns.forEach((radio) => {
     radio.addEventListener("change", (event) => {
       alignMediaElement(null, event.target.value); // Pass null for hAlign
     });
