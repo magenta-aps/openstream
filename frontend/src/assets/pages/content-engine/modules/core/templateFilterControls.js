@@ -309,7 +309,7 @@ function renderFilterPanel() {
   const categoriesLabel = gettext("Categories");
   const tagsLabel = gettext("Tags");
   const aspectLabel = gettext("Aspect Ratio");
-  const searchLabel = gettext("Search templates");
+  const searchLabel = gettext("Search");
   const resetLabel = gettext("Reset Filters");
 
   const categoryCollapse = createCollapse(

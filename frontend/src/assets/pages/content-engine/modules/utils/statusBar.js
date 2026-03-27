@@ -125,19 +125,16 @@ function createSnapControls(rightSection) {
   snapControlsContainer = document.createElement("div");
   snapControlsContainer.className = "snap-controls";
 
-  const snapLabel = document.createElement("span");
-  snapLabel.textContent = `${gettext("Snap to")}:`;
-  snapLabel.classList.add("fw-semibold", "text-dark-gray");
+  
 
   // Snap toggle button (on/off)
   const snapToggle = createToggleButton(
     {
-      label: gettext("Free movement"),
+      label: gettext("Free"),
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) snapModeToggle.setDisabledState(true);
         if (gridYDropdown) gridYDropdown.setDisabledState(true);
-        snapLabel.classList.add("text-dark-gray");
       },
     },
     {
@@ -146,7 +143,6 @@ function createSnapControls(rightSection) {
         toggleSnapEnabled();
         if (snapModeToggle) snapModeToggle.setDisabledState(false);
         if (gridYDropdown) gridYDropdown.setDisabledState(false);
-        snapLabel.classList.remove("text-dark-gray");
       },
     },
   );
@@ -155,12 +151,6 @@ function createSnapControls(rightSection) {
   snapDropdownContainer.className = "snap-dropdown-container";
 
   snapControlsContainer.appendChild(snapToggle.container);
-
-  const snapOptionsContainer = document.createElement("div");
-  snapOptionsContainer.classList.add("snap-options-container");
-  snapOptionsContainer.appendChild(snapLabel);
-  snapOptionsContainer.appendChild(snapDropdownContainer);
-  snapControlsContainer.appendChild(snapOptionsContainer);
 
   // Show grid lines checkbox
   const showGridLabel = document.createElement("label");
@@ -178,9 +168,18 @@ function createSnapControls(rightSection) {
     }
   });
 
+  const showGridText = document.createElement("span");
+  showGridText.style.cssText = "display: inline-block; line-height: 1;";
+  showGridText.innerHTML = gettext("Show") + "<br>" + gettext("Grid");
+
   showGridLabel.appendChild(showGridCheckbox);
-  showGridLabel.appendChild(document.createTextNode(gettext("Show grid")));
-  snapControlsContainer.appendChild(showGridLabel);
+  showGridLabel.appendChild(showGridText);
+
+  const snapOptionsContainer = document.createElement("div");
+  snapOptionsContainer.classList.add("snap-options-container");
+  snapOptionsContainer.appendChild(snapDropdownContainer);
+  snapOptionsContainer.appendChild(showGridLabel);
+  snapControlsContainer.appendChild(snapOptionsContainer);
 
   rightSection.appendChild(snapControlsContainer);
   updateSnapAmountOptions();
