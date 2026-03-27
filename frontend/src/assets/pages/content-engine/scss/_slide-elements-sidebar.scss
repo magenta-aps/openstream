@@ -79,6 +79,27 @@
         .style-section-body {
             .form-range {
                 width: 100%;
+
+                // Use palette colors for better visibility against the light sidebar background
+                --bs-form-range-thumb-bg: #{$secondary};
+                --bs-form-range-thumb-active-bg: #{$secondary-hover};
+                --bs-form-range-track-bg: #{$light-gray};
+
+                &::-webkit-slider-runnable-track {
+                    background: $light-gray;
+                }
+                &::-moz-range-track {
+                    background: $light-gray;
+                }
+                &::-webkit-slider-thumb {
+                    background-color: $secondary;
+                    &:active { background-color: $secondary-hover; }
+                }
+                &::-moz-range-thumb {
+                    background-color: $secondary;
+                    border-color: $secondary;
+                    &:active { background-color: $secondary-hover; }
+                }
             }
 
             .form-label {
