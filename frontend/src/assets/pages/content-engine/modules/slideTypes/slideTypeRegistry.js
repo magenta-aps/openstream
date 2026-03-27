@@ -74,7 +74,11 @@ export const SlideTypeUtils = {
         );
       }
 
-      return await templateResponse.text();
+      const html = await templateResponse.text();
+      // If the response is a full HTML document, extract only the body content
+      // to prevent <link>/<style> tags in <head> from leaking into the page DOM.
+      const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+      return bodyMatch ? bodyMatch[1] : html;
     } catch (error) {
       console.error(`Error loading ${errorContext} template:`, error);
       return this.getErrorTemplate(
