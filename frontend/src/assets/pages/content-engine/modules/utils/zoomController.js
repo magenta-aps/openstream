@@ -235,12 +235,13 @@ function enableZoomMode(zoomLevel) {
  * Scale slide to fit container (original behavior)
  */
 function scaleSlideToFit(previewContainer) {
+  const padding = queryParams.mode === "slideshow-player" ? 0 : 8;
   const containerRect = previewContainer.getBoundingClientRect();
   const containerWidth = containerRect.width;
   const containerHeight = containerRect.height;
   const scale = Math.min(
-    containerWidth / store.emulatedWidth,
-    containerHeight / store.emulatedHeight,
+    (containerWidth - padding * 2) / store.emulatedWidth,
+    (containerHeight - padding * 2) / store.emulatedHeight,
   );
   store.currentScale = scale;
 
