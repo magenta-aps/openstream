@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#element-settings-panel {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    .setting-item {
+        .form-check-label {
+            font-size: 0.875rem;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+
+        .text-muted {
+            line-height: 1.3;
+        }
+    }
+
+    .template-lock-setting {
+        background: rgba(0, 0, 0, 0.03);
+        border-radius: 6px;
+        padding: 0.5rem;
+        margin-bottom: 1rem;
+    }
+}
