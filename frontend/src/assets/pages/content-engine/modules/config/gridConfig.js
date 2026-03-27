@@ -133,6 +133,20 @@ function getGridSignature(columns = GRID_CONFIG.COLUMNS, rows = GRID_CONFIG.ROWS
   return `${Math.round(columns)}x${Math.round(rows)}`;
 }
 
+export function getDivisors(n, maxDivisions = 24) {
+  const safe = Math.max(1, Math.round(Number(n)) || 1);
+  const divisors = new Set();
+  const limit = Math.floor(Math.sqrt(safe));
+  for (let i = 1; i <= limit; i++) {
+    if (safe % i === 0) {
+      if (i <= maxDivisions) divisors.add(i);
+      if (safe / i <= maxDivisions) divisors.add(safe / i);
+    }
+  }
+  if (divisors.size === 0) divisors.add(1);
+  return Array.from(divisors).sort((a, b) => a - b);
+}
+
 export function greatestCommonDivisor(a, b) {
   let x = Math.abs(a);
   let y = Math.abs(b);
@@ -258,9 +272,11 @@ export function getDragSnapSteps() {
   const amount = Math.max(1, Math.round(Number(settings.amount)) || 1);
 
   if (settings.unit === "division") {
+    const amountX = Math.max(1, Math.round(Number(settings.amountX || amount)) || 1);
+    const amountY = Math.max(1, Math.round(Number(settings.amountY || amount)) || 1);
     return {
-      x: Math.max(1, Math.floor(GRID_CONFIG.COLUMNS / amount) || 1),
-      y: Math.max(1, Math.floor(GRID_CONFIG.ROWS / amount) || 1),
+      x: Math.max(1, Math.floor(GRID_CONFIG.COLUMNS / amountX) || 1),
+      y: Math.max(1, Math.floor(GRID_CONFIG.ROWS / amountY) || 1),
     };
   }
 
