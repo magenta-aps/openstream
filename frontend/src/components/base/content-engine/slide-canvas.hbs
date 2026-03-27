@@ -11,21 +11,46 @@
         <button type="button" class="sidebar-collapse-btn" aria-label="Toggle sidebar" title="Toggle sidebar">
             <span class="collapse-icon">&gt;&gt;</span>
         </button>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">layers</span>
         <div class="sidebar-section p-2">
-            <h6 class="mb-2">{% trans "Layers" %}</h6>
+            <h6 class="mb-2 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined sidebar-title-icon">layers</span>
+                {% trans "Layers" %}
+            </h6>
             <div id="slide-elements-list" class="list-group list-group-flush small">
                 <!-- element rows inserted by JS -->
             </div>
         </div>
     </div>
 
-    <!-- Right sidebar: element settings -->
+    <!-- Right sidebar: element styling -->
+    <div class="slide-right-sidebar element-styling-sidebar" aria-hidden="true">
+        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element styling sidebar" title="Toggle element styling sidebar">
+            <span class="collapse-icon">&gt;&gt;</span>
+        </button>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">brush</span>
+        <div class="sidebar-section p-2">
+            <h6 class="mb-2 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined sidebar-title-icon">brush</span>
+                {% trans "Element Styling" %}
+            </h6>
+            <div id="element-style-panel" class="small">
+                <!-- styling inserted by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Right sidebar: element settings (rightmost) -->
     <div class="slide-right-sidebar element-settings-sidebar" aria-hidden="true">
         <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element settings sidebar" title="Toggle element settings sidebar">
             <span class="collapse-icon">&gt;&gt;</span>
         </button>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">settings</span>
         <div class="sidebar-section p-2">
-            <h6 class="mb-2">{% trans "Element Settings" %}</h6>
+            <h6 class="mb-2 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined sidebar-title-icon">settings</span>
+                {% trans "Element Settings" %}
+            </h6>
             <div id="element-settings-panel" class="small">
                 <!-- settings inserted by JS -->
             </div>
