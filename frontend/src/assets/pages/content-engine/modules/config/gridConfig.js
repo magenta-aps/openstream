@@ -4,12 +4,9 @@ import { store } from "../core/slideStore.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getDefaultCellSnapForResolution } from "../../../../utils/availableAspectRatios.js";
 
-const DEFAULT_GRID_COLUMNS = 200;
-const DEFAULT_GRID_ROWS = 200;
-
 const gridState = {
-  columns: DEFAULT_GRID_COLUMNS,
-  rows: DEFAULT_GRID_ROWS,
+  columns: 1920,
+  rows: 1080,
 };
 
 const gridChangeListeners = new Set();
@@ -27,11 +24,12 @@ function notifyGridChange() {
   });
 }
 
-function applyGridStateToCSS() {
+export function updateSnapStepCSS() {
   const root = document.documentElement;
   if (!root) return;
-  root.style.setProperty("--grid-columns", gridState.columns);
-  root.style.setProperty("--grid-rows", gridState.rows);
+  const { x, y } = getDragSnapSteps();
+  root.style.setProperty("--snap-step-x", x + "px");
+  root.style.setProperty("--snap-step-y", y + "px");
 }
 
 /**
@@ -52,20 +50,6 @@ export const GRID_CONFIG = {
     return this.COLUMNS * this.ROWS;
   },
 
-  // CSS grid repeat values
-  get CSS_COLUMNS() {
-    return `repeat(${this.COLUMNS}, 1fr)`;
-  },
-
-  get CSS_ROWS() {
-    return `repeat(${this.ROWS}, 1fr)`;
-  },
-
-  // Background grid size for show-grid feature
-  get BACKGROUND_SIZE() {
-    return `calc(100% / ${this.COLUMNS}) calc(100% / ${this.ROWS})`;
-  },
-
   setDimensions(columns, rows) {
     const nextColumns = Math.max(1, Math.round(Number(columns)) || 1);
     const nextRows = Math.max(1, Math.round(Number(rows)) || 1);
@@ -79,54 +63,28 @@ export const GRID_CONFIG = {
     }
   },
 
-  resetToDefault() {
-    this.setDimensions(DEFAULT_GRID_COLUMNS, DEFAULT_GRID_ROWS);
-  },
 };
 
 /**
- * Updates CSS custom properties to match JavaScript grid config
- * Call this when the page loads to ensure CSS and JS are in sync
+ * Updates snap step CSS custom properties on page load.
  */
 export function syncGridConfigWithCSS() {
-  applyGridStateToCSS();
+  updateSnapStepCSS();
 }
 
-export function applyGridMode({ is_legacy, width, height }) {
+function applyGridMode({ width, height }) {
   const normalizedWidth = Number(width);
   const normalizedHeight = Number(height);
   if (
-    !is_legacy &&
     Number.isFinite(normalizedWidth) &&
     Number.isFinite(normalizedHeight) &&
     normalizedWidth > 0 &&
     normalizedHeight > 0
   ) {
     GRID_CONFIG.setDimensions(normalizedWidth, normalizedHeight);
-    ensureDefaultSnapSettings();
-    return;
   }
-  GRID_CONFIG.resetToDefault();
   ensureDefaultSnapSettings();
-}
-
-function resolveLegacyFlag(slide) {
-  if (slide?.templateId && store.templateLegacyFlags?.has(slide.templateId)) {
-    return Boolean(store.templateLegacyFlags.get(slide.templateId));
-  }
-  if (typeof slide?.is_legacy === "boolean") {
-    return slide.is_legacy;
-  }
-  if (typeof slide?.isLegacy === "boolean") {
-    return slide.isLegacy;
-  }
-  if (typeof slide?.isLegacyGrid === "boolean") {
-    return slide.isLegacyGrid;
-  }
-  if (typeof store.activeSlideshowIsLegacy === "boolean") {
-    return store.activeSlideshowIsLegacy;
-  }
-  return false;
+  updateSnapStepCSS();
 }
 
 function getGridSignature(columns = GRID_CONFIG.COLUMNS, rows = GRID_CONFIG.ROWS) {
@@ -237,14 +195,8 @@ function ensureDefaultSnapSettings() {
   };
 }
 
-export function syncGridToCurrentSlide(slideOverride = null) {
-  const slide =
-    slideOverride ??
-    (store.currentSlideIndex > -1 ? store.slides[store.currentSlideIndex] : null);
-  const isLegacy = resolveLegacyFlag(slide);
-  store.legacyGridEnabled = isLegacy;
+export function syncGridToCurrentSlide() {
   applyGridMode({
-    is_legacy: isLegacy,
     width: store.emulatedWidth,
     height: store.emulatedHeight,
   });

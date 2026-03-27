@@ -276,13 +276,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
     store.slides.length = 0;
     store.currentSlideIndex = -1;
     store.lastSlideIndex = null;
-    store.activeSlideshowIsLegacy = false;
-    store.legacyGridEnabled = false;
-
-    if (!(store.templateLegacyFlags instanceof Map)) {
-      store.templateLegacyFlags = new Map();
-    }
-    store.templateLegacyFlags.clear();
     parentSnapSettingsCache.clear();
 
     if (fetchedTemplates && fetchedTemplates.length > 0) {
@@ -298,11 +291,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
           );
           continue;
         }
-        store.templateLegacyFlags.set(
-          template.id,
-          Boolean(template.is_legacy),
-        );
-
         const slideObject = JSON.parse(JSON.stringify(template.slide_data));
 
         slideObject.templateId = template.id;

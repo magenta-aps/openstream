@@ -2,22 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { GRID_CONFIG, GridUtils, getDragSnapSteps } from "../config/gridConfig.js";
+import { getDragSnapSteps, GridUtils } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { showToast } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Keyboard shortcuts: arrow keys to move selected element, Shift+arrow to resize.
-// Movement/resizing happens in grid cells (consistent with drag/resize behavior).
-
-function parseSpan(value, fallback = 1) {
-  if (!value) return fallback;
-  try {
-    return parseInt(value.replace("span", "").trim(), 10) || fallback;
-  } catch (err) {
-    return fallback;
-  }
-}
 
 function getNextSnappedValue(current, direction, step) {
   if (direction === 0) return current;
@@ -62,23 +52,10 @@ document.addEventListener("keydown", (e) => {
   // Push undo snapshot once at start of continuous key press
   if (!e.repeat) pushCurrentSlideState();
 
-  // Derive current grid values (gridX/gridY are 0-based)
-  const currentX =
-    typeof selData.gridX === "number"
-      ? selData.gridX
-      : Math.max(0, (parseInt(selEl.style.gridColumnStart, 10) || 1) - 1);
-  const currentY =
-    typeof selData.gridY === "number"
-      ? selData.gridY
-      : Math.max(0, (parseInt(selEl.style.gridRowStart, 10) || 1) - 1);
-  const currentWidth =
-    typeof selData.gridWidth === "number"
-      ? selData.gridWidth
-      : parseSpan(selEl.style.gridColumnEnd, 1);
-  const currentHeight =
-    typeof selData.gridHeight === "number"
-      ? selData.gridHeight
-      : parseSpan(selEl.style.gridRowEnd, 1);
+  const currentX = typeof selData.gridX === "number" ? selData.gridX : (parseInt(selEl.style.left, 10) || 0);
+  const currentY = typeof selData.gridY === "number" ? selData.gridY : (parseInt(selEl.style.top, 10) || 0);
+  const currentWidth = typeof selData.gridWidth === "number" ? selData.gridWidth : (parseInt(selEl.style.width, 10) || 1);
+  const currentHeight = typeof selData.gridHeight === "number" ? selData.gridHeight : (parseInt(selEl.style.height, 10) || 1);
 
   let newX = currentX;
   let newY = currentY;
@@ -98,15 +75,15 @@ document.addEventListener("keydown", (e) => {
     if (key === "ArrowDown") newH = currentHeight + heightStep;
     if (key === "ArrowUp") newH = Math.max(1, currentHeight - heightStep);
 
-    // Constrain size so element doesn't overflow grid at current position
-    newW = Math.min(newW, GRID_CONFIG.COLUMNS - newX);
-    newH = Math.min(newH, GRID_CONFIG.ROWS - newY);
+    // Constrain size so element doesn't overflow canvas
+    newW = Math.min(newW, store.emulatedWidth - newX);
+    newH = Math.min(newH, store.emulatedHeight - newY);
 
     // Apply
     selData.gridWidth = newW;
     selData.gridHeight = newH;
-    selEl.style.gridColumnEnd = `span ${newW}`;
-    selEl.style.gridRowEnd = `span ${newH}`;
+    selEl.style.width = newW + "px";
+    selEl.style.height = newH + "px";
 
     // Update resize handle if present
     if (selEl._updateResizerPosition) selEl._updateResizerPosition();
@@ -139,8 +116,8 @@ document.addEventListener("keydown", (e) => {
   // Apply
   selData.gridX = newX;
   selData.gridY = newY;
-  selEl.style.gridColumnStart = `${newX + 1}`;
-  selEl.style.gridRowStart = `${newY + 1}`;
+  selEl.style.left = newX + "px";
+  selEl.style.top = newY + "px";
 
   // Update resizer
   if (selEl._updateResizerPosition) selEl._updateResizerPosition();
