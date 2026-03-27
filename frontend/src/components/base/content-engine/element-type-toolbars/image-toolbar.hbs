@@ -4,27 +4,23 @@
     {{> base/content-engine/element-type-toolbars/buttons/change-btn id="change-image" text='Change Image'}}
     {{> base/buttons/icon-button type="button" id="open-image-editor" size="sm" variant="tertiary" class="mx-2" text='Open Editor'}}
     <div class="vr m-2"></div>
-    <!-- Horizontal Align Image Options -->
-    <div class="d-flex align-items-center gap-2 mx-3">
-        <span class="mx-2">{% trans "Horizontal Align" %}</span>
+    <div class="d-flex align-items-center gap-2 w-100">
+        {{> base/content-engine/element-type-toolbars/buttons/option-btn id="image-alignment-btn" icon="align_horizontal_left" tooltip="{% trans 'Image Alignment' %}" text="Alignment"}}
+        {{> base/content-engine/element-type-toolbars/buttons/option-btn id="image-sizing-btn" icon="photo_size_select_large" tooltip="{% trans 'Image Sizing' %}" text="Sizing"}}
+    </div>
+    <!-- Hidden form elements moved into popovers -->
+    <div style="display: none;">
+        <!-- Horizontal align radios -->
         {{> base/form/radio name="imageHAlign" id="image-ha-left" value="left" icon="arrow_back" autocomplete="off" ariaLabel="Image horizontal align left"}}
         {{> base/form/radio name="imageHAlign" id="image-ha-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image horizontal align center"}}
         {{> base/form/radio name="imageHAlign" id="image-ha-up" value="right" icon="arrow_forward" autocomplete="off" ariaLabel="Image horizontal align right"}}
-    </div>
-    <div class="vr m-2"></div>
-    <!-- Vertical Align Image Options -->
-    <div class="d-flex align-items-center gap-2 mx-3">
-        <span class="ms-2">{% trans "Vertical Align" %}</span>
+        <!-- Vertical align radios -->
         {{> base/form/radio name="imageVAlign" id="image-va-top" value="top" icon="arrow_upward" autocomplete="off" ariaLabel="Image vertical align top"}}
         {{> base/form/radio name="imageVAlign" id="image-va-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image vertical align center"}}
         {{> base/form/radio name="imageVAlign" id="image-va-bottom" value="bottom" icon="arrow_downward" autocomplete="off" ariaLabel="Image vertical align bottom"}}
-    </div>
-    <div class="vr m-2"></div>
-    <span class="ms-2">{% trans "Sizing" %}</span>
-    <!-- Image Size Options -->
-    <div class="d-flex align-items-center gap-2 rounded ms-3">
-    {{> base/form/radio name="imageSize" id="image-size-scale" value="scaled" text="Scale" autocomplete="off" ariaLabel="Image size scaled"}}
-    {{> base/form/radio name="imageSize" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Image size stretch"}}
-    {{> base/form/radio name="imageSize" id="image-size-original" value="original" text="Original" autocomplete="off" ariaLabel="Image size original"}}
+        <!-- Sizing radios -->
+        {{> base/form/radio name="imageSize" id="image-size-scale" value="scaled" text="Scale" autocomplete="off" ariaLabel="Image size scaled"}}
+        {{> base/form/radio name="imageSize" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Image size stretch"}}
+        {{> base/form/radio name="imageSize" id="image-size-original" value="original" text="Original" autocomplete="off" ariaLabel="Image size original"}}
     </div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}
