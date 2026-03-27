@@ -12,13 +12,14 @@ import {
   getCommonDivisors,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
-import { createToggleButton, createCoherentDropdown } from "./domUtils.js";
+import { createToggleButton, createCoherentDropdown, createDropdown } from "./domUtils.js";
 
 let statusBar = null;
 let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
 let snapModeToggle = null;
+let gridYDropdown = null;
 
 // Snap unit tracking – must match the initial UI default ("Pixels" → "cells")
 let activeSnapUnit = "cells";
@@ -133,9 +134,8 @@ function createSnapControls(rightSection) {
       label: gettext("Free movement"),
       fn: () => {
         toggleSnapEnabled();
-        if (snapModeToggle) {
-          snapModeToggle.setDisabledState(true);
-        }
+        if (snapModeToggle) snapModeToggle.setDisabledState(true);
+        if (gridYDropdown) gridYDropdown.setDisabledState(true);
         snapLabel.classList.add("text-dark-gray");
       },
     },
@@ -143,9 +143,8 @@ function createSnapControls(rightSection) {
       label: gettext("Snapping"),
       fn: () => {
         toggleSnapEnabled();
-        if (snapModeToggle) {
-          snapModeToggle.setDisabledState(false);
-        }
+        if (snapModeToggle) snapModeToggle.setDisabledState(false);
+        if (gridYDropdown) gridYDropdown.setDisabledState(false);
         snapLabel.classList.remove("text-dark-gray");
       },
     },
@@ -177,23 +176,9 @@ function updateSnapAmountOptions(
   }
 
   const isDivision = settings.unit === "division";
+  const isDisabled = settings.snapEnabled === false;
 
-  let optionValues = getCommonDivisors(columns, rows);
-
-  if (!optionValues.length) {
-    optionValues = [1];
-  }
-
-  // Determine standard options for valid amount values
-  // For the right dropdown (AltDropdown)
-  const dropdownOptions = optionValues.map((val) => ({
-    name: val.toString(),
-    value: val.toString(),
-    // Set default if it matches current amount
-    default: val === settings.amount,
-  }));
-
-  // Reorder Toggle Options based on current selection
+  // Reorder Toggle Options so active mode appears first (shown as selected)
   const pixelsOption = { name: gettext("Pixels"), value: "pixels" };
   const gridOption = { name: gettext("Grid"), value: "grid" };
   const toggleOptions = isDivision
@@ -202,39 +187,113 @@ function updateSnapAmountOptions(
 
   // Clear container
   snapDropdownContainer.innerHTML = "";
+  gridYDropdown = null;
 
-  snapModeToggle = createCoherentDropdown(
-    {
-      type: "reg",
+  if (isDivision) {
+    // Grid mode: [Pixels/Grid toggle] [X input] [Y input] as one pill
+    const amountX = settings.amountX || 4;
+    const amountY = settings.amountY || 4;
+
+    const coherentContainer = document.createElement("div");
+    coherentContainer.className = "os-dropdown-coherent";
+
+    const modeDropdown = createDropdown({
       options: toggleOptions,
       onUpdate: (_name, value) => {
-        const setAltDisplayMode = snapModeToggle.rightDropdown.setDisplayMode;
         if (value === "grid") {
-          setAltDisplayMode("divided");
           activeSnapUnit = "division";
           setSnapSettings({ unit: "division" });
         } else {
-          setAltDisplayMode("reg");
           activeSnapUnit = "cells";
           setSnapSettings({ unit: "cells" });
         }
       },
       position: { row: "top", column: "center" },
-    },
-    {
-      type: "alt",
-      displayMode: isDivision ? "divided" : "reg",
-      options: dropdownOptions,
-      onUpdate: (_name, value) => {
-        const sanitizedValue = sanitizeSnapAmount(value);
-        setSnapSettings({ unit: activeSnapUnit, amount: sanitizedValue });
-      },
-      position: { row: "top", column: "center" },
-    },
-    settings.snapEnabled === false,
-  );
+      isDisabled,
+    });
 
-  snapDropdownContainer.appendChild(snapModeToggle.container);
+    const makeGridInput = (initialValue, onCommit) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.className = "snap-grid-input";
+      input.value = initialValue;
+      input.min = "1";
+      input.disabled = isDisabled;
+      input.addEventListener("change", () => {
+        const val = sanitizeSnapAmount(input.value);
+        input.value = val;
+        onCommit(val);
+      });
+      return input;
+    };
+
+    const xInput = makeGridInput(amountX, (val) =>
+      setSnapSettings({ unit: "division", amountX: val }),
+    );
+    const yInput = makeGridInput(amountY, (val) =>
+      setSnapSettings({ unit: "division", amountY: val }),
+    );
+
+    const axisSeparator = document.createElement("span");
+    axisSeparator.className = "snap-grid-axis-separator material-symbols-outlined";
+    axisSeparator.textContent = "close";
+
+    coherentContainer.appendChild(modeDropdown.element);
+    coherentContainer.appendChild(xInput);
+    coherentContainer.appendChild(axisSeparator);
+    coherentContainer.appendChild(yInput);
+
+    snapModeToggle = {
+      container: coherentContainer,
+      setDisabledState: (disabled) => {
+        modeDropdown.setDisabledState(disabled);
+        xInput.disabled = disabled;
+        yInput.disabled = disabled;
+      },
+    };
+
+    snapDropdownContainer.appendChild(coherentContainer);
+  } else {
+    // Pixels mode: [Pixels/Grid toggle] [amount dropdown]
+    let optionValues = getCommonDivisors(columns, rows);
+    if (!optionValues.length) optionValues = [1];
+
+    const dropdownOptions = optionValues.map((val) => ({
+      name: val.toString(),
+      value: val.toString(),
+      default: val === settings.amount,
+    }));
+
+    snapModeToggle = createCoherentDropdown(
+      {
+        type: "reg",
+        options: toggleOptions,
+        onUpdate: (_name, value) => {
+          if (value === "grid") {
+            activeSnapUnit = "division";
+            setSnapSettings({ unit: "division" });
+          } else {
+            activeSnapUnit = "cells";
+            setSnapSettings({ unit: "cells" });
+          }
+        },
+        position: { row: "top", column: "center" },
+      },
+      {
+        type: "alt",
+        displayMode: "reg",
+        options: dropdownOptions,
+        onUpdate: (_name, value) => {
+          const sanitizedValue = sanitizeSnapAmount(value);
+          setSnapSettings({ unit: "cells", amount: sanitizedValue });
+        },
+        position: { row: "top", column: "center" },
+      },
+      isDisabled,
+    );
+
+    snapDropdownContainer.appendChild(snapModeToggle.container);
+  }
 }
 
 function normalizeSnapAmount(
@@ -299,6 +358,8 @@ function toggleSnapEnabled() {
     // Turning snap OFF - save current settings and set to 1 cell
     store.dragSnapSettings.savedUnit = store.dragSnapSettings.unit;
     store.dragSnapSettings.savedAmount = store.dragSnapSettings.amount;
+    store.dragSnapSettings.savedAmountX = store.dragSnapSettings.amountX;
+    store.dragSnapSettings.savedAmountY = store.dragSnapSettings.amountY;
     store.dragSnapSettings.snapEnabled = false;
     store.dragSnapSettings.unit = "cells";
     store.dragSnapSettings.amount = 1;
@@ -310,6 +371,12 @@ function toggleSnapEnabled() {
     }
     if (store.dragSnapSettings.savedAmount) {
       store.dragSnapSettings.amount = store.dragSnapSettings.savedAmount;
+    }
+    if (store.dragSnapSettings.savedAmountX) {
+      store.dragSnapSettings.amountX = store.dragSnapSettings.savedAmountX;
+    }
+    if (store.dragSnapSettings.savedAmountY) {
+      store.dragSnapSettings.amountY = store.dragSnapSettings.savedAmountY;
     }
   }
 
@@ -368,6 +435,8 @@ function getCurrentSnapSettings() {
     return {
       unit: fallbackUnit,
       amount: sanitizeSnapAmount(fallbackAmount),
+      amountX: store.dragSnapSettings.savedAmountX || store.dragSnapSettings.amountX,
+      amountY: store.dragSnapSettings.savedAmountY || store.dragSnapSettings.amountY,
       snapEnabled: false,
     };
   }
@@ -375,6 +444,8 @@ function getCurrentSnapSettings() {
   return {
     unit: store.dragSnapSettings.unit || defaults.unit,
     amount: sanitizeSnapAmount(store.dragSnapSettings.amount),
+    amountX: store.dragSnapSettings.amountX,
+    amountY: store.dragSnapSettings.amountY,
     snapEnabled: true,
   };
 }
@@ -386,11 +457,26 @@ function setSnapSettings(partial = {}) {
     ...partial,
   };
 
-  const rawAmount = Object.prototype.hasOwnProperty.call(partial, "amount")
-    ? partial.amount
-    : current.amount;
+  if (next.unit === "cells") {
+    const rawAmount = Object.prototype.hasOwnProperty.call(partial, "amount")
+      ? partial.amount
+      : current.amount;
+    next.amount = normalizeSnapAmount(next.unit, rawAmount);
+  }
 
-  next.amount = normalizeSnapAmount(next.unit, rawAmount);
+  if (next.unit === "division") {
+    const targetDefault = 4;
+    const rawX = Object.prototype.hasOwnProperty.call(partial, "amountX")
+      ? partial.amountX
+      : (current.amountX || targetDefault);
+    next.amountX = sanitizeSnapAmount(rawX);
+
+    const rawY = Object.prototype.hasOwnProperty.call(partial, "amountY")
+      ? partial.amountY
+      : (current.amountY || targetDefault);
+    next.amountY = sanitizeSnapAmount(rawY);
+  }
+
   next.isAuto = false;
   next.appliedGridSignature = getGridSignature();
 
@@ -399,6 +485,8 @@ function setSnapSettings(partial = {}) {
     next.snapEnabled = store.dragSnapSettings.snapEnabled;
     next.savedUnit = store.dragSnapSettings.savedUnit;
     next.savedAmount = store.dragSnapSettings.savedAmount;
+    next.savedAmountX = store.dragSnapSettings.savedAmountX;
+    next.savedAmountY = store.dragSnapSettings.savedAmountY;
   }
 
   store.dragSnapSettings = next;
@@ -442,6 +530,10 @@ export function updateSnapControlsUI() {
   if (amountGroup) {
     amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
     amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
+  }
+
+  if (gridYDropdown) {
+    gridYDropdown.setDisabledState(!snapEnabled);
   }
 }
 

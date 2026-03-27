@@ -1410,10 +1410,6 @@ function buildSettingsPanelHtml(elData) {
 
   return `
     <div class="setting-item mb-3">
-      <label class="form-label fw-semibold">${gettext("Name")}</label>
-      <input class="form-control form-control-sm" type="text" value="${elData.name || ""}" data-role="panel-name" />
-    </div>
-    <div class="setting-item mb-3">
       <label class="form-label fw-semibold">${gettext("Position & Size")}</label>
       <div class="row g-2">
         <div class="col-6">
@@ -1546,11 +1542,6 @@ function renderElementSettingsSidebar() {
     rerender: renderSlideElementsSidebar,
   };
 
-  setupPopoverNameEditing({
-    input: panel.querySelector('[data-role="panel-name"]'),
-    elData,
-    state,
-  });
   setupPositionSizeInputs({
     positionX: panel.querySelector('[data-role="position-x"]'),
     positionY: panel.querySelector('[data-role="position-y"]'),
