@@ -383,12 +383,6 @@ export const GridUtils = {
     const statusSegments = [];
     
     if (store.selectedElementData) {
-      statusSegments.push(
-        store.selectedElementData.isLocked
-          ? gettext("Locked")
-          : gettext("Unlocked"),
-      );
-
       if (store.selectedElementData.isPersistent) {
         statusSegments.push(gettext("Persistent"));
       }
@@ -397,7 +391,7 @@ export const GridUtils = {
     statusSegments.push(`${gettext("Position")}: (${x + 1}, ${y + 1})`);
     statusSegments.push(`${gettext("Size")}: ${width} × ${height}`);
 
-    return statusSegments.join(" • ");
+    return statusSegments.join(" ");
   },
 
   /**

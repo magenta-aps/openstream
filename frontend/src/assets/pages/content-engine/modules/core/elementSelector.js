@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
-import { updateGridInfo, clearGridInfo } from "../utils/statusBar.js";
-import { GridUtils } from "../config/gridConfig.js";
 import {
   setupMediaAlignmentRadioButtons,
   setupMuteButtons,
@@ -284,24 +282,6 @@ export function selectElement(el, dataObj) {
   window.selectedElementForUpdate = { element: dataObj, container: el };
   store.selectedElement = el;
   store.selectedElementData = dataObj;
-
-  // Update status bar with grid info for the selected element
-  if (
-    dataObj.gridX !== undefined &&
-    dataObj.gridY !== undefined &&
-    dataObj.gridWidth &&
-    dataObj.gridHeight
-  ) {
-    const info = GridUtils.formatGridInfoCompact(
-      dataObj.gridX,
-      dataObj.gridY,
-      dataObj.gridWidth,
-      dataObj.gridHeight,
-    );
-    updateGridInfo(info);
-  } else {
-    clearGridInfo(); // Or show some other default text
-  }
 
   // Update persist button state for the selected element
   updatePersistButtonForSelectedElement();
@@ -731,9 +711,6 @@ export function deselectElement() {
     // Hide resize handles and toolbars
     hideResizeHandles();
     hideElementToolbars();
-
-    // Clear grid info from status bar
-    clearGridInfo();
 
     // Remove any gradient wrappers
     document

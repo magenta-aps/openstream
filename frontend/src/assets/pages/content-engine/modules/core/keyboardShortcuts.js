@@ -3,7 +3,6 @@
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { GRID_CONFIG, GridUtils, getDragSnapSteps } from "../config/gridConfig.js";
-import { updateGridInfo, clearGridInfo } from "../utils/statusBar.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { showToast } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -112,10 +111,6 @@ document.addEventListener("keydown", (e) => {
     // Update resize handle if present
     if (selEl._updateResizerPosition) selEl._updateResizerPosition();
 
-    // Update status info
-    const info = GridUtils.formatGridInfoCompact(newX, newY, newW, newH);
-    updateGridInfo(info);
-
     e.preventDefault();
     return;
   }
@@ -147,21 +142,8 @@ document.addEventListener("keydown", (e) => {
   selEl.style.gridColumnStart = `${newX + 1}`;
   selEl.style.gridRowStart = `${newY + 1}`;
 
-  // Update resizer and status
+  // Update resizer
   if (selEl._updateResizerPosition) selEl._updateResizerPosition();
-  const info = GridUtils.formatGridInfoCompact(
-    newX,
-    newY,
-    currentWidth,
-    currentHeight,
-  );
-  updateGridInfo(info);
 
   e.preventDefault();
-});
-
-// Clear status info when arrow keys are released to mimic drag/resize stop behaviour
-document.addEventListener("keyup", (e) => {
-  if (!e.key || !e.key.startsWith("Arrow")) return;
-  clearGridInfo();
 });
