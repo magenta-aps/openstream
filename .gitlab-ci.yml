@@ -120,8 +120,7 @@ Build Polling Server image:
     CONTEXT: $POLLING_CONTEXT
     IMAGE_SHA: $POLLING_IMAGE_SHA
     TARGET: runner
-  # Polling server doesn't have frontend tests dependency; build when backend is ready
-  needs: [Build app image]
+  needs: []
 
 #############
 #  Release  #
