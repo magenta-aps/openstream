@@ -10,6 +10,7 @@ import {
   GRID_CONFIG,
   onGridDimensionsChange,
   getCommonDivisors,
+  updateSnapStepCSS,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
 import { createToggleButton, createCoherentDropdown, createDropdown } from "./domUtils.js";
@@ -160,6 +161,26 @@ function createSnapControls(rightSection) {
   snapOptionsContainer.appendChild(snapLabel);
   snapOptionsContainer.appendChild(snapDropdownContainer);
   snapControlsContainer.appendChild(snapOptionsContainer);
+
+  // Show grid lines checkbox
+  const showGridLabel = document.createElement("label");
+  showGridLabel.className = "snap-show-grid-label";
+
+  const showGridCheckbox = document.createElement("input");
+  showGridCheckbox.type = "checkbox";
+  showGridCheckbox.className = "snap-show-grid-checkbox";
+  showGridCheckbox.checked = store.showGrid === true;
+  showGridCheckbox.addEventListener("change", () => {
+    store.showGrid = showGridCheckbox.checked;
+    const gridContainer = document.querySelector(".zoom-wrapper .grid-container");
+    if (gridContainer) {
+      gridContainer.classList.toggle("show-grid", store.showGrid);
+    }
+  });
+
+  showGridLabel.appendChild(showGridCheckbox);
+  showGridLabel.appendChild(document.createTextNode(gettext("Show grid")));
+  snapControlsContainer.appendChild(showGridLabel);
 
   rightSection.appendChild(snapControlsContainer);
   updateSnapAmountOptions();
@@ -380,6 +401,7 @@ function toggleSnapEnabled() {
     }
   }
 
+  updateSnapStepCSS();
   updateSnapControlsUI();
 }
 
@@ -491,6 +513,7 @@ function setSnapSettings(partial = {}) {
 
   store.dragSnapSettings = next;
 
+  updateSnapStepCSS();
   updateSnapAmountOptions(GRID_CONFIG.COLUMNS, GRID_CONFIG.ROWS, next);
   updateSnapControlsUI();
 }
@@ -534,6 +557,19 @@ export function updateSnapControlsUI() {
 
   if (gridYDropdown) {
     gridYDropdown.setDisabledState(!snapEnabled);
+  }
+
+  const showGridLabel = snapControlsContainer.querySelector(".snap-show-grid-label");
+  const showGridCheckbox = snapControlsContainer.querySelector(".snap-show-grid-checkbox");
+  if (showGridLabel) {
+    showGridLabel.style.opacity = snapEnabled ? "1" : "0.5";
+    showGridLabel.style.pointerEvents = snapEnabled ? "" : "none";
+  }
+  if (!snapEnabled && showGridCheckbox?.checked) {
+    showGridCheckbox.checked = false;
+    store.showGrid = false;
+    const gridContainer = document.querySelector(".zoom-wrapper .grid-container");
+    if (gridContainer) gridContainer.classList.remove("show-grid");
   }
 }
 

@@ -31,11 +31,10 @@ import {
 } from "../../../../utils/textFormattingSettings.js";
 
 export function autoResizeTextbox(textEl, containerEl, dataObj) {
-  const cellHeight = GridUtils.getCellHeight(store.emulatedHeight);
-  const requiredRows = Math.ceil(textEl.scrollHeight / cellHeight);
-  if (requiredRows > dataObj.gridHeight) {
-    dataObj.gridHeight = requiredRows;
-    containerEl.style.gridRowEnd = `span ${requiredRows}`;
+  const requiredHeight = Math.ceil(textEl.scrollHeight);
+  if (requiredHeight > dataObj.gridHeight) {
+    dataObj.gridHeight = requiredHeight;
+    containerEl.style.height = requiredHeight + "px";
   }
 }
 
