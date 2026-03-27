@@ -79,46 +79,6 @@
             </div>
         </div>
     </div>
-    <div id="toolbar-general-container" class="w-100">
-        <div class="toolbar-general w-100 px-4 d-flex align-items-center gap-3" style="visibility: hidden;">
-            <button id="selected-element-background-color" class="btn btn-secondary btn-sm d-flex align-items-center" data-bs-toggle="tooltip" title='{% trans " Background Color" %}' data-bs-title='{% trans " Change Background Color For Selected Element" %}'>
-                {% trans "Background Color" %}
-            </button>
-            <button class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans " Rotate" %}' id="rotate-btn" data-bs-toggle="tooltip" data-bs-title='{% trans " Rotate Selected Element" %}'>{% trans "Rotate" %}</button>
-            <button class="btn btn-secondary btn-sm d-flex align-items-center gap-1" title='{% trans " Mirror/Flip" %}' id="mirror-btn" data-bs-toggle="tooltip" data-bs-title='{% trans " Mirror/Flip Selected Element" %}'>
-                {% trans "Mirror/Flip" %}
-            </button>
-            <button class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans " Border" %}' id="selected-element-border" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Border To Selected Element" %}'>
-                {% trans "Border" %}
-            </button>
-            <button class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans "Border Radius" %}' id="selected-element-border-radius" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Border Radius To Selected Element" %}'>
-                {% trans "Border Radius" %}
-            </button>
-            <button class="btn btn-secondary btn-sm d-flex align-items-center" id="selected-element-boxshadow" title='{% trans " Box Shadow" %}' data-bs-toggle="tooltip" data-bs-title='{% trans " Add Boxshadow To Selected Element" %}'>
-                {% trans "Shadow" %}
-            </button>
-            <button id="selected-element-padding" class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans " Padding" %}' data-bs-toggle="tooltip" data-bs-title='{% trans " Add Padding To Selected Element" %}'>
-                {% trans "Padding" %}
-            </button>
-            <button id="selected-element-offset" class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans " Offset" %}' data-bs-toggle="tooltip" data-bs-title='{% trans " Add Offset To Selected Element" %}'>
-                {% trans "Offset" %}
-            </button>
-            <button id="selected-element-scale" class="btn btn-secondary btn-sm d-flex align-items-center" title='{% trans " Scale" %}' data-bs-toggle="tooltip" data-bs-title='{% trans " Scale Selected Element (Oversize)" %}'>
-                {% trans "Scale" %}
-            </button>
-            <button type="button" title='{% trans " Opacity" %}' class="btn btn-secondary btn-sm d-flex align-items-center" id="opacityBtn" data-bs-toggle="tooltip" data-bs-title='{% trans " Change Opacity Settings For Selected Element" %}'>
-                {% trans "Opacity" %}
-            </button>
-            <button type="button" title='{% trans " Blur" %}' class="btn btn-secondary btn-sm d-flex align-items-center" id="blurBtn" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Blur To Selected Element" %}'>
-                {% trans "Blur" %}
-            </button>
-            <button type="button" title='{% trans "Grayscale" %}' class="btn btn-secondary btn-sm d-flex align-items-center" id="grayscaleBtn" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Grayscale To Selected Element" %}'>
-                {% trans "Grayscale" %}
-            </button>
-            {{!-- Persist and Lock moved to sidebar; toolbar buttons removed. --}}
-            <select id="elementLinkDropdown" class="form-select form-select-sm"></select>
-        </div>
-    </div>
     <div id="selected-element-toolbar">
         <div class="toolbar-container">
             <div class="selected-element-options h-100 w-100">

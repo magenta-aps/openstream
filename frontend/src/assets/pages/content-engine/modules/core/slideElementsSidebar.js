@@ -15,6 +15,7 @@ import {
   isConversionSupported,
 } from "../utils/elementTypeConverter.js";
 import Sortable from "sortablejs";
+import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
 
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
@@ -1306,6 +1307,7 @@ export function renderSlideElementsSidebar() {
   if (!state.elements.length) {
     container.innerHTML = NO_ELEMENTS_HTML;
     renderElementSettingsSidebar();
+    renderElementStyleSidebar();
     return;
   }
 
@@ -1322,6 +1324,7 @@ export function renderSlideElementsSidebar() {
 
   initSortable(container, state);
   renderElementSettingsSidebar();
+  renderElementStyleSidebar();
 }
 
 document.addEventListener("os:slideChanged", () => {
