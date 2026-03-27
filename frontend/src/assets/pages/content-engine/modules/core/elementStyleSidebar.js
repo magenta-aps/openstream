@@ -304,11 +304,11 @@ function buildStylePanelHtml(elData) {
       gettext("Offset"),
       `<div class="mb-2">
         <label class="form-label small mb-1">${gettext("Horizontal")}: <span data-role="offset-h-val">${offsetH}%</span></label>
-        <input type="range" class="form-range" min="-100" max="100" step="1" value="${offsetH}" data-role="offset-h-slider">
+        <input type="range" class="form-range" min="-100" max="100" step="5" value="${offsetH}" data-role="offset-h-slider">
       </div>
       <div>
         <label class="form-label small mb-1">${gettext("Vertical")}: <span data-role="offset-v-val">${offsetV}%</span></label>
-        <input type="range" class="form-range" min="-100" max="100" step="1" value="${offsetV}" data-role="offset-v-slider">
+        <input type="range" class="form-range" min="-100" max="100" step="5" value="${offsetV}" data-role="offset-v-slider">
       </div>`,
     ) +
     section(
