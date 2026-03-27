@@ -81,7 +81,7 @@ import {
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
-import initSlideElementsSidebar from "./modules/core/slideElementsSidebar.js";
+import initSlideElementsSidebar, { initElementSettingsSidebar } from "./modules/core/slideElementsSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
 import { initTemplateFilterControls } from "./modules/core/templateFilterControls.js";
 import { initGlobalTemplateEditor } from "./modules/core/globalTemplateDataManager.js";
@@ -237,6 +237,7 @@ if (queryParams.mode === "edit") {
     initAddSlide();
     // init slide elements sidebar UI
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
     initCommonEditorFeatures();
   }
 }
@@ -302,6 +303,7 @@ if (queryParams.mode === "template_editor") {
     initCommonEditorFeatures();
     // init slide elements sidebar UI
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
     initTemplateFilterControls();
     const playBtn = document.getElementById("playBtn");
     if (playBtn) {
@@ -422,6 +424,7 @@ if (queryParams.mode === "suborg_templates") {
     // Then initialize common editor features
     initCommonEditorFeatures();
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
     initTemplateFilterControls();
 
     // Hide unnecessary buttons

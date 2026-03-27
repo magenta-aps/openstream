@@ -4,6 +4,7 @@
 @use "../../scss/colors" as *;
 @use "../../scss/font-sizes" as *;
 @use "../../scss/font-weights" as *;
+@use "scss/slide-elements-sidebar";
 
 /* Prevent overflow in content-engine */
 #main-container {

@@ -5,7 +5,7 @@
         <div class="preview-slide"></div>
     </div>
 
-    <!-- Right sidebar reserved for slide-related tools (10rem) -->
+    <!-- Right sidebar: layers list -->
     <div class="slide-right-sidebar" aria-hidden="true">
         <!-- Collapse/expand handle -->
         <button type="button" class="sidebar-collapse-btn" aria-label="Toggle sidebar" title="Toggle sidebar">
@@ -15,6 +15,19 @@
             <h6 class="mb-2">{% trans "Layers" %}</h6>
             <div id="slide-elements-list" class="list-group list-group-flush small">
                 <!-- element rows inserted by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Right sidebar: element settings -->
+    <div class="slide-right-sidebar element-settings-sidebar" aria-hidden="true">
+        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element settings sidebar" title="Toggle element settings sidebar">
+            <span class="collapse-icon">&gt;&gt;</span>
+        </button>
+        <div class="sidebar-section p-2">
+            <h6 class="mb-2">{% trans "Element Settings" %}</h6>
+            <div id="element-settings-panel" class="small">
+                <!-- settings inserted by JS -->
             </div>
         </div>
     </div>
