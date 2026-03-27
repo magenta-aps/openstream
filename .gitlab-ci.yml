@@ -107,7 +107,7 @@ Build app image:
   extends: .build-docker
   variables:
     CONTEXT: $CI_PROJECT_DIR/backend
-    BUILD_ARGS: "CACHEBUSTER=$CI_COMMIT_SHA"
+    BUILD_DOCKER_EXTRA_FLAGS: "--build-arg=CACHEBUSTER=$CI_COMMIT_SHA"
   # Minimize unnecessary builds, specified because the extended template sets needs to []
   needs: [Lint Python, Django Tests]
 
