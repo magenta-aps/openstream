@@ -38,6 +38,7 @@ import {
   hideElementToolbars,
   hideResizeHandles,
   selectElement,
+  deselectElement,
 } from "./elementSelector.js";
 import { makeDraggable, makeResizable } from "./gridResizer.js";
 import { updateSlideSelector } from "./slideSelector.js";
@@ -280,19 +281,7 @@ export function loadSlide(
     gridContainer.addEventListener("click", (event) => {
       // Only deselect if clicking directly on the grid container (empty space), not on child elements
       if (event.target === gridContainer) {
-        // Exit edit mode for any currently contentEditable elements
-        const activeEditableElements = document.querySelectorAll(
-          '[contenteditable="true"]',
-        );
-        activeEditableElements.forEach((editableEl) => {
-          editableEl.blur();
-          editableEl.contentEditable = false;
-        });
-
-        hideElementToolbars();
-        hideResizeHandles();
-        window.selectedElementForUpdate = null;
-        store.selectedElement = null;
+        deselectElement();
       }
     });
     gridContainer.addEventListener("click", () => {
