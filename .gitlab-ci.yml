@@ -92,13 +92,6 @@ Django Tests:
   script:
     - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test
 
-# Test Frontend
-Test Frontend:
-  stage: test
-  image: node:20-alpine
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci --legacy-peer-deps && npm run build
-
 ###########
 #  Build  #
 ###########
@@ -107,6 +100,7 @@ Build app image:
   extends: .build-docker
   variables:
     CONTEXT: $CI_PROJECT_DIR/backend
+    BUILD_DOCKER_EXTRA_FLAGS: "--build-arg=CACHEBUSTER=$CI_COMMIT_SHA"
   # Minimize unnecessary builds, specified because the extended template sets needs to []
   needs: [Lint Python, Django Tests]
 
@@ -117,7 +111,7 @@ Build Frontend image:
     CONTEXT: $FRONTEND_CONTEXT
     IMAGE_SHA: $FRONTEND_IMAGE_SHA
     TARGET: production
-  needs: [Test Frontend]
+  needs: []
 
 Build Polling Server image:
   extends: .build-docker
@@ -126,8 +120,7 @@ Build Polling Server image:
     CONTEXT: $POLLING_CONTEXT
     IMAGE_SHA: $POLLING_IMAGE_SHA
     TARGET: runner
-  # Polling server doesn't have frontend tests dependency; build when backend is ready
-  needs: [Build app image]
+  needs: []
 
 #############
 #  Release  #

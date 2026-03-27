@@ -2,7 +2,7 @@
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
 // WinKAS Booking Display Styles
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 @import "../../../../node_modules/vanilla-infinite-marquee/infinite-marquee";
 
 html,

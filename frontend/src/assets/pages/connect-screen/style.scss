@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 /* Video Background */
 #bg-video {
@@ -49,7 +49,7 @@ body {
   border-radius: 8px;
   background-color: rgba($white, 0.85);
 
-  @extend .shadow-xl;
+  box-shadow: rgba($darkest-gray, 0.12) 1px 1px 10px 5px;
 }
 
 .card .card-body {

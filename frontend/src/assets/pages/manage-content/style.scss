@@ -1,7 +1,8 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
-@import "../../scss/main";
+@use "../../scss/colors" as *;
+@use "../../scss/font-sizes" as *;
 
 /* Table container styling for smooth appearance and rounded corners */
 .table-responsive {
