@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # Frontend Dockerfile with development and production targets
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 
 # Set working directory
 WORKDIR /app
@@ -17,7 +17,7 @@ RUN npm ci
 COPY . .
 
 # Production dependencies stage (separate from base to avoid reinstalling in production target)
-FROM node:20-alpine AS prod-deps
+FROM node:24-alpine AS prod-deps
 
 WORKDIR /app
 
@@ -45,7 +45,7 @@ FROM base AS build
 RUN npm run build
 
 # Production target
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Set working directory
 WORKDIR /app

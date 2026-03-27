@@ -6,7 +6,7 @@
 # - Copies node_modules into the final image and the application code
 # Use build arg NODE_ENV to switch between production and development builds
 
-FROM node:20 AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 ARG NODE_ENV=production
 COPY package*.json ./
@@ -17,7 +17,7 @@ RUN if [ "$NODE_ENV" = "production" ]; then \
       npm install; \
     fi
 
-FROM node:20 AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ARG NODE_ENV=production
 ENV NODE_ENV=${NODE_ENV}
