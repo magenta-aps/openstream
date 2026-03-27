@@ -54,14 +54,16 @@ function createStatusBar() {
 
     ensureGridSizeSubscription();
 
-    // Add space for future features on the right
+    const leftSection = document.createElement("div");
+    leftSection.className = "status-bar-left";
+
     const rightSection = document.createElement("div");
     rightSection.className = "status-bar-right";
 
-    // Create controls (snap first, zoom last)
-    createSnapControls(rightSection);
+    createSnapControls(leftSection);
     createZoomControls(rightSection);
 
+    statusBar.appendChild(leftSection);
     statusBar.appendChild(rightSection);
   }
 
