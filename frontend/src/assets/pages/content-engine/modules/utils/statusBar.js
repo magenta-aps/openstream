@@ -257,6 +257,7 @@ function updateSnapAmountOptions(
     const axisSeparator = document.createElement("span");
     axisSeparator.className = "snap-grid-axis-separator material-symbols-outlined";
     axisSeparator.textContent = "close";
+    axisSeparator.style.fontSize="15px";
 
     coherentContainer.appendChild(modeDropdown.element);
     coherentContainer.appendChild(xInput);
