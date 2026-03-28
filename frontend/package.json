@@ -54,9 +54,8 @@
     "qrcode": "^1.5.4",
     "sass": "~1.77.6",
     "sortablejs": "^1.14.0",
-    "tui-code-snippet": "^2.3.3",
-    "tui-color-picker": "^2.2.8",
-    "tui-image-editor": "^3.15.3",
+    "filerobot-image-editor": "^4.8.1",
+    "react-filerobot-image-editor": "^4.9.1",
     "vanilla-infinite-marquee": "^1.0.13",
     "vanilla-marquee": "^1.1.2",
     "vite": "^7.1.2"

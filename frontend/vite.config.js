@@ -16,9 +16,16 @@ export default defineConfig({
       },
     }),
   ],
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
   optimizeDeps: {
     include: [
-      'monaco-editor', 
+      'react',
+      'react-dom',
+      'react-filerobot-image-editor',
+      'filerobot-image-editor',
+      'monaco-editor',
       '@monaco-editor/loader',
       // Add these to prevent "New dependencies found" reloads:
       'monaco-editor/esm/vs/language/json/json.worker',
