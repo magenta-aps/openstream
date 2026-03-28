@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import "tui-image-editor/dist/tui-image-editor.css";
-import "tui-color-picker/dist/tui-color-picker.css";
-import ImageEditor from "tui-image-editor";
+import FilerobotImageEditor from "filerobot-image-editor";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
@@ -14,6 +12,8 @@ import {
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
+
+const { TABS } = FilerobotImageEditor;
 
 let modalEl = null;
 let bsModal = null;
@@ -31,16 +31,9 @@ export function initImageEditorModal() {
   }
 
   bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
-  editorRoot = modalEl.querySelector("#tui-image-editor-root");
+  editorRoot = modalEl.querySelector("#filerobot-image-editor-root");
   loadingOverlay = modalEl.querySelector("#image-editor-loading");
   loadingTextEl = modalEl.querySelector("#image-editor-loading-text");
-
-  const saveBtn = modalEl.querySelector("#imageEditorSaveBtn");
-  saveBtn?.addEventListener("click", handleSaveEditedImage);
-
-  modalEl.addEventListener("shown.bs.modal", () => {
-    editorInstance?.ui?.resizeEditor();
-  });
 
   modalEl.addEventListener("hidden.bs.modal", () => {
     destroyEditor();
@@ -81,9 +74,6 @@ export async function openImageEditorForElement(elementContext) {
     const imageName = documentMeta?.title || `image-${contentId}`;
 
     createEditorInstance(base64Result.base64, imageName);
-
-    editorInstance.clearUndoStack();
-    editorInstance.ui?.resizeEditor();
     setLoadingState(false);
   } catch (error) {
     console.error("Failed to open image editor", error);
@@ -93,15 +83,43 @@ export async function openImageEditorForElement(elementContext) {
   }
 }
 
-async function handleSaveEditedImage() {
-  if (!editorInstance || !currentElementContext) {
+function createEditorInstance(base64Image, imageName) {
+  destroyEditor();
+
+  if (!editorRoot) {
+    return;
+  }
+
+  editorInstance = new FilerobotImageEditor(editorRoot, {
+    source: base64Image,
+    defaultSavedImageName: imageName || "image",
+    defaultSavedImageType: "png",
+    savingPixelRatio: 1,
+    onBeforeSave: () => false,
+    onSave: (editedImageObject) => {
+      handleSaveEditedImage(editedImageObject);
+    },
+    onClose: () => {
+      bsModal?.hide();
+    },
+    tabsIds: [TABS.ADJUST, TABS.FINETUNE, TABS.FILTERS, TABS.ANNOTATE],
+    defaultTabId: TABS.ADJUST,
+    showBackButton: false,
+    avoidChangesNotSavedAlertOnLeave: true,
+  });
+
+  editorInstance.render();
+}
+
+async function handleSaveEditedImage(editedImageObject) {
+  if (!currentElementContext) {
     return;
   }
 
   try {
     setLoadingState(true, gettext("Saving edited image..."));
-    const dataUrl = editorInstance.toDataURL({ format: "png" });
-    const blob = dataURLToBlob(dataUrl);
+
+    const blob = await fetch(editedImageObject.imageBase64).then((r) => r.blob());
     if (!blob) {
       throw new Error("Failed to generate image blob");
     }
@@ -123,58 +141,14 @@ async function handleSaveEditedImage() {
   }
 }
 
-function createEditorInstance(base64Image, imageName) {
-  // Destroy existing instance if any - we need to recreate with new image
+function destroyEditor() {
   if (editorInstance) {
-    editorInstance.destroy();
+    editorInstance.terminate();
     editorInstance = null;
   }
-
-  if (!editorRoot) {
-    return;
+  if (editorRoot) {
+    editorRoot.innerHTML = "";
   }
-
-  // Clear the container
-  editorRoot.innerHTML = "";
-
-  // Load the image via loadImage option instead of loadImageFromURL
-  // This fixes the menu buttons not working (GitHub issue #942)
-  editorInstance = new ImageEditor(editorRoot, {
-    includeUI: {
-      loadImage: {
-        path: base64Image,
-        name: imageName || "image",
-      },
-      menu: [
-        "crop",
-        "flip",
-        "rotate",
-        "draw",
-        "shape",
-        "icon",
-        "mask",
-        "filter",
-      ],
-      initMenu: "filter",
-      uiSize: {
-        width: "100%",
-        height: "100%",
-      },
-      menuBarPosition: "bottom",
-      // Hide the Load and Download buttons in the header
-      theme: {
-        "loadButton.display": "none",
-        "downloadButton.display": "none",
-      },
-    },
-    cssMaxWidth: 1200,
-    cssMaxHeight: 900,
-    usageStatistics: false,
-    selectionStyle: {
-      cornerSize: 20,
-      rotatingPointOffset: 70,
-    },
-  });
 }
 
 async function fetchDocumentBase64(documentId) {
@@ -182,16 +156,6 @@ async function fetchDocumentBase64(documentId) {
     `${BASE_URL}/api/documents/base64/${documentId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
     "GET",
   );
-}
-
-function destroyEditor() {
-  if (editorInstance) {
-    editorInstance.destroy();
-    editorInstance = null;
-  }
-  if (editorRoot) {
-    editorRoot.innerHTML = "";
-  }
 }
 
 async function fetchDocumentMeta(documentId) {
@@ -208,7 +172,6 @@ async function fetchDocumentMeta(documentId) {
     return null;
   }
 }
-
 
 async function uploadEditedImage(blob) {
   const titleBase = sanitizeTitle(currentDocumentMeta?.title);
@@ -264,29 +227,9 @@ function setLoadingState(isActive, message) {
   loadingOverlay.classList.toggle("d-none", !isActive);
 }
 
-function dataURLToBlob(dataUrl) {
-  if (!dataUrl) {
-    return null;
-  }
-  const parts = dataUrl.split(",");
-  if (parts.length < 2) {
-    return null;
-  }
-  const mimeMatch = parts[0].match(/:(.*?);/);
-  const mime = mimeMatch ? mimeMatch[1] : "image/png";
-  const binary = atob(parts[1]);
-  const len = binary.length;
-  const buffer = new Uint8Array(len);
-  for (let i = 0; i < len; i += 1) {
-    buffer[i] = binary.charCodeAt(i);
-  }
-  return new Blob([buffer], { type: mime });
-}
-
 function sanitizeTitle(rawTitle) {
   const fallback = gettext("edited-image");
   const trimmed = (rawTitle || fallback).trim();
   const cleaned = trimmed.replace(/[^a-zA-Z0-9-_ ]/g, "").trim();
   return cleaned || fallback;
 }
-
