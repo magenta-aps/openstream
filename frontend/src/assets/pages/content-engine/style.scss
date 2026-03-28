@@ -390,11 +390,6 @@ body.player-mode .persistent-elements-container {
     /* Account for status bar height */
 }
 
-/* Ensure the image container is positioned relatively */
-.slide-element.image {
-    position: relative;
-}
-
 .saving-icon {
     animation: spin 0.5s linear;
 }
