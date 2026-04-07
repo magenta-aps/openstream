@@ -4,11 +4,29 @@
 @use "../../scss/colors" as *;
 @use "../../scss/marquee";
 
+/* Root variables for the marquee */
+// Default is dark theme
+:root {
+  --bg-color: #{$darkest-gray};
+  --text-color: #{$white};
+  --location-text-color: #{$neutral-blue-light};
+  --price-color: #{$secondary-accent};
+  --time-color: #{$warning-yellow};
+}
+
+[data-bs-theme="light"] {
+  --bg-color: #{$lighter-gray};
+  --text-color: #{$black};
+  --location-text-color: #{$darkest-gray};
+  --price-color: #{$secondary-tab};
+  --time-color: #{$orange};
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
-  background-color: $darkest-gray;
+  background-color: var(--bg-color);
   display: flex;
   flex-direction: column;
 }
@@ -46,7 +64,7 @@ body {
 .no-events {
   font-size: 16px;
   font-weight: normal;
-  color: $white;
+  color: var(--text-color);
 
   &--hidden {
     display: none;
@@ -59,12 +77,12 @@ body {
 }
 
 .event-entry {
-  color: $white;
-  background: $darkest-gray;
+  color: var(--text-color);
+  background: var(--bg-color);
   padding: 1.5rem;
   box-shadow: 0 0 10px rgba($black, 0.05);
   flex-shrink: 0;
-  border-bottom: 2px solid $lightest-gray;
+  border-bottom: 2px solid var(--text-color);
   width: 100vw;
 }
 
@@ -101,7 +119,7 @@ body {
   .time {
     font-size: 22px;
     font-weight: bold;
-    color: $warning-yellow;
+    color: var(--time-color);
   }
 }
 
@@ -114,16 +132,16 @@ body {
   .event-title {
     font-size: 1.6rem;
     font-weight: bold;
-    color: $white;
+    color: var(--text-color);
     margin-bottom: 0.5rem;
   }
 
   .event-location {
     font-size: 1.2rem;
-    color: $neutral-blue-light;
+    color: var(--location-text-color);
 
     .price {
-      color: $secondary-accent;
+      color: var(--price-color);
     }
   }
 }
