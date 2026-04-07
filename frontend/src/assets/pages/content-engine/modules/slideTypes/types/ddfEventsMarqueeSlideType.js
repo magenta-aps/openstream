@@ -1990,7 +1990,6 @@ export const DDFEventsRolling = {
 
     const params = {
       mode: queryParams.mode,
-      lang: document.documentElement.lang,
       kommune: config.kommune || "",
       days: selectionMode === "manual" ? "0" : config.days || "7",
       scrollSpeed: config.scrollSpeed || "",

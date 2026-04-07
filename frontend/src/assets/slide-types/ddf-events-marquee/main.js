@@ -7,7 +7,6 @@ import {
   shouldUseApiKeyInSlideTypeIframe,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
-import { gettext } from "../../utils/locales";
 import { asMarquee } from "../../utils/marqueeUtils";
 
 /**
@@ -21,7 +20,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
 /**
  * @typedef {Object} Ctx
  * @property {string} Ctx.mode
- * @property {string} Ctx.lang
  * @property {string} Ctx.baseUrl
  * @property {string} Ctx.kommune
  * @property {number} Ctx.days
@@ -76,7 +74,6 @@ const domCtx = initDomCtx();
 /** @type {Ctx} */
 const ctx = {
   mode: queryParams.mode,
-  lang: queryParams.lang,
   baseUrl: queryParams.baseUrl || BASE_URL,
   kommune: queryParams.kommune,
   days: Number(queryParams.days),
@@ -444,13 +441,13 @@ function createEvent(apiEvent) {
   if (ctx.showDateTime) {
     const dateInstance = new Date(apiEvent.date_time.start);
 
-    date = new Intl.DateTimeFormat(ctx.lang, {
+    date = new Intl.DateTimeFormat("da-dk", {
       weekday: "long",
       day: "2-digit",
       month: "2-digit",
       year: "2-digit",
     }).format(dateInstance);
-    time = new Intl.DateTimeFormat(ctx.lang, {
+    time = new Intl.DateTimeFormat("da-dk", {
       hour: "2-digit",
       minute: "2-digit",
     }).format(dateInstance);
@@ -602,7 +599,7 @@ function getEventPrice(event) {
     !Array.isArray(event.ticket_categories) ||
     event.ticket_categories.length === 0
   ) {
-    return gettext("Free");
+    return "Gratis";
   }
 
   // Get the minimum price from all ticket categories
@@ -611,7 +608,7 @@ function getEventPrice(event) {
     .filter((price) => price !== null);
 
   if (prices.length === 0 || prices.every((price) => price === 0)) {
-    return gettext("Free");
+    return "Gratis";
   }
 
   const minPrice = Math.min(...prices);
