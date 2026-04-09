@@ -35,14 +35,12 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {boolean} Ctx.showLocation
  * @property {boolean} Ctx.showPrice
  * @property {boolean} Ctx.showTitle
- * @property {boolean} Ctx.showSubtitle
  * @property {string} Ctx.theme
  */
 
 /**
  * @typedef {Object} DDFAPIEvent doest not contain all fields returned from the api, only the relevant ones
  * @property {string} DDFAPIEvent.title
- * @property {string} DDFAPIEvent.subtitle
  * @property {Object} DDFAPIEvent.date_time
  * @property {string} DDFAPIEvent.date_time.start
  * @property {Array<string>} DDFAPIEvent.branches
@@ -60,7 +58,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
 /**
  * @typedef {Object} DDFEvent
  * @property {string} DDFEvent.title
- * @property {string} DDFEvent.subtitle
  * @property {Object} DDFEvent.dateTime
  * @property {string} DDFEvent.dateTime.date
  * @property {string} DDFEvent.dateTime.time
@@ -89,8 +86,7 @@ const ctx = {
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
   showPrice: stringToBool(queryParams.showPrice),
-  showSubtitle: stringToBool(queryParams.showSubtitle),
-  showTitle: stringToBool(queryParams.showSubtitle),
+  showTitle: stringToBool(queryParams.showTitle),
   theme: queryParams.theme || "dark",
 };
 
@@ -438,7 +434,6 @@ function createEvent(apiEvent) {
   );
 
   const title = apiEvent.title || "Untitled Event";
-  const subtitle = apiEvent.subtitle || "";
 
   /** @type {string | null} */
   let date = null;
@@ -485,7 +480,6 @@ function createEvent(apiEvent) {
 
   return {
     title,
-    subtitle,
     dateTime: {
       date,
       time,
