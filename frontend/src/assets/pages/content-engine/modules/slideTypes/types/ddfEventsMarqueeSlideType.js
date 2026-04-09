@@ -89,7 +89,6 @@ export const DDFEventsRolling = {
       categories: normalizedCategories,
       days: config.days || "",
       scrollSpeed: config.scrollSpeed || "",
-      showTitle: config.showTitle !== false,
       showDateTime: config.showDateTime !== false,
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
@@ -185,7 +184,6 @@ export const DDFEventsRolling = {
 
     // Set checkboxes
     const checkboxMapping = {
-      title: config.showTitle,
       dateTime: config.showDateTime,
       description: config.showDescription,
       location: config.showLocation,
@@ -1984,7 +1982,6 @@ export const DDFEventsRolling = {
       kommune: config.kommune || "",
       days: selectionMode === "manual" ? "0" : config.days || "7",
       scrollSpeed: config.scrollSpeed || "",
-      showTitle: config.showTitle === false ? "false" : "true",
       showDescription: config.showDescription ? "true" : "false",
       showQr: config.showQr === false ? "false" : "true",
       showDateTime: config.showDateTime === false ? "false" : "true",
@@ -2066,7 +2063,6 @@ export const DDFEventsRolling = {
       categories: selectedCategories,
       days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
       scrollSpeed: getElementValue("scroll-speed-input"),
-      showTitle: getElementChecked("title"),
       showDateTime: getElementChecked("dateTime"),
       showDescription: getElementChecked("description"),
       showLocation: getElementChecked("location"),
