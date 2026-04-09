@@ -28,7 +28,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {number} Ctx.scrollSpeed
  * @property {string} Ctx.selectionMode
  * @property {Array<string>} Ctx.selectedEventIds
- * @property {boolean} Ctx.showDateTime
  * @property {boolean} Ctx.showFreeEvents
  * @property {boolean} Ctx.showPaidEvents
  * @property {boolean} Ctx.showLocation 
@@ -78,7 +77,6 @@ const ctx = {
   scrollSpeed: Number(queryParams.scrollSpeed),
   selectionMode: queryParams.selectionMode,
   selectedEventIds: queryParams.selectedEventIds?.split(",") ?? [],
-  showDateTime: stringToBool(queryParams.showDateTime),
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
@@ -436,20 +434,18 @@ function createEvent(apiEvent) {
   let date = null;
   /** @type {string | null} */
   let time = null;
-  if (ctx.showDateTime) {
-    const dateInstance = new Date(apiEvent.date_time.start);
+  const dateInstance = new Date(apiEvent.date_time.start);
 
-    date = new Intl.DateTimeFormat("da-dk", {
-      weekday: "long",
-      day: "2-digit",
-      month: "2-digit",
-      year: "2-digit",
-    }).format(dateInstance);
-    time = new Intl.DateTimeFormat("da-dk", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(dateInstance);
-  }
+  date = new Intl.DateTimeFormat("da-dk", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  }).format(dateInstance);
+  time = new Intl.DateTimeFormat("da-dk", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(dateInstance);
 
   let branches = "";
   if (Array.isArray(apiEvent.branches) && apiEvent.branches.length > 0) {
