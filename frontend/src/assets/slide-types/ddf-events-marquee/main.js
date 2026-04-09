@@ -470,16 +470,15 @@ function createEvent(apiEvent) {
     branches = filteredBranches.join(", ");
   }
 
-  // Show general location (e.g. library/branch) and the specific sub-location if available
+  // Show general location (e.g. library/branch) and sublocation if available
   const generalLocation = branches;
   const subLocation = apiEvent.address
-    ? apiEvent.address.location || apiEvent.address.street || ""
+    ? apiEvent.address.location || ""
     : "";
+
   const location = !ctx.showLocation
-    ? ""
-    : generalLocation && subLocation
-      ? ` &nbsp;|&nbsp; ${generalLocation}`
-      : generalLocation || subLocation;
+  ? ""
+  : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
 
   const description = ctx.showDescription ? apiEvent.body : "";
   const price = getEventPrice(apiEvent);
@@ -513,8 +512,8 @@ function createEventElement(event) {
       <div class="event-info">
         <div class="event-title">${event.title || "Untitled Booking"}</div>
         <div class="event-location">
-          ${event.location || "Ikke angivet"}
-          <span class="price">| ${event.price}</span>
+          ${event.location ? event.location + " | " : ""}
+          <span class="price">${event.price}</span>
         </div>
       </div>
     </div>
