@@ -34,7 +34,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {boolean} Ctx.showPaidEvents
  * @property {boolean} Ctx.showLocation
  * @property {boolean} Ctx.showPrice
- * @property {boolean} Ctx.showTitle
  * @property {string} Ctx.theme
  */
 
@@ -86,7 +85,6 @@ const ctx = {
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
   showPrice: stringToBool(queryParams.showPrice),
-  showTitle: stringToBool(queryParams.showTitle),
   theme: queryParams.theme || "dark",
 };
 
