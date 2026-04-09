@@ -108,6 +108,7 @@ export const DDFEventsRolling = {
       selectedEventIds: Array.isArray(config.selectedEventIds)
         ? config.selectedEventIds
         : [],
+      theme: config.theme || "dark",
     };
   },
 
@@ -181,6 +182,8 @@ export const DDFEventsRolling = {
       "scroll-speed-display",
     );
     scrollSpeedDisplayEl.textContent = config.scrollSpeed;
+
+    this.setElementValue("themeSelect", config.theme);
 
     // Set checkboxes
     const checkboxMapping = {
