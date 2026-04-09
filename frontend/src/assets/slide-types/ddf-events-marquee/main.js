@@ -36,6 +36,7 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {boolean} Ctx.showPrice
  * @property {boolean} Ctx.showTitle
  * @property {boolean} Ctx.showSubtitle
+ * @property {string} Ctx.theme
  */
 
 /**
@@ -90,6 +91,7 @@ const ctx = {
   showPrice: stringToBool(queryParams.showPrice),
   showSubtitle: stringToBool(queryParams.showSubtitle),
   showTitle: stringToBool(queryParams.showSubtitle),
+  theme: queryParams.theme || "dark",
 };
 
 /**
@@ -141,6 +143,10 @@ function initDomCtx() {
 (async function init() {
   const apiEvents = await fetchEvents();
   if (!apiEvents) return null;
+
+  // Set theme on html element based on the chosen theme
+  document.documentElement.setAttribute("data-bs-theme", ctx.theme);
+
   const events = apiEvents.map(createEvent);
 
   const dateMap = events.reduce((map, event) => {
