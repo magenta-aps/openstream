@@ -92,6 +92,7 @@ export const DDFEventsRolling = {
       showDateTime: config.showDateTime !== false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
+      showSubLocation: config.showSubLocation !== false,
       showPrice: config.showPrice === true || config.showPrice === "true",
       showFreeEvents:
         config.showFreeEvents === false || config.showFreeEvents === "false"
@@ -185,6 +186,7 @@ export const DDFEventsRolling = {
     const checkboxMapping = {
       dateTime: config.showDateTime,
       location: config.showLocation,
+      subLocation: config.showSubLocation,
       price: config.showPrice,
       showFreeEvents: config.showFreeEvents,
       showPaidEvents: config.showPaidEvents,
@@ -205,6 +207,12 @@ export const DDFEventsRolling = {
     checkboxMappingsArray.forEach(([id, checked]) => {
       this.setElementChecked(`#${id}`, checked);
     });
+
+    // Disable and uncheck sub-location checkbox if location is not checked
+    if (!document.getElementById("location").checked) {
+      document.getElementById("subLocation").disabled = true;
+      document.getElementById("subLocation").checked = false;
+    }
 
     // Selection mode controls
     const modeRadio = document.querySelector(
@@ -1304,6 +1312,20 @@ export const DDFEventsRolling = {
     );
     if (scrollSpeedListener)
       this.eventListenerCleanup.push(scrollSpeedListener);
+
+    const locationListener = SlideTypeUtils.setupEventListener(
+      "location",
+      "change",
+      (e) => {
+        // If location is unchecked, then it is not possible to select sub-location
+        const locationIsChecked = e.target.checked;
+        !locationIsChecked ? document.getElementById("subLocation").checked = false : "";
+        document.getElementById("subLocation").toggleAttribute("disabled", !locationIsChecked);
+      },
+      this,
+    );
+    if (locationListener)
+      this.eventListenerCleanup.push(locationListener);
   },
 
   cleanupFormEventListeners() {
@@ -1983,6 +2005,7 @@ export const DDFEventsRolling = {
       showQr: config.showQr === false ? "false" : "true",
       showDateTime: config.showDateTime === false ? "false" : "true",
       showLocation: config.showLocation === false ? "false" : "true",
+      showSubLocation: config.showSubLocation === false ? "false" : "true",
       showPrice: config.showPrice ? "true" : "false",
       showFreeEvents:
         config.showFreeEvents === false || config.showFreeEvents === "false"
@@ -2062,6 +2085,7 @@ export const DDFEventsRolling = {
       scrollSpeed: getElementValue("scroll-speed-input"),
       showDateTime: getElementChecked("dateTime"),
       showLocation: getElementChecked("location"),
+      showSubLocation: getElementChecked("subLocation"),
       showPrice: getElementChecked("price"),
       showFreeEvents: getElementChecked("showFreeEvents"),
       showPaidEvents: getElementChecked("showPaidEvents"),
