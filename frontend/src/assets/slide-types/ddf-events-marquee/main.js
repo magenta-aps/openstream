@@ -31,13 +31,14 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {boolean} Ctx.showDateTime
  * @property {boolean} Ctx.showFreeEvents
  * @property {boolean} Ctx.showPaidEvents
- * @property {boolean} Ctx.showLocation
+ * @property {boolean} Ctx.showLocation 
+ * @property {boolean} Ctx.showSubLocation
  * @property {boolean} Ctx.showPrice
  * @property {string} Ctx.theme
  */
 
 /**
- * @typedef {Object} DDFAPIEvent doest not contain all fields returned from the api, only the relevant ones
+ * @typedef {Object} DDFAPIEvent does not contain all fields returned from the api, only the relevant ones
  * @property {string} DDFAPIEvent.title
  * @property {Object} DDFAPIEvent.date_time
  * @property {string} DDFAPIEvent.date_time.start
@@ -81,6 +82,7 @@ const ctx = {
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
+  showSubLocation: stringToBool(queryParams.showSubLocation),
   showPrice: stringToBool(queryParams.showPrice),
   theme: queryParams.theme || "dark",
 };
@@ -460,15 +462,17 @@ function createEvent(apiEvent) {
     branches = filteredBranches.join(", ");
   }
 
-  // Show general location (e.g. library/branch) and sublocation if available
+  // Show general location (e.g. library/branch) and sub-location if available
   const generalLocation = branches;
-  const subLocation = apiEvent.address
+  const subLocation = !ctx.showSubLocation || !ctx.showLocation
+    ? ""
+    : apiEvent.address
     ? apiEvent.address.location || ""
     : "";
 
   const location = !ctx.showLocation
-  ? ""
-  : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
+    ? ""
+    : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
 
   const price = getEventPrice(apiEvent);
 

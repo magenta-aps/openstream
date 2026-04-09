@@ -7759,8 +7759,20 @@
   },
   "Error loading form:": {
     "da": "Fejl ved indlæsning af formular:",
-    "sv": "Fel vid inläsning av formulär:",
+    "sv": "Fel vid inläsning af formulär:",
     "de": "Fehler beim Laden des Formulars:",
     "no": "Feil ved innlasting av skjema:"
+  },
+  "Sub-location": {
+    "da": "Underlokation",
+    "sv": "Sublokation",
+    "de": "Sublokation",
+    "no": "Sublokasjon"
+  },
+  "Sub-location can only be checked if the location is checked.": {
+    "da": "Underlokation kan kun vælges, hvis lokation er valgt.",
+    "sv": "Sublokation kan endast väljas om lokationen är vald.",
+    "de": "Sublokation kann nur geprüft werden, wenn die Location geprüft ist.",
+    "no": "Sublokasjon kan kun sjekkes dersom lokasjonen er sjekket."
   }
 }
