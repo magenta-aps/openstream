@@ -90,7 +90,6 @@ export const DDFEventsRolling = {
       days: config.days || "",
       scrollSpeed: config.scrollSpeed || "",
       showTitle: config.showTitle !== false,
-      showSubtitle: config.showSubtitle || false,
       showDateTime: config.showDateTime !== false,
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
@@ -153,7 +152,6 @@ export const DDFEventsRolling = {
           id: rawId,
           normalizedId,
           title: "",
-          subtitle: "",
           start: "",
           formattedStart: "",
           location: "",
@@ -188,7 +186,6 @@ export const DDFEventsRolling = {
     // Set checkboxes
     const checkboxMapping = {
       title: config.showTitle,
-      subtitle: config.showSubtitle,
       dateTime: config.showDateTime,
       description: config.showDescription,
       location: config.showLocation,
@@ -625,7 +622,6 @@ export const DDFEventsRolling = {
             id: effectiveRawId,
             normalizedId,
             title: effectiveRawId,
-            subtitle: "",
             start: "",
             formattedStart: "",
             location: "",
@@ -1738,13 +1734,6 @@ export const DDFEventsRolling = {
         contentTarget.appendChild(meta);
       }
 
-      if (event?.subtitle) {
-        const subtitle = document.createElement("div");
-        subtitle.className = "small text-muted";
-        subtitle.textContent = event.subtitle;
-        contentTarget.appendChild(subtitle);
-      }
-
       if (mode === "manual" && !normalizedId) {
         const warning = document.createElement("div");
         warning.className = "small text-muted";
@@ -1962,7 +1951,6 @@ export const DDFEventsRolling = {
       id: rawId,
       normalizedId,
       title: event?.title || "",
-      subtitle: event?.subtitle || "",
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
       location:
@@ -1997,7 +1985,6 @@ export const DDFEventsRolling = {
       days: selectionMode === "manual" ? "0" : config.days || "7",
       scrollSpeed: config.scrollSpeed || "",
       showTitle: config.showTitle === false ? "false" : "true",
-      showSubtitle: config.showSubtitle ? "true" : "false",
       showDescription: config.showDescription ? "true" : "false",
       showQr: config.showQr === false ? "false" : "true",
       showDateTime: config.showDateTime === false ? "false" : "true",
@@ -2080,7 +2067,6 @@ export const DDFEventsRolling = {
       days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
       scrollSpeed: getElementValue("scroll-speed-input"),
       showTitle: getElementChecked("title"),
-      showSubtitle: getElementChecked("subtitle"),
       showDateTime: getElementChecked("dateTime"),
       showDescription: getElementChecked("description"),
       showLocation: getElementChecked("location"),
