@@ -29,7 +29,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {string} Ctx.selectionMode
  * @property {Array<string>} Ctx.selectedEventIds
  * @property {boolean} Ctx.showDateTime
- * @property {boolean} Ctx.showDescription
  * @property {boolean} Ctx.showFreeEvents
  * @property {boolean} Ctx.showPaidEvents
  * @property {boolean} Ctx.showLocation
@@ -61,7 +60,6 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {string} DDFEvent.dateTime.date
  * @property {string} DDFEvent.dateTime.time
  * @property {string} DDFEvent.location
- * @property {string} DDFEvent.description
  * @property {string} DDFEvent.price
  */
 
@@ -80,7 +78,6 @@ const ctx = {
   selectionMode: queryParams.selectionMode,
   selectedEventIds: queryParams.selectedEventIds?.split(",") ?? [],
   showDateTime: stringToBool(queryParams.showDateTime),
-  showDescription: stringToBool(queryParams.showDescription),
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
@@ -473,7 +470,6 @@ function createEvent(apiEvent) {
   ? ""
   : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
 
-  const description = ctx.showDescription ? apiEvent.body : "";
   const price = getEventPrice(apiEvent);
 
   return {
@@ -483,7 +479,6 @@ function createEvent(apiEvent) {
       time,
     },
     location,
-    description,
     price,
   };
 }
