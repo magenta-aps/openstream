@@ -2009,6 +2009,7 @@ export const DDFEventsRolling = {
           ? "false"
           : "true",
       selectionMode,
+      theme: config.theme || "dark",
     };
 
     if (libraries.length > 0) {
@@ -2085,6 +2086,7 @@ export const DDFEventsRolling = {
       showPaidEvents: getElementChecked("showPaidEvents"),
       selectionMode,
       selectedEventIds,
+      theme: getElementValue("themeSelect") || "dark",
     };
   },
 
