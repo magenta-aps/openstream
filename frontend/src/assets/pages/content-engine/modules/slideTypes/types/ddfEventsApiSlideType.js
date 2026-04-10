@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
  ************************************************************
- * ddbEventsApiSlideType.js
+ * ddfEventsApiSlideType.js
  * DDF Events API slide type definition
  ************************************************************
  */
@@ -131,7 +131,7 @@ export const DDFEventsApiSlideType = {
       this.initializeManualSelection(config);
 
       return await loadFormTemplateWithCallback(
-        "/slide-types/ddb-events-form",
+        "/slide-types/ddf-events-form",
         "DDF Events Form",
         () => {
           translateHTML(); // Translate after loading template
@@ -1986,7 +1986,7 @@ export const DDFEventsApiSlideType = {
       params.eventIds = selectedEventIds.join(",");
     }
 
-    return generateSlideUrl("/slide-types/ddb-events", params, "DDF Events");
+    return generateSlideUrl("/slide-types/ddf-events", params, "DDF Events");
   },
 
   extractFormData() {
