@@ -145,13 +145,26 @@ function initDomCtx() {
 }
 
 (async function init() {
-  const apiEvents = await fetchEvents();
-  if (!apiEvents) return null;
-
   // Set theme on html element based on the chosen theme
   document.documentElement.setAttribute("data-bs-theme", ctx.theme);
 
+  const apiEvents = await fetchEvents();
+
+  // If apiEvents is null, an error occurred during fetching or no events were found in manual mode.
+  if (!apiEvents) {
+    domCtx.locationTitle.textContent = ctx.kommune;
+    domCtx.eventContainer.innerHTML = `<p class='no-events'>Ingen begivenheder fundet.</p>`;
+    return null;
+  }
+
   const events = apiEvents.map(createEvent);
+
+  // If no events is found (e.g. due to filters)
+  if (events.length === 0) {
+    domCtx.locationTitle.textContent = ctx.kommune;
+    domCtx.eventContainer.innerHTML = `<p class='no-events'>Ingen begivenheder fundet.</p>`;
+    return null;
+  }
 
   const dateMap = events.reduce((map, event) => {
     let eventsForDate = map.get(event.dateTime.date) ?? [];
@@ -184,7 +197,7 @@ function initDomCtx() {
     })
     .toArray();
 
-  // header is updated after events have been loaded
+  // Header is updated after events have been loaded
   domCtx.locationTitle.textContent = ctx.kommune;
 
   const emptyElement = document.createElement("div");
@@ -313,8 +326,8 @@ function setupStickyDateHeader() {
  */
 async function fetchEvents() {
   try {
+    // If no events are selected in manual mode, we can skip the API call and return null
     if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length === 0) {
-      // TODO handle display here
       return null;
     }
 
