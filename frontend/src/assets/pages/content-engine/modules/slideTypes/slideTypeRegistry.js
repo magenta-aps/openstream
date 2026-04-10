@@ -204,11 +204,11 @@ class SlideTypeRegistry {
 
   async loadSlideTypesFromFiles() {
     try {
-      // Import DDB Events API slide type
-      const { DdbEventsApiSlideType } = await import(
+      // Import DDF Events API slide type
+      const { DDFEventsApiSlideType } = await import(
         "./types/ddbEventsApiSlideType.js"
       );
-      this.registerSlideType(1, DdbEventsApiSlideType);
+      this.registerSlideType(1, DDFEventsApiSlideType);
 
       // Import Newsfeed with Image slide type
       const { NewsfeedWithImageSlideType } = await import(
