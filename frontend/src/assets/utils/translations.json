@@ -2909,11 +2909,11 @@
     "de": "Scrollgeschwindigkeit",
     "no": "Rullefrekvens"
   },
-  "Lower values = faster scrolling. Adjust to taste.": {
-    "da": "Lave værdier = hurtigere scrolling. Juster efter smag.",
-    "sv": "Lägre värden = snabbare rullning. Justera efter smak.",
-    "de": "Niedrigere Werte = schnelleres Scrollen. Nach Belieben anpassen.",
-    "no": "Lavere verdier = raskere rulling. Juster etter smak."
+  "Higher values = faster scrolling. Adjust to taste.": {
+    "da": "Højere værdier = hurtigere scrolling. Juster efter smag.",
+    "sv": "Högre värden = snabbare rullning. Justera efter smak.",
+    "de": "Höhere Werte = schnelleres Scrollen. Nach Belieben anpassen.",
+    "no": "Høyere verdier = raskere rulling. Juster etter smak."
   },
   "Filter by Category": {
     "da": "Filtrer efter kategori",
