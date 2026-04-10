@@ -387,7 +387,7 @@ export const DDFEventsRolling = {
       !Array.isArray(event.ticket_categories) ||
       event.ticket_categories.length === 0
     ) {
-      return gettext("Free");
+      return "Gratis";
     }
 
     const prices = event.ticket_categories
@@ -395,7 +395,7 @@ export const DDFEventsRolling = {
       .filter((price) => price !== null);
 
     if (prices.length === 0 || prices.every((price) => price === 0)) {
-      return gettext("Free");
+      return "Gratis";
     }
 
     const minPrice = Math.min(...prices);
@@ -405,7 +405,7 @@ export const DDFEventsRolling = {
           minimumFractionDigits: minPrice % 1 === 0 ? 0 : 2,
           maximumFractionDigits: 2,
         })
-      : gettext("Free");
+      : "Gratis";
 
     return `${formattedPrice} ${String(currency).toLowerCase()}`;
   },
