@@ -3,7 +3,7 @@
 /*
  ************************************************************
  * ddbEventsApiSlideType.js
- * DDB Events API slide type definition
+ * DDF Events API slide type definition
  ************************************************************
  */
 
@@ -18,8 +18,8 @@ import {
 } from "../slideTypeUtils.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 
-export const DdbEventsApiSlideType = {
-  name: gettext("DDB Events API"),
+export const DDFEventsApiSlideType = {
+  name: gettext("DDF Events API"),
   description: "Display events from the Danish Digital Library",
   categoryId: 1,
 
@@ -132,7 +132,7 @@ export const DdbEventsApiSlideType = {
 
       return await loadFormTemplateWithCallback(
         "/slide-types/ddb-events-form",
-        "DDB Events Form",
+        "DDF Events Form",
         () => {
           translateHTML(); // Translate after loading template
           this.populateFormData(config);
@@ -141,10 +141,10 @@ export const DdbEventsApiSlideType = {
         },
       );
     } catch (error) {
-      console.error("Error generating DDB Events form:", error);
+      console.error("Error generating DDF Events form:", error);
       return getErrorTemplate(
-        `Could not initialize DDB Events form: ${error.message}`,
-        "DDB Events Form",
+        `Could not initialize DDF Events form: ${error.message}`,
+        "DDF Events Form",
       );
     }
   },
@@ -212,7 +212,7 @@ export const DdbEventsApiSlideType = {
 
     // Selection mode controls
     const modeRadio = document.querySelector(
-      `input[name="ddbEventsMode"][value="${selectionMode}"]`,
+      `input[name="ddfEventsMode"][value="${selectionMode}"]`,
     );
     if (modeRadio) modeRadio.checked = true;
 
@@ -270,7 +270,7 @@ export const DdbEventsApiSlideType = {
 
   getSelectionMode() {
     return (
-      document.querySelector('input[name="ddbEventsMode"]:checked')?.value ||
+      document.querySelector('input[name="ddfEventsMode"]:checked')?.value ||
       "automatic"
     );
   },
@@ -1524,7 +1524,7 @@ export const DdbEventsApiSlideType = {
       if (error?.name === "AbortError") {
         return;
       }
-      console.error("Error fetching DDB preview events:", error);
+      console.error("Error fetching DDF preview events:", error);
       this.renderPreviewError(
         gettext("Could not load events for the selected filters."),
       );
@@ -1986,7 +1986,7 @@ export const DdbEventsApiSlideType = {
       params.eventIds = selectedEventIds.join(",");
     }
 
-    return generateSlideUrl("/slide-types/ddb-events", params, "DDB Events");
+    return generateSlideUrl("/slide-types/ddb-events", params, "DDF Events");
   },
 
   extractFormData() {
