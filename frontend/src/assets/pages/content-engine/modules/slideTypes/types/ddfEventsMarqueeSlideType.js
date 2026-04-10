@@ -1666,9 +1666,7 @@ export const DDFEventsRolling = {
       let contentTarget = item;
 
       if (mode === "manual") {
-        item.classList.add("d-flex", "align-items-start", "gap-2");
-        const checkboxWrapper = document.createElement("div");
-        checkboxWrapper.className = "form-check mt-1 me-2";
+        item.classList.add("list-group-item-action");
 
         const checkboxId = `manual-event-${index}`;
         const checkbox = document.createElement("input");
@@ -1688,12 +1686,21 @@ export const DDFEventsRolling = {
           this.manualSelectedEvents.has(normalizedId);
 
         checkbox.checked = Boolean(isSelected);
+
+        const label = document.createElement("label");
+        label.htmlFor = checkboxId;
+        label.className = "d-flex align-items-start gap-2 w-100 mb-0";
+
+        const checkboxWrapper = document.createElement("div");
+        checkboxWrapper.className = "form-check mt-1 me-2";
         checkboxWrapper.appendChild(checkbox);
-        item.appendChild(checkboxWrapper);
+        label.appendChild(checkboxWrapper);
 
         contentTarget = document.createElement("div");
         contentTarget.className = "flex-grow-1";
-        item.appendChild(contentTarget);
+        label.appendChild(contentTarget);
+
+        item.appendChild(label);
 
         if (isSelected) {
           item.classList.add("active");
