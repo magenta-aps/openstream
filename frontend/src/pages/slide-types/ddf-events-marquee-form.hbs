@@ -4,6 +4,7 @@
 {{#> base/containers/html-container title="DDB Events Configuration Form" }}
     <div>
         <div class="card-body">
+        <!-- Choose a municipality -->
             <div class="mb-4">
                 <label for="kommuneSelect" class="form-label mb-1">{% trans "Choose a municipality:" %}</label>
                 <select required id="kommuneSelect" class="form-select border-gray">
@@ -11,6 +12,7 @@
                 </select>
             </div>
 
+        <!-- Library filter -->
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="form-label mb-0">{% trans "Choose libraries:" %}</span>
@@ -32,6 +34,7 @@
                     {% trans "Select one or more libraries to include in the slide." %}</small>
             </div>
 
+        <!-- Category filter -->
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="form-label mb-0">{% trans "Filter by categories:" %}</span>
@@ -54,6 +57,7 @@
                     {% trans "Select one or more categories, or leave blank to include all." %}</small>
             </div>
 
+        <!-- Price filter -->
             <div class="mb-4">
                 <span class="form-label mb-2 d-block">{% trans "Filter by price:" %}</span>
                 <div class="d-flex flex-wrap gap-4">
@@ -74,6 +78,7 @@
                     {% trans "Select which types of events to include based on pricing." %}</small>
             </div>
 
+        <!-- Event selection mode -->
             <div class="mb-2">
                 <span class="form-label mb-2 d-block">{% trans "Events:" %}</span>
                 <div class="d-flex gap-3">
@@ -139,6 +144,7 @@
         </div>
     </div>
 
+        <!-- Event content-->
     <div class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <span class="form-label mb-0">{% trans "Filter by content" %}</span>
@@ -180,6 +186,7 @@
         <div class="form-text">{% trans "Sub-location can only be checked if the location is checked." %}</div>
     </div>
 
+        <!-- Scroll speed-->
     <div class="mb-4">
         <label for="scroll-speed" class="form-label">{% trans "Scroll speed" %}</label>
         <div class="d-flex align-items-center">
