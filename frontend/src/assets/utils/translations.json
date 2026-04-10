@@ -7780,5 +7780,23 @@
     "sv": "Sublokation kan endast väljas om lokationen är vald.",
     "de": "Sublokation kann nur geprüft werden, wenn die Location geprüft ist.",
     "no": "Sublokasjon kan kun sjekkes dersom lokasjonen er sjekket."
+  },
+  "Theme": {
+    "da": "Tema",
+    "sv": "Tema",
+    "de": "Thema",
+    "no": "Tema"
+  },
+  "Light": {
+    "da": "Lys",
+    "sv": "Ljus",
+    "de": "Hell",
+    "no": "Lys"
+  },
+  "Dark": {
+    "da": "Mørk",
+    "sv": "Mörk",
+    "de": "Dunkel",
+    "no": "Mørk"
   }
 }
