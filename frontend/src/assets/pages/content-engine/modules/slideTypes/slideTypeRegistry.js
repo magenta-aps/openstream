@@ -269,7 +269,7 @@ class SlideTypeRegistry {
         await import("./types/ddbOpeningHoursSlideType.js");
       this.registerSlideType(13, DdbOpeningHoursSlideType);
 
-      // Import ddf rolling slide type
+      // Import DDF rolling slide type
       const { DDFEventsRolling: DDFEventsMarquee } =
         await import("./types/ddfEventsMarqueeSlideType.js");
       this.registerSlideType(14, DDFEventsMarquee);
