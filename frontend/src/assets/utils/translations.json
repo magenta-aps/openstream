@@ -4751,17 +4751,17 @@
     "de": "DR-Kanal-Stream-Konfiguration",
     "no": "DR Channel Stream-konfigurasjon"
   },
-  "DDB Events Slide": {
-    "da": "DDB Events Slide",
-    "sv": "DDB Events Slide",
-    "de": "DDB-Ereignisse-Folie",
-    "no": "DDB Events Slide"
+  "DDF Events Slide": {
+    "da": "DDF Events Slide",
+    "sv": "DDF Events Slide",
+    "de": "DDF-Ereignisse-Folie",
+    "no": "DDF Events Slide"
   },
-  "DDB Events Configuration Form": {
-    "da": "DDB Events Konfigurationsformular",
-    "sv": "DDB Events konfigurationsformulär",
-    "de": "DDB-Ereignisse Konfigurationsformular",
-    "no": "DDB Events konfigurasjonsformular"
+  "DDF Events Configuration Form": {
+    "da": "DDF Events Konfigurationsformular",
+    "sv": "DDF Events konfigurationsformulär",
+    "de": "DDF-Ereignisse Konfigurationsformular",
+    "no": "DDF Events konfigurasjonsformular"
   },
   "Clock Widget": {
     "da": "Ur Widget",
@@ -7637,11 +7637,11 @@
     "de": "Uhr",
     "no": "Klokke"
   },
-  "DDB Events API": {
-    "da": "DDB Events API",
-    "sv": "DDB Events API",
-    "de": "DDB Events API",
-    "no": "DDB Events API"
+  "DDF Events API": {
+    "da": "DDF Events API",
+    "sv": "DDF Events API",
+    "de": "DDF Events API",
+    "no": "DDF Events API"
   },
   "DDF Events API (Scrolling list)": {
     "da": "Det Digitale Folkebibliotek begivenheds API (Rullende liste)",
