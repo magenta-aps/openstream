@@ -66,6 +66,19 @@ import { asMarquee } from "../../utils/marqueeUtils";
 /** @type {DomCtx} */
 const domCtx = initDomCtx();
 
+/**
+ * Parse event IDs from query parameters
+ */
+const parsedEventIds = (() => {
+  const source = queryParams.eventIds || queryParams.event_ids;
+  if (!source) return [];
+
+  return source
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+})();
+
 /** @type {Ctx} */
 const ctx = {
   mode: queryParams.mode,
@@ -76,7 +89,7 @@ const ctx = {
   categories: queryParams.categories?.split(",") ?? [],
   scrollSpeed: Number(queryParams.scrollSpeed),
   selectionMode: queryParams.selectionMode,
-  selectedEventIds: queryParams.selectedEventIds?.split(",") ?? [],
+  selectedEventIds: parsedEventIds,
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
