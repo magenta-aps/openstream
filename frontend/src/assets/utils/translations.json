@@ -6293,17 +6293,17 @@
     "de": "Kuratierte Vorlagenbibliothek",
     "no": "Kuratert malbibliotek"
   },
-  "DDB Opening Hours Configuration Form": {
-    "da": "DDB Åbningstider Konfigurationsformular",
-    "sv": "DDB Öppettider konfigurationsformulär",
-    "de": "DDB-Öffnungszeiten Konfigurationsformular",
-    "no": "DDB åpningstider konfigurasjonsformular"
+  "DDF Opening Hours Configuration Form": {
+    "da": "DDF Åbningstider Konfigurationsformular",
+    "sv": "DDF Öppettider konfigurationsformulär",
+    "de": "DDF-Öffnungszeiten Konfigurationsformular",
+    "no": "DDF åpningstider konfigurasjonsformular"
   },
-  "DDB Opening Hours Slide": {
-    "da": "DDB Åbningstider Slide",
-    "sv": "DDB Öppettider Slide",
-    "de": "DDB-Öffnungszeiten-Folie",
-    "no": "DDB åpningstider slide"
+  "DDF Opening Hours Slide": {
+    "da": "DDF Åbningstider Slide",
+    "sv": "DDF Öppettider Slide",
+    "de": "DDF-Öffnungszeiten-Folie",
+    "no": "DDF åpningstider slide"
   },
   "Date form": {
     "da": "Datoformular",
@@ -7649,11 +7649,11 @@
     "de": "DDF Events API (Scrollende Liste)",
     "no": "DDF Events API (Rullende liste)"
   },
-  "DDB Opening Hours": {
-    "da": "DDB Åbningstider",
-    "sv": "DDB Öppettider",
-    "de": "DDB Öffnungszeiten",
-    "no": "DDB Åpningstider"
+  "DDF Opening Hours": {
+    "da": "DDF Åbningstider",
+    "sv": "DDF Öppettider",
+    "de": "DDF Öffnungszeiten",
+    "no": "DDF Åpningstider"
   },
   "DR News Feed": {
     "da": "DR Nyhedsfeed",
