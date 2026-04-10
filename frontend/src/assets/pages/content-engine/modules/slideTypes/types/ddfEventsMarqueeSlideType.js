@@ -10,7 +10,7 @@ import {
 } from "../../../../../utils/utils.js";
 
 export const DDFEventsRolling = {
-  name: "DDF events marquee",
+  name: "DDF Events API (Scrolling list)",
   description:
     "Displays events from the Danish Digital Library, but in a marquee format",
   categoryId: 1,

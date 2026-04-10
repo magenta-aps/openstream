@@ -7643,6 +7643,12 @@
     "de": "DDB Events API",
     "no": "DDB Events API"
   },
+  "DDF Events API (Scrolling list)": {
+    "da": "Det Digitale Folkebibliotek begivenheds API (Rullende liste)",
+    "sv": "DDF Events API (Rullande lista)",
+    "de": "DDF Events API (Scrollende Liste)",
+    "no": "DDF Events API (Rullende liste)"
+  },
   "DDB Opening Hours": {
     "da": "DDB Åbningstider",
     "sv": "DDB Öppettider",
