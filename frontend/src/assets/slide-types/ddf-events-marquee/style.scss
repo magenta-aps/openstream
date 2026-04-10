@@ -62,13 +62,10 @@ body {
 }
 
 .no-events {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: normal;
   color: var(--text-color);
-
-  &--hidden {
-    display: none;
-  }
+  margin: 1rem;
 }
 
 .date-display {
