@@ -264,10 +264,10 @@ class SlideTypeRegistry {
       const { DateSlideType } = await import("./types/dateSlideType.js");
       this.registerSlideType(12, DateSlideType);
 
-      // Import DDB opening hours slide type
-      const { DDBOpeningHoursSlideType: DdbOpeningHoursSlideType } =
+      // Import DDF opening hours slide type
+      const { DDFOpeningHoursSlideType: DDFOpeningHoursSlideType } =
         await import("./types/ddbOpeningHoursSlideType.js");
-      this.registerSlideType(13, DdbOpeningHoursSlideType);
+      this.registerSlideType(13, DDFOpeningHoursSlideType);
 
       // Import DDF rolling slide type
       const { DDFEventsRolling: DDFEventsMarquee } =
