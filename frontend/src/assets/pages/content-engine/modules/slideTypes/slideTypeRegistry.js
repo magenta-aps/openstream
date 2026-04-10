@@ -206,7 +206,7 @@ class SlideTypeRegistry {
     try {
       // Import DDF Events API slide type
       const { DDFEventsApiSlideType } = await import(
-        "./types/ddbEventsApiSlideType.js"
+        "./types/ddfEventsApiSlideType.js"
       );
       this.registerSlideType(1, DDFEventsApiSlideType);
 
