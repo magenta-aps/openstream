@@ -1,7 +1,7 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https: //magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 
-{{#> base/containers/html-container title="DDB Events Configuration Form" }}
+{{#> base/containers/html-container title="DDF Events Rolling Configuration Form" }}
     <div class="card-body">
         <!-- Choose a municipality -->
         <div class="mb-4">
@@ -80,16 +80,16 @@
             <span class="form-label mb-2 d-block">{% trans "Events:" %}</span>
             <div class="d-flex gap-3">
                 <div class="form-check">
-                    <input class="form-check-input" type="radio" name="ddbEventsMode" id="ddbModeAutomatic"
+                    <input class="form-check-input" type="radio" name="ddfEventsMode" id="ddfModeAutomatic"
                         value="automatic" checked />
-                    <label class="form-check-label" for="ddbModeAutomatic">
+                    <label class="form-check-label" for="ddfModeAutomatic">
                         {% trans "Fetch events automatically"%}</label>
                 </div>
 
                 <div class="form-check">
-                    <input class="form-check-input" type="radio" name="ddbEventsMode" id="ddbModeManual"
+                    <input class="form-check-input" type="radio" name="ddfEventsMode" id="ddfModeManual"
                         value="manual" />
-                    <label class="form-check-label" for="ddbModeManual">
+                    <label class="form-check-label" for="ddfModeManual">
                         {% trans "Fetch events manually" %}</label>
                 </div>
                 </div>

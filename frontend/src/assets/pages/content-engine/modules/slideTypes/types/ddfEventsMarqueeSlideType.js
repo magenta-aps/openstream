@@ -213,7 +213,7 @@ export const DDFEventsRolling = {
 
     // Selection mode controls
     const modeRadio = document.querySelector(
-      `input[name="ddbEventsMode"][value="${selectionMode}"]`,
+      `input[name="ddfEventsMode"][value="${selectionMode}"]`,
     );
     if (modeRadio) modeRadio.checked = true;
 
@@ -269,7 +269,7 @@ export const DDFEventsRolling = {
 
   getSelectionMode() {
     return (
-      document.querySelector('input[name="ddbEventsMode"]:checked')?.value ||
+      document.querySelector('input[name="ddfEventsMode"]:checked')?.value ||
       "automatic"
     );
   },
@@ -1137,7 +1137,7 @@ export const DDFEventsRolling = {
       this.eventListenerCleanup.push(contentSelectAllListener);
 
     const automaticModeListener = SlideTypeUtils.setupEventListener(
-      "ddbModeAutomatic",
+      "ddfModeAutomatic",
       "change",
       function (event) {
         if (!event?.target?.checked) return;
@@ -1151,7 +1151,7 @@ export const DDFEventsRolling = {
       this.eventListenerCleanup.push(automaticModeListener);
 
     const manualModeListener = SlideTypeUtils.setupEventListener(
-      "ddbModeManual",
+      "ddfModeManual",
       "change",
       function (event) {
         if (!event?.target?.checked) return;
