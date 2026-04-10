@@ -64,7 +64,7 @@ export function addIframe(newElementOverrides = {}) {
         Dreambroker: "dreambroker",
         "DR Streams": "drstreams",
         Winkas: "winkas",
-        "DDB Events API": "ddb-events",
+        "DDF Events API": "ddf-events",
         "Frontdesk/LTK Borgerservice": "frontdesk",
       };
       integrationType = integrationMap[newElementOverrides.integrationName];
