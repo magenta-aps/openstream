@@ -470,7 +470,7 @@ function createEvent(apiEvent) {
     ? ""
     : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
 
-  const price = getEventPrice(apiEvent);
+  const price = ctx.showPrice ? getEventPrice(apiEvent) : "";
 
   return {
     title,
@@ -499,7 +499,8 @@ function createEventElement(event) {
       <div class="event-info">
         <div class="event-title">${event.title || "Untitled Booking"}</div>
         <div class="event-location">
-          ${event.location ? event.location + " | " : ""}
+          ${event.location}
+          ${event.location && event.price ? " | " : ""}
           <span class="price">${event.price}</span>
         </div>
       </div>
