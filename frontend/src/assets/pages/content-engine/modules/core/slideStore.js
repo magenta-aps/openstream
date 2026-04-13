@@ -26,9 +26,19 @@ export const store = {
   currentScale: 1,
   showGrid: false,
   dragSnapSettings: {
-    unit: "cells",
-    amount: 1,
+    unit: "cells",       // "cells" or "pixels"
+    amount: 1,           // snap amount for uniform / pixel mode
+    amountX: null,       // snap amount for X-axis in grid (cells) mode
+    amountY: null,       // snap amount for Y-axis in grid (cells) mode
     snapEnabled: false,
+    // Saved values restored when switching back from free mode
+    savedUnit: null,
+    savedAmount: null,
+    savedAmountX: null,
+    savedAmountY: null,
+    // Grid auto-apply tracking
+    isAuto: true,                 // true if grid size was set automatically
+    appliedGridSignature: null,   // signature of last auto-applied grid config
   },
 
   selectedVideoId: null,
