@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { queryParams } from "../../../../utils/utils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
 import { getDragSnapSteps } from "../config/gridConfig.js";
@@ -79,8 +78,6 @@ export function makeDraggable(el, dataObj) {
 
     const maxX = store.emulatedWidth - currentWidth;
     const maxY = store.emulatedHeight - currentHeight;
-    newX = Math.max(0, Math.min(newX, maxX));
-    newY = Math.max(0, Math.min(newY, maxY));
 
     if (snapX > 1) {
       newX = Math.max(0, Math.min(Math.round(newX / snapX) * snapX, maxX));
@@ -217,9 +214,12 @@ export function makeResizable(el, dataObj, options = {}) {
       let newWidth = startWidth;
       let newHeight = startHeight;
 
+      const { x: snapX, y: snapY } = getDragSnapSteps();
+      const snapping = snapX > 1 || snapY > 1;
+
       if (activeDirection.includes("e")) {
         newWidth = Math.max(1, startWidth + deltaX);
-        if (newLeft + newWidth > store.emulatedWidth) {
+        if (snapping && newLeft + newWidth > store.emulatedWidth) {
           newWidth = store.emulatedWidth - newLeft;
         }
       }
@@ -229,27 +229,35 @@ export function makeResizable(el, dataObj, options = {}) {
 
       if (activeDirection.includes("s")) {
         newHeight = Math.max(minHeight, startHeight + deltaY);
-        if (newTop + newHeight > store.emulatedHeight) {
+        if (snapping && newTop + newHeight > store.emulatedHeight) {
           newHeight = store.emulatedHeight - newTop;
         }
       }
 
       if (activeDirection.includes("w")) {
-        newLeft = Math.max(0, Math.min(startLeft + deltaX, startRight - 1));
+        newLeft = snapping
+          ? Math.max(0, Math.min(startLeft + deltaX, startRight - 1))
+          : Math.min(startLeft + deltaX, startRight - 1);
         newWidth = startRight - newLeft;
       }
 
       if (activeDirection.includes("n")) {
-        newTop = Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight));
+        newTop = snapping
+          ? Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight))
+          : Math.min(startTop + deltaY, startBottom - minHeight);
         newHeight = startBottom - newTop;
       }
 
-      newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
-      newHeight = Math.max(minHeight, Math.min(newHeight, store.emulatedHeight));
-      if (newLeft + newWidth > store.emulatedWidth) newLeft = store.emulatedWidth - newWidth;
-      if (newTop + newHeight > store.emulatedHeight) newTop = store.emulatedHeight - newHeight;
+      if (snapping) {
+        newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
+        newHeight = Math.max(minHeight, Math.min(newHeight, store.emulatedHeight));
+        if (newLeft + newWidth > store.emulatedWidth) newLeft = store.emulatedWidth - newWidth;
+        if (newTop + newHeight > store.emulatedHeight) newTop = store.emulatedHeight - newHeight;
+      } else {
+        newWidth = Math.max(1, newWidth);
+        newHeight = Math.max(minHeight, newHeight);
+      }
 
-      const { x: snapX, y: snapY } = getDragSnapSteps();
       const adjustWidth = snapX > 1 && activeDirection.match(/[ew]/);
       const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
 

@@ -19,7 +19,6 @@ const _sectionCollapsed = {
   blur: true,
   grayscale: true,
   scale: true,
-  offset: true,
   padding: true,
   mirror: true,
 };
@@ -143,8 +142,6 @@ function buildStylePanelHtml(elData) {
   const grayscale =
     typeof elData.grayscale === "number" ? elData.grayscale : 0;
   const scale = elData.scale ? parseFloat(elData.scale) : 1;
-  const offsetH = elData.left ? parseFloat(elData.left) : 0;
-  const offsetV = elData.top ? parseFloat(elData.top) : 0;
   const paddingPct = elData.padding ? parseFloat(elData.padding) : 0;
   const paddingSliderVal = paddingPct * 5;
   const mirror = elData.mirror || { horizontal: false, vertical: false };
@@ -296,19 +293,6 @@ function buildStylePanelHtml(elData) {
       `<div>
         <label class="form-label small mb-1">${gettext("Scale")}: <span data-role="scale-val">${scale}x</span></label>
         <input type="range" class="form-range" min="1" max="5" step="0.1" value="${scale}" data-role="scale-slider">
-      </div>`,
-    ) +
-    section(
-      "offset",
-      "open_with",
-      gettext("Offset"),
-      `<div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Horizontal")}: <span data-role="offset-h-val">${offsetH}%</span></label>
-        <input type="range" class="form-range" min="-100" max="100" step="5" value="${offsetH}" data-role="offset-h-slider">
-      </div>
-      <div>
-        <label class="form-label small mb-1">${gettext("Vertical")}: <span data-role="offset-v-val">${offsetV}%</span></label>
-        <input type="range" class="form-range" min="-100" max="100" step="5" value="${offsetV}" data-role="offset-v-slider">
       </div>`,
     ) +
     section(
@@ -621,32 +605,6 @@ function attachStyleListeners(panel) {
     if (!data() || !el()) return;
     data().scale = val.toString();
     el().style.scale = val.toString();
-  });
-
-  // ── Offset ────────────────────────────────────────────────────────────────
-  const offsetHSlider = panel.querySelector('[data-role="offset-h-slider"]');
-  const offsetHVal = panel.querySelector('[data-role="offset-h-val"]');
-  const offsetVSlider = panel.querySelector('[data-role="offset-v-slider"]');
-  const offsetVVal = panel.querySelector('[data-role="offset-v-val"]');
-
-  registerListener(offsetHSlider, "pointerdown", safePush);
-  registerListener(offsetHSlider, "input", () => {
-    const val = parseInt(offsetHSlider.value);
-    if (offsetHVal) offsetHVal.textContent = val + "%";
-    if (!data() || !el()) return;
-    el().style.position = "relative";
-    el().style.left = val + "%";
-    data().left = val + "%";
-  });
-
-  registerListener(offsetVSlider, "pointerdown", safePush);
-  registerListener(offsetVSlider, "input", () => {
-    const val = parseInt(offsetVSlider.value);
-    if (offsetVVal) offsetVVal.textContent = val + "%";
-    if (!data() || !el()) return;
-    el().style.position = "relative";
-    el().style.top = val + "%";
-    data().top = val + "%";
   });
 
   // ── Padding ───────────────────────────────────────────────────────────────
