@@ -369,7 +369,7 @@ export async function displayMediaModal(
         mediaBox.className = "image-box d-flex flex-column";
 
         // Conditional rendering for image vs video preview
-        let previewHTML = "";
+        let previewHTML;
         if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
           previewHTML = `
             <video loop muted playsinline>
@@ -392,7 +392,7 @@ export async function displayMediaModal(
         infoDiv.appendChild(titleP);
 
         // Create and add edit button conditionally
-        let actionButtonHTML = "";
+        let actionButtonHTML;
         if (file.is_owned_by_branch) {
           // Show edit and preview actions btns
           actionButtonHTML = `<div class="dropdown">

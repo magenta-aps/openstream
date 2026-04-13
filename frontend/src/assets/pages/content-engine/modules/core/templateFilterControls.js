@@ -644,21 +644,18 @@ function renderFilterOptions() {
 
     return {
       ...option,
-      body:
-        type.filters.length === 0
-          ? noFiltersAvailable
-          : type.filters
-              .map(([id, data]) => {
-                const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
-                const checked = type.state.has(id) ? "checked" : "";
-                return createFilterItem(
-                  checkboxId,
-                  id,
-                  `${data.name} (${data.count})`,
-                  checked,
-                );
-              })
-              .join(""),
+      body: type.filters
+        .map(([id, data]) => {
+          const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
+          const checked = type.state.has(id) ? "checked" : "";
+          return createFilterItem(
+            checkboxId,
+            id,
+            `${data.name} (${data.count})`,
+            checked,
+          );
+        })
+        .join(""),
     };
   });
 

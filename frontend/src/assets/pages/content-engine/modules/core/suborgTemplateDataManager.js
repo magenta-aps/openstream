@@ -18,7 +18,6 @@ import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
 import { showToast, token } from "../../../../utils/utils.js";
-import { updateResolution } from "./virutalPreviewResolution.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
 import { getCurrentAspectRatio } from "./addSlide.js";
 import { BASE_URL } from "../../../../utils/constants.js";

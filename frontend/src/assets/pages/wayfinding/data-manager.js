@@ -7,7 +7,7 @@ export function parseAndValidate(jsonText) {
   try {
     data = JSON.parse(jsonText);
   } catch (e) {
-    throw new Error("Invalid JSON format");
+    throw new Error("Invalid JSON format", { cause: e });
   }
 
   // basic shape validation

@@ -27,7 +27,6 @@ import {
   getSelectedTagFilters,
   renderAspectRatioFilters,
   getSelectedAspectRatios,
-  clearPreviewAndInfo,
   renderTemplatePreview,
   selectTemplate as selectTemplateHelper,
   sortFilteredTemplates,

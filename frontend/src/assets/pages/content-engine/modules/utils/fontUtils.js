@@ -404,6 +404,7 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
     fontStyleSheet.deleteRule(0);
   }
   if (existingRulesCount > 0) {
+    // intentional
   }
 
   let successCount = 0;
@@ -643,6 +644,7 @@ async function verifyFontsActuallyWork() {
 
       // Lower threshold since SUSEMono shows 0.45px difference but works
       if (widthDiff > 0.4) {
+        // intentional
       } else {
         console.warn(
           `⚠ Font "${font.name}" may not be rendering (width diff: ${widthDiff}px)`,
@@ -810,11 +812,12 @@ export function debugFonts() {
   const fonts = getAllFonts();
 
   if (document.fonts && document.fonts.values) {
-    const loadedFonts = Array.from(document.fonts.values());
+    // intentional
   }
 
   const customStylesheet = document.getElementById("custom-fonts-stylesheet");
   if (customStylesheet && customStylesheet.sheet) {
+    // intentional
   }
 
   // Test font availability
@@ -823,6 +826,7 @@ export function debugFonts() {
       try {
         const isAvailable = document.fonts.check(`12px "${font.name}"`);
       } catch (e) {
+        // intentional
       }
     }
   });

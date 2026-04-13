@@ -8,7 +8,7 @@ import {
 } from "./data-manager.js";
 import { BASE_URL } from "../../utils/constants.js";
 import { genericFetch, token, selectedBranchID } from "../../utils/utils.js";
-import { gettext } from "../../utils/locales.js";
+import Sortable from "sortablejs";
 
 document.addEventListener("DOMContentLoaded", () => {
   const mapContainer = document.getElementById("map-container");

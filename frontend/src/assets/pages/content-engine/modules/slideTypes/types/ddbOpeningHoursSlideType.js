@@ -56,7 +56,7 @@ function initDomCtx() {
           console.error(
             "Could not find munincipality select element, or is not a select element",
           );
-          return;
+          return undefined;
         }
 
         ctxPrimitive.municipalitySelectEl = munincipalitySelectEl;
@@ -73,7 +73,7 @@ function initDomCtx() {
           console.error(
             "Could not find library select element, or is not a select element",
           );
-          return;
+          return undefined;
         }
 
         ctxPrimitive.librarySelectEl = librarySelectEl;
@@ -90,7 +90,7 @@ function initDomCtx() {
           console.error(
             "Could not find days input element, or is not a input element",
           );
-          return;
+          return undefined;
         }
 
         ctxPrimitive.daysInputEl = daysInputEl;
@@ -107,7 +107,7 @@ function initDomCtx() {
           console.error(
             "Could not find date header font size select element, or is not a select element",
           );
-          return;
+          return undefined;
         }
 
         ctxPrimitive.dateHeaderFontSizeEl = dateHeaderFontSizeEl;
@@ -125,7 +125,7 @@ function initDomCtx() {
           console.error(
             "Could not find list element font size element, or is not a select element",
           );
-          return;
+          return undefined;
         }
 
         ctxPrimitive.listElementFontSizeEl = listElementFontSizeEl;

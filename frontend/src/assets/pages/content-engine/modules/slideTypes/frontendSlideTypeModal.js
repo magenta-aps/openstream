@@ -498,7 +498,7 @@ class FrontendSlideTypeModal {
     }
   }
 
-  showForm() {
+  _showFormLegacy() {
     document.getElementById("slideTypeOverviewRow").style.display = "none";
     document.getElementById("slideTypeContainer").style.display = "block";
 

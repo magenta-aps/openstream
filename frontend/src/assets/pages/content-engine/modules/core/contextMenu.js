@@ -10,7 +10,7 @@ import {
   getAvailableElementTypes,
   isConversionSupported,
 } from "../utils/elementTypeConverter.js";
-import { GRID_CONFIG, GridUtils } from "../config/gridConfig.js";
+import { GridUtils } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { gettext } from "../../../../utils/locales.js";
 
@@ -123,11 +123,11 @@ function _globalPointerDownHandler(ev) {
 if (typeof document !== "undefined") {
   if (!_globalContextClickHandlerAdded) {
     document.addEventListener("click", _globalContextClickHandler, true);
-    _globalContextClickHandlerAdded = true;
+    _globalContextClickHandlerAdded = true; // eslint-disable-line no-useless-assignment
   }
   if (!_globalPointerDownHandlerAdded) {
     document.addEventListener("pointerdown", _globalPointerDownHandler, true);
-    _globalPointerDownHandlerAdded = true;
+    _globalPointerDownHandlerAdded = true; // eslint-disable-line no-useless-assignment
   }
 }
 

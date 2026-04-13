@@ -17,7 +17,6 @@ import {
 } from "../modals/templatesModal.js";
 import {
   openActivationModal,
-  isSlideActiveNow,
 } from "../modals/activationModal.js";
 import {
   queryParams,
@@ -218,7 +217,7 @@ export function updateSlideSelector() {
     slideItem.dataset.index = storeIndex;
 
     let isActive = true;
-    let generalIndicatorClass = ""; // For the button
+    let generalIndicatorClass; // For the button
     if (slide.activationEnabled) {
       generalIndicatorClass = "btn-success"; // Base color when feature is ON
 
@@ -656,7 +655,8 @@ export function updateSlideSelector() {
             // Gentle feedback to the user
             try {
               showToast(gettext("Please wait before changing page."), "Info");
-            } catch (e) {}
+            } catch (e) { // intentional
+            }
             return;
           }
           window.__os_lastInteractivePageChangeAt = now;

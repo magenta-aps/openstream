@@ -546,7 +546,7 @@ function openEditDisplayModal(groupId, displayId) {
   const copyNotification = document.getElementById("copyNotification");
   if (copyNotification) copyNotification.style.display = "none";
 
-  let group = null;
+  let group;
 
   // Handle ungrouped displays (inactive screens)
   if (groupId === "inactive") {

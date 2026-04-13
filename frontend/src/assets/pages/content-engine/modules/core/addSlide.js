@@ -16,7 +16,6 @@ import { gettext } from "../../../../utils/locales.js";
 import {
   getResolutionForAspectRatio,
   findAspectRatioValueByDimensions,
-  getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
 import * as bootstrap from "bootstrap";
 import {

@@ -17,7 +17,6 @@ import {
   initCollapseLeftSidebarBtn,
   initOrgUrlRouting,
 } from "../../utils/utils.js";
-import { getCurrentAspectRatio } from "./modules/core/addSlide.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
 import { initContextMenu } from "./modules/core/contextMenu.js";
 import { initDeleteElement } from "./modules/core/deleteElement.js";
@@ -61,11 +60,7 @@ import {
 } from "./modules/utils/mediaElementUtils.js";
 import { initSlideshowPlayer } from "./modules/core/slideshowPlayer.js";
 import { exitPlayerMode } from "./modules/core/playerMode.js";
-import { store } from "./modules/core/slideStore.js";
-import {
-  fetchAndInitializeFonts,
-  waitForFontsReady,
-} from "./modules/utils/fontUtils.js";
+import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
@@ -240,7 +235,7 @@ if (queryParams.mode === "template_editor") {
     console.warn("exitPlayerMode failed or no player state:", e);
   }
 
-  let initSuccessful = false;
+  let initSuccessful;
 
   if (isGlobalTemplateScope) {
     const result = await initGlobalTemplateEditor().catch((err) => {
@@ -499,11 +494,6 @@ function generalInit() {
   }, 2000);
   makeActiveInNav(activeNavLink);
   initOrgUrlRouting();
-}
-
-const signOutBtn = document.getElementById("signOutBtn");
-if (signOutBtn) {
-  signOutBtn.addEventListener("click", signOut);
 }
 
 initSignOutButton();

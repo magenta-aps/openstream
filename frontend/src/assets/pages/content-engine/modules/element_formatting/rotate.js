@@ -3,6 +3,7 @@
 import { store } from "../core/slideStore.js";
 import { showToast } from "../../../../utils/utils.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
+import { gettext } from "../../../../utils/locales.js";
 
 function showRotatePopover(button, callback, initialRotation) {
   const popover = document.createElement("div");

@@ -5,12 +5,10 @@ import "./style.scss";
 import {
   makeActiveInNav,
   createMiniSearchInstance,
-  queryParams,
   token,
   selectedBranchID,
   showToast,
   genericFetch,
-  promptDelete,
   updateNavbarBranchName,
   updateNavbarUsername,
   initSignOutButton,

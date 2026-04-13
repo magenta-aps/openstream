@@ -312,7 +312,7 @@ async function submitRenamePlaylist() {
 }
 
 function deleteSlideshowPlaylist(playlistId, playlistName) {
-  openDeletePlaylistModal(playlistId, playlistName);
+  window.openDeletePlaylistModal(playlistId, playlistName);
 }
 
 window.openDeletePlaylistModal = (id, name) => {

@@ -12,7 +12,6 @@ import {
   initSignOutButton,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
 
