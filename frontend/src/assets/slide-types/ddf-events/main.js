@@ -147,7 +147,7 @@ async function fetchEvents() {
     }
 
     const response = await fetch(
-      `${baseUrl}/api/ddb/events?${params.toString()}`,
+      `${baseUrl}/api/ddf/events?${params.toString()}`,
       { method: "GET", headers },
     );
 
