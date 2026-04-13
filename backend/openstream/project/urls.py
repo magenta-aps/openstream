@@ -50,9 +50,9 @@ from app.views.documents import (
     DocumentListView,
 )
 from app.views.integrations import (
-    DDBEventAPIView,
-    DDBEventOptionsAPIView,
-    DDBProxyAPIView,
+    DDFEventAPIView,
+    DDFEventOptionsAPIView,
+    DDFProxyAPIView,
     KMDDataAPIView,
     KMDLocationsAPIView,
     RSSToJSONAPIView,
@@ -284,9 +284,9 @@ urlpatterns = [
     ###############################################################################
     # Integrations (app.views.integrations)
     ###############################################################################
-    path("api/ddb/proxy/", DDBProxyAPIView.as_view(), name="ddb_proxy"),
-    path("api/ddb/options/", DDBEventOptionsAPIView.as_view(), name="ddb_options"),
-    path("api/ddb/events/", DDBEventAPIView.as_view(), name="ddb_events"),
+    path("api/ddf/proxy/", DDFProxyAPIView.as_view(), name="ddf_proxy"),
+    path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
+    path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
     path("api/rss/rss-to-json/", RSSToJSONAPIView.as_view(), name="rss_to_json"),
     path("api/rss/weather/", WeatherAPIView.as_view(), name="weather_data"),
     path(

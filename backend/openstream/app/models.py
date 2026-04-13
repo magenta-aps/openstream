@@ -1203,7 +1203,7 @@ class RegisteredSlideTypes(models.Model):
     """
 
     class SlideType(models.IntegerChoices):
-        DDB_EVENTS_API = 1, "DDB Events API"
+        DDF_EVENTS_API = 1, "DDF Events API"
         NEWSFEED_IMAGE = 3, "Newsfeed with Image"
         DREAMBROKER = 4, "Dreambroker"
         NEWSTICKER = 5, "Newsticker"
@@ -1214,7 +1214,7 @@ class RegisteredSlideTypes(models.Model):
         FRONTDESK = 10, "Frontdesk LTK Borgerservice"
         WINKAS = 11, "WinKAS"
         DATE = 12, "Date"
-        DDB_OPENING_HOURS = 13, "DDB Opening hours"
+        DDF_OPENING_HOURS = 13, "DDF Opening hours"
         DDF_EVENTS_ROLLING = 14, "DDF Events Rolling"
 
     organisation = models.ForeignKey(

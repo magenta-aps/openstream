@@ -27,10 +27,10 @@ from app.utils import (
 )
 from app.views.auth import TokenOrAPIKeyMixin
 from app.services import (
-    DDB_EVENT_API_URLS,
-    DDBEventFetchError,
-    fetch_cached_ddb_events,
-    get_cached_ddb_categories,
+    DDF_EVENT_API_URLS,
+    DDFEventFetchError,
+    fetch_cached_ddf_events,
+    get_cached_ddf_categories,
     fetch_speedadmin_data,
     winkas_cache,
     fetch_kmd_data,
@@ -44,19 +44,19 @@ from app.services import (
 )
 
 
-class DDBProxyAPIView(APIView, TokenOrAPIKeyMixin):
+class DDFProxyAPIView(APIView, TokenOrAPIKeyMixin):
     """Simple proxy endpoint for testing"""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response({"message": "Hello from DDB Proxy endpoint!"})
+        return Response({"message": "Hello from DDF Proxy endpoint!"})
 
 
-DDB_KOMMUNER = DDB_EVENT_API_URLS["kommuner"]
+DDF_KOMMUNER = DDF_EVENT_API_URLS["kommuner"]
 
 
-class DDBEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
+class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
     """Endpoint to return kommune options"""
 
     permission_classes = [AllowAny]
@@ -73,33 +73,33 @@ class DDBEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
 
         requested_kommune = request.query_params.get("kommune")
 
-        if requested_kommune and requested_kommune not in DDB_KOMMUNER:
-            valid_keys = ", ".join(DDB_KOMMUNER.keys())
+        if requested_kommune and requested_kommune not in DDF_KOMMUNER:
+            valid_keys = ", ".join(DDF_KOMMUNER.keys())
             return Response(
                 {
                     "error": f"{requested_kommune} is an invalid kommune. Supported kommuner are: {valid_keys}",
-                    "validKommuner": list(DDB_KOMMUNER.keys()),
+                    "validKommuner": list(DDF_KOMMUNER.keys()),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         kommuner = (
-            [requested_kommune] if requested_kommune else list(DDB_KOMMUNER.keys())
+            [requested_kommune] if requested_kommune else list(DDF_KOMMUNER.keys())
         )
 
         response_payload = {}
 
         response_kommuner = {}
         for kommune_name in kommuner:
-            kommune_data = copy.deepcopy(DDB_KOMMUNER[kommune_name])
+            kommune_data = copy.deepcopy(DDF_KOMMUNER[kommune_name])
 
             if include_categories:
                 categories = []
                 try:
-                    events = fetch_cached_ddb_events(kommune_name)
-                except DDBEventFetchError as error:
+                    events = fetch_cached_ddf_events(kommune_name)
+                except DDFEventFetchError as error:
                     logger.warning(
-                        "Failed to load DDB events for %s: %s",
+                        "Failed to load DDF events for %s: %s",
                         kommune_name,
                         error,
                     )
@@ -107,25 +107,25 @@ class DDBEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
                         return Response(
                             {
                                 "error": str(error),
-                                "validKommuner": list(DDB_KOMMUNER.keys()),
+                                "validKommuner": list(DDF_KOMMUNER.keys()),
                             },
                             status=error.status_code,
                         )
                 else:
-                    categories = get_cached_ddb_categories(kommune_name, events)
+                    categories = get_cached_ddf_categories(kommune_name, events)
 
                 kommune_data["categories"] = categories
 
             response_kommuner[kommune_name] = kommune_data
 
         response_payload["kommuner"] = response_kommuner
-        response_payload["opening_hours_path"] = DDB_EVENT_API_URLS[
+        response_payload["opening_hours_path"] = DDF_EVENT_API_URLS[
             "opening_hours_path"
         ]
         return Response(response_payload)
 
 
-class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
+class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
     """Endpoint to fetch, cache, and filter events"""
 
     permission_classes = [AllowAny]
@@ -159,8 +159,8 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
             )
 
         # Check if the provided kommune is supported.
-        if kommune not in DDB_KOMMUNER:
-            valid_keys = ", ".join(DDB_KOMMUNER.keys())
+        if kommune not in DDF_KOMMUNER:
+            valid_keys = ", ".join(DDF_KOMMUNER.keys())
             return Response(
                 {
                     "error": f"{kommune} is an invalid kommune. Supported kommuner are: {valid_keys}"
@@ -170,7 +170,7 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
 
         available_libraries = {}
         libraries = map(
-            lambda library: library["name"], DDB_KOMMUNER[kommune].get("libraries", [])
+            lambda library: library["name"], DDF_KOMMUNER[kommune].get("libraries", [])
         )
         for library in list(libraries):
             normalized_library = _normalize_text(library)
@@ -213,12 +213,12 @@ class DDBEventAPIView(APIView, TokenOrAPIKeyMixin):
             )
 
         try:
-            valid_events = fetch_cached_ddb_events(kommune)
-        except DDBEventFetchError as error:
+            valid_events = fetch_cached_ddf_events(kommune)
+        except DDFEventFetchError as error:
             return Response({"error": str(error)}, status=error.status_code)
 
         available_categories = {}
-        for category in get_cached_ddb_categories(kommune, valid_events):
+        for category in get_cached_ddf_categories(kommune, valid_events):
             normalized_category = _normalize_text(category)
             if normalized_category:
                 available_categories[normalized_category] = category
