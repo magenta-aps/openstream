@@ -48,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // When a point on the map is clicked in user-facing mode, toggle the
     // path from the selected POV to that point. If no POV is selected,
     // center the view on the clicked point instead.
-    onPointClick: (pointData, event) => {
+    onPointClick: (pointData) => {
       // reflect selection in the sidebar when a point on the map is clicked
       selectedPoiId =
         pointData && pointData.type === "poi" ? pointData.id : null;
@@ -422,8 +422,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const iconName = core.getIconName(poi);
     const poiNumber = poi.label?.substring ? poi.label.substring(1) : poi.id;
     const poiName = poi.name || poiNumber; // fallback to number if no name
-    const floor = floors.find((f) => f.id === poi.floorId);
-    const floorName = floor ? floor.name : "Unknown";
     li.innerHTML = `
             <div class="poi-left">
                 <span class="material-symbols-outlined text-blue-500">${iconName}</span>

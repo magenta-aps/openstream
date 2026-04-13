@@ -693,11 +693,6 @@ async function _startSlideshowPlayer() {
     }
   } else {
     // Not interactive mode: ensure any player-mode class is removed
-    try {
-      // intentional
-    } catch (e) {
-      // intentional
-    }
 
     if (store.slides.length > 0) {
       await playSlideshow(false);
@@ -1036,7 +1031,7 @@ export async function _renderSlideElement(
             updateSlideSelector();
           }
         } catch (err) {
-          // If anything goes wrong with debounce logic, fall back to navigation
+          console.warn("Debounce slide navigation failed, using fallback:", err);
           if (store.slides[el.goToSlideIndex]) {
             store.currentSlideIndex = el.goToSlideIndex;
             loadSlide(store.slides[el.goToSlideIndex]);
@@ -1106,7 +1101,7 @@ export async function _renderSlideElement(
           parsedValue = parsedComputed;
         }
       } catch (err) {
-        // Ignore inability to read computed styles (element may be detached)
+        console.warn("Failed to read computed styles (element may be detached):", err);
       }
 
       if (parsedValue === 0 && node.style) {

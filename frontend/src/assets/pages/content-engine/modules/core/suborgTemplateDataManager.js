@@ -26,98 +26,11 @@ import {
   DEFAULT_ASPECT_RATIO,
   getResolutionForAspectRatio,
 } from "../../../../utils/availableAspectRatios.js";
-import {
-  syncGridToCurrentSlide,
-  getDefaultSnapSettings,
-} from "../config/gridConfig.js";
+import { syncGridToCurrentSlide } from "../config/gridConfig.js";
 import { refreshTemplateFilterOptions } from "./templateFilterControls.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 
 let suborgId = null;
-const parentSnapSettingsCache = new Map();
-
-function cloneSnapSettings(settings) {
-  if (!settings) {
-    return null;
-  }
-  try {
-    return structuredClone(settings);
-  } catch (err) {
-    try {
-      return JSON.parse(JSON.stringify(settings));
-    } catch {
-      return null;
-    }
-  }
-}
-
-function normalizeSnapSettings(settings) {
-  const cloned = cloneSnapSettings(settings);
-  if (!cloned) {
-    return null;
-  }
-
-  const normalizedAmount = Math.max(1, Math.round(Number(cloned.amount)) || 1);
-  return {
-    unit: cloned.unit === "division" ? "division" : "cells",
-    amount: normalizedAmount,
-    isAuto: cloned.isAuto ?? false,
-    snapEnabled: cloned.snapEnabled !== false,
-    savedUnit: cloned.savedUnit,
-    savedAmount: cloned.savedAmount,
-    appliedGridSignature: cloned.appliedGridSignature,
-  };
-}
-
-async function getParentTemplateSnapSettings(template) {
-  const parentId = template?.parent_template?.id;
-  if (!parentId) {
-    return null;
-  }
-
-  if (parentSnapSettingsCache.has(parentId)) {
-    return parentSnapSettingsCache.get(parentId);
-  }
-
-  try {
-    const resp = await fetch(`${BASE_URL}/api/slide-templates/${parentId}/`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!resp.ok) {
-      throw new Error(`Failed to load parent template ${parentId}`);
-    }
-
-    const parentTemplate = await resp.json();
-    const snap = normalizeSnapSettings(
-      parentTemplate?.slide_data?.savedSnapSettings,
-    );
-    parentSnapSettingsCache.set(parentId, snap);
-    return snap;
-  } catch (err) {
-    console.warn("Unable to fetch parent template snap settings", err);
-    parentSnapSettingsCache.set(parentId, null);
-    return null;
-  }
-}
-
-async function deriveSnapSettingsForTemplate(slideObject, template) {
-  const inheritedSnap = normalizeSnapSettings(slideObject.savedSnapSettings);
-  if (inheritedSnap) {
-    return inheritedSnap;
-  }
-
-  const parentSnap = await getParentTemplateSnapSettings(template);
-  if (parentSnap) {
-    return parentSnap;
-  }
-
-  return getDefaultSnapSettings(undefined, undefined, {
-    snapEnabled: false,
-  });
-}
 
 /**
  * Set the resolution based on aspect ratio and update resolution modal
@@ -275,7 +188,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
     store.slides.length = 0;
     store.currentSlideIndex = -1;
     store.lastSlideIndex = null;
-    parentSnapSettingsCache.clear();
 
     if (fetchedTemplates && fetchedTemplates.length > 0) {
       // Filter to only show suborg-specific templates (not global ones)

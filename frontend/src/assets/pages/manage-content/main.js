@@ -919,24 +919,6 @@ window.openDeleteSlideshowModal = (id, name) => {
   deleteModal.show();
 };
 
-async function handleDeleteSlideshowConfirm() {
-  if (!slideshowIdToDelete) return;
-  try {
-    await genericFetch(
-      `${BASE_URL}/api/manage_content/${slideshowIdToDelete}/?branch_id=${selectedBranchID}`,
-      "DELETE",
-    );
-    showToast(gettext("Slideshow deleted!"), "Success");
-    slideshowIdToDelete = null;
-    deleteModal.hide();
-
-    await fetchAllSlideshows();
-    applySearchFilterSort();
-  } catch (err) {
-    console.error(err);
-    showToast(gettext(err.message), "Error");
-  }
-}
 
 async function patchSlideshow(id, partialData) {
   try {

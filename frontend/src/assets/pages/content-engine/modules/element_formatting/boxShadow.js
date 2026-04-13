@@ -57,7 +57,7 @@ function showBoxShadowPopover(button, currentShadowData, callback) {
   };
 
   // Helper to create slider with input
-  const createSlider = (labelText, min, max, defaultValue, suffix = "px") => {
+  const createSlider = (labelText, min, max, defaultValue) => {
     let container = document.createElement("div");
     container.style.marginBottom = "15px";
 

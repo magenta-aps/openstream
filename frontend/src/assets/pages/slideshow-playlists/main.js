@@ -316,7 +316,6 @@ function deleteSlideshowPlaylist(playlistId, playlistName) {
 }
 
 window.openDeletePlaylistModal = (id, name) => {
-  const playlistIdToDelete = id;
   document.getElementById("playlistToDeleteName").textContent = name;
 
   // Set up confirmation text for typing validation
@@ -408,7 +407,7 @@ function setPlaylistQueryParam(id) {
       url.searchParams.set("playlist_id", String(id));
     }
     window.history.replaceState({}, "", url.toString());
-  } catch (e) {
+  } catch {
     // ignore (older browsers) — not critical
   }
 }
@@ -659,7 +658,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const url = new URL(window.location.href);
     const pid = url.searchParams.get("playlist_id");
     if (pid) initialSelectedPlaylistId = String(pid);
-  } catch (e) {
+  } catch {
     initialSelectedPlaylistId = null;
   }
 

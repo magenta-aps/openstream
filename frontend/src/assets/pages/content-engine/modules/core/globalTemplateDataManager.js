@@ -7,7 +7,6 @@ import { showToast, token } from "../../../../utils/utils.js";
 import {
   DEFAULT_ASPECT_RATIO,
   getResolutionForAspectRatio,
-  getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
 import { populateStoreFromTemplates } from "./templateDataManager.js";
 
@@ -153,9 +152,6 @@ export async function createGlobalTemplate(options = {}) {
   const resolution = getResolutionForAspectRatio(aspectRatio);
   const previewWidth = resolution?.width || store.emulatedWidth || 1920;
   const previewHeight = resolution?.height || store.emulatedHeight || 1080;
-  const snapAmount =
-    getDefaultCellSnapForResolution(previewWidth, previewHeight) || 1;
-
   const slideData = {
     elements: [],
     redoStack: [],

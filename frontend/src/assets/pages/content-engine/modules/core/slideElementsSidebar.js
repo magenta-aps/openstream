@@ -28,7 +28,7 @@ function safePushCurrentSlideState() {
   try {
     pushCurrentSlideState();
   } catch (err) {
-    // Undo stack may not be available in all contexts.
+    console.warn("Failed to push undo state:", err);
   }
 }
 
@@ -36,7 +36,7 @@ function safeShowToast(message, level = "Info") {
   try {
     showToast(message, level);
   } catch (err) {
-    // Ignore toast errors outside browser environments.
+    console.warn("Failed to show toast:", err);
   }
 }
 
@@ -428,6 +428,7 @@ function setupRowSelection({ row, elData, state }) {
     try {
       selectElement(domEl, elData);
     } catch (err) {
+      console.warn("selectElement failed, using fallback:", err);
       window.store = window.store || store;
       window.store.selectedElement = domEl;
       window.store.selectedElementData = elData;
@@ -470,36 +471,6 @@ function setupInlineNameEditing({ input, elData, state }) {
   });
 }
 
-function setupPopoverNameEditing({ input, elData, state }) {
-  if (!input) return;
-
-  // Allow text selection by only stopping click propagation to prevent popover close
-  registerListener(input, "click", stopEventPropagation);
-  // Don't stop mousedown to allow text selection and dragging
-
-  const commit = () => {
-    const newName = input.value.trim();
-    elData.name = newName || elData.type;
-    state.rerender();
-  };
-
-  registerListener(input, "keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      commit();
-    } else if (event.key === "Escape") {
-      input.value = elData.name || elData.type;
-    }
-  });
-
-  registerListener(input, "blur", () => {
-    try {
-      commit();
-    } catch (err) {
-      console.warn("Failed to commit element name from popover", err);
-    }
-  });
-}
 
 function setupPositionSizeInputs({
   positionX,
@@ -507,7 +478,6 @@ function setupPositionSizeInputs({
   sizeWidth,
   sizeHeight,
   elData,
-  state,
 }) {
   const hasGrid = typeof elData.gridX !== "undefined";
   const hasGridSize =
@@ -796,6 +766,7 @@ function adjustAlwaysOnTopZIndex(elData, elements, shouldBeAlwaysOnTop) {
     try {
       elData.zIndex = getNewZIndex();
     } catch (err) {
+      console.warn("getNewZIndex failed, defaulting to 1:", err);
       elData.zIndex = 1;
     }
   }
@@ -948,7 +919,7 @@ function setupDeleteButton({ button, elData, state, popover }) {
       try {
         deselectElement();
       } catch (err) {
-        // Fallback cleanup if deselectElement isn't available for any reason
+        console.warn("deselectElement failed, using fallback cleanup:", err);
         store.selectedElement = null;
         store.selectedElementData = null;
         document.querySelectorAll(".element-type-toolbar").forEach((toolbar) => {
@@ -1083,7 +1054,7 @@ function beginRenderLifecycle() {
       try {
         fn();
       } catch (err) {
-        // Ignore cleanup errors.
+        console.warn("Popover cleanup error:", err);
       }
     });
   }
@@ -1102,7 +1073,7 @@ function registerListener(target, eventName, handler, options) {
     try {
       target.removeEventListener(eventName, handler, options);
     } catch (err) {
-      // Ignore removal errors.
+      console.warn("Failed to remove event listener:", err);
     }
   });
 }
@@ -1127,7 +1098,7 @@ function initSortable(container, state) {
     try {
       window.__slideElementsSortable.destroy();
     } catch (err) {
-      // Ignore destroy errors.
+      console.warn("Failed to destroy sortable:", err);
     }
     window.__slideElementsSortable = null;
   }

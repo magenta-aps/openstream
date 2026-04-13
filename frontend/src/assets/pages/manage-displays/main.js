@@ -54,7 +54,6 @@ let calendar = null;
 let selectedGroupIds = [];
 let ungroupedDisplays = [];
 let currentView = "calendar";
-let draggedItem = null;
 let registrationUrlModal;
 let addGroupModal,
   editGroupModal,
@@ -528,7 +527,7 @@ async function deleteGroup() {
           let err = null;
           try {
             err = await res.json();
-          } catch (e) {
+          } catch {
             err = { status: res.status, statusText: res.statusText };
           }
           console.error("Failed to delete group", err);
@@ -966,11 +965,7 @@ function renderUngroupedDisplays() {
     group: { name: "shared", pull: true, put: true },
     animation: 150,
     draggable: ".display-item",
-    onStart: function (evt) {
-      draggedItem = evt.item;
-    },
     onEnd: async function (evt) {
-      draggedItem = null;
       if (!evt.to || !evt.from) {
         await refreshData();
         return;
@@ -1112,7 +1107,7 @@ async function copyAPIKey() {
         u.searchParams.set("aspect_ratio", aspectSelector.value);
       }
       inputEl.value = u.toString();
-    } catch (e) {
+    } catch {
       // fallback: simple append/remove
       url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
       url = url.replace(/[?&]$/, "");
@@ -1447,7 +1442,7 @@ function initEventListeners() {
     });
     document
       .getElementById(entry.groupDropdownId)
-      .addEventListener("input", (e) => {
+      .addEventListener("input", () => {
         syncDefaultToggleAndGroup();
       });
   });
@@ -1467,7 +1462,7 @@ function copyRegistrationUrl() {
       u.searchParams.delete("aspect_ratio");
       u.searchParams.set("aspect_ratio", selector.value);
       url = u.toString();
-    } catch (e) {
+    } catch {
       // fallback: append
       url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
       url = url.replace(/[?&]$/, "");
@@ -1489,7 +1484,7 @@ function copyRegistrationUrl() {
       setTimeout(() => note.classList.remove("show"), 1200);
     }
   } catch (err) {
-    // Fallback to selecting the input and using execCommand
+    console.warn("Clipboard API failed, falling back to execCommand:", err);
     input.select();
     document.execCommand("copy");
   }
@@ -1868,7 +1863,7 @@ function renderGroups() {
   groupsContainer.innerHTML = "";
   groupsData.sort((a, b) => a.name.localeCompare(b.name));
 
-  groupsData.forEach((group, index) => {
+  groupsData.forEach((group) => {
     if (!group.color) {
       group.color = getDistinctColor(group.id);
     }
@@ -2048,11 +2043,7 @@ function renderGroups() {
       group: { name: "shared", pull: true, put: true },
       animation: 150,
       draggable: ".display-item",
-      onStart: function (evt) {
-        draggedItem = evt.item;
-      },
       onEnd: async function (evt) {
-        draggedItem = null;
         if (!evt.to || !evt.from) {
           await refreshData();
           return;
@@ -2312,7 +2303,7 @@ async function initCalendar() {
         calendar.unselect();
       },
       events: getFilteredEvents(),
-      datesSet: function (info) {
+      datesSet: function () {
         // Refresh events when calendar view changes (to regenerate recurring instances)
         calendar.removeAllEvents();
         calendar.addEventSource(getFilteredEvents());
@@ -3367,11 +3358,6 @@ function openAddRecurringScheduledModal() {
     opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
     groupSelect.appendChild(opt);
   });
-
-  // Set default values
-  const recurringCombineToggle = document.getElementById(
-    "recurringCombineWithDefaultToggle",
-  );
 
   // Determine which content type is selected by default.
   const recurringType = document.querySelector(

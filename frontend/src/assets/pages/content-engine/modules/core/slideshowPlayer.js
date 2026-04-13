@@ -109,7 +109,6 @@ export async function playSlideshow(showInfoBox = true) {
       now.getHours().toString().padStart(2, "0") +
       ":" +
       now.getMinutes().toString().padStart(2, "0");
-    const currentDateString = now.toISOString().split("T")[0];
 
     if (slide.recurringActivation && slide.recurringActivation.enabled) {
       // Check recurring activation
@@ -248,7 +247,7 @@ export async function playSlideshow(showInfoBox = true) {
 function showInteractivePreviewFromEditor() {
   const previewContainer = document.querySelector(".preview-container");
   // Use centralized player-mode helper to enter fullscreen editor-less view
-  const state = enterPlayerMode(previewContainer);
+  enterPlayerMode(previewContainer);
   if (previewContainer) scaleSlide(previewContainer);
 
   // Provide a small exit control for the interactive preview
@@ -311,7 +310,6 @@ export function initSlideshowPlayer() {
         now.getHours().toString().padStart(2, "0") +
         ":" +
         now.getMinutes().toString().padStart(2, "0");
-      const currentDateString = now.toISOString().split("T")[0];
 
       if (slide.recurringActivation && slide.recurringActivation.enabled) {
         // Check recurring activation

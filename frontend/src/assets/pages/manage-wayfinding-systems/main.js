@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
       };
 
-      const result = await genericFetch(
+      await genericFetch(
         `${BASE_URL}/api/wayfinding/`,
         "POST",
         {
@@ -191,7 +191,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-      const result = await genericFetch(
+      await genericFetch(
         `${BASE_URL}/api/wayfinding/${currentlyEditingWayfindingSystemId}/`,
         "PATCH",
         {
@@ -248,7 +248,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!wayfindingSystemIdToDelete) return;
 
       try {
-        const result = await genericFetch(
+        await genericFetch(
           `${BASE_URL}/api/wayfinding/${wayfindingSystemIdToDelete}/?branch_id=${selectedBranchID}`,
           "DELETE",
           null,

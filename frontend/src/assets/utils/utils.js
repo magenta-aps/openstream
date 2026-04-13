@@ -297,23 +297,6 @@ export async function genericFetch(
   return result;
 }
 
-let cachedSuborganisationsPromise = null;
-
-async function fetchUserSuborganisationsWithRoles() {
-  if (!localStorage.getItem("accessToken")) {
-    return [];
-  }
-  if (!cachedSuborganisationsPromise) {
-    cachedSuborganisationsPromise = genericFetch(
-      `${BASE_URL}/api/user/suborganisations/`,
-      "GET",
-    ).catch((err) => {
-      cachedSuborganisationsPromise = null;
-      throw err;
-    });
-  }
-  return cachedSuborganisationsPromise;
-}
 
 export async function updateUserLanguagePreference() {
   if (!localStorage.getItem("accessToken")) {
@@ -703,7 +686,6 @@ export function setupDeleteConfirmation(
   errorId,
   textToTypeId,
   confirmationText,
-  onConfirm,
 ) {
   const inputEl = document.getElementById(inputId);
   const confirmBtn = document.getElementById(buttonId);

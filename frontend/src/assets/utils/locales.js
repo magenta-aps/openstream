@@ -7,13 +7,11 @@ try {
   if (storedLanguage) {
     document.documentElement.lang = storedLanguage;
   }
-} catch (error) {
+} catch {
   // Ignore storage access errors and fall back to the default document language.
 }
 
 export function translateHTML() {
-  const lang = document.documentElement.lang;
-
   function replaceTransTags(textNode) {
     let text = textNode.nodeValue;
     let newText = text;

@@ -234,7 +234,6 @@ class DocumentationApp {
     if (chapterIndex === -1) return;
 
     this.currentChapterIndex = chapterIndex;
-    const chapter = this.chapters[chapterIndex];
 
     // Show loading state
     this.docContainer.innerHTML =
@@ -544,7 +543,6 @@ class DocumentationApp {
       let activeSection = null;
       const containerRect = this.docContainer.getBoundingClientRect();
       const containerTop = containerRect.top;
-      const containerHeight = containerRect.height;
 
       // Find the heading that's currently in view
       headings.forEach((heading) => {

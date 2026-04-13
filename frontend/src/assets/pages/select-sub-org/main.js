@@ -391,7 +391,7 @@ function showAddUserModal() {
     const tooltipTriggerList = document.querySelectorAll(
       '[data-bs-toggle="tooltip"]',
     );
-    const tooltipList = [...tooltipTriggerList].map(
+    [...tooltipTriggerList].map(
       (tooltipTriggerEl) =>
         new bootstrap.Tooltip(tooltipTriggerEl, {
           boundary: document.body,
@@ -1220,9 +1220,6 @@ function selectBranch(
   branchId,
   branchName,
   suborgId,
-  suborgName,
-  orgId,
-  orgName,
 ) {
   window.SUB_ORG = suborgId;
   window.BRANCH = branchId;
@@ -1875,7 +1872,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     .getElementById("deleteBranchConfirmBtn")
     ?.addEventListener("click", async () => {
       const branchId = document.getElementById("deleteBranchId").value;
-      const branchName = document.getElementById("deleteBranchName").value;
 
       try {
         const resp = await fetch(`${BASE_URL}/api/branches/${branchId}/`, {
@@ -1906,7 +1902,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     .getElementById("deleteUserConfirmBtn")
     ?.addEventListener("click", async () => {
       const userId = document.getElementById("deleteUserId").value;
-      const userName = document.getElementById("deleteUserName").value;
 
       try {
         const resp = await fetch(`${BASE_URL}/api/users/${userId}/`, {
@@ -1944,7 +1939,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     .getElementById("deleteSuborgConfirmBtn")
     ?.addEventListener("click", async () => {
       const suborgId = document.getElementById("deleteSuborgId").value;
-      const suborgName = document.getElementById("deleteSuborgName").value;
 
       try {
         const resp = await fetch(

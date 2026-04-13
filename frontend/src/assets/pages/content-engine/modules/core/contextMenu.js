@@ -5,11 +5,6 @@ import { pushCurrentSlideState } from "./undoRedo.js";
 import { loadSlide } from "./renderSlide.js";
 import { selectElement, deselectElement } from "./elementSelector.js";
 import { showToast, queryParams } from "../../../../utils/utils.js";
-import {
-  replaceElementWithType,
-  getAvailableElementTypes,
-  isConversionSupported,
-} from "../utils/elementTypeConverter.js";
 import { GridUtils } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -31,25 +26,6 @@ function closeContextMenus(options = {}) {
   // remove backdrop if present
   const back = document.getElementById("context-menu-backdrop");
   if (back && back.parentElement) back.parentElement.removeChild(back);
-}
-
-function addBackdrop() {
-  if (document.getElementById("context-menu-backdrop")) return;
-  const back = document.createElement("div");
-  back.id = "context-menu-backdrop";
-  back.style.position = "fixed";
-  back.style.top = "0";
-  back.style.left = "0";
-  back.style.width = "100%";
-  back.style.height = "100%";
-  back.style.background = "transparent";
-  back.style.zIndex = "9999";
-  back.style.cursor = "default";
-  back.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    closeContextMenus();
-  });
-  document.body.appendChild(back);
 }
 
 // Global capture-phase click handler ensures clicks outside menus close them
@@ -76,7 +52,7 @@ function _globalContextClickHandler(ev) {
       for (const m of menus) {
         if (m.contains(el)) return;
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
   }
@@ -111,7 +87,7 @@ function _globalPointerDownHandler(ev) {
       for (const m of menus) {
         if (m.contains(el)) return;
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
   }
@@ -144,148 +120,12 @@ if (typeof window !== "undefined") {
         if (m.contains(ev.target)) return;
       }
       closeContextMenus();
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
   window.addEventListener("mousedown", _windowHandler, true);
   window.addEventListener("touchstart", _windowHandler, true);
-}
-function createElementTypeSubmenu(e, element, dataObj, parentMenu) {
-  // Close any other open submenus/menus before opening this one
-  closeContextMenus({ except: parentMenu });
-
-  const submenu = document.createElement("div");
-  submenu.className = "custom-context-menu element-type-submenu";
-  submenu.style.position = "absolute";
-  submenu.style.backgroundColor = "#fff";
-  submenu.style.border = "1px solid #ccc";
-  submenu.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
-  submenu.style.zIndex = "10001";
-  submenu.style.padding = "5px";
-  submenu.style.minWidth = "180px";
-  submenu.style.borderRadius = "4px";
-
-  const parentRect = parentMenu.getBoundingClientRect();
-  submenu.style.top = parentRect.top + "px";
-  submenu.style.left = parentRect.right + 5 + "px";
-
-  const submenuRect = { width: 180, height: 280 };
-  if (parentRect.right + 5 + submenuRect.width > window.innerWidth) {
-    submenu.style.left = parentRect.left - submenuRect.width - 5 + "px";
-  }
-
-  const header = document.createElement("div");
-  header.style.padding = "8px 12px";
-  header.style.borderBottom = "1px solid #eee";
-  header.style.fontWeight = "bold";
-  header.style.fontSize = "14px";
-  header.style.color = "#666";
-  header.textContent = gettext("Change to:");
-  submenu.appendChild(header);
-
-  const availableTypes = getAvailableElementTypes();
-
-  // Add type options
-  availableTypes.forEach((typeInfo) => {
-    // Handle iframe/dynamic-element mapping - if element is iframe with isDynamic, treat as dynamic-element
-    const currentElementType =
-      dataObj.type === "iframe" && dataObj.isDynamic
-        ? "dynamic-element"
-        : dataObj.type;
-
-    // Skip current type and placeholder type (placeholder should only be converted via its own button)
-    if (typeInfo.type === currentElementType || typeInfo.type === "placeholder")
-      return;
-
-    // Check if conversion is supported (map iframe back to dynamic-element for the check)
-    const sourceTypeForCheck =
-      dataObj.type === "iframe" && dataObj.isDynamic
-        ? "dynamic-element"
-        : dataObj.type;
-    if (!isConversionSupported(sourceTypeForCheck, typeInfo.type)) return;
-
-    const item = document.createElement("div");
-    item.style.padding = "8px 12px";
-    item.style.cursor = "pointer";
-    item.style.display = "flex";
-    item.style.alignItems = "center";
-    item.style.gap = "8px";
-
-    const icon = document.createElement("i");
-    icon.className = "material-symbols-outlined";
-    icon.style.fontSize = "16px";
-    icon.textContent = typeInfo.icon;
-    item.appendChild(icon);
-
-    const text = document.createElement("span");
-    text.textContent = typeInfo.name;
-    item.appendChild(text);
-
-    item.addEventListener("mouseenter", () => {
-      item.style.backgroundColor = "#f0f8ff";
-    });
-    item.addEventListener("mouseleave", () => {
-      item.style.backgroundColor = "#fff";
-    });
-
-    item.addEventListener("click", () => {
-      try {
-        // Convert the element type
-        const newElement = replaceElementWithType(dataObj, typeInfo.type);
-
-        // Close menus
-        closeContextMenus();
-
-        // Additional handling for elements that need content
-        if (typeInfo.type === "image" || typeInfo.type === "video") {
-          setTimeout(() => {}, 800);
-        }
-      } catch (error) {
-        console.error("Error converting element type:", error);
-        showToast(gettext("Failed to convert element type"), "Error");
-        closeContextMenus();
-      }
-    });
-
-    submenu.appendChild(item);
-  });
-
-  // Add cancel option
-  const cancelItem = document.createElement("div");
-  cancelItem.style.padding = "8px 12px";
-  cancelItem.style.cursor = "pointer";
-  cancelItem.style.borderTop = "1px solid #eee";
-  cancelItem.style.marginTop = "5px";
-  cancelItem.style.color = "#666";
-  cancelItem.style.fontStyle = "italic";
-  cancelItem.textContent = gettext("Cancel");
-
-  cancelItem.addEventListener("mouseenter", () => {
-    cancelItem.style.backgroundColor = "#f5f5f5";
-  });
-  cancelItem.addEventListener("mouseleave", () => {
-    cancelItem.style.backgroundColor = "#fff";
-  });
-
-  cancelItem.addEventListener("click", () => {
-    // only remove the submenu and keep parent menu
-    submenu.remove();
-  });
-
-  submenu.appendChild(cancelItem);
-  document.body.appendChild(submenu);
-
-  // Auto-remove submenu when clicking elsewhere
-  setTimeout(() => {
-    function removeSubmenu(ev) {
-      if (!submenu.contains(ev.target) && !parentMenu.contains(ev.target)) {
-        closeContextMenus();
-        document.removeEventListener("click", removeSubmenu);
-      }
-    }
-    document.addEventListener("click", removeSubmenu);
-  }, 0);
 }
 
 function createElementContextMenu(e, element, dataObj) {
@@ -341,7 +181,7 @@ function createElementContextMenu(e, element, dataObj) {
         try {
           deselectElement();
         } catch (err) {
-          // fallback cleanup if deselectElement fails for some reason
+          console.warn("Failed to deselect element during context menu cleanup:", err);
           store.selectedElement = null;
           store.selectedElementData = null;
           document

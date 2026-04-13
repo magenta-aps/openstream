@@ -21,9 +21,6 @@ let snapControlsContainer = null;
 let snapDropdownContainer = null;
 let snapModeToggle = null;
 
-// Snap unit tracking – must match the initial UI default ("Pixels" → "cells")
-let activeSnapUnit = "cells";
-
 // Zoom state
 let currentZoomMode = "fit"; // 'fit' or 'zoom'
 let currentZoomLevel = 100; // percentage
@@ -217,10 +214,8 @@ function updateSnapAmountOptions(
       options: toggleOptions,
       onUpdate: (_name, value) => {
         if (value === "grid") {
-          activeSnapUnit = "division";
           setSnapSettings({ unit: "division" });
         } else {
-          activeSnapUnit = "cells";
           setSnapSettings({ unit: "cells" });
         }
       },
@@ -287,10 +282,8 @@ function updateSnapAmountOptions(
         options: toggleOptions,
         onUpdate: (_name, value) => {
           if (value === "grid") {
-            activeSnapUnit = "division";
             setSnapSettings({ unit: "division" });
           } else {
-            activeSnapUnit = "cells";
             setSnapSettings({ unit: "cells" });
           }
         },
