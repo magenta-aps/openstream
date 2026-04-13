@@ -15,7 +15,6 @@ from app.models import (
     SlideshowPlaylist,
     SlideshowPlaylistItem,
     SubOrganisation,
-    Wayfinding,
 )
 from app.serializers import (
     GlobalSlideTemplateSerializer,
@@ -23,7 +22,6 @@ from app.serializers import (
     SlideshowSerializer,
     SlideshowPlaylistSerializer,
     SlideshowPlaylistItemSerializer,
-    WayfindingSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -390,86 +388,6 @@ class LatestEditedPlaylistsAPIView(APIView):
         }
 
         return Response(data)
-
-
-class WayfindingCRUDView(APIView):
-    permission_classes = [HasBranchAPIKeyOrCanAccessBranch]
-
-    def get(self, request, pk=None):
-        """
-        Retrieve 1 or more wayfinding objects for a given branch_id.
-        Use pk in URL or ?id=<wayfinding_id> to fetch a single wayfinding object.
-        Set ?includeWayfindingData=false to exclude the JSON data.
-
-        Authentication: Supports both user authentication and X-API-KEY header.
-        """
-        # Check for ID in URL path first, then query parameter
-        wayfinding_id = pk or request.query_params.get("id")
-        include_data = (
-            request.query_params.get("includeWayfindingData", "true").lower() == "true"
-        )
-
-        # Get branch - permission class has already validated access
-        if hasattr(request, "api_key_obj"):
-            branch = request.api_key_obj.branch
-            requested_branch_id = request.query_params.get("branch_id")
-            if requested_branch_id and str(branch.id) != str(requested_branch_id):
-                return Response(
-                    {"detail": "API key not valid for this branch."},
-                    status=403,
-                )
-            context = {"include_wayfinding_data": include_data}
-        else:
-            try:
-                branch = get_branch_from_request(request)
-            except ValueError as e:
-                return Response({"detail": str(e)}, status=403)
-
-            context = {"include_wayfinding_data": include_data}
-
-        if wayfinding_id:
-            wayfinding = get_object_or_404(Wayfinding, pk=wayfinding_id, branch=branch)
-            ser = WayfindingSerializer(wayfinding, context=context)
-            return Response(ser.data)
-        else:
-            wayfinding_objects = Wayfinding.objects.filter(branch=branch)
-            ser = WayfindingSerializer(wayfinding_objects, many=True, context=context)
-            return Response(ser.data)
-
-    @handle_branch_request
-    def post(self, request, branch):
-        if not request.user or not request.user.is_authenticated:
-            return Response({"detail": "Authentication required."}, status=401)
-
-        serializer = WayfindingSerializer(data=request.data)
-        if serializer.is_valid():
-            wayfinding = serializer.save(branch=branch, created_by=request.user)
-            return Response(WayfindingSerializer(wayfinding).data, status=201)
-        return Response(serializer.errors, status=400)
-
-    @handle_branch_request
-    def patch(self, request, branch, pk):
-        if not request.user or not request.user.is_authenticated:
-            return Response({"detail": "Authentication required."}, status=401)
-
-        wayfinding = get_object_or_404(Wayfinding, pk=pk, branch=branch)
-        serializer = WayfindingSerializer(wayfinding, data=request.data, partial=True)
-        if serializer.is_valid():
-            updated = serializer.save()
-            return Response(WayfindingSerializer(updated).data)
-        return Response(serializer.errors, status=400)
-
-    @handle_branch_request
-    def delete(self, request, branch, pk):
-        # Only authenticated users (not API keys) can delete
-        if hasattr(request, "api_key_obj"):
-            return Response(
-                {"detail": "API keys cannot delete wayfinding."}, status=403
-            )
-
-        wayfinding = get_object_or_404(Wayfinding, pk=pk, branch=branch)
-        wayfinding.delete()
-        return Response(status=204)
 
 
 class SlideTemplateAPIView(APIView):

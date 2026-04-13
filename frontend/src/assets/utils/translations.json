@@ -80,9 +80,6 @@
   "Rename Slideshow Playlist": {
     "da": "Omdøb Slideshow Afspilningsliste"
   },
-  "Rename": {
-    "da": "Omdøb"
-  },
   "Confirm": {
     "da": "Bekræft"
   },
@@ -119,20 +116,8 @@
   "No Organizations Found": {
     "da": "Ingen Organisationer Fundet"
   },
-  "Search wayfinding systems...": {
-    "da": "Søg wayfinding systemer..."
-  },
   "Name": {
     "da": "Navn"
-  },
-  "Created": {
-    "da": "Oprettet"
-  },
-  "Last Updated": {
-    "da": "Sidst Opdateret"
-  },
-  "No wayfinding systems found": {
-    "da": "Ingen wayfinding systemer fundet"
   },
   "Media Management": {
     "da": "Administrér medier"
@@ -653,59 +638,8 @@
   "Suborganisation deleted successfully!": {
     "da": "Underorganisation slettet succesfuldt!"
   },
-  "Please enter a name for the wayfinding system": {
-    "da": "Indtast et navn for wayfinding systemet"
-  },
-  "Wayfinding system created successfully": {
-    "da": "Wayfinding system oprettet succesfuldt"
-  },
-  "Failed to create wayfinding system: ": {
-    "da": "Kunne ikke oprette wayfinding system: "
-  },
-  "Please enter a name": {
-    "da": "Indtast et navn"
-  },
-  "Wayfinding system renamed successfully": {
-    "da": "Wayfinding system omdøbt succesfuldt"
-  },
-  "Failed to rename wayfinding system: ": {
-    "da": "Kunne ikke omdøbe wayfinding system: "
-  },
-  "Wayfinding system deleted successfully": {
-    "da": "Wayfinding system slettet succesfuldt"
-  },
-  "Failed to delete wayfinding system: ": {
-    "da": "Kunne ikke slette wayfinding system: "
-  },
-  "Failed to load wayfinding systems": {
-    "da": "Kunne ikke indlæse wayfinding systemer"
-  },
-  "Open Wayfinding System": {
-    "da": "Åbn Wayfinding System"
-  },
-  "Get Display Link": {
-    "da": "Få Skærm Link"
-  },
-  "Failed to get API key for this branch": {
-    "da": "Kunne ikke få API nøgle for denne afdeling"
-  },
-  "Failed to generate display link": {
-    "da": "Kunne ikke generere skærm link"
-  },
-  "Display Link": {
-    "da": "Skærm Link"
-  },
-  "Use this link to display the wayfinding system on screens/displays:": {
-    "da": "Brug dette link til at vise wayfinding systemet på skærme/displays:"
-  },
   "Copy": {
     "da": "Kopiér"
-  },
-  "This link includes the API key and can be used directly on displays without user authentication.": {
-    "da": "Dette link inkluderer API nøglen og kan bruges direkte på displays uden brugerautentificering."
-  },
-  "Link copied to clipboard!": {
-    "da": "Link kopieret til udklipsholder!"
   },
   "Organization ID not found. Please refresh the page.": {
     "da": "Organisations ID ikke fundet. Genindlæs siden."
@@ -1141,12 +1075,6 @@
   },
   "Description": {
     "da": "Beskrivelse"
-  },
-  "Brief description of the wayfinding system...": {
-    "da": "Kort beskrivelse af wayfinding systemet..."
-  },
-  "Create Wayfinding System": {
-    "da": "Opret Wayfinding System"
   },
   "Edit Font": {
     "da": "Rediger Skrifttype"
@@ -2093,9 +2021,6 @@
   "Please select an element to duplicate.": {
     "da": "Vælg et element at duplikere."
   },
-  "Change to:": {
-    "da": "Skift til:"
-  },
   "Failed to convert element type": {
     "da": "Kunne ikke konvertere element type"
   },
@@ -2159,9 +2084,6 @@
   "Playlists": {
     "da": "Afspilningslister"
   },
-  "Wayfinding": {
-    "da": "Wayfinding"
-  },
   "Manage Displays": {
     "da": "Administrer Skærme"
   },
@@ -2186,9 +2108,6 @@
   "Add New Branch": {
     "da": "Tilføj Ny Afdeling"
   },
-  "Rename Wayfinding System": {
-    "da": "Omdøb Wayfinding System"
-  },
   "Slideshow Created!": {
     "da": "Slideshow Oprettet!"
   },
@@ -2212,9 +2131,6 @@
   },
   "Edit Content": {
     "da": "Rediger Indhold"
-  },
-  "Manage Wayfinding Systems": {
-    "da": "Administrer Wayfinding Systemer"
   },
   "Global templates": {
     "da": "Globale skabeloner"
@@ -2323,30 +2239,6 @@
   },
   "Confirm Remove": {
     "da": "Bekræft fjernelse"
-  },
-  "Add Wayfinding System": {
-    "da": "Tilføj Wayfinding System"
-  },
-  "Create, manage, and configure wayfinding displays for different locations.": {
-    "da": "Opret, administrer og konfigurer wayfinding-skærme for forskellige lokationer."
-  },
-  "Setting up a wayfinding display:": {
-    "da": "Opsætning af en wayfinding-skærm:"
-  },
-  "Click the link button": {
-    "da": "Klik på link-knappen"
-  },
-  "to get your display URL": {
-    "da": "for at få din skærm-URL"
-  },
-  "Open this URL on your wayfinding screen device": {
-    "da": "Åbn denne URL på din wayfinding-skærm"
-  },
-  "Select which location view the screen should display": {
-    "da": "Vælg hvilken lokationsvisning skærmen skal vise"
-  },
-  "Wayfinding displays are different from regular digital signage screens and require separate setup.": {
-    "da": "Wayfinding-skærme adskiller sig fra almindelige digitale skilte og kræver en separat opsætning."
   },
   "Upload a font file supported by browsers (WOFF2, WOFF, TTF, OTF).": {
     "da": "Upload en skrifttypefil, som understøttes af browsere (WOFF2, WOFF, TTF, OTF)."
@@ -2773,9 +2665,6 @@
   },
   "Select Group First": {
     "da": "Vælg Gruppe Først"
-  },
-  "Persistent": {
-    "da": "Vedvarende"
   },
   "Events:": {
     "da": "Begivenheder:"

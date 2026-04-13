@@ -41,7 +41,6 @@ from app.views.content import (
     SlideshowPlaylistAPIView,
     SlideshowPlaylistItemAPIView,
     SuborgTemplateAPIView,
-    WayfindingCRUDView,
 )
 from app.views.documents import (
     DocumentAPIView,
@@ -210,12 +209,6 @@ urlpatterns = [
         "api/slideshow-playlist-items/<int:pk>/",
         SlideshowPlaylistItemAPIView.as_view(),
         name="slideshow_sequence_item_detail_crud",
-    ),
-    path("api/wayfinding/", WayfindingCRUDView.as_view(), name="wayfinding_crud"),
-    path(
-        "api/wayfinding/<int:pk>/",
-        WayfindingCRUDView.as_view(),
-        name="wayfinding_detail_crud",
     ),
     path(
         "api/slide-templates/",

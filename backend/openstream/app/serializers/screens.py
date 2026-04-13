@@ -9,33 +9,9 @@ from app.models import (
     DisplayWebsiteGroup,
     Slideshow,
     SlideshowPlaylist,
-    Wayfinding,
 )
 
 from .content import SlideshowPlaylistSerializer, SlideshowSerializer
-
-
-class WayfindingSerializer(serializers.ModelSerializer):
-    """Serializer for Wayfinding objects, mirroring slideshow behaviour."""
-
-    class Meta:
-        model = Wayfinding
-        fields = [
-            "id",
-            "name",
-            "branch",
-            "created_by",
-            "wayfinding_data",
-            "updated_at",
-        ]
-        read_only_fields = ("branch", "created_by", "updated_at")
-
-    def to_representation(self, instance):
-        ret = super().to_representation(instance)
-        include_wayfinding_data = self.context.get("include_wayfinding_data", True)
-        if not include_wayfinding_data:
-            ret.pop("wayfinding_data", None)
-        return ret
 
 
 class DisplayWebsiteSerializer(serializers.ModelSerializer):
