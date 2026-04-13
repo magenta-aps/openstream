@@ -3582,66 +3582,78 @@
     "da": "skabeloner"
   },
   "Align Bottom": {
-    "da": ""
+    "da": "Juster bund"
   },
   "Align Middle": {
-    "da": ""
+    "da": "Juster midten"
   },
   "Align Text Center": {
-    "da": ""
+    "da": "Centrer tekst"
   },
   "Align Text Left": {
-    "da": ""
+    "da": "Venstrejuster tekst"
   },
   "Align Text Right": {
-    "da": ""
+    "da": "Højrejuster tekst"
   },
   "Align Top": {
-    "da": ""
+    "da": "Juster top"
   },
   "Categories & Tags": {
-    "da": ""
+    "da": "Kategorier & Tags"
   },
   "Change Text Color": {
-    "da": ""
+    "da": "Skift tekstfarve"
   },
   "Decrease Font Size": {
-    "da": ""
+    "da": "Reducer skriftstørrelse"
   },
   "End Date & Time": {
-    "da": ""
+    "da": "Slutdato & Tid"
   },
   "Fonts & Color Scheme": {
-    "da": ""
+    "da": "Skrifttyper & Farveskema"
   },
   "Increase Font Size": {
-    "da": ""
+    "da": "Forøg skriftstørrelse"
   },
   "Make Text Bold": {
-    "da": ""
+    "da": "Fed tekst"
   },
   "Make Text Italic": {
-    "da": ""
+    "da": "Kursiv tekst"
   },
   "Please fill out all required fields": {
-    "da": ""
+    "da": "Udfyld venligst alle påkrævede felter"
   },
   "Start Date & Time": {
-    "da": ""
+    "da": "Startdato & Tid"
   },
   "Table Structure & Layout": {
-    "da": ""
+    "da": "Tabelstruktur & Layout"
   },
   "Typography & Fonts": {
-    "da": ""
+    "da": "Typografi & Skrifttyper"
   },
   "Underline Text": {
-    "da": ""
+    "da": "Understreg tekst"
   },
   "Update media": {
-    "da": ""
+    "da": "Opdater medie"
   },
   "Upload media": {
-    "da": ""
+    "da": "Upload medie"
+  },
+  "If registering the screen with an external tool (for example OS2BorgerPC or our Electron app), copy the API key below and paste it into the tool's registration dialog.": {
+    "da": "Hvis du registrerer skærmen med et eksternt værktøj (f.eks. OS2BorgerPC eller vores Electron-app), kopiér API-nøglen nedenfor og indsæt den i værktøjets registreringsdialog."
+  },
+  "It's possible to upload multiple files at once": {
+    "da": "Det er muligt at uploade flere filer på én gang"
+  },
+  "Name of the font (e.g., 'Open Sans')": {
+    "da": "Navn på skrifttypen (f.eks. 'Open Sans')"
+  },
+  "You don't have access to any organizations. Please contact your administrator.": {
+    "da": "Du har ikke adgang til nogen organisationer. Kontakt venligst din administrator."
   }
 }

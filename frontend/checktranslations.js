@@ -3,6 +3,14 @@
 import fs from 'fs';
 import { execSync } from 'child_process';
 import { glob } from 'glob';
+import {
+  isNumeric,
+  makeTransTagRegex,
+  makePgettextTagRegex,
+  makeGettextCallRegex,
+  makePgettextCallRegex,
+  makeDataI18nRegex,
+} from './src/assets/utils/translation-patterns.js';
 
 const SUPPORTED_LANGS = ['da'];
 
@@ -10,16 +18,6 @@ const distDir = 'dist';
 const srcDir = 'src';
 const translationsFile = 'src/assets/utils/translations.json';
 
-// Django-style template tags (appear in compiled HTML after Handlebars resolution)
-const transRegex = /{%\s*trans\s+["']([^"']+)["']\s*%}/g;
-const pgettextTransRegex = /{%\s*pgettext\s+["']([^"']+)["']\s+["']([^"']+)["']\s*%}/g;
-
-// data-i18n elements — key is the text content between the tags
-const dataI18nRegex = /<[^>]+\bdata-i18n\b[^>]*>([^<]+)<\/[^>]+>/g;
-
-// JS gettext calls (scanned from source to avoid minification issues)
-const gettextRegex = /gettext\s*\(\s*["']([^"']+)["']\s*\)/g;
-const pgettextRegex = /pgettext\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']\s*\)/g;
 
 async function extractUsedKeys() {
   const usedKeys = new Set();
@@ -36,37 +34,40 @@ async function extractUsedKeys() {
       .replace(/&amp;/g, '&');
     let match;
 
-    while ((match = transRegex.exec(content)) !== null) usedKeys.add(match[1]);
-    transRegex.lastIndex = 0;
+    const transRx = makeTransTagRegex();
+    while ((match = transRx.exec(content)) !== null) usedKeys.add(match.groups.key);
 
-    while ((match = pgettextTransRegex.exec(content)) !== null) {
-      const [, context, key] = match;
+    const pgettextRx = makePgettextTagRegex();
+    while ((match = pgettextRx.exec(content)) !== null) {
+      const { context, key } = match.groups;
       usedKeys.add(key);
       if (!contextMap.has(key)) contextMap.set(key, new Set());
       contextMap.get(key).add(context);
     }
-    pgettextTransRegex.lastIndex = 0;
 
-    while ((match = dataI18nRegex.exec(content)) !== null) usedKeys.add(match[1].trim());
-    dataI18nRegex.lastIndex = 0;
+    const dataI18nRx = makeDataI18nRegex();
+    while ((match = dataI18nRx.exec(content)) !== null) usedKeys.add(match.groups.content.trim());
   }
 
   // Scan JS source files for gettext() — bundled JS may be minified/mangled
-  const jsFiles = await glob(`${srcDir}/assets/**/*.js`, { nodir: true });
+  // Exclude translation-patterns.js itself: its JSDoc comments contain literal
+  // gettext("key")/pgettext("context","key") examples that the regexes would match.
+  const jsFiles = (await glob(`${srcDir}/assets/**/*.js`, { nodir: true }))
+    .filter(f => !f.endsWith('translation-patterns.js'));
   for (const file of jsFiles) {
     const content = fs.readFileSync(file, 'utf-8');
     let match;
 
-    while ((match = gettextRegex.exec(content)) !== null) usedKeys.add(match[1]);
-    gettextRegex.lastIndex = 0;
+    const gettextRx = makeGettextCallRegex();
+    while ((match = gettextRx.exec(content)) !== null) usedKeys.add(match.groups.key);
 
-    while ((match = pgettextRegex.exec(content)) !== null) {
-      const [, context, key] = match;
+    const pgettextRx = makePgettextCallRegex();
+    while ((match = pgettextRx.exec(content)) !== null) {
+      const { context, key } = match.groups;
       usedKeys.add(key);
       if (!contextMap.has(key)) contextMap.set(key, new Set());
       contextMap.get(key).add(context);
     }
-    pgettextRegex.lastIndex = 0;
   }
 
   return { usedKeys, contextMap };
@@ -111,8 +112,6 @@ async function main() {
 
   const isTemplateArtifact = key => key.includes('{{') || key.includes('}}');
 
-  const isNumeric = key => key.trim() !== '' && !Number.isNaN(Number(key.trim()));
-
   const unused = definedKeys.filter(key => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key));
 
   const missing = Array.from(usedKeys)
@@ -128,7 +127,7 @@ async function main() {
   const untranslated = definedKeys
     .filter(key => {
       if (isTemplateArtifact(key)) return false;
-      if (key.trim() !== '' && !Number.isNaN(Number(key.trim()))) return false;
+      if (isNumeric(key)) return false;
       return SUPPORTED_LANGS.some(lang => {
         const entry = translations[key][lang];
         return entry !== undefined && isEmptyValue(entry);
