@@ -316,17 +316,12 @@ export async function updateUserLanguagePreference() {
 
       if (data && data.language_preference) {
         const serverLang = data.language_preference;
-        const currentLangInStorage = localStorage.getItem("userLanguage");
         const currentCookieLang = document.cookie
           .split("; ")
           .find((row) => row.startsWith("django_language="))
           ?.split("=")[1];
 
-        if (
-          serverLang !== currentLangInStorage ||
-          serverLang !== currentCookieLang
-        ) {
-          localStorage.setItem("userLanguage", serverLang);
+        if (serverLang !== currentCookieLang) {
           document.cookie = `django_language=${serverLang};path=/;max-age=31536000;SameSite=Lax`;
           window.location.reload();
         }
