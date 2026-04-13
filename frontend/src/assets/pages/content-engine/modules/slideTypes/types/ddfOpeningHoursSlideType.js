@@ -214,7 +214,7 @@ export const DDFOpeningHoursSlideType = {
    */
   generateForm(existingConfig = null) {
     return loadFormTemplateWithCallback(
-      "/slide-types/ddb-opening-hours-form",
+      "/slide-types/ddf-opening-hours-form",
       "DDF opening hours",
       async () => {
         translateHTML();
@@ -258,7 +258,7 @@ export const DDFOpeningHoursSlideType = {
    */
   generateSlide(config) {
     return generateSlideUrl(
-      "/slide-types/ddb-opening-hours",
+      "/slide-types/ddf-opening-hours",
       config,
       "DDF opening hours",
     );

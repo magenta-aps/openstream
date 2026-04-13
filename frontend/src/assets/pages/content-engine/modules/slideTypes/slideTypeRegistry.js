@@ -266,7 +266,7 @@ class SlideTypeRegistry {
 
       // Import DDF opening hours slide type
       const { DDFOpeningHoursSlideType: DDFOpeningHoursSlideType } =
-        await import("./types/ddbOpeningHoursSlideType.js");
+        await import("./types/ddfOpeningHoursSlideType.js");
       this.registerSlideType(13, DDFOpeningHoursSlideType);
 
       // Import DDF rolling slide type
