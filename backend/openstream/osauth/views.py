@@ -192,7 +192,13 @@ class AuthCodeAPIView(APIView):
         # Store the keycloak session in the DB and redirect the client
         redirect_params = configure_keycloak_session(django_user, keycloak_token)
         redirect_url = f"{settings.FRONTEND_HOST}/{org.uri_name}/sign-in-callback?{urlencode(redirect_params)}"
-        return redirect(redirect_url)
+        response = redirect(redirect_url)
+        try:
+            language = django_user.userextended.language_preference
+        except Exception:
+            language = "en"
+        response.set_cookie("django_language", language, max_age=365 * 24 * 60 * 60, path="/", samesite="Lax")
+        return response
 
 
 class SignOutAPIView(APIView):

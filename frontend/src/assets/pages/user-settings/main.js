@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await genericFetch(`${BASE_URL}/api/user/update/`, "PATCH", formData);
       showToast(gettext("User information updated successfully!"), "success");
       localStorage.setItem("username", formData.username);
-      localStorage.setItem("userLanguage", formData.language_preference);
+      document.cookie = `django_language=${formData.language_preference};path=/;max-age=31536000;SameSite=Lax`;
       // Update the username in the UI if it's displayed in the header
       const usernameElement = document.getElementById("username");
       if (usernameElement) {

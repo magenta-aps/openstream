@@ -3,12 +3,15 @@
 import translations from "./translations.json";
 
 try {
-  const storedLanguage = localStorage.getItem("userLanguage");
-  if (storedLanguage) {
-    document.documentElement.lang = storedLanguage;
+  const cookieLanguage = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("django_language="))
+    ?.split("=")[1];
+  if (cookieLanguage) {
+    document.documentElement.lang = cookieLanguage;
   }
 } catch {
-  // Ignore storage access errors and fall back to the default document language.
+  // Ignore cookie access errors and fall back to the default document language.
 }
 
 export function translateHTML() {
@@ -113,5 +116,9 @@ export function pgettext(context, key) {
 }
 
 export async function fetchUserLangugage() {
-  document.documentElement.lang = localStorage.getItem("userLanguage") || "en";
+  const cookieLanguage = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("django_language="))
+    ?.split("=")[1];
+  document.documentElement.lang = cookieLanguage || "en";
 }
