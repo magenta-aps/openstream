@@ -1,4 +1,31 @@
 {
+  "1": {
+    "da": "1"
+  },
+  "2": {
+    "da": "2"
+  },
+  "3": {
+    "da": "3"
+  },
+  "10": {
+    "da": "10"
+  },
+  "15": {
+    "da": "15"
+  },
+  "20": {
+    "da": "20"
+  },
+  "25": {
+    "da": "25"
+  },
+  "30": {
+    "da": "30"
+  },
+  "35": {
+    "da": "35"
+  },
   "Go Back": {
     "da": "Gå Tilbage"
   },
@@ -92,12 +119,6 @@
   "Please provide a new playlist name.": {
     "da": "Angiv et nyt afspilningsliste navn."
   },
-  "Rename": {
-    "da": "Omdøb"
-  },
-  "Confirmation Required": {
-    "da": "Bekræftelse Påkrævet"
-  },
   "Confirm": {
     "da": "Bekræft"
   },
@@ -112,9 +133,6 @@
   },
   "Close": {
     "da": "Luk"
-  },
-  "Save changes": {
-    "da": "Gem ændringer"
   },
   "Add Suborg": {
     "da": "Tilføj Underorganisation"
@@ -140,26 +158,11 @@
   "No Organizations Found": {
     "da": "Ingen Organisationer Fundet"
   },
-  "Search wayfinding systems...": {
-    "da": "Søg wayfinding systemer..."
-  },
   "Name": {
     "da": "Navn"
   },
-  "Created": {
-    "da": "Oprettet"
-  },
-  "Last Updated": {
-    "da": "Sidst Opdateret"
-  },
-  "No wayfinding systems found": {
-    "da": "Ingen wayfinding systemer fundet"
-  },
   "Media Management": {
     "da": "Administrér medier"
-  },
-  "Media Library": {
-    "da": "Mediebibliotek"
   },
   "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded.": {
     "da": "Globale mediefiler er filer som er tilgængelige i hele organisationen og i skabeloner. Her vil filer såsom logoer blive uploadet."
@@ -227,12 +230,6 @@
   "Select All": {
     "da": "Vælg Alle"
   },
-  "Search templates": {
-    "da": "Søg i skabeloner"
-  },
-  "Search name, category, or tags...": {
-    "da": "Søg navn, kategori eller tags..."
-  },
   "Sort by relevancy on search": {
     "da": "Sorter efter relevans på søgning"
   },
@@ -275,9 +272,6 @@
   "Tags": {
     "da": "Tags"
   },
-  "No\n            slideshows found": {
-    "da": "Ingen slideshows fundet"
-  },
   "Custom Color Scheme": {
     "da": "Brugerdefinerede Farver"
   },
@@ -287,17 +281,11 @@
   "You must be an organization admin to view or modify colors.": {
     "da": "Du skal være organisationsadministrator for at se eller ændre farver."
   },
-  "A color with this name already exists in this organisation.": {
-    "da": "En farve med dette navn findes allerede i denne organisation."
-  },
   "Preview": {
     "da": "Forhåndsvisning"
   },
   "Type": {
     "da": "Type"
-  },
-  "Hex Value": {
-    "da": "Hex Værdi"
   },
   "Primary": {
     "da": "Primær"
@@ -317,17 +305,11 @@
   "Add Category": {
     "da": "Tilføj Kategori"
   },
-  "Search categories...": {
-    "da": "Søg kategorier..."
-  },
   "No categories found. Use the Add Category button to create your first category.": {
     "da": "Ingen kategorier fundet. Brug Tilføj Kategori knappen for at oprette din første kategori."
   },
   "Add Tag": {
     "da": "Tilføj Tag"
-  },
-  "Search tags...": {
-    "da": "Søg tags..."
   },
   "No tags found. Use the Add Tag button to create your first tag.": {
     "da": "Ingen tags fundet. Brug Tilføj Tag knappen for at oprette dit første tag."
@@ -422,9 +404,6 @@
   "Delete": {
     "da": "Slet"
   },
-  "Unable to insert the delete modal. #main-content not found": {
-    "da": "Kan ikke indsætte slet modal. #main-content ikke fundet"
-  },
   "Are you sure you want to delete": {
     "da": "Er du sikker på at du vil slette"
   },
@@ -433,12 +412,6 @@
   },
   "of": {
     "da": "af"
-  },
-  "item selected": {
-    "da": "element valgt"
-  },
-  "items selected": {
-    "da": "elementer valgt"
   },
   "Select": {
     "da": "Vælg"
@@ -467,12 +440,6 @@
   "Background": {
     "da": "Baggrund"
   },
-  " Change Background Color For Slide": {
-    "da": " Skift Baggrundsfarve For Slide"
-  },
-  "Background Image Settings": {
-    "da": "Baggrundsbillede Indstillinger"
-  },
   "Add Elements": {
     "da": "Tilføj Elementer"
   },
@@ -500,116 +467,26 @@
   " Add Table": {
     "da": " Tilføj Tabel"
   },
-  " Add List": {
-    "da": " Tilføj Liste"
-  },
   " Add Placeholder for Template Structure": {
     "da": " Tilføj Pladsholder for Skabelon Struktur"
-  },
-  " Background Color": {
-    "da": " Baggrundsfarve"
-  },
-  " Change Background Color For Selected Element": {
-    "da": " Skift Baggrundsfarve For Valgt Element"
   },
   "Background Color": {
     "da": "Baggrundsfarve"
   },
-  " Rotate": {
-    "da": " Roter"
-  },
-  " Rotate Selected Element": {
-    "da": " Roter Valgt Element"
-  },
   "Rotate": {
     "da": "Roter"
-  },
-  " Mirror/Flip": {
-    "da": " Spejl/Vend"
-  },
-  " Mirror/Flip Selected Element": {
-    "da": " Spejl/Vend Valgt Element"
-  },
-  "Mirror/Flip": {
-    "da": "Spejl/Vend"
-  },
-  " Border": {
-    "da": " Kant"
-  },
-  " Add Border To Selected Element": {
-    "da": " Tilføj Kant Til Valgt Element"
   },
   "Border": {
     "da": "Kant"
   },
-  " Box Shadow": {
-    "da": " Boks Skygge"
-  },
-  " Add Boxshadow To Selected Element": {
-    "da": " Tilføj Boksskygge Til Valgt Element"
-  },
-  "Shadow": {
-    "da": "Skygge"
-  },
-  " Padding": {
-    "da": " Polstring"
-  },
-  " Add Padding To Selected Element": {
-    "da": " Tilføj Polstring Til Valgt Element"
-  },
   "Padding": {
     "da": "Polstring"
-  },
-  " Offset": {
-    "da": " Forskydning"
-  },
-  " Add Offset To Selected Element": {
-    "da": " Tilføj Forskydning Til Valgt Element"
-  },
-  "Offset": {
-    "da": "Forskydning"
-  },
-  " Scale": {
-    "da": " Skalér"
-  },
-  " Scale Selected Element (Oversize)": {
-    "da": " Skalér Valgt Element (Oversize)"
   },
   "Scale": {
     "da": "Skalér"
   },
-  " Opacity": {
-    "da": " Gennemsigtighed"
-  },
-  " Change Opacity Settings For Selected Element": {
-    "da": " Skift Gennemsigtighed Indstillinger For Valgt Element"
-  },
   "Opacity": {
     "da": "Gennemsigtighed"
-  },
-  " Bring to Front": {
-    "da": " Bring Til Front"
-  },
-  " Bring Selected Element To Front": {
-    "da": " Bring Valgt Element Til Front"
-  },
-  "Bring to front": {
-    "da": "Bring forrest"
-  },
-  " Send to Back": {
-    "da": " Send Bag"
-  },
-  " Send Selected Element To Back": {
-    "da": " Send Valgt Element Til Bag"
-  },
-  "Send To Back": {
-    "da": "Send bagerst"
-  },
-  "Toggle element persistence across all slides": {
-    "da": "Skift element persistens på tværs af alle slides"
-  },
-  "Lock element to prevent movement when template is used": {
-    "da": "Lås element for at forhindre bevægelse når skabelon bruges"
   },
   "Add Slide": {
     "da": "Tilføj Slide"
@@ -701,12 +578,6 @@
   "Unexpected response format: ": {
     "da": "Uventet svar format: "
   },
-  "Login failed: ": {
-    "da": "Login fejlede: "
-  },
-  "Password reset failed": {
-    "da": "Adgangskode nulstilling fejlede"
-  },
   "Error creating suborg: ": {
     "da": "Fejl ved oprettelse af underorganisation: "
   },
@@ -715,9 +586,6 @@
   },
   "Suborganisation created successfully!": {
     "da": "Underorganisation oprettet succesfuldt!"
-  },
-  "A suborganisation with this name already exists in this organisation.": {
-    "da": "Der eksisterer allerede en underorganisation med dette navn i denne organisation."
   },
   "Error creating branch: ": {
     "da": "Fejl ved oprettelse af afdeling: "
@@ -731,14 +599,8 @@
   "Branch created successfully!": {
     "da": "Afdeling oprettet succesfuldt!"
   },
-  "A branch with this name already exists in this suborganisation.": {
-    "da": "Der eksisterer allerede en afdeling med dette navn i denne underorganisation."
-  },
   "Delete branch": {
     "da": "Slet afdeling"
-  },
-  "Are you sure you want to delete branch": {
-    "da": "Er du sikker på, du vil slette afdeling"
   },
   "Failed to fetch org users:": {
     "da": "Kunne ikke hente organisationsbrugere:"
@@ -763,9 +625,6 @@
   },
   "Failed to remove membership, status:": {
     "da": "Kunne ikke fjerne medlemskab, status:"
-  },
-  "Are you sure you want to remove user": {
-    "da": "Er du sikker på, du vil fjerne brugeren"
   },
   "from the organization": {
     "da": "fra organisationen"
@@ -803,9 +662,6 @@
   "Delete suborg": {
     "da": "Slet underorganisation"
   },
-  "Are you sure you want to delete suborganisation": {
-    "da": "Er du sikker på, du vil slette underorganisation"
-  },
   "Error updating branch: ": {
     "da": "Fejl ved opdatering af afdeling: "
   },
@@ -818,9 +674,6 @@
   "Please fill out all required fields.": {
     "da": "Udfyld alle påkrævede felter."
   },
-  "No organisation ID in localStorage!": {
-    "da": "Intet organisations ID i localStorage!"
-  },
   "User created successfully!": {
     "da": "Bruger oprettet succesfuldt!"
   },
@@ -829,9 +682,6 @@
   },
   "Please select a branch for the employee.": {
     "da": "Vælg en afdeling for medarbejderen."
-  },
-  "No org ID in localStorage!": {
-    "da": "Intet org ID i localStorage!"
   },
   "Error deleting branch: ": {
     "da": "Fejl ved sletning af afdeling: "
@@ -842,9 +692,6 @@
   "Error deleting user: ": {
     "da": "Fejl ved sletning af bruger: "
   },
-  "User deleted successfully!": {
-    "da": "Bruger slettet succesfuldt!"
-  },
   "Error deleting user:": {
     "da": "Fejl ved sletning af bruger:"
   },
@@ -854,59 +701,8 @@
   "Suborganisation deleted successfully!": {
     "da": "Underorganisation slettet succesfuldt!"
   },
-  "Please enter a name for the wayfinding system": {
-    "da": "Indtast et navn for wayfinding systemet"
-  },
-  "Wayfinding system created successfully": {
-    "da": "Wayfinding system oprettet succesfuldt"
-  },
-  "Failed to create wayfinding system: ": {
-    "da": "Kunne ikke oprette wayfinding system: "
-  },
-  "Please enter a name": {
-    "da": "Indtast et navn"
-  },
-  "Wayfinding system renamed successfully": {
-    "da": "Wayfinding system omdøbt succesfuldt"
-  },
-  "Failed to rename wayfinding system: ": {
-    "da": "Kunne ikke omdøbe wayfinding system: "
-  },
-  "Wayfinding system deleted successfully": {
-    "da": "Wayfinding system slettet succesfuldt"
-  },
-  "Failed to delete wayfinding system: ": {
-    "da": "Kunne ikke slette wayfinding system: "
-  },
-  "Failed to load wayfinding systems": {
-    "da": "Kunne ikke indlæse wayfinding systemer"
-  },
-  "Open Wayfinding System": {
-    "da": "Åbn Wayfinding System"
-  },
-  "Get Display Link": {
-    "da": "Få Skærm Link"
-  },
-  "Failed to get API key for this branch": {
-    "da": "Kunne ikke få API nøgle for denne afdeling"
-  },
-  "Failed to generate display link": {
-    "da": "Kunne ikke generere skærm link"
-  },
-  "Display Link": {
-    "da": "Skærm Link"
-  },
-  "Use this link to display the wayfinding system on screens/displays:": {
-    "da": "Brug dette link til at vise wayfinding systemet på skærme/displays:"
-  },
   "Copy": {
     "da": "Kopiér"
-  },
-  "This link includes the API key and can be used directly on displays without user authentication.": {
-    "da": "Dette link inkluderer API nøglen og kan bruges direkte på displays uden brugerautentificering."
-  },
-  "Link copied to clipboard!": {
-    "da": "Link kopieret til udklipsholder!"
   },
   "Organization ID not found. Please refresh the page.": {
     "da": "Organisations ID ikke fundet. Genindlæs siden."
@@ -925,9 +721,6 @@
   },
   "Category name is required": {
     "da": "Kategori navn er påkrævet"
-  },
-  "A category with this name already exists in your organisation.": {
-    "da": "Der eksisterer allerede en kategori med dette navn i din organisation."
   },
   "Category updated successfully": {
     "da": "Kategori opdateret succesfuldt"
@@ -950,9 +743,6 @@
   "Failed to save tag": {
     "da": "Kunne ikke gemme tag"
   },
-  "A tag with this name already exists in your organisation.": {
-    "da": "Der eksisterer allerede et tag med dette navn i din organisation."
-  },
   "Category deleted successfully": {
     "da": "Kategori slettet succesfuldt"
   },
@@ -970,12 +760,6 @@
   },
   "Not editable": {
     "da": "Ikke redigerbar"
-  },
-  "Update media": {
-    "da": "Opdater medie"
-  },
-  "Upload media": {
-    "da": "Upload medie"
   },
   "Preview Media": {
     "da": "Forhåndsvisning af Medie"
@@ -1016,12 +800,6 @@
   "Failed to process media": {
     "da": "Kunne ikke behandle medie"
   },
-  "Please select one or more files to upload.": {
-    "da": "Vælg en eller flere filer at uploade."
-  },
-  "Files uploaded successfully": {
-    "da": "Filer uploadet succesfuldt"
-  },
   "Failed to upload files": {
     "da": "Kunne ikke uploade filer"
   },
@@ -1030,15 +808,6 @@
   },
   "Edit": {
     "da": "Rediger"
-  },
-  "View only": {
-    "da": "Kun visning"
-  },
-  "You must be an organization admin to add fonts": {
-    "da": "Du skal være organisationsadministrator for at tilføje skrifttyper"
-  },
-  "You must be an organization admin to edit fonts": {
-    "da": "Du skal være organisationsadministrator for at redigere skrifttyper"
   },
   "Please fill in all required fields": {
     "da": "Udfyld alle påkrævede felter"
@@ -1066,9 +835,6 @@
   },
   "Error fetching registration URL.": {
     "da": "Fejl ved hentning af registrerings URL."
-  },
-  "Error: SubOrganisation ID is missing. Cannot load template editor.": {
-    "da": "Fejl: Underorganisations ID mangler. Kan ikke indlæse skabelon editor."
   },
   "Are you sure you want to delete this display?": {
     "da": "Er du sikker på at du vil slette denne skærm?"
@@ -1250,9 +1016,6 @@
   "No matching content found": {
     "da": "Intet matchende indhold fundet"
   },
-  "No content found. Use the 'Add Content' button to the left": {
-    "da": "Intet indhold fundet. Brug 'Tilføj Indhold' knappen til venstre"
-  },
   "Edit Name": {
     "da": "Rediger Navn"
   },
@@ -1306,9 +1069,6 @@
   },
   "All screens": {
     "da": "Alle skærme"
-  },
-  "Change view": {
-    "da": "Skift visning"
   },
   "Unknown content": {
     "da": "Ukendt indhold"
@@ -1376,32 +1136,17 @@
   "Select a Branch": {
     "da": "Vælg en Afdeling"
   },
-  "Delete User": {
-    "da": "Slet Bruger"
-  },
-  "Suborganisation Name:": {
-    "da": "Underorganisation Navn:"
-  },
   "Enter suborg name...": {
     "da": "Indtast underorganisation navn..."
   },
-  "Branch Name:": {
-    "da": "Afdeling Navn:"
-  },
   "Enter branch name...": {
     "da": "Indtast afdeling navn..."
-  },
-  "Confirm Delete User": {
-    "da": "Bekræft Slet Bruger"
   },
   "Confirm Delete Suborganisation": {
     "da": "Bekræft Slet Underorganisation"
   },
   "Confirm Delete Branch": {
     "da": "Bekræft Slet Afdeling"
-  },
-  "Role": {
-    "da": "Rolle"
   },
   "Organisation Admin": {
     "da": "Organisations Admin"
@@ -1433,35 +1178,8 @@
   "New Name": {
     "da": "Nyt Navn"
   },
-  "Warning!": {
-    "da": "Advarsel!"
-  },
-  "This action cannot be undone. All wayfinding data, maps, and configurations will be permanently deleted.": {
-    "da": "Denne handling kan ikke fortrydes. Alle wayfinding data, kort og konfigurationer vil blive permanent slettet."
-  },
-  "Are you sure you want to delete the wayfinding system": {
-    "da": "Er du sikker på at du vil slette wayfinding systemet"
-  },
-  "Delete Wayfinding System": {
-    "da": "Slet Wayfinding System"
-  },
-  "Enter wayfinding system name...": {
-    "da": "Indtast wayfinding system navn..."
-  },
   "Description": {
     "da": "Beskrivelse"
-  },
-  "Optional": {
-    "da": "Valgfri"
-  },
-  "Brief description of the wayfinding system...": {
-    "da": "Kort beskrivelse af wayfinding systemet..."
-  },
-  "What is a Wayfinding System?": {
-    "da": "Hvad er et Wayfinding System?"
-  },
-  "Create Wayfinding System": {
-    "da": "Opret Wayfinding System"
   },
   "Tag Name": {
     "da": "Tag Navn"
@@ -1471,12 +1189,6 @@
   },
   "Edit Font": {
     "da": "Rediger Skrifttype"
-  },
-  "Font URL": {
-    "da": "Skrifttype URL"
-  },
-  "URL to the font file (e.g., WOFF2, TTF, Google Fonts URL)": {
-    "da": "URL til skrifttype filen (f.eks., WOFF2, TTF, Google Fonts URL)"
   },
   "Update Font": {
     "da": "Opdater Skrifttype"
@@ -1510,15 +1222,6 @@
   },
   "Playlist": {
     "da": "Afspilningsliste"
-  },
-  "Start Date": {
-    "da": "Start Dato"
-  },
-  "Time": {
-    "da": "Tid"
-  },
-  "End Date": {
-    "da": "Slut Dato"
   },
   "Update": {
     "da": "Opdater"
@@ -1613,9 +1316,6 @@
   "Screen Registration URL": {
     "da": "Skærm Registrerings URL"
   },
-  "Open this URL on the Display you want to register:": {
-    "da": "Åbn denne URL på Skærmen du vil registrere:"
-  },
   "Confirm Action": {
     "da": "Bekræft Handling"
   },
@@ -1633,12 +1333,6 @@
   },
   "Enter group name": {
     "da": "Indtast gruppenavn"
-  },
-  "Add Display": {
-    "da": "Tilføj Skærm"
-  },
-  "Enter display name": {
-    "da": "Indtast skærmnavn"
   },
   "Select Group": {
     "da": "Vælg Gruppe"
@@ -1679,17 +1373,11 @@
   "Aspect Ratio": {
     "da": "Størrelsesforhold"
   },
-  "Choose the aspect ratio for your slideshow content. This determines the display dimensions.": {
-    "da": "Vælg størrelsesforhold for dit slideshow indhold. Dette bestemmer display dimensionerne."
-  },
   "Landscape": {
     "da": "Landskab"
   },
   "Portrait": {
     "da": "Portræt"
-  },
-  "Create": {
-    "da": "Opret"
   },
   "Delete Color": {
     "da": "Slet Farve"
@@ -1718,35 +1406,11 @@
   "Unpin": {
     "da": "Frigør"
   },
-  "Add Slide Menu": {
-    "da": "Tilføj Slide Menu"
-  },
-  "Template Slide": {
-    "da": "Skabelon Slide"
-  },
-  "Blank Slide": {
-    "da": "Tom Slide"
-  },
-  "e.g. Welcome Slide": {
-    "da": "f.eks. Velkomst Slide"
-  },
   "Duration (seconds)": {
     "da": "Varighed (sekunder)"
   },
-  "Select a template to create a new slide from": {
-    "da": "Vælg en skabelon at oprette en ny slide fra"
-  },
-  "Showing templates compatible with aspect ratio:": {
-    "da": "Viser skabeloner kompatible med størrelsesforhold:"
-  },
-  "🔎 Search by name, category or tags...": {
-    "da": "🔎 Søg efter navn, kategori eller tags..."
-  },
   "No templates found": {
     "da": "Ingen skabeloner fundet"
-  },
-  "Enter name and duration for the slide": {
-    "da": "Indtast navn og varighed for slide"
   },
   "Enter slide name": {
     "da": "Indtast navn på slide"
@@ -1756,9 +1420,6 @@
   },
   "Choose a municipality:": {
     "da": "Vælg en kommune:"
-  },
-  "Choose a library:": {
-    "da": "Vælg et bibliotek:"
   },
   "Choose libraries:": {
     "da": "Vælg biblioteker:"
@@ -1781,24 +1442,6 @@
   "Select one or more categories, or leave blank to include all.": {
     "da": "Vælg en eller flere kategorier, eller lad feltet være tomt for at inkludere alle."
   },
-  "Mode:": {
-    "da": "Tilstand:"
-  },
-  "Automatic (by days)": {
-    "da": "Automatisk (efter dage)"
-  },
-  "Manual (choose events)": {
-    "da": "Manuel (vælg begivenheder)"
-  },
-  "Search events:": {
-    "da": "Søg begivenheder:"
-  },
-  "Filter events by text": {
-    "da": "Filtrer begivenheder efter tekst"
-  },
-  "Search title, description, or location within the current filters.": {
-    "da": "Søg i titel, beskrivelse eller lokation inden for de valgte filtre."
-  },
   "Number of days to display (From today):": {
     "da": "Antal dage vist (Fra og med i dag):"
   },
@@ -1810,15 +1453,6 @@
   },
   "Select municipality": {
     "da": "Vælg en kommune"
-  },
-  "Matching events": {
-    "da": "Matchende begivenheder"
-  },
-  "Refresh": {
-    "da": "Opdater"
-  },
-  "Review the matching events. In manual mode, tick events to add them to your selection.": {
-    "da": "Gennemse de matchende begivenheder. I manuel tilstand kan du markere begivenheder for at tilføje dem til dit udvalg."
   },
   "Selected events": {
     "da": "Valgte begivenheder"
@@ -1835,9 +1469,6 @@
   "No events selected yet.": {
     "da": "Ingen begivenheder valgt endnu."
   },
-  "Choose layout:": {
-    "da": "Vælg et layout:"
-  },
   "Choose content:": {
     "da": "Vælg indhold:"
   },
@@ -1847,17 +1478,11 @@
   "Select all sub-locations": {
     "da": "Vælg alle under-lokationer"
   },
-  "Please select at least one sub-location to display bookings.": {
-    "da": "Vælg venligst mindst én underlokation for at vise bookinger."
-  },
   "Scroll speed": {
     "da": "Scroll hastighed"
   },
   "Lower values = faster scrolling. Adjust to taste.": {
     "da": "Lave værdier = hurtigere scrolling. Juster efter smag."
-  },
-  "Current:": {
-    "da": "Nuværende:"
   },
   "Filter by Category": {
     "da": "Filtrer efter kategori"
@@ -2027,17 +1652,8 @@
   "Custom Color": {
     "da": "Brugerdefineret farve"
   },
-  "Choose your custom color": {
-    "da": "Vælg din brugerdefinerede farve"
-  },
   "Click to choose a custom color": {
     "da": "Klik for at vælge en brugerdefineret farve"
-  },
-  "Clock Size": {
-    "da": "Urstørrelse"
-  },
-  "Clock size in pixels": {
-    "da": "Urstørrelse i pixels"
   },
   "Mute audio (Recommended for displays)": {
     "da": "Slå lyden fra (Anbefalet for skærme)"
@@ -2072,44 +1688,14 @@
   "Deactivation Date (inclusive):": {
     "da": "Deaktivering Dato (inklusiv):"
   },
-  "Leave blank for no end date.": {
-    "da": "Lad stå tomt for ingen slut dato."
-  },
   "Weekly Recurring Intervals": {
     "da": "Ugentlige Tilbagevendende Intervaller"
-  },
-  "Every": {
-    "da": "Hver"
-  },
-  "from": {
-    "da": "fra"
-  },
-  "to": {
-    "da": "til"
   },
   "Save Slide as Template": {
     "da": "Gem Slide som Skabelon"
   },
   "Template Name": {
     "da": "Skabelon Navn"
-  },
-  "Category (optional)": {
-    "da": "Kategori (valgfri)"
-  },
-  "-- None --": {
-    "da": "-- Ingen --"
-  },
-  "Tags (optional)": {
-    "da": "Tags (valgfri)"
-  },
-  "Select tags...": {
-    "da": "Vælg tags..."
-  },
-  "Suitable Aspect Ratios": {
-    "da": "Egnede størrelsesforhold"
-  },
-  "Select aspect ratios this template is designed to work with. This helps users find templates appropriate for their display size.": {
-    "da": "Vælg størrelsesforhold denne skabelon er designet til at arbejde med. Dette hjælper brugere med at finde skabeloner passende til deres display størrelse."
   },
   "Show Grid": {
     "da": "Vis Gitter"
@@ -2125,9 +1711,6 @@
   },
   "Uploading...": {
     "da": "Uploader..."
-  },
-  "Upload Image": {
-    "da": "Upload Billede"
   },
   "Select File": {
     "da": "Vælg Fil"
@@ -2249,56 +1832,8 @@
   "Line Height": {
     "da": "Linje Højde"
   },
-  "Change Text Color": {
-    "da": "Skift Tekstfarve"
-  },
   "Text Color": {
     "da": "Tekstfarve"
-  },
-  "Bold": {
-    "da": "Fed"
-  },
-  "Make Text Bold": {
-    "da": "Gør Tekst Fed"
-  },
-  "Italic": {
-    "da": "Kursiv"
-  },
-  "Make Text Italic": {
-    "da": "Gør Tekst Kursiv"
-  },
-  "Underline": {
-    "da": "Understreg"
-  },
-  "Underline Text": {
-    "da": "Understreg Tekst"
-  },
-  "Align Left": {
-    "da": "Juster Venstre"
-  },
-  "Align Text Left": {
-    "da": "Juster Tekst Venstre"
-  },
-  "Align Center": {
-    "da": "Juster Center"
-  },
-  "Align Text Center": {
-    "da": "Juster Tekst Center"
-  },
-  "Align Right": {
-    "da": "Juster Højre"
-  },
-  "Align Text Right": {
-    "da": "Juster Tekst Højre"
-  },
-  "Align Top": {
-    "da": "Juster Øverst"
-  },
-  "Align Middle": {
-    "da": "Juster Midten"
-  },
-  "Align Bottom": {
-    "da": "Juster Nederst"
   },
   "Video": {
     "da": "Video"
@@ -2315,17 +1850,8 @@
   "Vertical Align": {
     "da": "Vertikal Juster"
   },
-  "Table": {
-    "da": "Tabel"
-  },
-  "Table Structure & Layout": {
-    "da": "Tabel Struktur & Layout"
-  },
   "Structure": {
     "da": "Struktur"
-  },
-  "Typography & Fonts": {
-    "da": "Typografi & Skrifttyper"
   },
   "Typography": {
     "da": "Typografi"
@@ -2342,44 +1868,8 @@
   "Even": {
     "da": "Lige"
   },
-  "Placeholder": {
-    "da": "Pladsholder"
-  },
   "Change element type": {
     "da": "Skift element type"
-  },
-  "List": {
-    "da": "Liste"
-  },
-  "List Structure & Content": {
-    "da": "Liste Struktur & Indhold"
-  },
-  "Bullet (•)": {
-    "da": "Punkt (•)"
-  },
-  "Circle (○)": {
-    "da": "Cirkel (○)"
-  },
-  "Square (■)": {
-    "da": "Firkant (■)"
-  },
-  "Numbers (1, 2, 3)": {
-    "da": "Numre (1, 2, 3)"
-  },
-  "Letters (a, b, c)": {
-    "da": "Bogstaver (a, b, c)"
-  },
-  "Letters (A, B, C)": {
-    "da": "Bogstaver (A, B, C)"
-  },
-  "Roman (i, ii, iii)": {
-    "da": "Romansk (i, ii, iii)"
-  },
-  "Roman (I, II, III)": {
-    "da": "Romansk (I, II, III)"
-  },
-  "Enter one item per line": {
-    "da": "Indtast et element per linje"
   },
   "Sizing": {
     "da": "Størrelse"
@@ -2387,17 +1877,8 @@
   "Original": {
     "da": "Original"
   },
-  "HTML Element": {
-    "da": "HTML Element"
-  },
   "Edit HTML": {
     "da": "Rediger HTML"
-  },
-  "Website": {
-    "da": "Website"
-  },
-  "Dynamic Content": {
-    "da": "Dynamisk Indhold"
   },
   "Change Dynamic Content": {
     "da": "Skift Dynamisk Indhold"
@@ -2414,17 +1895,8 @@
   "Remove Color": {
     "da": "Fjern Farve"
   },
-  "aspect ratio": {
-    "da": "størrelsesforhold"
-  },
-  "s": {
-    "da": "s"
-  },
   "selected": {
     "da": "valgt"
-  },
-  "No aspect ratios selected yet": {
-    "da": "Ingen størrelses valgt endnu"
   },
   "No slide index provided.": {
     "da": "Intet slide indeks angivet."
@@ -2438,9 +1910,6 @@
   "Create New Blank Template": {
     "da": "Opret Ny Tom Skabelon"
   },
-  "Select the aspect ratio this template is designed for. The preview will automatically adjust to this aspect ratio.": {
-    "da": "Vælg et størrelsesforhold denne skabelon er designet til. Forhåndsvisningen vil automatisk justere til dette størrelsesforhold."
-  },
   "Save Template": {
     "da": "Gem Skabelon"
   },
@@ -2449,12 +1918,6 @@
   },
   "Edit Template Details": {
     "da": "Rediger Skabelon Detaljer"
-  },
-  "Template Details": {
-    "da": "Skabelon Detaljer"
-  },
-  "Tags selected": {
-    "da": "Tags valgt"
   },
   "Please enter a template name.": {
     "da": "Indtast et skabelon navn."
@@ -2492,15 +1955,6 @@
   "Media succesfully deleted": {
     "da": "Medie slettet succesfuldt"
   },
-  "Media succesfully": {
-    "da": "Medie succesfuldt"
-  },
-  "created": {
-    "da": "oprettet"
-  },
-  "updated": {
-    "da": "opdateret"
-  },
   "Remove file": {
     "da": "Fjern fil"
   },
@@ -2509,9 +1963,6 @@
   },
   "Show Filters": {
     "da": "Vis Filtre"
-  },
-  "Remove Filters": {
-    "da": "Ryd filtre"
   },
   "Reset Filters": {
     "da": "Ryd filtre"
@@ -2609,59 +2060,20 @@
   "Bordered Table": {
     "da": "Kantet Tabel"
   },
-  "Shape": {
-    "da": "Form"
-  },
   "Change Shape": {
     "da": "Skift Form"
   },
   "Fill": {
     "da": "Fyld"
   },
-  "Change Fill Color": {
-    "da": "Skift Fyld Farve"
-  },
   "Outline": {
     "da": "Omrids"
-  },
-  "Change Outline Color": {
-    "da": "Skift Omrids Farve"
   },
   "Select Element Type": {
     "da": "Vælg Element Type"
   },
   "Failed to convert placeholder to element type": {
     "da": "Kunne ikke konvertere pladsholder til element type"
-  },
-  "Add new item": {
-    "da": "Tilføj nyt element"
-  },
-  "Indent left": {
-    "da": "Indryk venstre"
-  },
-  "Indent right": {
-    "da": "Indryk højre"
-  },
-  "List Structure": {
-    "da": "Liste Struktur"
-  },
-  "List Type:": {
-    "da": "Liste Type:"
-  },
-  "Font Size:": {
-    "da": "Skrifttype Størrelse:"
-  },
-  "Font Family:": {
-    "da": "Skrifttype Familie:"
-  },
-  "Line Height:": {
-    "da": "Linje Højde:"
-  },
-  "Item Spacing:": {
-    "da": "Element Mellemrum:"
-  },
-  "Font Color:": {
-    "da": "Skrifttype Farve:"
   },
   "Please select an image element first!": {
     "da": "Vælg et billede element først!"
@@ -2732,18 +2144,6 @@
   "Unlock element movement and resizing": {
     "da": "Lås element bevægelse og størrelsesændring op"
   },
-  "Thickness (px): ": {
-    "da": "Tykkelse (px): "
-  },
-  "Round Corners": {
-    "da": "Runde Hjørner"
-  },
-  "Remove Border": {
-    "da": "Fjern Kant"
-  },
-  "Apply": {
-    "da": "Anvend"
-  },
   "Organisation ID is missing. Cannot fetch templates.": {
     "da": "Organisations ID mangler. Kan ikke hente skabeloner."
   },
@@ -2752,9 +2152,6 @@
   },
   "Error: Cannot save template. Original template ID is missing.": {
     "da": "Fejl: Kan ikke gemme skabelon. Original skabelon ID mangler."
-  },
-  "Template auto-save error: ": {
-    "da": "Skabelon auto-gem fejl: "
   },
   "Manage Templates": {
     "da": "Administrer Skabeloner"
@@ -2800,9 +2197,6 @@
   },
   "No Active Slides": {
     "da": "Ingen Aktive Slides"
-  },
-  "Slideshow Mode": {
-    "da": "Slideshow Tilstand"
   },
   "No slides available. Please add a slide to get started.": {
     "da": "Ingen slides tilgængelige. Tilføj en slide for at komme i gang."
@@ -2876,17 +2270,11 @@
   "Please select an element to duplicate.": {
     "da": "Vælg et element at duplikere."
   },
-  "Change to:": {
-    "da": "Skift til:"
-  },
   "Failed to convert element type": {
     "da": "Kunne ikke konvertere element type"
   },
   "Copy Element": {
     "da": "Kopiér Element"
-  },
-  "Change Element Type": {
-    "da": "Skift Element Type"
   },
   "Delete Element": {
     "da": "Slet Element"
@@ -2899,12 +2287,6 @@
   },
   "No element has been copied.": {
     "da": "Intet element er blevet kopieret."
-  },
-  "Show All": {
-    "da": "Vis Alle"
-  },
-  "Please fill out slide name and duration correctly.": {
-    "da": "Udfyld slide navn og varighed korrekt."
   },
   "Please select a template from the list.": {
     "da": "Vælg en skabelon fra listen."
@@ -2927,15 +2309,6 @@
   "Next Chapter": {
     "da": "Næste kapitel"
   },
-  "title": {
-    "da": "titel"
-  },
-  "Fonts & Color Scheme": {
-    "da": "Skrifttyper & farver"
-  },
-  "Categories & Tags": {
-    "da": "Kategorier & Tags"
-  },
   "Templates": {
     "da": "Skabeloner"
   },
@@ -2951,29 +2324,14 @@
   "Playlists": {
     "da": "Afspilningslister"
   },
-  "Wayfinding": {
-    "da": "Wayfinding"
-  },
   "Manage Displays": {
     "da": "Administrer Skærme"
-  },
-  "description": {
-    "da": "beskrivelse"
   },
   "Edit Suborganisation": {
     "da": "Rediger Underorganisation"
   },
-  "Update Suborganisation": {
-    "da": "Opdater Underorganisation"
-  },
   "Edit Branch": {
     "da": "Rediger Afdeling"
-  },
-  "Update Branch": {
-    "da": "Opdater Afdeling"
-  },
-  "OK": {
-    "da": "OK"
   },
   "Alert": {
     "da": "Advarsel"
@@ -2984,26 +2342,14 @@
   "Add New Suborganisation": {
     "da": "Tilføj Ny Underorganisation"
   },
-  "Create Suborganisation": {
-    "da": "Opret Underorganisation"
-  },
   "Add New Branch": {
     "da": "Tilføj Ny Afdeling"
-  },
-  "Create Branch": {
-    "da": "Opret Afdeling"
-  },
-  "Rename Wayfinding System": {
-    "da": "Omdøb Wayfinding System"
   },
   "Slideshow Created!": {
     "da": "Slideshow Oprettet!"
   },
   "Rename Slideshow": {
     "da": "Omdøb Slideshow"
-  },
-  "Create Slideshow": {
-    "da": "Opret Slideshow"
   },
   "Slideshow Playlists": {
     "da": "Slideshow Afspilningslister"
@@ -3023,44 +2369,14 @@
   "Edit Content": {
     "da": "Rediger Indhold"
   },
-  "Manage Wayfinding Systems": {
-    "da": "Administrer Wayfinding Systemer"
-  },
   "Global templates": {
     "da": "Globale skabeloner"
   },
   "Suborganisation Templates": {
     "da": "Underorganisations Skabeloner"
   },
-  "Global Template": {
-    "da": "Global Skabelon"
-  },
-  "Create Template from Global Template": {
-    "da": "Opret skabelon fra Globale Skabeloner"
-  },
-  "Create Template": {
-    "da": "Opret Skabelon"
-  },
   "Please select a global template.": {
     "da": "Vælg venligst en global skabelon."
-  },
-  "Select a global template to create a copy for this suborganisation:": {
-    "da": "Vælg en global skabelon for at oprette en kopi til denne underorganisation:"
-  },
-  "New Template Name": {
-    "da": "Ny Skabelon Navn"
-  },
-  "Leave empty to use original name with '(Copy)' suffix": {
-    "da": "Lad den være tom for at bruge originalt navn med '(Copy)' suffix"
-  },
-  "Select a template": {
-    "da": "Vælg en skabelon"
-  },
-  "Enter template name": {
-    "da": "Skriv skabelon navn"
-  },
-  "Template Preview": {
-    "da": "Skabelon Preview"
   },
   "Select a template to see preview": {
     "da": "Vælg en skabelon for at se preview"
@@ -3073,9 +2389,6 @@
   },
   "WinKAS Bookings Slide": {
     "da": "WinKAS Bookings Slide"
-  },
-  "WinKAS Booking Configuration Form": {
-    "da": "WinKAS Booking Konfigurationsformular"
   },
   "Speed Admin Schedule Slide": {
     "da": "Speed Admin Schedule Slide"
@@ -3137,9 +2450,6 @@
   "Add Content": {
     "da": "Tilføj indhold"
   },
-  "No content found. Use the 'Add Slideshow' button to the left": {
-    "da": "Intet indhold fundet. Klik på 'Tilføj Slideshow' knappen til venstre"
-  },
   "Filter by Categories": {
     "da": "Filtrer efter kategorier"
   },
@@ -3151,9 +2461,6 @@
   },
   "Table of Contents": {
     "da": "Indholdsfortegnelse"
-  },
-  "Add Branch": {
-    "da": "Tilføj afdeling"
   },
   "Global Settings": {
     "da": "Globale indstillinger"
@@ -3185,59 +2492,17 @@
   "Enter slideshow name...": {
     "da": "Indtast slideshow navn..."
   },
-  "Please provide a new name for the wayfinding system.": {
-    "da": "Angiv et nyt navn for wayfinding systemet."
-  },
   "Please enter a valid group name": {
     "da": "Indtast et gyldigt gruppenavn"
   },
   "Please enter a valid display name": {
     "da": "Indtast et gyldigt skærmnavn"
   },
-  "Date": {
-    "da": "Dato"
-  },
   "Date & Time": {
     "da": "Dato & Tid"
   },
-  "Start Date & Time": {
-    "da": "Start Dato & Tid"
-  },
-  "End Date & Time": {
-    "da": "Slut Dato & Tid"
-  },
-  "Combines with default content": {
-    "da": "Kombinerer med standardindhold"
-  },
-  "Overrides default content": {
-    "da": "Overskriver standardindhold"
-  },
-  "It's possible to upload multiple files at once": {
-    "da": "Det er muligt at uploade flere filer på én gang"
-  },
-  "Add Template": {
-    "da": "Tilføj Skabelon"
-  },
-  "Name of the font (e.g., 'Open Sans')": {
-    "da": "Navn på skrifttypen (f.eks., 'Open Sans')"
-  },
-  "The quick brown fox jumps over the lazy dog": {
-    "da": "Quizdeltagerne spiste jordbær med fløde, mens cirkusklovnen Walther spillede på xylofon"
-  },
   "Please provide a name.": {
     "da": "Angiv et navn."
-  },
-  "Organisation Structure": {
-    "da": "Organisationsstruktur"
-  },
-  "Please fill out all required fields": {
-    "da": "Udfyld venligst alle obligatoriske felter"
-  },
-  "employee": {
-    "da": "Medarbejder"
-  },
-  "suborg_admin": {
-    "da": "Underorganisationsadministrator"
   },
   "Remove from Organization": {
     "da": "Fjern fra organisation"
@@ -3248,50 +2513,11 @@
   "Confirm Remove": {
     "da": "Bekræft fjernelse"
   },
-  "Introduction": {
-    "da": "Introduktion"
-  },
-  "Organisation Overview": {
-    "da": "Organisationsoversigt"
-  },
-  "Add Wayfinding System": {
-    "da": "Tilføj Wayfinding System"
-  },
-  "Wayfinding systems help visitors navigate through your organization's spaces. ": {
-    "da": "Wayfinding-systemer hjælper besøgende med at finde rundt i din organisations lokaler."
-  },
-  "Create, manage, and configure wayfinding displays for different locations.": {
-    "da": "Opret, administrer og konfigurer wayfinding-skærme for forskellige lokationer."
-  },
-  "Setting up a wayfinding display:": {
-    "da": "Opsætning af en wayfinding-skærm:"
-  },
-  "Click the link button": {
-    "da": "Klik på link-knappen"
-  },
-  "to get your display URL": {
-    "da": "for at få din skærm-URL"
-  },
-  "Open this URL on your wayfinding screen device": {
-    "da": "Åbn denne URL på din wayfinding-skærm"
-  },
-  "Select which location view the screen should display": {
-    "da": "Vælg hvilken lokationsvisning skærmen skal vise"
-  },
-  "Wayfinding displays are different from regular digital signage screens and require separate setup.": {
-    "da": "Wayfinding-skærme adskiller sig fra almindelige digitale skilte og kræver en separat opsætning."
-  },
-  "Manage custom fonts for your organization. These fonts will be available across all branches.": {
-    "da": "Administrer brugerdefinerede skrifttyper for din organisation. Disse skrifttyper vil være tilgængelige på tværs af alle afdelinger."
-  },
   "Font File": {
     "da": "Skrifttype Fil"
   },
   "Upload a font file supported by browsers (WOFF2, WOFF, TTF, OTF).": {
     "da": "Upload en skrifttypefil, som understøttes af browsere (WOFF2, WOFF, TTF, OTF)."
-  },
-  "A font with this name already exists in this organisation.": {
-    "da": "En font med dette navn findes allerede i denne organisation."
   },
   "Font File (optional)": {
     "da": "Skrifttype Fil (valgfri)"
@@ -3308,9 +2534,6 @@
   "Create Content": {
     "da": "Opret Indhold"
   },
-  "Branch Subpages": {
-    "da": "Afdelingsundersider"
-  },
   "Please enter a valid hex color (e.g., #FF5733)": {
     "da": "Indtast en gyldig hex farve (f.eks., #FF5733)"
   },
@@ -3320,12 +2543,6 @@
   "Blur": {
     "da": "Sløring"
   },
-  "Elements": {
-    "da": "Elementer"
-  },
-  "Hide Icons": {
-    "da": "Skjul Ikoner"
-  },
   "HTML": {
     "da": "HTML"
   },
@@ -3334,9 +2551,6 @@
   },
   "JavaScript": {
     "da": "JavaScript"
-  },
-  " Add Blur To Selected Element": {
-    "da": "Tilføj Sløring Til Valgte Element"
   },
   "Prevent moving or resizing this element": {
     "da": "Forhindrer flytning eller ændring af størrelse på dette element"
@@ -3353,23 +2567,11 @@
   "Element stays above all other elements": {
     "da": "Element forbliver over alle andre elementer"
   },
-  "Lock element settings for template users": {
-    "da": "Lås elementindstillinger for skabelonbrugere"
-  },
-  "Prevent template users from changing element settings": {
-    "da": "Forhindrer skabelonbrugere i at ændre elementindstillinger"
-  },
   "Delete element": {
     "da": "Slet Element"
   },
-  "Element settings": {
-    "da": "Elementindstillinger"
-  },
   "Element Settings": {
     "da": "Elementindstillinger"
-  },
-  "Element name": {
-    "da": "Elementnavn"
   },
   "Position & Size": {
     "da": "Position & Størrelse"
@@ -3395,9 +2597,6 @@
   "Lock position & size": {
     "da": "Lås Position & Størrelse"
   },
-  "Box": {
-    "da": "Boks"
-  },
   "Layers": {
     "da": "Lag"
   },
@@ -3407,41 +2606,11 @@
   "Border Radius": {
     "da": " Kant Radius"
   },
-  " Add Border Radius To Selected Element": {
-    "da": " Tilføj Kant Radius Til Valgt Element"
-  },
-  " Blur": {
-    "da": "Slør"
-  },
   "Grayscale": {
     "da": "Gråskala"
   },
-  " Add Grayscale To Selected Element": {
-    "da": " Tilføj Gråskala Til Valgt Element"
-  },
-  "Simple Text Mode": {
-    "da": "Simpel Tekst Tilstand"
-  },
-  "Rich Text Mode": {
-    "da": "Rig Tekst Tilstand"
-  },
-  "Horizontal Text": {
-    "da": "Horisontal Tekst"
-  },
-  "Vertical Text": {
-    "da": "Vertikal Tekst"
-  },
   "https://example.com": {
     "da": "https://eksempel.com"
-  },
-  "Toggle visibility": {
-    "da": "Skift Synlighed"
-  },
-  "Toggle details": {
-    "da": "Skift Detaljer"
-  },
-  "Prevent users from modifying this element's position, size, and other settings when using this template": {
-    "da": "Forhindr brugere i at ændre dette elements position, størrelse og andre indstillinger når du bruger denne skabelon"
   },
   "Block editing of element settings": {
     "da": "Bloker redigering af elementindstillinger"
@@ -3490,12 +2659,6 @@
   },
   "Add QR Code": {
     "da": "Tilføj QR kode"
-  },
-  "Normal": {
-    "da": "Normal"
-  },
-  "You cannot combine with default content when the group has interactive slideshow as default": {
-    "da": "Du kan ikke kombinere med standardindhold, når gruppen har interaktivt slideshow som standard"
   },
   "Aspect ratio": {
     "da": "Størrelsesforhold"
@@ -3629,18 +2792,6 @@
   "Square": {
     "da": "Kvadrat"
   },
-  "Decrease Font Size": {
-    "da": "Formindsk skriftstørrelse"
-  },
-  "Increase Font Size": {
-    "da": "Forøg skriftstørrelse"
-  },
-  "Letter Spacing": {
-    "da": "Bogstavafstand"
-  },
-  "Font Weight": {
-    "da": "Skrifttykkelse"
-  },
   "Font order updated": {
     "da": "Rækkefølge for skrifttyper opdateret"
   },
@@ -3743,9 +2894,6 @@
   "Failed to fetch and populate suborg templates.": {
     "da": "Kunne ikke hente og udfylde underorganisationsskabeloner."
   },
-  "Suborg template editor initialized successfully.": {
-    "da": "Underorganisations skabelon editor initialiseret succesfuldt."
-  },
   "Error setting up template editor: ": {
     "da": "Fejl ved opsætning af skabelon editor: "
   },
@@ -3785,111 +2933,6 @@
   "Color": {
     "da": "Farve"
   },
-  "image": {
-    "da": "billede"
-  },
-  "embed-website": {
-    "da": "indlejret-hjemmeside"
-  },
-  "shape": {
-    "da": "form"
-  },
-  "table": {
-    "da": "tabel"
-  },
-  "list": {
-    "da": "liste"
-  },
-  "qrcode": {
-    "da": "qr-kode"
-  },
-  "placeholder": {
-    "da": "pladsholder"
-  },
-  "Clock": {
-    "da": "Ur"
-  },
-  "Newsticker": {
-    "da": "Rullende Nyheder"
-  },
-  "Newsfeed with Image": {
-    "da": "Nyhedsfeed med billede"
-  },
-  "DDB Events API": {
-    "da": "Det Digitale Folkebibliotek begivenheds API"
-  },
-  "DDB Opening Hours": {
-    "da": "Det Digitale Folkebibliotek åbningstider"
-  },
-  "Newsfeed": {
-    "da": "Nyhedsfeed"
-  },
-  "DR News Feed": {
-    "da": "DR Nyhedsfeed"
-  },
-  "circle": {
-    "da": "cirkel"
-  },
-  "cloud": {
-    "da": "sky"
-  },
-  "diamond": {
-    "da": "rombe"
-  },
-  "down-arrow": {
-    "da": "pil ned"
-  },
-  "ellipse": {
-    "da": "ellipse"
-  },
-  "half-triangle": {
-    "da": "halv trekant"
-  },
-  "heart": {
-    "da": "hjerte"
-  },
-  "hexagon": {
-    "da": "sekskant"
-  },
-  "left-arrow": {
-    "da": "pil til venstre"
-  },
-  "octagon": {
-    "da": "ottekant"
-  },
-  "parallelogram": {
-    "da": "parallelogram"
-  },
-  "pentagon": {
-    "da": "femkant"
-  },
-  "plus": {
-    "da": "plus"
-  },
-  "right-arrow": {
-    "da": "pil til højre"
-  },
-  "right-triangle": {
-    "da": "retvinklet trekant"
-  },
-  "semicircle": {
-    "da": "halvcirkel"
-  },
-  "square": {
-    "da": "kvadrat"
-  },
-  "star": {
-    "da": "stjerne"
-  },
-  "trapezoid": {
-    "da": "trapez"
-  },
-  "up-arrow": {
-    "da": "pil op"
-  },
-  "triangle": {
-    "da": "trekant"
-  },
   "Top": {
     "da": "Top"
   },
@@ -3902,50 +2945,8 @@
   "Right": {
     "da": "Højre"
   },
-  "Most Common": {
-    "da": "Mest brugt"
-  },
-  "Common on old monitors": {
-    "da": "Almindelig på gamle skærme"
-  },
-  "Ultrawide": {
-    "da": "Ultrabred"
-  },
-  "Cinema": {
-    "da": "Biograf"
-  },
-  "Ultra Widescreen": {
-    "da": "Ultra bredformat"
-  },
-  "If registering the screen with an external tool (for example OS2BorgerPC or our Electron app), copy the API key below and paste it into the tool's registration dialog.": {
-    "da": "Hvis du registrerer skærmen med et eksternt værktøj (for eksempel OS2BorgerPC eller vores Electron-app), skal du kopiere API-nøglen nedenfor og indsætte den i værktøjets registreringsdialog."
-  },
   "Select Group First": {
     "da": "Vælg Gruppe Først"
-  },
-  "Events matching current filters:": {
-    "da": "Begivenheder der matcher de nuværende filtre:"
-  },
-  "Tick the events to include in the slide.": {
-    "da": "Markér de begivenheder, der skal inkluderes i slidet."
-  },
-  "type": {
-    "da": "type"
-  },
-  "Move/Resize": {
-    "da": "Flyt/Ændr Størrelse"
-  },
-  "Unlocked": {
-    "da": "Låst op"
-  },
-  "Persistent": {
-    "da": "Vedvarende"
-  },
-  "Automatically fetch events. Set days to limit how far ahead to fetch.": {
-    "da": "Hent begivenheder automatisk. Indstil dage for at begrænse, hvor langt fremad der skal hentes."
-  },
-  "Manually choose which events to show.": {
-    "da": "Vælg manuelt hvilke begivenheder der skal vises."
   },
   "Events:": {
     "da": "Begivenheder:"
@@ -4022,35 +3023,11 @@
   "Select mask image or shape": {
     "da": "Vælg maskebillede eller form"
   },
-  "straight-parallelogram": {
-    "da": "lige parallelogram"
-  },
-  "straight-parallelogram-inverse": {
-    "da": "omvendt lige parallelogram"
-  },
   "Grid": {
     "da": "Gitter"
   },
-  "Grid size": {
-    "da": "Gitterstørrelse"
-  },
-  "Toggle Snap": {
-    "da": "Slå snap til/fra"
-  },
-  "Snap": {
-    "da": "Snap"
-  },
-  "Cells": {
-    "da": "Celler"
-  },
-  "Division": {
-    "da": "Inddeling"
-  },
   "Snap: On": {
     "da": "Snap: Til"
-  },
-  "cells": {
-    "da": "celler"
   },
   "Store": {
     "da": "Store"
@@ -4079,9 +3056,6 @@
   "Preparing editor...": {
     "da": "Forbereder editor..."
   },
-  "Save Edited Image": {
-    "da": "Gem redigeret billede"
-  },
   "Global Template Thumbnail (optional)": {
     "da": "Global skabelon miniaturebillede (valgfrit)"
   },
@@ -4109,9 +3083,6 @@
   "Showing templates compatible with aspect ratio ": {
     "da": "Viser skabeloner kompatible med størrelsesforholdet"
   },
-  "Size ": {
-    "da": "Størrelse "
-  },
   "Name and duration": {
     "da": "Navn og varighed"
   },
@@ -4124,41 +3095,8 @@
   "Up to date": {
     "da": "Opdateret"
   },
-  "angled-top-square": {
-    "da": "vinklet top-kvadrat"
-  },
   "Additional Tags": {
     "da": "Yderligere tags"
-  },
-  "": {
-    "da": "Emergency Slideshows"
-  },
-  "iframe": {
-    "da": "iframe"
-  },
-  "API & RSS": {
-    "da": "API & RSS"
-  },
-  "Widgets": {
-    "da": "Widgets"
-  },
-  "WinKAS - Bookingoversigt": {
-    "da": "WinKAS - Bookingoversigt"
-  },
-  "KMD - Foreningsportalen": {
-    "da": "KMD - Foreningsportalen"
-  },
-  "Speed Admin": {
-    "da": "Speed Admin"
-  },
-  "Frontdesk LTK Borgerservice": {
-    "da": "Frontdesk LTK Borgerservice"
-  },
-  "Dreambroker": {
-    "da": "Dreambroker"
-  },
-  "DR Video Streams": {
-    "da": "DR Video Streams"
   },
   "Skipped Events": {
     "da": "Skjul begivenheder"
@@ -4178,14 +3116,8 @@
   "No events": {
     "da": "Ingen begivenheder"
   },
-  "Free movement": {
-    "da": "Fri bevægelse"
-  },
   "Snapping": {
     "da": "Snapping"
-  },
-  "Snap to": {
-    "da": "Snap til"
   },
   "Pixels": {
     "da": "Pixels"
@@ -4247,16 +3179,511 @@
   "A demostration video of OpenStream will soon be shown here": {
     "da": "En demonstrations video af OpenStream vil blive vist her snart"
   },
-  "Click to edit width": {
-    "da": "Klik for at redigere bredde"
+  "#000000": {
+    "da": "#000000"
   },
-  "Click to edit height": {
-    "da": "Klik for at redigere højde"
+  "0.5": {
+    "da": "0.5"
   },
-  "Click to edit Y position": {
-    "da": "Klik for at redigere Y position"
+  "0.6": {
+    "da": "0.6"
   },
-  "Click to edit X position": {
-    "da": "Klik for at redigere X position"
+  "0.7": {
+    "da": "0.7"
+  },
+  "0.8": {
+    "da": "0.8"
+  },
+  "0.9": {
+    "da": "0.9"
+  },
+  "1.1": {
+    "da": "1.1"
+  },
+  "1.2": {
+    "da": "1.2"
+  },
+  "1.3": {
+    "da": "1.3"
+  },
+  "1.4": {
+    "da": "1.4"
+  },
+  "1.5": {
+    "da": "1.5"
+  },
+  "1.6": {
+    "da": "1.6"
+  },
+  "1.7": {
+    "da": "1.7"
+  },
+  "1.8": {
+    "da": "1.8"
+  },
+  "1.9": {
+    "da": "1.9"
+  },
+  "2.1": {
+    "da": "2.1"
+  },
+  "2.2": {
+    "da": "2.2"
+  },
+  "2.3": {
+    "da": "2.3"
+  },
+  "2.5": {
+    "da": "2.5"
+  },
+  "2.6": {
+    "da": "2.6"
+  },
+  "2.7": {
+    "da": "2.7"
+  },
+  "2.8": {
+    "da": "2.8"
+  },
+  "2.9": {
+    "da": "2.9"
+  },
+  "Activate": {
+    "da": "Aktivér"
+  },
+  "Active": {
+    "da": "Aktiv"
+  },
+  "Add Global Template": {
+    "da": "Tilføj Global Skabelon"
+  },
+  "Added": {
+    "da": "Tilføjet"
+  },
+  "Adding…": {
+    "da": "Tilføjer…"
+  },
+  "Alignment": {
+    "da": "Justering"
+  },
+  "All selected groups must belong to the same branch.": {
+    "da": "Alle valgte grupper skal tilhøre den samme afdeling."
+  },
+  "An unknown error occurred.": {
+    "da": "En ukendt fejl opstød."
+  },
+  "Auto-save failed": {
+    "da": "Auto-gem fejlede"
+  },
+  "Box Shadow": {
+    "da": "Boksskygge"
+  },
+  "Cannot deselect - library contains selected events": {
+    "da": "Kan ikke fravælge - biblioteket indeholder valgte begivenheder"
+  },
+  "Categories &amp; Tags": {
+    "da": "Kategorier &amp; Tags"
+  },
+  "Change slideshow": {
+    "da": "Skift slideshow"
+  },
+  "Changes pending...": {
+    "da": "Ændringer afventer..."
+  },
+  "Check back soon. We are adding new templates all the time.": {
+    "da": "Vend snart tilbage. Vi tilføjer hele tiden nye skabeloner."
+  },
+  "Choose color": {
+    "da": "Vælg farve"
+  },
+  "Clear filters": {
+    "da": "Ryd filtre"
+  },
+  "Contact team": {
+    "da": "Kontakt team"
+  },
+  "Could not add the template.": {
+    "da": "Kunne ikke tilføje skabelonen."
+  },
+  "Could not load events for the selected filters.": {
+    "da": "Kunne ikke indlæse begivenheder for de valgte filtre."
+  },
+  "Curated template library": {
+    "da": "Udvalgt skabelonbibliotek"
+  },
+  "DDB Opening Hours Configuration Form": {
+    "da": "DDB Åbningstider Konfigurationsformular"
+  },
+  "DDB Opening Hours Slide": {
+    "da": "DDB Åbningstider Slide"
+  },
+  "Date form": {
+    "da": "Datoformular"
+  },
+  "Date widget": {
+    "da": "Dato-widget"
+  },
+  "Deactivate": {
+    "da": "Deaktivér"
+  },
+  "Delete this slideshow?": {
+    "da": "Slet dette slideshow?"
+  },
+  "Display groups refreshed": {
+    "da": "Skærmgrupper opdateret"
+  },
+  "Element": {
+    "da": "Element"
+  },
+  "Element Styling": {
+    "da": "Element-styling"
+  },
+  "Emergency Slideshows": {
+    "da": "Nødslideshows"
+  },
+  "Emergency list refreshed": {
+    "da": "Nødliste opdateret"
+  },
+  "Emergency slideshow activated": {
+    "da": "Nødsslideshow aktiveret"
+  },
+  "Emergency slideshow created": {
+    "da": "Nødsslideshow oprettet"
+  },
+  "Emergency slideshow deactivated": {
+    "da": "Nødsslideshow deaktiveret"
+  },
+  "Emergency slideshow removed": {
+    "da": "Nødsslideshow fjernet"
+  },
+  "Emergency slideshow updated": {
+    "da": "Nødsslideshow opdateret"
+  },
+  "End Date &amp; Time": {
+    "da": "Slutdato &amp; Tid"
+  },
+  "Error initializing global template editor:": {
+    "da": "Fejl ved initialisering af global skabelon editor:"
+  },
+  "Error resolving organisation identifier:": {
+    "da": "Fejl ved løsning af organisations-id:"
+  },
+  "Failed to create global template: ": {
+    "da": "Kunne ikke oprette global skabelon: "
+  },
+  "Failed to initialize slideshow editor:": {
+    "da": "Kunne ikke initialisere slideshow editor:"
+  },
+  "Failed to load global templates: ": {
+    "da": "Kunne ikke indlæse globale skabeloner: "
+  },
+  "Failed to open image editor.": {
+    "da": "Kunne ikke åbne billedredaktøren."
+  },
+  "Failed to resolve organisation identifier via API.": {
+    "da": "Kunne ikke løse organisations-id via API."
+  },
+  "Failed to save edited image.": {
+    "da": "Kunne ikke gemme redigeret billede."
+  },
+  "Failed to verify permissions for global templates.": {
+    "da": "Kunne ikke verificere tilladelser for globale skabeloner."
+  },
+  "Flexible ratio": {
+    "da": "Fleksibelt format"
+  },
+  "Fonts &amp; Color Scheme": {
+    "da": "Skrifttyper &amp; Farveskema"
+  },
+  "Get Template": {
+    "da": "Hent Skabelon"
+  },
+  "Global Templates": {
+    "da": "Globale Skabeloner"
+  },
+  "Global template created successfully.": {
+    "da": "Global skabelon oprettet succesfuldt."
+  },
+  "Global template font": {
+    "da": "Global skabelon skrifttype"
+  },
+  "Groups": {
+    "da": "Grupper"
+  },
+  "Horizontal": {
+    "da": "Horisontal"
+  },
+  "Image Alignment": {
+    "da": "Billedjustering"
+  },
+  "Image Sizing": {
+    "da": "Billedstørrelse"
+  },
+  "Image editor is not available.": {
+    "da": "Billedredaktøren er ikke tilgængelig."
+  },
+  "Image updated": {
+    "da": "Billede opdateret"
+  },
+  "Inactive": {
+    "da": "Inaktiv"
+  },
+  "Legacy grid": {
+    "da": "Ældre gitter"
+  },
+  "Loading preview...": {
+    "da": "Indlæser forhåndsvisning..."
+  },
+  "Loading templates…": {
+    "da": "Indlæser skabeloner…"
+  },
+  "Manage Global Templates": {
+    "da": "Administrer Globale Skabeloner"
+  },
+  "Media asset response missing file_url; cannot complete special save": {
+    "da": "Mediesvar mangler file_url; kan ikke fuldføre særlig gem"
+  },
+  "Mirror": {
+    "da": "Spejl"
+  },
+  "Missing organisation context. Open the template store from an organisation.": {
+    "da": "Manglende organisationskontekst. Åbn skabelonbutikken fra en organisation."
+  },
+  "Modal template not present on page.": {
+    "da": "Modal skabelon er ikke til stede på siden."
+  },
+  "Most recently updated": {
+    "da": "Senest opdateret"
+  },
+  "Name A–Z": {
+    "da": "Navn A–Å"
+  },
+  "Need a custom layout?": {
+    "da": "Har du brug for et brugerdefineret layout?"
+  },
+  "New Global Template": {
+    "da": "Ny Global Skabelon"
+  },
+  "No\n                                                templates found": {
+    "da": "Ingen skabeloner fundet"
+  },
+  "No aspect ratios detected": {
+    "da": "Ingen billedformater registreret"
+  },
+  "No categories are available for the selected municipality.": {
+    "da": "Ingen kategorier er tilgængelige for den valgte kommune."
+  },
+  "No categories available": {
+    "da": "Ingen kategorier tilgængelige"
+  },
+  "No events match the current filters.": {
+    "da": "Ingen begivenheder matcher de nuværende filtre."
+  },
+  "No groups selected": {
+    "da": "Ingen grupper valgt"
+  },
+  "No libraries are available for the selected municipality.": {
+    "da": "Ingen biblioteker er tilgængelige for den valgte kommune."
+  },
+  "No ratio": {
+    "da": "Intet format"
+  },
+  "No templates are available yet": {
+    "da": "Ingen skabeloner er tilgængelige endnu"
+  },
+  "No templates found.": {
+    "da": "Ingen skabeloner fundet."
+  },
+  "No templates match your filters": {
+    "da": "Ingen skabeloner matcher dine filtre"
+  },
+  "No templates match your filters.": {
+    "da": "Ingen skabeloner matcher dine filtre."
+  },
+  "Number of days:": {
+    "da": "Antal dage:"
+  },
+  "Oldest first": {
+    "da": "Ældste først"
+  },
+  "Pick a starting point for your next screen": {
+    "da": "Vælg et startpunkt for din næste skærm"
+  },
+  "Please provide a template name.": {
+    "da": "Angiv et skabelon navn."
+  },
+  "Please refresh the page and try again.": {
+    "da": "Genindlæs siden og prøv igen."
+  },
+  "Please select an image with uploaded media first.": {
+    "da": "Vælg et billede med uploadet medie først."
+  },
+  "Please select at least one display group.": {
+    "da": "Vælg mindst én skærmgruppe."
+  },
+  "Please try again in a moment.": {
+    "da": "Prøv igen om et øjeblik."
+  },
+  "Radius": {
+    "da": "Radius"
+  },
+  "Remove Shadow": {
+    "da": "Fjern skygge"
+  },
+  "Remove this emergency slideshow?": {
+    "da": "Fjern dette nødsslideshow?"
+  },
+  "Reset filters": {
+    "da": "Nulstil filtre"
+  },
+  "Rotation": {
+    "da": "Rotation"
+  },
+  "Saved at": {
+    "da": "Gemt kl."
+  },
+  "Saving edited image...": {
+    "da": "Gemmer redigeret billede..."
+  },
+  "Search by name": {
+    "da": "Søg efter navn"
+  },
+  "Select a municipality to preview events.": {
+    "da": "Vælg en kommune for at forhåndsvise begivenheder."
+  },
+  "Select an element to view its settings": {
+    "da": "Vælg et element for at se dets indstillinger"
+  },
+  "Select an element to view its styling": {
+    "da": "Vælg et element for at se dets styling"
+  },
+  "Select at least one library to preview events.": {
+    "da": "Vælg mindst ét bibliotek for at forhåndsvise begivenheder."
+  },
+  "Select display groups": {
+    "da": "Vælg skærmgrupper"
+  },
+  "Select slideshow": {
+    "da": "Vælg slideshow"
+  },
+  "Show": {
+    "da": "Vis"
+  },
+  "Sides": {
+    "da": "Sider"
+  },
+  "Sign In Callback": {
+    "da": "Log ind callback"
+  },
+  "Slideshow removed": {
+    "da": "Slideshow fjernet"
+  },
+  "Slideshows refreshed": {
+    "da": "Slideshows opdateret"
+  },
+  "Snap: Off": {
+    "da": "Snap: Fra"
+  },
+  "Sort by": {
+    "da": "Sorter efter"
+  },
+  "Spread": {
+    "da": "Spredning"
+  },
+  "Start Date &amp; Time": {
+    "da": "Startdato &amp; Tid"
+  },
+  "Status": {
+    "da": "Status"
+  },
+  "Tag": {
+    "da": "Tag"
+  },
+  "Tell us what you would like to publish and we will help you craft the perfect template.": {
+    "da": "Fortæl os, hvad du gerne vil publicere, og vi hjælper dig med at skabe den perfekte skabelon."
+  },
+  "Template Store": {
+    "da": "Skabelonbutik"
+  },
+  "Template added to your organisation templates.": {
+    "da": "Skabelon tilføjet til din organisations skabeloner."
+  },
+  "Template thumbnail preview": {
+    "da": "Forhåndsvisning af skabelon miniaturebillede"
+  },
+  "Thickness": {
+    "da": "Tykkelse"
+  },
+  "This template cannot be added because it is missing slide data.": {
+    "da": "Denne skabelon kan ikke tilføjes, da den mangler slide data."
+  },
+  "Thumbnail image must be 1 MB or smaller.": {
+    "da": "Miniaturebillede skal være 1 MB eller mindre."
+  },
+  "Try a different search term or reset the filters.": {
+    "da": "Prøv et andet søgeord eller nulstil filtrene."
+  },
+  "Try another search term or pick a different aspect ratio.": {
+    "da": "Prøv et andet søgeord eller vælg et andet billedformat."
+  },
+  "Unable to load templates": {
+    "da": "Kan ikke indlæse skabeloner"
+  },
+  "Unable to read the selected image.": {
+    "da": "Kan ikke læse det valgte billede."
+  },
+  "Unable to resolve media asset for export": {
+    "da": "Kan ikke løse medieaktiv til eksport"
+  },
+  "Unable to resolve organisation identifier for membership creation.": {
+    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab."
+  },
+  "Unexpected error": {
+    "da": "Uventet fejl"
+  },
+  "Untitled event": {
+    "da": "Unavngivet begivenhed"
+  },
+  "Untitled group": {
+    "da": "Unavngivet gruppe"
+  },
+  "Untitled slideshow": {
+    "da": "Unavngivet slideshow"
+  },
+  "Untitled template": {
+    "da": "Unavngivet skabelon"
+  },
+  "Updated": {
+    "da": "Opdateret"
+  },
+  "Updated on": {
+    "da": "Opdateret den"
+  },
+  "Updated recently": {
+    "da": "Opdateret for nylig"
+  },
+  "Vertical": {
+    "da": "Vertikal"
+  },
+  "Video Alignment": {
+    "da": "Videojustering"
+  },
+  "We could not load the template store.": {
+    "da": "Vi kunne ikke indlæse skabelonbutikken."
+  },
+  "Your session has expired. Please sign in again.": {
+    "da": "Din session er udløbet. Log venligst ind igen."
+  },
+  "edited-image": {
+    "da": "redigeret-billede"
+  },
+  "preview": {
+    "da": "forhåndsvisning"
+  },
+  "template": {
+    "da": "skabelon"
+  },
+  "templates": {
+    "da": "skabeloner"
   }
 }
