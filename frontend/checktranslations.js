@@ -62,6 +62,12 @@ async function extractUsedKeys() {
   return { usedKeys, contextMap };
 }
 
+function isEmptyValue(value) {
+  if (typeof value === 'string') return value === '';
+  if (typeof value === 'object' && value !== null) return Object.values(value).some(v => v === '');
+  return false;
+}
+
 function emptyEntry(key, contextMap) {
   const contexts = contextMap.get(key);
   if (contexts && contexts.size > 0) {
@@ -71,8 +77,8 @@ function emptyEntry(key, contextMap) {
 }
 
 async function main() {
-  const fix = process.argv.includes('--fix');
-  const noBuild = process.argv.includes('--no-build');
+  const fix = process.argv.includes('--fix') || process.env.npm_config_fix === 'true';
+  const noBuild = process.argv.includes('--skip-build') || process.env.npm_config_skip_build === 'true';
 
   if (!fs.existsSync(translationsFile)) {
     console.error(`Translations file not found: ${translationsFile}`);
@@ -81,7 +87,7 @@ async function main() {
 
   if (noBuild) {
     if (!fs.existsSync(distDir)) {
-      console.error(`Dist directory not found. Run "npm run build" first or omit --no-build.`);
+      console.error(`Dist directory not found. Run "npm run build" first or omit --skip-build.`);
       process.exit(1);
     }
   } else {
@@ -104,6 +110,18 @@ async function main() {
   // Keys present in translations.json but lacking an entry for one or more supported languages
   const incomplete = definedKeys
     .filter(key => SUPPORTED_LANGS.some(lang => translations[key][lang] === undefined))
+    .sort();
+
+  // Keys that have a language entry but the translation value is empty
+  const untranslated = definedKeys
+    .filter(key => {
+      if (isTemplateArtifact(key)) return false;
+      if (key.trim() !== '' && !Number.isNaN(Number(key.trim()))) return false;
+      return SUPPORTED_LANGS.some(lang => {
+        const entry = translations[key][lang];
+        return entry !== undefined && isEmptyValue(entry);
+      });
+    })
     .sort();
 
   let hasIssues = false;
@@ -129,7 +147,18 @@ async function main() {
     }
   }
 
-  if (!hasIssues) {
+  if (untranslated.length > 0) {
+    console.log(`\nUntranslated (${untranslated.length} key(s) present but with empty translation value):\n`);
+    for (const key of untranslated) {
+      const emptyLangs = SUPPORTED_LANGS.filter(lang => {
+        const entry = translations[key][lang];
+        return entry !== undefined && isEmptyValue(entry);
+      });
+      console.log(`  "${key}" (${emptyLangs.join(', ')})`);
+    }
+  }
+
+  if (!hasIssues && untranslated.length === 0) {
     console.log('All translations are present and accounted for.');
     return;
   }
