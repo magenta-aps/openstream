@@ -811,6 +811,7 @@ async function fetchSubOrgs() {
     });
 
     if (data.length === 1) {
+      // intentional
     }
 
     isActingUserOrgAdmin = data.some((d) => d.user_role === "org_admin");

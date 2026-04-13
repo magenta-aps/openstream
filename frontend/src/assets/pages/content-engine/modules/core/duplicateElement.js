@@ -6,7 +6,7 @@ import { pushCurrentSlideState } from "./undoRedo.js";
 import { loadSlide } from "./renderSlide.js";
 import { selectElement } from "./elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GRID_CONFIG, GridUtils } from "../config/gridConfig.js";
+import { GridUtils } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 function duplicateElement() {
   if (!store.selectedElementData) {

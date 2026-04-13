@@ -92,7 +92,7 @@ export function getShapeSVG(
   const scale = (100 - strokeWidth) / 100;
 
   // Compute preserveAspectRatio based on fitMode and alignment.
-  let preserveValue = "";
+  let preserveValue;
   if (fitMode === "stretch") {
     preserveValue = "none";
   } else {
@@ -134,7 +134,7 @@ export function getShapeSVG(
 
   // Select the shape SVG from the shapeMap or fallback to square.
   const key = shape.toLowerCase();
-  let shapeElement = "";
+  let shapeElement;
   if (shapeMap[key]) {
     shapeElement = shapeMap[key](commonAttributes);
   } else {

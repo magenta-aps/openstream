@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
-import { loadSlide, updateSlideElement } from "./renderSlide.js";
-import { disposeAllTiptapEditors, disposeEditorForElement } from "../elements/tiptapTextbox.js";
+import { updateSlideElement } from "./renderSlide.js";
+import { disposeEditorForElement } from "../elements/tiptapTextbox.js";
 
 // Helper to check deep equality (simple version for POJOs)
 function isDeepEqual(a, b) {

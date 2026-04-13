@@ -127,7 +127,7 @@ function renderNowPlaying(items) {
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
     article.appendChild(left);
@@ -178,7 +178,7 @@ function renderNowPlayingGrouped(groups) {
     }
 
     const groupName = group.display_website_group || gettext("All screens");
-    title.innerHTML = `<span class=\"text-darkest-gray\">${groupName}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
 
     titleWrapper.appendChild(loc);
     titleWrapper.appendChild(title);
@@ -276,7 +276,8 @@ function renderNowPlayingGrouped(groups) {
           closePopover();
           try {
             pop.remove();
-          } catch (e) { }
+          } catch (e) { // intentional
+          }
           window.removeEventListener("resize", reposition);
           window.removeEventListener("scroll", reposition, true);
           observer.disconnect();
@@ -291,7 +292,7 @@ function renderNowPlayingGrouped(groups) {
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
     article.appendChild(left);
@@ -523,14 +524,14 @@ function renderUpcoming(items) {
     const group = it.group || gettext("All screens");
     const name =
       it.content?.name || it.content?.title || gettext("Unknown content");
-    title.innerHTML = `<span class=\"text-darkest-gray\">${group}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${group}:</span> ${name}`;
 
     titleWrapper.appendChild(loc);
     titleWrapper.appendChild(title);
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${formatShortDate(it.start_time)}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${formatShortDate(it.start_time)}</span>`;
     left.appendChild(time);
 
     const right = document.createElement("div");

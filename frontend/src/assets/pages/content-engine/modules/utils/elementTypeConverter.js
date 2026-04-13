@@ -225,7 +225,7 @@ export function convertElementType(sourceElement, targetType) {
   // Preserve size, position and other important properties
   // This includes all element settings like isLocked, isPersistent, preventSettingsChanges, etc.
   preservedProperties.forEach((prop) => {
-    if (sourceElement.hasOwnProperty(prop)) {
+    if (Object.prototype.hasOwnProperty.call(sourceElement, prop)) {
       newElement[prop] = sourceElement[prop];
     }
   });
@@ -370,8 +370,8 @@ export function getAllElementTypes() {
 export function isConversionSupported(sourceType, targetType) {
   const elementDefaults = getElementDefaults();
   return (
-    elementDefaults.hasOwnProperty(sourceType) &&
-    elementDefaults.hasOwnProperty(targetType) &&
+    Object.prototype.hasOwnProperty.call(elementDefaults, sourceType) &&
+    Object.prototype.hasOwnProperty.call(elementDefaults, targetType) &&
     sourceType !== targetType
   );
 }

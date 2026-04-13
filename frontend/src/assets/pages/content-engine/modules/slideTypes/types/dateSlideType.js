@@ -52,7 +52,7 @@ function initDomCtx() {
         );
         if (!(weekdaySelectEl instanceof HTMLSelectElement)) {
           console.error("Expected select element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.weekdaySelectEl = weekdaySelectEl;
@@ -66,7 +66,7 @@ function initDomCtx() {
         const daySelectEl = document.getElementById("date-format-day-select");
         if (!(daySelectEl instanceof HTMLSelectElement)) {
           console.error("Expected select element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.daySelectEl = daySelectEl;
@@ -82,7 +82,7 @@ function initDomCtx() {
         );
         if (!(monthSelectEl instanceof HTMLSelectElement)) {
           console.error("Expected select element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.monthSelectEl = monthSelectEl;
@@ -96,7 +96,7 @@ function initDomCtx() {
         const colorSelectEl = document.getElementById("date-color-select");
         if (!(colorSelectEl instanceof HTMLSelectElement)) {
           console.error("Expected select element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.colorSelectEl = colorSelectEl;
@@ -121,7 +121,7 @@ function initDomCtx() {
         const colorPickerEl = document.getElementById("date-color-picker");
         if (!(colorPickerEl instanceof HTMLInputElement)) {
           console.error("Expected input element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.colorPickerEl = colorPickerEl;
@@ -135,7 +135,7 @@ function initDomCtx() {
         const fontSizeInputEl = document.getElementById("date-font-size-input");
         if (!(fontSizeInputEl instanceof HTMLInputElement)) {
           console.error("Expected input element");
-          return;
+          return undefined;
         }
 
         domCtxPrimitive.fontSizeInputEl = fontSizeInputEl;
@@ -541,7 +541,7 @@ export const DateSlideType = {
 
   updatePreview() {
     const previewEl = this._domCtx.previewEl;
-    let text = null;
+    let text;
 
     if (
       !this._currentData.weekday &&

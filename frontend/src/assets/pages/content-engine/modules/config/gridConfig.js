@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "../core/slideStore.js";
-import { gettext } from "../../../../utils/locales.js";
-import { getDefaultCellSnapForResolution } from "../../../../utils/availableAspectRatios.js";
 
 const gridState = {
   columns: 1920,
@@ -58,7 +56,7 @@ export const GRID_CONFIG = {
     gridState.columns = nextColumns;
     gridState.rows = nextRows;
     if (hasChanged) {
-      applyGridStateToCSS();
+      updateSnapStepCSS();
       notifyGridChange();
     }
   },
@@ -91,19 +89,6 @@ function getGridSignature(columns = GRID_CONFIG.COLUMNS, rows = GRID_CONFIG.ROWS
   return `${Math.round(columns)}x${Math.round(rows)}`;
 }
 
-export function getDivisors(n, maxDivisions = 24) {
-  const safe = Math.max(1, Math.round(Number(n)) || 1);
-  const divisors = new Set();
-  const limit = Math.floor(Math.sqrt(safe));
-  for (let i = 1; i <= limit; i++) {
-    if (safe % i === 0) {
-      if (i <= maxDivisions) divisors.add(i);
-      if (safe / i <= maxDivisions) divisors.add(safe / i);
-    }
-  }
-  if (divisors.size === 0) divisors.add(1);
-  return Array.from(divisors).sort((a, b) => a - b);
-}
 
 export function greatestCommonDivisor(a, b) {
   let x = Math.abs(a);
@@ -337,29 +322,6 @@ export const GridUtils = {
       `🔲 Area: ${percentages.area}% of grid`,
     ];
     return lines.join("\n");
-  },
-
-  /**
-   * Format grid information for status bar display (more compact)
-   * @param {number} x - X position (0-based)
-   * @param {number} y - Y position (0-based)
-   * @param {number} width - Element width in grid cells
-   * @param {number} height - Element height in grid cells
-   * @returns {string} Formatted grid information for status bar
-   */
-  formatGridInfoCompact(x, y, width, height) {
-    const statusSegments = [];
-    
-    if (store.selectedElementData) {
-      if (store.selectedElementData.isPersistent) {
-        statusSegments.push(gettext("Persistent"));
-      }
-    }
-
-    statusSegments.push(`${gettext("Position")}: (${x + 1}, ${y + 1})`);
-    statusSegments.push(`${gettext("Size")}: ${width} × ${height}`);
-
-    return statusSegments.join(" ");
   },
 
   /**
