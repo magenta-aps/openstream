@@ -4,16 +4,11 @@ import "./style.scss";
 import { BASE_URL, derivePollingServiceFromHostname } from "../../utils/constants";
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 // Get API key from URL parameters
 const urlParams = new URLSearchParams(window.location.search);

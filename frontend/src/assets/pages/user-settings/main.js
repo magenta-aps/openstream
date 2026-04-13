@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 
-import { fetchUserLangugage, translateHTML, setLanguageCookie } from "../../utils/locales";
+import { translateHTML, setLanguageCookie } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -20,7 +20,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   makeActiveInNav("/user-settings");
   updateNavbarUsername();
-  fetchUserLangugage();
   translateHTML();
   initOrgUrlRouting();
 

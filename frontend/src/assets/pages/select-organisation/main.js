@@ -4,10 +4,8 @@ import "bootstrap";
 import "./style.scss";
 import {
   translateHTML,
-  fetchUserLangugage,
 } from "../../utils/locales";
 
-await fetchUserLangugage();
 translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
