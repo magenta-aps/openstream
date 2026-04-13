@@ -155,7 +155,7 @@ function createSnapControls(rightSection) {
 
   const showGridCheckbox = document.createElement("input");
   showGridCheckbox.type = "checkbox";
-  showGridCheckbox.className = "snap-show-grid-checkbox";
+  showGridCheckbox.className = "form-check-input snap-show-grid-checkbox";
   showGridCheckbox.checked = store.showGrid === true;
   showGridCheckbox.addEventListener("change", () => {
     store.showGrid = showGridCheckbox.checked;
