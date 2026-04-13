@@ -29,7 +29,11 @@ async function extractUsedKeys() {
   // {% trans "{{text}}" %} becomes {% trans "Cancel" %} etc.
   const htmlFiles = await glob(`${distDir}/**/*.html`, { nodir: true });
   for (const file of htmlFiles) {
-    const content = fs.readFileSync(file, 'utf-8');
+    const content = fs.readFileSync(file, 'utf-8')
+      .replace(/&#x27;/g, "'")
+      .replace(/&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&');
     let match;
 
     while ((match = transRegex.exec(content)) !== null) usedKeys.add(match[1]);
