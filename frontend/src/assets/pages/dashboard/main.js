@@ -84,7 +84,7 @@ function renderNowPlaying(items) {
     return;
   }
 
-  items.forEach((item, idx) => {
+  items.forEach((item) => {
     const article = document.createElement("article");
     article.className = "dashboard-card-row calendar-entry";
 
@@ -101,9 +101,6 @@ function renderNowPlaying(items) {
 
     const title = document.createElement("span");
     title.className = "dashboard-body-text strong-text";
-    // Prefer slideshow title if present otherwise playlist name
-    const content =
-      item.slideshow || item.slideshow_playlist || item.slideshow_playlist;
     let name = "";
     if (item.slideshow && item.slideshow.name) name = item.slideshow.name;
     else if (
@@ -276,7 +273,7 @@ function renderNowPlayingGrouped(groups) {
           closePopover();
           try {
             pop.remove();
-          } catch (e) { // intentional
+          } catch { // intentional
           }
           window.removeEventListener("resize", reposition);
           window.removeEventListener("scroll", reposition, true);
@@ -487,7 +484,7 @@ function formatShortDate(iso) {
   try {
     const d = new Date(iso);
     return d.toLocaleString();
-  } catch (e) {
+  } catch {
     return iso;
   }
 }

@@ -61,45 +61,6 @@ function getLineHeightCssValue(key) {
   return key || DEFAULT_LINE_HEIGHT_KEY;
 }
 
-function buildTextStyleAttributes(elementData) {
-  if (!elementData) return null;
-
-  const attrs = {};
-  const fontFamily = elementData.fontFamily || getDefaultFont();
-  const fontSize = getFontSizeCssValue(elementData.fontSize);
-  const lineHeight = getLineHeightCssValue(elementData.lineHeight);
-  const color = elementData.textColor || DEFAULT_TEXT_COLOR;
-
-  if (fontFamily) {
-    attrs.fontFamily = fontFamily;
-  }
-  if (fontSize) {
-    attrs.fontSize = fontSize;
-  }
-  if (lineHeight) {
-    attrs.lineHeight = lineHeight;
-  }
-  if (color) {
-    attrs.color = color;
-  }
-
-  return Object.keys(attrs).length ? attrs : null;
-}
-
-function textStyleAttrsEqual(existingAttrs, targetAttrs) {
-  if (!existingAttrs && !targetAttrs) return true;
-  if (!existingAttrs || !targetAttrs) return false;
-  const keys = new Set([
-    ...Object.keys(existingAttrs),
-    ...Object.keys(targetAttrs),
-  ]);
-  for (const key of keys) {
-    if ((existingAttrs[key] ?? null) !== (targetAttrs[key] ?? null)) {
-      return false;
-    }
-  }
-  return true;
-}
 
 function resetEditorSelection(editor) {
   if (!editor) return;
@@ -1071,11 +1032,6 @@ function createEditorForElement(elementData, wrapper, container) {
       },
     },
   });
-
-  let applyingStoredMarks = false;
-  // Ensure cleared editors keep previous formatting by restoring stored textStyle marks.
-
-
 
   editor.on("update", () => {
     const html = editor.getHTML();

@@ -34,20 +34,6 @@ import {
 let unifiedTemplates = [];
 let selectedUnifiedTemplate = null;
 
-function cloneSnapSettings(settings) {
-  if (!settings) {
-    return null;
-  }
-  try {
-    return structuredClone(settings);
-  } catch (err) {
-    try {
-      return JSON.parse(JSON.stringify(settings));
-    } catch {
-      return null;
-    }
-  }
-}
 
 /**
  * Set the resolution based on aspect ratio and update resolution modal
@@ -125,10 +111,6 @@ export function getCurrentAspectRatio() {
   );
 }
 
-const noTemplatesFoundAlert = document.getElementById(
-  "no-templates-found-alert",
-);
-
 /**
  * Determine if we're in suborg branch content creation mode
  * (as opposed to suborg template management mode)
@@ -174,7 +156,6 @@ async function fetchUnifiedTemplates() {
     // Filter out global templates when creating content for suborg branches
     // Only allow global templates when managing suborg templates (editorMode = "suborg_templates")
     if (suborgId && isSuborgContentCreationMode()) {
-      const originalCount = unifiedTemplates.length;
       // Filter to only suborg-specific templates (suborganisation is not null)
       // Global templates have suborganisation === null
       unifiedTemplates = unifiedTemplates.filter(
@@ -185,7 +166,6 @@ async function fetchUnifiedTemplates() {
     // Filter templates by aspect ratio to match current slideshow aspect ratio
     const currentAspectRatio = getCurrentAspectRatio();
     if (currentAspectRatio) {
-      const originalCount = unifiedTemplates.length;
       unifiedTemplates = unifiedTemplates.filter(
         (template) => template.aspect_ratio === currentAspectRatio,
       );

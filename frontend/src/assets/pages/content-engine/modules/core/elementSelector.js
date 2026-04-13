@@ -43,7 +43,7 @@ function getNumericZIndex(element) {
       computedZ = parsed;
     }
   } catch (err) {
-    // Ignore getComputedStyle errors (element might be detached temporarily)
+    console.warn("Failed to read computed z-index (element may be detached):", err);
   }
 
   if (computedZ === 0) {
@@ -245,7 +245,7 @@ export function selectElement(el, dataObj) {
     try {
       showToast(gettext("Selection is blocked for this element"), "Info");
     } catch (err) {
-      // ignore
+      console.warn("Failed to show toast:", err);
     }
     return;
   }
@@ -435,9 +435,6 @@ export function selectElement(el, dataObj) {
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-    const elementToolbarName = document.querySelector(
-      ".dynamic-content-toolbar .element-toolbar-name",
-    );
 
   } else if (dataObj.type === "embed-website") {
     const changeWebsiteInput = document.getElementById("change-website-input");
@@ -473,20 +470,20 @@ export function selectElement(el, dataObj) {
         if (typeof webviewEl.setAudioMuted === "function") {
           try {
             webviewEl.setAudioMuted(shouldMute);
-          } catch (e) {
+          } catch {
             // ignore failures
           }
         } else {
           try {
             if (shouldMute) webviewEl.setAttribute("muted", "");
             else webviewEl.removeAttribute("muted");
-          } catch (e) {
+          } catch {
             // ignore
           }
         }
       }
     } catch (err) {
-      // non-fatal: don't break selection if toolbar isn't present
+      console.warn("Non-fatal: failed to set up element toolbar:", err);
     }
   } else if (dataObj.type === "shape") {
     // NEW: Handle shape element type
@@ -649,7 +646,7 @@ export function selectElement(el, dataObj) {
     try {
       setupQRCodeToolbar(dataObj);
     } catch (err) {
-      // Non-fatal: if toolbar isn't present yet, ignore
+      console.warn("Non-fatal: failed to set up QR code toolbar:", err);
     }
 
     el.style.outline = "3px dashed blue";

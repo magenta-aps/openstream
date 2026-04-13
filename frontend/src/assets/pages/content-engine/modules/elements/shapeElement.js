@@ -245,9 +245,6 @@ export function initShape() {
 
     // Find elements created by the HBS template
     const shapeTypePopoverBtn = shapeToolbar.querySelector("#shape-change-btn");
-    const popoverContentHolder = shapeToolbar.querySelector(
-      "[data-shape-popover-content]",
-    );
     const fillBtn = shapeToolbar.querySelector("#shape-fill-btn");
     const outlineBtn = shapeToolbar.querySelector("#shape-outline-btn");
     const outlineToggleBtn = shapeToolbar.querySelector(

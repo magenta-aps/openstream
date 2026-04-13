@@ -48,13 +48,12 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     }
   },
 
-  getDefaultConfig(existingConfig = {}) {
+  getDefaultConfig() {
     // This integration doesn't have configurable options
-    const config = existingConfig || {};
     return {};
   },
 
-  async generateForm(existingConfig = null) {
+  async generateForm() {
     try {
       // Try to fetch the API key to verify it's available
       const apiKey = await this.fetchApiKey();
@@ -100,7 +99,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     if (this.eventListenerCleanup && Array.isArray(this.eventListenerCleanup)) {
       try {
         this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      } catch (e) {
+      } catch {
         // ignore
       }
     }
@@ -119,7 +118,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
           // stop the event from bubbling to the modal's delegated handler
           typeof evt.stopPropagation === "function" && evt.stopPropagation();
           evt.preventDefault && evt.preventDefault();
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -175,7 +174,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     if (this.eventListenerCleanup) {
       try {
         this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      } catch (e) {
+      } catch {
         // ignore
       }
       this.eventListenerCleanup = null;
@@ -187,7 +186,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
       if (generateBtn && this._addQueueHandler) {
         generateBtn.removeEventListener("click", this._addQueueHandler);
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
     this._addQueueHandler = null;
@@ -235,13 +234,13 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     }
     try {
       document.body.classList.remove("modal-open");
-    } catch (e) {
+    } catch {
       // ignore
     }
     document.querySelectorAll(".modal-backdrop").forEach((b) => b.remove());
   },
 
-  async generateSlide(config) {
+  async generateSlide() {
     // This integration creates embed website elements instead of custom slides
     // So this method shouldn't be called, but we'll provide a fallback
     const apiKey = await this.fetchApiKey();
