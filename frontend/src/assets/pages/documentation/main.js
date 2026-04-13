@@ -7,7 +7,6 @@ import MiniSearch from "minisearch";
 import {initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales.js";
 
@@ -667,7 +666,6 @@ class DocumentationApp {
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
-  fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/documentation");
   initOrgUrlRouting();

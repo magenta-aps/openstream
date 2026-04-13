@@ -5,7 +5,6 @@ import * as bootstrap from "bootstrap";
 import {
   gettext,
   translateHTML,
-  fetchUserLangugage,
 } from "../../utils/locales";
 import {
   validateToken,
@@ -65,7 +64,6 @@ let deleteType = null; // "category" or "tag"
 // Initialize the page
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
-  await fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/manage-categories-and-tags");
   initOrgUrlRouting();

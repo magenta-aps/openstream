@@ -28,7 +28,6 @@ import { BASE_URL } from "../../utils/constants";
 
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
 import {
@@ -41,11 +40,7 @@ import {
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 makeActiveInNav("/manage-content");
 

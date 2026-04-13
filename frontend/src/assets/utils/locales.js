@@ -126,6 +126,3 @@ export function pgettext(context, key) {
   return translated;
 }
 
-export async function fetchUserLangugage() {
-  document.documentElement.lang = getLanguageCookie() || "en";
-}

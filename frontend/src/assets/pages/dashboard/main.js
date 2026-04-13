@@ -5,7 +5,6 @@ import "./style.scss";
 import {
   translateHTML,
   gettext,
-  fetchUserLangugage,
 } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
@@ -552,7 +551,6 @@ function renderUpcoming(items) {
 fetchUpcoming();
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await fetchUserLangugage();
   translateHTML();
   updateNavbarUsername();
   updateNavbarBranchName();

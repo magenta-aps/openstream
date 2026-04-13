@@ -4,7 +4,6 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
     translateHTML,
-    fetchUserLangugage,
     gettext,
 } from "../../utils/locales";
 import {
@@ -52,7 +51,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateNavbarUsername();
     updateNavbarBranchName();
 
-    await fetchUserLangugage();
     translateHTML();
     
 
