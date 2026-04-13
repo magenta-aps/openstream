@@ -62,6 +62,32 @@ Lint REUSE compliance:
   script:
     - reuse lint
 
+Lint Frontend JavaScript:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run lint
+
+Check Unused Frontend Translations:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run checkunusedtranslations
+
 #############
 #  Testing  #
 #############
