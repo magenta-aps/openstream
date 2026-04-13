@@ -278,11 +278,11 @@ def validate_recurring_content(
 
 
 ###############################################################################
-# DDB (Danish Digital Library) Services
+# DDF (Danish Digital Library) Services
 ###############################################################################
 
 # Dictionary with external API URLs and supported libraries per kommune.
-DDB_EVENT_API_URLS = {
+DDF_EVENT_API_URLS = {
     "events_path": "/events",
     "opening_hours_path": "/opening_hours",
     "kommuner": {
@@ -343,8 +343,8 @@ DDB_EVENT_API_URLS = {
 }
 
 
-class DDBEventFetchError(Exception):
-    """Raised when fetching DDB events fails."""
+class DDFEventFetchError(Exception):
+    """Raised when fetching DDF events fails."""
 
     def __init__(self, message, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR):
         super().__init__(message)
@@ -466,15 +466,15 @@ def _event_matches_search(event, normalized_query):
     return False
 
 
-def fetch_cached_ddb_events(kommune):
-    if kommune not in DDB_EVENT_API_URLS["kommuner"]:
-        raise DDBEventFetchError(
+def fetch_cached_ddf_events(kommune):
+    if kommune not in DDF_EVENT_API_URLS["kommuner"]:
+        raise DDFEventFetchError(
             f"{kommune} is an invalid kommune.",
             status.HTTP_400_BAD_REQUEST,
         )
 
-    cache_key = f"ddb_events_{kommune}"
-    categories_cache_key = f"ddb_events_categories_{kommune}"
+    cache_key = f"ddf_events_{kommune}"
+    categories_cache_key = f"ddf_events_categories_{kommune}"
     cached_events = cache.get(cache_key)
 
     if isinstance(cached_events, list):
@@ -486,8 +486,8 @@ def fetch_cached_ddb_events(kommune):
             )
         return cached_events
 
-    events_path = DDB_EVENT_API_URLS["events_path"]
-    api_url = DDB_EVENT_API_URLS["kommuner"][kommune]["base_url"]
+    events_path = DDF_EVENT_API_URLS["events_path"]
+    api_url = DDF_EVENT_API_URLS["kommuner"][kommune]["base_url"]
 
     try:
         resp = requests.get(f"{api_url}{events_path}", timeout=15)
@@ -495,17 +495,17 @@ def fetch_cached_ddb_events(kommune):
         raw_response_text = resp.text
         events = json.loads(raw_response_text)
     except requests.RequestException as exc:
-        raise DDBEventFetchError(
+        raise DDFEventFetchError(
             "Failed to fetch data from external API",
             status.HTTP_503_SERVICE_UNAVAILABLE,
         ) from exc
     except json.JSONDecodeError as exc:
-        raise DDBEventFetchError(
+        raise DDFEventFetchError(
             f"Failed to decode JSON: {exc}",
             status.HTTP_500_INTERNAL_SERVER_ERROR,
         ) from exc
     except Exception as exc:
-        raise DDBEventFetchError(
+        raise DDFEventFetchError(
             f"Unexpected error processing response: {exc}",
             status.HTTP_500_INTERNAL_SERVER_ERROR,
         ) from exc
@@ -522,15 +522,15 @@ def fetch_cached_ddb_events(kommune):
     return valid_events
 
 
-def get_cached_ddb_categories(kommune, events=None):
-    categories_cache_key = f"ddb_events_categories_{kommune}"
+def get_cached_ddf_categories(kommune, events=None):
+    categories_cache_key = f"ddf_events_categories_{kommune}"
     cached_categories = cache.get(categories_cache_key)
 
     if isinstance(cached_categories, list):
         return cached_categories
 
     if events is None:
-        events = cache.get(f"ddb_events_{kommune}") or []
+        events = cache.get(f"ddf_events_{kommune}") or []
 
     if not isinstance(events, list):
         events = []

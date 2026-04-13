@@ -588,7 +588,7 @@ export const DDFOpeningHoursSlideType = {
       const headers = this.buildAuthHeaders();
       headers["Content-Type"] = "application/json";
 
-      const response = await fetch(`${BASE_URL}/api/ddb/options`, {
+      const response = await fetch(`${BASE_URL}/api/ddf/options`, {
         method: "GET",
         headers,
       });

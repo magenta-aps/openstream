@@ -62,7 +62,7 @@ export const DDFEventsApiSlideType = {
       headers["Content-Type"] = "application/json";
 
       const response = await fetch(
-        `${BASE_URL}/api/ddb/options?include_categories=true`,
+        `${BASE_URL}/api/ddf/options?include_categories=true`,
         {
           method: "GET",
           headers,
@@ -1442,7 +1442,7 @@ export const DDFEventsApiSlideType = {
       selectedParams.set("eventIds", selectedEventIds.join(","));
       selectedParams.set("selectionMode", "manual");
 
-      return fetch(`${BASE_URL}/api/ddb/events?${selectedParams.toString()}`, {
+      return fetch(`${BASE_URL}/api/ddf/events?${selectedParams.toString()}`, {
         method: "GET",
         headers: this.buildAuthHeaders(),
         signal: this.previewAbortController.signal,
@@ -1451,7 +1451,7 @@ export const DDFEventsApiSlideType = {
 
     try {
       const requests = [
-        fetch(`${BASE_URL}/api/ddb/events?${params.toString()}`, {
+        fetch(`${BASE_URL}/api/ddf/events?${params.toString()}`, {
           method: "GET",
           headers: this.buildAuthHeaders(),
           signal: this.previewAbortController.signal,
