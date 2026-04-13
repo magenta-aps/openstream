@@ -550,6 +550,10 @@ export function updateSnapControlsUI() {
     amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
     amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
   }
+  const axisSeparator = snapControlsContainer.querySelector(".snap-grid-axis-separator");
+  if (axisSeparator) {
+    axisSeparator.classList.toggle("disabled", !snapEnabled);
+  }
 
   const showGridLabel = snapControlsContainer.querySelector(".snap-show-grid-label");
   const showGridCheckbox = snapControlsContainer.querySelector(".snap-show-grid-checkbox");
