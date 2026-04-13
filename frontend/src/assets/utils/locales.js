@@ -69,6 +69,10 @@ export function translateHTML() {
   }
 
   replaceTransInAttributes();
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = gettext(el.textContent.trim());
+  });
 }
 
 export function gettext(key) {
