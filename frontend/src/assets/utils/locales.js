@@ -1,6 +1,11 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import translations from "./translations.json";
+import {
+  isNumeric,
+  makeTransTagRegex,
+  makePgettextTagRegex,
+} from "./translation-patterns.js";
 
 export function getLanguageCookie() {
   return document.cookie
@@ -27,18 +32,16 @@ export function translateHTML() {
     let text = textNode.nodeValue;
     let newText = text;
 
-    const pgettextRegex = /{%\s*pgettext\s+(["'])(.*?)\1\s+(["'])(.*?)\3\s*%}/g;
+    const pgettextTagRx = makePgettextTagRegex();
     let match;
-    while ((match = pgettextRegex.exec(text)) !== null) {
-      const context = match[2];
-      const key = match[4];
+    while ((match = pgettextTagRx.exec(text)) !== null) {
+      const { context, key } = match.groups;
       newText = newText.replace(match[0], pgettext(context, key));
     }
 
-    const transRegex = /{%\s*trans\s+(["'])(.*?)\1\s*%}/g;
-    while ((match = transRegex.exec(newText)) !== null) {
-      const key = match[2];
-      newText = newText.replace(match[0], gettext(key));
+    const transTagRx = makeTransTagRegex();
+    while ((match = transTagRx.exec(newText)) !== null) {
+      newText = newText.replace(match[0], gettext(match.groups.key));
     }
 
     if (newText !== text) {
@@ -62,11 +65,11 @@ export function translateHTML() {
       for (let attr of element.attributes) {
         const value = attr.value;
         let newValue = value.replace(
-          /{%\s*pgettext\s+(["'])(.*?)\1\s+(["'])(.*?)\3\s*%}/g,
+          makePgettextTagRegex(),
           (match, q1, context, q2, key) => pgettext(context, key),
         );
         newValue = newValue.replace(
-          /{%\s*trans\s+(["'])(.*?)\1\s*%}/g,
+          makeTransTagRegex(),
           (match, quote, key) => gettext(key),
         );
         if (newValue !== value) {
@@ -89,10 +92,7 @@ export function gettext(key) {
   if (lang === "en") return key;
 
   if (!translations[key]) {
-    const num = Number(key);
-    const isKeyNaN = Number.isNaN(num);
-
-    if (isKeyNaN) {
+    if (!isNumeric(key)) {
       console.error(`Translation not found for key: "${key}"`);
     }
     return key;
@@ -100,8 +100,7 @@ export function gettext(key) {
 
   const translated = translations[key][lang];
   if (!translated) {
-    // don't log errors for keys that are just numbers
-    if (!/^\s*\d+\s*$/.test(String(key))) {
+    if (!isNumeric(key)) {
       console.error(
         `Translation not found for key: "${key}" in language: "${lang}"`,
       );
