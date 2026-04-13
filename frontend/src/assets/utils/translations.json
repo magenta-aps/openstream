@@ -3191,9 +3191,6 @@
   "Cannot deselect - library contains selected events": {
     "da": "Kan ikke fravælge - biblioteket indeholder valgte begivenheder"
   },
-  "Categories &amp; Tags": {
-    "da": "Kategorier &amp; Tags"
-  },
   "Change slideshow": {
     "da": "Skift slideshow"
   },
@@ -3269,9 +3266,6 @@
   "Emergency slideshow updated": {
     "da": "Nødsslideshow opdateret"
   },
-  "End Date &amp; Time": {
-    "da": "Slutdato &amp; Tid"
-  },
   "Error initializing global template editor:": {
     "da": "Fejl ved initialisering af global skabelon editor:"
   },
@@ -3301,9 +3295,6 @@
   },
   "Flexible ratio": {
     "da": "Fleksibelt format"
-  },
-  "Fonts &amp; Color Scheme": {
-    "da": "Skrifttyper &amp; Farveskema"
   },
   "Get Template": {
     "da": "Hent Skabelon"
@@ -3497,9 +3488,6 @@
   "Spread": {
     "da": "Spredning"
   },
-  "Start Date &amp; Time": {
-    "da": "Startdato &amp; Tid"
-  },
   "Status": {
     "da": "Status"
   },
@@ -3592,5 +3580,68 @@
   },
   "templates": {
     "da": "skabeloner"
+  },
+  "Align Bottom": {
+    "da": ""
+  },
+  "Align Middle": {
+    "da": ""
+  },
+  "Align Text Center": {
+    "da": ""
+  },
+  "Align Text Left": {
+    "da": ""
+  },
+  "Align Text Right": {
+    "da": ""
+  },
+  "Align Top": {
+    "da": ""
+  },
+  "Categories & Tags": {
+    "da": ""
+  },
+  "Change Text Color": {
+    "da": ""
+  },
+  "Decrease Font Size": {
+    "da": ""
+  },
+  "End Date & Time": {
+    "da": ""
+  },
+  "Fonts & Color Scheme": {
+    "da": ""
+  },
+  "Increase Font Size": {
+    "da": ""
+  },
+  "Make Text Bold": {
+    "da": ""
+  },
+  "Make Text Italic": {
+    "da": ""
+  },
+  "Please fill out all required fields": {
+    "da": ""
+  },
+  "Start Date & Time": {
+    "da": ""
+  },
+  "Table Structure & Layout": {
+    "da": ""
+  },
+  "Typography & Fonts": {
+    "da": ""
+  },
+  "Underline Text": {
+    "da": ""
+  },
+  "Update media": {
+    "da": ""
+  },
+  "Upload media": {
+    "da": ""
   }
 }
