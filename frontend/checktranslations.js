@@ -107,9 +107,9 @@ async function main() {
 
   const isTemplateArtifact = key => key.includes('{{') || key.includes('}}');
 
-  const unused = definedKeys.filter(key => !usedKeys.has(key) && !isTemplateArtifact(key));
-
   const isNumeric = key => key.trim() !== '' && !Number.isNaN(Number(key.trim()));
+
+  const unused = definedKeys.filter(key => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key));
 
   const missing = Array.from(usedKeys)
     .filter(key => !translations[key] && !isTemplateArtifact(key) && !isNumeric(key))
