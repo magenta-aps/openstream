@@ -17,7 +17,8 @@
     "format:scss": "prettier --write \"src/assets/**/*.scss\" && stylelint \"src/assets/**/*.scss\" --fix",
     "format:templates": "node fix-handlebars-indentation.cjs",
     "format:all": "npm run format-js && npm run format:scss && npm run format:templates",
-    "maketranslations": "node maketranslations.js"
+    "maketranslations": "node maketranslations.js",
+    "checkunusedtranslations": "node checkunusedtranslations.js"
   },
   "devDependencies": {
     "@vituum/vite-plugin-handlebars": "^1.1.0",
