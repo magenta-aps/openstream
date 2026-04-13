@@ -15,15 +15,23 @@ export function translateHTML() {
   const lang = document.documentElement.lang;
 
   function replaceTransTags(textNode) {
-    const regex = /{%\s*trans\s+(["'])(.*?)\1\s*%}/g;
     let text = textNode.nodeValue;
-    let match;
     let newText = text;
-    while ((match = regex.exec(text)) !== null) {
-      const key = match[2];
-      const translated = gettext(key);
-      newText = newText.replace(match[0], translated);
+
+    const pgettextRegex = /{%\s*pgettext\s+(["'])(.*?)\1\s+(["'])(.*?)\3\s*%}/g;
+    let match;
+    while ((match = pgettextRegex.exec(text)) !== null) {
+      const context = match[2];
+      const key = match[4];
+      newText = newText.replace(match[0], pgettext(context, key));
     }
+
+    const transRegex = /{%\s*trans\s+(["'])(.*?)\1\s*%}/g;
+    while ((match = transRegex.exec(newText)) !== null) {
+      const key = match[2];
+      newText = newText.replace(match[0], gettext(key));
+    }
+
     if (newText !== text) {
       textNode.nodeValue = newText;
     }
@@ -44,11 +52,13 @@ export function translateHTML() {
     elements.forEach((element) => {
       for (let attr of element.attributes) {
         const value = attr.value;
-        const newValue = value.replace(
+        let newValue = value.replace(
+          /{%\s*pgettext\s+(["'])(.*?)\1\s+(["'])(.*?)\3\s*%}/g,
+          (match, q1, context, q2, key) => pgettext(context, key),
+        );
+        newValue = newValue.replace(
           /{%\s*trans\s+(["'])(.*?)\1\s*%}/g,
-          (match, quote, key) => {
-            return gettext(key);
-          },
+          (match, quote, key) => gettext(key),
         );
         if (newValue !== value) {
           attr.value = newValue;
@@ -84,6 +94,22 @@ export function gettext(key) {
       );
     }
     return key;
+  }
+
+  if (typeof translated === "object") return translated.default ?? key;
+  return translated;
+}
+
+export function pgettext(context, key) {
+  const lang = document.documentElement.lang;
+
+  if (lang === "en") return key;
+
+  const translated = translations[key]?.[lang];
+  if (!translated) return key;
+
+  if (typeof translated === "object") {
+    return translated[context] ?? translated.default ?? key;
   }
   return translated;
 }

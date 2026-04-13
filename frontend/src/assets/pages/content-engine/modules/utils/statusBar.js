@@ -5,7 +5,7 @@
  */
 
 import { queryParams } from "../../../../utils/utils.js";
-import { gettext } from "../../../../utils/locales.js";
+import { gettext, pgettext } from "../../../../utils/locales.js";
 import {
   GRID_CONFIG,
   onGridDimensionsChange,
@@ -130,7 +130,7 @@ function createSnapControls(rightSection) {
   // Snap toggle button (on/off)
   const snapToggle = createToggleButton(
     {
-      label: gettext("Free"),
+      label: pgettext("unrestricted", "Free"),
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) snapModeToggle.setDisabledState(true);
