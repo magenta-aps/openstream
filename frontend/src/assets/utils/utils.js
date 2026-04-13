@@ -3,7 +3,7 @@
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "./constants";
-import { gettext } from "./locales";
+import { gettext, getLanguageCookie, setLanguageCookie } from "./locales";
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
@@ -316,13 +316,10 @@ export async function updateUserLanguagePreference() {
 
       if (data && data.language_preference) {
         const serverLang = data.language_preference;
-        const currentCookieLang = document.cookie
-          .split("; ")
-          .find((row) => row.startsWith("django_language="))
-          ?.split("=")[1];
+        const currentCookieLang = getLanguageCookie();
 
         if (serverLang !== currentCookieLang) {
-          document.cookie = `django_language=${serverLang};path=/;max-age=31536000;SameSite=Lax`;
+          setLanguageCookie(serverLang);
           window.location.reload();
         }
       }
@@ -337,34 +334,6 @@ export async function updateUserLanguagePreference() {
   }
 }
 
-export async function fetchUserLanguageFromBackend() {
-  if (!localStorage.getItem("accessToken")) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      localStorage.setItem("userLanguage", data.language_preference);
-    } else {
-      console.error(
-        "Failed to fetch user language preference:",
-        response.status,
-      );
-      return null;
-    }
-  } catch (error) {
-    console.error("Error fetching user language preference:", error);
-    return null;
-  }
-}
 
 export function makeActiveInNav(href) {
   const target = href;

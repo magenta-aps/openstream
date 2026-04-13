@@ -7,13 +7,11 @@ import {
   fetchUserLangugage,
 } from "../../utils/locales";
 
-await fetchUserLanguageFromBackend();
 await fetchUserLangugage();
 translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
 import {
-  fetchUserLanguageFromBackend,
   signOut,
 } from "../../utils/utils";
 // Get DOM elements
