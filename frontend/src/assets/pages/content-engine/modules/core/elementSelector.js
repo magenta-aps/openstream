@@ -221,7 +221,7 @@ if (linkDropdown) {
   });
 }
 
-export function selectElement(el, dataObj) {
+export function selectElement(el, dataObj, { ignoreSelectionBlock = false } = {}) {
   const previousSelectedElement = store.selectedElement;
   const previousSelectedData = store.selectedElementData;
   const hadTiptapSelected = previousSelectedData?.type === "tiptap-textbox";
@@ -240,8 +240,9 @@ export function selectElement(el, dataObj) {
     finalizeEditorForElement(previousSelectedData.id);
   }
 
-  // Respect selection-block flag to make elements unselectable even from sidebar/canvas
-  if (dataObj && dataObj.isSelectionBlocked) {
+  // Respect selection-block flag to make elements unselectable from canvas/sidebar,
+  // but allow selection from the layers panel (ignoreSelectionBlock = true).
+  if (!ignoreSelectionBlock && dataObj && dataObj.isSelectionBlocked) {
     try {
       showToast(gettext("Selection is blocked for this element"), "Info");
     } catch (err) {
