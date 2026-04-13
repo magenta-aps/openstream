@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 
-import { fetchUserLangugage, translateHTML } from "../../utils/locales";
+import { fetchUserLangugage, translateHTML, setLanguageCookie } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await genericFetch(`${BASE_URL}/api/user/update/`, "PATCH", formData);
       showToast(gettext("User information updated successfully!"), "success");
       localStorage.setItem("username", formData.username);
-      document.cookie = `django_language=${formData.language_preference};path=/;max-age=31536000;SameSite=Lax`;
+      setLanguageCookie(formData.language_preference);
       // Update the username in the UI if it's displayed in the header
       const usernameElement = document.getElementById("username");
       if (usernameElement) {
