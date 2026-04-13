@@ -20,7 +20,6 @@ let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
 let snapModeToggle = null;
-let gridYDropdown = null;
 
 // Snap unit tracking – must match the initial UI default ("Pixels" → "cells")
 let activeSnapUnit = "cells";
@@ -134,7 +133,6 @@ function createSnapControls(rightSection) {
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) snapModeToggle.setDisabledState(true);
-        if (gridYDropdown) gridYDropdown.setDisabledState(true);
       },
     },
     {
@@ -142,7 +140,6 @@ function createSnapControls(rightSection) {
       fn: () => {
         toggleSnapEnabled();
         if (snapModeToggle) snapModeToggle.setDisabledState(false);
-        if (gridYDropdown) gridYDropdown.setDisabledState(false);
       },
     },
   );
@@ -207,7 +204,6 @@ function updateSnapAmountOptions(
 
   // Clear container
   snapDropdownContainer.innerHTML = "";
-  gridYDropdown = null;
 
   if (isDivision) {
     // Grid mode: [Pixels/Grid toggle] [X input] [Y input] as one pill
@@ -553,10 +549,6 @@ export function updateSnapControlsUI() {
   if (amountGroup) {
     amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
     amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
-  }
-
-  if (gridYDropdown) {
-    gridYDropdown.setDisabledState(!snapEnabled);
   }
 
   const showGridLabel = snapControlsContainer.querySelector(".snap-show-grid-label");
