@@ -273,7 +273,7 @@ function renderMediaGrid(mediaFiles) {
     mediaBox.className = "media-box";
 
     // Conditional rendering for image vs video preview
-    let previewHTML = "";
+    let previewHTML;
     if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
       previewHTML = `
         <div class="preview-container checkerboard-bg">

@@ -511,6 +511,7 @@ function populateFontDropdown() {
     });
 
     if (availableFonts.length > 0 && !usingFallbackFonts) {
+      // intentional
     }
   }
 

@@ -30,7 +30,8 @@ function toggleElementLock() {
         gettext("This element's settings are enforced by the template."),
         "Info",
       );
-    } catch (err) {}
+    } catch (err) { // intentional
+    }
     return;
   }
 

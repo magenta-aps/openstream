@@ -290,7 +290,7 @@ export async function genericFetch(
       return data;
     } catch (err) {
       console.warn("Failed to parse JSON:", text, err);
-      throw new Error(gettext("Invalid JSON response"));
+      throw new Error(gettext("Invalid JSON response"), { cause: err });
     }
   }
 

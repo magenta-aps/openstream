@@ -4,7 +4,6 @@ import "bootstrap";
 import "./style.scss";
 import {
   translateHTML,
-  gettext,
   fetchUserLangugage,
 } from "../../utils/locales";
 
@@ -14,9 +13,7 @@ translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
 import {
-  createUrl,
   fetchUserLanguageFromBackend,
-  initSignOutButton,
   signOut,
 } from "../../utils/utils";
 // Get DOM elements

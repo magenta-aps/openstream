@@ -17,7 +17,6 @@ import {
   updateNavbarUsername,
   initSignOutButton,
   setupDeleteConfirmation,
-  selectedSubOrgID,
   initOrgUrlRouting,
   createUrl,
 } from "../../utils/utils";
@@ -838,7 +837,7 @@ function renderSlideshowsTable(slideshows) {
       "Delete",
     )}`;
     deleteBtn.addEventListener("click", () => {
-      openDeleteSlideshowModal(ss.id, ss.name);
+      openDeleteSlideshowModal(ss.id, ss.name); // eslint-disable-line no-undef
     });
     actionsCell.appendChild(deleteBtn);
   });

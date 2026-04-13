@@ -8,10 +8,8 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { showSlideTypeModal } from "../modals/dynamicModal.js";
 import { showFrontendSlideTypeModal } from "../slideTypes/frontendSlideTypeModal.js";
 import { GridUtils } from "../config/gridConfig.js";
-import * as bootstrap from "bootstrap";
 
 // Helper function to detect if content is a URL
 function isUrl(content) {

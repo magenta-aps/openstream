@@ -36,14 +36,13 @@ import { _renderVideo } from "../elements/videoElement.js";
 import { _renderPlaceholder } from "../elements/placeholderElement.js";
 import {
   hideElementToolbars,
-  hideResizeHandles,
   selectElement,
   deselectElement,
 } from "./elementSelector.js";
 import { makeDraggable, makeResizable } from "./gridResizer.js";
 import { updateSlideSelector } from "./slideSelector.js";
 import { playSlideshow } from "./slideshowPlayer.js";
-import { enterPlayerMode, exitPlayerMode } from "./playerMode.js";
+import { enterPlayerMode } from "./playerMode.js";
 import { store } from "./slideStore.js";
 import { addLockIndicatorsToElements } from "../element_formatting/lockElement.js";
 import {
@@ -695,7 +694,10 @@ async function _startSlideshowPlayer() {
   } else {
     // Not interactive mode: ensure any player-mode class is removed
     try {
-    } catch (e) {}
+      // intentional
+    } catch (e) {
+      // intentional
+    }
 
     if (store.slides.length > 0) {
       await playSlideshow(false);

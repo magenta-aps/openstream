@@ -260,12 +260,8 @@ function updateValuesDropdownState(elements) {
     if (count === 0) {
       textContainer.textContent = `(${gettext("Nothing selected")})`;
     } else {
-      let debounceTimer;
-
-      clearTimeout(debounceTimer)
-
       // Timeout is for ensuring textContainer is completly painted in DOM before checking its width (ex. when its inside a modal being opened)
-      debounceTimer = setTimeout(() => {
+      setTimeout(() => {
         const textContainerWidth = textContainer ? textContainer.offsetWidth : 0;
 
         textContainer.textContent = ""; // Clear text container

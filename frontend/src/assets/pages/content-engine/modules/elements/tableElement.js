@@ -5,7 +5,7 @@ import { loadSlide } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { debounce, queryParams, showToast } from "../../../../utils/utils.js";
+import { queryParams, showToast } from "../../../../utils/utils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import {
   getAvailableFonts,

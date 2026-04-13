@@ -6,7 +6,6 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { GridUtils } from "../config/gridConfig.js";
-import { gettext } from "../../../../utils/locales.js";
 
 /**
  * The Box element is a simple generic box with no content.

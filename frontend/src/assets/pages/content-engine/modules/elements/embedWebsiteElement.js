@@ -408,6 +408,7 @@ export function initEmbedWebsite() {
   });
 
   // "Save/Embed" button - ALWAYS creates a NEW element
+  const embedWebsiteUrlError = document.getElementById("embedWebsiteUrlError");
   const saveBtn = document.getElementById("saveEmbedWebsiteBtn");
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {

@@ -423,7 +423,7 @@ function displayEventsInCarousel(events) {
 
     const qrValue = event.url || "";
 
-    let carouselItemMarkup = "";
+    let carouselItemMarkup;
 
     if (config.layout === "vertical") {
       carouselItemMarkup = `
