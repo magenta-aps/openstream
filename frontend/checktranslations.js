@@ -14,6 +14,9 @@ const translationsFile = 'src/assets/utils/translations.json';
 const transRegex = /{%\s*trans\s+["']([^"']+)["']\s*%}/g;
 const pgettextTransRegex = /{%\s*pgettext\s+["']([^"']+)["']\s+["']([^"']+)["']\s*%}/g;
 
+// data-i18n elements — key is the text content between the tags
+const dataI18nRegex = /<[^>]+\bdata-i18n\b[^>]*>([^<]+)<\/[^>]+>/g;
+
 // JS gettext calls (scanned from source to avoid minification issues)
 const gettextRegex = /gettext\s*\(\s*["']([^"']+)["']\s*\)/g;
 const pgettextRegex = /pgettext\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']\s*\)/g;
@@ -39,6 +42,9 @@ async function extractUsedKeys() {
       contextMap.get(key).add(context);
     }
     pgettextTransRegex.lastIndex = 0;
+
+    while ((match = dataI18nRegex.exec(content)) !== null) usedKeys.add(match[1].trim());
+    dataI18nRegex.lastIndex = 0;
   }
 
   // Scan JS source files for gettext() — bundled JS may be minified/mangled
@@ -103,8 +109,10 @@ async function main() {
 
   const unused = definedKeys.filter(key => !usedKeys.has(key) && !isTemplateArtifact(key));
 
+  const isNumeric = key => key.trim() !== '' && !Number.isNaN(Number(key.trim()));
+
   const missing = Array.from(usedKeys)
-    .filter(key => !translations[key] && !isTemplateArtifact(key))
+    .filter(key => !translations[key] && !isTemplateArtifact(key) && !isNumeric(key))
     .sort();
 
   // Keys present in translations.json but lacking an entry for one or more supported languages
