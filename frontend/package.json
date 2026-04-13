@@ -16,8 +16,7 @@
     "format:scss": "prettier --write \"src/assets/**/*.scss\"",
     "format:templates": "node fix-handlebars-indentation.cjs",
     "format:all": "npm run format-js && npm run format:scss && npm run format:templates",
-    "maketranslations": "node maketranslations.js",
-    "checkunusedtranslations": "node checkunusedtranslations.js"
+    "checktranslations": "node checktranslations.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
