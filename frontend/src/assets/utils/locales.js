@@ -2,11 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import translations from "./translations.json";
 
-try {
-  const cookieLanguage = document.cookie
+export function getLanguageCookie() {
+  return document.cookie
     .split("; ")
     .find((row) => row.startsWith("django_language="))
     ?.split("=")[1];
+}
+
+export function setLanguageCookie(lang) {
+  document.cookie = `django_language=${lang};path=/;max-age=31536000;SameSite=Lax`;
+}
+
+try {
+  const cookieLanguage = getLanguageCookie();
   if (cookieLanguage) {
     document.documentElement.lang = cookieLanguage;
   }
@@ -120,9 +128,5 @@ export function pgettext(context, key) {
 }
 
 export async function fetchUserLangugage() {
-  const cookieLanguage = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith("django_language="))
-    ?.split("=")[1];
-  document.documentElement.lang = cookieLanguage || "en";
+  document.documentElement.lang = getLanguageCookie() || "en";
 }

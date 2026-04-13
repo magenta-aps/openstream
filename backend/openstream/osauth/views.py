@@ -195,7 +195,7 @@ class AuthCodeAPIView(APIView):
         response = redirect(redirect_url)
         try:
             language = django_user.userextended.language_preference
-        except Exception:
+        except AttributeError:
             language = "en"
         response.set_cookie("django_language", language, max_age=365 * 24 * 60 * 60, path="/", samesite="Lax")
         return response

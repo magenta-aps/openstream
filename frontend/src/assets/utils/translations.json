@@ -2961,7 +2961,10 @@
     "da": "Har valgte begivenheder"
   },
   "Free": {
-    "da": "Gratis"
+    "da": {
+      "default": "Gratis",
+      "unrestricted": "Fri"
+    }
   },
   "Mask": {
     "da": "Maske"
