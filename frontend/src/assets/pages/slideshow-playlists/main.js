@@ -17,7 +17,6 @@ import {
 } from "../../utils/utils";
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
@@ -26,12 +25,8 @@ import {
   DISPLAYABLE_ASPECT_RATIOS,
 } from "../../utils/availableAspectRatios";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-  populatePlaylistAspectRatioSelect();
-})();
+translateHTML();
+populatePlaylistAspectRatioSelect();
 
 makeActiveInNav("/slideshow-playlists");
 updateNavbarBranchName();

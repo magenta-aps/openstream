@@ -159,6 +159,7 @@ async function main() {
   }
 
   if (untranslated.length > 0) {
+    hasIssues = true;
     console.log(`\nUntranslated (${untranslated.length} key(s) present but with empty translation value):\n`);
     for (const key of untranslated) {
       const emptyLangs = SUPPORTED_LANGS.filter(lang => {

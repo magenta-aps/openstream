@@ -3,7 +3,6 @@
 import "./style.scss";
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
 import {
@@ -78,10 +77,7 @@ import { openCreateSuborgTemplateModal } from "./modules/modals/suborgTemplatesM
 
 
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 let activeNavLink = "";
 

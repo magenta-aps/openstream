@@ -5,7 +5,6 @@ import "./style.scss";
 import {
   translateHTML,
   gettext,
-  fetchUserLangugage,
 } from "../../utils/locales";
 import {
   parentOrgID,
@@ -1699,7 +1698,6 @@ async function onSubmitAddNewUser() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/select-sub-org");
 

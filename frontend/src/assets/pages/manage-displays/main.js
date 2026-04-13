@@ -15,7 +15,6 @@ import {
 } from "../../utils/utils";
 import {
   translateHTML,
-  fetchUserLangugage,
   gettext,
 } from "../../utils/locales";
 import Sortable from "sortablejs";
@@ -4038,7 +4037,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   initLiveReload();
 
-  await fetchUserLangugage();
   translateHTML();
 
   await fetchAPIKey();

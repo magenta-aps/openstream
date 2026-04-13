@@ -4,11 +4,9 @@ import "./style.scss";
 import {
   translateHTML,
   gettext,
-  fetchUserLangugage,
 } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 
-await fetchUserLangugage();
 translateHTML();
 
 const urlParams = new URLSearchParams(window.location.search);
