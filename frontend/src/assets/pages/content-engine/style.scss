@@ -352,6 +352,10 @@ body.player-mode .persistent-elements-container {
     font-size: 12px;
     color: $darker-gray;
     user-select: none;
+
+    &.disabled {
+        background-color: $gray;
+    }
 }
 
 .snap-grid-input {
