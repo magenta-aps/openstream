@@ -420,13 +420,8 @@ function setupRowSelection({ row, elData, state }) {
     const domEl = document.getElementById(`el-${elData.id}`);
     if (!domEl) return;
 
-    if (elData.isSelectionBlocked) {
-      safeShowToast(gettext("Selection is blocked for this element"), "Info");
-      return;
-    }
-
     try {
-      selectElement(domEl, elData);
+      selectElement(domEl, elData, { ignoreSelectionBlock: true });
     } catch (err) {
       console.warn("selectElement failed, using fallback:", err);
       window.store = window.store || store;
