@@ -55,7 +55,7 @@ async function extractUsedKeys() {
 }
 
 async function main() {
-  const remove = process.argv.includes('--remove');
+  const remove = process.argv.includes('--remove') || process.env.npm_config_remove === 'true';
 
   if (!fs.existsSync(translationsFile)) {
     console.error(`Translations file not found: ${translationsFile}`);

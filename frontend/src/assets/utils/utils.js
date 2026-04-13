@@ -944,7 +944,6 @@ export function initOrgUrlRouting() {
 
     const linksToHideInProd = [
       "/emergency-slideshows",
-      "/manage-wayfinding-systems",
       "/template-store",
     ];
     // Hide specific links in production environment only
