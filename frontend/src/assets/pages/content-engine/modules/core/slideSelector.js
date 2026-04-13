@@ -350,7 +350,7 @@ export function updateSlideSelector() {
       slideNameDiv.appendChild(globalBadge);
     }
 
-    slideNameDiv.addEventListener("click", (e) => {
+    slideNameDiv.addEventListener("click", () => {
       if (slideNameDiv.querySelector("input")) return;
 
       const currentName = slide.name;
@@ -408,7 +408,7 @@ export function updateSlideSelector() {
     slideDurationDiv.innerHTML = `<i class="material-symbols-outlined" style="color: var(--secondary);">timer</i>&nbsp;${slide.duration}s`;
     durationTooltipWrapper.appendChild(slideDurationDiv);
 
-    slideDurationDiv.addEventListener("click", (e) => {
+    slideDurationDiv.addEventListener("click", () => {
       if (slideDurationDiv.querySelector("input")) return;
 
       // Force hide tooltip when editing starts
@@ -489,7 +489,7 @@ export function updateSlideSelector() {
 
     calendarTooltipWrapper.appendChild(calendarButton);
 
-    calendarButton.addEventListener("click", (e) => {
+    calendarButton.addEventListener("click", () => {
       openActivationModal(storeIndex);
     });
 
@@ -546,7 +546,7 @@ export function updateSlideSelector() {
         editTemplateMetadataBtn.innerHTML =
           '<i class="material-symbols-outlined" style="vertical-align:middle;">edit_note</i>';
         editTemplateMetadataBtn.title = gettext("Edit Template Details");
-        editTemplateMetadataBtn.addEventListener("click", (e) => {
+        editTemplateMetadataBtn.addEventListener("click", () => {
           openEditTemplateMetadataModal(storeIndex);
         });
         slideDetailsButtons.appendChild(editTemplateMetadataBtn);
@@ -655,12 +655,12 @@ export function updateSlideSelector() {
             // Gentle feedback to the user
             try {
               showToast(gettext("Please wait before changing page."), "Info");
-            } catch (e) { // intentional
+            } catch { // intentional
             }
             return;
           }
           window.__os_lastInteractivePageChangeAt = now;
-        } catch (e) {
+        } catch {
           // ignore debounce errors and allow navigation
         }
       }

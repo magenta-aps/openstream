@@ -39,7 +39,7 @@ export function addBoxElement() {
 /**
  * Render helper used by renderSlide.js
  */
-export function _renderBox(el, container) {
+export function _renderBox() {
 }
 
 export function initBoxElement() {

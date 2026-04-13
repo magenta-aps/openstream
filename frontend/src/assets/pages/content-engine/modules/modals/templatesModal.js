@@ -49,9 +49,6 @@ const globalTemplateThumbnailField = document.getElementById(
 const globalTemplateThumbnailInput = document.getElementById(
   "globalTemplateThumbnailInput",
 );
-const globalTemplateThumbnailPreview = document.getElementById(
-  "globalTemplateThumbnailPreview",
-);
 const globalTemplateThumbnailPreviewImage = document.getElementById(
   "globalTemplateThumbnailPreviewImage",
 );

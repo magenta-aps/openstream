@@ -3,7 +3,6 @@
 import initWayfindingCore from "./wayfinding-core.js";
 import { POI_TYPES, getPoiTypeByName } from "./poiTypes.js";
 import {
-  parseAndValidate as _parseAndValidateFallback,
   exportState as _exportStateFallback,
 } from "./data-manager.js";
 import { BASE_URL } from "../../utils/constants.js";
@@ -40,11 +39,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentDrawingPath = null,
     currentPathElement = null;
   let renderer = null;
-  let hideAllPaths, setPathVisibility, togglePath, showOnlyPath;
-  let parseAndValidate, exportState;
-  let showSaveModal, hideSaveModal, showLoadModal, hideLoadModal;
+  let hideAllPaths, togglePath;
+  let exportState;
   // fallback to direct imports to avoid undefined errors before core initializes
-  parseAndValidate = _parseAndValidateFallback;
   exportState = _exportStateFallback;
 
   // Get wayfinding system ID from URL query parameter
@@ -336,7 +333,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentPathElement,
         counters: { pathCounter, floorCounter },
       }),
-      onPointClick: (pointData, ev) => {
+      onPointClick: (pointData) => {
         if (editorMode === "path") handlePathPointClick(pointData);
       },
     });
@@ -344,17 +341,9 @@ document.addEventListener("DOMContentLoaded", () => {
     renderer = core.renderer;
     // rebind path manager helpers
     hideAllPaths = core.hideAllPaths;
-    setPathVisibility = core.setPathVisibility;
     togglePath = core.togglePath;
-    showOnlyPath = core.showOnlyPath;
     // rebind data helpers
-    parseAndValidate = core.parseAndValidate;
     exportState = core.exportState;
-    // rebind modal helpers
-    showSaveModal = core.showSaveModal;
-    hideSaveModal = core.hideSaveModal;
-    showLoadModal = core.showLoadModal;
-    hideLoadModal = core.hideLoadModal;
     // attach core modal handlers and provide onLoad callback to update editor state
     core.attachModalHandlers({
       onLoad: (data) => {
@@ -465,8 +454,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const screenPaths = paths.filter((path) => path.fromId === screen.id);
         let pathListHTML =
           screenPaths.length > 0 ? `<ul class="path-list collapsed">` : "";
-        const allPathsVisible =
-          screenPaths.length > 0 && screenPaths.every((path) => path.visible);
         screenPaths.forEach((path) => {
           const toPoint = points.find((p) => p.id === path.toId);
           let toPointIconName = getIconName(toPoint);
@@ -1091,7 +1078,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   mapContainer.addEventListener("click", (e) => {
     if (!editorMode) return;
-    const rect = mapContainer.getBoundingClientRect();
     const overlayRect = overlayWrapper.getBoundingClientRect();
 
     if (
@@ -1198,7 +1184,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Handle screen toggle (expand/collapse paths)
     if (e.target.matches(".screen-toggle")) {
-      const screenId = e.target.dataset.screenId;
       const pathList = e.target.closest("li").querySelector(".path-list");
       if (pathList) {
         pathList.classList.toggle("collapsed");

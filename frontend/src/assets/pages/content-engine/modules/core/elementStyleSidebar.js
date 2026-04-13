@@ -39,7 +39,7 @@ function registerListener(target, eventName, handler, options) {
     try {
       target.removeEventListener(eventName, handler, options);
     } catch (err) {
-      // ignore
+      console.warn("Failed to remove event listener:", err);
     }
   });
 }
@@ -50,7 +50,7 @@ function safePush() {
   try {
     pushCurrentSlideState();
   } catch (err) {
-    // ignore
+    console.warn("Failed to push slide state:", err);
   }
 }
 

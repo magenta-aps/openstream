@@ -953,7 +953,7 @@ function _buildChangeModal() {
     return modalWrap;
 }
 
-function openChangeSlideshowModal(emergencyId, triggerButton) {
+function openChangeSlideshowModal(emergencyId) {
     const modalEl = _buildChangeModal();
     const bsModal = new bootstrap.Modal(modalEl);
     const select = modalEl.querySelector("#changeEmergencySlideshowSelect");

@@ -184,10 +184,9 @@ async function saveCategory() {
   }
 
   try {
-    let savedCategory;
     if (categoryId) {
       // Update existing category
-      savedCategory = await genericFetch(
+      await genericFetch(
         `${BASE_URL}/api/categories/${categoryId}/?organisation_id=${parentOrgID}`,
         "PATCH",
         JSON.stringify({ name: categoryName }),
@@ -195,7 +194,7 @@ async function saveCategory() {
       showToast(gettext("Category updated successfully"), "Success");
     } else {
       // Create new category
-      savedCategory = await genericFetch(
+      await genericFetch(
         `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
         "POST",
         JSON.stringify({ name: categoryName, organisation_id: parentOrgID }),

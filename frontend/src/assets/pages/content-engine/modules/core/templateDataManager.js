@@ -41,8 +41,6 @@ let templateLastSavedSnapshot = null;
 let templateDirtySinceLastSave = false;
 let templateSaveInFlight = false;
 
-let lastStoredSingleSlideStr = null;
-
 /**
  * Set the resolution based on aspect ratio and update resolution modal
  */
@@ -220,7 +218,6 @@ export async function populateStoreFromTemplates({
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
       initTemplateAutoSave();
-      lastStoredSingleSlideStr = JSON.stringify(currentTemplateSlide);
     }
   } finally {
     resumePersistedNotifications();
@@ -398,7 +395,6 @@ export async function saveCurrentTemplateData() {
         updatedTemplateFromServer.thumbnail_url || null;
     }
 
-    lastStoredSingleSlideStr = JSON.stringify(currentSlideObject);
 
     return updatedTemplateFromServer;
   } catch (err) {
@@ -413,7 +409,6 @@ export function initTemplateAutoSave() {
 
   if (!canTemplateAutoSave()) {
     console.warn("Template auto-save not initialized - conditions not met");
-    lastStoredSingleSlideStr = null;
     showSavingStatus("idle");
     return;
   }
@@ -421,7 +416,6 @@ export function initTemplateAutoSave() {
   templateLastSavedSnapshot = captureCurrentTemplateSnapshot();
   templatePendingSnapshot = templateLastSavedSnapshot;
   templateDirtySinceLastSave = false;
-  lastStoredSingleSlideStr = templateLastSavedSnapshot;
   showSavingStatus("idle");
 
   templateAutosaveUnsubscribe = subscribeToPersistedStateChanges(() => {
@@ -495,7 +489,6 @@ async function runTemplateAutoSave() {
   try {
     await saveCurrentTemplateData();
     templateLastSavedSnapshot = snapshotToPersist;
-    lastStoredSingleSlideStr = snapshotToPersist;
     templateDirtySinceLastSave =
       templatePendingSnapshot !== templateLastSavedSnapshot;
     showSavingStatus("success", { timestamp: new Date() });
@@ -547,7 +540,6 @@ export function clearTemplateAutoSave() {
   templatePendingSnapshot = null;
   templateLastSavedSnapshot = null;
   templateDirtySinceLastSave = false;
-  lastStoredSingleSlideStr = null;
 }
 
 export async function duplicateTemplateOnBackend(templateId) {

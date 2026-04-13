@@ -45,6 +45,7 @@ async function parseJsonSafe(response) {
   try {
     return JSON.parse(text);
   } catch (err) {
+    console.warn("Failed to parse response as JSON, returning raw text:", err);
     return { __rawText: text };
   }
 }

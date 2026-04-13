@@ -45,7 +45,8 @@ document.addEventListener("keydown", (e) => {
   if (isElementLocked(selData)) {
     try {
       showToast(gettext("This element is locked"), "Info");
-    } catch (err) { // intentional
+    } catch (err) {
+      console.warn("Failed to show toast:", err);
     }
     return;
   }

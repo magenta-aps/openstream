@@ -303,7 +303,7 @@ function updateExistingEmbedWebsiteElement(url) {
         try {
           if (shouldMute) webviewEl.setAttribute("muted", "");
           else webviewEl.removeAttribute("muted");
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -454,7 +454,7 @@ export function initEmbedWebsite() {
     try {
       new URL(string);
       return true;
-    } catch (err) {
+    } catch {
       return false;
     }
   }

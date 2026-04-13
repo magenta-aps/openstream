@@ -407,7 +407,6 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
     // intentional
   }
 
-  let successCount = 0;
   fontsToInject.forEach((font) => {
     if (font.name && font.font_url) {
       const rule = `
@@ -421,7 +420,6 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
       `;
       try {
         fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
-        successCount++;
       } catch (e) {
         console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
       }
@@ -432,98 +430,6 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
 
 }
 
-/**
- * Load font files via fetch with custom headers (for protected fonts) and register
- * them using the FontFace API so requests can include X-API-KEY or other headers.
- * @param {Array} fonts
- * @param {Object} headers
- */
-async function loadProtectedFontsViaFontFace(fonts = getAllFonts(), headers = {}) {
-  if (!window.FontFace) {
-    // FontFace API not supported; fall back to stylesheet injection
-    injectFontFacesIntoStylesheet(fonts);
-    return;
-  }
-
-
-  // Load all fonts in parallel for better performance
-  const fontLoadPromises = fonts.map(async (font) => {
-    if (!font.name || !font.font_url) {
-      console.warn(`Skipping font with missing name or URL:`, font);
-      return { success: false, font, error: "Missing name or URL" };
-    }
-
-    try {
-      const resp = await fetch(font.font_url, { headers });
-      if (!resp.ok) {
-        const error = `HTTP ${resp.status}: ${resp.statusText}`;
-        console.warn(`Failed to fetch font ${font.name}: ${error}`);
-        return { success: false, font, error };
-      }
-
-      const arrayBuffer = await resp.arrayBuffer();
-
-      // Construct FontFace from ArrayBuffer with more specific options
-      const fontFace = new FontFace(font.name, arrayBuffer, {
-        display: "swap", // Ensure font swaps when loaded
-        weight: "normal", // Specify weight for variable fonts
-        style: "normal",
-      });
-
-      await fontFace.load();
-
-      document.fonts.add(fontFace);
-
-      // Force font to be ready by checking it
-      await document.fonts.load(`16px "${font.name}"`);
-
-      // Double-check it's actually in document.fonts
-      const isInDocumentFonts = Array.from(document.fonts.values()).some(
-        (f) => f.family === font.name,
-      );
-
-
-      // Verify it was actually added
-      const fontsInDocument = Array.from(document.fonts.values()).map(
-        (f) => f.family,
-      );
-
-      return { success: true, font };
-    } catch (e) {
-      console.error(`Error loading protected font ${font.name}:`, e);
-      return { success: false, font, error: e.message };
-    }
-  });
-
-  // Wait for all font loading attempts to complete
-  const results = await Promise.allSettled(fontLoadPromises);
-
-  // Process results and provide summary
-  const successful = results.filter(
-    (r) => r.status === "fulfilled" && r.value.success,
-  ).length;
-  const failed = results.length - successful;
-
-
-  // Always also inject @font-face rules as additional fallback, especially in slideshow-player mode
-  injectFontFacesIntoStylesheet(fonts);
-
-  if (failed > 0) {
-    console.warn(
-      `${failed} fonts failed to load via FontFace API. Failed fonts:`,
-    );
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled" && !result.value.success) {
-        console.warn(`- ${fonts[index].name}: ${result.value.error}`);
-      } else if (result.status === "rejected") {
-        console.warn(`- ${fonts[index].name}: ${result.reason}`);
-      }
-    });
-  }
-
-  // Verify fonts are actually available
-  await verifyFontsLoaded(fonts);
-}
 
 /**
  * Gets all available custom fonts fetched from the backend
@@ -576,39 +482,6 @@ export function getFontDisplayLabel(font) {
   return font.name;
 }
 
-/**
- * Verifies that fonts are actually loaded and available for use
- * @param {Array} fonts - Array of font objects to verify
- */
-async function verifyFontsLoaded(fonts) {
-
-  // Wait a bit for fonts to be fully processed
-  await new Promise((resolve) => setTimeout(resolve, 100));
-
-  for (const font of fonts) {
-    if (!font.name) continue;
-
-    try {
-      // Check if font is available using document.fonts.check()
-      const isAvailable = document.fonts.check(`12px "${font.name}"`);
-
-      if (!isAvailable) {
-        console.warn(
-          `Font "${font.name}" is not available despite loading attempt`,
-        );
-      }
-    } catch (e) {
-      console.warn(`Error checking font "${font.name}" availability:`, e);
-    }
-  }
-
-  // Also log all currently loaded fonts
-  if (document.fonts && document.fonts.values) {
-    const loadedFonts = Array.from(document.fonts.values()).map(
-      (f) => f.family,
-    );
-  }
-}
 
 /**
  * Actually verify fonts work by measuring text rendering
@@ -729,8 +602,6 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
     }
 
     if (allReady) {
-      const waitTime = Date.now() - startTime;
-
       // Additional verification: try to render text with custom fonts
       const verification = await verifyFontsActuallyWork();
       if (verification) {
@@ -824,8 +695,8 @@ export function debugFonts() {
   fonts.forEach((font) => {
     if (font.name) {
       try {
-        const isAvailable = document.fonts.check(`12px "${font.name}"`);
-      } catch (e) {
+        document.fonts.check(`12px "${font.name}"`);
+      } catch {
         // intentional
       }
     }
@@ -938,11 +809,8 @@ if (typeof window !== "undefined") {
       ".textbox .text-content, .table-element",
     );
 
-    slideElements.forEach((el, index) => {
-      const computed = window.getComputedStyle(el);
-      const innerHTML = el.innerHTML
-        ? el.innerHTML.substring(0, 50) + "..."
-        : "No content";
+    slideElements.forEach((el) => {
+      window.getComputedStyle(el);
     });
 
     // Check spans inside textboxes specifically
@@ -950,8 +818,8 @@ if (typeof window !== "undefined") {
       ".textbox .text-content span[data-font-family]",
     );
     if (textboxSpans.length > 0) {
-      textboxSpans.forEach((span, index) => {
-        const computed = window.getComputedStyle(span);
+      textboxSpans.forEach((span) => {
+        window.getComputedStyle(span);
       });
     }
 
@@ -970,8 +838,7 @@ if (typeof window !== "undefined") {
 
     // Apply to textbox elements
     const textboxes = document.querySelectorAll(".textbox .text-content");
-    textboxes.forEach((textbox, index) => {
-      const originalFont = textbox.style.fontFamily;
+    textboxes.forEach((textbox) => {
       textbox.style.fontFamily = `"${targetFont}", Arial, sans-serif`;
 
       // Also apply to spans inside
@@ -983,7 +850,7 @@ if (typeof window !== "undefined") {
 
     // Apply to table elements
     const tables = document.querySelectorAll(".table-element table");
-    tables.forEach((table, index) => {
+    tables.forEach((table) => {
       const cells = table.querySelectorAll("th, td");
       cells.forEach((cell) => {
         cell.style.fontFamily = `"${targetFont}", Arial, sans-serif`;

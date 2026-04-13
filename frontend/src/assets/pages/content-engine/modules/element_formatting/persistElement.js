@@ -51,7 +51,6 @@ function unpinElement() {
   pushCurrentSlideState();
   const element = store.selectedElementData;
   const currentSlideIndex = store.currentSlideIndex;
-  const originSlideIndex = element.originSlideIndex;
 
   element.isPersistent = false;
   store.selectedElement.classList.remove("is-persistent");
@@ -122,7 +121,6 @@ function showUnpinConfirmationModal() {
 
 function updatePersistButtonState(button, isPersistent) {
   const icon = button.querySelector(".material-symbols-outlined");
-  const statusText = button.querySelector(".persist-status-text");
 
   if (isPersistent) {
     // Active state - element is pinned

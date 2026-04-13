@@ -1260,10 +1260,6 @@ export const DdbEventsApiSlideType = {
     const visualRadios = document.querySelectorAll(
       'input[name="layout-visual"]',
     );
-    const selectedValue = document.querySelector(
-      'input[name="layout"]:checked',
-    )?.value;
-
     layoutRadios.forEach((r, index) => {
       const card = r.closest("label").querySelector(".card");
       if (r.checked) {

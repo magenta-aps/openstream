@@ -334,12 +334,6 @@ function displayEventsInCarousel(events) {
       .map((library) => library.toLowerCase().trim())
       .filter((library) => library.length > 0),
   );
-  const selectedCategorySet = new Set(
-    (config.categories || [])
-      .map((category) => category.toLowerCase().trim())
-      .filter((category) => category.length > 0),
-  );
-
   if (events.length === 0) {
     let emptyMessage = "No events found";
     if (config.selectionMode === "manual") {
@@ -408,17 +402,6 @@ function displayEventsInCarousel(events) {
     const locationMarkup = locationDisplay
       ? `<span class="event-location">${locationDisplay}</span>`
       : "";
-    const categories = Array.isArray(event.categories)
-      ? event.categories
-      : event.categories
-      ? [event.categories]
-      : [];
-    const filteredCategories =
-      selectedCategorySet.size > 0
-        ? categories.filter((category) =>
-            selectedCategorySet.has(String(category).toLowerCase()),
-          )
-        : categories;
     const body = config.showDescription ? event.body : "";
 
     const qrValue = event.url || "";

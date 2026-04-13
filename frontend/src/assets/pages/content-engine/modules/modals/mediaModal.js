@@ -45,8 +45,6 @@ const imageGrid = document.getElementById("imageGrid");
 
 export { bsMediaListModal };
 
-/** @type {string} */
-let globalBranchID = null;
 const currentMediaTags = new Set();
 const currentFilterTags = new Set();
 export let currentlyEditingMedia = null;
@@ -1508,16 +1506,6 @@ function getFilters() {
   }
 
   return filters;
-}
-
-function extractExtensionFromFile(fileString, returnPrefix = false) {
-  const lastDotIndex = fileString.lastIndexOf(".");
-  if (lastDotIndex === -1) return returnPrefix ? fileString : ""; // Handle files without extension
-  if (returnPrefix) {
-    return fileString.substring(0, lastDotIndex);
-  } else {
-    return fileString.substring(lastDotIndex);
-  }
 }
 
 // =========== EVENT LISTENERS SETUP ==============
