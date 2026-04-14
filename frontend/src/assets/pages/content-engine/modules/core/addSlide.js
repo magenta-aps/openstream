@@ -34,7 +34,6 @@ import {
 let unifiedTemplates = [];
 let selectedUnifiedTemplate = null;
 
-
 /**
  * Set the resolution based on aspect ratio and update resolution modal
  */
@@ -175,7 +174,7 @@ async function fetchUnifiedTemplates() {
     document.getElementById("aspect-ratio").innerText = getCurrentAspectRatio();
 
     buildTemplateSearchIndex(templateMiniSearcher, unifiedTemplates);
-    
+
     renderCategoryFilters(document, unifiedTemplates, {
       checkboxClass: "category-filter",
       idPrefix: "cat-",
@@ -184,7 +183,7 @@ async function fetchUnifiedTemplates() {
         sortAndRenderTemplates();
       },
     });
-    
+
     renderTagsFilters(document, unifiedTemplates, {
       checkboxClass: "tag-filter",
       idPrefix: "tag-",
@@ -193,7 +192,7 @@ async function fetchUnifiedTemplates() {
         sortAndRenderTemplates();
       },
     });
-    
+
     filteredTemplates = unifiedTemplates;
     sortAndRenderTemplates();
   } catch (err) {
@@ -208,7 +207,10 @@ function filterTemplates() {
     unifiedTemplates,
     templateMiniSearcher,
   );
-  const selectedCategoryIds = getSelectedCategoryFilterIds(document, "category-filter");
+  const selectedCategoryIds = getSelectedCategoryFilterIds(
+    document,
+    "category-filter",
+  );
   const selectedTags = getSelectedTagFilters(document, "tag-filter");
 
   // Get the current aspect ratio for filtering
@@ -223,11 +225,13 @@ function filterTemplates() {
       return false;
     }
 
-    const passesTagFilter = !selectedTags.length || (t.tags || []).some((tag) => {
-      const tagId = typeof tag === "string" ? tag : String(tag.id);
-      const tagName = typeof tag === "string" ? tag : tag.name;
-      return selectedTags.includes(tagId) || selectedTags.includes(tagName);
-    });
+    const passesTagFilter =
+      !selectedTags.length ||
+      (t.tags || []).some((tag) => {
+        const tagId = typeof tag === "string" ? tag : String(tag.id);
+        const tagName = typeof tag === "string" ? tag : tag.name;
+        return selectedTags.includes(tagId) || selectedTags.includes(tagName);
+      });
 
     if (!passesTagFilter) {
       return false;
@@ -242,7 +246,7 @@ function filterTemplates() {
 function sortAndRenderTemplates() {
   const sorted = sortFilteredTemplates(filteredTemplates, currentSort);
   filteredTemplates = sorted;
-  
+
   renderTemplateTable(
     document,
     filteredTemplates,
@@ -406,8 +410,7 @@ export function initAddSlide() {
         });
       }
 
-    // Snap settings are no longer saved per slide
-
+      // Snap settings are no longer saved per slide
 
       store.slides.push(newSlide);
       store.currentSlideIndex = store.slides.length - 1;

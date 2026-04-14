@@ -24,17 +24,21 @@ export const makePgettextTagRegex = () =>
 
 /**
  * Matches gettext("key") or gettext('key') in JS source.
+ * Handles single quotes inside double-quoted strings (and vice versa),
+ * and trailing commas from multi-line calls: gettext(\n  "key",\n).
  * Named group: key
  */
 export const makeGettextCallRegex = () =>
-  /gettext\s*\(\s*["'](?<key>[^"']+)["']\s*\)/g;
+  /gettext\s*\(\s*(?<q>["'])(?<key>(?:(?!\k<q>)[^])*)\k<q>\s*,?\s*\)/g;
 
 /**
  * Matches pgettext("context", "key") in JS source.
+ * Handles single quotes inside double-quoted strings (and vice versa),
+ * and trailing commas from multi-line calls.
  * Named groups: context, key
  */
 export const makePgettextCallRegex = () =>
-  /pgettext\s*\(\s*["'](?<context>[^"']+)["']\s*,\s*["'](?<key>[^"']+)["']\s*\)/g;
+  /pgettext\s*\(\s*(?<q1>["'])(?<context>(?:(?!\k<q1>)[^])*)\k<q1>\s*,\s*(?<q2>["'])(?<key>(?:(?!\k<q2>)[^])*)\k<q2>\s*,?\s*\)/g;
 
 /**
  * Matches <element data-i18n>content</element> in compiled HTML.

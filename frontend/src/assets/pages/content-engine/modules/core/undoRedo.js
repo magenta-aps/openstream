@@ -10,7 +10,6 @@ function isDeepEqual(a, b) {
 }
 
 export function pushCurrentSlideState() {
-
   if (store.currentSlideIndex < 0) return;
   const slide = store.slides[store.currentSlideIndex];
   if (!slide.undoStack) slide.undoStack = [];
@@ -21,7 +20,6 @@ export function pushCurrentSlideState() {
     slide.undoStack.shift();
   }
   slide.redoStack = [];
-
 }
 
 export function doUndo() {
@@ -32,30 +30,28 @@ export function doUndo() {
 
   // Capture current state for the redo stack before applying changes
   const currentSnapshot = JSON.parse(JSON.stringify(slide.elements));
-  
+
   // Get the state we want to restore
   const targetSnapshot = slide.undoStack.pop();
 
   const nextElements = [];
-  const currentMap = new Map(slide.elements.map(el => [el.id, el]));
-  const targetMap = new Map(targetSnapshot.map(el => [el.id, el]));
+  const currentMap = new Map(slide.elements.map((el) => [el.id, el]));
+  const targetMap = new Map(targetSnapshot.map((el) => [el.id, el]));
 
   function applyChanges() {
-    
-
     // 1. Handle Removed Elements (Present in current, missing in target)
     // We must remove these from DOM and clean up their editors if applicable
-    slide.elements.forEach(el => {
+    slide.elements.forEach((el) => {
       if (!targetMap.has(el.id)) {
         document.getElementById("el-" + el.id)?.remove();
-        if (el.type === 'tiptap-textbox') {
+        if (el.type === "tiptap-textbox") {
           disposeEditorForElement(el.id);
         }
       }
     });
 
     // 2. Handle Added, Modified, and Unchanged Elements
-    targetSnapshot.forEach(targetEl => {
+    targetSnapshot.forEach((targetEl) => {
       const currentEl = currentMap.get(targetEl.id);
 
       if (currentEl) {
@@ -86,8 +82,6 @@ export function doUndo() {
 }
 
 export function doRedo() {
-  
-
   if (store.currentSlideIndex < 0) return;
   const slide = store.slides[store.currentSlideIndex];
   if (!slide.redoStack || slide.redoStack.length === 0) return;
@@ -95,29 +89,27 @@ export function doRedo() {
 
   // Capture current state for the undo stack before applying changes
   const currentSnapshot = JSON.parse(JSON.stringify(slide.elements));
-  
+
   // Get the state we want to restore
   const targetSnapshot = slide.redoStack.pop();
 
   const nextElements = [];
-  const currentMap = new Map(slide.elements.map(el => [el.id, el]));
-  const targetMap = new Map(targetSnapshot.map(el => [el.id, el]));
+  const currentMap = new Map(slide.elements.map((el) => [el.id, el]));
+  const targetMap = new Map(targetSnapshot.map((el) => [el.id, el]));
 
   function applyChanges() {
-    
-
     // 1. Handle Removed Elements (Present in current, missing in target)
-    slide.elements.forEach(el => {
+    slide.elements.forEach((el) => {
       if (!targetMap.has(el.id)) {
         document.getElementById("el-" + el.id)?.remove();
-        if (el.type === 'tiptap-textbox') {
+        if (el.type === "tiptap-textbox") {
           disposeEditorForElement(el.id);
         }
       }
     });
 
     // 2. Handle Added, Modified, and Unchanged Elements
-    targetSnapshot.forEach(targetEl => {
+    targetSnapshot.forEach((targetEl) => {
       const currentEl = currentMap.get(targetEl.id);
 
       if (currentEl) {

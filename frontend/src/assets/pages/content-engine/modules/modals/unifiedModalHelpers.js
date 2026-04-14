@@ -103,7 +103,10 @@ export function renderCategoryFilters(modal, templates, options = {}) {
 /**
  * Get selected category IDs from filter checkboxes
  */
-export function getSelectedCategoryFilterIds(modal, checkboxClass = "unified-category-filter") {
+export function getSelectedCategoryFilterIds(
+  modal,
+  checkboxClass = "unified-category-filter",
+) {
   const container = modal.querySelector ? modal : document;
   return Array.from(container.querySelectorAll(`.${checkboxClass}:checked`))
     .map((checkbox) => parseInt(checkbox.value, 10))
@@ -153,8 +156,8 @@ export function renderTagsFilters(modal, templates, options = {}) {
   }
 
   // Sort tags alphabetically by name
-  const sortedTags = Array.from(tagsMap.entries()).sort((a, b) => 
-    a[1].localeCompare(b[1])
+  const sortedTags = Array.from(tagsMap.entries()).sort((a, b) =>
+    a[1].localeCompare(b[1]),
   );
 
   sortedTags.forEach(([id, name]) => {
@@ -189,11 +192,14 @@ export function renderTagsFilters(modal, templates, options = {}) {
 /**
  * Get selected tag IDs/names from filter checkboxes
  */
-export function getSelectedTagFilters(modal, checkboxClass = "unified-tag-filter") {
+export function getSelectedTagFilters(
+  modal,
+  checkboxClass = "unified-tag-filter",
+) {
   const container = modal.querySelector ? modal : document;
-  return Array.from(container.querySelectorAll(`.${checkboxClass}:checked`)).map(
-    (checkbox) => checkbox.value,
-  );
+  return Array.from(
+    container.querySelectorAll(`.${checkboxClass}:checked`),
+  ).map((checkbox) => checkbox.value);
 }
 
 /**
@@ -263,17 +269,23 @@ export function renderAspectRatioFilters(modal, templates, options = {}) {
 /**
  * Get selected aspect ratios from filter checkboxes
  */
-export function getSelectedAspectRatios(modal, checkboxClass = "unified-aspect-filter") {
+export function getSelectedAspectRatios(
+  modal,
+  checkboxClass = "unified-aspect-filter",
+) {
   const container = modal.querySelector ? modal : document;
-  return Array.from(container.querySelectorAll(`.${checkboxClass}:checked`)).map(
-    (checkbox) => checkbox.value,
-  );
+  return Array.from(
+    container.querySelectorAll(`.${checkboxClass}:checked`),
+  ).map((checkbox) => checkbox.value);
 }
 
 /**
  * Clear the preview area and reset selection
  */
-export function clearPreviewAndInfo(modal, previewSelector = "#unifiedTemplatePreview") {
+export function clearPreviewAndInfo(
+  modal,
+  previewSelector = "#unifiedTemplatePreview",
+) {
   const preview = modal.querySelector
     ? modal.querySelector(previewSelector)
     : document.querySelector(previewSelector);
@@ -432,7 +444,12 @@ export function sortFilteredTemplates(templates, sortState) {
 /**
  * Render the template table with the given templates
  */
-export function renderTemplateTable(modal, templates, onSelectCallback, options = {}) {
+export function renderTemplateTable(
+  modal,
+  templates,
+  onSelectCallback,
+  options = {},
+) {
   const {
     tableSelector = "#unifiedTemplateTable tbody",
     noResultsSelector = "#no-templates-found-alert",
@@ -460,7 +477,9 @@ export function renderTemplateTable(modal, templates, onSelectCallback, options 
       if (noResultsMessage) {
         noResultsAlert.textContent = noResultsMessage;
       } else if (!noResultsAlert.textContent) {
-        noResultsAlert.textContent = gettext("No templates match your filters.");
+        noResultsAlert.textContent = gettext(
+          "No templates match your filters.",
+        );
       }
     }
     return;
@@ -479,9 +498,7 @@ export function renderTemplateTable(modal, templates, onSelectCallback, options 
     tr.appendChild(nameTd);
 
     const categoryTd = document.createElement("td");
-    categoryTd.textContent = template.category
-      ? template.category.name
-      : "-";
+    categoryTd.textContent = template.category ? template.category.name : "-";
     tr.appendChild(categoryTd);
 
     const tagsTd = document.createElement("td");
@@ -490,7 +507,7 @@ export function renderTemplateTable(modal, templates, onSelectCallback, options 
     );
     if (tagNames.length > 0) {
       tagsTd.textContent = tagNames[0];
-      
+
       if (tagNames.length > 1) {
         const moreCount = tagNames.length - 1;
         const badge = document.createElement("span");
@@ -504,15 +521,15 @@ export function renderTemplateTable(modal, templates, onSelectCallback, options 
         badge.setAttribute("data-bs-placement", "top");
         badge.setAttribute("data-bs-html", "true");
         badge.setAttribute("data-bs-title", gettext("Additional Tags"));
-        
+
         const extraTags = tagNames.slice(1).join("<br>");
         badge.setAttribute("data-bs-content", extraTags);
-        
+
         tagsTd.appendChild(badge);
-        
+
         // Initialize Bootstrap popover
         new bootstrap.Popover(badge);
-        
+
         // Prevent row click when clicking badge
         badge.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -537,7 +554,12 @@ export function renderTemplateTable(modal, templates, onSelectCallback, options 
 /**
  * Attach sort handlers to table headers
  */
-export function attachSortHandlers(modal, sortState, onSortCallback, tableSelector = "#unifiedTemplateTable th[data-sort]") {
+export function attachSortHandlers(
+  modal,
+  sortState,
+  onSortCallback,
+  tableSelector = "#unifiedTemplateTable th[data-sort]",
+) {
   const headers = modal.querySelectorAll
     ? modal.querySelectorAll(tableSelector)
     : document.querySelectorAll(tableSelector);
@@ -566,7 +588,12 @@ export function attachSortHandlers(modal, sortState, onSortCallback, tableSelect
 /**
  * Ensure initial template selection when modal opens
  */
-export function ensureInitialTemplateSelection(modal, state, templates, selectCallback) {
+export function ensureInitialTemplateSelection(
+  modal,
+  state,
+  templates,
+  selectCallback,
+) {
   if (!modal) {
     return state;
   }

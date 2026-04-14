@@ -433,7 +433,6 @@ function setupRowSelection({ row, elData, state }) {
   });
 }
 
-
 function setupInlineNameEditing({ input, elData, state }) {
   if (!input) return;
 
@@ -466,7 +465,6 @@ function setupInlineNameEditing({ input, elData, state }) {
   });
 }
 
-
 function setupPositionSizeInputs({
   positionX,
   positionY,
@@ -497,30 +495,47 @@ function setupPositionSizeInputs({
       }
     });
     registerListener(input, "blur", () => {
-      if (!guardSettingsChange(elData, () => { input.value = get(); })) return;
+      if (
+        !guardSettingsChange(elData, () => {
+          input.value = get();
+        })
+      )
+        return;
       safePushCurrentSlideState();
     });
   };
 
   bindInput(
     positionX,
-    () => hasGrid ? (elData.gridX ?? 0) : (elData.x ?? 0),
-    (v) => { if (hasGrid) elData.gridX = v; else elData.x = v; },
+    () => (hasGrid ? (elData.gridX ?? 0) : (elData.x ?? 0)),
+    (v) => {
+      if (hasGrid) elData.gridX = v;
+      else elData.x = v;
+    },
   );
   bindInput(
     positionY,
-    () => hasGrid ? (elData.gridY ?? 0) : (elData.y ?? 0),
-    (v) => { if (hasGrid) elData.gridY = v; else elData.y = v; },
+    () => (hasGrid ? (elData.gridY ?? 0) : (elData.y ?? 0)),
+    (v) => {
+      if (hasGrid) elData.gridY = v;
+      else elData.y = v;
+    },
   );
   bindInput(
     sizeWidth,
-    () => hasGridSize ? (elData.gridWidth ?? 0) : (elData.width ?? 0),
-    (v) => { if (hasGridSize) elData.gridWidth = v; else elData.width = v; },
+    () => (hasGridSize ? (elData.gridWidth ?? 0) : (elData.width ?? 0)),
+    (v) => {
+      if (hasGridSize) elData.gridWidth = v;
+      else elData.width = v;
+    },
   );
   bindInput(
     sizeHeight,
-    () => hasGridSize ? (elData.gridHeight ?? 0) : (elData.height ?? 0),
-    (v) => { if (hasGridSize) elData.gridHeight = v; else elData.height = v; },
+    () => (hasGridSize ? (elData.gridHeight ?? 0) : (elData.height ?? 0)),
+    (v) => {
+      if (hasGridSize) elData.gridHeight = v;
+      else elData.height = v;
+    },
   );
 }
 
@@ -917,11 +932,13 @@ function setupDeleteButton({ button, elData, state, popover }) {
         console.warn("deselectElement failed, using fallback cleanup:", err);
         store.selectedElement = null;
         store.selectedElementData = null;
-        document.querySelectorAll(".element-type-toolbar").forEach((toolbar) => {
-          if (toolbar.classList.contains("d-flex")) {
-            toolbar.classList.replace("d-flex", "d-none");
-          }
-        });
+        document
+          .querySelectorAll(".element-type-toolbar")
+          .forEach((toolbar) => {
+            if (toolbar.classList.contains("d-flex")) {
+              toolbar.classList.replace("d-flex", "d-none");
+            }
+          });
       }
     }
 
@@ -1154,7 +1171,9 @@ function initSortable(container, state) {
           }
         });
 
-        const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(state.elements);
+        const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(
+          state.elements,
+        );
         alwaysOnTopUpdates.forEach((element) => {
           changedElements.set(element.id, element);
         });
@@ -1570,7 +1589,10 @@ function attachElementSettingsSidebarToggleHandler() {
     icon.textContent = collapsed ? "chevron_left" : "chevron_right";
   };
 
-  initIcon(btn.querySelector(".collapse-icon"), sidebar.classList.contains("collapsed"));
+  initIcon(
+    btn.querySelector(".collapse-icon"),
+    sidebar.classList.contains("collapsed"),
+  );
 
   btn.addEventListener("click", (e) => {
     e.stopPropagation();

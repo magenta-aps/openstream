@@ -181,15 +181,20 @@ function createElementContextMenu(e, element, dataObj) {
         try {
           deselectElement();
         } catch (err) {
-          console.warn("Failed to deselect element during context menu cleanup:", err);
+          console.warn(
+            "Failed to deselect element during context menu cleanup:",
+            err,
+          );
           store.selectedElement = null;
           store.selectedElementData = null;
           document
             .querySelectorAll(".element-type-toolbar")
-            .forEach((toolbar) => toolbar.classList.replace("d-flex", "d-none"));
-          document.querySelectorAll(".gradient-border-wrapper").forEach((n) =>
-            n.remove(),
-          );
+            .forEach((toolbar) =>
+              toolbar.classList.replace("d-flex", "d-none"),
+            );
+          document
+            .querySelectorAll(".gradient-border-wrapper")
+            .forEach((n) => n.remove());
           document.querySelectorAll(".resize-handle").forEach((h) => {
             h.style.display = "none";
           });

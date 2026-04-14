@@ -15,9 +15,7 @@ import {
   openSaveAsTemplateModal,
   openEditTemplateMetadataModal,
 } from "../modals/templatesModal.js";
-import {
-  openActivationModal,
-} from "../modals/activationModal.js";
+import { openActivationModal } from "../modals/activationModal.js";
 import {
   queryParams,
   showToast,
@@ -634,12 +632,11 @@ export function updateSlideSelector() {
     }
 
     slideItem.addEventListener("click", () => {
-
       // Don't reload the slide if it's the active slide
       if (store.currentSlideIndex === storeIndex) {
         return;
       }
-      
+
       // If we're in interactive slideshow preview, prevent changing pages
       // more often than once every 2 seconds to avoid rendering bugs.
       if (
@@ -655,7 +652,8 @@ export function updateSlideSelector() {
             // Gentle feedback to the user
             try {
               showToast(gettext("Please wait before changing page."), "Info");
-            } catch { // intentional
+            } catch {
+              // intentional
             }
             return;
           }

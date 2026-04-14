@@ -1,3659 +1,5052 @@
 {
   "Go Back": {
-    "da": "Gå Tilbage"
+    "da": "Gå Tilbage",
+    "sv": "Gå tillbaka"
   },
   "Update User Information": {
-    "da": "Opdater Brugerinformation"
+    "da": "Opdater Brugerinformation",
+    "sv": "Uppdatera användarinformation"
   },
   "Username:": {
-    "da": "Brugernavn:"
+    "da": "Brugernavn:",
+    "sv": "Användarnamn:"
   },
   "Email:": {
-    "da": "E-mail:"
+    "da": "E-mail:",
+    "sv": "E-post:"
   },
   "First Name:": {
-    "da": "Fornavn:"
+    "da": "Fornavn:",
+    "sv": "Förnamn:"
   },
   "Last Name:": {
-    "da": "Efternavn:"
+    "da": "Efternavn:",
+    "sv": "Efternamn:"
   },
   "Language Preference:": {
-    "da": "Sprogpræference:"
+    "da": "Sprogpræference:",
+    "sv": "Språkpreferens:"
   },
   "Dansk": {
-    "da": "Dansk"
+    "da": "Dansk",
+    "sv": "Danska"
   },
   "Svenska": {
-    "da": "Svenska"
+    "da": "Svenska",
+    "sv": "Svenska"
   },
   "English": {
-    "da": "Engelsk"
+    "da": "Engelsk",
+    "sv": "Engelska"
   },
   "Save Changes": {
-    "da": "Gem Ændringer"
+    "da": "Gem Ændringer",
+    "sv": "Spara ändringar"
   },
   "Change Password": {
-    "da": "Skift Adgangskode"
+    "da": "Skift Adgangskode",
+    "sv": "Ändra lösenord"
   },
   "Old Password:": {
-    "da": "Gammel Adgangskode:"
+    "da": "Gammel Adgangskode:",
+    "sv": "Gammalt lösenord:"
   },
   "New Password:": {
-    "da": "Ny Adgangskode:"
+    "da": "Ny Adgangskode:",
+    "sv": "Nytt lösenord:"
   },
   "Confirm New Password:": {
-    "da": "Bekræft Ny Adgangskode:"
+    "da": "Bekræft Ny Adgangskode:",
+    "sv": "Bekräfta nytt lösenord:"
   },
   "Add Playlist": {
-    "da": "Tilføj Afspilningsliste"
+    "da": "Tilføj Afspilningsliste",
+    "sv": "Lägg till spellista"
   },
   "Editing:": {
-    "da": "Redigerer:"
+    "da": "Redigerer:",
+    "sv": "Redigerar:"
   },
   "Rename Playlist": {
-    "da": "Omdøb Afspilningsliste"
+    "da": "Omdøb Afspilningsliste",
+    "sv": "Byt namn på spellista"
   },
   "Add content to Playlist": {
-    "da": "Tilføj indhold til Afspilningsliste"
+    "da": "Tilføj indhold til Afspilningsliste",
+    "sv": "Lägg till innehåll i spellista"
   },
   "No Playlist selected. Please add or select a playlist.": {
-    "da": "Ingen Afspilningsliste valgt. Tilføj eller vælg en afspilningsliste."
+    "da": "Ingen Afspilningsliste valgt. Tilføj eller vælg en afspilningsliste.",
+    "sv": "Ingen spellista vald. Lägg till eller välj en spellista."
   },
   "Please select a Slideshow Playlist to edit": {
-    "da": "Vælg en Slideshow Afspilningsliste at redigere"
+    "da": "Vælg en Slideshow Afspilningsliste at redigere",
+    "sv": "Välj en Slideshow-spellista att redigera"
   },
   "Slideshow": {
-    "da": "Slideshow"
+    "da": "Slideshow",
+    "sv": "Slideshow"
   },
   "Position": {
-    "da": "Position"
+    "da": "Position",
+    "sv": "Position"
   },
   "Actions": {
-    "da": "Handlinger"
+    "da": "Handlinger",
+    "sv": "Åtgärder"
   },
   "Add New Slideshow Playlist": {
-    "da": "Tilføj Ny Slideshow Afspilningsliste"
+    "da": "Tilføj Ny Slideshow Afspilningsliste",
+    "sv": "Lägg till ny Slideshow-spellista"
   },
   "Playlist Name": {
-    "da": "Afspilningsliste Navn"
+    "da": "Afspilningsliste Navn",
+    "sv": "Spellistans namn"
   },
   "Please provide a playlist name.": {
-    "da": "Angiv et afspilningsliste navn."
+    "da": "Angiv et afspilningsliste navn.",
+    "sv": "Ange ett namn på spellistan."
   },
   "Cancel": {
-    "da": "Annuller"
+    "da": "Annuller",
+    "sv": "Avbryt"
   },
   "Rename Slideshow Playlist": {
-    "da": "Omdøb Slideshow Afspilningsliste"
+    "da": "Omdøb Slideshow Afspilningsliste",
+    "sv": "Byt namn på Slideshow-spellistan"
   },
   "New Playlist Name": {
-    "da": "Nyt Afspilningsliste Navn"
+    "da": "Nyt Afspilningsliste Navn",
+    "sv": "Nytt spellistenamn"
   },
   "Please provide a new playlist name.": {
-    "da": "Angiv et nyt afspilningsliste navn."
+    "da": "Angiv et nyt afspilningsliste navn.",
+    "sv": "Ange ett nytt namn på spellistan."
   },
   "Confirm": {
-    "da": "Bekræft"
+    "da": "Bekræft",
+    "sv": "Bekräfta"
   },
   "Select a Slideshow": {
-    "da": "Vælg en Slideshow"
+    "da": "Vælg en Slideshow",
+    "sv": "Välj ett Slideshow"
   },
   "Choose a Slideshow:": {
-    "da": "Vælg en Slideshow:"
+    "da": "Vælg en Slideshow:",
+    "sv": "Välj ett Slideshow:"
   },
   "Select a slideshow": {
-    "da": "Vælg en slideshow"
+    "da": "Vælg en slideshow",
+    "sv": "Välj ett slideshow"
   },
   "Close": {
-    "da": "Luk"
+    "da": "Luk",
+    "sv": "Stäng"
   },
   "Add Suborg": {
-    "da": "Tilføj Underorganisation"
+    "da": "Tilføj Underorganisation",
+    "sv": "Lägg till underorganisation"
   },
   "Manage Users": {
-    "da": "Administrer Brugere"
+    "da": "Administrer Brugere",
+    "sv": "Hantera användare"
   },
   "Add User": {
-    "da": "Tilføj Bruger"
+    "da": "Tilføj Bruger",
+    "sv": "Lägg till användare"
   },
   "Manage Existing Users": {
-    "da": "Administrer Eksisterende Brugere"
+    "da": "Administrer Eksisterende Brugere",
+    "sv": "Hantera befintliga användare"
   },
   "Sign Out": {
-    "da": "Log Ud"
+    "da": "Log Ud",
+    "sv": "Logga ut"
   },
   "Select Organization": {
-    "da": "Vælg Organisation"
+    "da": "Vælg Organisation",
+    "sv": "Välj organisation"
   },
   "Error": {
-    "da": "Fejl"
+    "da": "Fejl",
+    "sv": "Fel"
   },
   "No Organizations Found": {
-    "da": "Ingen Organisationer Fundet"
+    "da": "Ingen Organisationer Fundet",
+    "sv": "Inga organisationer hittades"
   },
   "Name": {
-    "da": "Navn"
+    "da": "Navn",
+    "sv": "Namn"
   },
   "Media Management": {
-    "da": "Administrér medier"
+    "da": "Administrér medier",
+    "sv": "Mediehantering"
   },
   "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded.": {
-    "da": "Globale mediefiler er filer som er tilgængelige i hele organisationen og i skabeloner. Her vil filer såsom logoer blive uploadet."
+    "da": "Globale mediefiler er filer som er tilgængelige i hele organisationen og i skabeloner. Her vil filer såsom logoer blive uploadet.",
+    "sv": "Globala mediefiler är filer som är tillgängliga i hela organisationen och i mallar. Här laddas filer som logotyper upp."
   },
   "files": {
-    "da": "filer"
+    "da": "filer",
+    "sv": "filer"
   },
   "Results per site:": {
-    "da": "Resultater per side:"
+    "da": "Resultater per side:",
+    "sv": "Resultat per sida:"
   },
   "Upload New Media": {
-    "da": "Upload ny mediefil"
+    "da": "Upload ny mediefil",
+    "sv": "Ladda upp ny media"
   },
   "Title": {
-    "da": "Titel"
+    "da": "Titel",
+    "sv": "Titel"
   },
   "Subtitle": {
-    "da": "Undertitel"
+    "da": "Undertitel",
+    "sv": "Undertitel"
   },
   "Search by Title": {
-    "da": "Søg efter Titel"
+    "da": "Søg efter Titel",
+    "sv": "Sök efter titel"
   },
   "Search for media file": {
-    "da": "Søg efter mediefil"
+    "da": "Søg efter mediefil",
+    "sv": "Sök efter mediefil"
   },
   "Manage Fonts and Color Scheme": {
-    "da": "Administrér skrifttyper og farver"
+    "da": "Administrér skrifttyper og farver",
+    "sv": "Hantera teckensnitt och färgschema"
   },
   "Manage custom fonts and colors for your organization. These will be available across all branches.": {
-    "da": "Administrer brugerdefinerede skrifttyper og farver for din organisation. Disse vil være tilgængelige på tværs af alle afdelinger."
+    "da": "Administrer brugerdefinerede skrifttyper og farver for din organisation. Disse vil være tilgængelige på tværs af alle afdelinger.",
+    "sv": "Hantera anpassade teckensnitt och färger för din organisation. Dessa är tillgängliga i alla avdelningar."
   },
   "You must be an organization admin to add or modify fonts.": {
-    "da": "Du skal være organisationsadministrator for at tilføje eller ændre skrifttyper."
+    "da": "Du skal være organisationsadministrator for at tilføje eller ændre skrifttyper.",
+    "sv": "Du måste vara organisationsadministratör för att lägga till eller ändra teckensnitt."
   },
   "Custom Fonts": {
-    "da": "Brugerdefinerede Skrifttyper"
+    "da": "Brugerdefinerede Skrifttyper",
+    "sv": "Anpassade teckensnitt"
   },
   "Add Font": {
-    "da": "Tilføj Skrifttype"
+    "da": "Tilføj Skrifttype",
+    "sv": "Lägg till teckensnitt"
   },
   "Loading...": {
-    "da": "Indlæser..."
+    "da": "Indlæser...",
+    "sv": "Laddar..."
   },
   "Font Name": {
-    "da": "Skrifttype Navn"
+    "da": "Skrifttype Navn",
+    "sv": "Teckensnittsnamn"
   },
   "Example": {
-    "da": "Eksempel"
+    "da": "Eksempel",
+    "sv": "Exempel"
   },
   "No custom fonts found. Add a new font to get started.": {
-    "da": "Ingen brugerdefinerede skrifttyper fundet. Tilføj en ny skrifttype for at komme i gang."
+    "da": "Ingen brugerdefinerede skrifttyper fundet. Tilføj en ny skrifttype for at komme i gang.",
+    "sv": "Inga anpassade teckensnitt hittades. Lägg till ett nytt teckensnitt för att komma igång."
   },
   "Add Display Group": {
-    "da": "Tilføj Skærmgruppe"
+    "da": "Tilføj Skærmgruppe",
+    "sv": "Lägg till skärmgrupp"
   },
   "Register Screen": {
-    "da": "Registrer Skærm"
+    "da": "Registrer Skærm",
+    "sv": "Registrera skärm"
   },
   "Expand All": {
-    "da": "Udvid Alle"
+    "da": "Udvid Alle",
+    "sv": "Expandera alla"
   },
   "Collapse All": {
-    "da": "Sammentræk Alle"
+    "da": "Sammentræk Alle",
+    "sv": "Minimera alla"
   },
   "Select All": {
-    "da": "Vælg Alle"
+    "da": "Vælg Alle",
+    "sv": "Välj alla"
   },
   "Sort by relevancy on search": {
-    "da": "Sorter efter relevans på søgning"
+    "da": "Sorter efter relevans på søgning",
+    "sv": "Sortera efter relevans vid sökning"
   },
   "Name (A-Z)": {
-    "da": "Navn (A-Å)"
+    "da": "Navn (A-Å)",
+    "sv": "Namn (A-Ö)"
   },
   "Name (Z-A)": {
-    "da": "Navn (Å-A)"
+    "da": "Navn (Å-A)",
+    "sv": "Namn (Ö-A)"
   },
   "Category (A-Z)": {
-    "da": "Kategori (A-Å)"
+    "da": "Kategori (A-Å)",
+    "sv": "Kategori (A-Ö)"
   },
   "Category (Z-A)": {
-    "da": "Kategori (Å-A)"
+    "da": "Kategori (Å-A)",
+    "sv": "Kategori (Ö-A)"
   },
   "Tag (A-Z)": {
-    "da": "Tag (A-Å)"
+    "da": "Tag (A-Å)",
+    "sv": "Tagg (A-Ö)"
   },
   "Tag (Z-A)": {
-    "da": "Tag (Å-A)"
+    "da": "Tag (Å-A)",
+    "sv": "Tagg (Ö-A)"
   },
   "Created (Newest)": {
-    "da": "Oprettet (Nyest)"
+    "da": "Oprettet (Nyest)",
+    "sv": "Skapade (nyast)"
   },
   "Created (Oldest)": {
-    "da": "Oprettet (Ældst)"
+    "da": "Oprettet (Ældst)",
+    "sv": "Skapade (äldst)"
   },
   "Updated (Newest)": {
-    "da": "Redigeret (Nyest)"
+    "da": "Redigeret (Nyest)",
+    "sv": "Uppdaterade (nyast)"
   },
   "Updated (Oldest)": {
-    "da": "Redigeret (Ældst)"
+    "da": "Redigeret (Ældst)",
+    "sv": "Uppdaterade (äldst)"
   },
   "Mode": {
-    "da": "Tilstand"
+    "da": "Tilstand",
+    "sv": "Läge"
   },
   "Category": {
-    "da": "Kategori"
+    "da": "Kategori",
+    "sv": "Kategori"
   },
   "Tags": {
-    "da": "Tags"
+    "da": "Tags",
+    "sv": "Taggar"
   },
   "Custom Color Scheme": {
-    "da": "Brugerdefinerede Farver"
+    "da": "Brugerdefinerede Farver",
+    "sv": "Anpassat färgschema"
   },
   "Add Color": {
-    "da": "Tilføj Farve"
+    "da": "Tilføj Farve",
+    "sv": "Lägg till färg"
   },
   "You must be an organization admin to view or modify colors.": {
-    "da": "Du skal være organisationsadministrator for at se eller ændre farver."
+    "da": "Du skal være organisationsadministrator for at se eller ændre farver.",
+    "sv": "Du måste vara organisationsadministratör för att se eller ändra färger."
   },
   "Preview": {
-    "da": "Forhåndsvisning"
+    "da": "Forhåndsvisning",
+    "sv": "Förhandsgranskning"
   },
   "Type": {
-    "da": "Type"
+    "da": "Type",
+    "sv": "Typ"
   },
   "Primary": {
-    "da": "Primær"
+    "da": "Primær",
+    "sv": "Primär"
   },
   "Secondary": {
-    "da": "Sekundær"
+    "da": "Sekundær",
+    "sv": "Sekundär"
   },
   "Manage Categories and Tags": {
-    "da": "Administrér kategorier og tags"
+    "da": "Administrér kategorier og tags",
+    "sv": "Hantera kategorier och taggar"
   },
   "Add, edit, or delete tags and categories for your organisation.": {
-    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation."
+    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation.",
+    "sv": "Lägg till, redigera eller ta bort taggar och kategorier för din organisation."
   },
   "Categories": {
-    "da": "Kategorier"
+    "da": "Kategorier",
+    "sv": "Kategorier"
   },
   "Add Category": {
-    "da": "Tilføj Kategori"
+    "da": "Tilføj Kategori",
+    "sv": "Lägg till kategori"
   },
   "No categories found. Use the Add Category button to create your first category.": {
-    "da": "Ingen kategorier fundet. Brug Tilføj Kategori knappen for at oprette din første kategori."
+    "da": "Ingen kategorier fundet. Brug Tilføj Kategori knappen for at oprette din første kategori.",
+    "sv": "Inga kategorier hittades. Använd knappen Lägg till kategori för att skapa din första kategori."
   },
   "Add Tag": {
-    "da": "Tilføj Tag"
+    "da": "Tilføj Tag",
+    "sv": "Lägg till tagg"
   },
   "No tags found. Use the Add Tag button to create your first tag.": {
-    "da": "Ingen tags fundet. Brug Tilføj Tag knappen for at oprette dit første tag."
+    "da": "Ingen tags fundet. Brug Tilføj Tag knappen for at oprette dit første tag.",
+    "sv": "Inga taggar hittades. Använd knappen Lägg till tagg för att skapa din första tagg."
   },
   "Recently edited content": {
-    "da": "Nyligt redigeret indhold"
+    "da": "Nyligt redigeret indhold",
+    "sv": "Nyligen redigerat innehåll"
   },
   "Create new content": {
-    "da": "Opret nyt indhold"
+    "da": "Opret nyt indhold",
+    "sv": "Skapa nytt innehåll"
   },
   "New content": {
-    "da": "Nyt indhold"
+    "da": "Nyt indhold",
+    "sv": "Nytt innehåll"
   },
   "Content title": {
-    "da": "Titel på indhold"
+    "da": "Titel på indhold",
+    "sv": "Innehållstitel"
   },
   "Go to content": {
-    "da": "Gå til indhold"
+    "da": "Gå til indhold",
+    "sv": "Gå till innehåll"
   },
   "Recently edited playlists": {
-    "da": "Nyligt redigerede afspilningslister"
+    "da": "Nyligt redigerede afspilningslister",
+    "sv": "Nyligen redigerade spellistor"
   },
   "Create new playlist": {
-    "da": "Opret ny afspilningsliste"
+    "da": "Opret ny afspilningsliste",
+    "sv": "Skapa ny spellista"
   },
   "Go to playlists": {
-    "da": "Gå til afspilningslister"
+    "da": "Gå til afspilningslister",
+    "sv": "Gå till spellistor"
   },
   "Playback schedule": {
-    "da": "Afspilningsplan"
+    "da": "Afspilningsplan",
+    "sv": "Uppspelningsschema"
   },
   "Now playing": {
-    "da": "Spiller nu"
+    "da": "Spiller nu",
+    "sv": "Spelas nu"
   },
   "Scheduled": {
-    "da": "Planlagt"
+    "da": "Planlagt",
+    "sv": "Schemalagd"
   },
   "Go to manage displays": {
-    "da": "Gå til administrer skærme"
+    "da": "Gå til administrer skærme",
+    "sv": "Gå till hantera skärmar"
   },
   "Watch: Getting started": {
-    "da": "Se: Kom i gang"
+    "da": "Se: Kom i gang",
+    "sv": "Se: Komma igång"
   },
   "Your browser does not support the video tag.": {
-    "da": "Din browser understøtter ikke video tagget."
+    "da": "Din browser understøtter ikke video tagget.",
+    "sv": "Din webbläsare stöder inte video-taggen."
   },
   "Help": {
-    "da": "Hjælp"
+    "da": "Hjælp",
+    "sv": "Hjälp"
   },
   "How do I create content?": {
-    "da": "Hvordan opretter jeg indhold?"
+    "da": "Hvordan opretter jeg indhold?",
+    "sv": "Hur skapar jag innehåll?"
   },
   "How do I connect a display to OpenStream?": {
-    "da": "Hvordan forbinder jeg en skærm til OpenStream?"
+    "da": "Hvordan forbinder jeg en skærm til OpenStream?",
+    "sv": "Hur ansluter jag en skärm till OpenStream?"
   },
   "How do I assign content to a display?": {
-    "da": "Hvordan tildeler jeg indhold til en skærm?"
+    "da": "Hvordan tildeler jeg indhold til en skærm?",
+    "sv": "Hur tilldelar jag innehåll till en skärm?"
   },
   "What is a playlist?": {
-    "da": "Hvad er en afspilningsliste?"
+    "da": "Hvad er en afspilningsliste?",
+    "sv": "Vad är en spellista?"
   },
   "How do I create scheduled content for a display group?": {
-    "da": "Hvordan opretter jeg planlagt indhold for en skærmgruppe?"
+    "da": "Hvordan opretter jeg planlagt indhold for en skærmgruppe?",
+    "sv": "Hur skapar jag schemalagt innehåll för en skärmgrupp?"
   },
   "How do I create weekly recurring content for a display group?": {
-    "da": "Hvordan opretter jeg ugentligt tilbagevendende indhold for en skærmgruppe?"
+    "da": "Hvordan opretter jeg ugentligt tilbagevendende indhold for en skærmgruppe?",
+    "sv": "Hur skapar jag veckovist återkommande innehåll för en skärmgrupp?"
   },
   "Screen Registration": {
-    "da": "Skærmregistrering"
+    "da": "Skærmregistrering",
+    "sv": "Skärmregistrering"
   },
   "Initializing screen registration...": {
-    "da": "Initialiserer skærmregistrering..."
+    "da": "Initialiserer skærmregistrering...",
+    "sv": "Initierar skärmregistrering..."
   },
   "Screen ID:": {
-    "da": "Skærm ID:"
+    "da": "Skærm ID:",
+    "sv": "Skärm-ID:"
   },
   "Leave this page open. Your screen will automatically update once it is assigned to a group.": {
-    "da": "Lad denne side være åben. Din skærm opdateres automatisk når den tildeles en gruppe."
+    "da": "Lad denne side være åben. Din skærm opdateres automatisk når den tildeles en gruppe.",
+    "sv": "Lämna denna sida öppen. Din skärm uppdateras automatiskt när den tilldelas en grupp."
   },
   "An error occurred during registration.": {
-    "da": "En fejl opstod under registrering."
+    "da": "En fejl opstod under registrering.",
+    "sv": "Ett fel uppstod under registreringen."
   },
   "Retry": {
-    "da": "Prøv igen"
+    "da": "Prøv igen",
+    "sv": "Försök igen"
   },
   "Invalid JSON response": {
-    "da": "Ugyldigt JSON svar"
+    "da": "Ugyldigt JSON svar",
+    "sv": "Ogiltigt JSON-svar"
   },
   "Confirm Delete": {
-    "da": "Bekræft Slet"
+    "da": "Bekræft Slet",
+    "sv": "Bekräfta borttagning"
   },
   "Delete": {
-    "da": "Slet"
+    "da": "Slet",
+    "sv": "Ta bort"
   },
   "Are you sure you want to delete": {
-    "da": "Er du sikker på at du vil slette"
+    "da": "Er du sikker på at du vil slette",
+    "sv": "Är du säker på att du vill ta bort"
   },
   "This action cannot be undone.": {
-    "da": "Denne handling kan ikke fortrydes."
+    "da": "Denne handling kan ikke fortrydes.",
+    "sv": "Denna åtgärd kan inte ångras."
   },
   "of": {
-    "da": "af"
+    "da": "af",
+    "sv": "av"
   },
   "Select": {
-    "da": "Vælg"
+    "da": "Vælg",
+    "sv": "Välj"
   },
   "Select all": {
-    "da": "Vælg alle"
+    "da": "Vælg alle",
+    "sv": "Välj alla"
   },
   "User Settings": {
-    "da": "Brugerindstillinger"
+    "da": "Brugerindstillinger",
+    "sv": "Användarinställningar"
   },
   "Change Organisation": {
-    "da": "Skift Organisation"
+    "da": "Skift Organisation",
+    "sv": "Byt organisation"
   },
   " Play Slideshow": {
-    "da": " Afspil Slideshow"
+    "da": " Afspil Slideshow",
+    "sv": " Spela Slideshow"
   },
   "Change Preview Aspect Ratio": {
-    "da": "Skift forhåndsvisning for størrelsesforhold"
+    "da": "Skift forhåndsvisning for størrelsesforhold",
+    "sv": "Ändra förhandsgranskningens bildförhållande"
   },
   " Undo": {
-    "da": " Fortryd"
+    "da": " Fortryd",
+    "sv": " Ångra"
   },
   " Redo": {
-    "da": " Gentag"
+    "da": " Gentag",
+    "sv": " Gör om"
   },
   "Background": {
-    "da": "Baggrund"
+    "da": "Baggrund",
+    "sv": "Bakgrund"
   },
   "Add Elements": {
-    "da": "Tilføj Elementer"
+    "da": "Tilføj Elementer",
+    "sv": "Lägg till element"
   },
   " Add Image": {
-    "da": " Tilføj Billede"
+    "da": " Tilføj Billede",
+    "sv": " Lägg till bild"
   },
   " Add Textbox": {
-    "da": " Tilføj Tekstboks"
+    "da": " Tilføj Tekstboks",
+    "sv": " Lägg till textruta"
   },
   " Add Video": {
-    "da": " Tilføj Video"
+    "da": " Tilføj Video",
+    "sv": " Lägg till video"
   },
   " Add Dynamic Content, like Widgets or API Integrations": {
-    "da": " Tilføj Dynamisk Indhold, som Widgets eller API Integrationer"
+    "da": " Tilføj Dynamisk Indhold, som Widgets eller API Integrationer",
+    "sv": " Lägg till dynamiskt innehåll, som widgetar eller API-integrationer"
   },
   " Embed Website into Slide. WARNING: Only works in Electron.": {
-    "da": " Indlejr Website i Slide. ADVARSEL: Virker kun i Electron."
+    "da": " Indlejr Website i Slide. ADVARSEL: Virker kun i Electron.",
+    "sv": " Bädda in webbplats i Slide. VARNING: Fungerar bara i Electron."
   },
   " Add Shape": {
-    "da": " Tilføj Form"
+    "da": " Tilføj Form",
+    "sv": " Lägg till form"
   },
   " Add HTML Element To Slide": {
-    "da": " Tilføj HTML Element Til Slide"
+    "da": " Tilføj HTML Element Til Slide",
+    "sv": " Lägg till HTML-element till Slide"
   },
   " Add Table": {
-    "da": " Tilføj Tabel"
+    "da": " Tilføj Tabel",
+    "sv": " Lägg till tabell"
   },
   " Add Placeholder for Template Structure": {
-    "da": " Tilføj Pladsholder for Skabelon Struktur"
+    "da": " Tilføj Pladsholder for Skabelon Struktur",
+    "sv": " Lägg till platshållare för mallstruktur"
   },
   "Background Color": {
-    "da": "Baggrundsfarve"
+    "da": "Baggrundsfarve",
+    "sv": "Bakgrundsfärg"
   },
   "Rotate": {
-    "da": "Roter"
+    "da": "Roter",
+    "sv": "Rotera"
   },
   "Border": {
-    "da": "Kant"
+    "da": "Kant",
+    "sv": "Ram"
   },
   "Padding": {
-    "da": "Polstring"
+    "da": "Polstring",
+    "sv": "Utfyllnad"
   },
   "Scale": {
-    "da": "Skalér"
+    "da": "Skalér",
+    "sv": "Skala"
   },
   "Opacity": {
-    "da": "Gennemsigtighed"
+    "da": "Gennemsigtighed",
+    "sv": "Opacitet"
   },
   "Add Slide": {
-    "da": "Tilføj Slide"
+    "da": "Tilføj Slide",
+    "sv": "Lägg till Slide"
   },
   "Error fetching user data:": {
-    "da": "Fejl ved hentning af brugerdata:"
+    "da": "Fejl ved hentning af brugerdata:",
+    "sv": "Fel vid hämtning av användardata:"
   },
   "An error occurred while fetching user data.": {
-    "da": "En fejl opstod under hentning af brugerdata."
+    "da": "En fejl opstod under hentning af brugerdata.",
+    "sv": "Ett fel uppstod vid hämtning av användardata."
   },
   "User information updated successfully!": {
-    "da": "Brugerinformation opdateret succesfuldt!"
+    "da": "Brugerinformation opdateret succesfuldt!",
+    "sv": "Användarinformation uppdaterades!"
   },
   "Error updating user info:": {
-    "da": "Fejl ved opdatering af brugerinfo:"
+    "da": "Fejl ved opdatering af brugerinfo:",
+    "sv": "Fel vid uppdatering av användarinfo:"
   },
   "An error occurred while updating user information.": {
-    "da": "En fejl opstod under opdatering af brugerinformation."
+    "da": "En fejl opstod under opdatering af brugerinformation.",
+    "sv": "Ett fel uppstod vid uppdatering av användarinformation."
   },
   "New passwords do not match.": {
-    "da": "Nye adgangskoder matcher ikke."
+    "da": "Nye adgangskoder matcher ikke.",
+    "sv": "De nya lösenorden stämmer inte överens."
   },
   "Password changed successfully!": {
-    "da": "Adgangskode ændret succesfuldt!"
+    "da": "Adgangskode ændret succesfuldt!",
+    "sv": "Lösenordet ändrades!"
   },
   "Error changing password:": {
-    "da": "Fejl ved ændring af adgangskode:"
+    "da": "Fejl ved ændring af adgangskode:",
+    "sv": "Fel vid ändring av lösenord:"
   },
   "An error occurred while changing password.": {
-    "da": "En fejl opstod under ændring af adgangskode."
+    "da": "En fejl opstod under ændring af adgangskode.",
+    "sv": "Ett fel uppstod vid ändring av lösenord."
   },
   "Failed to fetch slideshow playlists.": {
-    "da": "Kunne ikke hente slideshow afspilningslister."
+    "da": "Kunne ikke hente slideshow afspilningslister.",
+    "sv": "Det gick inte att hämta Slideshow-spellistor."
   },
   "Network error occurred, ": {
-    "da": "Netværksfejl opstod, "
+    "da": "Netværksfejl opstod, ",
+    "sv": "Nätverksfel uppstod, "
   },
   "Playlist name cannot be empty.": {
-    "da": "Afspilningsliste navn kan ikke være tomt."
+    "da": "Afspilningsliste navn kan ikke være tomt.",
+    "sv": "Spellistans namn kan inte vara tomt."
   },
   "Failed to create playlist.": {
-    "da": "Kunne ikke oprette afspilningsliste."
+    "da": "Kunne ikke oprette afspilningsliste.",
+    "sv": "Det gick inte att skapa spellistan."
   },
   "Playlist created!": {
-    "da": "Afspilningsliste oprettet!"
+    "da": "Afspilningsliste oprettet!",
+    "sv": "Spellistan skapades!"
   },
   "An unexpected error occurred.": {
-    "da": "En uventet fejl opstod."
+    "da": "En uventet fejl opstod.",
+    "sv": "Ett oväntat fel uppstod."
   },
   "Please select a playlist first.": {
-    "da": "Vælg en afspilningsliste først."
+    "da": "Vælg en afspilningsliste først.",
+    "sv": "Välj en spellista först."
   },
   "Failed to rename playlist.": {
-    "da": "Kunne ikke omdøbe afspilningsliste."
+    "da": "Kunne ikke omdøbe afspilningsliste.",
+    "sv": "Det gick inte att byta namn på spellistan."
   },
   "Renamed!": {
-    "da": "Omdøbt!"
+    "da": "Omdøbt!",
+    "sv": "Namnbyte klart!"
   },
   "Failed to delete playlist.": {
-    "da": "Kunne ikke slette afspilningsliste."
+    "da": "Kunne ikke slette afspilningsliste.",
+    "sv": "Det gick inte att ta bort spellistan."
   },
   "Failed to fetch playlist items.": {
-    "da": "Kunne ikke hente afspilningsliste elementer."
+    "da": "Kunne ikke hente afspilningsliste elementer.",
+    "sv": "Det gick inte att hämta spellistans objekt."
   },
   "Positions updated successfully.": {
-    "da": "Positioner opdateret succesfuldt."
+    "da": "Positioner opdateret succesfuldt.",
+    "sv": "Positionerna uppdaterades."
   },
   "Failed to update positions.": {
-    "da": "Kunne ikke opdatere positioner."
+    "da": "Kunne ikke opdatere positioner.",
+    "sv": "Det gick inte att uppdatera positionerna."
   },
   "Are you sure you want to delete this item from the playlist?": {
-    "da": "Er du sikker på at du vil slette dette element fra afspilningslisten?"
+    "da": "Er du sikker på at du vil slette dette element fra afspilningslisten?",
+    "sv": "Är du säker på att du vill ta bort detta objekt från spellistan?"
   },
   "Item deleted successfully.": {
-    "da": "Element slettet succesfuldt."
+    "da": "Element slettet succesfuldt.",
+    "sv": "Objekt togs bort."
   },
   "Failed to delete item.": {
-    "da": "Kunne ikke slette element."
+    "da": "Kunne ikke slette element.",
+    "sv": "Det gick inte att ta bort objektet."
   },
   "Failed to fetch slideshows": {
-    "da": "Kunne ikke hente slideshows"
+    "da": "Kunne ikke hente slideshows",
+    "sv": "Det gick inte att hämta Slideshows"
   },
   "Slideshow added to playlist.": {
-    "da": "Slideshow tilføjet til afspilningsliste."
+    "da": "Slideshow tilføjet til afspilningsliste.",
+    "sv": "Slideshow lades till i spellistan."
   },
   "Failed to add slideshow.": {
-    "da": "Kunne ikke tilføje slideshow."
+    "da": "Kunne ikke tilføje slideshow.",
+    "sv": "Det gick inte att lägga till Slideshow."
   },
   "Unexpected response format: ": {
-    "da": "Uventet svar format: "
+    "da": "Uventet svar format: ",
+    "sv": "Oväntat svarsformat: "
   },
   "Error creating suborg: ": {
-    "da": "Fejl ved oprettelse af underorganisation: "
+    "da": "Fejl ved oprettelse af underorganisation: ",
+    "sv": "Fel vid skapande av underorganisation: "
   },
   "Please enter a suborg name.": {
-    "da": "Indtast et underorganisation navn."
+    "da": "Indtast et underorganisation navn.",
+    "sv": "Ange ett namn på underorganisationen."
   },
   "Suborganisation created successfully!": {
-    "da": "Underorganisation oprettet succesfuldt!"
+    "da": "Underorganisation oprettet succesfuldt!",
+    "sv": "Underorganisationen skapades!"
   },
   "Error creating branch: ": {
-    "da": "Fejl ved oprettelse af afdeling: "
+    "da": "Fejl ved oprettelse af afdeling: ",
+    "sv": "Fel vid skapande av avdelning: "
   },
   "No suborg selected for branch creation!": {
-    "da": "Ingen underorganisation valgt for afdeling oprettelse!"
+    "da": "Ingen underorganisation valgt for afdeling oprettelse!",
+    "sv": "Ingen underorganisation vald för skapande av avdelning!"
   },
   "Please enter a branch name.": {
-    "da": "Indtast et afdelings navn."
+    "da": "Indtast et afdelings navn.",
+    "sv": "Ange ett avdelningsnamn."
   },
   "Branch created successfully!": {
-    "da": "Afdeling oprettet succesfuldt!"
+    "da": "Afdeling oprettet succesfuldt!",
+    "sv": "Avdelningen skapades!"
   },
   "Delete branch": {
-    "da": "Slet afdeling"
+    "da": "Slet afdeling",
+    "sv": "Ta bort avdelning"
   },
   "Failed to fetch org users:": {
-    "da": "Kunne ikke hente organisationsbrugere:"
+    "da": "Kunne ikke hente organisationsbrugere:",
+    "sv": "Det gick inte att hämta organisationens användare:"
   },
   "Failed to fetch memberships for user": {
-    "da": "Kunne ikke hente medlemskaber for bruger"
+    "da": "Kunne ikke hente medlemskaber for bruger",
+    "sv": "Det gick inte att hämta medlemskap för användare"
   },
   "Organisation Admins": {
-    "da": "Organisationsadministratorer"
+    "da": "Organisationsadministratorer",
+    "sv": "Organisationsadministratörer"
   },
   "Users": {
-    "da": "Brugere"
+    "da": "Brugere",
+    "sv": "Användare"
   },
   "No Suborganisation": {
-    "da": "Ingen Underorganisation"
+    "da": "Ingen Underorganisation",
+    "sv": "Ingen underorganisation"
   },
   "Remove Access": {
-    "da": "Fjern Adgang"
+    "da": "Fjern Adgang",
+    "sv": "Ta bort åtkomst"
   },
   "Error fetching memberships:": {
-    "da": "Fejl ved hentning af medlemskaber:"
+    "da": "Fejl ved hentning af medlemskaber:",
+    "sv": "Fel vid hämtning av medlemskap:"
   },
   "Failed to remove membership, status:": {
-    "da": "Kunne ikke fjerne medlemskab, status:"
+    "da": "Kunne ikke fjerne medlemskab, status:",
+    "sv": "Det gick inte att ta bort medlemskapet, status:"
   },
   "from the organization": {
-    "da": "fra organisationen"
+    "da": "fra organisationen",
+    "sv": "från organisationen"
   },
   "Error removing membership:": {
-    "da": "Fejl ved fjernelse af medlemskab:"
+    "da": "Fejl ved fjernelse af medlemskab:",
+    "sv": "Fel vid borttagning av medlemskap:"
   },
   "Failed to fetch suborganisations": {
-    "da": "Kunne ikke hente underorganisationer"
+    "da": "Kunne ikke hente underorganisationer",
+    "sv": "Det gick inte att hämta underorganisationer"
   },
   "Error fetching suborganisations:": {
-    "da": "Fejl ved hentning af underorganisationer:"
+    "da": "Fejl ved hentning af underorganisationer:",
+    "sv": "Fel vid hämtning av underorganisationer:"
   },
   "Branch": {
-    "da": "Afdeling"
+    "da": "Afdeling",
+    "sv": "Avdelning"
   },
   "No branches found.": {
-    "da": "Ingen afdelinger fundet."
+    "da": "Ingen afdelinger fundet.",
+    "sv": "Inga avdelningar hittades."
   },
   "Error creating user: ": {
-    "da": "Fejl ved oprettelse af bruger: "
+    "da": "Fejl ved oprettelse af bruger: ",
+    "sv": "Fel vid skapande av användare: "
   },
   "Error creating membership: ": {
-    "da": "Fejl ved oprettelse af medlemskab: "
+    "da": "Fejl ved oprettelse af medlemskab: ",
+    "sv": "Fel vid skapande av medlemskap: "
   },
   "Error updating suborg: ": {
-    "da": "Fejl ved opdatering af underorganisation: "
+    "da": "Fejl ved opdatering af underorganisation: ",
+    "sv": "Fel vid uppdatering av underorganisation: "
   },
   "No suborg ID found!": {
-    "da": "Intet underorganisation ID fundet!"
+    "da": "Intet underorganisation ID fundet!",
+    "sv": "Inget underorganisations-ID hittades!"
   },
   "Suborganisation updated successfully!": {
-    "da": "Underorganisation opdateret succesfuldt!"
+    "da": "Underorganisation opdateret succesfuldt!",
+    "sv": "Underorganisationen uppdaterades!"
   },
   "Delete suborg": {
-    "da": "Slet underorganisation"
+    "da": "Slet underorganisation",
+    "sv": "Ta bort underorganisation"
   },
   "Error updating branch: ": {
-    "da": "Fejl ved opdatering af afdeling: "
+    "da": "Fejl ved opdatering af afdeling: ",
+    "sv": "Fel vid uppdatering av avdelning: "
   },
   "No branch ID found!": {
-    "da": "Intet afdeling ID fundet!"
+    "da": "Intet afdeling ID fundet!",
+    "sv": "Inget avdelnings-ID hittades!"
   },
   "Branch updated successfully!": {
-    "da": "Afdeling opdateret succesfuldt!"
+    "da": "Afdeling opdateret succesfuldt!",
+    "sv": "Avdelningen uppdaterades!"
   },
   "Please fill out all required fields.": {
-    "da": "Udfyld alle påkrævede felter."
+    "da": "Udfyld alle påkrævede felter.",
+    "sv": "Fyll i alla obligatoriska fält."
   },
   "User created successfully!": {
-    "da": "Bruger oprettet succesfuldt!"
+    "da": "Bruger oprettet succesfuldt!",
+    "sv": "Användaren skapades!"
   },
   "No user selected.": {
-    "da": "Ingen bruger valgt."
+    "da": "Ingen bruger valgt.",
+    "sv": "Ingen användare vald."
   },
   "Please select a branch for the employee.": {
-    "da": "Vælg en afdeling for medarbejderen."
+    "da": "Vælg en afdeling for medarbejderen.",
+    "sv": "Välj en avdelning för medarbetaren."
   },
   "Error deleting branch: ": {
-    "da": "Fejl ved sletning af afdeling: "
+    "da": "Fejl ved sletning af afdeling: ",
+    "sv": "Fel vid borttagning av avdelning: "
   },
   "Branch deleted successfully!": {
-    "da": "Afdeling slettet succesfuldt!"
+    "da": "Afdeling slettet succesfuldt!",
+    "sv": "Avdelningen togs bort!"
   },
   "Error deleting user: ": {
-    "da": "Fejl ved sletning af bruger: "
+    "da": "Fejl ved sletning af bruger: ",
+    "sv": "Fel vid borttagning av användare: "
   },
   "Error deleting user:": {
-    "da": "Fejl ved sletning af bruger:"
+    "da": "Fejl ved sletning af bruger:",
+    "sv": "Fel vid borttagning av användare:"
   },
   "Error deleting suborg: ": {
-    "da": "Fejl ved sletning af underorganisation: "
+    "da": "Fejl ved sletning af underorganisation: ",
+    "sv": "Fel vid borttagning av underorganisation: "
   },
   "Suborganisation deleted successfully!": {
-    "da": "Underorganisation slettet succesfuldt!"
+    "da": "Underorganisation slettet succesfuldt!",
+    "sv": "Underorganisationen togs bort!"
   },
   "Copy": {
-    "da": "Kopiér"
+    "da": "Kopiér",
+    "sv": "Kopiera"
   },
   "Organization ID not found. Please refresh the page.": {
-    "da": "Organisations ID ikke fundet. Genindlæs siden."
+    "da": "Organisations ID ikke fundet. Genindlæs siden.",
+    "sv": "Organisations-ID hittades inte. Ladda om sidan."
   },
   "Failed to load categories": {
-    "da": "Kunne ikke indlæse kategorier"
+    "da": "Kunne ikke indlæse kategorier",
+    "sv": "Det gick inte att ladda kategorier"
   },
   "Failed to load tags": {
-    "da": "Kunne ikke indlæse tags"
+    "da": "Kunne ikke indlæse tags",
+    "sv": "Det gick inte att ladda taggar"
   },
   "Edit Category": {
-    "da": "Rediger Kategori"
+    "da": "Rediger Kategori",
+    "sv": "Redigera kategori"
   },
   "Edit Tag": {
-    "da": "Rediger Tag"
+    "da": "Rediger Tag",
+    "sv": "Redigera tagg"
   },
   "Category name is required": {
-    "da": "Kategori navn er påkrævet"
+    "da": "Kategori navn er påkrævet",
+    "sv": "Kategorinamn krävs"
   },
   "Category updated successfully": {
-    "da": "Kategori opdateret succesfuldt"
+    "da": "Kategori opdateret succesfuldt",
+    "sv": "Kategorin uppdaterades"
   },
   "Category created successfully": {
-    "da": "Kategori oprettet succesfuldt"
+    "da": "Kategori oprettet succesfuldt",
+    "sv": "Kategorin skapades"
   },
   "Failed to save category": {
-    "da": "Kunne ikke gemme kategori"
+    "da": "Kunne ikke gemme kategori",
+    "sv": "Det gick inte att spara kategorin"
   },
   "Tag name is required": {
-    "da": "Tag navn er påkrævet"
+    "da": "Tag navn er påkrævet",
+    "sv": "Taggnamn krävs"
   },
   "Tag updated successfully": {
-    "da": "Tag opdateret succesfuldt"
+    "da": "Tag opdateret succesfuldt",
+    "sv": "Taggen uppdaterades"
   },
   "Tag created successfully": {
-    "da": "Tag oprettet succesfuldt"
+    "da": "Tag oprettet succesfuldt",
+    "sv": "Taggen skapades"
   },
   "Failed to save tag": {
-    "da": "Kunne ikke gemme tag"
+    "da": "Kunne ikke gemme tag",
+    "sv": "Det gick inte att spara taggen"
   },
   "Category deleted successfully": {
-    "da": "Kategori slettet succesfuldt"
+    "da": "Kategori slettet succesfuldt",
+    "sv": "Kategorin togs bort"
   },
   "Tag deleted successfully": {
-    "da": "Tag slettet succesfuldt"
+    "da": "Tag slettet succesfuldt",
+    "sv": "Taggen togs bort"
   },
   "Error fetching branches.": {
-    "da": "Fejl ved hentning af afdelinger."
+    "da": "Fejl ved hentning af afdelinger.",
+    "sv": "Fel vid hämtning av avdelningar."
   },
   "Failed to load media files": {
-    "da": "Kunne ikke indlæse mediefiler"
+    "da": "Kunne ikke indlæse mediefiler",
+    "sv": "Det gick inte att ladda mediefiler"
   },
   "No media files found": {
-    "da": "Ingen mediefiler fundet"
+    "da": "Ingen mediefiler fundet",
+    "sv": "Inga mediefiler hittades"
   },
   "Not editable": {
-    "da": "Ikke redigerbar"
+    "da": "Ikke redigerbar",
+    "sv": "Inte redigerbar"
   },
   "Preview Media": {
-    "da": "Forhåndsvisning af Medie"
+    "da": "Forhåndsvisning af Medie",
+    "sv": "Förhandsgranska media"
   },
   "None": {
-    "da": "Ingen"
+    "da": "Ingen",
+    "sv": "Ingen"
   },
   "File extensions": {
-    "da": "Filtyper"
+    "da": "Filtyper",
+    "sv": "Filtillägg"
   },
   "Nothing selected": {
-    "da": "Intet valgt"
+    "da": "Intet valgt",
+    "sv": "Inget valt"
   },
   "Error fetching tags": {
-    "da": "Fejl ved hentning af tags"
+    "da": "Fejl ved hentning af tags",
+    "sv": "Fel vid hämtning av taggar"
   },
   "No tags available": {
-    "da": "Ingen tags tilgængelige"
+    "da": "Ingen tags tilgængelige",
+    "sv": "Inga taggar tillgängliga"
   },
   "Media successfully deleted": {
-    "da": "Medie slettet succesfuldt"
+    "da": "Medie slettet succesfuldt",
+    "sv": "Media togs bort"
   },
   "Failed to delete media": {
-    "da": "Kunne ikke slette medie"
+    "da": "Kunne ikke slette medie",
+    "sv": "Det gick inte att ta bort media"
   },
   "Please select a file to upload.": {
-    "da": "Vælg en fil at uploade."
+    "da": "Vælg en fil at uploade.",
+    "sv": "Välj en fil att ladda upp."
   },
   "The file must have a name": {
-    "da": "Filen skal have et navn"
+    "da": "Filen skal have et navn",
+    "sv": "Filen måste ha ett namn"
   },
   "Media successfully uploaded": {
-    "da": "Medie uploadet succesfuldt"
+    "da": "Medie uploadet succesfuldt",
+    "sv": "Media laddades upp"
   },
   "Media successfully updated": {
-    "da": "Medie opdateret succesfuldt"
+    "da": "Medie opdateret succesfuldt",
+    "sv": "Media uppdaterades"
   },
   "Failed to process media": {
-    "da": "Kunne ikke behandle medie"
+    "da": "Kunne ikke behandle medie",
+    "sv": "Det gick inte att bearbeta media"
   },
   "Failed to upload files": {
-    "da": "Kunne ikke uploade filer"
+    "da": "Kunne ikke uploade filer",
+    "sv": "Det gick inte att ladda upp filer"
   },
   "Failed to load fonts: ": {
-    "da": "Kunne ikke indlæse skrifttyper: "
+    "da": "Kunne ikke indlæse skrifttyper: ",
+    "sv": "Det gick inte att ladda teckensnitt: "
   },
   "Edit": {
-    "da": "Rediger"
+    "da": "Rediger",
+    "sv": "Redigera"
   },
   "Please fill in all required fields": {
-    "da": "Udfyld alle påkrævede felter"
+    "da": "Udfyld alle påkrævede felter",
+    "sv": "Fyll i alla obligatoriska fält"
   },
   "Font added successfully": {
-    "da": "Skrifttype tilføjet succesfuldt"
+    "da": "Skrifttype tilføjet succesfuldt",
+    "sv": "Teckensnittet lades till"
   },
   "Failed to add font": {
-    "da": "Kunne ikke tilføje skrifttype"
+    "da": "Kunne ikke tilføje skrifttype",
+    "sv": "Det gick inte att lägga till teckensnittet"
   },
   "Font updated successfully": {
-    "da": "Skrifttype opdateret succesfuldt"
+    "da": "Skrifttype opdateret succesfuldt",
+    "sv": "Teckensnittet uppdaterades"
   },
   "Failed to update font": {
-    "da": "Kunne ikke opdatere skrifttype"
+    "da": "Kunne ikke opdatere skrifttype",
+    "sv": "Det gick inte att uppdatera teckensnittet"
   },
   "Font deleted successfully": {
-    "da": "Skrifttype slettet succesfuldt"
+    "da": "Skrifttype slettet succesfuldt",
+    "sv": "Teckensnittet togs bort"
   },
   "Failed to delete font: ": {
-    "da": "Kunne ikke slette skrifttype: "
+    "da": "Kunne ikke slette skrifttype: ",
+    "sv": "Det gick inte att ta bort teckensnittet: "
   },
   "Failed to fetch API key.": {
-    "da": "Kunne ikke hente API nøgle."
+    "da": "Kunne ikke hente API nøgle.",
+    "sv": "Det gick inte att hämta API-nyckeln."
   },
   "Error fetching registration URL.": {
-    "da": "Fejl ved hentning af registrerings URL."
+    "da": "Fejl ved hentning af registrerings URL.",
+    "sv": "Fel vid hämtning av registrerings-URL."
   },
   "Are you sure you want to delete this display?": {
-    "da": "Er du sikker på at du vil slette denne skærm?"
+    "da": "Er du sikker på at du vil slette denne skærm?",
+    "sv": "Är du säker på att du vill ta bort denna skärm?"
   },
   "Please select a default slideshow playlist...": {
-    "da": "Vælg en standard slideshow afspilningsliste..."
+    "da": "Vælg en standard slideshow afspilningsliste...",
+    "sv": "Välj en standardspellista för Slideshow..."
   },
   "Select a default slideshow": {
-    "da": "Vælg en standard slideshow"
+    "da": "Vælg en standard slideshow",
+    "sv": "Välj ett standard-Slideshow"
   },
   "Select a default slideshow playlist": {
-    "da": "Vælg en standard slideshow afspilningsliste"
+    "da": "Vælg en standard slideshow afspilningsliste",
+    "sv": "Välj en standardspellista för Slideshow"
   },
   "Group name cannot be empty!": {
-    "da": "Gruppenavn kan ikke være tomt!"
+    "da": "Gruppenavn kan ikke være tomt!",
+    "sv": "Gruppnamnet kan inte vara tomt!"
   },
   "Please select a default slideshow.": {
-    "da": "Vælg en standard slideshow."
+    "da": "Vælg en standard slideshow.",
+    "sv": "Välj ett standard-Slideshow."
   },
   "Please select a default playlist.": {
-    "da": "Vælg en standard afspilningsliste."
+    "da": "Vælg en standard afspilningsliste.",
+    "sv": "Välj en standardspellista."
   },
   "Are you sure you want to delete this group?": {
-    "da": "Er du sikker på at du vil slette denne gruppe?"
+    "da": "Er du sikker på at du vil slette denne gruppe?",
+    "sv": "Är du säker på att du vill ta bort denna grupp?"
   },
   "Group deleted": {
-    "da": "Gruppe slettet"
+    "da": "Gruppe slettet",
+    "sv": "Grupp borttagen"
   },
   "Success": {
-    "da": "Succes"
+    "da": "Succes",
+    "sv": "Klart"
   },
   "Failed to copy URL.": {
-    "da": "Kunne ikke kopiere URL."
+    "da": "Kunne ikke kopiere URL.",
+    "sv": "Det gick inte att kopiera URL:en."
   },
   "Display name cannot be empty!": {
-    "da": "Skærmnavn kan ikke være tomt!"
+    "da": "Skærmnavn kan ikke være tomt!",
+    "sv": "Skärmnamnet kan inte vara tomt!"
   },
   "Please enter a group name.": {
-    "da": "Indtast et gruppenavn."
+    "da": "Indtast et gruppenavn.",
+    "sv": "Ange ett gruppnamn."
   },
   "Please select a slideshow.": {
-    "da": "Vælg en slideshow."
+    "da": "Vælg en slideshow.",
+    "sv": "Välj ett Slideshow."
   },
   "Please select a playlist.": {
-    "da": "Vælg en afspilningsliste."
+    "da": "Vælg en afspilningsliste.",
+    "sv": "Välj en spellista."
   },
   "Inactive Displays": {
-    "da": "Inaktive Skærme"
+    "da": "Inaktive Skærme",
+    "sv": "Inaktiva skärmar"
   },
   "Select a slideshow playlist": {
-    "da": "Vælg en slideshow afspilningsliste"
+    "da": "Vælg en slideshow afspilningsliste",
+    "sv": "Välj en Slideshow-spellista"
   },
   "Select Content": {
-    "da": "Vælg Indhold"
+    "da": "Vælg Indhold",
+    "sv": "Välj innehåll"
   },
   "Select a playlist": {
-    "da": "Vælg en afspilningsliste"
+    "da": "Vælg en afspilningsliste",
+    "sv": "Välj en spellista"
   },
   "Default": {
-    "da": "Standard"
+    "da": "Standard",
+    "sv": "Standard"
   },
   "Default: ": {
-    "da": "Standard: "
+    "da": "Standard: ",
+    "sv": "Standard: "
   },
   "Week ": {
-    "da": "Uge "
+    "da": "Uge ",
+    "sv": "Vecka "
   },
   "Today": {
-    "da": "I dag"
+    "da": "I dag",
+    "sv": "I dag"
   },
   "Day": {
-    "da": "Dag"
+    "da": "Dag",
+    "sv": "Dag"
   },
   "Add a one-time scheduled event": {
-    "da": "Tilføj en engangs planlagt begivenhed"
+    "da": "Tilføj en engangs planlagt begivenhed",
+    "sv": "Lägg till ett engångsschemalagt evenemang"
   },
   "Add a repeating weekly event": {
-    "da": "Tilføj en gentagende ugentlig begivenhed"
+    "da": "Tilføj en gentagende ugentlig begivenhed",
+    "sv": "Lägg till ett återkommande veckoevenemang"
   },
   "Calendar View": {
-    "da": "Kalender Visning"
+    "da": "Kalender Visning",
+    "sv": "Kalendervy"
   },
   "List View": {
-    "da": "Liste Visning"
+    "da": "Liste Visning",
+    "sv": "Listvy"
   },
   "Scheduled Events": {
-    "da": "Planlagte Begivenheder"
+    "da": "Planlagte Begivenheder",
+    "sv": "Schemalagda evenemang"
   },
   "Add Scheduled Content": {
-    "da": "Tilføj Planlagt Indhold"
+    "da": "Tilføj Planlagt Indhold",
+    "sv": "Lägg till schemalagt innehåll"
   },
   "Add Recurring Content": {
-    "da": "Tilføj Tilbagevendende Indhold"
+    "da": "Tilføj Tilbagevendende Indhold",
+    "sv": "Lägg till återkommande innehåll"
   },
   "No scheduled events found": {
-    "da": "Ingen planlagte begivenheder fundet"
+    "da": "Ingen planlagte begivenheder fundet",
+    "sv": "Inga schemalagda evenemang hittades"
   },
   "continues": {
-    "da": "fortsætter"
+    "da": "fortsætter",
+    "sv": "fortsätter"
   },
   "ends": {
-    "da": "slutter"
+    "da": "slutter",
+    "sv": "slutar"
   },
   "All day": {
-    "da": "Hele dagen"
+    "da": "Hele dagen",
+    "sv": "Hela dagen"
   },
   "Starts": {
-    "da": "Starter"
+    "da": "Starter",
+    "sv": "Börjar"
   },
   "Ends": {
-    "da": "Slutter"
+    "da": "Slutter",
+    "sv": "Slutar"
   },
   "Continues": {
-    "da": "Fortsætter"
+    "da": "Fortsætter",
+    "sv": "Fortsätter"
   },
   "Unknown Group": {
-    "da": "Ukendt Gruppe"
+    "da": "Ukendt Gruppe",
+    "sv": "Okänd grupp"
   },
   "Recurring Event": {
-    "da": "Tilbagevendende Begivenhed"
+    "da": "Tilbagevendende Begivenhed",
+    "sv": "Återkommande evenemang"
   },
   "Scheduled Content": {
-    "da": "Planlagt Indhold"
+    "da": "Planlagt Indhold",
+    "sv": "Schemalagt innehåll"
   },
   "Please fill in Group, Start, and End time!": {
-    "da": "Udfyld Gruppe, Start og Slut tid!"
+    "da": "Udfyld Gruppe, Start og Slut tid!",
+    "sv": "Fyll i grupp, start- och sluttid!"
   },
   "Select Content.": {
-    "da": "Vælg Indhold."
+    "da": "Vælg Indhold.",
+    "sv": "Välj innehåll."
   },
   "Are you sure you want to delete this scheduled content?": {
-    "da": "Er du sikker på at du vil slette dette planlagte indhold?"
+    "da": "Er du sikker på at du vil slette dette planlagte indhold?",
+    "sv": "Är du säker på att du vill ta bort detta schemalagda innehåll?"
   },
   "Please fill in Group and Active From date!": {
-    "da": "Udfyld Gruppe og Aktiv Fra dato!"
+    "da": "Udfyld Gruppe og Aktiv Fra dato!",
+    "sv": "Fyll i grupp och Aktiv från-datum!"
   },
   "Recurring event created successfully!": {
-    "da": "Tilbagevendende begivenhed oprettet succesfuldt!"
+    "da": "Tilbagevendende begivenhed oprettet succesfuldt!",
+    "sv": "Återkommande evenemang skapades!"
   },
   "Recurring event updated successfully!": {
-    "da": "Tilbagevendende begivenhed opdateret succesfuldt!"
+    "da": "Tilbagevendende begivenhed opdateret succesfuldt!",
+    "sv": "Återkommande evenemang uppdaterades!"
   },
   "Are you sure you want to delete this recurring event?": {
-    "da": "Er du sikker på at du vil slette denne tilbagevendende begivenhed?"
+    "da": "Er du sikker på at du vil slette denne tilbagevendende begivenhed?",
+    "sv": "Är du säker på att du vill ta bort detta återkommande evenemang?"
   },
   "Recurring event deleted successfully!": {
-    "da": "Tilbagevendende begivenhed slettet succesfuldt!"
+    "da": "Tilbagevendende begivenhed slettet succesfuldt!",
+    "sv": "Återkommande evenemang togs bort!"
   },
   "No groups found to toggle": {
-    "da": "Ingen grupper fundet at skifte"
+    "da": "Ingen grupper fundet at skifte",
+    "sv": "Inga grupper hittades att växla"
   },
   "No valid group IDs found": {
-    "da": "Ingen gyldige gruppe ID'er fundet"
+    "da": "Ingen gyldige gruppe ID'er fundet",
+    "sv": "Inga giltiga grupp-ID:n hittades"
   },
   "(No Category)": {
-    "da": "(Ingen Kategori)"
+    "da": "(Ingen Kategori)",
+    "sv": "(Ingen kategori)"
   },
   "Please provide a slideshow name.": {
-    "da": "Angiv et slideshow navn."
+    "da": "Angiv et slideshow navn.",
+    "sv": "Ange ett Slideshow-namn."
   },
   "Please select an aspect ratio.": {
-    "da": "Vælg et størrelsesforhold."
+    "da": "Vælg et størrelsesforhold.",
+    "sv": "Välj ett bildförhållande."
   },
   "Failed to create slideshow.": {
-    "da": "Kunne ikke oprette slideshow."
+    "da": "Kunne ikke oprette slideshow.",
+    "sv": "Det gick inte att skapa Slideshow."
   },
   "Slideshow created!": {
-    "da": "Slideshow oprettet!"
+    "da": "Slideshow oprettet!",
+    "sv": "Slideshow skapades!"
   },
   "Interactive": {
-    "da": "Interaktiv"
+    "da": "Interaktiv",
+    "sv": "Interaktiv"
   },
   "and": {
-    "da": "og"
+    "da": "og",
+    "sv": "och"
   },
   "more": {
-    "da": "mere"
+    "da": "mere",
+    "sv": "mer"
   },
   "No matching content found": {
-    "da": "Intet matchende indhold fundet"
+    "da": "Intet matchende indhold fundet",
+    "sv": "Inget matchande innehåll hittades"
   },
   "Edit Name": {
-    "da": "Rediger Navn"
+    "da": "Rediger Navn",
+    "sv": "Redigera namn"
   },
   "(None)": {
-    "da": "(Ingen)"
+    "da": "(Ingen)",
+    "sv": "(Ingen)"
   },
   "Edit Tags": {
-    "da": "Rediger Tags"
+    "da": "Rediger Tags",
+    "sv": "Redigera taggar"
   },
   "Slideshow duplicated!": {
-    "da": "Slideshow duplikeret!"
+    "da": "Slideshow duplikeret!",
+    "sv": "Slideshow duplicerades!"
   },
   "Slideshow deleted!": {
-    "da": "Slideshow slettet!"
+    "da": "Slideshow slettet!",
+    "sv": "Slideshow togs bort!"
   },
   "Updated slideshow!": {
-    "da": "Slideshow opdateret!"
+    "da": "Slideshow opdateret!",
+    "sv": "Slideshow uppdaterades!"
   },
   "No tags found": {
-    "da": "Ingen tags fundet"
+    "da": "Ingen tags fundet",
+    "sv": "Inga taggar hittades"
   },
   "No matching tags": {
-    "da": "Ingen matchende tags"
+    "da": "Ingen matchende tags",
+    "sv": "Inga matchande taggar"
   },
   "Failed to load colors: ": {
-    "da": "Kunne ikke indlæse farver: "
+    "da": "Kunne ikke indlæse farver: ",
+    "sv": "Det gick inte att ladda färger: "
   },
   "Save": {
-    "da": "Gem"
+    "da": "Gem",
+    "sv": "Spara"
   },
   "Edit Color": {
-    "da": "Rediger Farve"
+    "da": "Rediger Farve",
+    "sv": "Redigera färg"
   },
   "Color updated successfully": {
-    "da": "Farve opdateret succesfuldt"
+    "da": "Farve opdateret succesfuldt",
+    "sv": "Färgen uppdaterades"
   },
   "Color added successfully": {
-    "da": "Farve tilføjet succesfuldt"
+    "da": "Farve tilføjet succesfuldt",
+    "sv": "Färgen lades till"
   },
   "Failed to save color": {
-    "da": "Kunne ikke gemme farve"
+    "da": "Kunne ikke gemme farve",
+    "sv": "Det gick inte att spara färgen"
   },
   "Color deleted successfully": {
-    "da": "Farve slettet succesfuldt"
+    "da": "Farve slettet succesfuldt",
+    "sv": "Färgen togs bort"
   },
   "Failed to delete color: ": {
-    "da": "Kunne ikke slette farve: "
+    "da": "Kunne ikke slette farve: ",
+    "sv": "Det gick inte att ta bort färgen: "
   },
   "No active displays right now.": {
-    "da": "Ingen aktive skærme lige nu."
+    "da": "Ingen aktive skærme lige nu.",
+    "sv": "Inga aktiva skärmar just nu."
   },
   "All screens": {
-    "da": "Alle skærme"
+    "da": "Alle skærme",
+    "sv": "Alla skärmar"
   },
   "Unknown content": {
-    "da": "Ukendt indhold"
+    "da": "Ukendt indhold",
+    "sv": "Okänt innehåll"
   },
   "No recently edited content.": {
-    "da": "Intet nyligt redigeret indhold."
+    "da": "Intet nyligt redigeret indhold.",
+    "sv": "Inget nyligen redigerat innehåll."
   },
   "Open": {
-    "da": "Åbn"
+    "da": "Åbn",
+    "sv": "Öppna"
   },
   "No recently edited playlists.": {
-    "da": "Ingen nyligt redigerede afspilningslister."
+    "da": "Ingen nyligt redigerede afspilningslister.",
+    "sv": "Inga nyligen redigerade spellistor."
   },
   "No scheduled displays found.": {
-    "da": "Ingen planlagte skærme fundet."
+    "da": "Ingen planlagte skærme fundet.",
+    "sv": "Inga schemalagda skärmar hittades."
   },
   "Error initializing template editor page:": {
-    "da": "Fejl ved initialisering af skabelon editor side:"
+    "da": "Fejl ved initialisering af skabelon editor side:",
+    "sv": "Fel vid initiering av malleditorsida:"
   },
   "Preview container not found for ResizeObserver.": {
-    "da": "Forhåndsvisningscontainer ikke fundet for ResizeObserver."
+    "da": "Forhåndsvisningscontainer ikke fundet for ResizeObserver.",
+    "sv": "Förhandsgranskningsbehållare hittades inte för ResizeObserver."
   },
   "API key is required.": {
-    "da": "API nøgle er påkrævet."
+    "da": "API nøgle er påkrævet.",
+    "sv": "API-nyckel krävs."
   },
   "To confirm, type the following text exactly:": {
-    "da": "For at bekræfte, skriv følgende tekst præcist:"
+    "da": "For at bekræfte, skriv følgende tekst præcist:",
+    "sv": "För att bekräfta, skriv följande text exakt:"
   },
   "Type here:": {
-    "da": "Skriv her:"
+    "da": "Skriv her:",
+    "sv": "Skriv här:"
   },
   "Type the confirmation text above...": {
-    "da": "Skriv bekræftelsesteksten ovenfor..."
+    "da": "Skriv bekræftelsesteksten ovenfor...",
+    "sv": "Skriv bekräftelsetexten ovan..."
   },
   "The text you entered does not match the required confirmation text.": {
-    "da": "Teksten du indtastede matcher ikke den påkrævede bekræftelsestekst."
+    "da": "Teksten du indtastede matcher ikke den påkrævede bekræftelsestekst.",
+    "sv": "Texten du angav stämmer inte med bekräftelsetexten."
   },
   "User Details": {
-    "da": "Bruger Detaljer"
+    "da": "Bruger Detaljer",
+    "sv": "Användarinformation"
   },
   "Username": {
-    "da": "Brugernavn"
+    "da": "Brugernavn",
+    "sv": "Användarnamn"
   },
   "Email": {
-    "da": "E-mail"
+    "da": "E-mail",
+    "sv": "E-post"
   },
   "Suborganisation Memberships": {
-    "da": "Underorganisation Medlemskaber"
+    "da": "Underorganisation Medlemskaber",
+    "sv": "Underorganisationsmedlemskap"
   },
   "Add New Suborg Membership:": {
-    "da": "Tilføj Nyt Underorganisation Medlemskab:"
+    "da": "Tilføj Nyt Underorganisation Medlemskab:",
+    "sv": "Lägg till nytt underorganisationsmedlemskap:"
   },
   "Select a Suborganisation": {
-    "da": "Vælg en Underorganisation"
+    "da": "Vælg en Underorganisation",
+    "sv": "Välj en underorganisation"
   },
   "Select a Role": {
-    "da": "Vælg en Rolle"
+    "da": "Vælg en Rolle",
+    "sv": "Välj en roll"
   },
   "Employee": {
-    "da": "Medarbejder"
+    "da": "Medarbejder",
+    "sv": "Anställd"
   },
   "Suborg Admin": {
-    "da": "Underorganisation Admin"
+    "da": "Underorganisation Admin",
+    "sv": "Underorganisationsadmin"
   },
   "Select a Branch": {
-    "da": "Vælg en Afdeling"
+    "da": "Vælg en Afdeling",
+    "sv": "Välj en avdelning"
   },
   "Enter suborg name...": {
-    "da": "Indtast underorganisation navn..."
+    "da": "Indtast underorganisation navn...",
+    "sv": "Ange underorganisationsnamn..."
   },
   "Enter branch name...": {
-    "da": "Indtast afdeling navn..."
+    "da": "Indtast afdeling navn...",
+    "sv": "Ange avdelningsnamn..."
   },
   "Confirm Delete Suborganisation": {
-    "da": "Bekræft Slet Underorganisation"
+    "da": "Bekræft Slet Underorganisation",
+    "sv": "Bekräfta borttagning av underorganisation"
   },
   "Confirm Delete Branch": {
-    "da": "Bekræft Slet Afdeling"
+    "da": "Bekræft Slet Afdeling",
+    "sv": "Bekräfta borttagning av avdelning"
   },
   "Organisation Admin": {
-    "da": "Organisations Admin"
+    "da": "Organisations Admin",
+    "sv": "Organisationsadmin"
   },
   "Suborganisation Admin": {
-    "da": "Underorganisation Admin"
+    "da": "Underorganisation Admin",
+    "sv": "Underorganisationsadmin"
   },
   "Suborganisation": {
-    "da": "Underorganisation"
+    "da": "Underorganisation",
+    "sv": "Underorganisation"
   },
   "Select Branch": {
-    "da": "Vælg Afdeling"
+    "da": "Vælg Afdeling",
+    "sv": "Välj avdelning"
   },
   "First Name": {
-    "da": "Fornavn"
+    "da": "Fornavn",
+    "sv": "Förnamn"
   },
   "Last Name": {
-    "da": "Efternavn"
+    "da": "Efternavn",
+    "sv": "Efternamn"
   },
   "Password": {
-    "da": "Adgangskode"
+    "da": "Adgangskode",
+    "sv": "Lösenord"
   },
   "Language": {
-    "da": "Sprog"
+    "da": "Sprog",
+    "sv": "Språk"
   },
   "Create User": {
-    "da": "Opret Bruger"
+    "da": "Opret Bruger",
+    "sv": "Skapa användare"
   },
   "New Name": {
-    "da": "Nyt Navn"
+    "da": "Nyt Navn",
+    "sv": "Nytt namn"
   },
   "Description": {
-    "da": "Beskrivelse"
+    "da": "Beskrivelse",
+    "sv": "Beskrivning"
   },
   "Tag Name": {
-    "da": "Tag Navn"
+    "da": "Tag Navn",
+    "sv": "Taggnamn"
   },
   "Category Name": {
-    "da": "Kategori Navn"
+    "da": "Kategori Navn",
+    "sv": "Kategorinamn"
   },
   "Edit Font": {
-    "da": "Rediger Skrifttype"
+    "da": "Rediger Skrifttype",
+    "sv": "Redigera teckensnitt"
   },
   "Update Font": {
-    "da": "Opdater Skrifttype"
+    "da": "Opdater Skrifttype",
+    "sv": "Uppdatera teckensnitt"
   },
   "Are you sure you want to delete this font?": {
-    "da": "Er du sikker på at du vil slette denne skrifttype?"
+    "da": "Er du sikker på at du vil slette denne skrifttype?",
+    "sv": "Är du säker på att du vill ta bort detta teckensnitt?"
   },
   "Add New Font": {
-    "da": "Tilføj Ny Skrifttype"
+    "da": "Tilføj Ny Skrifttype",
+    "sv": "Lägg till nytt teckensnitt"
   },
   "Edit Scheduled Content": {
-    "da": "Rediger Planlagt Indhold"
+    "da": "Rediger Planlagt Indhold",
+    "sv": "Redigera schemalagt innehåll"
   },
   "Combine with Default Content": {
-    "da": "Kombinér med Standard Indhold"
+    "da": "Kombinér med Standard Indhold",
+    "sv": "Kombinera med standardinnehåll"
   },
   "If enabled, slides from this playlist will be added alongside the default content. If disabled, only this playlist will show.": {
-    "da": "Hvis aktiveret, slides fra denne afspilningsliste vil blive tilføjet sammen med standard indholdet. Hvis deaktiveret, vil kun denne afspilningsliste vises."
+    "da": "Hvis aktiveret, slides fra denne afspilningsliste vil blive tilføjet sammen med standard indholdet. Hvis deaktiveret, vil kun denne afspilningsliste vises.",
+    "sv": "Om aktiverat läggs slides från denna spellista till bredvid standardinnehållet. Om inaktiverat visas bara denna spellista."
   },
   "Group": {
-    "da": "Gruppe"
+    "da": "Gruppe",
+    "sv": "Grupp"
   },
   "Content Type": {
-    "da": "Indhold Type"
+    "da": "Indhold Type",
+    "sv": "Innehållstyp"
   },
   "Slideshow / Interactive Content": {
-    "da": "Slideshow / Interaktivt Indhold"
+    "da": "Slideshow / Interaktivt Indhold",
+    "sv": "Slideshow / Interaktivt innehåll"
   },
   "Slideshow Playlist": {
-    "da": "Slideshow Afspilningsliste"
+    "da": "Slideshow Afspilningsliste",
+    "sv": "Slideshow-spellista"
   },
   "Playlist": {
-    "da": "Afspilningsliste"
+    "da": "Afspilningsliste",
+    "sv": "Spellista"
   },
   "Update": {
-    "da": "Opdater"
+    "da": "Opdater",
+    "sv": "Uppdatera"
   },
   "Edit Recurring Scheduled Content": {
-    "da": "Rediger Tilbagevendende Planlagt Indhold"
+    "da": "Rediger Tilbagevendende Planlagt Indhold",
+    "sv": "Redigera återkommande schemalagt innehåll"
   },
   "Month": {
-    "da": "Måned"
+    "da": "Måned",
+    "sv": "Månad"
   },
   "Day of week": {
-    "da": "Ugedag"
+    "da": "Ugedag",
+    "sv": "Veckodag"
   },
   "Monday": {
-    "da": "Mandag"
+    "da": "Mandag",
+    "sv": "Måndag"
   },
   "Tuesday": {
-    "da": "Tirsdag"
+    "da": "Tirsdag",
+    "sv": "Tisdag"
   },
   "Wednesday": {
-    "da": "Onsdag"
+    "da": "Onsdag",
+    "sv": "Onsdag"
   },
   "Thursday": {
-    "da": "Torsdag"
+    "da": "Torsdag",
+    "sv": "Torsdag"
   },
   "Friday": {
-    "da": "Fredag"
+    "da": "Fredag",
+    "sv": "Fredag"
   },
   "Saturday": {
-    "da": "Lørdag"
+    "da": "Lørdag",
+    "sv": "Lördag"
   },
   "Sunday": {
-    "da": "Søndag"
+    "da": "Søndag",
+    "sv": "Söndag"
   },
   "Start Time": {
-    "da": "Start Tid"
+    "da": "Start Tid",
+    "sv": "Starttid"
   },
   "optional, defaults to 00:00": {
-    "da": "valgfri, standard til 00:00"
+    "da": "valgfri, standard til 00:00",
+    "sv": "valfri, standard 00:00"
   },
   "End Time": {
-    "da": "Slut Tid"
+    "da": "Slut Tid",
+    "sv": "Sluttid"
   },
   "optional, defaults to 23:59": {
-    "da": "valgfri, standard til 23:59"
+    "da": "valgfri, standard til 23:59",
+    "sv": "valfri, standard 23:59"
   },
   "Active From": {
-    "da": "Aktiv Fra"
+    "da": "Aktiv Fra",
+    "sv": "Aktiv från"
   },
   "Active Until": {
-    "da": "Aktiv Indtil"
+    "da": "Aktiv Indtil",
+    "sv": "Aktiv till"
   },
   "optional": {
-    "da": "valgfri"
+    "da": "valgfri",
+    "sv": "valfri"
   },
   "Edit Group": {
-    "da": "Rediger Gruppe"
+    "da": "Rediger Gruppe",
+    "sv": "Redigera grupp"
   },
   "Group Name": {
-    "da": "Gruppenavn"
+    "da": "Gruppenavn",
+    "sv": "Gruppnamn"
   },
   "Default Content Type": {
-    "da": "Standard Indhold Type"
+    "da": "Standard Indhold Type",
+    "sv": "Standardinnehållstyp"
   },
   "Default Slideshow": {
-    "da": "Standard Slideshow"
+    "da": "Standard Slideshow",
+    "sv": "Standard-Slideshow"
   },
   "Default Playlist": {
-    "da": "Standard Afspilningsliste"
+    "da": "Standard Afspilningsliste",
+    "sv": "Standardspellista"
   },
   "Select a default playlist": {
-    "da": "Vælg en standard afspilningsliste"
+    "da": "Vælg en standard afspilningsliste",
+    "sv": "Välj en standardspellista"
   },
   "Delete Group": {
-    "da": "Slet Gruppe"
+    "da": "Slet Gruppe",
+    "sv": "Ta bort grupp"
   },
   "Edit Display": {
-    "da": "Rediger Skærm"
+    "da": "Rediger Skærm",
+    "sv": "Redigera skärm"
   },
   "Display Name": {
-    "da": "Skærmnavn"
+    "da": "Skærmnavn",
+    "sv": "Skärmnamn"
   },
   "Display URL": {
-    "da": "Skærm URL"
+    "da": "Skærm URL",
+    "sv": "Skärm-URL"
   },
   "Copied!": {
-    "da": "Kopieret!"
+    "da": "Kopieret!",
+    "sv": "Kopierat!"
   },
   "Delete Display": {
-    "da": "Slet Skærm"
+    "da": "Slet Skærm",
+    "sv": "Ta bort skärm"
   },
   "Screen Registration URL": {
-    "da": "Skærm Registrerings URL"
+    "da": "Skærm Registrerings URL",
+    "sv": "Skärmregistrerings-URL"
   },
   "Confirm Action": {
-    "da": "Bekræft Handling"
+    "da": "Bekræft Handling",
+    "sv": "Bekräfta åtgärd"
   },
   "Are you sure?": {
-    "da": "Er du sikker?"
+    "da": "Er du sikker?",
+    "sv": "Är du säker?"
   },
   "Description (optional)": {
-    "da": "Beskrivelse (valgfri)"
+    "da": "Beskrivelse (valgfri)",
+    "sv": "Beskrivning (valfri)"
   },
   "Add Recurring Scheduled Content": {
-    "da": "Tilføj Tilbagevendende Planlagt Indhold"
+    "da": "Tilføj Tilbagevendende Planlagt Indhold",
+    "sv": "Lägg till återkommande schemalagt innehåll"
   },
   "Add Group": {
-    "da": "Tilføj Gruppe"
+    "da": "Tilføj Gruppe",
+    "sv": "Lägg till grupp"
   },
   "Enter group name": {
-    "da": "Indtast gruppenavn"
+    "da": "Indtast gruppenavn",
+    "sv": "Ange gruppnamn"
   },
   "Select Group": {
-    "da": "Vælg Gruppe"
+    "da": "Vælg Gruppe",
+    "sv": "Välj grupp"
   },
   "Your slideshow": {
-    "da": "Din slideshow"
+    "da": "Din slideshow",
+    "sv": "Ditt Slideshow"
   },
   "has been created.": {
-    "da": "er blevet oprettet."
+    "da": "er blevet oprettet.",
+    "sv": "har skapats."
   },
   "What would you like to do next?": {
-    "da": "Hvad vil du gerne gøre næste?"
+    "da": "Hvad vil du gerne gøre næste?",
+    "sv": "Vad vill du göra härnäst?"
   },
   "Stay Here": {
-    "da": "Bliv Her"
+    "da": "Bliv Her",
+    "sv": "Stanna här"
   },
   "Open Slideshow": {
-    "da": "Åbn Slideshow"
+    "da": "Åbn Slideshow",
+    "sv": "Öppna Slideshow"
   },
   "Interactive Mode": {
-    "da": "Interaktiv Tilstand"
+    "da": "Interaktiv Tilstand",
+    "sv": "Interaktivt läge"
   },
   "allows the content to be used with interactive devices (e.g. touch screens). It becomes possible to switch between slides by clicking on the elements.": {
-    "da": "tillader indholdet at blive brugt med interaktive enheder (f.eks. touch skærme). Det bliver muligt at skifte mellem slides ved at klikke på elementerne."
+    "da": "tillader indholdet at blive brugt med interaktive enheder (f.eks. touch skærme). Det bliver muligt at skifte mellem slides ved at klikke på elementerne.",
+    "sv": "tillåter att innehållet används med interaktiva enheter (t.ex. pekskärmar). Det går att växla mellan slides genom att klicka på elementen."
   },
   "Note:": {
-    "da": "Bemærk:"
+    "da": "Bemærk:",
+    "sv": "Obs!"
   },
   "This also has the effect of removing automatic changing between slides and makes the content unable to be part of a playlist": {
-    "da": "Dette har også effekten af at fjerne automatisk skift mellem slides og gør indholdet ude af stand til at være del af en afspilningsliste"
+    "da": "Dette har også effekten af at fjerne automatisk skift mellem slides og gør indholdet ude af stand til at være del af en afspilningsliste",
+    "sv": "Detta tar även bort automatisk växling mellan slides och gör att innehållet inte kan ingå i en spellista"
   },
   "Only use this mode if you want the content to be used with interactive devices.": {
-    "da": "Brug kun denne tilstand hvis du vil have indholdet brugt med interaktive enheder."
+    "da": "Brug kun denne tilstand hvis du vil have indholdet brugt med interaktive enheder.",
+    "sv": "Använd bara detta läge om du vill att innehållet ska användas med interaktiva enheter."
   },
   "You are unable to change the selected mode after creation.": {
-    "da": "Du kan ikke ændre den valgte tilstand efter oprettelse."
+    "da": "Du kan ikke ændre den valgte tilstand efter oprettelse.",
+    "sv": "Du kan inte ändra det valda läget efter att det skapats."
   },
   "Aspect Ratio": {
-    "da": "Størrelsesforhold"
+    "da": "Størrelsesforhold",
+    "sv": "Bildförhållande"
   },
   "Landscape": {
-    "da": "Landskab"
+    "da": "Landskab",
+    "sv": "Liggande"
   },
   "Portrait": {
-    "da": "Portræt"
+    "da": "Portræt",
+    "sv": "Stående"
   },
   "Delete Color": {
-    "da": "Slet Farve"
+    "da": "Slet Farve",
+    "sv": "Ta bort färg"
   },
   "Unpin Element": {
-    "da": "Frigør Element"
+    "da": "Frigør Element",
+    "sv": "Lossa element"
   },
   "Important:": {
-    "da": "Vigtigt:"
+    "da": "Vigtigt:",
+    "sv": "Viktigt:"
   },
   "When you unpin this element, it will only be visible on the slide where it was originally created.": {
-    "da": "Når du frigør dette element, vil det kun være synligt på slide hvor det oprindeligt blev oprettet."
+    "da": "Når du frigør dette element, vil det kun være synligt på slide hvor det oprindeligt blev oprettet.",
+    "sv": "När du lossar detta element kommer det bara vara synligt på den Slide där det ursprungligen skapades."
   },
   "This element was created on:": {
-    "da": "Dette element blev oprettet på:"
+    "da": "Dette element blev oprettet på:",
+    "sv": "Detta element skapades på:"
   },
   "Slide Name": {
-    "da": "Navn på slide"
+    "da": "Navn på slide",
+    "sv": "Slidens namn"
   },
   "Slide #": {
-    "da": "Slide #"
+    "da": "Slide #",
+    "sv": "Slide #"
   },
   "Are you sure you want to unpin this element?": {
-    "da": "Er du sikker på at du vil frigøre dette element?"
+    "da": "Er du sikker på at du vil frigøre dette element?",
+    "sv": "Är du säker på att du vill lossa detta element?"
   },
   "Unpin": {
-    "da": "Frigør"
+    "da": "Frigør",
+    "sv": "Lossa"
   },
   "Duration (seconds)": {
-    "da": "Varighed (sekunder)"
+    "da": "Varighed (sekunder)",
+    "sv": "Varaktighet (sekunder)"
   },
   "No templates found": {
-    "da": "Ingen skabeloner fundet"
+    "da": "Ingen skabeloner fundet",
+    "sv": "Inga mallar hittades"
   },
   "Enter slide name": {
-    "da": "Indtast navn på slide"
+    "da": "Indtast navn på slide",
+    "sv": "Ange slidens namn"
   },
   "Add Dynamic Content": {
-    "da": "Tilføj Dynamisk Indhold"
+    "da": "Tilføj Dynamisk Indhold",
+    "sv": "Lägg till dynamiskt innehåll"
   },
   "Choose a municipality:": {
-    "da": "Vælg en kommune:"
+    "da": "Vælg en kommune:",
+    "sv": "Välj en kommun:"
   },
   "Choose libraries:": {
-    "da": "Vælg biblioteker:"
+    "da": "Vælg biblioteker:",
+    "sv": "Välj bibliotek:"
   },
   "Select a municipality to load libraries.": {
-    "da": "Vælg en kommune for at hente biblioteker."
+    "da": "Vælg en kommune for at hente biblioteker.",
+    "sv": "Välj en kommun för att ladda bibliotek."
   },
   "Select one or more libraries to include in the slide.": {
-    "da": "Vælg et eller flere biblioteker, der skal med på sliden."
+    "da": "Vælg et eller flere biblioteker, der skal med på sliden.",
+    "sv": "Välj ett eller flera bibliotek att inkludera i Slide."
   },
   "Select library": {
-    "da": "Vælg et bibliotek"
+    "da": "Vælg et bibliotek",
+    "sv": "Välj bibliotek"
   },
   "Filter by categories:": {
-    "da": "Filtrer efter kategorier:"
+    "da": "Filtrer efter kategorier:",
+    "sv": "Filtrera efter kategorier:"
   },
   "Select a municipality to load categories.": {
-    "da": "Vælg en kommune for at hente kategorier."
+    "da": "Vælg en kommune for at hente kategorier.",
+    "sv": "Välj en kommun för att ladda kategorier."
   },
   "Select one or more categories, or leave blank to include all.": {
-    "da": "Vælg en eller flere kategorier, eller lad feltet være tomt for at inkludere alle."
+    "da": "Vælg en eller flere kategorier, eller lad feltet være tomt for at inkludere alle.",
+    "sv": "Välj en eller flera kategorier, eller lämna tomt för att inkludera alla."
   },
   "Number of days to display (From today):": {
-    "da": "Antal dage vist (Fra og med i dag):"
+    "da": "Antal dage vist (Fra og med i dag):",
+    "sv": "Antal dagar att visa (Från idag):"
   },
   "Enter number of days": {
-    "da": "Indtast antal dage"
+    "da": "Indtast antal dage",
+    "sv": "Ange antal dagar"
   },
   "Slide Duration (in seconds):": {
-    "da": "Slide varighed (i sekunder):"
+    "da": "Slide varighed (i sekunder):",
+    "sv": "Slidevaraktighet (i sekunder):"
   },
   "Select municipality": {
-    "da": "Vælg en kommune"
+    "da": "Vælg en kommune",
+    "sv": "Välj kommun"
   },
   "Selected events": {
-    "da": "Valgte begivenheder"
+    "da": "Valgte begivenheder",
+    "sv": "Valda evenemang"
   },
   "selected events": {
-    "da": "valgte begivenheder"
+    "da": "valgte begivenheder",
+    "sv": "valda evenemang"
   },
   "selected event": {
-    "da": "valgt begivenhed"
+    "da": "valgt begivenhed",
+    "sv": "valt evenemang"
   },
   "Displayed on the slide": {
-    "da": "Vises på slidet"
+    "da": "Vises på slidet",
+    "sv": "Visas på Slide"
   },
   "No events selected yet.": {
-    "da": "Ingen begivenheder valgt endnu."
+    "da": "Ingen begivenheder valgt endnu.",
+    "sv": "Inga evenemang valda ännu."
   },
   "Choose content:": {
-    "da": "Vælg indhold:"
+    "da": "Vælg indhold:",
+    "sv": "Välj innehåll:"
   },
   "Select a location...": {
-    "da": "Vælg en lokation..."
+    "da": "Vælg en lokation...",
+    "sv": "Välj en plats..."
   },
   "Select all sub-locations": {
-    "da": "Vælg alle under-lokationer"
+    "da": "Vælg alle under-lokationer",
+    "sv": "Välj alla underplatser"
   },
   "Scroll speed": {
-    "da": "Scroll hastighed"
+    "da": "Scroll hastighed",
+    "sv": "Rullningshastighet"
   },
   "Lower values = faster scrolling. Adjust to taste.": {
-    "da": "Lave værdier = hurtigere scrolling. Juster efter smag."
+    "da": "Lave værdier = hurtigere scrolling. Juster efter smag.",
+    "sv": "Lägre värden = snabbare rullning. Justera efter smak."
   },
   "Filter by Category": {
-    "da": "Filtrer efter kategori"
+    "da": "Filtrer efter kategori",
+    "sv": "Filtrera efter kategori"
   },
   "Search by Name...": {
-    "da": "Søg efter Navn..."
+    "da": "Søg efter Navn...",
+    "sv": "Sök efter namn..."
   },
   "Search": {
-    "da": "Søg"
+    "da": "Søg",
+    "sv": "Sök"
   },
   "Search slide types...": {
-    "da": "Søg efter dynamisk indhold..."
+    "da": "Søg efter dynamisk indhold...",
+    "sv": "Sök efter dynamiskt innehåll..."
   },
   "Generate Slide": {
-    "da": "Generer slide"
+    "da": "Generer slide",
+    "sv": "Generera Slide"
   },
   "Back to Overview": {
-    "da": "Tilbage til overblik"
+    "da": "Tilbage til overblik",
+    "sv": "Tillbaka till översikt"
   },
   "About this widget:": {
-    "da": "Om denne widget:"
+    "da": "Om denne widget:",
+    "sv": "Om denna widget:"
   },
   "Displays the daily schedule for a selected school from Speed Admin, showing courses, rooms, times, and teachers.": {
-    "da": "Viser den daglige plan for en valgt skole fra Speed Admin og viser fag, lokaler, tidspunkter og lærere."
+    "da": "Viser den daglige plan for en valgt skole fra Speed Admin og viser fag, lokaler, tidspunkter og lærere.",
+    "sv": "Visar det dagliga schemat för en vald skola från Speed Admin, med kurser, rum, tider och lärare."
   },
   "Select School": {
-    "da": "Vælg skole"
+    "da": "Vælg skole",
+    "sv": "Välj skola"
   },
   "Displayed Information": {
-    "da": "Viste oplysninger"
+    "da": "Viste oplysninger",
+    "sv": "Visad information"
   },
   "Course Titles": {
-    "da": "Fagtitler"
+    "da": "Fagtitler",
+    "sv": "Kurstitlar"
   },
   "Room Assignments": {
-    "da": "Lokaletildelinger"
+    "da": "Lokaletildelinger",
+    "sv": "Rumstilldelningar"
   },
   "Start & End Times": {
-    "da": "Start- og sluttider"
+    "da": "Start- og sluttider",
+    "sv": "Start- och sluttider"
   },
   "Teacher Information": {
-    "da": "Læreroplysninger"
+    "da": "Læreroplysninger",
+    "sv": "Lärarinformation"
   },
   "This element displays the live frontdesk queue for LTK Borgerservice, helping customers see current wait times and queue status.": {
-    "da": "Dette element viser live frontdesk-køen for LTK Borgerservice, og hjælper kunder med at se aktuelle ventetider og køstatus."
+    "da": "Dette element viser live frontdesk-køen for LTK Borgerservice, og hjælper kunder med at se aktuelle ventetider og køstatus.",
+    "sv": "Detta element visar live-kön vid receptionen för LTK Borgerservice och hjälper kunder att se aktuella väntetider och köstatus."
   },
   "Features:": {
-    "da": "Funktioner:"
+    "da": "Funktioner:",
+    "sv": "Funktioner:"
   },
   "Live Queue Status": {
-    "da": "Live kø status"
+    "da": "Live kø status",
+    "sv": "Live-köstatus"
   },
   "Real-time Updates": {
-    "da": "Realtid updateringer"
+    "da": "Realtid updateringer",
+    "sv": "Realtidsuppdateringar"
   },
   "Enter the full Dreambroker channel URL (e.g.,": {
-    "da": "Indsæt den fulde Dreambroker kanal URL (f.eks.,"
+    "da": "Indsæt den fulde Dreambroker kanal URL (f.eks.,",
+    "sv": "Ange den fullständiga Dreambroker-kanalens URL (t.ex.,"
   },
   "Audio Settings": {
-    "da": "Lyd indstillinger"
+    "da": "Lyd indstillinger",
+    "sv": "Ljudinställningar"
   },
   "Mute Video (Recommended for displays)": {
-    "da": "Slå lyden fra video (Anbefalet for skærme)"
+    "da": "Slå lyden fra video (Anbefalet for skærme)",
+    "sv": "Stäng av ljud för video (Rekommenderas för skärmar)"
   },
   "Videos are muted by default in edit mode. Audio settings only apply when the display is live.": {
-    "da": "Videoer er som standard slået fra i redigeringstilstand. Lydindstillinger gælder kun, når displayet er live."
+    "da": "Videoer er som standard slået fra i redigeringstilstand. Lydindstillinger gælder kun, når displayet er live.",
+    "sv": "Videor är tysta som standard i redigeringsläge. Ljudinställningar gäller bara när skärmen är live."
   },
   "DR-Style News Display:": {
-    "da": "DR-stil nyhedsvisning:"
+    "da": "DR-stil nyhedsvisning:",
+    "sv": "DR-stil nyhetsvisning:"
   },
   "Creates a news carousel with optional weather and clock, based on DR RSS Feed and DMI Weather API.": {
-    "da": "Opretter et nyhedskarousel med valgfri vejr- og klokkevisning, baseret på DR RSS-feed og DMI's vejr-API."
+    "da": "Opretter et nyhedskarousel med valgfri vejr- og klokkevisning, baseret på DR RSS-feed og DMI's vejr-API.",
+    "sv": "Skapar en nyhetskarusell med valfri väder- och klockvisning, baserad på DR RSS-feed och DMI:s väder-API."
   },
   "Settings": {
-    "da": "Indstillinger"
+    "da": "Indstillinger",
+    "sv": "Inställningar"
   },
   "Include Clock": {
-    "da": "Inkluder ur"
+    "da": "Inkluder ur",
+    "sv": "Inkludera klocka"
   },
   "Include Weather": {
-    "da": "Inkluder vejr"
+    "da": "Inkluder vejr",
+    "sv": "Inkludera väder"
   },
   "Title Font Size (rem)": {
-    "da": "Titel skrift størrelse (rem)"
+    "da": "Titel skrift størrelse (rem)",
+    "sv": "Titelteckenstorlek (rem)"
   },
   "Date font size (pixels)": {
-    "da": "Dato skriftstørrelse (pixels)"
+    "da": "Dato skriftstørrelse (pixels)",
+    "sv": "Datumteckenstorlek (pixlar)"
   },
   "Description Font Size (rem)": {
-    "da": "Beskrivelse skrift størrelse (rem)"
+    "da": "Beskrivelse skrift størrelse (rem)",
+    "sv": "Beskrivningsteckenstorlek (rem)"
   },
   "Category Badge Font Size (rem)": {
-    "da": "Kategori-badge skrift størrelse (rem)"
+    "da": "Kategori-badge skrift størrelse (rem)",
+    "sv": "Kategorimärkets teckenstorlek (rem)"
   },
   "Clock Font Size (rem)": {
-    "da": "Ur skrift størrelse (rem)"
+    "da": "Ur skrift størrelse (rem)",
+    "sv": "Klockteckenstorlek (rem)"
   },
   "Font size of the date header:": {
-    "da": "Skriftstørrelse for dato overskriften"
+    "da": "Skriftstørrelse for dato overskriften",
+    "sv": "Teckenstorlek för datumrubriken:"
   },
   "Font size of the opening hours (shown in the tabel):": {
-    "da": "Skriftstørrelsen for åbningstiderne (vist i tabellen):"
+    "da": "Skriftstørrelsen for åbningstiderne (vist i tabellen):",
+    "sv": "Teckenstorlek för öppettiderna (visas i tabellen):"
   },
   "Weather Font Size (rem)": {
-    "da": "Vejr skrift størrelse (rem)"
+    "da": "Vejr skrift størrelse (rem)",
+    "sv": "Väderteckenstorlek (rem)"
   },
   "Story Duration (seconds)": {
-    "da": "Historievarighed (sekunder)"
+    "da": "Historievarighed (sekunder)",
+    "sv": "Varaktighet per nyhet (sekunder)"
   },
   "Display Components": {
-    "da": "Visningskomponenter"
+    "da": "Visningskomponenter",
+    "sv": "Visningskomponenter"
   },
   "Include News": {
-    "da": "Inkluder nyheder"
+    "da": "Inkluder nyheder",
+    "sv": "Inkludera nyheter"
   },
   "Weather Location": {
-    "da": "Vejr lokation"
+    "da": "Vejr lokation",
+    "sv": "Väderlokation"
   },
   "Select location...": {
-    "da": "Vælg lokation..."
+    "da": "Vælg lokation...",
+    "sv": "Välj plats..."
   },
   "Ticker Settings": {
-    "da": "Ticker-indstillinger"
+    "da": "Ticker-indstillinger",
+    "sv": "Rullningsinställningar"
   },
   "Speed (px/sec):": {
-    "da": "Hastighed (px/sek):"
+    "da": "Hastighed (px/sek):",
+    "sv": "Hastighet (px/sek):"
   },
   "Font Size (rem):": {
-    "da": "Skrift størrelse (rem):"
+    "da": "Skrift størrelse (rem):",
+    "sv": "Teckenstorlek (rem):"
   },
   "The ticker will appear at the bottom of your display and scroll continuously. You can move it by dragging it to your desired position.": {
-    "da": "Tickeren vises nederst på din skærm og ruller kontinuerligt. Du kan flytte den ved at trække den til den ønskede position."
+    "da": "Tickeren vises nederst på din skærm og ruller kontinuerligt. Du kan flytte den ved at trække den til den ønskede position.",
+    "sv": "Rullningstexten visas längst ner på din skärm och rullar kontinuerligt. Du kan flytta den genom att dra den till önskad position."
   },
   "Displays a live digital clock that updates every second.": {
-    "da": "Viser et live digitalt ur, der opdateres hvert sekund."
+    "da": "Viser et live digitalt ur, der opdateres hvert sekund.",
+    "sv": "Visar en live digital klocka som uppdateras varje sekund."
   },
   "Clock Appearance": {
-    "da": "Ur design"
+    "da": "Ur design",
+    "sv": "Klockans utseende"
   },
   "Preset Colors": {
-    "da": "Forudindstillede farver"
+    "da": "Forudindstillede farver",
+    "sv": "Förinställda färger"
   },
   "White": {
-    "da": "Hvid"
+    "da": "Hvid",
+    "sv": "Vit"
   },
   "Black": {
-    "da": "Sort"
+    "da": "Sort",
+    "sv": "Svart"
   },
   "Red": {
-    "da": "Rød"
+    "da": "Rød",
+    "sv": "Röd"
   },
   "Blue": {
-    "da": "Blå"
+    "da": "Blå",
+    "sv": "Blå"
   },
   "Green": {
-    "da": "Grøn"
+    "da": "Grøn",
+    "sv": "Grön"
   },
   "Yellow": {
-    "da": "Gul"
+    "da": "Gul",
+    "sv": "Gul"
   },
   "Orange": {
-    "da": "Orange"
+    "da": "Orange",
+    "sv": "Orange"
   },
   "Purple": {
-    "da": "Lilla"
+    "da": "Lilla",
+    "sv": "Lila"
   },
   "Custom Color": {
-    "da": "Brugerdefineret farve"
+    "da": "Brugerdefineret farve",
+    "sv": "Anpassad färg"
   },
   "Click to choose a custom color": {
-    "da": "Klik for at vælge en brugerdefineret farve"
+    "da": "Klik for at vælge en brugerdefineret farve",
+    "sv": "Klicka för att välja en anpassad färg"
   },
   "Mute audio (Recommended for displays)": {
-    "da": "Slå lyden fra (Anbefalet for skærme)"
+    "da": "Slå lyden fra (Anbefalet for skærme)",
+    "sv": "Stäng av ljud (Rekommenderas för skärmar)"
   },
   "Streams are muted by default in edit mode. Audio settings only apply when the display is live.": {
-    "da": "Streams er som standard slået fra i redigeringstilstand. Lydindstillinger gælder kun, når displayet er live."
+    "da": "Streams er som standard slået fra i redigeringstilstand. Lydindstillinger gælder kun, når displayet er live.",
+    "sv": "Strömmar är tysta som standard i redigeringsläge. Ljudinställningar gäller bara när skärmen är live."
   },
   "Select Channel": {
-    "da": "Vælg kanal"
+    "da": "Vælg kanal",
+    "sv": "Välj kanal"
   },
   "Action": {
-    "da": "Handling"
+    "da": "Handling",
+    "sv": "Åtgärd"
   },
   "Slide Activation Settings": {
-    "da": "Slide Aktivering Indstillinger"
+    "da": "Slide Aktivering Indstillinger",
+    "sv": "Inställningar för Slide-aktivering"
   },
   "Enable Activation/Deactivation Dates": {
-    "da": "Aktivér Aktivering/Deaktivering Datoer"
+    "da": "Aktivér Aktivering/Deaktivering Datoer",
+    "sv": "Aktivera aktiverings-/avaktiveringsdatum"
   },
   "Activation Type": {
-    "da": "Aktivering Type"
+    "da": "Aktivering Type",
+    "sv": "Aktiveringstyp"
   },
   "One-time activation (specific dates)": {
-    "da": "Engangs aktivering (specifikke datoer)"
+    "da": "Engangs aktivering (specifikke datoer)",
+    "sv": "Engångsaktivering (specifika datum)"
   },
   "Recurring weekly activation": {
-    "da": "Tilbagevendende ugentlig aktivering"
+    "da": "Tilbagevendende ugentlig aktivering",
+    "sv": "Återkommande veckovis aktivering"
   },
   "Activation Date (inclusive):": {
-    "da": "Aktivering Dato (inklusiv):"
+    "da": "Aktivering Dato (inklusiv):",
+    "sv": "Aktiveringsdatum (inklusivt):"
   },
   "Deactivation Date (inclusive):": {
-    "da": "Deaktivering Dato (inklusiv):"
+    "da": "Deaktivering Dato (inklusiv):",
+    "sv": "Avaktiveringsdatum (inklusivt):"
   },
   "Weekly Recurring Intervals": {
-    "da": "Ugentlige Tilbagevendende Intervaller"
+    "da": "Ugentlige Tilbagevendende Intervaller",
+    "sv": "Veckovisa återkommande intervall"
   },
   "Save Slide as Template": {
-    "da": "Gem Slide som Skabelon"
+    "da": "Gem Slide som Skabelon",
+    "sv": "Spara Slide som mall"
   },
   "Template Name": {
-    "da": "Skabelon Navn"
+    "da": "Skabelon Navn",
+    "sv": "Mallnamn"
   },
   "Show Grid": {
-    "da": "Vis Gitter"
+    "da": "Vis Gitter",
+    "sv": "Visa rutnät"
   },
   "Confirm Background Image Removal": {
-    "da": "Bekræft Baggrundsbillede Fjernelse"
+    "da": "Bekræft Baggrundsbillede Fjernelse",
+    "sv": "Bekräfta borttagning av bakgrundsbild"
   },
   "Are you sure you want to remove the background image?": {
-    "da": "Er du sikker på at du vil fjerne baggrundsbilledet?"
+    "da": "Er du sikker på at du vil fjerne baggrundsbilledet?",
+    "sv": "Är du säker på att du vill ta bort bakgrundsbilden?"
   },
   "Remove": {
-    "da": "Fjern"
+    "da": "Fjern",
+    "sv": "Ta bort"
   },
   "Uploading...": {
-    "da": "Uploader..."
+    "da": "Uploader...",
+    "sv": "Laddar upp..."
   },
   "Select File": {
-    "da": "Vælg Fil"
+    "da": "Vælg Fil",
+    "sv": "Välj fil"
   },
   "Select files": {
-    "da": "Vælg filer"
+    "da": "Vælg filer",
+    "sv": "Välj filer"
   },
   "Accepted types: PNG, JPEG, JPG, SVG, PDF, GIF, WebP, MP4, WebM": {
-    "da": "Accepterede typer: PNG, JPEG, JPG, SVG, PDF, GIF, WebP, MP4, WebM"
+    "da": "Accepterede typer: PNG, JPEG, JPG, SVG, PDF, GIF, WebP, MP4, WebM",
+    "sv": "Tillåtna typer: PNG, JPEG, JPG, SVG, PDF, GIF, WebP, MP4, WebM"
   },
   "Selected Files": {
-    "da": "Valgte Filer"
+    "da": "Valgte Filer",
+    "sv": "Valda filer"
   },
   "File Name": {
-    "da": "Fil Navn"
+    "da": "Fil Navn",
+    "sv": "Filnamn"
   },
   "File name": {
-    "da": "Fil navn"
+    "da": "Fil navn",
+    "sv": "Filnamn"
   },
   "Unable to modify file names when uploading multiple files at once": {
-    "da": "Kan ikke ændre filnavne når der uploades flere filer på én gang"
+    "da": "Kan ikke ændre filnavne når der uploades flere filer på én gang",
+    "sv": "Det går inte att ändra filnamn när flera filer laddas upp samtidigt"
   },
   "Enter file name": {
-    "da": "Indtast fil navn"
+    "da": "Indtast fil navn",
+    "sv": "Ange filnamn"
   },
   "Category select": {
-    "da": "Kategori vælg"
+    "da": "Kategori vælg",
+    "sv": "Välj kategori"
   },
   "Select a category...": {
-    "da": "Vælg en kategori..."
+    "da": "Vælg en kategori...",
+    "sv": "Välj en kategori..."
   },
   "Insert Image": {
-    "da": "Indsæt Billede"
+    "da": "Indsæt Billede",
+    "sv": "Infoga bild"
   },
   "Upload": {
-    "da": "Upload"
+    "da": "Upload",
+    "sv": "Ladda upp"
   },
   "Image": {
-    "da": "Billede"
+    "da": "Billede",
+    "sv": "Bild"
   },
   "Background:": {
-    "da": "Baggrund:"
+    "da": "Baggrund:",
+    "sv": "Bakgrund:"
   },
   "Filters": {
-    "da": "Filtre"
+    "da": "Filtre",
+    "sv": "Filter"
   },
   "HTML Element Editor": {
-    "da": "HTML Element Editor"
+    "da": "HTML Element Editor",
+    "sv": "HTML-elementredigerare"
   },
   "Update Preview": {
-    "da": "Opdater Forhåndsvisning"
+    "da": "Opdater Forhåndsvisning",
+    "sv": "Uppdatera förhandsgranskning"
   },
   "Embed Website": {
-    "da": "Indlejr Website"
+    "da": "Indlejr Website",
+    "sv": "Bädda in webbplats"
   },
   "Website URL": {
-    "da": "Hjemmeside URL"
+    "da": "Hjemmeside URL",
+    "sv": "Webbplats-URL"
   },
   "Select Website From List": {
-    "da": "Vælg Website Fra Liste"
+    "da": "Vælg Website Fra Liste",
+    "sv": "Välj webbplats från lista"
   },
   "Choose from the existing URLs below or enter a new one above.": {
-    "da": "Vælg fra de eksisterende URLs nedenfor eller indtast en ny ovenfor."
+    "da": "Vælg fra de eksisterende URLs nedenfor eller indtast en ny ovenfor.",
+    "sv": "Välj bland de befintliga URL:erna nedan eller ange en ny ovan."
   },
   "Embed": {
-    "da": "Indlejr"
+    "da": "Indlejr",
+    "sv": "Bädda in"
   },
   "Background Image Options": {
-    "da": "Baggrundsbillede Indstillinger"
+    "da": "Baggrundsbillede Indstillinger",
+    "sv": "Alternativ för bakgrundsbild"
   },
   "Background Image": {
-    "da": "Baggrundsbillede"
+    "da": "Baggrundsbillede",
+    "sv": "Bakgrundsbild"
   },
   "Change Background Image": {
-    "da": "Skift Baggrundsbillede"
+    "da": "Skift Baggrundsbillede",
+    "sv": "Byt bakgrundsbild"
   },
   "Select a different image for the slide background": {
-    "da": "Vælg et andet billede for slide baggrunden"
+    "da": "Vælg et andet billede for slide baggrunden",
+    "sv": "Välj en annan bild till Slide-bakgrunden"
   },
   "Sizing & Repeat": {
-    "da": "Størrelse & Gentag"
+    "da": "Størrelse & Gentag",
+    "sv": "Storlek & Upprepa"
   },
   "Contain": {
-    "da": "Indehold"
+    "da": "Indehold",
+    "sv": "Anpassa"
   },
   "Original Size": {
-    "da": "Original Størrelse"
+    "da": "Original Størrelse",
+    "sv": "Originalstorlek"
   },
   "Stretch": {
-    "da": "Stræk"
+    "da": "Stræk",
+    "sv": "Sträck"
   },
   "Repeat": {
-    "da": "Gentag"
+    "da": "Gentag",
+    "sv": "Upprepa"
   },
   "Top Left": {
-    "da": "Øverst Venstre"
+    "da": "Øverst Venstre",
+    "sv": "Övre vänster"
   },
   "Center": {
-    "da": "Center"
+    "da": "Center",
+    "sv": "Mitten"
   },
   "Top Right": {
-    "da": "Øverst Højre"
+    "da": "Øverst Højre",
+    "sv": "Övre höger"
   },
   "Bottom Left": {
-    "da": "Nederst Venstre"
+    "da": "Nederst Venstre",
+    "sv": "Nedre vänster"
   },
   "Bottom Right": {
-    "da": "Nederst Højre"
+    "da": "Nederst Højre",
+    "sv": "Nedre höger"
   },
   "Remove Background": {
-    "da": "Fjern Baggrund"
+    "da": "Fjern Baggrund",
+    "sv": "Ta bort bakgrund"
   },
   "Remove Background Image": {
-    "da": "Fjern Baggrundsbillede"
+    "da": "Fjern Baggrundsbillede",
+    "sv": "Ta bort bakgrundsbild"
   },
   "Textbox": {
-    "da": "Tekstboks"
+    "da": "Tekstboks",
+    "sv": "Textruta"
   },
   "Line Height": {
-    "da": "Linje Højde"
+    "da": "Linje Højde",
+    "sv": "Radhöjd"
   },
   "Text Color": {
-    "da": "Tekstfarve"
+    "da": "Tekstfarve",
+    "sv": "Textfärg"
   },
   "Video": {
-    "da": "Video"
+    "da": "Video",
+    "sv": "Video"
   },
   "Change": {
-    "da": "Skift"
+    "da": "Skift",
+    "sv": "Ändra"
   },
   "Volume": {
-    "da": "Lydstyrke"
+    "da": "Lydstyrke",
+    "sv": "Volym"
   },
   "Horizontal Align": {
-    "da": "Horisontal Juster"
+    "da": "Horisontal Juster",
+    "sv": "Horisontell justering"
   },
   "Vertical Align": {
-    "da": "Vertikal Juster"
+    "da": "Vertikal Juster",
+    "sv": "Vertikal justering"
   },
   "Structure": {
-    "da": "Struktur"
+    "da": "Struktur",
+    "sv": "Struktur"
   },
   "Typography": {
-    "da": "Typografi"
+    "da": "Typografi",
+    "sv": "Typografi"
   },
   "Table Colors": {
-    "da": "Tabel Farver"
+    "da": "Tabel Farver",
+    "sv": "Tabellfärger"
   },
   "Colors": {
-    "da": "Farver"
+    "da": "Farver",
+    "sv": "Färger"
   },
   "Auto": {
-    "da": "Auto"
+    "da": "Auto",
+    "sv": "Auto"
   },
   "Even": {
-    "da": "Lige"
+    "da": "Lige",
+    "sv": "Jämn"
   },
   "Change element type": {
-    "da": "Skift element type"
+    "da": "Skift element type",
+    "sv": "Ändra elementtyp"
   },
   "Sizing": {
-    "da": "Størrelse"
+    "da": "Størrelse",
+    "sv": "Storlek"
   },
   "Original": {
-    "da": "Original"
+    "da": "Original",
+    "sv": "Original"
   },
   "Edit HTML": {
-    "da": "Rediger HTML"
+    "da": "Rediger HTML",
+    "sv": "Redigera HTML"
   },
   "Change Dynamic Content": {
-    "da": "Skift Dynamisk Indhold"
+    "da": "Skift Dynamisk Indhold",
+    "sv": "Ändra dynamiskt innehåll"
   },
   "Please select a slide first!": {
-    "da": "Vælg en slide først!"
+    "da": "Vælg en slide først!",
+    "sv": "Välj en Slide först!"
   },
   "Failed to load custom fonts.": {
-    "da": "Kunne ikke indlæse brugerdefinerede skrifttyper."
+    "da": "Kunne ikke indlæse brugerdefinerede skrifttyper.",
+    "sv": "Det gick inte att ladda anpassade teckensnitt."
   },
   "Failed to load custom colors.": {
-    "da": "Kunne ikke indlæse brugerdefinerede farver."
+    "da": "Kunne ikke indlæse brugerdefinerede farver.",
+    "sv": "Det gick inte att ladda anpassade färger."
   },
   "Remove Color": {
-    "da": "Fjern Farve"
+    "da": "Fjern Farve",
+    "sv": "Ta bort färg"
   },
   "selected": {
-    "da": "valgt"
+    "da": "valgt",
+    "sv": "vald"
   },
   "No slide index provided.": {
-    "da": "Intet slide indeks angivet."
+    "da": "Intet slide indeks angivet.",
+    "sv": "Inget Slide-index angivet."
   },
   "New Blank Template": {
-    "da": "Ny Tom Skabelon"
+    "da": "Ny Tom Skabelon",
+    "sv": "Ny tom mall"
   },
   "Template": {
-    "da": "Skabelon"
+    "da": "Skabelon",
+    "sv": "Mall"
   },
   "Create New Blank Template": {
-    "da": "Opret Ny Tom Skabelon"
+    "da": "Opret Ny Tom Skabelon",
+    "sv": "Skapa ny tom mall"
   },
   "Save Template": {
-    "da": "Gem Skabelon"
+    "da": "Gem Skabelon",
+    "sv": "Spara mall"
   },
   "Cannot edit template: Invalid template data.": {
-    "da": "Kan ikke redigere skabelon: Ugyldig skabelon data."
+    "da": "Kan ikke redigere skabelon: Ugyldig skabelon data.",
+    "sv": "Kan inte redigera mallen: Ogiltig malldata."
   },
   "Edit Template Details": {
-    "da": "Rediger Skabelon Detaljer"
+    "da": "Rediger Skabelon Detaljer",
+    "sv": "Redigera mallinformation"
   },
   "Please enter a template name.": {
-    "da": "Indtast et skabelon navn."
+    "da": "Indtast et skabelon navn.",
+    "sv": "Ange ett mallnamn."
   },
   "Failed to update template metadata: ": {
-    "da": "Kunne ikke opdatere skabelon metadata: "
+    "da": "Kunne ikke opdatere skabelon metadata: ",
+    "sv": "Det gick inte att uppdatera mallens metadata: "
   },
   "Template details updated successfully.": {
-    "da": "Skabelon detaljer opdateret succesfuldt."
+    "da": "Skabelon detaljer opdateret succesfuldt.",
+    "sv": "Mallinformationen uppdaterades."
   },
   "Error: ": {
-    "da": "Fejl: "
+    "da": "Fejl: ",
+    "sv": "Fel: "
   },
   "Failed to save template: ": {
-    "da": "Kunne ikke gemme skabelon: "
+    "da": "Kunne ikke gemme skabelon: ",
+    "sv": "Det gick inte att spara mallen: "
   },
   "Template saved: ": {
-    "da": "Skabelon gemt: "
+    "da": "Skabelon gemt: ",
+    "sv": "Mall sparad: "
   },
   "No images found": {
-    "da": "Ingen billeder fundet"
+    "da": "Ingen billeder fundet",
+    "sv": "Inga bilder hittades"
   },
   "No videos found": {
-    "da": "Ingen videoer fundet"
+    "da": "Ingen videoer fundet",
+    "sv": "Inga videor hittades"
   },
   "Insert": {
-    "da": "Indsæt"
+    "da": "Indsæt",
+    "sv": "Infoga"
   },
   "No branches available": {
-    "da": "Ingen afdelinger tilgængelige"
+    "da": "Ingen afdelinger tilgængelige",
+    "sv": "Inga avdelningar tillgängliga"
   },
   "Uploaded by": {
-    "da": "Uploadet af"
+    "da": "Uploadet af",
+    "sv": "Uppladdad av"
   },
   "Media succesfully deleted": {
-    "da": "Medie slettet succesfuldt"
+    "da": "Medie slettet succesfuldt",
+    "sv": "Media togs bort"
   },
   "Remove file": {
-    "da": "Fjern fil"
+    "da": "Fjern fil",
+    "sv": "Ta bort fil"
   },
   "Hide Filters": {
-    "da": "Skjul Filtre"
+    "da": "Skjul Filtre",
+    "sv": "Dölj filter"
   },
   "Show Filters": {
-    "da": "Vis Filtre"
+    "da": "Vis Filtre",
+    "sv": "Visa filter"
   },
   "Reset Filters": {
-    "da": "Ryd filtre"
+    "da": "Ryd filtre",
+    "sv": "Återställ filter"
   },
   "Clear all": {
-    "da": "Ryd alle"
+    "da": "Ryd alle",
+    "sv": "Rensa alla"
   },
   "Please enter some dynamic content (HTML).": {
-    "da": "Indtast noget dynamisk indhold (HTML)."
+    "da": "Indtast noget dynamisk indhold (HTML).",
+    "sv": "Ange dynamiskt innehåll (HTML)."
   },
   "(none)": {
-    "da": "(ingen)"
+    "da": "(ingen)",
+    "sv": "(ingen)"
   },
   "No form available.": {
-    "da": "Ingen formular tilgængelig."
+    "da": "Ingen formular tilgængelig.",
+    "sv": "Inget formulär tillgängligt."
   },
   "Yes": {
-    "da": "Ja"
+    "da": "Ja",
+    "sv": "Ja"
   },
   "Double click to edit text": {
-    "da": "Dobbeltklik for at redigere tekst"
+    "da": "Dobbeltklik for at redigere tekst",
+    "sv": "Dubbelklicka för att redigera text"
   },
   "Header": {
-    "da": "Overskrift"
+    "da": "Overskrift",
+    "sv": "Rubrik"
   },
   "Row": {
-    "da": "Række"
+    "da": "Række",
+    "sv": "Rad"
   },
   "Col": {
-    "da": "Kol"
+    "da": "Kol",
+    "sv": "Kol"
   },
   "Invalid table dimensions. Rows: 1-20, Cols: 1-10": {
-    "da": "Ugyldige tabel dimensioner. Rækker: 1-20, Kolonner: 1-10"
+    "da": "Ugyldige tabel dimensioner. Rækker: 1-20, Kolonner: 1-10",
+    "sv": "Ogiltiga tabelldimensioner. Rader: 1–20, Kolumner: 1–10"
   },
   "Structure & Layout": {
-    "da": "Struktur & Layout"
+    "da": "Struktur & Layout",
+    "sv": "Struktur & layout"
   },
   "Number of Rows:": {
-    "da": "Antal Rækker:"
+    "da": "Antal Rækker:",
+    "sv": "Antal rader:"
   },
   "Number of Columns:": {
-    "da": "Antal Kolonner:"
+    "da": "Antal Kolonner:",
+    "sv": "Antal kolumner:"
   },
   "Cell Sizing:": {
-    "da": "Celle Størrelse:"
+    "da": "Celle Størrelse:",
+    "sv": "Cellstorlek:"
   },
   "Header Font Size:": {
-    "da": "Header Skrifttype Størrelse:"
+    "da": "Header Skrifttype Størrelse:",
+    "sv": "Rubrikens teckenstorlek:"
   },
   "Header Font Family:": {
-    "da": "Header Skrifttype Familie:"
+    "da": "Header Skrifttype Familie:",
+    "sv": "Rubrikens teckensnittsfamilj:"
   },
   "Row Font Size:": {
-    "da": "Række Skrifttype Størrelse:"
+    "da": "Række Skrifttype Størrelse:",
+    "sv": "Radens teckenstorlek:"
   },
   "Row Font Family:": {
-    "da": "Række Skrifttype Familie:"
+    "da": "Række Skrifttype Familie:",
+    "sv": "Radens teckensnittsfamilj:"
   },
   "Transparent": {
-    "da": "Gennemsigtig"
+    "da": "Gennemsigtig",
+    "sv": "Transparent"
   },
   "Choose Color": {
-    "da": "Vælg Farve"
+    "da": "Vælg Farve",
+    "sv": "Välj färg"
   },
   "Selecting": {
-    "da": "Vælger"
+    "da": "Vælger",
+    "sv": "Väljer"
   },
   "Font Color": {
-    "da": "Skrifttype Farve"
+    "da": "Skrifttype Farve",
+    "sv": "Teckenfärg"
   },
   "Header Background": {
-    "da": "Header Baggrund"
+    "da": "Header Baggrund",
+    "sv": "Rubrikbakgrund"
   },
   "Header Font": {
-    "da": "Header Skrifttype"
+    "da": "Header Skrifttype",
+    "sv": "Rubrikteckensnitt"
   },
   "Header Colors": {
-    "da": "Header Farver"
+    "da": "Header Farver",
+    "sv": "Rubrikfärger"
   },
   "Striped Background": {
-    "da": "Stribet Baggrund"
+    "da": "Stribet Baggrund",
+    "sv": "Randig bakgrund"
   },
   "Striped Font": {
-    "da": "Stribet Skrifttype"
+    "da": "Stribet Skrifttype",
+    "sv": "Randig text"
   },
   "Striped Rows": {
-    "da": "Stribede Rækker"
+    "da": "Stribede Rækker",
+    "sv": "Randiga rader"
   },
   "Border Color": {
-    "da": "Kant Farve"
+    "da": "Kant Farve",
+    "sv": "Ramfärg"
   },
   "Border Thickness": {
-    "da": "Kant Tykkelse"
+    "da": "Kant Tykkelse",
+    "sv": "Ramtjocklek"
   },
   "Bordered Table": {
-    "da": "Kantet Tabel"
+    "da": "Kantet Tabel",
+    "sv": "Tabell med ram"
   },
   "Change Shape": {
-    "da": "Skift Form"
+    "da": "Skift Form",
+    "sv": "Ändra form"
   },
   "Fill": {
-    "da": "Fyld"
+    "da": "Fyld",
+    "sv": "Fyllning"
   },
   "Outline": {
-    "da": "Omrids"
+    "da": "Omrids",
+    "sv": "Kontur"
   },
   "Select Element Type": {
-    "da": "Vælg Element Type"
+    "da": "Vælg Element Type",
+    "sv": "Välj elementtyp"
   },
   "Failed to convert placeholder to element type": {
-    "da": "Kunne ikke konvertere pladsholder til element type"
+    "da": "Kunne ikke konvertere pladsholder til element type",
+    "sv": "Det gick inte att konvertera platshållaren till elementtyp"
   },
   "Please select an image element first!": {
-    "da": "Vælg et billede element først!"
+    "da": "Vælg et billede element først!",
+    "sv": "Välj ett bildelement först!"
   },
   "Are you sure you want to remove the website from the list?": {
-    "da": "Er du sikker på at du vil fjerne websitet fra listen?"
+    "da": "Er du sikker på at du vil fjerne websitet fra listen?",
+    "sv": "Är du säker på att du vill ta bort webbplatsen från listan?"
   },
   "No": {
-    "da": "Nej"
+    "da": "Nej",
+    "sv": "Nej"
   },
   "No embed website element selected for update!": {
-    "da": "Intet indlejret website element valgt for opdatering!"
+    "da": "Intet indlejret website element valgt for opdatering!",
+    "sv": "Inget inbäddat webbplatselement valt för uppdatering!"
   },
   "When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:": {
-    "da": "Når du bruger den native version af OpenStream (som de faktiske digitale skærme skal), vil dette website blive vist:"
+    "da": "Når du bruger den native version af OpenStream (som de faktiske digitale skærme skal), vil dette website blive vist:",
+    "sv": "När du använder den inbyggda versionen av OpenStream (som de faktiska digitala skyltskärmarna ska göra) visas denna webbplats:"
   },
   "If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.": {
-    "da": "Hvis du ønsker at forhåndsvise indlejrede websites i editoren, skal du installere desktop versionen af OpenStream. Læs dokumentationen for mere information."
+    "da": "Hvis du ønsker at forhåndsvise indlejrede websites i editoren, skal du installere desktop versionen af OpenStream. Læs dokumentationen for mere information.",
+    "sv": "Om du vill förhandsgranska inbäddade webbplatser i redigeraren behöver du installera skrivbordsversionen av OpenStream. Läs dokumentationen för mer information."
   },
   "Please enter a URL.": {
-    "da": "Indtast en URL."
+    "da": "Indtast en URL.",
+    "sv": "Ange en URL."
   },
   "Invalid URL": {
-    "da": "Ugyldig URL"
+    "da": "Ugyldig URL",
+    "sv": "Ogiltig URL"
   },
   "Please select an embed website element to update first!": {
-    "da": "Vælg et indlejret website element at opdatere først!"
+    "da": "Vælg et indlejret website element at opdatere først!",
+    "sv": "Välj ett inbäddat webbplatselement att uppdatera först!"
   },
   "Please enter a valid URL.": {
-    "da": "Indtast en gyldig URL."
+    "da": "Indtast en gyldig URL.",
+    "sv": "Ange en giltig URL."
   },
   "Website URL updated successfully!": {
-    "da": "Website URL opdateret succesfuldt!"
+    "da": "Website URL opdateret succesfuldt!",
+    "sv": "Webbplats-URL:en uppdaterades!"
   },
   "Please select an element first!": {
-    "da": "Vælg et element først!"
+    "da": "Vælg et element først!",
+    "sv": "Välj ett element först!"
   },
   "Scale Element": {
-    "da": "Skalér Element"
+    "da": "Skalér Element",
+    "sv": "Skala element"
   },
   "Unknown Slide": {
-    "da": "Ukendt Slide"
+    "da": "Ukendt Slide",
+    "sv": "Okänd Slide"
   },
   "Element is pinned to all slides. Click to unpin.": {
-    "da": "Element er fastgjort til alle slides. Klik for at frigøre."
+    "da": "Element er fastgjort til alle slides. Klik for at frigøre.",
+    "sv": "Element är fäst på alla slides. Klicka för att lossa."
   },
   "Pin this element to appear on all slides.": {
-    "da": "Fastgør dette element til at vises på alle slides."
+    "da": "Fastgør dette element til at vises på alle slides.",
+    "sv": "Fäst detta element för att visas på alla slides."
   },
   "Set Padding (%)": {
-    "da": "Sæt Polstring (%)"
+    "da": "Sæt Polstring (%)",
+    "sv": "Ange utfyllnad (%)"
   },
   "Background Opacity:": {
-    "da": "Baggrund Uigennemsigtighed:"
+    "da": "Baggrund Uigennemsigtighed:",
+    "sv": "Bakgrundsopacitet:"
   },
   "Element Opacity:": {
-    "da": "Element Uigennemsigtighed:"
+    "da": "Element Uigennemsigtighed:",
+    "sv": "Elementopacitet:"
   },
   "Set Offset (%)": {
-    "da": "Sæt Forskydning (%)"
+    "da": "Sæt Forskydning (%)",
+    "sv": "Ange förskjutning (%)"
   },
   "Horizontal: ": {
-    "da": "Horisontal: "
+    "da": "Horisontal: ",
+    "sv": "Horisontell: "
   },
   "Vertical: ": {
-    "da": "Vertikal: "
+    "da": "Vertikal: ",
+    "sv": "Vertikal: "
   },
   "Unlock element movement and resizing": {
-    "da": "Lås element bevægelse og størrelsesændring op"
+    "da": "Lås element bevægelse og størrelsesændring op",
+    "sv": "Lås upp elementets rörelse och storleksändring"
   },
   "Organisation ID is missing. Cannot fetch templates.": {
-    "da": "Organisations ID mangler. Kan ikke hente skabeloner."
+    "da": "Organisations ID mangler. Kan ikke hente skabeloner.",
+    "sv": "Organisations-ID saknas. Kan inte hämta mallar."
   },
   "Error loading templates.": {
-    "da": "Fejl ved indlæsning af skabeloner."
+    "da": "Fejl ved indlæsning af skabeloner.",
+    "sv": "Fel vid inläsning av mallar."
   },
   "Error: Cannot save template. Original template ID is missing.": {
-    "da": "Fejl: Kan ikke gemme skabelon. Original skabelon ID mangler."
+    "da": "Fejl: Kan ikke gemme skabelon. Original skabelon ID mangler.",
+    "sv": "Fel: Kan inte spara mallen. Originalmallets ID saknas."
   },
   "Manage Templates": {
-    "da": "Administrer Skabeloner"
+    "da": "Administrer Skabeloner",
+    "sv": "Hantera mallar"
   },
   "Cannot duplicate: Template ID is missing.": {
-    "da": "Kan ikke duplikere: Skabelon ID mangler."
+    "da": "Kan ikke duplikere: Skabelon ID mangler.",
+    "sv": "Kan inte duplicera: Mall-ID saknas."
   },
   "Organisation ID is missing. Cannot duplicate template.": {
-    "da": "Organisations ID mangler. Kan ikke duplikere skabelon."
+    "da": "Organisations ID mangler. Kan ikke duplikere skabelon.",
+    "sv": "Organisations-ID saknas. Kan inte duplicera mallen."
   },
   "Copy of ": {
-    "da": "Kopi af "
+    "da": "Kopi af ",
+    "sv": "Kopia av "
   },
   "Template duplicated successfully.": {
-    "da": "Skabelon duplikeret succesfuldt."
+    "da": "Skabelon duplikeret succesfuldt.",
+    "sv": "Mallen duplicerades."
   },
   "Cannot delete: Template ID is missing.": {
-    "da": "Kan ikke slette: Skabelon ID mangler."
+    "da": "Kan ikke slette: Skabelon ID mangler.",
+    "sv": "Kan inte ta bort: Mall-ID saknas."
   },
   "Template deleted successfully.": {
-    "da": "Skabelon slettet succesfuldt."
+    "da": "Skabelon slettet succesfuldt.",
+    "sv": "Mallen togs bort."
   },
   "Exit": {
-    "da": "Afslut"
+    "da": "Afslut",
+    "sv": "Avsluta"
   },
   "Size": {
-    "da": "Størrelse"
+    "da": "Størrelse",
+    "sv": "Storlek"
   },
   "No active slides": {
-    "da": "Ingen aktive slides"
+    "da": "Ingen aktive slides",
+    "sv": "Inga aktiva slides"
   },
   "Slide": {
-    "da": "Slide"
+    "da": "Slide",
+    "sv": "Slide"
   },
   "Next in": {
-    "da": "Næste om"
+    "da": "Næste om",
+    "sv": "Nästa om"
   },
   "Interactive Preview": {
-    "da": "Interaktiv Forhåndsvisning"
+    "da": "Interaktiv Forhåndsvisning",
+    "sv": "Interaktiv förhandsgranskning"
   },
   "Emulated Size": {
-    "da": "Emuleret Størrelse"
+    "da": "Emuleret Størrelse",
+    "sv": "Emulerad storlek"
   },
   "No Active Slides": {
-    "da": "Ingen Aktive Slides"
+    "da": "Ingen Aktive Slides",
+    "sv": "Inga aktiva Slides"
   },
   "No slides available. Please add a slide to get started.": {
-    "da": "Ingen slides tilgængelige. Tilføj en slide for at komme i gang."
+    "da": "Ingen slides tilgængelige. Tilføj en slide for at komme i gang.",
+    "sv": "Inga slides tillgängliga. Lägg till en Slide för att komma igång."
   },
   "Auto-save error: ": {
-    "da": "Auto-gem fejl: "
+    "da": "Auto-gem fejl: ",
+    "sv": "Autosparningsfel: "
   },
   "Auto-save failed. Status: ": {
-    "da": "Auto-gem fejlede. Status: "
+    "da": "Auto-gem fejlede. Status: ",
+    "sv": "Autosparning misslyckades. Status: "
   },
   "Saving...": {
-    "da": "Gemmer..."
+    "da": "Gemmer...",
+    "sv": "Sparar..."
   },
   "Duplicate Template": {
-    "da": "Duplikér Skabelon"
+    "da": "Duplikér Skabelon",
+    "sv": "Duplicera mall"
   },
   "Duplicate Slide": {
-    "da": "Duplikér Slide"
+    "da": "Duplikér Slide",
+    "sv": "Duplicera Slide"
   },
   "Delete Template": {
-    "da": "Slet Skabelon"
+    "da": "Slet Skabelon",
+    "sv": "Ta bort mall"
   },
   "Delete Slide": {
-    "da": "Slet Slide"
+    "da": "Slet Slide",
+    "sv": "Ta bort Slide"
   },
   "Are you sure you want to delete this template?": {
-    "da": "Er du sikker på, at du vil slette denne skabelon?"
+    "da": "Er du sikker på, at du vil slette denne skabelon?",
+    "sv": "Är du säker på att du vill ta bort denna mall?"
   },
   "Are you sure you want to delete this slide?": {
-    "da": "Er du sikker på at du vil slette denne slide?"
+    "da": "Er du sikker på at du vil slette denne slide?",
+    "sv": "Är du säker på att du vill ta bort denna Slide?"
   },
   "Please enter a valid slide name.": {
-    "da": "Indtast et gyldigt slide navn."
+    "da": "Indtast et gyldigt slide navn.",
+    "sv": "Ange ett giltigt Slide-namn."
   },
   "Angiv varighed for slide i sekunder": {
-    "da": "Angiv varighed for slide i sekunder"
+    "da": "Angiv varighed for slide i sekunder",
+    "sv": "Ange varaktighet för Slide i sekunder"
   },
   "Please enter a valid duration.": {
-    "da": "Indtast en gyldig varighed."
+    "da": "Indtast en gyldig varighed.",
+    "sv": "Ange en giltig varaktighet."
   },
   "Advanced Slide Planning": {
-    "da": "Avanceret Slide Planlægning"
+    "da": "Avanceret Slide Planlægning",
+    "sv": "Avancerad Slide-planering"
   },
   "Error: Cannot delete template. Template ID is missing.": {
-    "da": "Fejl: Kan ikke slette skabelon. Skabelon ID mangler."
+    "da": "Fejl: Kan ikke slette skabelon. Skabelon ID mangler.",
+    "sv": "Fel: Kan inte ta bort mallen. Mall-ID saknas."
   },
   "Template deleted and list refreshed.": {
-    "da": "Skabelon slettet og liste opdateret."
+    "da": "Skabelon slettet og liste opdateret.",
+    "sv": "Mallen togs bort och listan uppdaterades."
   },
   "Add Page": {
-    "da": "Tilføj Side"
+    "da": "Tilføj Side",
+    "sv": "Lägg till sida"
   },
   "Preview Interactive Content": {
-    "da": "Forhåndsvis Interaktivt Indhold"
+    "da": "Forhåndsvis Interaktivt Indhold",
+    "sv": "Förhandsgranska interaktivt innehåll"
   },
   "Error: Cannot duplicate template. Template ID is missing.": {
-    "da": "Fejl: Kan ikke duplikere skabelon. Skabelon ID mangler."
+    "da": "Fejl: Kan ikke duplikere skabelon. Skabelon ID mangler.",
+    "sv": "Fel: Kan inte duplicera mallen. Mall-ID saknas."
   },
   "No slides available.": {
-    "da": "Ingen slides tilgængelige."
+    "da": "Ingen slides tilgængelige.",
+    "sv": "Inga slides tillgängliga."
   },
   "Template Manager": {
-    "da": "Skabelon Manager"
+    "da": "Skabelon Manager",
+    "sv": "Mallhanterare"
   },
   "No API Key or Authorization token found.": {
-    "da": "Ingen API Nøgle eller Autorisation token fundet."
+    "da": "Ingen API Nøgle eller Autorisation token fundet.",
+    "sv": "Ingen API-nyckel eller auktoriseringstoken hittades."
   },
   "Open page by clicking ..": {
-    "da": "Åbn side ved at klikke .."
+    "da": "Åbn side ved at klikke ..",
+    "sv": "Öppna sida genom att klicka .."
   },
   "Please select an element to duplicate.": {
-    "da": "Vælg et element at duplikere."
+    "da": "Vælg et element at duplikere.",
+    "sv": "Välj ett element att duplicera."
   },
   "Failed to convert element type": {
-    "da": "Kunne ikke konvertere element type"
+    "da": "Kunne ikke konvertere element type",
+    "sv": "Det gick inte att konvertera elementtypen"
   },
   "Copy Element": {
-    "da": "Kopiér Element"
+    "da": "Kopiér Element",
+    "sv": "Kopiera element"
   },
   "Delete Element": {
-    "da": "Slet Element"
+    "da": "Slet Element",
+    "sv": "Ta bort element"
   },
   "Duplicate Element": {
-    "da": "Duplikér Element"
+    "da": "Duplikér Element",
+    "sv": "Duplicera element"
   },
   "Paste Element": {
-    "da": "Indsæt Element"
+    "da": "Indsæt Element",
+    "sv": "Klistra in element"
   },
   "No element has been copied.": {
-    "da": "Intet element er blevet kopieret."
+    "da": "Intet element er blevet kopieret.",
+    "sv": "Inget element har kopierats."
   },
   "Please select a template from the list.": {
-    "da": "Vælg en skabelon fra listen."
+    "da": "Vælg en skabelon fra listen.",
+    "sv": "Välj en mall från listan."
   },
   " (From Template)": {
-    "da": " (Fra Skabelon)"
+    "da": " (Fra Skabelon)",
+    "sv": " (Från mall)"
   },
   "Branches": {
-    "da": "Afdelinger"
+    "da": "Afdelinger",
+    "sv": "Avdelningar"
   },
   "Documentation": {
-    "da": "Dokumentation"
+    "da": "Dokumentation",
+    "sv": "Dokumentation"
   },
   "Search documentation": {
-    "da": "Søg i dokumentation"
+    "da": "Søg i dokumentation",
+    "sv": "Sök i dokumentation"
   },
   "Loading Documentation": {
-    "da": "Indlæser dokumentation"
+    "da": "Indlæser dokumentation",
+    "sv": "Laddar dokumentation"
   },
   "Next Chapter": {
-    "da": "Næste kapitel"
+    "da": "Næste kapitel",
+    "sv": "Nästa kapitel"
   },
   "Templates": {
-    "da": "Skabeloner"
+    "da": "Skabeloner",
+    "sv": "Mallar"
   },
   "Media Files": {
-    "da": "Mediefiler"
+    "da": "Mediefiler",
+    "sv": "Mediefiler"
   },
   "Dashboard": {
-    "da": "Dashboard"
+    "da": "Dashboard",
+    "sv": "Instrumentpanel"
   },
   "Content": {
-    "da": "Indhold"
+    "da": "Indhold",
+    "sv": "Innehåll"
   },
   "Playlists": {
-    "da": "Afspilningslister"
+    "da": "Afspilningslister",
+    "sv": "Spellistor"
   },
   "Manage Displays": {
-    "da": "Administrer Skærme"
+    "da": "Administrer Skærme",
+    "sv": "Hantera skärmar"
   },
   "Edit Suborganisation": {
-    "da": "Rediger Underorganisation"
+    "da": "Rediger Underorganisation",
+    "sv": "Redigera underorganisation"
   },
   "Edit Branch": {
-    "da": "Rediger Afdeling"
+    "da": "Rediger Afdeling",
+    "sv": "Redigera avdelning"
   },
   "Alert": {
-    "da": "Advarsel"
+    "da": "Advarsel",
+    "sv": "Varning"
   },
   "Add New User": {
-    "da": "Tilføj Ny Bruger"
+    "da": "Tilføj Ny Bruger",
+    "sv": "Lägg till ny användare"
   },
   "Add New Suborganisation": {
-    "da": "Tilføj Ny Underorganisation"
+    "da": "Tilføj Ny Underorganisation",
+    "sv": "Lägg till ny underorganisation"
   },
   "Add New Branch": {
-    "da": "Tilføj Ny Afdeling"
+    "da": "Tilføj Ny Afdeling",
+    "sv": "Lägg till ny avdelning"
   },
   "Slideshow Created!": {
-    "da": "Slideshow Oprettet!"
+    "da": "Slideshow Oprettet!",
+    "sv": "Slideshow skapades!"
   },
   "Rename Slideshow": {
-    "da": "Omdøb Slideshow"
+    "da": "Omdøb Slideshow",
+    "sv": "Byt namn på Slideshow"
   },
   "Slideshow Playlists": {
-    "da": "Slideshow Afspilningslister"
+    "da": "Slideshow Afspilningslister",
+    "sv": "Slideshow-spellistor"
   },
   "Sign In": {
-    "da": "Log Ind"
+    "da": "Log Ind",
+    "sv": "Logga in"
   },
   "Select Suborganisation": {
-    "da": "Vælg Underorganisation"
+    "da": "Vælg Underorganisation",
+    "sv": "Välj underorganisation"
   },
   "Select Organisation": {
-    "da": "Vælg Organisation"
+    "da": "Vælg Organisation",
+    "sv": "Välj organisation"
   },
   "Content Engine": {
-    "da": "Indholdsmotor"
+    "da": "Indholdsmotor",
+    "sv": "Innehållsmotor"
   },
   "Edit Content": {
-    "da": "Rediger Indhold"
+    "da": "Rediger Indhold",
+    "sv": "Redigera innehåll"
   },
   "Global templates": {
-    "da": "Globale skabeloner"
+    "da": "Globale skabeloner",
+    "sv": "Globala mallar"
   },
   "Suborganisation Templates": {
-    "da": "Underorganisations Skabeloner"
+    "da": "Underorganisations Skabeloner",
+    "sv": "Underorganisationsmallar"
   },
   "Please select a global template.": {
-    "da": "Vælg venligst en global skabelon."
+    "da": "Vælg venligst en global skabelon.",
+    "sv": "Välj en global mall."
   },
   "Select a template to see preview": {
-    "da": "Vælg en skabelon for at se preview"
+    "da": "Vælg en skabelon for at se preview",
+    "sv": "Välj en mall för att se förhandsgranskning"
   },
   "Manage Content": {
-    "da": "Administrer Indhold"
+    "da": "Administrer Indhold",
+    "sv": "Hantera innehåll"
   },
   "Manage Tags and Categories": {
-    "da": "Administrer Tags og Kategorier"
+    "da": "Administrer Tags og Kategorier",
+    "sv": "Hantera taggar och kategorier"
   },
   "WinKAS Bookings Slide": {
-    "da": "WinKAS Bookings Slide"
+    "da": "WinKAS Bookings Slide",
+    "sv": "WinKAS Booknings-Slide"
   },
   "Speed Admin Schedule Slide": {
-    "da": "Speed Admin Schedule Slide"
+    "da": "Speed Admin Schedule Slide",
+    "sv": "Speed Admin Schema-Slide"
   },
   "Speed Admin Configuration Form": {
-    "da": "Speed Admin Konfigurationsformular"
+    "da": "Speed Admin Konfigurationsformular",
+    "sv": "Speed Admin konfigurationsformulär"
   },
   "News Ticker Widget": {
-    "da": "Nyhedsticker Widget"
+    "da": "Nyhedsticker Widget",
+    "sv": "Nyhetsrullningswidget"
   },
   "Newsticker Configuration Form": {
-    "da": "Nyhedsticker Konfigurationsformular"
+    "da": "Nyhedsticker Konfigurationsformular",
+    "sv": "Nyhetsrullningens konfigurationsformulär"
   },
   "News Feed with Image": {
-    "da": "Nyhedsfeed med Billede"
+    "da": "Nyhedsfeed med Billede",
+    "sv": "Nyhetsflöde med bild"
   },
   "News Feed with Image Configuration": {
-    "da": "Nyhedsfeed med Billede Konfiguration"
+    "da": "Nyhedsfeed med Billede Konfiguration",
+    "sv": "Nyhetsflöde med bildkonfiguration"
   },
   "KMD Foreningsportalen Slide": {
-    "da": "KMD Foreningsportalen Slide"
+    "da": "KMD Foreningsportalen Slide",
+    "sv": "KMD Föreningsportalen Slide"
   },
   "KMD Foreningsportalen Configuration Form": {
-    "da": "KMD Foreningsportalen Konfigurationsformular"
+    "da": "KMD Foreningsportalen Konfigurationsformular",
+    "sv": "KMD Föreningsportalen konfigurationsformulär"
   },
   "Frontdesk LTK Borgerservice Configuration Form": {
-    "da": "Frontdesk LTK Borgerservice Konfigurationsformular"
+    "da": "Frontdesk LTK Borgerservice Konfigurationsformular",
+    "sv": "Frontdesk LTK Borgerservice konfigurationsformulär"
   },
   "Dream Broker Video Player": {
-    "da": "Dream Broker Videoafspiller"
+    "da": "Dream Broker Videoafspiller",
+    "sv": "Dream Broker videospelare"
   },
   "Dreambroker Video Configuration": {
-    "da": "Dreambroker Video Konfiguration"
+    "da": "Dreambroker Video Konfiguration",
+    "sv": "Dreambroker videokonfiguration"
   },
   "DR Channel Stream": {
-    "da": "DR Kanal Stream"
+    "da": "DR Kanal Stream",
+    "sv": "DR-kanalström"
   },
   "DR Channel Stream Configuration": {
-    "da": "DR Kanal Stream Konfiguration"
+    "da": "DR Kanal Stream Konfiguration",
+    "sv": "DR-kanalströmkonfiguration"
   },
   "DDB Events Slide": {
-    "da": "DDB Events Slide"
+    "da": "DDB Events Slide",
+    "sv": "DDB Events Slide"
   },
   "DDB Events Configuration Form": {
-    "da": "DDB Events Konfigurationsformular"
+    "da": "DDB Events Konfigurationsformular",
+    "sv": "DDB Events konfigurationsformulär"
   },
   "Clock Widget": {
-    "da": "Ur Widget"
+    "da": "Ur Widget",
+    "sv": "Klockwidget"
   },
   "Clock Widget Configuration": {
-    "da": "Ur Widget Konfiguration"
+    "da": "Ur Widget Konfiguration",
+    "sv": "Klockwidgetkonfiguration"
   },
   "Duplicate": {
-    "da": "Dupliker"
+    "da": "Dupliker",
+    "sv": "Duplicera"
   },
   "Please select a video element first!": {
-    "da": "Vælg venligst et videoelement først!"
+    "da": "Vælg venligst et videoelement først!",
+    "sv": "Välj ett videoelement först!"
   },
   "Add Content": {
-    "da": "Tilføj indhold"
+    "da": "Tilføj indhold",
+    "sv": "Lägg till innehåll"
   },
   "Filter by Categories": {
-    "da": "Filtrer efter kategorier"
+    "da": "Filtrer efter kategorier",
+    "sv": "Filtrera efter kategorier"
   },
   "Filter by Mode": {
-    "da": "Filtrer efter tilstand"
+    "da": "Filtrer efter tilstand",
+    "sv": "Filtrera efter läge"
   },
   "No slideshows found": {
-    "da": "Ingen slideshows fundet"
+    "da": "Ingen slideshows fundet",
+    "sv": "Inga Slideshows hittades"
   },
   "Table of Contents": {
-    "da": "Indholdsfortegnelse"
+    "da": "Indholdsfortegnelse",
+    "sv": "Innehållsförteckning"
   },
   "Global Settings": {
-    "da": "Globale indstillinger"
+    "da": "Globale indstillinger",
+    "sv": "Globala inställningar"
   },
   "Danish": {
-    "da": "Dansk"
+    "da": "Dansk",
+    "sv": "Danska"
   },
   "Swedish": {
-    "da": "Svensk"
+    "da": "Svensk",
+    "sv": "Svenska"
   },
   "Suborganisation Name": {
-    "da": "Underorganisationsnavn"
+    "da": "Underorganisationsnavn",
+    "sv": "Underorganisationsnamn"
   },
   "Please provide a suborganisation name.": {
-    "da": "Angiv et underorganisationsnavn."
+    "da": "Angiv et underorganisationsnavn.",
+    "sv": "Ange ett underorganisationsnamn."
   },
   "Branch Name": {
-    "da": "Afdelingsnavn"
+    "da": "Afdelingsnavn",
+    "sv": "Avdelningsnamn"
   },
   "Please provide a branch name.": {
-    "da": "Angiv et afdelingsnavn."
+    "da": "Angiv et afdelingsnavn.",
+    "sv": "Ange ett avdelningsnamn."
   },
   "Please provide a new name for the slideshow.": {
-    "da": "Angiv et nyt navn for slideshowet."
+    "da": "Angiv et nyt navn for slideshowet.",
+    "sv": "Ange ett nytt namn för Slideshow."
   },
   "Enter new slideshow name...": {
-    "da": "Indtast nyt slideshow navn..."
+    "da": "Indtast nyt slideshow navn...",
+    "sv": "Ange nytt Slideshow-namn..."
   },
   "Enter slideshow name...": {
-    "da": "Indtast slideshow navn..."
+    "da": "Indtast slideshow navn...",
+    "sv": "Ange Slideshow-namn..."
   },
   "Please enter a valid group name": {
-    "da": "Indtast et gyldigt gruppenavn"
+    "da": "Indtast et gyldigt gruppenavn",
+    "sv": "Ange ett giltigt gruppnamn"
   },
   "Please enter a valid display name": {
-    "da": "Indtast et gyldigt skærmnavn"
+    "da": "Indtast et gyldigt skærmnavn",
+    "sv": "Ange ett giltigt skärmnamn"
   },
   "Date & Time": {
-    "da": "Dato & Tid"
+    "da": "Dato & Tid",
+    "sv": "Datum & tid"
   },
   "Please provide a name.": {
-    "da": "Angiv et navn."
+    "da": "Angiv et navn.",
+    "sv": "Ange ett namn."
   },
   "Remove from Organization": {
-    "da": "Fjern fra organisation"
+    "da": "Fjern fra organisation",
+    "sv": "Ta bort från organisation"
   },
   "Confirm Remove User from Organization": {
-    "da": "Bekræft fjernelse af bruger fra organisation"
+    "da": "Bekræft fjernelse af bruger fra organisation",
+    "sv": "Bekräfta borttagning av användare från organisation"
   },
   "Confirm Remove": {
-    "da": "Bekræft fjernelse"
+    "da": "Bekræft fjernelse",
+    "sv": "Bekräfta borttagning"
   },
   "Font File": {
-    "da": "Skrifttype Fil"
+    "da": "Skrifttype Fil",
+    "sv": "Teckensnittsfil"
   },
   "Upload a font file supported by browsers (WOFF2, WOFF, TTF, OTF).": {
-    "da": "Upload en skrifttypefil, som understøttes af browsere (WOFF2, WOFF, TTF, OTF)."
+    "da": "Upload en skrifttypefil, som understøttes af browsere (WOFF2, WOFF, TTF, OTF).",
+    "sv": "Ladda upp en teckensnittsfil som stöds av webbläsare (WOFF2, WOFF, TTF, OTF)."
   },
   "Font File (optional)": {
-    "da": "Skrifttype Fil (valgfri)"
+    "da": "Skrifttype Fil (valgfri)",
+    "sv": "Teckensnittsfil (valfri)"
   },
   "Upload a new font file to replace the existing one, or leave blank to keep current URL.": {
-    "da": "Upload en ny skrifttypefil for at erstatte den eksisterende, eller lad feltet stå tomt for at beholde den nuværende URL."
+    "da": "Upload en ny skrifttypefil for at erstatte den eksisterende, eller lad feltet stå tomt for at beholde den nuværende URL.",
+    "sv": "Ladda upp en ny teckensnittsfil för att ersätta den befintliga, eller lämna tomt för att behålla den aktuella URL:en."
   },
   "Current Font URL": {
-    "da": "Nuværende skrifttype URL"
+    "da": "Nuværende skrifttype URL",
+    "sv": "Aktuell teckensnitts-URL"
   },
   "Current stored font URL. Upload a file to replace it.": {
-    "da": "Nuværende gemte skrifttype-URL. Upload en fil for at erstatte den."
+    "da": "Nuværende gemte skrifttype-URL. Upload en fil for at erstatte den.",
+    "sv": "Aktuell lagrad teckensnitts-URL. Ladda upp en fil för att ersätta den."
   },
   "Create Content": {
-    "da": "Opret Indhold"
+    "da": "Opret Indhold",
+    "sv": "Skapa innehåll"
   },
   "Please enter a valid hex color (e.g., #FF5733)": {
-    "da": "Indtast en gyldig hex farve (f.eks., #FF5733)"
+    "da": "Indtast en gyldig hex farve (f.eks., #FF5733)",
+    "sv": "Ange en giltig hex-färg (t.ex. #FF5733)"
   },
   "Use the color picker or enter a hex value (e.g., #FF5733)": {
-    "da": "Brug farvevælgeren eller indtast en hex værdi (f.eks., #FF5733)"
+    "da": "Brug farvevælgeren eller indtast en hex værdi (f.eks., #FF5733)",
+    "sv": "Använd färgväljaren eller ange ett hex-värde (t.ex. #FF5733)"
   },
   "Blur": {
-    "da": "Sløring"
+    "da": "Sløring",
+    "sv": "Oskärpa"
   },
   "HTML": {
-    "da": "HTML"
+    "da": "HTML",
+    "sv": "HTML"
   },
   "CSS": {
-    "da": "CSS"
+    "da": "CSS",
+    "sv": "CSS"
   },
   "JavaScript": {
-    "da": "JavaScript"
+    "da": "JavaScript",
+    "sv": "JavaScript"
   },
   "Prevent moving or resizing this element": {
-    "da": "Forhindrer flytning eller ændring af størrelse på dette element"
+    "da": "Forhindrer flytning eller ændring af størrelse på dette element",
+    "sv": "Förhindra att detta element flyttas eller ändrar storlek"
   },
   "Block selection": {
-    "da": "Bloker Markering"
+    "da": "Bloker Markering",
+    "sv": "Blockera val"
   },
   "Element cannot be selected on the canvas": {
-    "da": "Element kan ikke vælges på lærredet"
+    "da": "Element kan ikke vælges på lærredet",
+    "sv": "Element kan inte väljas på arbetsytan"
   },
   "Always on top": {
-    "da": "Altid Øverst"
+    "da": "Altid Øverst",
+    "sv": "Alltid överst"
   },
   "Element stays above all other elements": {
-    "da": "Element forbliver over alle andre elementer"
+    "da": "Element forbliver over alle andre elementer",
+    "sv": "Element förblir ovanför alla andra element"
   },
   "Delete element": {
-    "da": "Slet Element"
+    "da": "Slet Element",
+    "sv": "Ta bort element"
   },
   "Element Settings": {
-    "da": "Elementindstillinger"
+    "da": "Elementindstillinger",
+    "sv": "Elementinställningar"
   },
   "Position & Size": {
-    "da": "Position & Størrelse"
+    "da": "Position & Størrelse",
+    "sv": "Position & storlek"
   },
   "X Position": {
-    "da": "X Position"
+    "da": "X Position",
+    "sv": "X-position"
   },
   "Y Position": {
-    "da": "Y Position"
+    "da": "Y Position",
+    "sv": "Y-position"
   },
   "Width": {
-    "da": "Bredde"
+    "da": "Bredde",
+    "sv": "Bredd"
   },
   "Height": {
-    "da": "Højde"
+    "da": "Højde",
+    "sv": "Höjd"
   },
   "Pin element": {
-    "da": "Fastgør Element"
+    "da": "Fastgør Element",
+    "sv": "Fäst element"
   },
   "Element appears on all slides": {
-    "da": "Element vises på alle slides"
+    "da": "Element vises på alle slides",
+    "sv": "Element visas på alla slides"
   },
   "Lock position & size": {
-    "da": "Lås Position & Størrelse"
+    "da": "Lås Position & Størrelse",
+    "sv": "Lås position & storlek"
   },
   "Layers": {
-    "da": "Lag"
+    "da": "Lag",
+    "sv": "Lager"
   },
   " Add Box": {
-    "da": " Tilføj Boks"
+    "da": " Tilføj Boks",
+    "sv": " Lägg till ruta"
   },
   "Border Radius": {
-    "da": " Kant Radius"
+    "da": " Kant Radius",
+    "sv": "Ramradie"
   },
   "Grayscale": {
-    "da": "Gråskala"
+    "da": "Gråskala",
+    "sv": "Gråskala"
   },
   "https://example.com": {
-    "da": "https://eksempel.com"
+    "da": "https://eksempel.com",
+    "sv": "https://example.com"
   },
   "Block editing of element settings": {
-    "da": "Bloker redigering af elementindstillinger"
+    "da": "Bloker redigering af elementindstillinger",
+    "sv": "Blockera redigering av elementinställningar"
   },
   "Hide element": {
-    "da": "Skjul element"
+    "da": "Skjul element",
+    "sv": "Dölj element"
   },
   "Show details": {
-    "da": "Vis detaljer"
+    "da": "Vis detaljer",
+    "sv": "Visa detaljer"
   },
   "Location": {
-    "da": "Lokation"
+    "da": "Lokation",
+    "sv": "Plats"
   },
   "QR code": {
-    "da": "QR kode"
+    "da": "QR kode",
+    "sv": "QR-kod"
   },
   "Pinned": {
-    "da": "Fastgjort"
+    "da": "Fastgjort",
+    "sv": "Fäst"
   },
   "Locked": {
-    "da": "Låst"
+    "da": "Låst",
+    "sv": "Låst"
   },
   "Selection blocked": {
-    "da": "Elementet er blockeret"
+    "da": "Elementet er blockeret",
+    "sv": "Val blockerat"
   },
   "URL": {
-    "da": "URL"
+    "da": "URL",
+    "sv": "URL"
   },
   "Foreground": {
-    "da": "Forgrund"
+    "da": "Forgrund",
+    "sv": "Förgrund"
   },
   "Quality": {
-    "da": "Kvalitet"
+    "da": "Kvalitet",
+    "sv": "Kvalitet"
   },
   "Low": {
-    "da": "Lav"
+    "da": "Lav",
+    "sv": "Låg"
   },
   "Medium": {
-    "da": "Medium"
+    "da": "Medium",
+    "sv": "Medel"
   },
   "High": {
-    "da": "Høj"
+    "da": "Høj",
+    "sv": "Hög"
   },
   "Ultra": {
-    "da": "Ultra"
+    "da": "Ultra",
+    "sv": "Ultra"
   },
   "Add QR Code": {
-    "da": "Tilføj QR kode"
+    "da": "Tilføj QR kode",
+    "sv": "Lägg till QR-kod"
   },
   "Aspect ratio": {
-    "da": "Størrelsesforhold"
+    "da": "Størrelsesforhold",
+    "sv": "Bildförhållande"
   },
   "Confirm Delete Slideshow": {
-    "da": "Bekræft sletning af slideshow"
+    "da": "Bekræft sletning af slideshow",
+    "sv": "Bekräfta borttagning av Slideshow"
   },
   "Are you sure you want to delete the slideshow": {
-    "da": "Er du sikker på, at du vil slette slideshowet"
+    "da": "Er du sikker på, at du vil slette slideshowet",
+    "sv": "Är du säker på att du vill ta bort Slideshow"
   },
   "Aspect Ratio:": {
-    "da": "Størrelsesforhold:"
+    "da": "Størrelsesforhold:",
+    "sv": "Bildförhållande:"
   },
   "Reset Password": {
-    "da": "Nulstil adgangskode"
+    "da": "Nulstil adgangskode",
+    "sv": "Återställ lösenord"
   },
   "Reorder": {
-    "da": "Omarranger"
+    "da": "Omarranger",
+    "sv": "Ordna om"
   },
   "Textbox Toolbar Options": {
-    "da": "Tekstboks værktøjslinjeindstillinger"
+    "da": "Tekstboks værktøjslinjeindstillinger",
+    "sv": "Verktygsfältsalternativ för textruta"
   },
   "Choose which formatting controls are available in the text toolbar.": {
-    "da": "Vælg hvilke formateringskontroller der skal være tilgængelige i tekstværktøjslinjen."
+    "da": "Vælg hvilke formateringskontroller der skal være tilgængelige i tekstværktøjslinjen.",
+    "sv": "Välj vilka formateringskontroller som är tillgängliga i textverktygsfältet."
   },
   "You must be an organization admin to modify toolbar options.": {
-    "da": "Du skal være organisationsadministrator for at ændre værktøjslinjeindstillinger."
+    "da": "Du skal være organisationsadministrator for at ændre værktøjslinjeindstillinger.",
+    "sv": "Du måste vara organisationsadministratör för att ändra verktygsfältsalternativ."
   },
   "Show Bold button": {
-    "da": "Vis knap til fed tekst"
+    "da": "Vis knap til fed tekst",
+    "sv": "Visa knapp för fet text"
   },
   "Show Italic button": {
-    "da": "Vis knap til kursiv tekst"
+    "da": "Vis knap til kursiv tekst",
+    "sv": "Visa knapp för kursiv text"
   },
   "Show Underline button": {
-    "da": "Vis knap til understregning"
+    "da": "Vis knap til understregning",
+    "sv": "Visa knapp för understrykning"
   },
   "HEX": {
-    "da": "HEX"
+    "da": "HEX",
+    "sv": "HEX"
   },
   "Search name, mode, category, aspect ratio, or tags...": {
-    "da": "Søg efter navn, tilstand, kategori, billedformat eller tags..."
+    "da": "Søg efter navn, tilstand, kategori, billedformat eller tags...",
+    "sv": "Sök namn, läge, kategori, bildförhållande eller taggar..."
   },
   "WinKAS Bookings Slide - Configuration": {
-    "da": "WinKAS bookingslide - konfiguration"
+    "da": "WinKAS bookingslide - konfiguration",
+    "sv": "WinKAS Booknings-Slide - konfiguration"
   },
   "Select aspect ratio": {
-    "da": "Vælg billedformat"
+    "da": "Vælg billedformat",
+    "sv": "Välj bildförhållande"
   },
   "No slideshows available": {
-    "da": "Ingen slideshows tilgængelige"
+    "da": "Ingen slideshows tilgængelige",
+    "sv": "Inga Slideshows tillgängliga"
   },
   "Organisation id missing": {
-    "da": "Organisations-id mangler"
+    "da": "Organisations-id mangler",
+    "sv": "Organisations-ID saknas"
   },
   "Please select a suborganisation for this role.": {
-    "da": "Vælg en underorganisation til denne rolle."
+    "da": "Vælg en underorganisation til denne rolle.",
+    "sv": "Välj en underorganisation för denna roll."
   },
   "Error removing user from organization: ": {
-    "da": "Fejl ved fjernelse af bruger fra organisation: "
+    "da": "Fejl ved fjernelse af bruger fra organisation: ",
+    "sv": "Fel vid borttagning av användare från organisation: "
   },
   "User removed from organization successfully!": {
-    "da": "Bruger fjernet fra organisationen!"
+    "da": "Bruger fjernet fra organisationen!",
+    "sv": "Användaren togs bort från organisationen!"
   },
   "Both password fields are required.": {
-    "da": "Begge adgangskodefelter er påkrævet."
+    "da": "Begge adgangskodefelter er påkrævet.",
+    "sv": "Båda lösenordsfälten krävs."
   },
   "The passwords do not match. Please try again.": {
-    "da": "Adgangskoderne matcher ikke. Prøv igen."
+    "da": "Adgangskoderne matcher ikke. Prøv igen.",
+    "sv": "Lösenorden stämmer inte överens. Försök igen."
   },
   "Password must be at least 8 characters long.": {
-    "da": "Adgangskoden skal være mindst 8 tegn lang."
+    "da": "Adgangskoden skal være mindst 8 tegn lang.",
+    "sv": "Lösenordet måste vara minst 8 tecken långt."
   },
   "Unable to reset password. Please try again.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen."
+    "da": "Kan ikke nulstille adgangskode. Prøv igen.",
+    "sv": "Det gick inte att återställa lösenordet. Försök igen."
   },
   "Your password has been updated. Redirecting to sign in...": {
-    "da": "Din adgangskode er opdateret. Omdirigerer til log ind..."
+    "da": "Din adgangskode er opdateret. Omdirigerer til log ind...",
+    "sv": "Ditt lösenord har uppdaterats. Omdirigerar till inloggning..."
   },
   "Unable to reset password. Please try again later.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen senere."
+    "da": "Kan ikke nulstille adgangskode. Prøv igen senere.",
+    "sv": "Det gick inte att återställa lösenordet. Försök igen senare."
   },
   "Default (16:9)": {
-    "da": "Standard (16:9)"
+    "da": "Standard (16:9)",
+    "sv": "Standard (16:9)"
   },
   "Internal error: missing display id.": {
-    "da": "Intern fejl: mangler skærm-id."
+    "da": "Intern fejl: mangler skærm-id.",
+    "sv": "Internt fel: skärm-ID saknas."
   },
   "No URL to copy.": {
-    "da": "Ingen URL at kopiere."
+    "da": "Ingen URL at kopiere.",
+    "sv": "Ingen URL att kopiera."
   },
   "No inactive displays": {
-    "da": "Ingen inaktive skærme"
+    "da": "Ingen inaktive skærme",
+    "sv": "Inga inaktiva skärmar"
   },
   "Failed to update display group": {
-    "da": "Kunne ikke opdatere skærmgruppe"
+    "da": "Kunne ikke opdatere skærmgruppe",
+    "sv": "Det gick inte att uppdatera skärmgruppen"
   },
   "Error updating display group": {
-    "da": "Fejl ved opdatering af skærmgruppe"
+    "da": "Fejl ved opdatering af skærmgruppe",
+    "sv": "Fel vid uppdatering av skärmgrupp"
   },
   "Failed to copy API key to clipboard.": {
-    "da": "Kunne ikke kopiere API-nøgle til udklipsholder."
+    "da": "Kunne ikke kopiere API-nøgle til udklipsholder.",
+    "sv": "Det gick inte att kopiera API-nyckeln till urklipp."
   },
   "Error initializing suborg template editor:": {
-    "da": "Fejl ved initialisering af underorganisations skabelon editor:"
+    "da": "Fejl ved initialisering af underorganisations skabelon editor:",
+    "sv": "Fel vid initiering av underorganisationens malleditor:"
   },
   "Unexpected server response when creating screen.": {
-    "da": "Uventet serversvar ved oprettelse af skærm."
+    "da": "Uventet serversvar ved oprettelse af skærm.",
+    "sv": "Oväntat serversvar vid skapande av skärm."
   },
   "Move the display to Inactive Displays to change the aspect ratio.": {
-    "da": "Flyt skærmen til Inaktive Skærme for at ændre billedformatet."
+    "da": "Flyt skærmen til Inaktive Skærme for at ændre billedformatet.",
+    "sv": "Flytta skärmen till Inaktiva skärmar för att ändra bildförhållandet."
   },
   "This modal helps you register a new screen. Use the browser registration option if you want to open a registration URL directly on the display, or use the API key if you register the screen from an external tool. Registrations apply to the currently selected branch:": {
-    "da": "Denne modal hjælper dig med at registrere en ny skærm. Brug browserregistrering, hvis du vil åbne en registrerings-URL direkte på skærmen, eller brug API-nøglen, hvis du registrerer skærmen fra et eksternt værktøj. Registreringer gælder for den aktuelt valgte afdeling:"
+    "da": "Denne modal hjælper dig med at registrere en ny skærm. Brug browserregistrering, hvis du vil åbne en registrerings-URL direkte på skærmen, eller brug API-nøglen, hvis du registrerer skærmen fra et eksternt værktøj. Registreringer gælder for den aktuelt valgte afdeling:",
+    "sv": "Denna dialog hjälper dig att registrera en ny skärm. Använd webbläsarregistreringsalternativet om du vill öppna en registrerings-URL direkt på skärmen, eller använd API-nyckeln om du registrerar skärmen från ett externt verktyg. Registreringar gäller för den valda avdelningen:"
   },
   "Register in a web browser": {
-    "da": "Registrer i en webbrowser"
+    "da": "Registrer i en webbrowser",
+    "sv": "Registrera i en webbläsare"
   },
   "Registering screens via web browser has one limitation: embedding external websites is not supported due to iframe restrictions. Use the Electron version of OpenStream to embed any website — it uses separate webviews for each embedded page, bypassing browser limitations. The OS2BorgerPC integration uses the Electron version of OpenStream.": {
-    "da": "Registrering af skærme via webbrowser har én begrænsning: indlejring af eksterne websites understøttes ikke på grund af iframe-begrænsninger. Brug Electron-versionen af OpenStream for at indlejre enhver hjemmeside, da den bruger separate webviews for hver indlejrede side og omgår browserbegrænsninger. OS2BorgerPC-integrationen bruger Electron-versionen af OpenStream."
+    "da": "Registrering af skærme via webbrowser har én begrænsning: indlejring af eksterne websites understøttes ikke på grund af iframe-begrænsninger. Brug Electron-versionen af OpenStream for at indlejre enhver hjemmeside, da den bruger separate webviews for hver indlejrede side og omgår browserbegrænsninger. OS2BorgerPC-integrationen bruger Electron-versionen af OpenStream.",
+    "sv": "Registrering av skärmar via webbläsare har en begränsning: inbäddning av externa webbplatser stöds inte på grund av iframe-begränsningar. Använd Electron-versionen av OpenStream för att bädda in vilken webbplats som helst – den använder separata webbvyer för varje inbäddad sida och kringgår webbläsarbegränsningar. OS2BorgerPC-integrationen använder Electron-versionen av OpenStream."
   },
   "Open the following URL on the display you wish to register. You can optionally set an aspect ratio before copying the URL.": {
-    "da": "Åbn følgende URL på den skærm du vil registrere. Du kan valgfrit vælge et billedformat før du kopierer URL'en."
+    "da": "Åbn følgende URL på den skærm du vil registrere. Du kan valgfrit vælge et billedformat før du kopierer URL'en.",
+    "sv": "Öppna följande URL på skärmen du vill registrera. Du kan valfritt ange ett bildförhållande innan du kopierar URL:en."
   },
   "Register with an external tool": {
-    "da": "Registrer med et eksternt værktøj"
+    "da": "Registrer med et eksternt værktøj",
+    "sv": "Registrera med ett externt verktyg"
   },
   "API key for external tools": {
-    "da": "API-nøgle til eksterne værktøjer"
+    "da": "API-nøgle til eksterne værktøjer",
+    "sv": "API-nyckel för externa verktyg"
   },
   "Square": {
-    "da": "Kvadrat"
+    "da": "Kvadrat",
+    "sv": "Kvadrat"
   },
   "Font order updated": {
-    "da": "Rækkefølge for skrifttyper opdateret"
+    "da": "Rækkefølge for skrifttyper opdateret",
+    "sv": "Teckensnittsordning uppdaterad"
   },
   "Failed to update font order.": {
-    "da": "Kunne ikke opdatere rækkefølge for skrifttyper."
+    "da": "Kunne ikke opdatere rækkefølge for skrifttyper.",
+    "sv": "Det gick inte att uppdatera teckensnittsordningen."
   },
   "Drag to reorder": {
-    "da": "Træk for at omarrangere"
+    "da": "Træk for at omarrangere",
+    "sv": "Dra för att ordna om"
   },
   "Failed to load toolbar options.": {
-    "da": "Kunne ikke indlæse værktøjslinjeindstillinger."
+    "da": "Kunne ikke indlæse værktøjslinjeindstillinger.",
+    "sv": "Det gick inte att ladda verktygsfältsalternativ."
   },
   "Toolbar option updated": {
-    "da": "Værktøjslinjeindstilling opdateret"
+    "da": "Værktøjslinjeindstilling opdateret",
+    "sv": "Verktygsfältsalternativ uppdaterat"
   },
   "Failed to update toolbar option.": {
-    "da": "Kunne ikke opdatere værktøjslinjeindstilling."
+    "da": "Kunne ikke opdatere værktøjslinjeindstilling.",
+    "sv": "Det gick inte att uppdatera verktygsfältsalternativet."
   },
   "No URL stored": {
-    "da": "Ingen URL gemt"
+    "da": "Ingen URL gemt",
+    "sv": "Ingen URL lagrad"
   },
   "Color order updated": {
-    "da": "Farverækkefølge opdateret"
+    "da": "Farverækkefølge opdateret",
+    "sv": "Färgordning uppdaterad"
   },
   "Failed to update color order.": {
-    "da": "Kunne ikke opdatere farverækkefølge."
+    "da": "Kunne ikke opdatere farverækkefølge.",
+    "sv": "Det gick inte att uppdatera färgordningen."
   },
   "Error loading global templates: ": {
-    "da": "Fejl ved indlæsning af globale skabeloner: "
+    "da": "Fejl ved indlæsning af globale skabeloner: ",
+    "sv": "Fel vid inläsning av globala mallar: "
   },
   "No global templates available to create from.": {
-    "da": "Ingen globale skabeloner tilgængelige at oprette fra."
+    "da": "Ingen globale skabeloner tilgængelige at oprette fra.",
+    "sv": "Inga globala mallar tillgängliga att skapa från."
   },
   " (Copy)": {
-    "da": " (Kopi)"
+    "da": " (Kopi)",
+    "sv": " (Kopia)"
   },
   "Creating...": {
-    "da": "Opretter..."
+    "da": "Opretter...",
+    "sv": "Skapar..."
   },
   "Template created successfully!": {
-    "da": "Skabelon oprettet succesfuldt!"
+    "da": "Skabelon oprettet succesfuldt!",
+    "sv": "Mallen skapades!"
   },
   "Error creating template: ": {
-    "da": "Fejl ved oprettelse af skabelon: "
+    "da": "Fejl ved oprettelse af skabelon: ",
+    "sv": "Fel vid skapande av mall: "
   },
   "Grayscale (%):": {
-    "da": "Gråskala (%):"
+    "da": "Gråskala (%):",
+    "sv": "Gråskala (%):"
   },
   "Box Shadow Settings": {
-    "da": "Indstillinger for boksskygge"
+    "da": "Indstillinger for boksskygge",
+    "sv": "Inställningar för boxskugga"
   },
   "Horizontal Offset:": {
-    "da": "Horisontal forskydning:"
+    "da": "Horisontal forskydning:",
+    "sv": "Horisontell förskjutning:"
   },
   "Vertical Offset:": {
-    "da": "Vertikal forskydning:"
+    "da": "Vertikal forskydning:",
+    "sv": "Vertikal förskjutning:"
   },
   "Blur Radius:": {
-    "da": "Sløringsradius:"
+    "da": "Sløringsradius:",
+    "sv": "Oskärpradie:"
   },
   "Spread Radius:": {
-    "da": "Spredningsradius:"
+    "da": "Spredningsradius:",
+    "sv": "Spridningsradie:"
   },
   "Color: ": {
-    "da": "Farve: "
+    "da": "Farve: ",
+    "sv": "Färg: "
   },
   "Done": {
-    "da": "Færdig"
+    "da": "Færdig",
+    "sv": "Klar"
   },
   "Radius: ": {
-    "da": "Radius: "
+    "da": "Radius: ",
+    "sv": "Radie: "
   },
   "Apply to corners:": {
-    "da": "Anvend på hjørner:"
+    "da": "Anvend på hjørner:",
+    "sv": "Applicera på hörn:"
   },
   "All corners": {
-    "da": "Alle hjørner"
+    "da": "Alle hjørner",
+    "sv": "Alla hörn"
   },
   "Border Settings": {
-    "da": "Kantindstillinger"
+    "da": "Kantindstillinger",
+    "sv": "Raminställningar"
   },
   "Thickness: ": {
-    "da": "Tykkelse: "
+    "da": "Tykkelse: ",
+    "sv": "Tjocklek: "
   },
   "Apply to sides:": {
-    "da": "Anvend på sider:"
+    "da": "Anvend på sider:",
+    "sv": "Applicera på sidor:"
   },
   "Blur (px):": {
-    "da": "Sløring (px):"
+    "da": "Sløring (px):",
+    "sv": "Oskärpa (px):"
   },
   "Suborganisation ID is missing. Cannot duplicate template.": {
-    "da": "Underorganisations-ID mangler. Kan ikke duplikere skabelon."
+    "da": "Underorganisations-ID mangler. Kan ikke duplikere skabelon.",
+    "sv": "Underorganisations-ID saknas. Kan inte duplicera mallen."
   },
   "SubOrganisation ID is missing. Cannot fetch templates.": {
-    "da": "Underorganisations-ID mangler. Kan ikke hente skabeloner."
+    "da": "Underorganisations-ID mangler. Kan ikke hente skabeloner.",
+    "sv": "Underorganisations-ID saknas. Kan inte hämta mallar."
   },
   "Error loading templates: ": {
-    "da": "Fejl ved indlæsning af skabeloner: "
+    "da": "Fejl ved indlæsning af skabeloner: ",
+    "sv": "Fel vid inläsning av mallar: "
   },
   "Failed to fetch and populate suborg templates.": {
-    "da": "Kunne ikke hente og udfylde underorganisationsskabeloner."
+    "da": "Kunne ikke hente og udfylde underorganisationsskabeloner.",
+    "sv": "Det gick inte att hämta och fylla i underorganisationsmallar."
   },
   "Error setting up template editor: ": {
-    "da": "Fejl ved opsætning af skabelon editor: "
+    "da": "Fejl ved opsætning af skabelon editor: ",
+    "sv": "Fel vid inställning av malleditor: "
   },
   "Please wait before changing page.": {
-    "da": "Vent venligst før du skifter side."
+    "da": "Vent venligst før du skifter side.",
+    "sv": "Vänta innan du byter sida."
   },
   "Settings locked": {
-    "da": "Indstillinger låst"
+    "da": "Indstillinger låst",
+    "sv": "Inställningar låsta"
   },
   "Settings locked by parent template": {
-    "da": "Indstillinger låst af overordnet skabelon"
+    "da": "Indstillinger låst af overordnet skabelon",
+    "sv": "Inställningar låsta av överordnad mall"
   },
   "Settings locked by this template": {
-    "da": "Indstillinger låst af denne skabelon"
+    "da": "Indstillinger låst af denne skabelon",
+    "sv": "Inställningar låsta av denna mall"
   },
   "Link": {
-    "da": "Link"
+    "da": "Link",
+    "sv": "Länk"
   },
   "Selection is blocked for this element": {
-    "da": "Markering er blokeret for dette element"
+    "da": "Markering er blokeret for dette element",
+    "sv": "Val är blockerat för detta element"
   },
   "Show element": {
-    "da": "Vis element"
+    "da": "Vis element",
+    "sv": "Visa element"
   },
   "Cannot delete locked element": {
-    "da": "Kan ikke slette låst element"
+    "da": "Kan ikke slette låst element",
+    "sv": "Kan inte ta bort låst element"
   },
   "Are you sure you want to delete this element?": {
-    "da": "Er du sikker på at du vil slette dette element?"
+    "da": "Er du sikker på at du vil slette dette element?",
+    "sv": "Är du säker på att du vill ta bort detta element?"
   },
   "Hide details": {
-    "da": "Skjul detaljer"
+    "da": "Skjul detaljer",
+    "sv": "Dölj detaljer"
   },
   "This element is locked": {
-    "da": "Dette element er låst"
+    "da": "Dette element er låst",
+    "sv": "Detta element är låst"
   },
   "Color": {
-    "da": "Farve"
+    "da": "Farve",
+    "sv": "Färg"
   },
   "Top": {
-    "da": "Top"
+    "da": "Top",
+    "sv": "Överkant"
   },
   "Bottom": {
-    "da": "Bund"
+    "da": "Bund",
+    "sv": "Nederkant"
   },
   "Left": {
-    "da": "Venstre"
+    "da": "Venstre",
+    "sv": "Vänster"
   },
   "Right": {
-    "da": "Højre"
+    "da": "Højre",
+    "sv": "Höger"
   },
   "Select Group First": {
-    "da": "Vælg Gruppe Først"
+    "da": "Vælg Gruppe Først",
+    "sv": "Välj grupp först"
   },
   "Events:": {
-    "da": "Begivenheder:"
+    "da": "Begivenheder:",
+    "sv": "Evenemang:"
   },
   "Show free events": {
-    "da": "Vis gratis begivenheder"
+    "da": "Vis gratis begivenheder",
+    "sv": "Visa gratis evenemang"
   },
   "Show paid events": {
-    "da": "Vis betalte begivenheder"
+    "da": "Vis betalte begivenheder",
+    "sv": "Visa betalda evenemang"
   },
   "Select which types of events to include based on pricing.": {
-    "da": "Vælg hvilke typer begivenheder der skal inkluderes baseret på pris."
+    "da": "Vælg hvilke typer begivenheder der skal inkluderes baseret på pris.",
+    "sv": "Välj vilka typer av evenemang som ska inkluderas baserat på pris."
   },
   "Filter by price:": {
-    "da": "Filtrer efter pris:"
+    "da": "Filtrer efter pris:",
+    "sv": "Filtrera efter pris:"
   },
   "Fetch events automatically": {
-    "da": "Hent begivenheder automatisk"
+    "da": "Hent begivenheder automatisk",
+    "sv": "Hämta evenemang automatiskt"
   },
   "Fetch events maunally": {
-    "da": "Hent begivenheder manuelt"
+    "da": "Hent begivenheder manuelt",
+    "sv": "Hämta evenemang manuellt"
   },
   "Search for event": {
-    "da": "Søg efter begivenhed"
+    "da": "Søg efter begivenhed",
+    "sv": "Sök efter evenemang"
   },
   "results": {
-    "da": "resultater"
+    "da": "resultater",
+    "sv": "resultat"
   },
   "Choose layout and content:": {
-    "da": "Vælg layout og indhold:"
+    "da": "Vælg layout og indhold:",
+    "sv": "Välj layout och innehåll:"
   },
   "Price": {
-    "da": "Pris"
+    "da": "Pris",
+    "sv": "Pris"
   },
   "The list to the left shows events based on your filters. Select events to add them to your preview.": {
-    "da": "Listen til venstre viser begivenheder baseret på dine filtre. Marker begivenheder for at tilføje dem til visningen."
+    "da": "Listen til venstre viser begivenheder baseret på dine filtre. Marker begivenheder for at tilføje dem til visningen.",
+    "sv": "Listan till vänster visar evenemang baserat på dina filter. Välj evenemang för att lägga till dem i förhandsgranskningen."
   },
   "Has selected events": {
-    "da": "Har valgte begivenheder"
+    "da": "Har valgte begivenheder",
+    "sv": "Har valda evenemang"
   },
   "Free": {
     "da": {
       "default": "Gratis",
       "unrestricted": "Fri"
+    },
+    "sv": {
+      "default": "Gratis",
+      "unrestricted": "Fri"
     }
   },
   "Mask": {
-    "da": "Maske"
+    "da": "Maske",
+    "sv": "Mask"
   },
   "Mask Fit": {
-    "da": "Masketilpasning"
+    "da": "Masketilpasning",
+    "sv": "Maskanpassning"
   },
   "Content Fit": {
-    "da": "Indholdstilpasning"
+    "da": "Indholdstilpasning",
+    "sv": "Innehållsanpassning"
   },
   "Cover": {
-    "da": "Dæk"
+    "da": "Dæk",
+    "sv": "Täck"
   },
   "Select image": {
-    "da": "Vælg billede"
+    "da": "Vælg billede",
+    "sv": "Välj bild"
   },
   "Shapes": {
-    "da": "Former"
+    "da": "Former",
+    "sv": "Former"
   },
   "Use image": {
-    "da": "Brug billede"
+    "da": "Brug billede",
+    "sv": "Använd bild"
   },
   "Use video": {
-    "da": "Brug video"
+    "da": "Brug video",
+    "sv": "Använd video"
   },
   "Pick color": {
-    "da": "Vælg farve"
+    "da": "Vælg farve",
+    "sv": "Välj färg"
   },
   "Please select a mask element first!": {
-    "da": "Vælg først et maskeelement!"
+    "da": "Vælg først et maskeelement!",
+    "sv": "Välj ett maskelement först!"
   },
   "Select mask image or shape": {
-    "da": "Vælg maskebillede eller form"
+    "da": "Vælg maskebillede eller form",
+    "sv": "Välj maskbild eller form"
   },
   "Grid": {
-    "da": "Gitter"
+    "da": "Gitter",
+    "sv": "Rutnät"
   },
   "Snap: On": {
-    "da": "Snap: Til"
+    "da": "Snap: Til",
+    "sv": "Snap: På"
   },
   "Store": {
-    "da": "Store"
+    "da": "Store",
+    "sv": "Butik"
   },
   "Play content": {
-    "da": "Afspil indhold"
+    "da": "Afspil indhold",
+    "sv": "Spela innehåll"
   },
   "Last autosave": {
-    "da": "Sidste autogem"
+    "da": "Sidste autogem",
+    "sv": "Senaste autosparning"
   },
   "Undo/Redo": {
-    "da": "Fortryd/Gendan"
+    "da": "Fortryd/Gendan",
+    "sv": "Ångra/Gör om"
   },
   "Change Image": {
-    "da": "Skift billede"
+    "da": "Skift billede",
+    "sv": "Byt bild"
   },
   "Open Editor": {
-    "da": "Åbn editor"
+    "da": "Åbn editor",
+    "sv": "Öppna redigerare"
   },
   "Image Editor": {
-    "da": "Billededitor"
+    "da": "Billededitor",
+    "sv": "Bildredigerare"
   },
   "Loading": {
-    "da": "Indlæser"
+    "da": "Indlæser",
+    "sv": "Laddar"
   },
   "Preparing editor...": {
-    "da": "Forbereder editor..."
+    "da": "Forbereder editor...",
+    "sv": "Förbereder redigerare..."
   },
   "Global Template Thumbnail (optional)": {
-    "da": "Global skabelon miniaturebillede (valgfrit)"
+    "da": "Global skabelon miniaturebillede (valgfrit)",
+    "sv": "Global mall-miniatyrbild (valfri)"
   },
   "Upload a thumbnail image to help other editors recognize this global template. Images up to 1 MB are embedded as data URLs.": {
-    "da": "Upload et miniaturebillede for at hjælpe andre redaktører med at genkende denne globale skabelon. Billeder op til 1 MB indlejres som data-URL'er."
+    "da": "Upload et miniaturebillede for at hjælpe andre redaktører med at genkende denne globale skabelon. Billeder op til 1 MB indlejres som data-URL'er.",
+    "sv": "Ladda upp en miniatyrbild för att hjälpa andra redaktörer att identifiera denna globala mall. Bilder upp till 1 MB bäddas in som data-URL:er."
   },
   "No thumbnail selected.": {
-    "da": "Intet miniaturebillede valgt."
+    "da": "Intet miniaturebillede valgt.",
+    "sv": "Ingen miniatyrbild vald."
   },
   "Choose Image": {
-    "da": "Vælg billede"
+    "da": "Vælg billede",
+    "sv": "Välj bild"
   },
   "Remove Thumbnail": {
-    "da": "Fjern miniaturebillede"
+    "da": "Fjern miniaturebillede",
+    "sv": "Ta bort miniatyrbild"
   },
   "Select template": {
-    "da": "Vælg skabelon"
+    "da": "Vælg skabelon",
+    "sv": "Välj mall"
   },
   "Filter by Tags": {
-    "da": "Filtrer efter tags"
+    "da": "Filtrer efter tags",
+    "sv": "Filtrera efter taggar"
   },
   "Filter by Aspect Ratio": {
-    "da": "Filtrer efter størrelsesforhold"
+    "da": "Filtrer efter størrelsesforhold",
+    "sv": "Filtrera efter bildförhållande"
   },
   "Showing templates compatible with aspect ratio ": {
-    "da": "Viser skabeloner kompatible med størrelsesforholdet"
+    "da": "Viser skabeloner kompatible med størrelsesforholdet",
+    "sv": "Visar mallar kompatibla med bildförhållande "
   },
   "Name and duration": {
-    "da": "Navn og varighed"
+    "da": "Navn og varighed",
+    "sv": "Namn och varaktighet"
   },
   " Add Mask": {
-    "da": " Tilføj maske"
+    "da": " Tilføj maske",
+    "sv": " Lägg till mask"
   },
   "Search by name, category or tags": {
-    "da": "Søg efter navn, kategori eller tags"
+    "da": "Søg efter navn, kategori eller tags",
+    "sv": "Sök efter namn, kategori eller taggar"
   },
   "Up to date": {
-    "da": "Opdateret"
+    "da": "Opdateret",
+    "sv": "Uppdaterad"
   },
   "Additional Tags": {
-    "da": "Yderligere tags"
+    "da": "Yderligere tags",
+    "sv": "Ytterligare taggar"
   },
   "Skipped Events": {
-    "da": "Skjul begivenheder"
+    "da": "Skjul begivenheder",
+    "sv": "Dolda evenemang"
   },
   "Add event title, press + to add": {
-    "da": "Tilføj begivenhedstitel, tryk + for at tilføje"
+    "da": "Tilføj begivenhedstitel, tryk + for at tilføje",
+    "sv": "Lägg till evenemangstitel, tryck + för att lägga till"
   },
   "Add event organizer, press + to add": {
-    "da": "Tilføj begivenhedsarrangør, tryk + for at tilføje"
+    "da": "Tilføj begivenhedsarrangør, tryk + for at tilføje",
+    "sv": "Lägg till evenemangsarrangör, tryck + för att lägga till"
   },
   "Events with these exact titles will be hidden from the display.": {
-    "da": "Begivenheder med disse præcise titler vil blive skjult på skærmen."
+    "da": "Begivenheder med disse præcise titler vil blive skjult på skærmen.",
+    "sv": "Evenemang med dessa exakta titlar döljs från skärmen."
   },
   "Events with these exact organizers will be hidden from the display.": {
-    "da": "Begivenheder med disse præcise arrangører vil blive skjult på skærmen."
+    "da": "Begivenheder med disse præcise arrangører vil blive skjult på skærmen.",
+    "sv": "Evenemang med dessa exakta arrangörer döljs från skärmen."
   },
   "No events": {
-    "da": "Ingen begivenheder"
+    "da": "Ingen begivenheder",
+    "sv": "Inga evenemang"
   },
   "Snapping": {
-    "da": "Snapping"
+    "da": "Snapping",
+    "sv": "Snapping"
   },
   "Pixels": {
-    "da": "Pixels"
+    "da": "Pixels",
+    "sv": "Pixlar"
   },
   "Small": {
-    "da": "Lille"
+    "da": "Lille",
+    "sv": "Liten"
   },
   "Large": {
-    "da": "Stor"
+    "da": "Stor",
+    "sv": "Stor"
   },
   "XL": {
-    "da": "XL"
+    "da": "XL",
+    "sv": "XL"
   },
   "2XL": {
-    "da": "2XL"
+    "da": "2XL",
+    "sv": "2XL"
   },
   "At least one selected format option is required": {
-    "da": "Mindst et dato format skal vælges"
+    "da": "Mindst et dato format skal vælges",
+    "sv": "Minst ett datumformat måste väljas"
   },
   "Select day of week format": {
-    "da": "Vælg ugedag format"
+    "da": "Vælg ugedag format",
+    "sv": "Välj format för veckodag"
   },
   "Day of week, narrow (F)": {
-    "da": "Ugedag, small (F)"
+    "da": "Ugedag, small (F)",
+    "sv": "Veckodag, kort (F)"
   },
   "Day of week, short (Fri)": {
-    "da": "Ugedag, kort (fre.)"
+    "da": "Ugedag, kort (fre.)",
+    "sv": "Veckodag, förkortad (fre)"
   },
   "Day of week, long (Friday)": {
-    "da": "Ugedag, lang (fredag)"
+    "da": "Ugedag, lang (fredag)",
+    "sv": "Veckodag, lång (fredag)"
   },
   "Select day format": {
-    "da": "Vælg dag format"
+    "da": "Vælg dag format",
+    "sv": "Välj dagformat"
   },
   "Day two digits (01)": {
-    "da": "To decimaler (01)"
+    "da": "To decimaler (01)",
+    "sv": "Dag, två siffror (01)"
   },
   "Day numeric (1)": {
-    "da": "Numerisk (1)"
+    "da": "Numerisk (1)",
+    "sv": "Dag, numerisk (1)"
   },
   "Select month format": {
-    "da": "Vælg måned format"
+    "da": "Vælg måned format",
+    "sv": "Välj månadsformat"
   },
   "Month two digits (01)": {
-    "da": "To decimaler (01)"
+    "da": "To decimaler (01)",
+    "sv": "Månad, två siffror (01)"
   },
   "Month numeric (1)": {
-    "da": "Numerisk (1)"
+    "da": "Numerisk (1)",
+    "sv": "Månad, numerisk (1)"
   },
   "Month narrow (J)": {
-    "da": "Small (J)"
+    "da": "Small (J)",
+    "sv": "Månad, kort (J)"
   },
   "Month short (Jan)": {
-    "da": "Kort (jan.)"
+    "da": "Kort (jan.)",
+    "sv": "Månad, förkortad (jan)"
   },
   "Month long (January)": {
-    "da": "Lang (januar)"
+    "da": "Lang (januar)",
+    "sv": "Månad, lång (januari)"
   },
   "A demostration video of OpenStream will soon be shown here": {
-    "da": "En demonstrations video af OpenStream vil blive vist her snart"
+    "da": "En demonstrations video af OpenStream vil blive vist her snart",
+    "sv": "En demonstrationsvideo av OpenStream visas snart här"
   },
   "#000000": {
-    "da": "#000000"
+    "da": "#000000",
+    "sv": "#000000"
   },
   "Activate": {
-    "da": "Aktivér"
+    "da": "Aktivér",
+    "sv": "Aktivera"
   },
   "Active": {
-    "da": "Aktiv"
+    "da": "Aktiv",
+    "sv": "Aktiv"
   },
   "Add Global Template": {
-    "da": "Tilføj Global Skabelon"
+    "da": "Tilføj Global Skabelon",
+    "sv": "Lägg till global mall"
   },
   "Added": {
-    "da": "Tilføjet"
+    "da": "Tilføjet",
+    "sv": "Tillagd"
   },
   "Adding…": {
-    "da": "Tilføjer…"
+    "da": "Tilføjer…",
+    "sv": "Lägger till…"
   },
   "Alignment": {
-    "da": "Justering"
+    "da": "Justering",
+    "sv": "Justering"
   },
   "All selected groups must belong to the same branch.": {
-    "da": "Alle valgte grupper skal tilhøre den samme afdeling."
+    "da": "Alle valgte grupper skal tilhøre den samme afdeling.",
+    "sv": "Alla valda grupper måste tillhöra samma avdelning."
   },
   "An unknown error occurred.": {
-    "da": "En ukendt fejl opstød."
+    "da": "En ukendt fejl opstød.",
+    "sv": "Ett okänt fel inträffade."
   },
   "Auto-save failed": {
-    "da": "Auto-gem fejlede"
+    "da": "Auto-gem fejlede",
+    "sv": "Autosparning misslyckades"
   },
   "Box Shadow": {
-    "da": "Boksskygge"
+    "da": "Boksskygge",
+    "sv": "Boxskugga"
   },
   "Cannot deselect - library contains selected events": {
-    "da": "Kan ikke fravælge - biblioteket indeholder valgte begivenheder"
+    "da": "Kan ikke fravælge - biblioteket indeholder valgte begivenheder",
+    "sv": "Kan inte avmarkera – biblioteket innehåller valda evenemang"
   },
   "Change slideshow": {
-    "da": "Skift slideshow"
+    "da": "Skift slideshow",
+    "sv": "Byt Slideshow"
   },
   "Changes pending...": {
-    "da": "Ændringer afventer..."
+    "da": "Ændringer afventer...",
+    "sv": "Ändringar väntar..."
   },
   "Check back soon. We are adding new templates all the time.": {
-    "da": "Vend snart tilbage. Vi tilføjer hele tiden nye skabeloner."
+    "da": "Vend snart tilbage. Vi tilføjer hele tiden nye skabeloner.",
+    "sv": "Kom tillbaka snart. Vi lägger hela tiden till nya mallar."
   },
   "Choose color": {
-    "da": "Vælg farve"
+    "da": "Vælg farve",
+    "sv": "Välj färg"
   },
   "Clear filters": {
-    "da": "Ryd filtre"
+    "da": "Ryd filtre",
+    "sv": "Rensa filter"
   },
   "Contact team": {
-    "da": "Kontakt team"
+    "da": "Kontakt team",
+    "sv": "Kontakta team"
   },
   "Could not add the template.": {
-    "da": "Kunne ikke tilføje skabelonen."
+    "da": "Kunne ikke tilføje skabelonen.",
+    "sv": "Kunde inte lägga till mallen."
   },
   "Could not load events for the selected filters.": {
-    "da": "Kunne ikke indlæse begivenheder for de valgte filtre."
+    "da": "Kunne ikke indlæse begivenheder for de valgte filtre.",
+    "sv": "Kunde inte ladda evenemang för de valda filtren."
   },
   "Curated template library": {
-    "da": "Udvalgt skabelonbibliotek"
+    "da": "Udvalgt skabelonbibliotek",
+    "sv": "Utvalt mallbibliotek"
   },
   "DDB Opening Hours Configuration Form": {
-    "da": "DDB Åbningstider Konfigurationsformular"
+    "da": "DDB Åbningstider Konfigurationsformular",
+    "sv": "DDB Öppettider konfigurationsformulär"
   },
   "DDB Opening Hours Slide": {
-    "da": "DDB Åbningstider Slide"
+    "da": "DDB Åbningstider Slide",
+    "sv": "DDB Öppettider Slide"
   },
   "Date form": {
-    "da": "Datoformular"
+    "da": "Datoformular",
+    "sv": "Datumformulär"
   },
   "Date widget": {
-    "da": "Dato-widget"
+    "da": "Dato-widget",
+    "sv": "Datumwidget"
   },
   "Deactivate": {
-    "da": "Deaktivér"
+    "da": "Deaktivér",
+    "sv": "Inaktivera"
   },
   "Delete this slideshow?": {
-    "da": "Slet dette slideshow?"
+    "da": "Slet dette slideshow?",
+    "sv": "Ta bort detta Slideshow?"
   },
   "Display groups refreshed": {
-    "da": "Skærmgrupper opdateret"
+    "da": "Skærmgrupper opdateret",
+    "sv": "Skärmgrupper uppdaterade"
   },
   "Element": {
-    "da": "Element"
+    "da": "Element",
+    "sv": "Element"
   },
   "Element Styling": {
-    "da": "Element-styling"
+    "da": "Element-styling",
+    "sv": "Elementstyling"
   },
   "Emergency Slideshows": {
-    "da": "Nødslideshows"
+    "da": "Nødslideshows",
+    "sv": "Nöd-Slideshows"
   },
   "Emergency list refreshed": {
-    "da": "Nødliste opdateret"
+    "da": "Nødliste opdateret",
+    "sv": "Nödlista uppdaterad"
   },
   "Emergency slideshow activated": {
-    "da": "Nødsslideshow aktiveret"
+    "da": "Nødsslideshow aktiveret",
+    "sv": "Nöd-Slideshow aktiverat"
   },
   "Emergency slideshow created": {
-    "da": "Nødsslideshow oprettet"
+    "da": "Nødsslideshow oprettet",
+    "sv": "Nöd-Slideshow skapat"
   },
   "Emergency slideshow deactivated": {
-    "da": "Nødsslideshow deaktiveret"
+    "da": "Nødsslideshow deaktiveret",
+    "sv": "Nöd-Slideshow inaktiverat"
   },
   "Emergency slideshow removed": {
-    "da": "Nødsslideshow fjernet"
+    "da": "Nødsslideshow fjernet",
+    "sv": "Nöd-Slideshow borttaget"
   },
   "Emergency slideshow updated": {
-    "da": "Nødsslideshow opdateret"
+    "da": "Nødsslideshow opdateret",
+    "sv": "Nöd-Slideshow uppdaterat"
   },
   "Error initializing global template editor:": {
-    "da": "Fejl ved initialisering af global skabelon editor:"
+    "da": "Fejl ved initialisering af global skabelon editor:",
+    "sv": "Fel vid initiering av global malleditor:"
   },
   "Error resolving organisation identifier:": {
-    "da": "Fejl ved løsning af organisations-id:"
+    "da": "Fejl ved løsning af organisations-id:",
+    "sv": "Fel vid lösning av organisations-ID:"
   },
   "Failed to create global template: ": {
-    "da": "Kunne ikke oprette global skabelon: "
+    "da": "Kunne ikke oprette global skabelon: ",
+    "sv": "Det gick inte att skapa global mall: "
   },
   "Failed to initialize slideshow editor:": {
-    "da": "Kunne ikke initialisere slideshow editor:"
+    "da": "Kunne ikke initialisere slideshow editor:",
+    "sv": "Det gick inte att initiera Slideshow-redigeraren:"
   },
   "Failed to load global templates: ": {
-    "da": "Kunne ikke indlæse globale skabeloner: "
+    "da": "Kunne ikke indlæse globale skabeloner: ",
+    "sv": "Det gick inte att ladda globala mallar: "
   },
   "Failed to open image editor.": {
-    "da": "Kunne ikke åbne billedredaktøren."
+    "da": "Kunne ikke åbne billedredaktøren.",
+    "sv": "Det gick inte att öppna bildredigeraren."
   },
   "Failed to resolve organisation identifier via API.": {
-    "da": "Kunne ikke løse organisations-id via API."
+    "da": "Kunne ikke løse organisations-id via API.",
+    "sv": "Det gick inte att lösa organisations-ID via API."
   },
   "Failed to save edited image.": {
-    "da": "Kunne ikke gemme redigeret billede."
+    "da": "Kunne ikke gemme redigeret billede.",
+    "sv": "Det gick inte att spara den redigerade bilden."
   },
   "Failed to verify permissions for global templates.": {
-    "da": "Kunne ikke verificere tilladelser for globale skabeloner."
+    "da": "Kunne ikke verificere tilladelser for globale skabeloner.",
+    "sv": "Det gick inte att verifiera behörigheter för globala mallar."
   },
   "Flexible ratio": {
-    "da": "Fleksibelt format"
+    "da": "Fleksibelt format",
+    "sv": "Flexibelt bildförhållande"
   },
   "Get Template": {
-    "da": "Hent Skabelon"
+    "da": "Hent Skabelon",
+    "sv": "Hämta mall"
   },
   "Global Templates": {
-    "da": "Globale Skabeloner"
+    "da": "Globale Skabeloner",
+    "sv": "Globala mallar"
   },
   "Global template created successfully.": {
-    "da": "Global skabelon oprettet succesfuldt."
+    "da": "Global skabelon oprettet succesfuldt.",
+    "sv": "Global mall skapades."
   },
   "Global template font": {
-    "da": "Global skabelon skrifttype"
+    "da": "Global skabelon skrifttype",
+    "sv": "Global mallteckensnitt"
   },
   "Groups": {
-    "da": "Grupper"
+    "da": "Grupper",
+    "sv": "Grupper"
   },
   "Horizontal": {
-    "da": "Horisontal"
+    "da": "Horisontal",
+    "sv": "Horisontell"
   },
   "Image Alignment": {
-    "da": "Billedjustering"
+    "da": "Billedjustering",
+    "sv": "Bildjustering"
   },
   "Image Sizing": {
-    "da": "Billedstørrelse"
+    "da": "Billedstørrelse",
+    "sv": "Bildstorlek"
   },
   "Image editor is not available.": {
-    "da": "Billedredaktøren er ikke tilgængelig."
+    "da": "Billedredaktøren er ikke tilgængelig.",
+    "sv": "Bildredigeraren är inte tillgänglig."
   },
   "Image updated": {
-    "da": "Billede opdateret"
+    "da": "Billede opdateret",
+    "sv": "Bild uppdaterad"
   },
   "Inactive": {
-    "da": "Inaktiv"
+    "da": "Inaktiv",
+    "sv": "Inaktiv"
   },
   "Legacy grid": {
-    "da": "Ældre gitter"
+    "da": "Ældre gitter",
+    "sv": "Äldre rutnät"
   },
   "Loading preview...": {
-    "da": "Indlæser forhåndsvisning..."
+    "da": "Indlæser forhåndsvisning...",
+    "sv": "Laddar förhandsgranskning..."
   },
   "Loading templates…": {
-    "da": "Indlæser skabeloner…"
+    "da": "Indlæser skabeloner…",
+    "sv": "Laddar mallar…"
   },
   "Manage Global Templates": {
-    "da": "Administrer Globale Skabeloner"
+    "da": "Administrer Globale Skabeloner",
+    "sv": "Hantera globala mallar"
   },
   "Media asset response missing file_url; cannot complete special save": {
-    "da": "Mediesvar mangler file_url; kan ikke fuldføre særlig gem"
+    "da": "Mediesvar mangler file_url; kan ikke fuldføre særlig gem",
+    "sv": "Mediaresurssvar saknar file_url; kan inte slutföra specialsparning"
   },
   "Mirror": {
-    "da": "Spejl"
+    "da": "Spejl",
+    "sv": "Spegling"
   },
   "Missing organisation context. Open the template store from an organisation.": {
-    "da": "Manglende organisationskontekst. Åbn skabelonbutikken fra en organisation."
+    "da": "Manglende organisationskontekst. Åbn skabelonbutikken fra en organisation.",
+    "sv": "Organisationskontext saknas. Öppna mallbutiken från en organisation."
   },
   "Modal template not present on page.": {
-    "da": "Modal skabelon er ikke til stede på siden."
+    "da": "Modal skabelon er ikke til stede på siden.",
+    "sv": "Modalsmall finns inte på sidan."
   },
   "Most recently updated": {
-    "da": "Senest opdateret"
+    "da": "Senest opdateret",
+    "sv": "Senast uppdaterade"
   },
   "Name A–Z": {
-    "da": "Navn A–Å"
+    "da": "Navn A–Å",
+    "sv": "Namn A–Ö"
   },
   "Need a custom layout?": {
-    "da": "Har du brug for et brugerdefineret layout?"
+    "da": "Har du brug for et brugerdefineret layout?",
+    "sv": "Behöver du en anpassad layout?"
   },
   "New Global Template": {
-    "da": "Ny Global Skabelon"
+    "da": "Ny Global Skabelon",
+    "sv": "Ny global mall"
   },
   "No aspect ratios detected": {
-    "da": "Ingen billedformater registreret"
+    "da": "Ingen billedformater registreret",
+    "sv": "Inga bildförhållanden identifierade"
   },
   "No categories are available for the selected municipality.": {
-    "da": "Ingen kategorier er tilgængelige for den valgte kommune."
+    "da": "Ingen kategorier er tilgængelige for den valgte kommune.",
+    "sv": "Inga kategorier är tillgängliga för den valda kommunen."
   },
   "No categories available": {
-    "da": "Ingen kategorier tilgængelige"
+    "da": "Ingen kategorier tilgængelige",
+    "sv": "Inga kategorier tillgängliga"
   },
   "No events match the current filters.": {
-    "da": "Ingen begivenheder matcher de nuværende filtre."
+    "da": "Ingen begivenheder matcher de nuværende filtre.",
+    "sv": "Inga evenemang matchar de aktuella filtren."
   },
   "No groups selected": {
-    "da": "Ingen grupper valgt"
+    "da": "Ingen grupper valgt",
+    "sv": "Inga grupper valda"
   },
   "No libraries are available for the selected municipality.": {
-    "da": "Ingen biblioteker er tilgængelige for den valgte kommune."
+    "da": "Ingen biblioteker er tilgængelige for den valgte kommune.",
+    "sv": "Inga bibliotek är tillgängliga för den valda kommunen."
   },
   "No ratio": {
-    "da": "Intet format"
+    "da": "Intet format",
+    "sv": "Inget bildförhållande"
   },
   "No templates are available yet": {
-    "da": "Ingen skabeloner er tilgængelige endnu"
+    "da": "Ingen skabeloner er tilgængelige endnu",
+    "sv": "Inga mallar är tillgängliga ännu"
   },
   "No templates found.": {
-    "da": "Ingen skabeloner fundet."
+    "da": "Ingen skabeloner fundet.",
+    "sv": "Inga mallar hittades."
   },
   "No templates match your filters": {
-    "da": "Ingen skabeloner matcher dine filtre"
+    "da": "Ingen skabeloner matcher dine filtre",
+    "sv": "Inga mallar matchar dina filter"
   },
   "No templates match your filters.": {
-    "da": "Ingen skabeloner matcher dine filtre."
+    "da": "Ingen skabeloner matcher dine filtre.",
+    "sv": "Inga mallar matchar dina filter."
   },
   "Number of days:": {
-    "da": "Antal dage:"
+    "da": "Antal dage:",
+    "sv": "Antal dagar:"
   },
   "Oldest first": {
-    "da": "Ældste først"
+    "da": "Ældste først",
+    "sv": "Äldsta först"
   },
   "Pick a starting point for your next screen": {
-    "da": "Vælg et startpunkt for din næste skærm"
+    "da": "Vælg et startpunkt for din næste skærm",
+    "sv": "Välj en startpunkt för din nästa skärm"
   },
   "Please provide a template name.": {
-    "da": "Angiv et skabelon navn."
+    "da": "Angiv et skabelon navn.",
+    "sv": "Ange ett mallnamn."
   },
   "Please refresh the page and try again.": {
-    "da": "Genindlæs siden og prøv igen."
+    "da": "Genindlæs siden og prøv igen.",
+    "sv": "Ladda om sidan och försök igen."
   },
   "Please select an image with uploaded media first.": {
-    "da": "Vælg et billede med uploadet medie først."
+    "da": "Vælg et billede med uploadet medie først.",
+    "sv": "Välj en bild med uppladdad media först."
   },
   "Please select at least one display group.": {
-    "da": "Vælg mindst én skærmgruppe."
+    "da": "Vælg mindst én skærmgruppe.",
+    "sv": "Välj minst en skärmgrupp."
   },
   "Please try again in a moment.": {
-    "da": "Prøv igen om et øjeblik."
+    "da": "Prøv igen om et øjeblik.",
+    "sv": "Försök igen om ett ögonblick."
   },
   "Radius": {
-    "da": "Radius"
+    "da": "Radius",
+    "sv": "Radie"
   },
   "Remove Shadow": {
-    "da": "Fjern skygge"
+    "da": "Fjern skygge",
+    "sv": "Ta bort skugga"
   },
   "Remove this emergency slideshow?": {
-    "da": "Fjern dette nødsslideshow?"
+    "da": "Fjern dette nødsslideshow?",
+    "sv": "Ta bort detta nöd-Slideshow?"
   },
   "Reset filters": {
-    "da": "Nulstil filtre"
+    "da": "Nulstil filtre",
+    "sv": "Återställ filter"
   },
   "Rotation": {
-    "da": "Rotation"
+    "da": "Rotation",
+    "sv": "Rotation"
   },
   "Saved at": {
-    "da": "Gemt kl."
+    "da": "Gemt kl.",
+    "sv": "Sparad kl."
   },
   "Saving edited image...": {
-    "da": "Gemmer redigeret billede..."
+    "da": "Gemmer redigeret billede...",
+    "sv": "Sparar redigerad bild..."
   },
   "Search by name": {
-    "da": "Søg efter navn"
+    "da": "Søg efter navn",
+    "sv": "Sök efter namn"
   },
   "Select a municipality to preview events.": {
-    "da": "Vælg en kommune for at forhåndsvise begivenheder."
+    "da": "Vælg en kommune for at forhåndsvise begivenheder.",
+    "sv": "Välj en kommun för att förhandsgranska evenemang."
   },
   "Select an element to view its settings": {
-    "da": "Vælg et element for at se dets indstillinger"
+    "da": "Vælg et element for at se dets indstillinger",
+    "sv": "Välj ett element för att se dess inställningar"
   },
   "Select an element to view its styling": {
-    "da": "Vælg et element for at se dets styling"
+    "da": "Vælg et element for at se dets styling",
+    "sv": "Välj ett element för att se dess styling"
   },
   "Select at least one library to preview events.": {
-    "da": "Vælg mindst ét bibliotek for at forhåndsvise begivenheder."
+    "da": "Vælg mindst ét bibliotek for at forhåndsvise begivenheder.",
+    "sv": "Välj minst ett bibliotek för att förhandsgranska evenemang."
   },
   "Select display groups": {
-    "da": "Vælg skærmgrupper"
+    "da": "Vælg skærmgrupper",
+    "sv": "Välj skärmgrupper"
   },
   "Select slideshow": {
-    "da": "Vælg slideshow"
+    "da": "Vælg slideshow",
+    "sv": "Välj Slideshow"
   },
   "Show": {
-    "da": "Vis"
+    "da": "Vis",
+    "sv": "Visa"
   },
   "Sides": {
-    "da": "Sider"
+    "da": "Sider",
+    "sv": "Sidor"
   },
   "Sign In Callback": {
-    "da": "Log ind callback"
+    "da": "Log ind callback",
+    "sv": "Inloggnings-callback"
   },
   "Slideshow removed": {
-    "da": "Slideshow fjernet"
+    "da": "Slideshow fjernet",
+    "sv": "Slideshow borttaget"
   },
   "Slideshows refreshed": {
-    "da": "Slideshows opdateret"
+    "da": "Slideshows opdateret",
+    "sv": "Slideshows uppdaterade"
   },
   "Snap: Off": {
-    "da": "Snap: Fra"
+    "da": "Snap: Fra",
+    "sv": "Snap: Av"
   },
   "Sort by": {
-    "da": "Sorter efter"
+    "da": "Sorter efter",
+    "sv": "Sortera efter"
   },
   "Spread": {
-    "da": "Spredning"
+    "da": "Spredning",
+    "sv": "Spridning"
   },
   "Status": {
-    "da": "Status"
+    "da": "Status",
+    "sv": "Status"
   },
   "Tag": {
-    "da": "Tag"
+    "da": "Tag",
+    "sv": "Tagg"
   },
   "Tell us what you would like to publish and we will help you craft the perfect template.": {
-    "da": "Fortæl os, hvad du gerne vil publicere, og vi hjælper dig med at skabe den perfekte skabelon."
+    "da": "Fortæl os, hvad du gerne vil publicere, og vi hjælper dig med at skabe den perfekte skabelon.",
+    "sv": "Berätta vad du vill publicera och vi hjälper dig att skapa den perfekta mallen."
   },
   "Template Store": {
-    "da": "Skabelonbutik"
+    "da": "Skabelonbutik",
+    "sv": "Mallbutik"
   },
   "Template added to your organisation templates.": {
-    "da": "Skabelon tilføjet til din organisations skabeloner."
+    "da": "Skabelon tilføjet til din organisations skabeloner.",
+    "sv": "Mall tillagd i din organisations mallar."
   },
   "Template thumbnail preview": {
-    "da": "Forhåndsvisning af skabelon miniaturebillede"
+    "da": "Forhåndsvisning af skabelon miniaturebillede",
+    "sv": "Förhandsgranskning av mallminiatyr"
   },
   "Thickness": {
-    "da": "Tykkelse"
+    "da": "Tykkelse",
+    "sv": "Tjocklek"
   },
   "This template cannot be added because it is missing slide data.": {
-    "da": "Denne skabelon kan ikke tilføjes, da den mangler slide data."
+    "da": "Denne skabelon kan ikke tilføjes, da den mangler slide data.",
+    "sv": "Den här mallen kan inte läggas till eftersom den saknar slide-data."
   },
   "Thumbnail image must be 1 MB or smaller.": {
-    "da": "Miniaturebillede skal være 1 MB eller mindre."
+    "da": "Miniaturebillede skal være 1 MB eller mindre.",
+    "sv": "Miniatyrbilden måste vara 1 MB eller mindre."
   },
   "Try a different search term or reset the filters.": {
-    "da": "Prøv et andet søgeord eller nulstil filtrene."
+    "da": "Prøv et andet søgeord eller nulstil filtrene.",
+    "sv": "Prova ett annat sökord eller återställ filtren."
   },
   "Try another search term or pick a different aspect ratio.": {
-    "da": "Prøv et andet søgeord eller vælg et andet billedformat."
+    "da": "Prøv et andet søgeord eller vælg et andet billedformat.",
+    "sv": "Prova ett annat sökord eller välj ett annat bildförhållande."
   },
   "Unable to load templates": {
-    "da": "Kan ikke indlæse skabeloner"
+    "da": "Kan ikke indlæse skabeloner",
+    "sv": "Kan inte ladda mallar"
   },
   "Unable to read the selected image.": {
-    "da": "Kan ikke læse det valgte billede."
+    "da": "Kan ikke læse det valgte billede.",
+    "sv": "Kan inte läsa den valda bilden."
   },
   "Unable to resolve media asset for export": {
-    "da": "Kan ikke løse medieaktiv til eksport"
+    "da": "Kan ikke løse medieaktiv til eksport",
+    "sv": "Kan inte lösa mediaresursen för export"
   },
   "Unable to resolve organisation identifier for membership creation.": {
-    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab."
+    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab.",
+    "sv": "Kan inte lösa organisations-ID för skapande av medlemskap."
   },
   "Unexpected error": {
-    "da": "Uventet fejl"
+    "da": "Uventet fejl",
+    "sv": "Oväntat fel"
   },
   "Untitled event": {
-    "da": "Unavngivet begivenhed"
+    "da": "Unavngivet begivenhed",
+    "sv": "Namnlöst evenemang"
   },
   "Untitled group": {
-    "da": "Unavngivet gruppe"
+    "da": "Unavngivet gruppe",
+    "sv": "Namnlös grupp"
   },
   "Untitled slideshow": {
-    "da": "Unavngivet slideshow"
+    "da": "Unavngivet slideshow",
+    "sv": "Namnlöst Slideshow"
   },
   "Untitled template": {
-    "da": "Unavngivet skabelon"
+    "da": "Unavngivet skabelon",
+    "sv": "Namnlös mall"
   },
   "Updated": {
-    "da": "Opdateret"
+    "da": "Opdateret",
+    "sv": "Uppdaterad"
   },
   "Updated on": {
-    "da": "Opdateret den"
+    "da": "Opdateret den",
+    "sv": "Uppdaterad den"
   },
   "Updated recently": {
-    "da": "Opdateret for nylig"
+    "da": "Opdateret for nylig",
+    "sv": "Nyligen uppdaterad"
   },
   "Vertical": {
-    "da": "Vertikal"
+    "da": "Vertikal",
+    "sv": "Vertikal"
   },
   "Video Alignment": {
-    "da": "Videojustering"
+    "da": "Videojustering",
+    "sv": "Videojustering"
   },
   "We could not load the template store.": {
-    "da": "Vi kunne ikke indlæse skabelonbutikken."
+    "da": "Vi kunne ikke indlæse skabelonbutikken.",
+    "sv": "Vi kunde inte ladda mallbutiken."
   },
   "Your session has expired. Please sign in again.": {
-    "da": "Din session er udløbet. Log venligst ind igen."
+    "da": "Din session er udløbet. Log venligst ind igen.",
+    "sv": "Din session har gått ut. Logga in igen."
   },
   "edited-image": {
-    "da": "redigeret-billede"
+    "da": "redigeret-billede",
+    "sv": "redigerad-bild"
   },
   "preview": {
-    "da": "forhåndsvisning"
+    "da": "forhåndsvisning",
+    "sv": "förhandsgranskning"
   },
   "template": {
-    "da": "skabelon"
+    "da": "skabelon",
+    "sv": "mall"
   },
   "templates": {
-    "da": "skabeloner"
+    "da": "skabeloner",
+    "sv": "mallar"
   },
   "Align Bottom": {
-    "da": "Juster bund"
+    "da": "Juster bund",
+    "sv": "Justera botten"
   },
   "Align Middle": {
-    "da": "Juster midten"
+    "da": "Juster midten",
+    "sv": "Justera mitten"
   },
   "Align Text Center": {
-    "da": "Centrer tekst"
+    "da": "Centrer tekst",
+    "sv": "Centrera text"
   },
   "Align Text Left": {
-    "da": "Venstrejuster tekst"
+    "da": "Venstrejuster tekst",
+    "sv": "Vänsterjustera text"
   },
   "Align Text Right": {
-    "da": "Højrejuster tekst"
+    "da": "Højrejuster tekst",
+    "sv": "Högerjustera text"
   },
   "Align Top": {
-    "da": "Juster top"
+    "da": "Juster top",
+    "sv": "Justera topp"
   },
   "Categories & Tags": {
-    "da": "Kategorier & Tags"
+    "da": "Kategorier & Tags",
+    "sv": "Kategorier & taggar"
   },
   "Change Text Color": {
-    "da": "Skift tekstfarve"
+    "da": "Skift tekstfarve",
+    "sv": "Ändra textfärg"
   },
   "Decrease Font Size": {
-    "da": "Reducer skriftstørrelse"
+    "da": "Reducer skriftstørrelse",
+    "sv": "Minska teckenstorlek"
   },
   "End Date & Time": {
-    "da": "Slutdato & Tid"
+    "da": "Slutdato & Tid",
+    "sv": "Slutdatum & tid"
   },
   "Fonts & Color Scheme": {
-    "da": "Skrifttyper & Farveskema"
+    "da": "Skrifttyper & Farveskema",
+    "sv": "Teckensnitt & färgschema"
   },
   "Increase Font Size": {
-    "da": "Forøg skriftstørrelse"
+    "da": "Forøg skriftstørrelse",
+    "sv": "Öka teckenstorlek"
   },
   "Make Text Bold": {
-    "da": "Fed tekst"
+    "da": "Fed tekst",
+    "sv": "Fet text"
   },
   "Make Text Italic": {
-    "da": "Kursiv tekst"
+    "da": "Kursiv tekst",
+    "sv": "Kursiv text"
   },
   "Please fill out all required fields": {
-    "da": "Udfyld venligst alle påkrævede felter"
+    "da": "Udfyld venligst alle påkrævede felter",
+    "sv": "Fyll i alla obligatoriska fält"
   },
   "Start Date & Time": {
-    "da": "Startdato & Tid"
+    "da": "Startdato & Tid",
+    "sv": "Startdatum & tid"
   },
   "Table Structure & Layout": {
-    "da": "Tabelstruktur & Layout"
+    "da": "Tabelstruktur & Layout",
+    "sv": "Tabellstruktur & layout"
   },
   "Typography & Fonts": {
-    "da": "Typografi & Skrifttyper"
+    "da": "Typografi & Skrifttyper",
+    "sv": "Typografi & teckensnitt"
   },
   "Underline Text": {
-    "da": "Understreg tekst"
+    "da": "Understreg tekst",
+    "sv": "Understruken text"
   },
   "Update media": {
-    "da": "Opdater medie"
+    "da": "Opdater medie",
+    "sv": "Uppdatera media"
   },
   "Upload media": {
-    "da": "Upload medie"
+    "da": "Upload medie",
+    "sv": "Ladda upp media"
   },
   "If registering the screen with an external tool (for example OS2BorgerPC or our Electron app), copy the API key below and paste it into the tool's registration dialog.": {
-    "da": "Hvis du registrerer skærmen med et eksternt værktøj (f.eks. OS2BorgerPC eller vores Electron-app), kopiér API-nøglen nedenfor og indsæt den i værktøjets registreringsdialog."
+    "da": "Hvis du registrerer skærmen med et eksternt værktøj (f.eks. OS2BorgerPC eller vores Electron-app), kopiér API-nøglen nedenfor og indsæt den i værktøjets registreringsdialog.",
+    "sv": "Om du registrerar skärmen med ett externt verktyg (till exempel OS2BorgerPC eller vår Electron-app), kopiera API-nyckeln nedan och klistra in den i verktygets registreringsdialog."
   },
   "It's possible to upload multiple files at once": {
-    "da": "Det er muligt at uploade flere filer på én gang"
+    "da": "Det er muligt at uploade flere filer på én gang",
+    "sv": "Det är möjligt att ladda upp flera filer samtidigt"
   },
   "Name of the font (e.g., 'Open Sans')": {
-    "da": "Navn på skrifttypen (f.eks. 'Open Sans')"
+    "da": "Navn på skrifttypen (f.eks. 'Open Sans')",
+    "sv": "Teckensnittsnamn (t.ex. 'Open Sans')"
   },
   "You don't have access to any organizations. Please contact your administrator.": {
-    "da": "Du har ikke adgang til nogen organisationer. Kontakt venligst din administrator."
+    "da": "Du har ikke adgang til nogen organisationer. Kontakt venligst din administrator.",
+    "sv": "Du har inte tillgång till några organisationer. Kontakta din administratör."
+  },
+  "A branch with this name already exists in this suborganisation.": {
+    "da": "Der findes allerede en filial med dette navn i denne underorganisation.",
+    "sv": "Det finns redan en avdelning med detta namn i denna underorganisation."
+  },
+  "A suborganisation with this name already exists in this organisation.": {
+    "da": "Der findes allerede en underorganisation med dette navn i denne organisation.",
+    "sv": "Det finns redan en underorganisation med detta namn i denna organisation."
+  },
+  "Add Branch": {
+    "da": "Tilføj filial",
+    "sv": "Lägg till avdelning"
+  },
+  "Add Template": {
+    "da": "Tilføj skabelon",
+    "sv": "Lägg till mall"
+  },
+  "Are you sure you want to delete branch": {
+    "da": "Er du sikker på, at du vil slette filialen",
+    "sv": "Är du säker på att du vill ta bort avdelningen"
+  },
+  "Are you sure you want to delete suborganisation": {
+    "da": "Er du sikker på, at du vil slette underorganisationen",
+    "sv": "Är du säker på att du vill ta bort underorganisationen"
+  },
+  "Are you sure you want to remove user": {
+    "da": "Er du sikker på, at du vil fjerne brugeren",
+    "sv": "Är du säker på att du vill ta bort användaren"
+  },
+  "Cannot duplicate this template because the parent template reference is missing.": {
+    "da": "Kan ikke duplikere denne skabelon, da referencen til den overordnede skabelon mangler.",
+    "sv": "Kan inte duplicera denna mall eftersom referensen till överordnad mall saknas."
+  },
+  "Cannot unlock this element - it is locked by the parent global template": {
+    "da": "Kan ikke låse dette element op – det er låst af den overordnede globale skabelon",
+    "sv": "Kan inte låsa upp detta element – det är låst av den globala överordnade mallen"
+  },
+  "Details will load once events are fetched.": {
+    "da": "Detaljer indlæses, når begivenheder er hentet.",
+    "sv": "Detaljer laddas när evenemangen har hämtats."
+  },
+  "Element name": {
+    "da": "Elementnavn",
+    "sv": "Elementnamn"
+  },
+  "Error: Organisation ID is missing. Cannot load template editor.": {
+    "da": "Fejl: Organisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
+    "sv": "Fel: Organisations-ID saknas. Kan inte ladda malleditorn."
+  },
+  "Error: SubOrganisation ID is missing. Cannot load template editor.": {
+    "da": "Fejl: Underorganisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
+    "sv": "Fel: Underorganisations-ID saknas. Kan inte ladda malleditorn."
+  },
+  "Failed to initialize screen registration. Please check your API key and try again.": {
+    "da": "Initialisering af skærmregistrering mislykkedes. Tjek din API-nøgle og prøv igen.",
+    "sv": "Det gick inte att initiera skärmregistrering. Kontrollera din API-nyckel och försök igen."
+  },
+  "Lock element to prevent movement and resizing when template is used": {
+    "da": "Lås element for at forhindre flytning og størrelsesændring, når skabelonen bruges",
+    "sv": "Lås element för att förhindra förflyttning och storleksändring när mallen används"
+  },
+  "Missing or invalid password reset token. Please request a new reset link.": {
+    "da": "Manglende eller ugyldig nulstillingstoken. Anmod om et nyt nulstillingslink.",
+    "sv": "Token för lösenordsåterställning saknas eller är ogiltig. Begär en ny återställningslänk."
+  },
+  "No content found. Use the 'Add Content' button to the left": {
+    "da": "Intet indhold fundet. Brug knappen 'Tilføj indhold' til venstre",
+    "sv": "Inget innehåll hittades. Använd knappen 'Lägg till innehåll' till vänster"
+  },
+  "No events match the current filters. Adjust the filters or search to find events to select.": {
+    "da": "Ingen begivenheder matcher de aktuelle filtre. Juster filtrene eller søg for at finde begivenheder.",
+    "sv": "Inga evenemang matchar de aktuella filtren. Justera filtren eller sök för att hitta evenemang."
+  },
+  "No groups match your search": {
+    "da": "Ingen grupper matcher din søgning",
+    "sv": "Inga grupper matchar din sökning"
+  },
+  "No slideshows match your search": {
+    "da": "Ingen slideshows matcher din søgning",
+    "sv": "Inga Slideshows matchar din sökning"
+  },
+  "No suborganisation-specific templates found. Create one using 'Create Template from Global' button.": {
+    "da": "Ingen underorganisationsspecifikke skabeloner fundet. Opret en med knappen 'Opret skabelon fra global'.",
+    "sv": "Inga underorganisationsspecifika mallar hittades. Skapa en med knappen 'Skapa mall från global'."
+  },
+  "Organisation ID (selectedSubOrgID or parentOrgID) not found. Cannot initialize template editor.": {
+    "da": "Organisations-ID (selectedSubOrgID eller parentOrgID) ikke fundet. Kan ikke initialisere skabeloneditoren.",
+    "sv": "Organisations-ID (selectedSubOrgID eller parentOrgID) hittades inte. Kan inte initiera malleditorn."
+  },
+  "Please fill in all required fields (Username, Email, First Name, Last Name).": {
+    "da": "Udfyld alle påkrævede felter (brugernavn, e-mail, fornavn, efternavn).",
+    "sv": "Fyll i alla obligatoriska fält (Användarnamn, E-post, Förnamn, Efternamn)."
+  },
+  "Prevent users from modifying this element's position, size, and other settings when using this template": {
+    "da": "Forhindre brugere i at ændre dette elements position, størrelse og andre indstillinger, når skabelonen bruges",
+    "sv": "Förhindra att användare ändrar detta elements position, storlek och andra inställningar när mallen används"
+  },
+  "Recurring": {
+    "da": "Tilbagevendende",
+    "sv": "Återkommande"
+  },
+  "SubOrganisation ID is missing. Cannot initialize suborg template editor.": {
+    "da": "Underorganisations-ID mangler. Kan ikke initialisere underorganisationens skabeloneditor.",
+    "sv": "Underorganisations-ID saknas. Kan inte initiera underorganisationens malleditor."
+  },
+  "The name 'global_templates' is reserved and cannot be used.": {
+    "da": "Navnet 'global_templates' er reserveret og kan ikke bruges.",
+    "sv": "Namnet 'global_templates' är reserverat och kan inte användas."
+  },
+  "The name 'global_templates' is reserved.": {
+    "da": "Navnet 'global_templates' er reserveret.",
+    "sv": "Namnet 'global_templates' är reserverat."
+  },
+  "The quick brown fox jumps over the lazy dog": {
+    "da": "Den hurtige brune ræv springer over den dovne hund",
+    "sv": "Den snabba bruna räven hoppar över den lata hunden"
+  },
+  "There are currently no slides scheduled to play at this time. Please check your slide activation settings.": {
+    "da": "Der er i øjeblikket ingen slides planlagt til dette tidspunkt. Tjek dine slide-aktiveringsindstillinger.",
+    "sv": "Det finns för närvarande inga Slides schemalagda att spelas vid denna tidpunkt. Kontrollera dina Slide-aktiveringsinställningar."
+  },
+  "This element's settings are enforced by the template.": {
+    "da": "Dette elements indstillinger er styret af skabelonen.",
+    "sv": "Det här elementets inställningar styrs av mallen."
+  },
+  "This element's settings are locked by the parent global template and cannot be unlocked": {
+    "da": "Dette elements indstillinger er låst af den overordnede globale skabelon og kan ikke låses op",
+    "sv": "Det här elementets inställningar är låsta av den globala överordnade mallen och kan inte låsas upp"
+  },
+  "This event cannot be selected because it is missing an identifier.": {
+    "da": "Denne begivenhed kan ikke vælges, da den mangler en identifikator.",
+    "sv": "Det här evenemanget kan inte väljas eftersom det saknar en identifierare."
+  },
+  "Toggle details": {
+    "da": "Skift detaljer",
+    "sv": "Växla detaljer"
+  },
+  "Toggle visibility": {
+    "da": "Skift synlighed",
+    "sv": "Växla synlighet"
+  },
+  "Unable to load global templates.": {
+    "da": "Kan ikke indlæse globale skabeloner.",
+    "sv": "Kan inte ladda globala mallar."
+  },
+  "We couldn't load this slideshow.": {
+    "da": "Vi kunne ikke indlæse dette slideshow.",
+    "sv": "Vi kunde inte ladda detta Slideshow."
+  },
+  "You cannot combine with default content when the group has interactive slideshow as default": {
+    "da": "Du kan ikke kombinere med standardindhold, når gruppen har interaktivt slideshow som standard",
+    "sv": "Du kan inte kombinera med standardinnehåll när gruppen har interaktivt Slideshow som standard"
+  },
+  "You do not have permission to manage global templates.": {
+    "da": "Du har ikke tilladelse til at administrere globale skabeloner.",
+    "sv": "Du har inte behörighet att hantera globala mallar."
+  },
+  "You need super administrator privileges to manage global templates.": {
+    "da": "Du skal have super administrator-rettigheder for at administrere globale skabeloner.",
+    "sv": "Du behöver super-administratörsbehörighet för att hantera globala mallar."
+  },
+  "No aspect ratios detected.": {
+    "da": "Ingen billedformater registreret.",
+    "sv": "Inga bildförhållanden identifierade."
+  },
+  "No categories available yet.": {
+    "da": "Ingen kategorier tilgængelige endnu.",
+    "sv": "Inga kategorier tillgängliga ännu."
+  },
+  "No tags available yet.": {
+    "da": "Ingen tags tilgængelige endnu.",
+    "sv": "Inga taggar tillgängliga ännu."
   }
 }

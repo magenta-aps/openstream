@@ -31,7 +31,10 @@ import { _renderShape } from "../elements/shapeElement.js";
 import { _renderMask } from "../elements/maskElement.js";
 import { _renderBox } from "../elements/boxElement.js";
 import { _renderTable } from "../elements/tableElement.js";
-import { _renderTiptapTextbox, getMaxFontSizeFromHtml } from "../elements/tiptapTextbox.js";
+import {
+  _renderTiptapTextbox,
+  getMaxFontSizeFromHtml,
+} from "../elements/tiptapTextbox.js";
 import { _renderVideo } from "../elements/videoElement.js";
 import { _renderPlaceholder } from "../elements/placeholderElement.js";
 import {
@@ -523,8 +526,9 @@ async function _startSlideshowPlayer() {
   const apiKey = queryParams.apiKey;
 
   // Re-fetch and ensure fonts are ready BEFORE loading any content
-  const { fetchAndInitializeFonts, waitForFontsReady } =
-    await import("../utils/fontUtils.js");
+  const { fetchAndInitializeFonts, waitForFontsReady } = await import(
+    "../utils/fontUtils.js"
+  );
   await fetchAndInitializeFonts();
 
   // Wait for browser font loading to complete
@@ -566,7 +570,9 @@ async function _startSlideshowPlayer() {
             `/connect-screen?apiKey=${queryParams.apiKey}` +
             (queryParams.hostname ? `&hostname=${queryParams.hostname}` : "") +
             (queryParams.uid ? `&uid=${queryParams.uid}` : "") +
-            (queryParams.displayWebsiteId ? `&displayWebsiteId=${queryParams.displayWebsiteId}` : "");
+            (queryParams.displayWebsiteId
+              ? `&displayWebsiteId=${queryParams.displayWebsiteId}`
+              : "");
         }
         return;
       }
@@ -985,17 +991,18 @@ export async function _renderSlideElement(
       });
       makeDraggable(container, el);
       // For tiptap-textboxes, calculate the minimum height in pixels needed to fit the largest font size in the content (including padding)
-      const resizeOptions = el.type === "tiptap-textbox"
-        ? {
-            getMinHeight() {
-              const html = el.tiptapContent || el.text || "";
-              const fallback = parseFloat(el.fontSize) || 40;
-              const maxFontSize = getMaxFontSizeFromHtml(html, fallback);
-              const padding = Math.round(maxFontSize * 0.50);
-              return Math.ceil(maxFontSize + padding);
-            },
-          }
-        : {};
+      const resizeOptions =
+        el.type === "tiptap-textbox"
+          ? {
+              getMinHeight() {
+                const html = el.tiptapContent || el.text || "";
+                const fallback = parseFloat(el.fontSize) || 40;
+                const maxFontSize = getMaxFontSizeFromHtml(html, fallback);
+                const padding = Math.round(maxFontSize * 0.5);
+                return Math.ceil(maxFontSize + padding);
+              },
+            }
+          : {};
       makeResizable(container, el, resizeOptions);
     } else {
       // Visual only; don't attach interactive handlers
@@ -1031,7 +1038,10 @@ export async function _renderSlideElement(
             updateSlideSelector();
           }
         } catch (err) {
-          console.warn("Debounce slide navigation failed, using fallback:", err);
+          console.warn(
+            "Debounce slide navigation failed, using fallback:",
+            err,
+          );
           if (store.slides[el.goToSlideIndex]) {
             store.currentSlideIndex = el.goToSlideIndex;
             loadSlide(store.slides[el.goToSlideIndex]);
@@ -1101,7 +1111,10 @@ export async function _renderSlideElement(
           parsedValue = parsedComputed;
         }
       } catch (err) {
-        console.warn("Failed to read computed styles (element may be detached):", err);
+        console.warn(
+          "Failed to read computed styles (element may be detached):",
+          err,
+        );
       }
 
       if (parsedValue === 0 && node.style) {

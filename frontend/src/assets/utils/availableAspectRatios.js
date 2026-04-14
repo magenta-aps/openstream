@@ -19,7 +19,12 @@ const SMALL_MENU_PREVIEW_MAX_DIMENSION = 160;
 const MEDIUM_MENU_PREVIEW_MAX_DIMENSION = 240;
 
 function calculatePreviewDimensions(width, height, maxDimension) {
-  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+  if (
+    !width ||
+    !height ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height)
+  ) {
     return { width: maxDimension, height: maxDimension };
   }
 
@@ -109,11 +114,7 @@ function createDefinitionsForBase(baseRatio) {
       return this.noteKey ? gettext(this.noteKey) : "";
     },
     get label() {
-      return buildLabel(
-        this.value,
-        this.orientation,
-        this.noteKey,
-      );
+      return buildLabel(this.value, this.orientation, this.noteKey);
     },
     inUI,
     isDefault,
@@ -149,11 +150,7 @@ function createDefinitionsForBase(baseRatio) {
         return this.noteKey ? gettext(this.noteKey) : "";
       },
       get label() {
-        return buildLabel(
-          this.value,
-          this.orientation,
-          this.noteKey,
-        );
+        return buildLabel(this.value, this.orientation, this.noteKey);
       },
       inUI,
       isDefault: false,
@@ -198,7 +195,8 @@ export function getAspectRatioDefinition(value) {
 }
 
 export function getResolutionForAspectRatio(value) {
-  const definition = ratioValueToDefinition.get(value) || defaultRatioDefinition;
+  const definition =
+    ratioValueToDefinition.get(value) || defaultRatioDefinition;
   return { width: definition.width, height: definition.height };
 }
 

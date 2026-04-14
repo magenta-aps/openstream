@@ -319,9 +319,8 @@ export function showSavingStatus(state = "idle", details = {}) {
       break;
     case "success": {
       icon.textContent = "check_circle";
-      const timestamp = details.timestamp instanceof Date
-        ? details.timestamp
-        : new Date();
+      const timestamp =
+        details.timestamp instanceof Date ? details.timestamp : new Date();
       const timeStr = timestamp.toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",

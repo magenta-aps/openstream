@@ -297,7 +297,6 @@ export async function genericFetch(
   return result;
 }
 
-
 export async function updateUserLanguagePreference() {
   if (!localStorage.getItem("accessToken")) {
     return;
@@ -333,7 +332,6 @@ export async function updateUserLanguagePreference() {
     console.error("Error fetching user language preference:", error);
   }
 }
-
 
 export function makeActiveInNav(href) {
   const target = href;
@@ -906,10 +904,7 @@ export function initOrgUrlRouting() {
     )
       return;
 
-    const linksToHideInProd = [
-      "/emergency-slideshows",
-      "/template-store",
-    ];
+    const linksToHideInProd = ["/emergency-slideshows", "/template-store"];
     // Hide specific links in production environment only
     if (window.location.hostname === "openstream.dk") {
       if (

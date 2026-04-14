@@ -3,11 +3,7 @@
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { gettext } from "../../../../utils/locales";
-import {
-  genericFetch,
-  showToast,
-  parentOrgID,
-} from "../../../../utils/utils";
+import { genericFetch, showToast, parentOrgID } from "../../../../utils/utils";
 import { BASE_URL } from "../../../../utils/constants";
 
 let colors = [];

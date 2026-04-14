@@ -15,10 +15,7 @@ import {
   setupDeleteConfirmation,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -59,7 +56,6 @@ function populatePlaylistAspectRatioSelect() {
     aspectRatioSelect.appendChild(option);
   });
 }
-
 
 async function fetchSlideshowPlaylists() {
   try {
@@ -107,8 +103,8 @@ function renderSlideshowPlaylists(slideshowPlaylists) {
     nameSpan.style.hyphens = "auto";
     nameSpan.style.fontWeight = "500";
 
-  const aspectRatioSpan = document.createElement("small");
-  aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    const aspectRatioSpan = document.createElement("small");
+    aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
     aspectRatioSpan.className = "text-muted";
     aspectRatioSpan.style.fontSize = "0.75rem";
 

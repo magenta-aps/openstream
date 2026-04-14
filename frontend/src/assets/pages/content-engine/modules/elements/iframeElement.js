@@ -59,37 +59,41 @@ export function addIframe(html, newElementOverrides = {}) {
     pushCurrentSlideState();
 
     const newId = store.elementIdCounter++;
-    
+
     // Determine integration type from integrationName for sizing
     let integrationType = null;
     if (newElementOverrides.integrationName) {
       // Map integration names to type keys
       const integrationMap = {
-        'Clock': 'clock',
-        'Newsfeed with Image': 'newsfeed',
-        'Newsticker': 'newsticker',
-        'KMD - Foreningsportalen': 'kmd',
-        'SpeedAdmin': 'speedadmin',
-        'Dreambroker': 'dreambroker',
-        'DR Streams': 'drstreams',
-        'Winkas': 'winkas',
-        'DDB Events API': 'ddb-events',
-        'Frontdesk/LTK Borgerservice': 'frontdesk',
+        Clock: "clock",
+        "Newsfeed with Image": "newsfeed",
+        Newsticker: "newsticker",
+        "KMD - Foreningsportalen": "kmd",
+        SpeedAdmin: "speedadmin",
+        Dreambroker: "dreambroker",
+        "DR Streams": "drstreams",
+        Winkas: "winkas",
+        "DDB Events API": "ddb-events",
+        "Frontdesk/LTK Borgerservice": "frontdesk",
       };
       integrationType = integrationMap[newElementOverrides.integrationName];
     }
-    
-    const defaultSize = GridUtils.getDefaultElementSize('medium', integrationType);
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+
+    const defaultSize = GridUtils.getDefaultElementSize(
+      "medium",
+      integrationType,
+    );
+    const centeredPos = GridUtils.getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
 
     const newElement = {
       id: newId,
       type: "iframe",
       content: newElementOverrides.html ?? html,
-      gridX:
-        newElementOverrides.gridX ?? (defaultSize.x ?? centeredPos.x),
-      gridY:
-        newElementOverrides.gridY ?? (defaultSize.y ?? centeredPos.y),
+      gridX: newElementOverrides.gridX ?? defaultSize.x ?? centeredPos.x,
+      gridY: newElementOverrides.gridY ?? defaultSize.y ?? centeredPos.y,
       gridWidth: newElementOverrides.gridWidth ?? defaultSize.width,
       gridHeight: newElementOverrides.gridHeight ?? defaultSize.height,
       backgroundColor: newElementOverrides.backgroundColor ?? "transparent",

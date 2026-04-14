@@ -17,7 +17,9 @@
             <div class="mb-3">
                 {{> base/form/label for="edit-font-file" text="Font File (optional)"}}
                 <input class="form-control" type="file" id="edit-font-file" accept=".woff2,.woff,.ttf,.otf" />
-                <div class="form-text">{% trans "Upload a new font file to replace the existing one, or leave blank to keep current URL." %}</div>
+                <div class="form-text">
+                    {% trans "Upload a new font file to replace the existing one, or leave blank to keep current URL." %}
+                </div>
             </div>
             <div class="mb-3" id="edit-font-current-url-container">
                 {{> base/form/label for="edit-font-current-url" text="Current Font URL"}}

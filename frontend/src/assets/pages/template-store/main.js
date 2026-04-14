@@ -5,7 +5,13 @@ import "./style.scss";
 
 import { gettext, translateHTML } from "../../utils/locales";
 translateHTML();
-import { token, showToast, parentOrgID, initOrgUrlRouting, makeActiveInNav,  } from "../../utils/utils";
+import {
+  token,
+  showToast,
+  parentOrgID,
+  initOrgUrlRouting,
+  makeActiveInNav,
+} from "../../utils/utils";
 import { DEFAULT_ASPECT_RATIO } from "../../utils/availableAspectRatios";
 import { BASE_URL } from "../../utils/constants";
 
@@ -112,7 +118,9 @@ let searchDebounceId = null;
 let relativeFormatter = null;
 
 try {
-  relativeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  relativeFormatter = new Intl.RelativeTimeFormat(undefined, {
+    numeric: "auto",
+  });
 } catch (error) {
   console.warn("RelativeTimeFormat is not available", error);
 }
@@ -136,7 +144,9 @@ function cacheUI() {
   ui.cardsGrid = document.querySelector("[data-template-grid]");
   ui.emptyState = document.querySelector("[data-template-empty]");
   ui.summary = document.querySelector("[data-template-summary]");
-  ui.resetButtons = Array.from(document.querySelectorAll("[data-template-reset]"));
+  ui.resetButtons = Array.from(
+    document.querySelectorAll("[data-template-reset]"),
+  );
 
   // The aspect filter shouldn't include an 'all' option; the default is a specific ratio
 
@@ -159,7 +169,9 @@ function bindEvents() {
     ui.sortSelect.addEventListener("change", handleSortChange);
   }
 
-  ui.resetButtons.forEach((button) => button.addEventListener("click", resetFilters));
+  ui.resetButtons.forEach((button) =>
+    button.addEventListener("click", resetFilters),
+  );
 }
 
 async function loadTemplates() {
@@ -307,7 +319,9 @@ function applyFilters() {
 
   if (state.filters.search) {
     const searchTerm = state.filters.search.toLowerCase();
-    filtered = filtered.filter((item) => (item.name || "").toLowerCase().includes(searchTerm));
+    filtered = filtered.filter((item) =>
+      (item.name || "").toLowerCase().includes(searchTerm),
+    );
   }
 
   if (state.filters.aspect && state.filters.aspect !== "") {
@@ -371,13 +385,13 @@ function renderSkeletons(count = 6) {
 
   const fragment = document.createDocumentFragment();
   const aspectRatios = ["16:9", "9:16", "4:3", "3:4", "1:1"]; // Varied ratios for skeleton
-  
+
   for (let index = 0; index < count; index += 1) {
     const col = document.createElement("div");
     col.className = "col";
     const aspectRatio = aspectRatios[index % aspectRatios.length];
     col.setAttribute("data-aspect", aspectRatio);
-    
+
     col.innerHTML = `
       <div class="card template-card template-card--skeleton">
         <div class="position-relative">
@@ -403,7 +417,8 @@ function toggleEmptyState() {
   }
 
   const noDataAvailable = !state.isLoading && !state.all.length;
-  const noMatches = !state.isLoading && state.all.length > 0 && state.filtered.length === 0;
+  const noMatches =
+    !state.isLoading && state.all.length > 0 && state.filtered.length === 0;
   const shouldShow = noDataAvailable || noMatches;
 
   if (shouldShow) {
@@ -415,14 +430,18 @@ function toggleEmptyState() {
         title.textContent = gettext("No templates are available yet");
       }
       if (body) {
-        body.textContent = gettext("Check back soon. We are adding new templates all the time.");
+        body.textContent = gettext(
+"Check back soon. We are adding new templates all the time.",
+        );
       }
     } else if (noMatches) {
       if (title) {
         title.textContent = gettext("No templates match your filters");
       }
       if (body) {
-        body.textContent = gettext("Try a different search term or reset the filters.");
+        body.textContent = gettext(
+          "Try a different search term or reset the filters.",
+        );
       }
     }
   }
@@ -485,11 +504,16 @@ function createTemplateCard(template) {
   const aspectRatio = template.aspect_ratio || "16:9";
   const importStatus = getTemplateImportStatus(template);
 
-  const col = createEl("div", { className: "col", dataset: { aspect: aspectRatio, templateId: template.id || "" } });
+  const col = createEl("div", {
+    className: "col",
+    dataset: { aspect: aspectRatio, templateId: template.id || "" },
+  });
 
   const card = createEl("div", { className: "card template-card" });
 
-  const imageContainer = createEl("div", { className: "d-flex justify-content-center" });
+  const imageContainer = createEl("div", {
+    className: "d-flex justify-content-center",
+  });
 
   const image = createEl("img", { className: "card-img-top" });
   image.src = template.thumbnail_url || PLACEHOLDER_THUMBNAIL;
@@ -497,24 +521,44 @@ function createTemplateCard(template) {
   image.loading = "lazy";
   image.referrerPolicy = "no-referrer";
   image.setAttribute("data-aspect", aspectRatio);
-  image.addEventListener("error", () => { image.src = PLACEHOLDER_THUMBNAIL; }, { once: true });
+  image.addEventListener(
+    "error",
+    () => {
+      image.src = PLACEHOLDER_THUMBNAIL;
+    },
+    { once: true },
+  );
   imageContainer.appendChild(image);
 
   const body = createEl("div", { className: "card-body" });
   body.setAttribute("data-aspect", aspectRatio);
 
-  const name = createEl("h5", { className: "card-title", text: template.name || gettext("Untitled template") });
+  const name = createEl("h5", {
+    className: "card-title",
+    text: template.name || gettext("Untitled template"),
+  });
   body.appendChild(name);
 
-  const meta = createEl("div", { className: "d-flex justify-content-between text-muted small mb-3" });
-  const aspect = createEl("span", { text: formatAspectRatio(template.aspect_ratio) });
-  const updated = createEl("span", { text: formatUpdated(template.updated_at || template.created_at) });
+  const meta = createEl("div", {
+    className: "d-flex justify-content-between text-muted small mb-3",
+  });
+  const aspect = createEl("span", {
+    text: formatAspectRatio(template.aspect_ratio),
+  });
+  const updated = createEl("span", {
+    text: formatUpdated(template.updated_at || template.created_at),
+  });
   meta.appendChild(aspect);
   meta.appendChild(updated);
   body.appendChild(meta);
 
-  const footer = createEl("div", { className: "d-flex justify-content-between align-items-center" });
-  const price = createEl("span", { className: "fw-bold text-success", text: gettext("Free") });
+  const footer = createEl("div", {
+    className: "d-flex justify-content-between align-items-center",
+  });
+  const price = createEl("span", {
+    className: "fw-bold text-success",
+    text: gettext("Free"),
+  });
   const action = createEl("button", { className: "btn btn-primary btn-sm" });
   action.type = "button";
 
@@ -589,23 +633,39 @@ function formatRelativeTime(date) {
 }
 
 async function handleGetTemplate(template) {
-  if (!template || getTemplateImportStatus(template) === TEMPLATE_IMPORT_STATUS.LOADING) {
+  if (
+    !template ||
+    getTemplateImportStatus(template) === TEMPLATE_IMPORT_STATUS.LOADING
+  ) {
     return;
   }
 
   if (!parentOrgID) {
-    showToast(gettext("Missing organisation context. Open the template store from an organisation."), "Error");
+    showToast(
+      gettext(
+        "Missing organisation context. Open the template store from an organisation.",
+      ),
+      "Error",
+    );
     return;
   }
 
   if (!token) {
-    showToast(gettext("Your session has expired. Please sign in again."), "Error");
+    showToast(
+      gettext("Your session has expired. Please sign in again."),
+      "Error",
+    );
     return;
   }
 
   const payload = buildOrganisationTemplatePayload(template);
   if (!payload) {
-    showToast(gettext("This template cannot be added because it is missing slide data."), "Error");
+    showToast(
+      gettext(
+        "This template cannot be added because it is missing slide data.",
+      ),
+      "Error",
+    );
     return;
   }
 
@@ -631,11 +691,16 @@ async function handleGetTemplate(template) {
 
     setTemplateImportStatus(template, TEMPLATE_IMPORT_STATUS.SUCCESS);
     scheduleImportStatusReset(template);
-    showToast(gettext("Template added to your organisation templates."), "Success");
+    showToast(
+      gettext("Template added to your organisation templates."),
+      "Success",
+    );
   } catch (error) {
     console.error("Template Store: failed to add template", error);
     const fallbackMessage = gettext("Could not add the template.");
-    const detailMessage = error?.message ? `${fallbackMessage} ${error.message}` : fallbackMessage;
+    const detailMessage = error?.message
+      ? `${fallbackMessage} ${error.message}`
+      : fallbackMessage;
     showToast(detailMessage, "Error");
     setTemplateImportStatus(template, TEMPLATE_IMPORT_STATUS.IDLE);
   }
@@ -647,8 +712,10 @@ function buildOrganisationTemplatePayload(template) {
     return null;
   }
 
-  const previewWidth = template.preview_width ?? slideData.preview_width ?? null;
-  const previewHeight = template.preview_height ?? slideData.preview_height ?? null;
+  const previewWidth =
+    template.preview_width ?? slideData.preview_width ?? null;
+  const previewHeight =
+    template.preview_height ?? slideData.preview_height ?? null;
 
   if (previewWidth) {
     slideData.preview_width = previewWidth;
@@ -661,7 +728,8 @@ function buildOrganisationTemplatePayload(template) {
     name: template.name || gettext("Untitled template"),
     slide_data: slideData,
     aspect_ratio:
-      template.aspect_ratio || deriveAspectRatioFromDimensions(previewWidth, previewHeight),
+      template.aspect_ratio ||
+      deriveAspectRatioFromDimensions(previewWidth, previewHeight),
     is_legacy: Boolean(template.is_legacy),
   };
 }

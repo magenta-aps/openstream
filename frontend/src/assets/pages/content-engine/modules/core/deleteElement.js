@@ -4,10 +4,7 @@ import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { queryParams } from "../../../../utils/utils.js";
-import {
-  hideResizeHandles,
-  removeGradientWrapper,
-} from "./elementSelector.js";
+import { hideResizeHandles, removeGradientWrapper } from "./elementSelector.js";
 
 let deleteLock = false;
 
