@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  showToast,
-  genericFetch,
-  parentOrgID,
-} from "../../../../utils/utils";
+import { showToast, genericFetch, parentOrgID } from "../../../../utils/utils";
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { BASE_URL } from "../../../../utils/constants";

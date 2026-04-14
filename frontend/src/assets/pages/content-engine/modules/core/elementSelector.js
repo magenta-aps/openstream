@@ -43,7 +43,10 @@ function getNumericZIndex(element) {
       computedZ = parsed;
     }
   } catch (err) {
-    console.warn("Failed to read computed z-index (element may be detached):", err);
+    console.warn(
+      "Failed to read computed z-index (element may be detached):",
+      err,
+    );
   }
 
   if (computedZ === 0) {
@@ -221,7 +224,11 @@ if (linkDropdown) {
   });
 }
 
-export function selectElement(el, dataObj, { ignoreSelectionBlock = false } = {}) {
+export function selectElement(
+  el,
+  dataObj,
+  { ignoreSelectionBlock = false } = {},
+) {
   const previousSelectedElement = store.selectedElement;
   const previousSelectedData = store.selectedElementData;
   const hadTiptapSelected = previousSelectedData?.type === "tiptap-textbox";
@@ -436,7 +443,6 @@ export function selectElement(el, dataObj, { ignoreSelectionBlock = false } = {}
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-
   } else if (dataObj.type === "embed-website") {
     const changeWebsiteInput = document.getElementById("change-website-input");
     if (changeWebsiteInput) {
@@ -453,7 +459,9 @@ export function selectElement(el, dataObj, { ignoreSelectionBlock = false } = {}
     // Initialize website volume radio buttons to reflect element state
     try {
       const muted = typeof dataObj.muted !== "undefined" ? dataObj.muted : true;
-      const radioButtons = document.querySelectorAll('input[name="websiteVolume"]');
+      const radioButtons = document.querySelectorAll(
+        'input[name="websiteVolume"]',
+      );
       if (radioButtons && radioButtons.length) {
         radioButtons.forEach((radio) => {
           const shouldBeChecked = radio.value === (muted ? "true" : "false");

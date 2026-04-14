@@ -18,8 +18,11 @@ function addQRCodeElementToSlide(url = "") {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('qrcode');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = GridUtils.getDefaultElementSize("qrcode");
+  const centeredPos = GridUtils.getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newQRCode = {
     id: store.elementIdCounter++,

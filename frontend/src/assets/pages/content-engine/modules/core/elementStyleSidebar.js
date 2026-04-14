@@ -85,8 +85,12 @@ function applyBorderRadiusToElement(element, radius, corners) {
   } else {
     element.style.borderTopLeftRadius = corners.topLeft ? `${radius}px` : "0";
     element.style.borderTopRightRadius = corners.topRight ? `${radius}px` : "0";
-    element.style.borderBottomRightRadius = corners.bottomRight ? `${radius}px` : "0";
-    element.style.borderBottomLeftRadius = corners.bottomLeft ? `${radius}px` : "0";
+    element.style.borderBottomRightRadius = corners.bottomRight
+      ? `${radius}px`
+      : "0";
+    element.style.borderBottomLeftRadius = corners.bottomLeft
+      ? `${radius}px`
+      : "0";
   }
 }
 
@@ -136,11 +140,9 @@ function buildStylePanelHtml(elData) {
     color: "#000000",
   };
 
-  const rotation =
-    typeof elData.rotation === "number" ? elData.rotation : 0;
+  const rotation = typeof elData.rotation === "number" ? elData.rotation : 0;
   const blur = typeof elData.blur === "number" ? elData.blur : 0;
-  const grayscale =
-    typeof elData.grayscale === "number" ? elData.grayscale : 0;
+  const grayscale = typeof elData.grayscale === "number" ? elData.grayscale : 0;
   const scale = elData.scale ? parseFloat(elData.scale) : 1;
   const paddingPct = elData.padding ? parseFloat(elData.padding) : 0;
   const paddingSliderVal = paddingPct * 5;
@@ -336,7 +338,8 @@ function attachSectionToggles(panel) {
       const nowCollapsed = body.classList.toggle("d-none");
       _sectionCollapsed[id] = nowCollapsed;
       const chevron = btn.querySelector(".material-symbols-outlined");
-      if (chevron) chevron.textContent = nowCollapsed ? "chevron_right" : "expand_more";
+      if (chevron)
+        chevron.textContent = nowCollapsed ? "chevron_right" : "expand_more";
     });
   });
 }
@@ -381,9 +384,13 @@ function attachStyleListeners(panel) {
   });
 
   // ── Opacity ───────────────────────────────────────────────────────────────
-  const bgOpacitySlider = panel.querySelector('[data-role="bg-opacity-slider"]');
+  const bgOpacitySlider = panel.querySelector(
+    '[data-role="bg-opacity-slider"]',
+  );
   const bgOpacityVal = panel.querySelector('[data-role="bg-opacity-val"]');
-  const elOpacitySlider = panel.querySelector('[data-role="el-opacity-slider"]');
+  const elOpacitySlider = panel.querySelector(
+    '[data-role="el-opacity-slider"]',
+  );
   const elOpacityVal = panel.querySelector('[data-role="el-opacity-val"]');
 
   registerListener(bgOpacitySlider, "pointerdown", safePush);
@@ -407,15 +414,26 @@ function attachStyleListeners(panel) {
   });
 
   // ── Border ────────────────────────────────────────────────────────────────
-  const borderThicknessSlider = panel.querySelector('[data-role="border-thickness-slider"]');
-  const borderThicknessVal = panel.querySelector('[data-role="border-thickness-val"]');
-  const borderColorSwatch = panel.querySelector('[data-role="border-color-swatch"]');
-  const borderColorText = panel.querySelector('[data-role="border-color-text"]');
+  const borderThicknessSlider = panel.querySelector(
+    '[data-role="border-thickness-slider"]',
+  );
+  const borderThicknessVal = panel.querySelector(
+    '[data-role="border-thickness-val"]',
+  );
+  const borderColorSwatch = panel.querySelector(
+    '[data-role="border-color-swatch"]',
+  );
+  const borderColorText = panel.querySelector(
+    '[data-role="border-color-text"]',
+  );
   const borderSideTop = panel.querySelector('[data-role="border-side-top"]');
-  const borderSideRight = panel.querySelector('[data-role="border-side-right"]');
-  const borderSideBottom = panel.querySelector('[data-role="border-side-bottom"]');
+  const borderSideRight = panel.querySelector(
+    '[data-role="border-side-right"]',
+  );
+  const borderSideBottom = panel.querySelector(
+    '[data-role="border-side-bottom"]',
+  );
   const borderSideLeft = panel.querySelector('[data-role="border-side-left"]');
-
 
   const applyBorder = () => {
     if (!el() || !data()) return;
@@ -434,7 +452,8 @@ function attachStyleListeners(panel) {
 
   registerListener(borderThicknessSlider, "pointerdown", safePush);
   registerListener(borderThicknessSlider, "input", () => {
-    if (borderThicknessVal) borderThicknessVal.textContent = borderThicknessSlider.value + "px";
+    if (borderThicknessVal)
+      borderThicknessVal.textContent = borderThicknessSlider.value + "px";
     applyBorder();
   });
 
@@ -451,14 +470,20 @@ function attachStyleListeners(panel) {
   });
 
   [borderSideTop, borderSideRight, borderSideBottom, borderSideLeft].forEach(
-    (cb) => registerListener(cb, "change", () => { safePush(); applyBorder(); }),
+    (cb) =>
+      registerListener(cb, "change", () => {
+        safePush();
+        applyBorder();
+      }),
   );
 
   // ── Border Radius ─────────────────────────────────────────────────────────
   const brSlider = panel.querySelector('[data-role="border-radius-slider"]');
   const brVal = panel.querySelector('[data-role="border-radius-val"]');
   const brCornerAll = panel.querySelector('[data-role="br-corner-all"]');
-  const brIndividual = panel.querySelector('[data-role="br-individual-corners"]');
+  const brIndividual = panel.querySelector(
+    '[data-role="br-individual-corners"]',
+  );
   const brCornerTL = panel.querySelector('[data-role="br-corner-tl"]');
   const brCornerTR = panel.querySelector('[data-role="br-corner-tr"]');
   const brCornerBR = panel.querySelector('[data-role="br-corner-br"]');
@@ -486,13 +511,17 @@ function attachStyleListeners(panel) {
   });
 
   registerListener(brCornerAll, "change", () => {
-    if (brIndividual) brIndividual.classList.toggle("d-none", brCornerAll.checked);
+    if (brIndividual)
+      brIndividual.classList.toggle("d-none", brCornerAll.checked);
     safePush();
     applyBR();
   });
 
-  [brCornerTL, brCornerTR, brCornerBR, brCornerBL].forEach(
-    (cb) => registerListener(cb, "change", () => { safePush(); applyBR(); }),
+  [brCornerTL, brCornerTR, brCornerBR, brCornerBL].forEach((cb) =>
+    registerListener(cb, "change", () => {
+      safePush();
+      applyBR();
+    }),
   );
 
   // ── Box Shadow ────────────────────────────────────────────────────────────
@@ -500,12 +529,22 @@ function attachStyleListeners(panel) {
   const shadowHVal = panel.querySelector('[data-role="shadow-h-val"]');
   const shadowV = panel.querySelector('[data-role="shadow-v-slider"]');
   const shadowVVal = panel.querySelector('[data-role="shadow-v-val"]');
-  const shadowBlurSlider = panel.querySelector('[data-role="shadow-blur-slider"]');
+  const shadowBlurSlider = panel.querySelector(
+    '[data-role="shadow-blur-slider"]',
+  );
   const shadowBlurVal = panel.querySelector('[data-role="shadow-blur-val"]');
-  const shadowSpread = panel.querySelector('[data-role="shadow-spread-slider"]');
-  const shadowSpreadVal = panel.querySelector('[data-role="shadow-spread-val"]');
-  const shadowColorSwatch = panel.querySelector('[data-role="shadow-color-swatch"]');
-  const shadowColorText = panel.querySelector('[data-role="shadow-color-text"]');
+  const shadowSpread = panel.querySelector(
+    '[data-role="shadow-spread-slider"]',
+  );
+  const shadowSpreadVal = panel.querySelector(
+    '[data-role="shadow-spread-val"]',
+  );
+  const shadowColorSwatch = panel.querySelector(
+    '[data-role="shadow-color-swatch"]',
+  );
+  const shadowColorText = panel.querySelector(
+    '[data-role="shadow-color-text"]',
+  );
   const shadowRemoveBtn = panel.querySelector('[data-role="shadow-remove"]');
 
   const applyShadow = () => {
@@ -628,7 +667,10 @@ function attachStyleListeners(panel) {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: mirrorHBtn.checked, vertical: mirror.vertical };
+    const newMirror = {
+      horizontal: mirrorHBtn.checked,
+      vertical: mirror.vertical,
+    };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
@@ -637,7 +679,10 @@ function attachStyleListeners(panel) {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: mirror.horizontal, vertical: mirrorVBtn.checked };
+    const newMirror = {
+      horizontal: mirror.horizontal,
+      vertical: mirrorVBtn.checked,
+    };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
@@ -654,7 +699,9 @@ export function renderElementStyleSidebar() {
   const elementChanged = currentId !== _lastRenderedElementId;
 
   // Suppress rebuild while a color palette is open (it lives outside the panel)
-  const isColorPickerOpen = !!document.querySelector(".custom-color-palette.popover");
+  const isColorPickerOpen = !!document.querySelector(
+    ".custom-color-palette.popover",
+  );
   const isFocused = panel.contains(document.activeElement) || isColorPickerOpen;
 
   if (!elData) {

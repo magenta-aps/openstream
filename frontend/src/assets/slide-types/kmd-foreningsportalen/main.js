@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
 
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
@@ -127,8 +130,10 @@ function filterSkippedEvents(bookings) {
 
   return bookings.filter((booking) => {
     // Check Activity/ActivityType against skipped list
-    const subject = (booking.Activity || booking.ActivityType || "").trim().toLowerCase();
-    
+    const subject = (booking.Activity || booking.ActivityType || "")
+      .trim()
+      .toLowerCase();
+
     // If subject is in the skipped list, filter it out (return false)
     return !skippedList.includes(subject);
   });
@@ -157,7 +162,7 @@ async function fetchAndDisplayBookings() {
     }
 
     const data = await response.json();
-    
+
     // Filter data before displaying
     if (data && data.data) {
       data.data = filterSkippedEvents(data.data);
@@ -229,7 +234,7 @@ function displayBookingsInCarousel(locationBookings) {
 
   const headerHeight = document.getElementById("header").clientHeight;
 
-  if (list.clientHeight > (bookingBody.clientHeight - headerHeight)) {
+  if (list.clientHeight > bookingBody.clientHeight - headerHeight) {
     // Add one empty booking entry to the end of the list if the marquee is running.
     // This creates a visual spacer when the list loops.
     const emptyBooking = document.createElement("div");
@@ -326,8 +331,6 @@ function createKmdBookingElement(booking, fallbackLocationName = "") {
 
   return bookingElement;
 }
-
-
 
 function displayError(message) {
   const bookingBody = document.getElementById("booking-body");

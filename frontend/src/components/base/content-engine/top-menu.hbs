@@ -11,8 +11,8 @@
                         <i class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">play_arrow</i>
                     </button>
                 </div>
-            </div>        
-            
+            </div>
+
             <div id="last-changed-container">
                 <span class="small content-engine-info-text">{% trans "Last autosave" %}</span>
                 <div class="autosave-info">
@@ -25,10 +25,12 @@
             <div id="undo-redo-container">
                 <span class="small content-engine-info-text">{% trans "Undo/Redo" %}</span>
                 <div class="d-flex mt-1">
-                    <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip" data-bs-title='{% trans " Undo" %}' id="undoBtn">
+                    <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
+                        data-bs-title='{% trans " Undo" %}' id="undoBtn">
                         <i class="material-symbols-outlined">undo</i>
                     </button>
-                    <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip" data-bs-title='{% trans " Redo" %}' id="redoBtn">
+                    <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
+                        data-bs-title='{% trans " Redo" %}' id="redoBtn">
                         <i class="material-symbols-outlined">redo</i>
                     </button>
                 </div>
@@ -38,40 +40,55 @@
                 <div>
                     <span class="small content-engine-info-text">{% trans "Add Elements" %}</span>
                     <div class="d-flex align-items-center gap-3">
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Image" %}' data-type="image">
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-bs-toggle="tooltip"
+                            data-bs-title='{% trans " Add Image" %}' data-type="image">
                             <i class="material-symbols-outlined">image</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="tiptap-textbox" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Textbox" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="tiptap-textbox"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Textbox" %}'>
                             <i class="material-symbols-outlined">text_fields</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="video" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Video" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="video"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Video" %}'>
                             <i class="material-symbols-outlined">videocam</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="dynamic-element" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Dynamic Content, like Widgets or API Integrations" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="dynamic-element"
+                            data-bs-toggle="tooltip"
+                            data-bs-title='{% trans " Add Dynamic Content, like Widgets or API Integrations" %}'>
                             <i class="material-symbols-outlined">dynamic_feed</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="embed-website" data-bs-toggle="tooltip" data-bs-title='{% trans " Embed Website into Slide. WARNING: Only works in Electron." %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="embed-website"
+                            data-bs-toggle="tooltip"
+                            data-bs-title='{% trans " Embed Website into Slide. WARNING: Only works in Electron." %}'>
                             <i class="material-symbols-outlined">language</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="shapes" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Shape" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="shapes"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Shape" %}'>
                             <i class="material-symbols-outlined">interests</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="mask" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Mask" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="mask"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Mask" %}'>
                             <i class="material-symbols-outlined">comedy_mask</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="box" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Box" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="box"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Box" %}'>
                             <i class="material-symbols-outlined">crop_din</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="html-element" data-bs-toggle="tooltip" data-bs-title='{% trans " Add HTML Element To Slide" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="html-element"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add HTML Element To Slide" %}'>
                             <i id="add-html-element" class="material-symbols-outlined">code</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="table" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Table" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="table"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans " Add Table" %}'>
                             <i class="material-symbols-outlined">table</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="qrcode" data-bs-toggle="tooltip" data-bs-title='{% trans "Add QR Code" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center" data-type="qrcode"
+                            data-bs-toggle="tooltip" data-bs-title='{% trans "Add QR Code" %}'>
                             <i class="material-symbols-outlined">qr_code</i>
                         </button>
-                        <button class="btn btn-secondary btn-sm d-flex align-items-center d-none" data-type="placeholder" data-bs-toggle="tooltip" data-bs-title='{% trans " Add Placeholder for Template Structure" %}'>
+                        <button class="btn btn-secondary btn-sm d-flex align-items-center d-none"
+                            data-type="placeholder" data-bs-toggle="tooltip"
+                            data-bs-title='{% trans " Add Placeholder for Template Structure" %}'>
                             <i class="material-symbols-outlined">crop_free</i>
                         </button>
                     </div>
@@ -82,21 +99,20 @@
     <div id="selected-element-toolbar">
         <div class="toolbar-container">
             <div class="selected-element-options h-100 w-100">
-            <!-- Element Type Toolbars -->
-            {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
-            {{> base/content-engine/element-type-toolbars/image-toolbar }}
-            {{> base/content-engine/element-type-toolbars/shape-element-toolbar }}
-            {{> base/content-engine/element-type-toolbars/mask-element-toolbar }}
-            {{> base/content-engine/element-type-toolbars/tiptap-toolbar }}
-            {{> base/content-engine/element-type-toolbars/embed-website-toolbar }}
-            {{> base/content-engine/element-type-toolbars/table-toolbar }}
-            {{> base/content-engine/element-type-toolbars/html-element-toolbar }}
-            {{> base/content-engine/element-type-toolbars/placeholder-toolbar }}
-            {{> base/content-engine/element-type-toolbars/video-toolbar }}
-            {{> base/content-engine/element-type-toolbars/box-element-toolbar }}
-            {{> base/content-engine/element-type-toolbars/qrcode-toolbar }}
+                <!-- Element Type Toolbars -->
+                {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
+                {{> base/content-engine/element-type-toolbars/image-toolbar }}
+                {{> base/content-engine/element-type-toolbars/shape-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/mask-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/tiptap-toolbar }}
+                {{> base/content-engine/element-type-toolbars/embed-website-toolbar }}
+                {{> base/content-engine/element-type-toolbars/table-toolbar }}
+                {{> base/content-engine/element-type-toolbars/html-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/placeholder-toolbar }}
+                {{> base/content-engine/element-type-toolbars/video-toolbar }}
+                {{> base/content-engine/element-type-toolbars/box-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/qrcode-toolbar }}
             </div>
         </div>
     </div>
 </div>
-

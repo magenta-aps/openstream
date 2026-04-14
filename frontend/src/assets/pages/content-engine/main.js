@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import {
   queryParams,
   selectedSubOrgID,
@@ -63,7 +60,9 @@ import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
-import initSlideElementsSidebar, { initElementSettingsSidebar } from "./modules/core/slideElementsSidebar.js";
+import initSlideElementsSidebar, {
+  initElementSettingsSidebar,
+} from "./modules/core/slideElementsSidebar.js";
 import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
 import { initTemplateFilterControls } from "./modules/core/templateFilterControls.js";
@@ -74,7 +73,6 @@ import {
 } from "./modules/modals/globalTemplateCreationModal.js";
 import * as bootstrap from "bootstrap";
 import { openCreateSuborgTemplateModal } from "./modules/modals/suborgTemplatesModal.js";
-
 
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
 translateHTML();
@@ -235,10 +233,7 @@ if (queryParams.mode === "template_editor") {
 
   if (isGlobalTemplateScope) {
     const result = await initGlobalTemplateEditor().catch((err) => {
-      console.error(
-        gettext("Error initializing global template editor:"),
-        err,
-      );
+      console.error(gettext("Error initializing global template editor:"), err);
       return false;
     });
     initSuccessful = Boolean(result);
@@ -288,7 +283,10 @@ if (queryParams.mode === "template_editor") {
 
     const sectionButtons = document.querySelector(".section-buttons");
     if (isGlobalTemplateScope) {
-      if (sectionButtons && !sectionButtons.querySelector("#addGlobalTemplateBtn")) {
+      if (
+        sectionButtons &&
+        !sectionButtons.querySelector("#addGlobalTemplateBtn")
+      ) {
         const wrapper = document.createElement("div");
         const addGlobalTemplateBtn = document.createElement("button");
         addGlobalTemplateBtn.className = "btn btn-primary";
@@ -412,7 +410,7 @@ if (queryParams.mode === "suborg_templates") {
     )}</button>`;
 
     addTemplateBtn.addEventListener("click", () => {
-        openCreateSuborgTemplateModal(suborgId);
+      openCreateSuborgTemplateModal(suborgId);
     });
 
     const sectionButtons = document.querySelector(".section-buttons");

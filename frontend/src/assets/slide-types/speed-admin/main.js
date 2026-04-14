@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
 
 // Parse config from query parameters
 const config = {

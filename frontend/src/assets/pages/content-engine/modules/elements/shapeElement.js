@@ -165,8 +165,11 @@ function addShapeElement() {
 
   const defaultFill = "#000000";
   const defaultStroke = "#000000";
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = GridUtils.getDefaultElementSize("medium");
+  const centeredPos = GridUtils.getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newShape = {
     id: store.elementIdCounter++,

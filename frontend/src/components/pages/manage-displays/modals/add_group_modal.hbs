@@ -18,7 +18,7 @@
             {{> base/form/label for="addGroupAspectRatio" text="Aspect Ratio"}}
             {{#> base/form/dropdown id="addGroupAspectRatio" class="js-aspect-ratio-select" required=true}}
                 {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
         </div>
         <!-- Content Type Selection -->
@@ -35,7 +35,7 @@
             {{#> base/form/dropdown id="addGroupDefaultSlideshow"}}
                 {{> base/form/dropdown-option value="" text="Select a default slideshow" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
         <!-- Dropdown for Playlists (hidden by default) -->
         <div class="mb-3 hidden-container" id="addDefaultPlaylistContainer">
@@ -43,7 +43,7 @@
             {{#> base/form/dropdown id="addGroupDefaultPlaylist"}}
                 {{> base/form/dropdown-option value="" text="Select a default playlist" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
     {{/inline}}
 

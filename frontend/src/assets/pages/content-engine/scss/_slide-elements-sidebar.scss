@@ -4,115 +4,119 @@
 @use "../../../scss/colors" as *;
 
 .slide-right-sidebar:not(.element-settings-sidebar) {
-    width: 11rem !important;
+  width: 11rem !important;
 }
 
 /* Icon shown in the title row */
 .sidebar-title-icon {
-    font-size: 1rem;
-    opacity: 0.75;
-    flex-shrink: 0;
+  font-size: 1rem;
+  opacity: 0.75;
+  flex-shrink: 0;
 }
 
 /* Icon shown below the chevron when the sidebar is collapsed */
 .sidebar-collapsed-icon {
-    display: none;
-    position: absolute;
-    right: 0;
-    top: 2.25rem;
-    width: 2rem;
-    text-align: center;
-    font-size: 1.1rem;
-    line-height: 1;
-    color: $darker-gray;
-    pointer-events: none;
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 2.25rem;
+  width: 2rem;
+  text-align: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: $darker-gray;
+  pointer-events: none;
 }
 
 .slide-right-sidebar.collapsed .sidebar-collapsed-icon {
-    display: block;
+  display: block;
 }
 
 #element-settings-panel {
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    flex: 1 1 auto;
-    min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
 
-    .setting-item {
-        .form-check-label {
-            font-size: 0.875rem;
-            cursor: pointer;
-            margin-bottom: 2px;
-        }
-
-        .text-muted {
-            line-height: 1.3;
-        }
+  .setting-item {
+    .form-check-label {
+      font-size: 0.875rem;
+      cursor: pointer;
+      margin-bottom: 2px;
     }
 
-    .template-lock-setting {
-        background: rgba(0, 0, 0, 0.03);
-        border-radius: 6px;
-        padding: 0.5rem;
-        margin-bottom: 1rem;
+    .text-muted {
+      line-height: 1.3;
     }
+  }
+
+  .template-lock-setting {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 6px;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+  }
 }
 
 #element-style-panel {
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    flex: 1 1 auto;
-    min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
+  min-height: 0;
 
-    .style-section {
-        .style-section-btn {
-            line-height: 1.3;
-            color: inherit;
+  .style-section {
+    .style-section-btn {
+      line-height: 1.3;
+      color: inherit;
 
-            &:hover {
-                background: rgba(0, 0, 0, 0.04) !important;
-            }
-        }
-
-        .style-section-body {
-            .form-range {
-                width: 100%;
-
-                // Use palette colors for better visibility against the light sidebar background
-                --bs-form-range-thumb-bg: #{$secondary};
-                --bs-form-range-thumb-active-bg: #{$secondary-hover};
-                --bs-form-range-track-bg: #{$light-gray};
-
-                &::-webkit-slider-runnable-track {
-                    background: $light-gray;
-                }
-                &::-moz-range-track {
-                    background: $light-gray;
-                }
-                &::-webkit-slider-thumb {
-                    background-color: $secondary;
-                    &:active { background-color: $secondary-hover; }
-                }
-                &::-moz-range-thumb {
-                    background-color: $secondary;
-                    border-color: $secondary;
-                    &:active { background-color: $secondary-hover; }
-                }
-            }
-
-            .form-label {
-                margin-bottom: 0.25rem;
-            }
-        }
+      &:hover {
+        background: rgba(0, 0, 0, 0.04) !important;
+      }
     }
 
-    .style-color-swatch {
-        transition: box-shadow 0.1s;
+    .style-section-body {
+      .form-range {
+        width: 100%;
 
-        &:hover {
-            box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.5);
+        // Use palette colors for better visibility against the light sidebar background
+        --bs-form-range-thumb-bg: #{$secondary};
+        --bs-form-range-thumb-active-bg: #{$secondary-hover};
+        --bs-form-range-track-bg: #{$light-gray};
+
+        &::-webkit-slider-runnable-track {
+          background: $light-gray;
         }
+        &::-moz-range-track {
+          background: $light-gray;
+        }
+        &::-webkit-slider-thumb {
+          background-color: $secondary;
+          &:active {
+            background-color: $secondary-hover;
+          }
+        }
+        &::-moz-range-thumb {
+          background-color: $secondary;
+          border-color: $secondary;
+          &:active {
+            background-color: $secondary-hover;
+          }
+        }
+      }
+
+      .form-label {
+        margin-bottom: 0.25rem;
+      }
     }
+  }
+
+  .style-color-swatch {
+    transition: box-shadow 0.1s;
+
+    &:hover {
+      box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.5);
+    }
+  }
 }

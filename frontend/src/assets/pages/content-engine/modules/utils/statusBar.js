@@ -13,7 +13,11 @@ import {
   updateSnapStepCSS,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
-import { createToggleButton, createCoherentDropdown, createDropdown } from "./domUtils.js";
+import {
+  createToggleButton,
+  createCoherentDropdown,
+  createDropdown,
+} from "./domUtils.js";
 
 let statusBar = null;
 let unsubscribeGridChange = null;
@@ -121,8 +125,6 @@ function createSnapControls(rightSection) {
   snapControlsContainer = document.createElement("div");
   snapControlsContainer.className = "snap-controls";
 
-  
-
   // Snap toggle button (on/off)
   const snapToggle = createToggleButton(
     {
@@ -156,7 +158,9 @@ function createSnapControls(rightSection) {
   showGridCheckbox.checked = store.showGrid === true;
   showGridCheckbox.addEventListener("change", () => {
     store.showGrid = showGridCheckbox.checked;
-    const gridContainer = document.querySelector(".zoom-wrapper .grid-container");
+    const gridContainer = document.querySelector(
+      ".zoom-wrapper .grid-container",
+    );
     if (gridContainer) {
       gridContainer.classList.toggle("show-grid", store.showGrid);
     }
@@ -246,9 +250,10 @@ function updateSnapAmountOptions(
     );
 
     const axisSeparator = document.createElement("span");
-    axisSeparator.className = "snap-grid-axis-separator material-symbols-outlined";
+    axisSeparator.className =
+      "snap-grid-axis-separator material-symbols-outlined";
     axisSeparator.textContent = "close";
-    axisSeparator.style.fontSize="15px";
+    axisSeparator.style.fontSize = "15px";
 
     coherentContainer.appendChild(modeDropdown.element);
     coherentContainer.appendChild(xInput);
@@ -348,7 +353,6 @@ function getGridSignature(
   return `${Math.round(columns)}x${Math.round(rows)}`;
 }
 
-
 function sanitizeSnapAmount(value) {
   const parsed = Math.round(Number(value));
   if (!Number.isFinite(parsed) || parsed < 1) {
@@ -446,8 +450,10 @@ function getCurrentSnapSettings() {
     return {
       unit: fallbackUnit,
       amount: sanitizeSnapAmount(fallbackAmount),
-      amountX: store.dragSnapSettings.savedAmountX || store.dragSnapSettings.amountX,
-      amountY: store.dragSnapSettings.savedAmountY || store.dragSnapSettings.amountY,
+      amountX:
+        store.dragSnapSettings.savedAmountX || store.dragSnapSettings.amountX,
+      amountY:
+        store.dragSnapSettings.savedAmountY || store.dragSnapSettings.amountY,
       snapEnabled: false,
     };
   }
@@ -479,12 +485,12 @@ function setSnapSettings(partial = {}) {
     const targetDefault = 4;
     const rawX = Object.prototype.hasOwnProperty.call(partial, "amountX")
       ? partial.amountX
-      : (current.amountX || targetDefault);
+      : current.amountX || targetDefault;
     next.amountX = sanitizeSnapAmount(rawX);
 
     const rawY = Object.prototype.hasOwnProperty.call(partial, "amountY")
       ? partial.amountY
-      : (current.amountY || targetDefault);
+      : current.amountY || targetDefault;
     next.amountY = sanitizeSnapAmount(rawY);
   }
 
@@ -543,13 +549,19 @@ export function updateSnapControlsUI() {
     amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
     amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
   }
-  const axisSeparator = snapControlsContainer.querySelector(".snap-grid-axis-separator");
+  const axisSeparator = snapControlsContainer.querySelector(
+    ".snap-grid-axis-separator",
+  );
   if (axisSeparator) {
     axisSeparator.classList.toggle("disabled", !snapEnabled);
   }
 
-  const showGridLabel = snapControlsContainer.querySelector(".snap-show-grid-label");
-  const showGridCheckbox = snapControlsContainer.querySelector(".snap-show-grid-checkbox");
+  const showGridLabel = snapControlsContainer.querySelector(
+    ".snap-show-grid-label",
+  );
+  const showGridCheckbox = snapControlsContainer.querySelector(
+    ".snap-show-grid-checkbox",
+  );
   if (showGridLabel) {
     showGridLabel.style.opacity = snapEnabled ? "1" : "0.5";
     showGridLabel.style.pointerEvents = snapEnabled ? "" : "none";
@@ -557,7 +569,9 @@ export function updateSnapControlsUI() {
   if (!snapEnabled && showGridCheckbox?.checked) {
     showGridCheckbox.checked = false;
     store.showGrid = false;
-    const gridContainer = document.querySelector(".zoom-wrapper .grid-container");
+    const gridContainer = document.querySelector(
+      ".zoom-wrapper .grid-container",
+    );
     if (gridContainer) gridContainer.classList.remove("show-grid");
   }
 }
@@ -847,6 +861,3 @@ export function initStatusBar() {
     setTimeout(() => showStatusBar(), 100);
   }
 }
-
-
-

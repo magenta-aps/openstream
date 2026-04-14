@@ -42,9 +42,10 @@ export function autoResizeTextbox(textEl, containerEl, dataObj) {
 // The dropdown values correspond to the actual CSS values (px for font size, unitless for line height)
 
 const PREDEFINED_FONT_SIZES = [
-  10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72,
-  80, 88, 96, 104, 112, 120, 128, 144, 160, 176, 192, 208, 224, 240, 256, 272,
-  288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512
+  10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68,
+  72, 80, 88, 96, 104, 112, 120, 128, 144, 160, 176, 192, 208, 224, 240, 256,
+  272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496,
+  512,
 ];
 
 const DEFAULT_FONT_SIZE_KEY = "40"; // Default font size in pixels (matches toolbar default)
@@ -61,7 +62,6 @@ function getLineHeightCssValue(key) {
   return key || DEFAULT_LINE_HEIGHT_KEY;
 }
 
-
 function resetEditorSelection(editor) {
   if (!editor) return;
   const { state, view } = editor;
@@ -70,9 +70,7 @@ function resetEditorSelection(editor) {
   const docSize = state.doc.content.size;
   const hasContent = docSize > 0;
   const rawPos = state.selection.from;
-  const targetPos = hasContent
-    ? Math.max(1, Math.min(rawPos, docSize))
-    : 0;
+  const targetPos = hasContent ? Math.max(1, Math.min(rawPos, docSize)) : 0;
 
   const selectionUnchanged =
     state.selection.from === targetPos && state.selection.to === targetPos;
@@ -89,8 +87,6 @@ function resetEditorSelection(editor) {
   tr.setMeta("addToHistory", false);
   view.dispatch(tr);
 }
-
-
 
 const tiptapToolbar = document.querySelector(".tiptap-toolbar");
 const fontFamilySelect = document.querySelector(".tiptap-font-family-select");
@@ -121,7 +117,6 @@ const basicFormattingSeparator = document.getElementById(
 
 const DEFAULT_TEXT_HTML = `<p>${gettext("Double click to edit text")}</p>`;
 const tiptapEditors = new Map();
-
 
 function getToolbarButtonWrapper(buttonEl) {
   if (!buttonEl) {
@@ -164,60 +159,62 @@ function applyToolbarFeatureVisibility() {
 }
 
 const DefaultFormattingExtension = Extension.create({
-  name: 'defaultFormatting',
-  
+  name: "defaultFormatting",
+
   addProseMirrorPlugins() {
     const elementData = this.options.elementData;
-    
+
     return [
       new Plugin({
-        key: new PluginKey('defaultFormatting'),
+        key: new PluginKey("defaultFormatting"),
         appendTransaction(transactions, oldState, newState) {
           // Only process if there was actual content change
-          const docChanged = transactions.some(tr => tr.docChanged);
+          const docChanged = transactions.some((tr) => tr.docChanged);
           if (!docChanged) return null;
-          
+
           let tr = newState.tr;
           let modified = false;
-          
+
           // Build default text style attributes
           const schema = newState.schema;
           const fontFamily = elementData?.fontFamily || getDefaultFont();
           const fontSize = getFontSizeCssValue(elementData?.fontSize);
           const lineHeight = getLineHeightCssValue(elementData?.lineHeight);
           const color = elementData?.textColor || DEFAULT_TEXT_COLOR;
-          
+
           const defaultAttrs = {};
           if (fontFamily) defaultAttrs.fontFamily = fontFamily;
           if (fontSize) defaultAttrs.fontSize = fontSize;
           if (lineHeight) defaultAttrs.lineHeight = lineHeight;
           if (color) defaultAttrs.color = color;
-          
+
           if (Object.keys(defaultAttrs).length === 0) return null;
-          
+
           // Traverse the document and apply default formatting to text without styling
           newState.doc.descendants((node, pos) => {
             if (node.isText) {
-              const textStyleMark = node.marks.find(m => m.type.name === 'textStyle');
+              const textStyleMark = node.marks.find(
+                (m) => m.type.name === "textStyle",
+              );
               const existingAttrs = textStyleMark?.attrs || {};
-              
+
               // Check which default attributes are missing
               const missingAttrs = {};
-              Object.keys(defaultAttrs).forEach(key => {
+              Object.keys(defaultAttrs).forEach((key) => {
                 if (existingAttrs[key] == null) {
                   missingAttrs[key] = defaultAttrs[key];
                 }
               });
-              
+
               if (Object.keys(missingAttrs).length > 0) {
                 // Merge with existing attributes
                 const mergedAttrs = { ...existingAttrs, ...missingAttrs };
                 const newMark = schema.marks.textStyle.create(mergedAttrs);
-                
+
                 // Remove old textStyle mark if it exists and add the new one
                 const from = pos;
                 const to = pos + node.nodeSize;
-                
+
                 if (textStyleMark) {
                   tr = tr.removeMark(from, to, textStyleMark);
                 }
@@ -226,7 +223,7 @@ const DefaultFormattingExtension = Extension.create({
               }
             }
           });
-          
+
           return modified ? tr : null;
         },
       }),
@@ -255,7 +252,7 @@ function getTiptapExtensions(elementData) {
       trailingNode: false,
       underline: false,
       paragraph: {
-        preserveWhitespace: 'full',
+        preserveWhitespace: "full",
       },
     }),
     TextStyle.extend({
@@ -264,13 +261,14 @@ function getTiptapExtensions(elementData) {
           ...this.parent?.(),
           fontFamily: {
             default: null,
-            parseHTML: element => element.style.fontFamily?.replace(/['"]/g, ''),
-            renderHTML: attributes => {
+            parseHTML: (element) =>
+              element.style.fontFamily?.replace(/['"]/g, ""),
+            renderHTML: (attributes) => {
               if (!attributes.fontFamily) {
                 return {};
               }
               // Always quote font family names to handle names starting with numbers
-              const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, '')}"`;
+              const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
               return {
                 style: `font-family: ${quotedFamily}`,
               };
@@ -285,18 +283,18 @@ function getTiptapExtensions(elementData) {
       types: ["textStyle"],
     }),
     FontFamily.configure({
-      parseHTML: element => {
+      parseHTML: (element) => {
         return {
-          fontFamily: element.style.fontFamily?.replace(/['"]/g, ''),
+          fontFamily: element.style.fontFamily?.replace(/['"]/g, ""),
         };
       },
-      renderHTML: attributes => {
+      renderHTML: (attributes) => {
         if (!attributes.fontFamily) {
           return {};
         }
         // Always quote font family names to handle names starting with numbers
         // or containing special characters
-        const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, '')}"`;
+        const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
         return {
           style: `font-family: ${quotedFamily}`,
         };
@@ -477,17 +475,19 @@ function populateFontDropdown() {
   }
 
   // Populate font size dropdown
-  const fontSizeDropdownMenu = document.querySelector(".tiptap-font-size-dropdown-menu");
+  const fontSizeDropdownMenu = document.querySelector(
+    ".tiptap-font-size-dropdown-menu",
+  );
   if (fontSizeDropdownMenu) {
     fontSizeDropdownMenu.innerHTML = "";
-    PREDEFINED_FONT_SIZES.forEach(size => {
+    PREDEFINED_FONT_SIZES.forEach((size) => {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.classList.add("dropdown-item", "text-center");
       a.href = "#";
       a.dataset.value = size;
       a.textContent = size;
-      
+
       a.addEventListener("click", (e) => {
         e.preventDefault();
         if (fontSizeInput) {
@@ -495,7 +495,7 @@ function populateFontDropdown() {
           fontSizeInput.dispatchEvent(new Event("change", { bubbles: true }));
         }
       });
-      
+
       li.appendChild(a);
       fontSizeDropdownMenu.appendChild(li);
     });
@@ -516,7 +516,8 @@ export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
 }
 
 function applyGlyphOverflowPadding(wrapper, html, elementData) {
-  const fallback = parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
+  const fallback =
+    parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
   const maxSize = getMaxFontSizeFromHtml(html, fallback);
   if (maxSize > 0) {
     const padding = Math.round(maxSize * 0.2);
@@ -570,10 +571,10 @@ function updateColorButton(color) {
 
 function updateFontSizeStepperState(activeValue) {
   if (!fontSizeDecreaseBtn || !fontSizeIncreaseBtn || !fontSizeInput) return;
-  
+
   const currentVal = parseInt(activeValue, 10);
   if (isNaN(currentVal)) return;
-  
+
   fontSizeDecreaseBtn.disabled = currentVal <= 1;
   fontSizeIncreaseBtn.disabled = currentVal >= 1000;
 }
@@ -643,7 +644,7 @@ function updateToolbarFromEditor(editor) {
     const sizeValue = attrs.fontSize;
     if (sizeValue) {
       // Extract the numeric value from the CSS value (e.g., "40px" -> "40")
-      const sizeKey = sizeValue.replace('px', '');
+      const sizeKey = sizeValue.replace("px", "");
       fontSizeInput.value = sizeKey;
     } else if (store.selectedElementData?.fontSize) {
       fontSizeInput.value = store.selectedElementData.fontSize;
@@ -673,7 +674,9 @@ function updateToolbarFromEditor(editor) {
       ? "right"
       : "left";
   updateAlignmentButtons(textAlign);
-  updateVerticalAlignmentButtons(store.selectedElementData?.verticalAlign || "top");
+  updateVerticalAlignmentButtons(
+    store.selectedElementData?.verticalAlign || "top",
+  );
 }
 
 export function updateTiptapToolbarState() {
@@ -714,34 +717,36 @@ function handleFontFamilyChange(e) {
 
 function stepFontSize(step) {
   if (!fontSizeInput) return;
-  
+
   let currentVal = parseInt(fontSizeInput.value, 10);
   if (isNaN(currentVal)) currentVal = parseInt(DEFAULT_FONT_SIZE_KEY, 10);
 
   let nextVal;
-  
+
   if (step > 0) {
-      // Increasing
-      const nextPredefined = PREDEFINED_FONT_SIZES.find(s => s > currentVal);
-      if (nextPredefined) {
-          nextVal = nextPredefined;
-      } else {
-          nextVal = currentVal + 1;
-      }
+    // Increasing
+    const nextPredefined = PREDEFINED_FONT_SIZES.find((s) => s > currentVal);
+    if (nextPredefined) {
+      nextVal = nextPredefined;
+    } else {
+      nextVal = currentVal + 1;
+    }
   } else {
-      // Decreasing
-      // Find largest predefined strictly less than currentVal
-      const prevPredefined = [...PREDEFINED_FONT_SIZES].reverse().find(s => s < currentVal);
-      if (prevPredefined) {
-          nextVal = prevPredefined;
-      } else {
-          nextVal = Math.max(1, currentVal - 1);
-      }
+    // Decreasing
+    // Find largest predefined strictly less than currentVal
+    const prevPredefined = [...PREDEFINED_FONT_SIZES]
+      .reverse()
+      .find((s) => s < currentVal);
+    if (prevPredefined) {
+      nextVal = prevPredefined;
+    } else {
+      nextVal = Math.max(1, currentVal - 1);
+    }
   }
-  
+
   if (nextVal !== currentVal) {
-      fontSizeInput.value = nextVal;
-      fontSizeInput.dispatchEvent(new Event("change", { bubbles: true }));
+    fontSizeInput.value = nextVal;
+    fontSizeInput.dispatchEvent(new Event("change", { bubbles: true }));
   }
 }
 
@@ -918,9 +923,9 @@ function setVerticalAlignment(targetAlign) {
   if (store.selectedElementData) {
     pushCurrentSlideState();
     store.selectedElementData.verticalAlign = targetAlign;
-    
+
     updateVerticalAlignmentButtons(targetAlign);
-    
+
     const editor = getActiveEditor();
     if (editor) {
       const wrapper = editor.options.element;
@@ -980,10 +985,12 @@ function handleTextColorPickerClick() {
 
 function handleToolbarMousedown(e) {
   // Allow interaction with inputs, selects, buttons, and dropdown items
-  if (!e.target.closest("button") && 
-      !e.target.closest("select") && 
-      !e.target.closest("input") && 
-      !e.target.closest(".dropdown-item")) {
+  if (
+    !e.target.closest("button") &&
+    !e.target.closest("select") &&
+    !e.target.closest("input") &&
+    !e.target.closest(".dropdown-item")
+  ) {
     e.preventDefault();
   }
 }
@@ -996,17 +1003,17 @@ function createEditorForElement(elementData, wrapper, container) {
     editable: false,
     autofocus: false,
     parseOptions: {
-      preserveWhitespace: 'full',
+      preserveWhitespace: "full",
     },
     editorProps: {
       handleKeyDown: (view, event) => {
         // Intercept Ctrl+A to create a proper content-only selection
-        if ((event.ctrlKey || event.metaKey) && event.key === 'a') {
+        if ((event.ctrlKey || event.metaKey) && event.key === "a") {
           event.preventDefault();
           const { state } = view;
           const { doc } = state;
           const docSize = doc.content.size;
-          
+
           // Select from position 1 to docSize (content only, excluding boundaries)
           if (docSize > 0) {
             const selection = TextSelection.create(doc, 1, docSize);
@@ -1015,19 +1022,19 @@ function createEditorForElement(elementData, wrapper, container) {
           }
           return true; // Prevent default handler
         }
-        
+
         // Handle Tab key to insert tab character instead of changing focus
-        if (event.key === 'Tab') {
+        if (event.key === "Tab") {
           event.preventDefault();
           const { state } = view;
           const { selection } = state;
-          
+
           // Insert tab character
-          const tr = state.tr.insertText('\t', selection.from, selection.to);
+          const tr = state.tr.insertText("\t", selection.from, selection.to);
           view.dispatch(tr);
           return true;
         }
-        
+
         return false; // Allow other keys to proceed normally
       },
     },
@@ -1074,7 +1081,11 @@ function createEditorForElement(elementData, wrapper, container) {
   tiptapEditors.set(elementData.id, editor);
   applyInitialTextFormatting(editor, elementData);
   applyContainerStyles(elementData, wrapper);
-  applyGlyphOverflowPadding(wrapper, elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML, elementData);
+  applyGlyphOverflowPadding(
+    wrapper,
+    elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML,
+    elementData,
+  );
   if (container) {
     autoResizeTextbox(wrapper, container, elementData);
   }
@@ -1108,7 +1119,6 @@ function enterEditMode(elementData) {
     const currentContent = editor.getHTML();
 
     if (lastSavedContent !== currentContent) {
-
       const newContent = currentContent;
       elementData.tiptapContent = lastSavedContent;
       pushCurrentSlideState();
@@ -1123,11 +1133,11 @@ function enterEditMode(elementData) {
 
   const stopTracking = () => {
     clearInterval(intervalId);
-    editor.off('blur', stopTracking); // Clean up the listener itself
+    editor.off("blur", stopTracking); // Clean up the listener itself
   };
 
   // Attach the cleanup to the editor's blur event
-  editor.on('blur', stopTracking);
+  editor.on("blur", stopTracking);
 
   editor.chain().focus("end").run();
 }
@@ -1166,7 +1176,7 @@ function addTiptapTextboxToSlide() {
   pushCurrentSlideState();
   const defaultFontSizeKey = DEFAULT_FONT_SIZE_KEY;
   const defaultFontFamily = getDefaultFont();
-  const defaultSize = GridUtils.getDefaultElementSize('textbox');
+  const defaultSize = GridUtils.getDefaultElementSize("textbox");
 
   const newTextbox = {
     id: store.elementIdCounter++,

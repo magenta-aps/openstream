@@ -68,9 +68,8 @@ export function translateHTML() {
           makePgettextTagRegex(),
           (match, q1, context, q2, key) => pgettext(context, key),
         );
-        newValue = newValue.replace(
-          makeTransTagRegex(),
-          (match, quote, key) => gettext(key),
+        newValue = newValue.replace(makeTransTagRegex(), (match, quote, key) =>
+          gettext(key),
         );
         if (newValue !== value) {
           attr.value = newValue;
@@ -81,7 +80,7 @@ export function translateHTML() {
 
   replaceTransInAttributes();
 
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = gettext(el.textContent.trim());
   });
 }
@@ -125,4 +124,3 @@ export function pgettext(context, key) {
   }
   return translated;
 }
-
