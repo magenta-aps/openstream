@@ -1140,6 +1140,11 @@ function enterEditMode(elementData) {
   editor.on("blur", stopTracking);
 
   editor.chain().focus("end").run();
+
+  // Hide the drag indicator so it doesn't sit on top of the text being edited.
+  if (store.selectedElement?._dragIndicator) {
+    store.selectedElement._dragIndicator.style.display = "none";
+  }
 }
 
 export function finalizeEditorForElement(elementId) {
@@ -1155,6 +1160,11 @@ export function finalizeEditorForElement(elementId) {
 
   resetEditorSelection(editor);
   editor.setEditable(false, false);
+
+  // Restore the drag indicator now that text editing has ended.
+  if (store.selectedElement?._dragIndicator) {
+    store.selectedElement._dragIndicator.style.display = "";
+  }
 
   const dom = getEditorDom(editor);
   if (dom && typeof dom.blur === "function") {
