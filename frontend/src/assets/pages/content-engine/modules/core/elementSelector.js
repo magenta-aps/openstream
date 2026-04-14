@@ -59,6 +59,63 @@ function getNumericZIndex(element) {
   return Number.isFinite(computedZ) ? computedZ : 0;
 }
 
+function attachRotateHandle(handle, element) {
+  handle.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.style.cursor = "grabbing";
+
+    pushCurrentSlideState();
+
+    // Use getBoundingClientRect so the center is correct at any zoom/scale.
+    // For a CSS-rotated element the geometric center of the bbox is always the
+    // rotation origin, so this stays valid for the entire drag.
+    const rect = element.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const startAngle =
+      Math.atan2(e.clientY - centerY, e.clientX - centerX) * (180 / Math.PI);
+    const startRotation =
+      typeof store.selectedElementData?.rotation === "number"
+        ? store.selectedElementData.rotation
+        : 0;
+
+    function onMove(ev) {
+      const currentAngle =
+        Math.atan2(ev.clientY - centerY, ev.clientX - centerX) *
+        (180 / Math.PI);
+      const delta = currentAngle - startAngle;
+      const snapped = Math.round((startRotation + delta) / 5) * 5;
+      const clamped = Math.max(-180, Math.min(180, snapped));
+
+      element.style.rotate = `${clamped}deg`;
+      if (store.selectedElementData) {
+        store.selectedElementData.rotation = clamped;
+      }
+
+      // Keep the sidebar slider and number input in sync immediately.
+      const panel = document.getElementById("element-style-panel");
+      if (panel) {
+        const rotateSlider = panel.querySelector('[data-role="rotate-slider"]');
+        const rotateVal = panel.querySelector('[data-role="rotate-val"]');
+        if (rotateSlider) rotateSlider.value = clamped;
+        if (rotateVal) rotateVal.value = clamped;
+      }
+    }
+
+    function onUp() {
+      handle.style.cursor = "grab";
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+    }
+
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+  });
+}
+
 function createGradientWrapper(element) {
   // Remove any existing wrapper first
   removeGradientWrapper(element);
@@ -131,6 +188,50 @@ function createGradientWrapper(element) {
 
   // Store drag handler for cleanup
   element._gradientWrapperDragHandler = dragHandler;
+
+  // Add rotate handle above the wrapper (skip for locked elements).
+  if (
+    !store.selectedElementData ||
+    !isElementLocked(store.selectedElementData)
+  ) {
+    const rotateLine = document.createElement("div");
+    rotateLine.style.cssText = `
+      position: absolute;
+      left: calc(50% - 1px);
+      top: -28px;
+      width: 2px;
+      height: 28px;
+      background: #007bff;
+      pointer-events: none;
+    `;
+
+    const rotateHandle = document.createElement("div");
+    rotateHandle.className = "rotate-handle";
+    rotateHandle.title = "Drag to rotate (5° steps)";
+    rotateHandle.style.cssText = `
+      position: absolute;
+      left: 50%;
+      top: -62px;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 34px;
+      background: #fff;
+      border: 2px solid #007bff;
+      border-radius: 50%;
+      cursor: grab;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    `;
+    rotateHandle.innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;color:#007bff;line-height:1;pointer-events:none;">rotate_right</span>`;
+
+    wrapper.appendChild(rotateLine);
+    wrapper.appendChild(rotateHandle);
+    attachRotateHandle(rotateHandle, element);
+  }
 
   return wrapper;
 }
