@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
+# SPDX-License-Identifier: AGPL-3.0-only
+
+repos:
+  - repo: https://github.com/psf/black
+    rev: 25.1.0
+    hooks:
+      - id: black
+        name: Lint Python (Black)
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v4.0.3
+    hooks:
+      - id: reuse
+
+  - repo: local
+    hooks:
+      - id: eslint
+        name: Lint Frontend JavaScript (ESLint)
+        entry: bash -c 'cd frontend && npm run lint'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/assets/.*\.js$
+
+      - id: prettier-js
+        name: Check Frontend JavaScript formatting (Prettier)
+        entry: bash -c 'cd frontend && npm run check-js'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/assets/.*\.js$
+
+      - id: prettier-scss
+        name: Check Frontend SCSS formatting (Prettier)
+        entry: bash -c 'cd frontend && npm run check:scss'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/assets/.*\.scss$
+
+      - id: template-formatting
+        name: Check Frontend Templates formatting
+        entry: bash -c 'cd frontend && npm run check:templates'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.hbs$
+
+      - id: translations
+        name: Check Frontend Translations
+        entry: bash -c 'cd frontend && npm run build && npm run checktranslations -- --skip-build'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/assets/utils/translations\.json$
