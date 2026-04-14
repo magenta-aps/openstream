@@ -3,7 +3,7 @@
 ## Step 1 — find what needs translating
 
 ```bash
-npm run checktranslations -- --skip-build 2>&1
+cd frontend && npm run checktranslations -- --skip-build 2>&1
 ```
 
 If the output says "All translations are present", stop — nothing to do.
@@ -24,7 +24,7 @@ Pass all translations at once as a JSON heredoc.
 
 For Danish (`da`, the default):
 ```bash
-node .claude/apply-translations.js <<'EOF'
+node .claude/scripts/apply-translations.js <<'EOF'
 {
   "Cancel": "Annuller",
   "Save": "Gem"
@@ -34,7 +34,7 @@ EOF
 
 For Swedish (`sv`):
 ```bash
-node .claude/apply-translations.js --lang sv <<'EOF'
+node .claude/scripts/apply-translations.js --lang sv <<'EOF'
 {
   "Cancel": "Avbryt",
   "Save": "Spara"
@@ -45,7 +45,7 @@ EOF
 ## Step 4 — verify
 
 ```bash
-npm run checktranslations -- --skip-build 2>&1
+cd frontend && npm run checktranslations -- --skip-build 2>&1
 ```
 
 Confirm the output is clean. If any keys are still flagged, fix and re-apply.
