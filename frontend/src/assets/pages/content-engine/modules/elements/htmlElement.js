@@ -266,8 +266,11 @@ function saveHtmlElement(existingElement = null) {
       return;
     }
 
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = GridUtils.getDefaultElementSize("medium");
+    const centeredPos = GridUtils.getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newElement = {
       id: store.elementIdCounter++,
       type: "html",

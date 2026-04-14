@@ -12,11 +12,16 @@
     "serve": "vite preview --host",
     "clean": "rm -rf dist",
     "lint": "eslint \"src/assets/**/*.js\"",
-    "format-js": "prettier --write \"src/assets/**/*.js\" && node fix-handlebars-indentation.cjs",
+    "format-js": "prettier --write \"src/assets/**/*.js\"",
     "format:scss": "prettier --write \"src/assets/**/*.scss\"",
     "format:templates": "node fix-handlebars-indentation.cjs",
+    "check-js": "prettier --check \"src/assets/**/*.js\"",
+    "check:scss": "prettier --check \"src/assets/**/*.scss\"",
+    "check:templates": "node fix-handlebars-indentation.cjs --check",
+    "check:all": "npm run check-js && npm run check:scss && npm run check:templates",
     "format:all": "npm run format-js && npm run format:scss && npm run format:templates",
-    "checktranslations": "node checktranslations.js"
+    "checktranslations": "node checktranslations.js",
+    "checktranslations:interactive": "node checktranslations.js --fix-interactive"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

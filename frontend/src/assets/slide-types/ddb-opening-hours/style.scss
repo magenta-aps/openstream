@@ -4,40 +4,40 @@
 @use "../../scss/colors" as *;
 
 body {
-    background-color: #f6f5f0;
+  background-color: #f6f5f0;
 }
 
 .opening-hour-date {
-    font-weight: 600;
+  font-weight: 600;
 }
 #opening-hours-list {
-    display: flex;
-    flex-direction: column;
-    row-gap: 28px;
+  display: flex;
+  flex-direction: column;
+  row-gap: 28px;
 }
 
 .opening-hour-divider {
-    height: 2px;
-    width: 100%;
-    background-color: $black;
+  height: 2px;
+  width: 100%;
+  background-color: $black;
 }
 
 .opening-hour-container:nth-child(even) {
-    background-color: #dbdbdb;
+  background-color: #dbdbdb;
 }
 
 .opening-hour-container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-variant-numeric: tabular-nums;
-    padding: 2px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 15px;
 }
 
 .opening-hour-title-wrapper {
-    padding-left: 15px;
+  padding-left: 15px;
 }
 
 .opening-hour-name {
-    line-height: 1.2;
+  line-height: 1.2;
 }

@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import * as bootstrap from "bootstrap";
-import {
-  gettext,
-  translateHTML,
-} from "../../utils/locales";
+import { gettext, translateHTML } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -404,5 +401,3 @@ function renderTags(tags) {
     tagsTableBody.appendChild(row);
   });
 }
-
-

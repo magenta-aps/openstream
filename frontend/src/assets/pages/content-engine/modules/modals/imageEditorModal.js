@@ -51,7 +51,10 @@ export async function openImageEditorForElement(elementContext) {
 
   const contentId = elementContext?.element?.content;
   if (!contentId) {
-    showToast(gettext("Please select an image with uploaded media first."), "Warning");
+    showToast(
+      gettext("Please select an image with uploaded media first."),
+      "Warning",
+    );
     return;
   }
 
@@ -119,7 +122,9 @@ async function handleSaveEditedImage(editedImageObject) {
   try {
     setLoadingState(true, gettext("Saving edited image..."));
 
-    const blob = await fetch(editedImageObject.imageBase64).then((r) => r.blob());
+    const blob = await fetch(editedImageObject.imageBase64).then((r) =>
+      r.blob(),
+    );
     if (!blob) {
       throw new Error("Failed to generate image blob");
     }

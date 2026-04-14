@@ -12,7 +12,7 @@ import {
   makeDataI18nRegex,
 } from './src/assets/utils/translation-patterns.js';
 
-const SUPPORTED_LANGS = ['da'];
+const SUPPORTED_LANGS = ['da','sv','de','no'];
 
 const distDir = 'dist';
 const srcDir = 'src';
@@ -87,8 +87,59 @@ function emptyEntry(key, contextMap) {
   return '';
 }
 
+// Prompts interactively for missing keys (not in translations.json) and
+// untranslated keys (in translations.json but with empty values).
+// Returns a map of key -> {lang: value} entries to merge into translations.
+async function promptTranslations(missing, untranslated, translations, contextMap) {
+  const { createInterface } = await import('readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const results = {};
+
+  // Combine both lists; label each so we can explain context to the user.
+  const queue = [
+    ...missing.map(key => ({ key, isNew: true })),
+    ...untranslated.map(key => ({ key, isNew: false })),
+  ];
+
+  console.log('\nEnter translations below, or press Enter to skip:\n');
+
+  for (let i = 0; i < queue.length; i++) {
+    const { key, isNew } = queue[i];
+    const contexts = contextMap.get(key);
+    const hasContexts = contexts && contexts.size > 0;
+
+    console.log(`[${i + 1}/${queue.length}]${isNew ? ' (new)' : ''} "${key}"`);
+
+    results[key] = isNew ? {} : { ...translations[key] };
+
+    for (const lang of SUPPORTED_LANGS) {
+      if (hasContexts) {
+        const existing = isNew ? {} : (translations[key]?.[lang] ?? {});
+        const entry = { ...existing };
+        if (!entry.default) entry.default = await rl.question(`  [${lang}] default: `);
+        for (const ctx of contexts) {
+          if (!entry[ctx]) entry[ctx] = await rl.question(`  [${lang}] (${ctx}): `);
+        }
+        results[key][lang] = entry;
+      } else {
+        const existing = isNew ? '' : (translations[key]?.[lang] ?? '');
+        if (!existing) {
+          results[key][lang] = await rl.question(`  [${lang}]: `);
+        } else {
+          results[key][lang] = existing;
+        }
+      }
+    }
+    console.log();
+  }
+
+  rl.close();
+  return results;
+}
+
 async function main() {
   const fix = process.argv.includes('--fix') || process.env.npm_config_fix === 'true';
+  const fixInteractive = process.argv.includes('--fix-interactive') || process.env.npm_config_fix_interactive === 'true';
   const noBuild = process.argv.includes('--skip-build') || process.env.npm_config_skip_build === 'true';
 
   if (!fs.existsSync(translationsFile)) {
@@ -175,18 +226,31 @@ async function main() {
     return;
   }
 
-  if (!fix) {
+  if (!fix && !fixInteractive) {
     console.log('\nRun with --fix to add missing and remove unused translations.');
+    console.log('Run with --fix-interactive to enter missing translations one by one.');
+    console.log('Or run /translate in Claude Code to auto-translate using Claude.');
     process.exit(1);
   }
 
-  for (const key of unused) delete translations[key];
+  let addedCount = 0;
 
-  for (const key of missing) {
-    translations[key] = Object.fromEntries(
-      SUPPORTED_LANGS.map(lang => [lang, emptyEntry(key, contextMap)]),
-    );
+  if (fixInteractive && (missing.length > 0 || untranslated.length > 0)) {
+    const prompted = await promptTranslations(missing, untranslated, translations, contextMap);
+    for (const [key, val] of Object.entries(prompted)) {
+      translations[key] = val;
+      addedCount++;
+    }
+  } else {
+    for (const key of missing) {
+      translations[key] = Object.fromEntries(
+        SUPPORTED_LANGS.map(lang => [lang, emptyEntry(key, contextMap)]),
+      );
+      addedCount++;
+    }
   }
+
+  for (const key of unused) delete translations[key];
 
   for (const key of incomplete) {
     for (const lang of SUPPORTED_LANGS) {
@@ -199,7 +263,7 @@ async function main() {
   fs.writeFileSync(translationsFile, JSON.stringify(translations, null, 2));
 
   const parts = [];
-  if (missing.length) parts.push(`added ${missing.length} missing key(s)`);
+  if (addedCount) parts.push(`added ${addedCount} missing key(s)`);
   if (unused.length) parts.push(`removed ${unused.length} unused key(s)`);
   if (incomplete.length) parts.push(`completed ${incomplete.length} incomplete key(s)`);
   console.log(`\nFixed: ${parts.join(', ')}.`);

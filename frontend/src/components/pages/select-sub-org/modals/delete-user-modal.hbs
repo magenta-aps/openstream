@@ -7,7 +7,7 @@
             {{> base/modal/modal-header-close}}
         </div>
     {{/inline}}
-    
+
     {{#*inline "body"}}
         <div id="deleteUserMessage" class="mb-3"></div>
         {{> base/modal/confirmation-prompt textBoxId="deleteUserTextToType"}}
@@ -21,9 +21,10 @@
             {{> base/form/input type="hidden" id="deleteUserName"}}
         </form>
     {{/inline}}
-    
+
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close id="deleteUserCancelBtn" btn-text="Cancel"}}
-        <button type="button" class="btn btn-danger" id="deleteUserConfirmBtn" disabled>{% trans "Confirm Remove" %}</button>
+        <button type="button" class="btn btn-danger" id="deleteUserConfirmBtn"
+            disabled>{% trans "Confirm Remove" %}</button>
     {{/inline}}
 {{/base/modal/modal}}

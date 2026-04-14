@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "bootstrap";
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   token,
@@ -272,7 +269,8 @@ function renderNowPlayingGrouped(groups) {
           closePopover();
           try {
             pop.remove();
-          } catch { // intentional
+          } catch {
+            // intentional
           }
           window.removeEventListener("resize", reposition);
           window.removeEventListener("scroll", reposition, true);
@@ -533,7 +531,6 @@ function renderUpcoming(items) {
     const right = document.createElement("div");
     right.className = "calendar-entry-right-action";
 
-
     article.appendChild(left);
     article.appendChild(right);
     container.appendChild(article);
@@ -542,8 +539,11 @@ function renderUpcoming(items) {
 
 (async () => {
   if ((await getSubOrgName(selectedSubOrgID)) === "Global") {
-    window.location.href =
-      createUrl("/manage-fonts-and-color-scheme", true, true);
+    window.location.href = createUrl(
+      "/manage-fonts-and-color-scheme",
+      true,
+      true,
+    );
   }
 })();
 

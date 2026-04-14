@@ -13,7 +13,7 @@
             {{> base/form/label for="recurringScheduledGroup" text="Group"}}
             {{#> base/form/dropdown id="recurringScheduledGroup"}}
                 <!-- Populated by JS with existing groups -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="recurringScheduledGroupAspectRatio" style="display: none;">
                 Aspect Ratio: <span class="fw-bold" id="recurringScheduledGroupAspectRatioValue"></span>
             </small>
@@ -30,20 +30,21 @@
             {{#> base/form/dropdown id="recurringScheduledSlideshowSelect"}}
                 {{> base/form/dropdown-option value="" text="Select a slideshow" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="recurringScheduledSlideshowAspectRatio" style="display: none;">
-                Showing slideshows with aspect ratio: <span class="fw-bold" id="recurringScheduledSlideshowAspectRatioValue"></span>
+                Showing slideshows with aspect ratio: <span class="fw-bold"
+                    id="recurringScheduledSlideshowAspectRatioValue"></span>
             </small>
         </div>
-        <div class="mb-3 hidden-container"
-             id="recurringScheduledPlaylistContainer">
+        <div class="mb-3 hidden-container" id="recurringScheduledPlaylistContainer">
             {{> base/form/label for="recurringScheduledPlaylistSelect" text="Playlist"}}
             {{#> base/form/dropdown id="recurringScheduledPlaylistSelect"}}
                 {{> base/form/dropdown-option value="" text="Select a playlist" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="recurringScheduledPlaylistAspectRatio" style="display: none;">
-                Showing playlists with aspect ratio: <span class="fw-bold" id="recurringScheduledPlaylistAspectRatioValue"></span>
+                Showing playlists with aspect ratio: <span class="fw-bold"
+                    id="recurringScheduledPlaylistAspectRatioValue"></span>
             </small>
         </div>
         <div class="mb-3">
@@ -56,9 +57,9 @@
                 {{> base/form/dropdown-option value="4" text="Friday"}}
                 {{> base/form/dropdown-option value="5" text="Saturday"}}
                 {{> base/form/dropdown-option value="6" text="Sunday"}}
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
-            {{> base/form/input-pair
+        {{> base/form/input-pair
                 leftId="recurringStartTime"
                 leftType="time"
                 leftLabel="Start Time"
@@ -69,7 +70,7 @@
                 rightLabel="End Time"
                 rightSmall="optional, defaults to 23:59"
                 rightPlaceholder="23:59"}}
-            {{> base/form/input-pair
+        {{> base/form/input-pair
                 leftId="recurringActiveFrom"
                 leftType="date"
                 leftLabel="Active From"

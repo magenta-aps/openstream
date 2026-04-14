@@ -6,7 +6,8 @@
     {{#> base/containers/main-container }}
         {{#> base/containers/sidebar-and-content-container pageTitle="Media Management" }}
             {{#*inline "sidebarContent"}}
-                <p>{% trans "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded." %}</p>
+                <p>{% trans "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded." %}
+                </p>
                 <hr>
                 {{> base/buttons/icon-button id="uploadNewMediaBtn" class="w-100 justify-content-center" type="button" variant="primary" icon="add" text="Upload New Media" }}
                 <hr>
@@ -26,17 +27,19 @@
                         {{> base/form/dropdown-option value="25" text="25" }}
                         {{> base/form/dropdown-option value="30" text="30" }}
                         {{> base/form/dropdown-option value="35" text="35" }}
-                {{/base/form/dropdown}}
+                    {{/base/form/dropdown}}
                 </div>
                 <!-- Background Pattern Toggle Group -->
                 <div class="control-group d-flex align-items-center justify-content-between mt-3">
                     <p class="control-label m-0">{% trans 'Background:' %}</p>
                     <div class="btn-group btn-group-sm d-flex gap-2" role="group" id="backgroundPatternToggle">
-                        <input type="radio" class="btn-check pattern-light-btn" name="backgroundPattern" id="lightPattern" autocomplete="off" checked>
+                        <input type="radio" class="btn-check pattern-light-btn" name="backgroundPattern"
+                            id="lightPattern" autocomplete="off" checked>
                         <label class="btn btn-outline-secondary" for="lightPattern">
                             <span class="material-symbols-outlined">light_mode</span>
                         </label>
-                        <input type="radio" class="btn-check pattern-dark-btn" name="backgroundPattern" id="darkPattern" autocomplete="off">
+                        <input type="radio" class="btn-check pattern-dark-btn" name="backgroundPattern" id="darkPattern"
+                            autocomplete="off">
                         <label class="btn btn-outline-secondary" for="darkPattern">
                             <span class="material-symbols-outlined">dark_mode</span>
                         </label>
@@ -61,7 +64,8 @@
             {{#*inline "mainContent"}}
                 <div class="d-flex flex-column justify-content-between h-100 dotted-light-bg checkerboard-light">
                     <!-- Media Grid -->
-                    <div id="mediaGrid" class="flex-grow-1 p-3 d-flex flex-wrap gap-2 justify-content-evenly align-content-start"></div>
+                    <div id="mediaGrid"
+                        class="flex-grow-1 p-3 d-flex flex-wrap gap-2 justify-content-evenly align-content-start"></div>
                     <!-- Pagination -->
                     <div id="media-pagination-wrapper" class="px-2 py-2 bg-white position-sticky bottom-0"></div>
                 </div>
