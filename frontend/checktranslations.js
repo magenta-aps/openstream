@@ -12,7 +12,7 @@ import {
   makeDataI18nRegex,
 } from './src/assets/utils/translation-patterns.js';
 
-const SUPPORTED_LANGS = ['da','sv'];
+const SUPPORTED_LANGS = ['da','sv','de','no'];
 
 const distDir = 'dist';
 const srcDir = 'src';
