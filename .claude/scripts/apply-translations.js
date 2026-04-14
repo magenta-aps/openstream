@@ -8,17 +8,17 @@
 //   { "English key": { "default": "...", "ctx": "..." } }  — contextual entry
 //
 // Usage:
-//   node .claude/apply-translations.js <<'EOF'
+//   node .claude/scripts/apply-translations.js <<'EOF'
 //   { "Cancel": "Annuller", "Save": "Gem" }
 //   EOF
 //
-//   node .claude/apply-translations.js --lang sv <<'EOF'
+//   node .claude/scripts/apply-translations.js --lang sv <<'EOF'
 //   { "Cancel": "Avbryt", "Save": "Spara" }
 //   EOF
 
 import fs from 'fs';
 
-const translationsFile = 'src/assets/utils/translations.json';
+const translationsFile = 'frontend/src/assets/utils/translations.json';
 
 const langFlagIdx = process.argv.indexOf('--lang');
 const lang = langFlagIdx !== -1 ? process.argv[langFlagIdx + 1] : 'da';
