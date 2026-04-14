@@ -431,7 +431,7 @@ function toggleEmptyState() {
       }
       if (body) {
         body.textContent = gettext(
-"Check back soon. We are adding new templates all the time.",
+          "Check back soon. We are adding new templates all the time.",
         );
       }
     } else if (noMatches) {
