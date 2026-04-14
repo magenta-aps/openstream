@@ -201,7 +201,7 @@ function addEmbedWebsiteElementToSlide(url) {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('embedWebsite');
+  const defaultSize = GridUtils.getDefaultElementSize("embedWebsite");
   const newEmbedWebsite = {
     id: store.elementIdCounter++,
     type: "embed-website",

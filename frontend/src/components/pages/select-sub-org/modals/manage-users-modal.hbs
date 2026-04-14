@@ -5,7 +5,7 @@
         {{> base/modal/modal-title title="Manage Existing Users"}}
         {{> base/modal/modal-header-close}}
     {{/inline}}
-    
+
     {{#*inline "body"}}
         <div class="row">
             <!-- LEFT: List of users in this org -->
@@ -34,16 +34,16 @@
                         {{#> base/form/dropdown id="suborgSelectManage"}}
                             {{> base/form/dropdown-option value="" text="Select a Suborganisation" disabled=true selected=true}}
                             <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+                        {{/base/form/dropdown}}
                         {{#> base/form/dropdown id="suborgRoleManage"}}
                             {{> base/form/dropdown-option value="" text="Select a Role" disabled=true}}
                             {{> base/form/dropdown-option value="employee" text="Employee" selected=true}}
                             {{> base/form/dropdown-option value="suborg_admin" text="Suborg Admin"}}
-        {{/base/form/dropdown}}
+                        {{/base/form/dropdown}}
                         <!-- New branch dropdown for employees -->
                         {{#> base/form/dropdown id="branchSelectManage"}}
                             {{> base/form/dropdown-option value="" text="Select a Branch" disabled=true selected=true}}
-        {{/base/form/dropdown}}
+                        {{/base/form/dropdown}}
                         <button class="btn btn-primary d-flex align-items-center" id="addSuborgMembershipBtn">
                             <span class="material-symbols-outlined">add</span>
                         </button>
@@ -52,13 +52,14 @@
                 <hr>
                 <div class="mt-3">
                     <button class="btn btn-danger btn-sm d-flex align-items-center" id="deleteUserBtn">
-                        <span class="material-symbols-outlined">delete_forever</span>&nbsp;{% trans "Remove from Organization" %}
+                        <span
+                            class="material-symbols-outlined">delete_forever</span>&nbsp;{% trans "Remove from Organization" %}
                     </button>
                 </div>
             </div>
         </div>
     {{/inline}}
-    
+
     {{#*inline "footer"}}
         <!-- This modal doesn't need footer buttons as actions are in the body -->
     {{/inline}}

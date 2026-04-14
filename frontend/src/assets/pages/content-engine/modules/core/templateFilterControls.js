@@ -605,7 +605,7 @@ function renderFilterOptions() {
       title: gettext("Category"),
       idPrefix: "template-filter-category",
       filters: availableCategories,
-      noneAvailableName: "No categories available yet.",
+      noneAvailableName: gettext("No categories available yet."),
     },
     {
       state: filterState.tags,
@@ -613,7 +613,7 @@ function renderFilterOptions() {
       title: gettext("Tags"),
       idPrefix: "template-filter-tag",
       filters: availableTags,
-      noneAvailableName: "No tags available yet.",
+      noneAvailableName: gettext("No tags available yet."),
     },
     {
       state: filterState.aspectRatios,
@@ -621,7 +621,7 @@ function renderFilterOptions() {
       title: gettext("Aspect Ratio"),
       idPrefix: "template-filter-aspect",
       filters: availableAspectRatios,
-      noneAvailableName: "No aspect ratios detected.",
+      noneAvailableName: gettext("No aspect ratios detected."),
     },
   ].map((type) => ({
     ...type,

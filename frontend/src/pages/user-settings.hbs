@@ -18,7 +18,8 @@
                     <form id="user-form">
                         <div class="mb-3">
                             <label for="user_setting_username" class="form-label">{% trans "Username:" %}</label>
-                            <input type="text" id="user_setting_username" name="user_setting_username" class="form-control" required>
+                            <input type="text" id="user_setting_username" name="user_setting_username"
+                                class="form-control" required>
                         </div>
                         <div class="mb-3">
                             <label for="email" class="form-label">{% trans "Email:" %}</label>
@@ -33,7 +34,8 @@
                             <input type="text" id="last_name" name="last_name" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label for="language_preference" class="form-label">{% trans "Language Preference:" %}</label>
+                            <label for="language_preference"
+                                class="form-label">{% trans "Language Preference:" %}</label>
                             <select id="language_preference" name="language_preference" class="form-control">
                                 <option value="da">{% trans "Dansk" %}</option>
                                 <option value="sv">{% trans "Svenska" %}</option>
@@ -58,7 +60,8 @@
                         </div>
                         <div class="mb-3">
                             <label for="confirm_password" class="form-label">{% trans "Confirm New Password:" %}</label>
-                            <input type="password" id="confirm_password" name="confirm_password" class="form-control" required>
+                            <input type="password" id="confirm_password" name="confirm_password" class="form-control"
+                                required>
                         </div>
                         <button type="submit" class="btn btn-danger">{% trans "Change Password" %}</button>
                     </form>

@@ -10,7 +10,8 @@
 
     {{#*inline "body"}}
         <div id="deleteConfirmMessage" class="mb-3">
-            <p>{% trans "Are you sure you want to delete the slideshow" %} <strong id="slideshowToDeleteName"></strong>?</p>
+            <p>{% trans "Are you sure you want to delete the slideshow" %} <strong id="slideshowToDeleteName"></strong>?
+            </p>
         </div>
         {{> base/modal/confirmation-prompt textBoxId="deleteSlideshowTextToType"}}
         <form id="delete-slideshow-form">

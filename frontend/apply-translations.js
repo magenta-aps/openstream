@@ -1,0 +1,1 @@
+.claude/apply-translations.js

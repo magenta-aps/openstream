@@ -13,10 +13,7 @@ import {
   initSignOutButton,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import Sortable from "sortablejs";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -33,7 +30,10 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import { BASE_URL, derivePollingServiceFromHostname } from "../../utils/constants";
+import {
+  BASE_URL,
+  derivePollingServiceFromHostname,
+} from "../../utils/constants";
 
 // -------------------------
 // LOCALE SETUP
@@ -82,7 +82,6 @@ const combineInputMappings = [
     toggleWarningContainerId: "toggleWarningEdit",
   },
 ];
-
 
 async function fetchAPIKey() {
   try {
@@ -200,7 +199,9 @@ function setAspectRatioSelectValue(selectElement, ratioValue) {
       placeholderDisabled: false,
     },
   },
-].forEach(({ element, options }) => populateAspectRatioSelect(element, options));
+].forEach(({ element, options }) =>
+  populateAspectRatioSelect(element, options),
+);
 
 function showConfirmModal(message, onConfirm) {
   const confirmModalEl = document.getElementById("confirmModal");
@@ -1053,7 +1054,6 @@ function renderUngroupedDisplays() {
   });
 }
 
-
 async function loadSlideshows() {
   try {
     const res = await fetch(
@@ -1520,10 +1520,8 @@ function refreshScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
 
     // Hide aspect ratio indicators
     groupAspectRatioIndicator.style.display = "none";
@@ -1593,10 +1591,8 @@ function refreshEditScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
     return;
   }
 
@@ -1662,10 +1658,8 @@ function refreshRecurringScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
 
     // Hide aspect ratio indicators
     groupAspectRatioIndicator.style.display = "none";
@@ -1737,10 +1731,8 @@ function refreshEditRecurringScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
     return;
   }
 
@@ -1926,8 +1918,7 @@ function renderGroups() {
     const aspectRatioBadge = document.createElement("span");
     aspectRatioBadge.classList.add("badge", "bg-secondary", "ms-2");
     aspectRatioBadge.style.fontSize = "0.65rem";
-    aspectRatioBadge.textContent =
-      group.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    aspectRatioBadge.textContent = group.aspect_ratio || DEFAULT_ASPECT_RATIO;
     leftDiv.appendChild(aspectRatioBadge);
 
     const editIcon = document.createElement("span");
@@ -2159,7 +2150,7 @@ async function initCalendar() {
       customButtons: {
         viewSelectorButton: {
           text: "",
-          click: () => { }, // We'll handle this with Bootstrap dropdown
+          click: () => {}, // We'll handle this with Bootstrap dropdown
         },
         addScheduledButton: {
           text: "",
@@ -2282,17 +2273,20 @@ async function initCalendar() {
             : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
 
         const html = `
-          <div class="fc-custom-event-block" style="${backgroundStyle} color: white; border-radius: 15px; border: 1.5px solid ${isRecurring ? "#fff" : "white"
+          <div class="fc-custom-event-block" style="${backgroundStyle} color: white; border-radius: 15px; border: 1.5px solid ${
+            isRecurring ? "#fff" : "white"
           }; position: relative;">
-              ${!arg.isStart
-            ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
-            : ""
-          }
+              ${
+                !arg.isStart
+                  ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
+                  : ""
+              }
               ${arg.isStart ? `${formattedTitle}` : `${continuationTitle}`}
-              ${!arg.isEnd
-            ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
-            : ""
-          }
+              ${
+                !arg.isEnd
+                  ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
+                  : ""
+              }
           </div>
       `;
         return { html: html };
@@ -2689,11 +2683,11 @@ function renderListView() {
     dateHeader.className = "list-date-header";
     dateHeader.innerHTML = `
       <h5 class="mb-0">${date.toLocaleDateString(calendarLocale, {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })}</h5>
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })}</h5>
     `;
     eventsContainer.appendChild(dateHeader);
 
@@ -2799,12 +2793,13 @@ function createListEventElement(event) {
   const multiDayIndicator = isMultiDay
     ? `<span class="badge bg-primary me-1">
       <span class="material-symbols-outlined">date_range</span> 
-      ${isFirstDay
-      ? gettext("Starts")
-      : isLastDay
-        ? gettext("Ends")
-        : gettext("Continues")
-    }
+      ${
+        isFirstDay
+          ? gettext("Starts")
+          : isLastDay
+            ? gettext("Ends")
+            : gettext("Continues")
+      }
     </span>`
     : "";
 
@@ -2814,7 +2809,8 @@ function createListEventElement(event) {
     : "border-left: 4px solid";
 
   eventDiv.innerHTML = `
-    <div class="list-event-content" style="${borderStyle} ${event.backgroundColor
+    <div class="list-event-content" style="${borderStyle} ${
+      event.backgroundColor
     };">
       <div class="list-event-header">
         <div class="list-event-title">
@@ -2830,12 +2826,13 @@ function createListEventElement(event) {
         </div>
         <div class="list-event-badges">
           ${multiDayIndicator}
-          ${isRecurring
-      ? `<span class="badge bg-secondary me-1"><span class="material-symbols-outlined">autorenew</span> ${gettext(
-        "Recurring",
-      )}</span>`
-      : ""
-    }
+          ${
+            isRecurring
+              ? `<span class="badge bg-secondary me-1"><span class="material-symbols-outlined">autorenew</span> ${gettext(
+                  "Recurring",
+                )}</span>`
+              : ""
+          }
         </div>
       </div>
     </div>
@@ -2914,8 +2911,9 @@ function generateRecurringInstances(recurringEvent, startDate, endDate) {
         gettext("Recurring Event");
 
       const instance = {
-        id: `recurring_${recurringEvent.id}_${currentDate.toISOString().split("T")[0]
-          }`,
+        id: `recurring_${recurringEvent.id}_${
+          currentDate.toISOString().split("T")[0]
+        }`,
         recurring_id: recurringEvent.id,
         title: `${groupName}\n${contentTitle}`,
         start_time: startDateTime.toISOString(),
@@ -3991,14 +3989,17 @@ function initLiveReload() {
 
   // Check connection status
   eventSource.onopen = () => {
-    console.log('[sse] connection established at', new Date().toISOString());
+    console.log("[sse] connection established at", new Date().toISOString());
   };
 
   // 2. Listen for the "custom-event" sent by channel.broadcast()
-  eventSource.addEventListener('custom-event', async (event) => {
+  eventSource.addEventListener("custom-event", async (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.model === "DisplayWebsiteGroup" && Number(data.branchId) === Number(selectedBranchID)) {
+    if (
+      data.model === "DisplayWebsiteGroup" &&
+      Number(data.branchId) === Number(selectedBranchID)
+    ) {
       // New group added or existing group renamed — refetch groups and re-render
       await loadGroups();
       combineGroupsAndDisplays();
@@ -4007,7 +4008,10 @@ function initLiveReload() {
       return;
     }
 
-    if (data.model === "DisplayWebsite" && Number(data.branchId) === Number(selectedBranchID)) {
+    if (
+      data.model === "DisplayWebsite" &&
+      Number(data.branchId) === Number(selectedBranchID)
+    ) {
       // Display added, removed, or updated — refetch displays and re-render
       await loadDisplays();
       combineGroupsAndDisplays();
@@ -4017,7 +4021,8 @@ function initLiveReload() {
     }
 
     if (
-      (data.model === "ScheduledContent" || data.model === "RecurringScheduledContent") &&
+      (data.model === "ScheduledContent" ||
+        data.model === "RecurringScheduledContent") &&
       groupsData.some((g) => g.id === Number(data.displayWebsiteGroupId))
     ) {
       // Scheduled or recurring content changed for a visible group — refresh calendar
@@ -4027,14 +4032,12 @@ function initLiveReload() {
 
   // Handle errors (like server going down)
   eventSource.onerror = (err) => {
-    console.error('[sse] error', err);
+    console.error("[sse] error", err);
   };
 }
 
-
 // Init
 document.addEventListener("DOMContentLoaded", async function () {
-
   initLiveReload();
 
   translateHTML();
@@ -4098,24 +4101,27 @@ document.addEventListener("DOMContentLoaded", async function () {
   initCalendar();
   initOrgUrlRouting();
 
-
   document.getElementsByName("editScheduledContentType").forEach((elem) => {
     elem.addEventListener("change", function () {
       if (this.value === "slideshow") {
-        document.getElementById("editScheduledSlideshowContainer").style.display =
-          "block";
-        document.getElementById("editScheduledPlaylistContainer").style.display =
-          "none";
+        document.getElementById(
+          "editScheduledSlideshowContainer",
+        ).style.display = "block";
+        document.getElementById(
+          "editScheduledPlaylistContainer",
+        ).style.display = "none";
         populateSlideshowsDropdown(
           "editScheduledSlideshowSelect",
           null,
           gettext("Select Content"),
         );
       } else {
-        document.getElementById("editScheduledSlideshowContainer").style.display =
-          "none";
-        document.getElementById("editScheduledPlaylistContainer").style.display =
-          "block";
+        document.getElementById(
+          "editScheduledSlideshowContainer",
+        ).style.display = "none";
+        document.getElementById(
+          "editScheduledPlaylistContainer",
+        ).style.display = "block";
         populateSlideshowPlaylistDropdown(
           "editScheduledPlaylistSelect",
           null,

@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as bootstrap from "bootstrap";
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import {
   parentOrgID,
   showToast,
@@ -28,10 +25,9 @@ let currentSelectedUserId = null;
 let isSuborgAdmin = false;
 const organisationIdCache = new Map();
 
-
 // Helper function to filter out suborg_templates branches (magic branches used for template management)
 function filterVisibleBranches(branches) {
-  return branches.filter(branch => !branch.name.includes('suborg_templates'));
+  return branches.filter((branch) => !branch.name.includes("suborg_templates"));
 }
 
 function normaliseOrgIdentifier(identifier) {
@@ -48,7 +44,12 @@ function normaliseOrgIdentifier(identifier) {
   return { numeric, text: raw.toLowerCase() };
 }
 
-function organisationMatches(orgIdValue, orgUriValue, orgNameValue, identifier) {
+function organisationMatches(
+  orgIdValue,
+  orgUriValue,
+  orgNameValue,
+  identifier,
+) {
   const { numeric, text } = normaliseOrgIdentifier(identifier);
 
   if (numeric !== null && String(orgIdValue) === String(numeric)) {
@@ -104,12 +105,7 @@ async function ensureOrganisationId(identifier) {
     if (resp.ok) {
       const organisations = await resp.json();
       const match = organisations.find((org) =>
-        organisationMatches(
-          org.id,
-          org.uri_name,
-          org.name,
-          identifier,
-        ),
+        organisationMatches(org.id, org.uri_name, org.name, identifier),
       );
       const resolved = match ? match.id : null;
       organisationIdCache.set(cacheKey, resolved);
@@ -194,7 +190,9 @@ async function onSubmitAddSuborg() {
       err.className = "invalid-feedback d-block";
       input.parentElement.appendChild(err);
     }
-    err.textContent = gettext("The name 'global_templates' is reserved and cannot be used.");
+    err.textContent = gettext(
+      "The name 'global_templates' is reserved and cannot be used.",
+    );
     return;
   }
   // Client-side duplicate-name validation within the same organisation
@@ -297,7 +295,9 @@ async function onSubmitAddBranch() {
       err.className = "invalid-feedback d-block";
       input.parentElement.appendChild(err);
     }
-    err.textContent = gettext("The name 'global_templates' is reserved and cannot be used.");
+    err.textContent = gettext(
+      "The name 'global_templates' is reserved and cannot be used.",
+    );
     return;
   }
   // Client-side duplicate branch validation within the same suborganisation
@@ -493,8 +493,8 @@ async function fetchOrgUsers(orgId) {
       console.error(gettext("Failed to fetch org users:"), resp.status);
       return;
     }
-  const users = await resp.json();
-  const resolvedOrgId = (await ensureOrganisationId(orgId)) ?? orgId;
+    const users = await resp.json();
+    const resolvedOrgId = (await ensureOrganisationId(orgId)) ?? orgId;
 
     // For each user, fetch their membership details
     const userPromises = users.map(async (user) => {
@@ -948,11 +948,11 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         globalTemplatesBtn.className =
           "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-templates-btn";
         globalTemplatesBtn.onclick = function () {
-          window.location.href = (`/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?mode=template_editor&template_scope=global&special_save=true`);
+          window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?mode=template_editor&template_scope=global&special_save=true`;
         };
-        document.getElementById("admin-buttons").appendChild(
-          globalTemplatesBtn,
-        );
+        document
+          .getElementById("admin-buttons")
+          .appendChild(globalTemplatesBtn);
         // Do not render the global_templates suborganisation as a normal card/list item.
         return;
       }
@@ -1001,7 +1001,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
       manageTemplatesBtn.onclick = function (e) {
         e.stopPropagation();
 
-        window.location.href = (`/${window.ORG_NAME}/suborg/${suborg.id}/branch/${templateBranchId}/manage-templates?mode=suborg_templates`);
+        window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${templateBranchId}/manage-templates?mode=suborg_templates`;
       };
       suborgButtonsContainer.appendChild(manageTemplatesBtn);
     }
@@ -1215,11 +1215,7 @@ arrow_outward
   });
 }
 
-function selectBranch(
-  branchId,
-  branchName,
-  suborgId,
-) {
+function selectBranch(branchId, branchName, suborgId) {
   window.SUB_ORG = suborgId;
   window.BRANCH = branchId;
   window.location.href = createUrl(`dashboard`, true, true);
@@ -1385,8 +1381,7 @@ function isDuplicateSuborgName(orgId, name, excludeId = null) {
         s.organisation_uri_name,
         s.organisation_name,
         orgId,
-      ) &&
-      String(s.name).toLowerCase() === lower
+      ) && String(s.name).toLowerCase() === lower
     );
   });
 }
@@ -1651,7 +1646,9 @@ async function onSubmitAddNewUser() {
   const resolvedOrgId = await ensureOrganisationId(orgId);
   if (resolvedOrgId === null && !/^\d+$/.test(String(orgId))) {
     showToast(
-      gettext("Unable to resolve organisation identifier for membership creation."),
+      gettext(
+        "Unable to resolve organisation identifier for membership creation.",
+      ),
       "Error",
     );
     return;

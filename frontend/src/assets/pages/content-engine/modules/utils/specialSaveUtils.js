@@ -120,7 +120,9 @@ async function resolveAssetContentToUrl(assetId) {
   const data = await resp.json();
   if (!data.file_url) {
     throw new Error(
-      gettext("Media asset response missing file_url; cannot complete special save"),
+      gettext(
+        "Media asset response missing file_url; cannot complete special save",
+      ),
     );
   }
 

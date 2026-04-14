@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 
 translateHTML();
@@ -100,7 +97,8 @@ if (!resetToken) {
       } else {
         const rawText = await response.text();
         throw new Error(
-          gettext("Unexpected response format: ") + (rawText || response.status),
+          gettext("Unexpected response format: ") +
+            (rawText || response.status),
         );
       }
 

@@ -6,7 +6,6 @@ import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
 import { getDragSnapSteps } from "../config/gridConfig.js";
 
-
 export function makeDraggable(el, dataObj) {
   let initialOffsetX, initialOffsetY;
   let startX, startY;
@@ -26,8 +25,12 @@ export function makeDraggable(el, dataObj) {
     startY = e.clientY;
     const containerRect = el.parentElement.getBoundingClientRect();
 
-    const mouseX = Math.floor((e.clientX - containerRect.left) / store.currentScale);
-    const mouseY = Math.floor((e.clientY - containerRect.top) / store.currentScale);
+    const mouseX = Math.floor(
+      (e.clientX - containerRect.left) / store.currentScale,
+    );
+    const mouseY = Math.floor(
+      (e.clientY - containerRect.top) / store.currentScale,
+    );
     const currentLeft = parseInt(el.style.left) || 0;
     const currentTop = parseInt(el.style.top) || 0;
     initialOffsetX = mouseX - currentLeft;
@@ -50,8 +53,12 @@ export function makeDraggable(el, dataObj) {
     }
     const containerRect = el.parentElement.getBoundingClientRect();
 
-    const mouseX = Math.floor((e.clientX - containerRect.left) / store.currentScale);
-    const mouseY = Math.floor((e.clientY - containerRect.top) / store.currentScale);
+    const mouseX = Math.floor(
+      (e.clientX - containerRect.left) / store.currentScale,
+    );
+    const mouseY = Math.floor(
+      (e.clientY - containerRect.top) / store.currentScale,
+    );
     let newX = mouseX - initialOffsetX;
     let newY = mouseY - initialOffsetY;
 
@@ -62,14 +69,23 @@ export function makeDraggable(el, dataObj) {
 
     // Auto-snap size to nearest snap step so misaligned elements align on first drag
     if (snapX > 1) {
-      const snappedWidth = Math.max(snapX, Math.min(Math.round(currentWidth / snapX) * snapX, store.emulatedWidth));
+      const snappedWidth = Math.max(
+        snapX,
+        Math.min(Math.round(currentWidth / snapX) * snapX, store.emulatedWidth),
+      );
       if (snappedWidth !== currentWidth) {
         currentWidth = snappedWidth;
         el.style.width = snappedWidth + "px";
       }
     }
     if (snapY > 1) {
-      const snappedHeight = Math.max(snapY, Math.min(Math.round(currentHeight / snapY) * snapY, store.emulatedHeight));
+      const snappedHeight = Math.max(
+        snapY,
+        Math.min(
+          Math.round(currentHeight / snapY) * snapY,
+          store.emulatedHeight,
+        ),
+      );
       if (snappedHeight !== currentHeight) {
         currentHeight = snappedHeight;
         el.style.height = snappedHeight + "px";
@@ -93,7 +109,6 @@ export function makeDraggable(el, dataObj) {
     if (el._updateResizerPosition) {
       el._updateResizerPosition();
     }
-
   }
 
   function stopElementDrag() {
@@ -160,22 +175,22 @@ export function makeResizable(el, dataObj, options = {}) {
 
   const getCurrentLeft = () => {
     const parsed = parseInt(el.style.left, 10);
-    return Number.isFinite(parsed) ? parsed : (dataObj.gridX || 0);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridX || 0;
   };
 
   const getCurrentTop = () => {
     const parsed = parseInt(el.style.top, 10);
-    return Number.isFinite(parsed) ? parsed : (dataObj.gridY || 0);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridY || 0;
   };
 
   const getCurrentWidth = () => {
     const parsed = parseInt(el.style.width, 10);
-    return Number.isFinite(parsed) ? parsed : (dataObj.gridWidth || 1);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridWidth || 1;
   };
 
   const getCurrentHeight = () => {
     const parsed = parseInt(el.style.height, 10);
-    return Number.isFinite(parsed) ? parsed : (dataObj.gridHeight || 1);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridHeight || 1;
   };
 
   function initResize(e, direction) {
@@ -225,7 +240,8 @@ export function makeResizable(el, dataObj, options = {}) {
       }
 
       // If the element defines a getMinHeight function, use it; otherwise default to 1
-      const minHeight = typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+      const minHeight =
+        typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
 
       if (activeDirection.includes("s")) {
         newHeight = Math.max(minHeight, startHeight + deltaY);
@@ -250,9 +266,14 @@ export function makeResizable(el, dataObj, options = {}) {
 
       if (snapping) {
         newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
-        newHeight = Math.max(minHeight, Math.min(newHeight, store.emulatedHeight));
-        if (newLeft + newWidth > store.emulatedWidth) newLeft = store.emulatedWidth - newWidth;
-        if (newTop + newHeight > store.emulatedHeight) newTop = store.emulatedHeight - newHeight;
+        newHeight = Math.max(
+          minHeight,
+          Math.min(newHeight, store.emulatedHeight),
+        );
+        if (newLeft + newWidth > store.emulatedWidth)
+          newLeft = store.emulatedWidth - newWidth;
+        if (newTop + newHeight > store.emulatedHeight)
+          newTop = store.emulatedHeight - newHeight;
       } else {
         newWidth = Math.max(1, newWidth);
         newHeight = Math.max(minHeight, newHeight);
@@ -262,7 +283,10 @@ export function makeResizable(el, dataObj, options = {}) {
       const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
 
       if (adjustWidth) {
-        const snappedWidth = Math.max(snapX, Math.round(newWidth / snapX) * snapX);
+        const snappedWidth = Math.max(
+          snapX,
+          Math.round(newWidth / snapX) * snapX,
+        );
         if (activeDirection.includes("w")) {
           newWidth = Math.min(snappedWidth, store.emulatedWidth);
           newLeft = Math.max(0, startRight - newWidth);
@@ -272,7 +296,10 @@ export function makeResizable(el, dataObj, options = {}) {
       }
 
       if (adjustHeight) {
-        const snappedHeight = Math.max(snapY, Math.round(newHeight / snapY) * snapY);
+        const snappedHeight = Math.max(
+          snapY,
+          Math.round(newHeight / snapY) * snapY,
+        );
         if (activeDirection.includes("n")) {
           newHeight = Math.min(snappedHeight, store.emulatedHeight);
           newTop = Math.max(0, startBottom - newHeight);

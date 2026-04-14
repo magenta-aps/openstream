@@ -17,13 +17,13 @@
                 {{> base/form/label for="playlist-aspect-ratio" text="Aspect Ratio"}}
                 {{#> base/form/dropdown id="playlist-aspect-ratio" class="js-aspect-ratio-select" required=true}}
                     {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
-        {{/base/form/dropdown}}
+                {{/base/form/dropdown}}
                 {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
             </div>
         </form>
     {{/inline}}
 
-        {{#*inline "footer"}}
+    {{#*inline "footer"}}
         {{> base/modal/modal-footer-close btn-text="Cancel"}}
         {{> base/modal/modal-footer-save id="submit-add-playlist-btn" btn-text="Add Playlist"}}
     {{/inline}}

@@ -4,11 +4,8 @@ import "bootstrap";
 import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
-import {initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import {
-  translateHTML,
-  gettext,
-} from "../../utils/locales.js";
+import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
+import { translateHTML, gettext } from "../../utils/locales.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -46,7 +43,7 @@ const DOCS_CONFIG = {
     {
       slug: "07_Edit_Content",
       title: "Edit Content",
-      order: 7
+      order: 7,
     },
     {
       slug: "08_User_Settings",
@@ -141,7 +138,7 @@ class DocumentationApp {
   /**
    * @description Creates an instance of the Renderer class from Marked and adds section numbering to headings, based on the chapters order number
    * @param {DocumentationApp.chapters[]} chapters
-   * @param {string} slug 
+   * @param {string} slug
    * @returns New Renderer class to use when parsing the markdown content with Marked
    */
   async renderSectionNumbering(chapters, slug) {
@@ -152,7 +149,7 @@ class DocumentationApp {
     let h3Count = 0;
     let h4Count = 0;
 
-    renderer.heading = function({ tokens, depth }) {
+    renderer.heading = function ({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const chapterOrder = chapters.find((c) => c.slug === slug).order;
 
@@ -171,7 +168,7 @@ class DocumentationApp {
       }
       if (depth === 4) {
         h4Count++;
-        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`
+        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`;
       }
       return `<h${depth}>${text}</h${depth}>`;
     };
@@ -195,8 +192,11 @@ class DocumentationApp {
         const response = await fetch(url);
         if (response.ok) {
           const markdownContent = await response.text();
-          const renderer = await this.renderSectionNumbering(this.chapters, slug);
-          const htmlContent = marked.parse(markdownContent, {renderer});
+          const renderer = await this.renderSectionNumbering(
+            this.chapters,
+            slug,
+          );
+          const htmlContent = marked.parse(markdownContent, { renderer });
           this.loadedChapters[slug] = htmlContent;
 
           // Extract H1 from the fetched content to use as localized chapter title

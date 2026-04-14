@@ -395,7 +395,6 @@ export async function saveCurrentTemplateData() {
         updatedTemplateFromServer.thumbnail_url || null;
     }
 
-
     return updatedTemplateFromServer;
   } catch (err) {
     console.error("Error saving template:", err);

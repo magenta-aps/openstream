@@ -52,8 +52,11 @@ function addImageElementToSlide(imageId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = GridUtils.getDefaultElementSize("medium");
+    const centeredPos = GridUtils.getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newImage = {
       id: store.elementIdCounter++,
       type: "image",
@@ -84,11 +87,10 @@ export function initImageElement() {
 }
 
 function initImageEventListeners() {
-
   const changeImageBtn = document.getElementById("change-image");
 
   if (changeImageBtn) {
-    changeImageBtn.classList.add("flex-shrink-0")
+    changeImageBtn.classList.add("flex-shrink-0");
   }
 
   changeImageBtn?.addEventListener("click", () => {
@@ -219,21 +221,30 @@ function showImageAlignmentPopover(button) {
 
   const hGroup = document.createElement("div");
   hGroup.className = "d-flex gap-2 mb-3";
-  const currentHAlign = window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[0] || "center";
+  const currentHAlign =
+    window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[0] ||
+    "center";
 
   hOptions.forEach(({ value, icon, label }) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn btn-sm " + (currentHAlign === value ? "btn-primary" : "btn-outline-secondary");
+    btn.className =
+      "btn btn-sm " +
+      (currentHAlign === value ? "btn-primary" : "btn-outline-secondary");
     btn.title = label;
     btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:1rem">${icon}</span>`;
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type === "image") {
         pushCurrentSlideState();
-        const parts = (window.selectedElementForUpdate.element.objectPosition || "center center").split(" ");
+        const parts = (
+          window.selectedElementForUpdate.element.objectPosition ||
+          "center center"
+        ).split(" ");
         parts[0] = value;
-        window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
-        const img = window.selectedElementForUpdate.container.querySelector("img");
+        window.selectedElementForUpdate.element.objectPosition =
+          parts.join(" ");
+        const img =
+          window.selectedElementForUpdate.container.querySelector("img");
         if (img) img.style.objectPosition = parts.join(" ");
         document.getElementById("image-ha-left").checked = value === "left";
         document.getElementById("image-ha-center").checked = value === "center";
@@ -262,21 +273,30 @@ function showImageAlignmentPopover(button) {
 
   const vGroup = document.createElement("div");
   vGroup.className = "d-flex gap-2";
-  const currentVAlign = window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[1] || "center";
+  const currentVAlign =
+    window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[1] ||
+    "center";
 
   vOptions.forEach(({ value, icon, label }) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn btn-sm " + (currentVAlign === value ? "btn-primary" : "btn-outline-secondary");
+    btn.className =
+      "btn btn-sm " +
+      (currentVAlign === value ? "btn-primary" : "btn-outline-secondary");
     btn.title = label;
     btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:1rem">${icon}</span>`;
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type === "image") {
         pushCurrentSlideState();
-        const parts = (window.selectedElementForUpdate.element.objectPosition || "center center").split(" ");
+        const parts = (
+          window.selectedElementForUpdate.element.objectPosition ||
+          "center center"
+        ).split(" ");
         parts[1] = value;
-        window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
-        const img = window.selectedElementForUpdate.container.querySelector("img");
+        window.selectedElementForUpdate.element.objectPosition =
+          parts.join(" ");
+        const img =
+          window.selectedElementForUpdate.container.querySelector("img");
         if (img) img.style.objectPosition = parts.join(" ");
         document.getElementById("image-va-top").checked = value === "top";
         document.getElementById("image-va-center").checked = value === "center";
@@ -318,7 +338,8 @@ function showImageSizingPopover(button) {
     { value: "original", label: gettext("Original") },
   ];
 
-  const currentMode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
+  const currentMode =
+    window.selectedElementForUpdate?.element?.sizingMode || "scaled";
 
   const group = document.createElement("div");
   group.className = "d-flex flex-column gap-2";
@@ -326,19 +347,30 @@ function showImageSizingPopover(button) {
   sizeOptions.forEach(({ value, label }) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn btn-sm " + (currentMode === value ? "btn-primary" : "btn-outline-secondary");
+    btn.className =
+      "btn btn-sm " +
+      (currentMode === value ? "btn-primary" : "btn-outline-secondary");
     btn.textContent = label;
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type === "image") {
         pushCurrentSlideState();
         window.selectedElementForUpdate.element.sizingMode = value;
-        const img = window.selectedElementForUpdate.container.querySelector("img");
+        const img =
+          window.selectedElementForUpdate.container.querySelector("img");
         if (img) {
-          img.style.objectFit = value === "scaled" ? "contain" : value === "stretch" ? "fill" : "none";
+          img.style.objectFit =
+            value === "scaled"
+              ? "contain"
+              : value === "stretch"
+                ? "fill"
+                : "none";
         }
-        document.getElementById("image-size-scale").checked = value === "scaled";
-        document.getElementById("image-size-stretch").checked = value === "stretch";
-        document.getElementById("image-size-original").checked = value === "original";
+        document.getElementById("image-size-scale").checked =
+          value === "scaled";
+        document.getElementById("image-size-stretch").checked =
+          value === "stretch";
+        document.getElementById("image-size-original").checked =
+          value === "original";
         group.querySelectorAll("button").forEach((b) => {
           b.className = "btn btn-sm btn-outline-secondary";
         });

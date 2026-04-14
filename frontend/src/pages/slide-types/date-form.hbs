@@ -11,8 +11,8 @@
     <div>
         <div class="card-body">
             {{#> section}}
-               <div class="mb-2">
-                   <label for="date-format-weekday-select" class="form-label">{% trans "Day of week" %}</label>
+                <div class="mb-2">
+                    <label for="date-format-weekday-select" class="form-label">{% trans "Day of week" %}</label>
 
                     <select id="date-format-weekday-select" class="form-select border-gray">
                         <option value="">{% trans "Select day of week format" %}</option>
@@ -20,9 +20,9 @@
                         <option value="short">{% trans "Day of week, short (Fri)" %}</option>
                         <option selected value="long">{% trans "Day of week, long (Friday)"%}</option>
                     </select>
-               </div>
+                </div>
 
-               <div class="mb-2">
+                <div class="mb-2">
                     <label for="date-format-day-select" class="form-label">{% trans "Day" %}</label>
 
                     <select id="date-format-day-select" class="form-select border-gray">
@@ -33,17 +33,17 @@
                 </div>
 
                 <div class="mb-2">
-                     <label for="date-format-month-select" class="form-label">{% trans "Month" %}</label>
+                    <label for="date-format-month-select" class="form-label">{% trans "Month" %}</label>
 
-                     <select id="date-format-month-select" class="form-select border-gray">
-                         <option value="">{% trans "Select month format" %}</option>
-                         <option value="2-digit">{% trans "Month two digits (01)" %}</option>
-                         <option value="numeric">{% trans "Month numeric (1)" %}</option>
-                         <option value="narrow">{% trans "Month narrow (J)" %}</option>
-                         <option value="short">{% trans "Month short (Jan)" %}</option>
-                         <option value="long">{% trans "Month long (January)"%}</option>
-                     </select>
-                 </div>
+                    <select id="date-format-month-select" class="form-select border-gray">
+                        <option value="">{% trans "Select month format" %}</option>
+                        <option value="2-digit">{% trans "Month two digits (01)" %}</option>
+                        <option value="numeric">{% trans "Month numeric (1)" %}</option>
+                        <option value="narrow">{% trans "Month narrow (J)" %}</option>
+                        <option value="short">{% trans "Month short (Jan)" %}</option>
+                        <option value="long">{% trans "Month long (January)"%}</option>
+                    </select>
+                </div>
             {{/section}}
 
             {{#> section}}
@@ -51,7 +51,7 @@
                     {% trans "Preset Colors" %}
                 </label>
 
-               <select id="date-color-select" class="form-select  border-gray">
+                <select id="date-color-select" class="form-select  border-gray">
                     <option selected value="black">{% trans "Black" %}</option>
                     <option value="red">{% trans "Red" %}</option>
                     <option value="blue">{% trans "Blue" %}</option>
@@ -69,7 +69,8 @@
                     </label>
 
                     <div class="d-flex align-items-center gap-2">
-                        <input type="color" id="date-color-picker" class="form-control form-control-color border-gray" value="#ffffff" title="Choose your custom color" />
+                        <input type="color" id="date-color-picker" class="form-control form-control-color border-gray"
+                            value="#ffffff" title="Choose your custom color" />
                         <span class=" small">{% trans "Click to choose a custom color" %}</span>
                     </div>
                 </div>
@@ -94,4 +95,5 @@
     #date-format-preview-wrapper {
         height: 6rem;
     }
+
 </style>
