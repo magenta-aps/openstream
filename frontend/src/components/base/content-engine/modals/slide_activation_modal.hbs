@@ -33,7 +33,7 @@
                     <div class="mb-3">
                         {{> base/form/label for="deactivationDateInput" text="Deactivation Date (inclusive):"}}
                         {{> base/form/input type="date" id="deactivationDateInput"}}
-                        <div class="form-text">Leave blank for no end date.</div>
+                        <div class="form-text">{% trans "Leave blank for no end date." %}</div>
                     </div>
                 </div>
 
@@ -43,7 +43,7 @@
                         <div class="mb-2 p-2 bg-light border rounded">
                             <div class="row g-1 align-items-center">
                                 <div class="col-auto">
-                                    <span class="text-muted small">Every</span>
+                                    <span class="text-muted small">{% trans "Every" %}</span>
                                 </div>
                                 <div class="col-auto">
                                     {{#> base/form/dropdown id="newIntervalDay"}}
@@ -57,13 +57,13 @@
                                     {{/base/form/dropdown}}
                                 </div>
                                 <div class="col-auto">
-                                    <span class="text-muted small">from</span>
+                                    <span class="text-muted small">{% trans "from" %}</span>
                                 </div>
                                 <div class="col-auto">
                                     {{> base/form/input type="time" id="newIntervalStartTime" extraClass="form-control-sm"}}
                                 </div>
                                 <div class="col-auto">
-                                    <span class="text-muted small">to</span>
+                                    <span class="text-muted small">{% trans "to" %}</span>
                                 </div>
                                 <div class="col-auto">
                                     {{> base/form/input type="time" id="newIntervalEndTime" extraClass="form-control-sm"}}
