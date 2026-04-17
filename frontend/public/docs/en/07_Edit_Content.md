@@ -11,7 +11,7 @@ Bemærk at indhold lavet på afdelingsniveau skal bygges på nogle eksisterende 
 - Slide planlægning
 
 
-## 7.x Interaktiv
+### Interactive
 - Page explatation
 - Element links between pages
 
