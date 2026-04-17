@@ -53,11 +53,9 @@ Enter the name of the content in the "Name" text field.
 ##### Select mode
 Choose between two modes: "Slideshow" and "Interactive". The mode is selected in a dropdown and cannot be changed after creation.
 
-**Slideshow:** In this mode, you build a slideshow with slides, where you insert content, choose order and specify display time for each slide.
-<!-- To do - Tilføj denne linje, når afsnittet eksisterer: "See the slideshow section for details." -->
+**Slideshow:** In this mode, you build a slideshow with slides, where you insert content, choose order and specify display time for each slide. Read more about slideshow mode in the [Edit Content chapter.](#07_Edit_Content#711-slideshow)
 
-**Interactive:** In this mode you create interactive pages, e.g. for touch screens. Elements can be configured as buttons that navigate between pages.
-<!-- To do - Tilføj denne linje, når afsnittet eksisterer: "See the interactive content section for details." -->
+**Interactive:** In this mode you create interactive pages, e.g. for touch screens. Elements can be configured as buttons that navigate between pages. Read more about interactive mode in the [Edit Content chapter.](#07_Edit_Content#712-interactive)
 
 ##### Aspect ratio
 Select the aspect ratio in which the content should be displayed (e.g. 16:9 for wide format or 9:16 for portrait format). Content must be created with a view to the aspect ratio of the screen(s) that will display the content.
