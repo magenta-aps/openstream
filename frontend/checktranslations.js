@@ -73,12 +73,21 @@ async function extractUsedKeys() {
   return { usedKeys, contextMap };
 }
 
+/**
+ * @description Returns true if a translation value is empty — either an empty string
+ * or an object (contextual entry) where any context value is empty.
+ */
 function isEmptyValue(value) {
   if (typeof value === 'string') return value === '';
   if (typeof value === 'object' && value !== null) return Object.values(value).some(v => v === '');
   return false;
 }
 
+/**
+ * @description Builds an empty translation entry for a key. Returns an object keyed
+ * by context names (plus "default") if the key has pgettext contexts, otherwise an
+ * empty string.
+ */
 function emptyEntry(key, contextMap) {
   const contexts = contextMap.get(key);
   if (contexts && contexts.size > 0) {
@@ -87,9 +96,14 @@ function emptyEntry(key, contextMap) {
   return '';
 }
 
-// Prompts interactively for missing keys (not in translations.json) and
-// untranslated keys (in translations.json but with empty values).
-// Returns a map of key -> {lang: value} entries to merge into translations.
+/**
+ * @description Interactively prompts for translations of missing and untranslated keys.
+ * For missing keys, prompts for all supported languages. For untranslated keys,
+ * shows existing values (if any) and only prompts for languages that are empty.
+ * If a key has contexts, prompts separately for each context and a default value.
+ * @returns {Promise<Object>} All the translations entered by the prompted user,
+ * as a map of key -> {lang: value} entries to merge into translations.
+ */
 async function promptTranslations(missing, untranslated, translations, contextMap) {
   const { createInterface } = await import('readline/promises');
   const rl = createInterface({ input: process.stdin, output: process.stdout });

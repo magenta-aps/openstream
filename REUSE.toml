@@ -27,12 +27,12 @@ path = [
     "**.woff2"
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2025 Magenta ApS <info@magenta.dk>"
+SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 [[annotations]]
 path = "**.json"
-SPDX-FileCopyrightText = "2025 Magenta ApS <info@magenta.dk>"
+SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
 # Third-party media files - NOT owned by Magenta ApS
