@@ -107,8 +107,7 @@ class DocumentationApp {
     const tocHTML = this.chapters
       .sort((a, b) => a.order - b.order) // Sort chapters by order number
       .map((chapter) => {
-        const displayTitle =
-          chapter.localizedTitle || chapter.title;
+        const displayTitle = chapter.localizedTitle || chapter.title;
         return `
       <div class="toc-chapter">
         <a href="#${chapter.slug}" class="chapter-link" data-chapter="${chapter.slug}">
@@ -336,8 +335,7 @@ class DocumentationApp {
 
     if (nextChapterIndex < this.chapters.length) {
       const nextChapter = this.chapters[nextChapterIndex];
-      const nextTitle =
-        nextChapter.localizedTitle || nextChapter.title;
+      const nextTitle = nextChapter.localizedTitle || nextChapter.title;
       this.nextChapterTitle.textContent = nextTitle;
       this.nextChapterBtn.style.display = "inline-flex";
 
@@ -376,8 +374,7 @@ class DocumentationApp {
       const doc = new DOMParser().parseFromString(content, "text/html");
 
       // Index the chapter title (use localized title if available)
-      const chapterTitleForIndex =
-        chapter.localizedTitle || chapter.title;
+      const chapterTitleForIndex = chapter.localizedTitle || chapter.title;
       this.searchData.push({
         id: searchId++,
         chapterSlug: chapter.slug,
