@@ -6,6 +6,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../utils/constants.js";
+import { gettext } from "../../../../utils/locales.js";
 import {
   token,
   queryParams,
@@ -227,27 +228,27 @@ class SlideTypeRegistry {
 
     // Define categories
     this.registerCategory(1, {
-      name: "API & RSS",
+      name: gettext("API & RSS"),
       materialIcon: "event",
     });
 
     this.registerCategory(2, {
-      name: "Video",
+      name: gettext("Video"),
       materialIcon: "movie",
     });
 
     this.registerCategory(3, {
-      name: "Newsfeed",
+      name: gettext("Newsfeed"),
       materialIcon: "article",
     });
 
     this.registerCategory(4, {
-      name: "Widgets",
+      name: gettext("Widgets"),
       materialIcon: "widgets",
     });
 
     this.registerCategory(5, {
-      name: "DR News Feed",
+      name: gettext("DR News Feed"),
       materialIcon: "news",
     });
 

@@ -7571,16 +7571,298 @@
     "de": "Noch keine Tags verfügbar.",
     "no": "Ingen tagger tilgjengelige ennå."
   },
-  "Deutsch": {
-    "da": "Tysk",
-    "sv": "Tyska",
-    "de": "Deutsch",
-    "no": "Tysk"
+  "Angled Top Square": {
+    "da": "Skrå top-firkant",
+    "sv": "Vinklad topp-fyrkant",
+    "de": "Quadrat mit abgewinkelter Oberseite",
+    "no": "Skrå topp-firkant"
   },
-  "Norsk": {
-    "da": "Norsk",
-    "sv": "Norska",
-    "de": "Norwegisch",
-    "no": "Norsk"
+  "Aspect ratios must match.": {
+    "da": "Billedformater skal stemme overens.",
+    "sv": "Bildförhållandena måste stämma överens.",
+    "de": "Seitenverhältnisse müssen übereinstimmen.",
+    "no": "Sideforhold må stemme overens."
+  },
+  "Cannot move display": {
+    "da": "Kan ikke flytte skærm",
+    "sv": "Kan inte flytta skärm",
+    "de": "Anzeige kann nicht verschoben werden",
+    "no": "Kan ikke flytte skjerm"
+  },
+  "Circle": {
+    "da": "Cirkel",
+    "sv": "Cirkel",
+    "de": "Kreis",
+    "no": "Sirkel"
+  },
+  "Cloud": {
+    "da": "Sky",
+    "sv": "Moln",
+    "de": "Wolke",
+    "no": "Sky"
+  },
+  "Diamond": {
+    "da": "Diamant",
+    "sv": "Diamant",
+    "de": "Raute",
+    "no": "Diamant"
+  },
+  "Down Arrow": {
+    "da": "Pil ned",
+    "sv": "Pil ned",
+    "de": "Pfeil nach unten",
+    "no": "Pil ned"
+  },
+  "Element converted to": {
+    "da": "Element konverteret til",
+    "sv": "Element konverterat till",
+    "de": "Element konvertiert zu",
+    "no": "Element konvertert til"
+  },
+  "Ellipse": {
+    "da": "Ellipse",
+    "sv": "Ellips",
+    "de": "Ellipse",
+    "no": "Ellipse"
+  },
+  "Half Triangle": {
+    "da": "Halvtrekant",
+    "sv": "Halvtriangel",
+    "de": "Halbes Dreieck",
+    "no": "Halv trekant"
+  },
+  "Heart": {
+    "da": "Hjerte",
+    "sv": "Hjärta",
+    "de": "Herz",
+    "no": "Hjerte"
+  },
+  "Hexagon": {
+    "da": "Sekskant",
+    "sv": "Hexagon",
+    "de": "Sechseck",
+    "no": "Heksagon"
+  },
+  "Left Arrow": {
+    "da": "Pil venstre",
+    "sv": "Pil vänster",
+    "de": "Pfeil nach links",
+    "no": "Pil venstre"
+  },
+  "Most Common": {
+    "da": "Mest almindelig",
+    "sv": "Vanligast",
+    "de": "Am häufigsten",
+    "no": "Mest vanlig"
+  },
+  "No slideshows available with aspect ratio": {
+    "da": "Ingen slideshows tilgængelige med billedformat",
+    "sv": "Inga bildspel tillgängliga med bildförhållande",
+    "de": "Keine Diashows mit Seitenverhältnis verfügbar",
+    "no": "Ingen lysbildefremvisninger tilgjengelig med sideforhold"
+  },
+  "Octagon": {
+    "da": "Ottekant",
+    "sv": "Oktagon",
+    "de": "Achteck",
+    "no": "Oktagon"
+  },
+  "Org Admin": {
+    "da": "Org Admin",
+    "sv": "Org Admin",
+    "de": "Org Admin",
+    "no": "Org Admin"
+  },
+  "Parallelogram": {
+    "da": "Parallelogram",
+    "sv": "Parallellogram",
+    "de": "Parallelogramm",
+    "no": "Parallellogram"
+  },
+  "Pentagon": {
+    "da": "Femkant",
+    "sv": "Pentagon",
+    "de": "Fünfeck",
+    "no": "Pentagon"
+  },
+  "Plus": {
+    "da": "Plus",
+    "sv": "Plus",
+    "de": "Plus",
+    "no": "Pluss"
+  },
+  "Right Arrow": {
+    "da": "Pil højre",
+    "sv": "Pil höger",
+    "de": "Pfeil nach rechts",
+    "no": "Pil høyre"
+  },
+  "Right Triangle": {
+    "da": "Retvinklet trekant",
+    "sv": "Rätvinklig triangel",
+    "de": "Rechtwinkliges Dreieck",
+    "no": "Rettvinklet trekant"
+  },
+  "Semicircle": {
+    "da": "Halvkreds",
+    "sv": "Halvcirkel",
+    "de": "Halbkreis",
+    "no": "Halvkrets"
+  },
+  "Star": {
+    "da": "Stjerne",
+    "sv": "Stjärna",
+    "de": "Stern",
+    "no": "Stjerne"
+  },
+  "Straight Parallelogram": {
+    "da": "Lige parallelogram",
+    "sv": "Rak parallellogram",
+    "de": "Gerades Parallelogramm",
+    "no": "Rett parallellogram"
+  },
+  "Straight Parallelogram Inverse": {
+    "da": "Omvendt lige parallelogram",
+    "sv": "Omvänd rak parallellogram",
+    "de": "Umgekehrtes gerades Parallelogramm",
+    "no": "Omvendt rett parallellogram"
+  },
+  "This category cannot be deleted because it is being used": {
+    "da": "Denne kategori kan ikke slettes, fordi den er i brug",
+    "sv": "Den här kategorin kan inte tas bort eftersom den används",
+    "de": "Diese Kategorie kann nicht gelöscht werden, da sie verwendet wird",
+    "no": "Denne kategorien kan ikke slettes fordi den er i bruk"
+  },
+  "This item cannot be deleted because it is being used": {
+    "da": "Dette element kan ikke slettes, fordi det er i brug",
+    "sv": "Det här objektet kan inte tas bort eftersom det används",
+    "de": "Dieses Element kann nicht gelöscht werden, da es verwendet wird",
+    "no": "Dette elementet kan ikke slettes fordi det er i bruk"
+  },
+  "This tag cannot be deleted because it is being used": {
+    "da": "Dette tag kan ikke slettes, fordi det er i brug",
+    "sv": "Den här taggen kan inte tas bort eftersom den används",
+    "de": "Dieses Tag kann nicht gelöscht werden, da es verwendet wird",
+    "no": "Denne taggen kan ikke slettes fordi den er i bruk"
+  },
+  "Trapezoid": {
+    "da": "Trapez",
+    "sv": "Trapets",
+    "de": "Trapez",
+    "no": "Trapes"
+  },
+  "Triangle": {
+    "da": "Trekant",
+    "sv": "Triangel",
+    "de": "Dreieck",
+    "no": "Trekant"
+  },
+  "Up Arrow": {
+    "da": "Pil op",
+    "sv": "Pil upp",
+    "de": "Pfeil nach oben",
+    "no": "Pil opp"
+  },
+  "to group": {
+    "da": "til gruppe",
+    "sv": "till grupp",
+    "de": "zur Gruppe",
+    "no": "til gruppe"
+  },
+  "API & RSS": {
+    "da": "API & RSS",
+    "sv": "API & RSS",
+    "de": "API & RSS",
+    "no": "API & RSS"
+  },
+  "Clock": {
+    "da": "Ur",
+    "sv": "Klocka",
+    "de": "Uhr",
+    "no": "Klokke"
+  },
+  "DDB Events API": {
+    "da": "DDB Events API",
+    "sv": "DDB Events API",
+    "de": "DDB Events API",
+    "no": "DDB Events API"
+  },
+  "DDB Opening Hours": {
+    "da": "DDB Åbningstider",
+    "sv": "DDB Öppettider",
+    "de": "DDB Öffnungszeiten",
+    "no": "DDB Åpningstider"
+  },
+  "DR News Feed": {
+    "da": "DR Nyhedsfeed",
+    "sv": "DR Nyhetsflöde",
+    "de": "DR Newsfeed",
+    "no": "DR Nyhetsstrøm"
+  },
+  "DR Video Streams": {
+    "da": "DR Video Streams",
+    "sv": "DR Videoströmmar",
+    "de": "DR Videostreams",
+    "no": "DR Videostrømmer"
+  },
+  "Date": {
+    "da": "Dato",
+    "sv": "Datum",
+    "de": "Datum",
+    "no": "Dato"
+  },
+  "Dreambroker": {
+    "da": "Dreambroker",
+    "sv": "Dreambroker",
+    "de": "Dreambroker",
+    "no": "Dreambroker"
+  },
+  "Frontdesk LTK Borgerservice": {
+    "da": "Frontdesk LTK Borgerservice",
+    "sv": "Frontdesk LTK Borgerservice",
+    "de": "Frontdesk LTK Borgerservice",
+    "no": "Frontdesk LTK Borgerservice"
+  },
+  "KMD - Foreningsportalen": {
+    "da": "KMD - Foreningsportalen",
+    "sv": "KMD - Foreningsportalen",
+    "de": "KMD - Foreningsportalen",
+    "no": "KMD - Foreningsportalen"
+  },
+  "Newsfeed": {
+    "da": "Nyhedsfeed",
+    "sv": "Nyhetsflöde",
+    "de": "Newsfeed",
+    "no": "Nyhetsstrøm"
+  },
+  "Newsfeed with Image": {
+    "da": "Nyhedsfeed med billede",
+    "sv": "Nyhetsflöde med bild",
+    "de": "Newsfeed mit Bild",
+    "no": "Nyhetsstrøm med bilde"
+  },
+  "Newsticker": {
+    "da": "Nyhedsticker",
+    "sv": "Nyhetsrullare",
+    "de": "Nachrichtenticker",
+    "no": "Nyhetsrullefelt"
+  },
+  "Speed Admin": {
+    "da": "Speed Admin",
+    "sv": "Speed Admin",
+    "de": "Speed Admin",
+    "no": "Speed Admin"
+  },
+  "Widgets": {
+    "da": "Widgets",
+    "sv": "Widgets",
+    "de": "Widgets",
+    "no": "Widgets"
+  },
+  "WinKAS - Bookingoversigt": {
+    "da": "WinKAS - Bookingoversigt",
+    "sv": "WinKAS - Bokningsöversikt",
+    "de": "WinKAS - Buchungsübersicht",
+    "no": "WinKAS - Bookingsoversikt"
   }
 }

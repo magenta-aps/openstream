@@ -15,6 +15,33 @@ import * as bootstrap from "bootstrap";
  * Each key corresponds to a shape name, and the value is a function that returns
  * the inner SVG element string when provided with the common attributes.
  */
+export const SHAPE_LABELS = {
+  circle: gettext("Circle"),
+  square: gettext("Square"),
+  triangle: gettext("Triangle"),
+  "right-triangle": gettext("Right Triangle"),
+  "right-arrow": gettext("Right Arrow"),
+  "left-arrow": gettext("Left Arrow"),
+  "up-arrow": gettext("Up Arrow"),
+  "down-arrow": gettext("Down Arrow"),
+  diamond: gettext("Diamond"),
+  pentagon: gettext("Pentagon"),
+  hexagon: gettext("Hexagon"),
+  star: gettext("Star"),
+  heart: gettext("Heart"),
+  plus: gettext("Plus"),
+  ellipse: gettext("Ellipse"),
+  parallelogram: gettext("Parallelogram"),
+  "straight-parallelogram": gettext("Straight Parallelogram"),
+  "straight-parallelogram-inverse": gettext("Straight Parallelogram Inverse"),
+  "angled-top-square": gettext("Angled Top Square"),
+  trapezoid: gettext("Trapezoid"),
+  semicircle: gettext("Semicircle"),
+  octagon: gettext("Octagon"),
+  cloud: gettext("Cloud"),
+  "half-triangle": gettext("Half Triangle"),
+};
+
 export const shapeMap = {
   circle: (attrs) => `<circle cx="50" cy="50" r="50" ${attrs}/>`,
   square: (attrs) => `<rect x="0" y="0" width="100" height="100" ${attrs}/>`,
@@ -290,7 +317,7 @@ export function initShape() {
         10,
         false,
       );
-      btn.title = gettext(shapeType);
+      btn.title = SHAPE_LABELS[shapeType] || shapeType;
       // expose the shape type for delegated handling
       btn.dataset.shapeType = shapeType;
       shapeTypeContent.appendChild(btn);

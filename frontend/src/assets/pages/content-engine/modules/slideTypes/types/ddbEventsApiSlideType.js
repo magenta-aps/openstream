@@ -13,7 +13,7 @@ import { SlideTypeUtils } from "../slideTypeRegistry.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 
 export const DdbEventsApiSlideType = {
-  name: "DDB Events API",
+  name: gettext("DDB Events API"),
   description: "Display events from the Danish Digital Library",
   categoryId: 1,
 

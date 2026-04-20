@@ -10,7 +10,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const SpeedAdminSlideType = {
-  name: "Speed Admin",
+  name: gettext("Speed Admin"),
   description: "Display daily school schedules from Speed Admin system",
   categoryId: 1,
 

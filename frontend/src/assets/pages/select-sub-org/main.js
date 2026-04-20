@@ -3,6 +3,12 @@
 import * as bootstrap from "bootstrap";
 import "./style.scss";
 import { translateHTML, gettext } from "../../utils/locales";
+
+const ROLE_LABELS = {
+  employee: gettext("Employee"),
+  suborg_admin: gettext("Suborg Admin"),
+  org_admin: gettext("Org Admin"),
+};
 import {
   parentOrgID,
   showToast,
@@ -679,7 +685,7 @@ async function fetchUserMemberships(userId) {
         displayText += m.suborganisation_name
           ? m.suborganisation_name
           : gettext("No Suborganisation");
-        displayText += " - " + gettext(m.role);
+        displayText += " - " + (ROLE_LABELS[m.role] || m.role);
         if (m.role === "employee" && m.branch_name) {
           displayText += " - " + m.branch_name;
         }

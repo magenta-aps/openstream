@@ -10,9 +10,13 @@ export const ORIENTATION = {
 };
 
 const ORIENTATION_LABEL = {
-  [ORIENTATION.LANDSCAPE]: "Landscape",
-  [ORIENTATION.PORTRAIT]: "Portrait",
-  [ORIENTATION.SQUARE]: "Square",
+  [ORIENTATION.LANDSCAPE]: gettext("Landscape"),
+  [ORIENTATION.PORTRAIT]: gettext("Portrait"),
+  [ORIENTATION.SQUARE]: gettext("Square"),
+};
+
+const NOTE_LABELS = {
+  "Most Common": gettext("Most Common"),
 };
 
 const SMALL_MENU_PREVIEW_MAX_DIMENSION = 160;
@@ -38,9 +42,8 @@ function calculatePreviewDimensions(width, height, maxDimension) {
 }
 
 function buildLabel(ratioValue, orientation, noteKey) {
-  const orientationKey = ORIENTATION_LABEL[orientation] || "";
-  const orientationText = orientationKey ? gettext(orientationKey) : "";
-  const noteText = noteKey ? gettext(noteKey) : "";
+  const orientationText = ORIENTATION_LABEL[orientation] || "";
+  const noteText = noteKey ? NOTE_LABELS[noteKey] || noteKey : "";
   const suffix = noteText ? ` - ${noteText}` : "";
   return `${ratioValue} (${orientationText}${suffix})`;
 }
@@ -111,7 +114,7 @@ function createDefinitionsForBase(baseRatio) {
     orientation: isSquare ? ORIENTATION.SQUARE : ORIENTATION.LANDSCAPE,
     noteKey: note,
     get note() {
-      return this.noteKey ? gettext(this.noteKey) : "";
+      return this.noteKey ? NOTE_LABELS[this.noteKey] || this.noteKey : "";
     },
     get label() {
       return buildLabel(this.value, this.orientation, this.noteKey);
@@ -147,7 +150,7 @@ function createDefinitionsForBase(baseRatio) {
       orientation: ORIENTATION.PORTRAIT,
       noteKey: note,
       get note() {
-        return this.noteKey ? gettext(this.noteKey) : "";
+        return this.noteKey ? NOTE_LABELS[this.noteKey] || this.noteKey : "";
       },
       get label() {
         return buildLabel(this.value, this.orientation, this.noteKey);
