@@ -160,7 +160,11 @@ function showBorderRadiusPopover(button, currentRadiusData, callback) {
   const cornerCheckboxes = [
     { label: gettext("Top Left"), checked: topLeft, key: "topLeft" },
     { label: gettext("Top Right"), checked: topRight, key: "topRight" },
-    { label: gettext("Bottom Right"), checked: bottomRight, key: "bottomRight" },
+    {
+      label: gettext("Bottom Right"),
+      checked: bottomRight,
+      key: "bottomRight",
+    },
     { label: gettext("Bottom Left"), checked: bottomLeft, key: "bottomLeft" },
   ];
 

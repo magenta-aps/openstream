@@ -6,9 +6,7 @@ import { gettext, translateHTML } from "../../utils/locales";
 
 const CANNOT_DELETE_MSGS = {
   tag: gettext("This tag cannot be deleted because it is being used"),
-  category: gettext(
-    "This category cannot be deleted because it is being used",
-  ),
+  category: gettext("This category cannot be deleted because it is being used"),
 };
 
 const ITEM_TYPE_LABELS = {
