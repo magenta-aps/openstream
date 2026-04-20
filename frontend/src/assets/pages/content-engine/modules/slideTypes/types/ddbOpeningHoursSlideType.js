@@ -205,7 +205,7 @@ export const DDBOpeningHoursSlideType = {
     dateHeaderFontSize: null,
     listElementFontSize: null,
   },
-  name: "DDB Opening Hours",
+  name: gettext("DDB Opening Hours"),
   description: "Display opening hours from the Danish Digital Library",
   categoryId: 1,
 

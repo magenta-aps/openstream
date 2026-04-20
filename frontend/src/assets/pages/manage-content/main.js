@@ -566,7 +566,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       };
     } catch (err) {
       console.error(err);
-      showToast(gettext(err.message), "Error");
+      showToast(err.message, "Error");
     }
   });
 });
@@ -837,7 +837,7 @@ function renderSlideshowsTable(slideshows) {
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
-    openBtn.innerHTML = gettext(`Open`);
+    openBtn.innerHTML = gettext("Open");
     openBtn.href = `/edit-content?id=${ss.id}&mode=edit`;
     actionsCell.appendChild(openBtn);
     const duplicateBtn = document.createElement("button");
@@ -882,7 +882,7 @@ async function duplicateSlideshow(id) {
     applySearchFilterSort();
   } catch (err) {
     console.error(err);
-    showToast(gettext(err.message), "Error");
+    showToast(err.message, "Error");
   }
 }
 
@@ -947,7 +947,7 @@ async function patchSlideshow(id, partialData) {
   } catch (err) {
     console.error(err);
 
-    showToast(gettext(err.message || err.detail), "Error");
+    showToast(err.message || err.detail, "Error");
   }
 }
 
@@ -1001,7 +1001,7 @@ function showTagsModal(slideshowId, tagsArr) {
 
 function createAlertElement(alertText) {
   return `<div class="alert alert-primary text-center mx-0" role="alert">
-           ${gettext(alertText)}
+           ${alertText}
      </div>`;
 }
 
@@ -1092,6 +1092,6 @@ document
       applySearchFilterSort();
     } catch (err) {
       console.error(err);
-      showToast(gettext(err.message), "Error");
+      showToast(err.message, "Error");
     }
   });

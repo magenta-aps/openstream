@@ -158,10 +158,10 @@ function showBorderRadiusPopover(button, currentRadiusData, callback) {
   individualCornersDiv.style.display = allCorners ? "none" : "block";
 
   const cornerCheckboxes = [
-    { label: "Top Left", checked: topLeft, key: "topLeft" },
-    { label: "Top Right", checked: topRight, key: "topRight" },
-    { label: "Bottom Right", checked: bottomRight, key: "bottomRight" },
-    { label: "Bottom Left", checked: bottomLeft, key: "bottomLeft" },
+    { label: gettext("Top Left"), checked: topLeft, key: "topLeft" },
+    { label: gettext("Top Right"), checked: topRight, key: "topRight" },
+    { label: gettext("Bottom Right"), checked: bottomRight, key: "bottomRight" },
+    { label: gettext("Bottom Left"), checked: bottomLeft, key: "bottomLeft" },
   ];
 
   cornerCheckboxes.forEach((corner) => {
@@ -179,7 +179,7 @@ function showBorderRadiusPopover(button, currentRadiusData, callback) {
     checkbox.addEventListener("change", applyBorderRadiusRealtime);
 
     label.appendChild(checkbox);
-    label.appendChild(document.createTextNode(gettext(corner.label)));
+    label.appendChild(document.createTextNode(corner.label));
     individualCornersDiv.appendChild(label);
   });
 

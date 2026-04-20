@@ -205,7 +205,7 @@ function showBorderPopover(button, currentBorderData, callback) {
     checkbox.addEventListener("change", applyBorderRealtime);
 
     label.appendChild(checkbox);
-    label.appendChild(document.createTextNode(gettext(side.label)));
+    label.appendChild(document.createTextNode(side.label));
     sideOptions.appendChild(label);
   });
 

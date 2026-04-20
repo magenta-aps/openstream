@@ -5,11 +5,11 @@
  * DR Video Streams slide type definition
  ************************************************************/
 
-import { translateHTML } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const DrStreamsSlideType = {
-  name: "DR Video Streams",
+  name: gettext("DR Video Streams"),
   description: "Live video streams from Danish Broadcasting Corporation",
   categoryId: 5, // DR Video Streams category
 

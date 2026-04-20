@@ -12,7 +12,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 const skipSeparator = "__OS_SEPARATOR__";
 
 export const WinkasSlideType = {
-  name: "WinKAS - Bookingoversigt",
+  name: gettext("WinKAS - Bookingoversigt"),
   description: "Display booking overview from WinKAS system",
   categoryId: 1,
 

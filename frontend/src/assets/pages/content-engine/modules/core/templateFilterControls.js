@@ -638,7 +638,7 @@ function renderFilterOptions() {
     if (type.filters.length === 0) {
       return {
         ...option,
-        body: `<p class="text-muted small mb-0">${gettext(type.noneAvailableName)}</p>`,
+        body: `<p class="text-muted small mb-0">${type.noneAvailableName}</p>`,
       };
     }
 

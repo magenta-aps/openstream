@@ -5,11 +5,11 @@
  * Clock Widget slide type definition
  ************************************************************/
 
-import { translateHTML } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const ClockSlideType = {
-  name: "Clock",
+  name: gettext("Clock"),
   description: "Digital clock widget that updates every second",
   categoryId: 4, // Widgets category
 

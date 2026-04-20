@@ -275,7 +275,7 @@ function initCurrentData() {
 }
 
 export const DateSlideType = {
-  name: "Date",
+  name: gettext("Date"),
   description: "Date widget with formatting functionality",
   categoryId: 4,
 
