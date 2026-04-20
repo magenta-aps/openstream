@@ -579,30 +579,9 @@ export function updateSnapControlsUI() {
 /**
  * Show the status bar with optional animation
  */
-export function showStatusBar() {
+function showStatusBar() {
   const bar = createStatusBar();
   bar.classList.add("show");
-}
-
-/**
- * Hide the status bar
- */
-export function hideStatusBar() {
-  if (statusBar) {
-    statusBar.classList.remove("show");
-  }
-}
-
-/**
- * Add content to the right section of the status bar
- * @param {HTMLElement} element - Element to add to the right section
- */
-export function addToRightSection(element) {
-  createStatusBar();
-  const rightSection = statusBar.querySelector(".status-bar-right");
-  if (rightSection) {
-    rightSection.appendChild(element);
-  }
 }
 
 /**

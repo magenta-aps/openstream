@@ -22,7 +22,7 @@ export function pushCurrentSlideState() {
   slide.redoStack = [];
 }
 
-export function doUndo() {
+function doUndo() {
   if (store.currentSlideIndex < 0) return;
   const slide = store.slides[store.currentSlideIndex];
   if (!slide.undoStack || slide.undoStack.length === 0) return;
@@ -81,7 +81,7 @@ export function doUndo() {
   slide.elements = nextElements;
 }
 
-export function doRedo() {
+function doRedo() {
   if (store.currentSlideIndex < 0) return;
   const slide = store.slides[store.currentSlideIndex];
   if (!slide.redoStack || slide.redoStack.length === 0) return;

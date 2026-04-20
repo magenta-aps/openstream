@@ -11,7 +11,7 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Initialize baseColors with default black and white colors
-export let baseColors = [
+let baseColors = [
   {
     id: -2, // Using negative IDs to ensure they stay at the top when sorting
     name: "Black",
@@ -100,18 +100,6 @@ export function hexToRGBA(hex, alpha) {
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-export function rgbToHex(rgb) {
-  if (!rgb) return "#ffffff";
-  if (rgb.indexOf("#") === 0) return rgb;
-  const result = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(rgb);
-  return result
-    ? "#" +
-        ("0" + parseInt(result[1], 10).toString(16)).slice(-2) +
-        ("0" + parseInt(result[2], 10).toString(16)).slice(-2) +
-        ("0" + parseInt(result[3], 10).toString(16)).slice(-2)
-    : "#ffffff";
 }
 
 export function showColorPalette(button, callback, options = {}) {

@@ -114,6 +114,19 @@ Check Frontend Templates formatting:
     - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check:templates
 
+Check Frontend Unused Exports:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run knip
+
 Check Frontend Translations:
   extends: .lint-default
   image: node:24-alpine

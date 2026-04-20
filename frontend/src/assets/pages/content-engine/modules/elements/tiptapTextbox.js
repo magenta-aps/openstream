@@ -30,7 +30,7 @@ import {
   TEXT_FORMATTING_FEATURES,
 } from "../../../../utils/textFormattingSettings.js";
 
-export function autoResizeTextbox(textEl, containerEl, dataObj) {
+function autoResizeTextbox(textEl, containerEl, dataObj) {
   const requiredHeight = Math.ceil(textEl.scrollHeight);
   if (requiredHeight > dataObj.gridHeight) {
     dataObj.gridHeight = requiredHeight;
@@ -388,12 +388,6 @@ export function disposeEditorForElement(elementId, preserveContent = true) {
 
   existing.destroy();
   tiptapEditors.delete(elementId);
-}
-
-export function disposeAllTiptapEditors(preserveContent = true) {
-  Array.from(tiptapEditors.keys()).forEach((id) => {
-    disposeEditorForElement(id, preserveContent);
-  });
 }
 
 function isDefaultElementContent(elementData) {

@@ -176,7 +176,7 @@ export function initVirtualPreviewResolution() {
 /**
  * Update the resolution modal to reflect current emulated dimensions
  */
-export function updateResolutionModalToCurrentState() {
+function updateResolutionModalToCurrentState() {
   const options = document.querySelectorAll(".resolution-option");
   options.forEach((option) => {
     const optionWidth = parseInt(option.getAttribute("data-width"), 10);

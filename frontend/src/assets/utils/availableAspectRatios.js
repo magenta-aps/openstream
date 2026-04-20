@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { gettext } from "./locales";
+import { greatestCommonDivisor } from "./utils.js";
 
 export const ORIENTATION = {
   LANDSCAPE: "landscape",
@@ -168,7 +169,7 @@ function createDefinitionsForBase(baseRatio) {
   return definitions;
 }
 
-export const AVAILABLE_ASPECT_RATIOS = BASE_ASPECT_RATIOS.flatMap(
+const AVAILABLE_ASPECT_RATIOS = BASE_ASPECT_RATIOS.flatMap(
   createDefinitionsForBase,
 );
 
@@ -233,27 +234,4 @@ export function getAspectRatiosByOrientation(orientation) {
   return DISPLAYABLE_ASPECT_RATIOS.filter(
     (ratio) => ratio.orientation === orientation,
   );
-}
-
-export function isAspectRatioSupported(value) {
-  return ratioValueToDefinition.has(value);
-}
-
-function greatestCommonDivisor(a, b) {
-  const absA = Math.abs(a);
-  const absB = Math.abs(b);
-  if (absA === 0) {
-    return absB;
-  }
-  if (absB === 0) {
-    return absA;
-  }
-  let x = absA;
-  let y = absB;
-  while (y !== 0) {
-    const remainder = x % y;
-    x = y;
-    y = remainder;
-  }
-  return x;
 }

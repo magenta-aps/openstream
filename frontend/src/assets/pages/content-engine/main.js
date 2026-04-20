@@ -60,7 +60,8 @@ import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
-import initSlideElementsSidebar, {
+import {
+  initSlideElementsSidebar,
   initElementSettingsSidebar,
 } from "./modules/core/slideElementsSidebar.js";
 import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
