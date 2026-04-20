@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "../core/slideStore.js";
+import { greatestCommonDivisor } from "../../../../utils/utils.js";
 
 const gridState = {
   columns: 1920,
@@ -89,17 +90,6 @@ function getGridSignature(
   rows = GRID_CONFIG.ROWS,
 ) {
   return `${Math.round(columns)}x${Math.round(rows)}`;
-}
-
-export function greatestCommonDivisor(a, b) {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y !== 0) {
-    const temp = y;
-    y = x % y;
-    x = temp;
-  }
-  return x || 1;
 }
 
 export function getCommonDivisors(columns, rows) {

@@ -8,7 +8,7 @@ import { gettext } from "./locales";
  * @param {string} chipText
  * @param {()=>void} [removeCallBack] - Optional callback triggered on removal
  */
-export function addChip(chipContainerElement, chipText, removeCallBack) {
+function addChip(chipContainerElement, chipText, removeCallBack) {
   // Basic validation to ensure we have an container element and chip text
   if (!chipContainerElement || !chipText) {
     console.error("Invalid or missing elements for chip element creation.");

@@ -282,7 +282,7 @@ export function getSelectedAspectRatios(
 /**
  * Clear the preview area and reset selection
  */
-export function clearPreviewAndInfo(
+function clearPreviewAndInfo(
   modal,
   previewSelector = "#unifiedTemplatePreview",
 ) {

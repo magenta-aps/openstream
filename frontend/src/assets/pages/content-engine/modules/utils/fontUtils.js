@@ -528,14 +528,6 @@ async function verifyFontsActuallyWork() {
 }
 
 /**
- * Checks if fonts have been loaded
- * @returns {boolean} True if fonts are loaded
- */
-export function areFontsLoaded() {
-  return getAllFonts().length > 0;
-}
-
-/**
  * Wait for fonts to be fully ready for use
  * @param {number} maxWaitMs - Maximum time to wait in milliseconds
  * @returns {Promise<boolean>} - True if fonts are ready, false if timeout
@@ -666,7 +658,7 @@ export async function registerFontsFromSlides(slides = []) {
  * Debug function to log current font status - useful for troubleshooting
  * Can be called from browser console: window.debugFonts()
  */
-export function debugFonts() {
+function debugFonts() {
   console.group("Font Debug Information");
 
   const fonts = getAllFonts();

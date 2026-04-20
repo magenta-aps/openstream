@@ -264,7 +264,7 @@ async function runSlideshowAutoSave() {
   }
 }
 
-export async function saveSlideshow(slideshowId) {
+async function saveSlideshow(slideshowId) {
   const slidesForPayload = SPECIAL_SAVE_ENABLED
     ? await resolveSlidesForSpecialSave(store.slides)
     : store.slides;

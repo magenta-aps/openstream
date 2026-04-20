@@ -11,7 +11,7 @@ import { GridUtils } from "../config/gridConfig.js";
  * The Box element is a simple generic box with no content.
  * Default appearance: black background, transparent border.
  */
-export function addBoxElement() {
+function addBoxElement() {
   if (store.currentSlideIndex === -1) return;
   pushCurrentSlideState();
 

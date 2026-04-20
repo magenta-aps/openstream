@@ -281,7 +281,7 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
   }
 }
 
-export async function saveCurrentTemplateData() {
+async function saveCurrentTemplateData() {
   if (
     store.currentSlideIndex === -1 ||
     !store.slides[store.currentSlideIndex]
@@ -532,13 +532,6 @@ export async function initTemplateEditor() {
   if (slideSelectorContainer) slideSelectorContainer.style.display = "block";
 
   await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
-}
-
-export function clearTemplateAutoSave() {
-  stopTemplateAutoSave();
-  templatePendingSnapshot = null;
-  templateLastSavedSnapshot = null;
-  templateDirtySinceLastSave = false;
 }
 
 export async function duplicateTemplateOnBackend(templateId) {

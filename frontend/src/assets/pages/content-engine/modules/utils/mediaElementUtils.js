@@ -3,7 +3,7 @@
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 
-export function alignMediaElement(hAlign, vAlign) {
+function alignMediaElement(hAlign, vAlign) {
   let mediaEl = null;
   const dataObj = store.selectedElementData;
   if (window.selectedElementForUpdate.element.type === "video")

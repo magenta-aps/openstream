@@ -49,3 +49,10 @@ repos:
         language: system
         pass_filenames: false
         files: ^frontend/src/assets/utils/translations\.json$
+
+      - id: knip
+        name: Check Frontend Unused Exports
+        entry: bash -c 'cd frontend && npm run knip'
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.js$

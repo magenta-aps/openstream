@@ -87,8 +87,3 @@ function deriveConverterBaseFromHostname() {
 
   return null;
 }
-
-export const CONVERTER_BASE =
-  import.meta.env.VITE_CONVERTER_BASE ||
-  deriveConverterBaseFromHostname() ||
-  "http://localhost:8001";
