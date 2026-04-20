@@ -3887,24 +3887,6 @@
     "de": "Alle löschen",
     "no": "Fjern alle"
   },
-  "Please enter some dynamic content (HTML).": {
-    "da": "Indtast noget dynamisk indhold (HTML).",
-    "sv": "Ange dynamiskt innehåll (HTML).",
-    "de": "Bitte geben Sie dynamischen Inhalt ein (HTML).",
-    "no": "Skriv inn dynamisk innhold (HTML)."
-  },
-  "(none)": {
-    "da": "(ingen)",
-    "sv": "(ingen)",
-    "de": "(keine)",
-    "no": "(ingen)"
-  },
-  "No form available.": {
-    "da": "Ingen formular tilgængelig.",
-    "sv": "Inget formulär tillgängligt.",
-    "de": "Kein Formular verfügbar.",
-    "no": "Ingen skjema tilgjengelig."
-  },
   "Yes": {
     "da": "Ja",
     "sv": "Ja",
@@ -4163,18 +4145,6 @@
     "de": "Website-URL erfolgreich aktualisiert!",
     "no": "Nettsted-URL ble oppdatert!"
   },
-  "Please select an element first!": {
-    "da": "Vælg et element først!",
-    "sv": "Välj ett element först!",
-    "de": "Bitte wählen Sie zuerst ein Element aus!",
-    "no": "Velg et element først!"
-  },
-  "Scale Element": {
-    "da": "Skalér Element",
-    "sv": "Skala element",
-    "de": "Element skalieren",
-    "no": "Skaler element"
-  },
   "Unknown Slide": {
     "da": "Ukendt Slide",
     "sv": "Okänd Slide",
@@ -4192,30 +4162,6 @@
     "sv": "Fäst detta element för att visas på alla slides.",
     "de": "Heften Sie dieses Element an, um es auf allen Folien anzuzeigen.",
     "no": "Fest dette elementet slik at det vises på alle slides."
-  },
-  "Set Padding (%)": {
-    "da": "Sæt Polstring (%)",
-    "sv": "Ange utfyllnad (%)",
-    "de": "Innenabstand festlegen (%)",
-    "no": "Angi polstring (%)"
-  },
-  "Background Opacity:": {
-    "da": "Baggrund Uigennemsigtighed:",
-    "sv": "Bakgrundsopacitet:",
-    "de": "Hintergrunddeckkraft:",
-    "no": "Bakgrunnsopasitet:"
-  },
-  "Element Opacity:": {
-    "da": "Element Uigennemsigtighed:",
-    "sv": "Elementopacitet:",
-    "de": "Elementdeckkraft:",
-    "no": "Elementopasitet:"
-  },
-  "Set Offset (%)": {
-    "da": "Sæt Forskydning (%)",
-    "sv": "Ange förskjutning (%)",
-    "de": "Versatz festlegen (%)",
-    "no": "Angi forskyvning (%)"
   },
   "Horizontal: ": {
     "da": "Horisontal: ",
@@ -5621,95 +5567,11 @@
     "de": "Fehler beim Erstellen der Vorlage: ",
     "no": "Feil ved oppretting av mal: "
   },
-  "Grayscale (%):": {
-    "da": "Gråskala (%):",
-    "sv": "Gråskala (%):",
-    "de": "Graustufen (%):",
-    "no": "Gråtoner (%):"
-  },
-  "Box Shadow Settings": {
-    "da": "Indstillinger for boksskygge",
-    "sv": "Inställningar för boxskugga",
-    "de": "Schlagschatteneinstellungen",
-    "no": "Skyggeinnstillinger"
-  },
-  "Horizontal Offset:": {
-    "da": "Horisontal forskydning:",
-    "sv": "Horisontell förskjutning:",
-    "de": "Horizontaler Versatz:",
-    "no": "Horisontal forskyvning:"
-  },
-  "Vertical Offset:": {
-    "da": "Vertikal forskydning:",
-    "sv": "Vertikal förskjutning:",
-    "de": "Vertikaler Versatz:",
-    "no": "Vertikal forskyvning:"
-  },
-  "Blur Radius:": {
-    "da": "Sløringsradius:",
-    "sv": "Oskärpradie:",
-    "de": "Unschärferadius:",
-    "no": "Uskarphetradius:"
-  },
-  "Spread Radius:": {
-    "da": "Spredningsradius:",
-    "sv": "Spridningsradie:",
-    "de": "Streuungsradius:",
-    "no": "Spredningsradius:"
-  },
-  "Color: ": {
-    "da": "Farve: ",
-    "sv": "Färg: ",
-    "de": "Farbe: ",
-    "no": "Farge: "
-  },
-  "Done": {
-    "da": "Færdig",
-    "sv": "Klar",
-    "de": "Fertig",
-    "no": "Ferdig"
-  },
-  "Radius: ": {
-    "da": "Radius: ",
-    "sv": "Radie: ",
-    "de": "Radius: ",
-    "no": "Radius: "
-  },
-  "Apply to corners:": {
-    "da": "Anvend på hjørner:",
-    "sv": "Applicera på hörn:",
-    "de": "Auf Ecken anwenden:",
-    "no": "Bruk på hjørner:"
-  },
   "All corners": {
     "da": "Alle hjørner",
     "sv": "Alla hörn",
     "de": "Alle Ecken",
     "no": "Alle hjørner"
-  },
-  "Border Settings": {
-    "da": "Kantindstillinger",
-    "sv": "Raminställningar",
-    "de": "Rahmeneinstellungen",
-    "no": "Kantinnstillinger"
-  },
-  "Thickness: ": {
-    "da": "Tykkelse: ",
-    "sv": "Tjocklek: ",
-    "de": "Stärke: ",
-    "no": "Tykkelse: "
-  },
-  "Apply to sides:": {
-    "da": "Anvend på sider:",
-    "sv": "Applicera på sidor:",
-    "de": "Auf Seiten anwenden:",
-    "no": "Bruk på sider:"
-  },
-  "Blur (px):": {
-    "da": "Sløring (px):",
-    "sv": "Oskärpa (px):",
-    "de": "Unschärfe (px):",
-    "no": "Uskarphet (px):"
   },
   "Suborganisation ID is missing. Cannot duplicate template.": {
     "da": "Underorganisations-ID mangler. Kan ikke duplikere skabelon.",

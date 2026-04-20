@@ -1283,7 +1283,7 @@ function attachSidebarToggleHandler() {
   });
 }
 
-export function renderSlideElementsSidebar() {
+function renderSlideElementsSidebar() {
   const container = document.getElementById("slide-elements-list");
   if (!container) return;
 
@@ -1608,5 +1608,3 @@ export function initElementSettingsSidebar() {
   renderElementSettingsSidebar();
   attachElementSettingsSidebarToggleHandler();
 }
-
-export default initSlideElementsSidebar;

@@ -7,7 +7,7 @@ import {
   makePgettextTagRegex,
 } from "./translation-patterns.js";
 
-export function getLanguageCookie() {
+function getLanguageCookie() {
   return document.cookie
     .split("; ")
     .find((row) => row.startsWith("django_language="))

@@ -3,7 +3,7 @@
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "./constants";
-import { gettext, getLanguageCookie, setLanguageCookie } from "./locales";
+import { gettext } from "./locales";
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
@@ -297,42 +297,6 @@ export async function genericFetch(
   return result;
 }
 
-export async function updateUserLanguagePreference() {
-  if (!localStorage.getItem("accessToken")) {
-    return;
-  }
-
-  try {
-    const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-
-      if (data && data.language_preference) {
-        const serverLang = data.language_preference;
-        const currentCookieLang = getLanguageCookie();
-
-        if (serverLang !== currentCookieLang) {
-          setLanguageCookie(serverLang);
-          window.location.reload();
-        }
-      }
-    } else {
-      console.error(
-        "Failed to fetch user language preference:",
-        response.status,
-      );
-    }
-  } catch (error) {
-    console.error("Error fetching user language preference:", error);
-  }
-}
-
 export function makeActiveInNav(href) {
   const target = href;
   const link = document.querySelector(`.nav-link[href="${target}"]`);
@@ -452,7 +416,7 @@ export function promptDelete(
   }
 }
 
-export function cloneAndReplaceNode(oldNode) {
+function cloneAndReplaceNode(oldNode) {
   const newNode = oldNode.cloneNode(true);
   oldNode.replaceWith(newNode);
   return newNode;
@@ -621,13 +585,6 @@ export function getSelectedExtensions(container) {
     .map((cb) => String(cb.value).trim().toLowerCase());
 }
 
-export function capitalizeStartLetters(string) {
-  return string
-    .split(" ")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 export function debounce(func, delay = 500) {
   let timeout;
   return function (...args) {
@@ -745,22 +702,6 @@ export async function updateTagSearchSuggestions(
   suggestionContainer.classList.remove("d-none");
 }
 
-// Ensure these functions are defined and return the correct values (or null/undefined)
-// function getOrgId() { return 'org_123'; }
-// function getSuborgId() { return 'sub_789'; }
-
-export function getOrgId() {
-  return parentOrgID;
-}
-
-export function getBranchId() {
-  return selectedBranchID;
-}
-
-export function getSuborgId() {
-  return selectedSubOrgID;
-}
-
 /**
  * Fetches organisation/suborg/branch name by id and returns the name string or null
  */
@@ -807,7 +748,7 @@ export async function getSubOrgName(id) {
   }
 }
 
-export async function getBranchName(id) {
+async function getBranchName(id) {
   if (!id) return null;
   try {
     const res = await genericFetch(
@@ -978,6 +919,21 @@ export function shouldUseApiKeyInSlideTypeIframe() {
  * @param {Intl.DateTimeFormatOptions} [formatOptions]
  * @param {Date} [date]
  */
+export function greatestCommonDivisor(a, b) {
+  const absA = Math.abs(a);
+  const absB = Math.abs(b);
+  if (absA === 0) return absB;
+  if (absB === 0) return absA;
+  let x = absA;
+  let y = absB;
+  while (y !== 0) {
+    const remainder = x % y;
+    x = y;
+    y = remainder;
+  }
+  return x;
+}
+
 export function createFormattedDate(lang, formatOptions, date = new Date()) {
   return new Intl.DateTimeFormat(lang, formatOptions)
     .formatToParts(date)

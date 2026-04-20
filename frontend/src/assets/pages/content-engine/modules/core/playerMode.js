@@ -191,15 +191,3 @@ export function exitPlayerMode() {
     console.warn("exitPlayerMode failed:", e);
   }
 }
-
-export function exitSlideshow() {
-  // resolve the exit promise if a resolver exists on the store
-  try {
-    if (store && typeof store.resolveSlideshowExit === "function") {
-      store.resolveSlideshowExit();
-      store.resolveSlideshowExit = null;
-    }
-  } catch (e) {
-    console.warn("exitSlideshow failed:", e);
-  }
-}

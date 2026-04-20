@@ -814,7 +814,7 @@ document.addEventListener("os:templateFiltersChanged", () => {
   updateSlideSelector();
 });
 
-export function reorderSlides(fromIndex, toIndex) {
+function reorderSlides(fromIndex, toIndex) {
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
   store.slides.splice(toIndex, 0, movedSlide);
 

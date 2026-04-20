@@ -18,6 +18,9 @@ import { queryParams, showToast } from "../../../../utils/utils.js";
 import { GridUtils } from "../config/gridConfig.js";
 import * as bootstrap from "bootstrap";
 import loader from "@monaco-editor/loader";
+import * as monaco from "monaco-editor";
+
+loader.config({ monaco });
 
 // ――― Re‑usable debouncer — single instance for the whole module ―――
 function debounce(fn, delay = 300) {
@@ -31,10 +34,9 @@ function debounce(fn, delay = 300) {
 /*********************************
  *  MONACO LOADER (singleton)    *
  *********************************/
-// Using @monaco-editor/loader for modern ES6 imports with Vite
 let _monacoPromise = null;
 function loadMonaco() {
-  if (_monacoPromise) return _monacoPromise; // already in flight / done
+  if (_monacoPromise) return _monacoPromise;
 
   _monacoPromise = loader
     .init()
@@ -406,4 +408,4 @@ document.addEventListener("DOMContentLoaded", () => {
 /*********************************
  *  PUBLIC EXPORTS               *
  *********************************/
-export { _renderHtmlElement, initHtmlElement, openHtmlElementModal };
+export { _renderHtmlElement, initHtmlElement };
