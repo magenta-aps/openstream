@@ -18,7 +18,7 @@ import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
-import { getShapeSVG, shapeMap } from "./shapeElement.js";
+import { getShapeSVG, shapeMap, SHAPE_LABELS } from "./shapeElement.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
 import * as bootstrap from "bootstrap";
 
@@ -154,7 +154,7 @@ function buildMaskShapeGrid() {
       false,
       true,
     );
-    button.title = gettext(shapeKey);
+    button.title = SHAPE_LABELS[shapeKey] || shapeKey;
     wrapper.appendChild(button);
   });
 

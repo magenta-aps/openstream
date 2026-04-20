@@ -367,7 +367,7 @@ function createElementRow(elData, state) {
   if (posEl) posEl.textContent = summary.pos;
 
   const nameInput = row.querySelector('[data-role="name-input"]');
-  if (nameInput) nameInput.value = gettext(displayName);
+  if (nameInput) nameInput.value = displayName;
 
   const linkSelect = row.querySelector('[data-role="link-select"]');
   if (state.showLinkSelect && linkSelect) {
@@ -888,7 +888,7 @@ function populateElementTypeSelect(select, elData, state, popover) {
         (type) => type.type === selectedType,
       );
       safeShowToast(
-        gettext(`Element converted to ${typeInfo?.name || selectedType}`),
+        gettext("Element converted to") + " " + (typeInfo?.name || selectedType),
         "Success",
       );
       state.rerender();

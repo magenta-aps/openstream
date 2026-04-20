@@ -459,7 +459,7 @@ async function addFont() {
     const errorMessage = error.message;
     if (errorMessage) {
       showToast(
-        gettext("Failed to add font") + ": " + gettext(errorMessage),
+        gettext("Failed to add font") + ": " + errorMessage,
         "Error",
       );
     } else {
@@ -525,7 +525,7 @@ async function updateFont() {
     const errorMessage = error.message;
     if (errorMessage) {
       showToast(
-        gettext("Failed to update font") + ": " + gettext(errorMessage),
+        gettext("Failed to update font") + ": " + errorMessage,
         "Error",
       );
     } else {

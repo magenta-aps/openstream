@@ -10,7 +10,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const KmdForeningsportalenSlideType = {
-  name: "KMD - Foreningsportalen",
+  name: gettext("KMD - Foreningsportalen"),
   description: "Display booking overview from KMD Foreningsportalen system",
   categoryId: 1,
 

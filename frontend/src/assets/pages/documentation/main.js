@@ -5,7 +5,7 @@ import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
 import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import { translateHTML, gettext } from "../../utils/locales.js";
+import { translateHTML } from "../../utils/locales.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -108,7 +108,7 @@ class DocumentationApp {
       .sort((a, b) => a.order - b.order) // Sort chapters by order number
       .map((chapter) => {
         const displayTitle =
-          chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+          chapter.localizedTitle || chapter.title;
         return `
       <div class="toc-chapter">
         <a href="#${chapter.slug}" class="chapter-link" data-chapter="${chapter.slug}">
@@ -337,9 +337,7 @@ class DocumentationApp {
     if (nextChapterIndex < this.chapters.length) {
       const nextChapter = this.chapters[nextChapterIndex];
       const nextTitle =
-        nextChapter.localizedTitle ||
-        gettext(nextChapter.title) ||
-        nextChapter.title;
+        nextChapter.localizedTitle || nextChapter.title;
       this.nextChapterTitle.textContent = nextTitle;
       this.nextChapterBtn.style.display = "inline-flex";
 
@@ -379,7 +377,7 @@ class DocumentationApp {
 
       // Index the chapter title (use localized title if available)
       const chapterTitleForIndex =
-        chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+        chapter.localizedTitle || chapter.title;
       this.searchData.push({
         id: searchId++,
         chapterSlug: chapter.slug,

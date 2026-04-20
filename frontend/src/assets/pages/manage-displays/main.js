@@ -1005,9 +1005,11 @@ function renderUngroupedDisplays() {
 
         if (targetGroup) {
           showToast(
-            gettext(
-              `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
-            ),
+            gettext("Cannot move display") +
+              ` "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+              gettext("to group") +
+              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
+              gettext("Aspect ratios must match."),
             "Error",
           );
         }
@@ -2070,9 +2072,11 @@ function renderGroups() {
 
           if (targetGroup) {
             showToast(
-              gettext(
-                `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
-              ),
+              gettext("Cannot move display") +
+                ` "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+                gettext("to group") +
+                ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
+                gettext("Aspect ratios must match."),
               "Error",
             );
           }

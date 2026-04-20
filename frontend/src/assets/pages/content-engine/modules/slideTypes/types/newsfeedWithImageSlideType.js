@@ -5,11 +5,11 @@
  * Newsfeed with Image slide type definition
  ************************************************************/
 
-import { translateHTML } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const NewsfeedWithImageSlideType = {
-  name: "Newsfeed with Image",
+  name: gettext("Newsfeed with Image"),
   description: "DR-style news carousel with optional weather and clock",
   categoryId: 3, // Newsfeed category
 
