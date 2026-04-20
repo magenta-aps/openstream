@@ -242,10 +242,7 @@ async function handleModalSave() {
   } catch (err) {
     const errorMessage = err.message;
     if (errorMessage) {
-      showToast(
-        gettext("Failed to save color") + ": " + errorMessage,
-        "Error",
-      );
+      showToast(gettext("Failed to save color") + ": " + errorMessage, "Error");
     } else {
       showToast(err.detail || gettext("Failed to save color"), "Error");
     }

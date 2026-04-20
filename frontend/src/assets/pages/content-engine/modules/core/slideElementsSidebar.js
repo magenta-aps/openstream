@@ -888,7 +888,9 @@ function populateElementTypeSelect(select, elData, state, popover) {
         (type) => type.type === selectedType,
       );
       safeShowToast(
-        gettext("Element converted to") + " " + (typeInfo?.name || selectedType),
+        gettext("Element converted to") +
+          " " +
+          (typeInfo?.name || selectedType),
         "Success",
       );
       state.rerender();

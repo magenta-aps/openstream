@@ -458,10 +458,7 @@ async function addFont() {
     console.error("Error adding font:", error);
     const errorMessage = error.message;
     if (errorMessage) {
-      showToast(
-        gettext("Failed to add font") + ": " + errorMessage,
-        "Error",
-      );
+      showToast(gettext("Failed to add font") + ": " + errorMessage, "Error");
     } else {
       showToast(error.detail || gettext("Failed to add font"), "Error");
     }
