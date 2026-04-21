@@ -912,13 +912,6 @@ export function shouldUseApiKeyInSlideTypeIframe() {
   }
 }
 
-/**
- * @description
- * A small interface for Intl.DateTimeFormat, replaces weekday with an capitalized version
- * @param {string} lang
- * @param {Intl.DateTimeFormatOptions} [formatOptions]
- * @param {Date} [date]
- */
 export function greatestCommonDivisor(a, b) {
   const absA = Math.abs(a);
   const absB = Math.abs(b);
@@ -934,6 +927,13 @@ export function greatestCommonDivisor(a, b) {
   return x;
 }
 
+/**
+ * @description
+ * A small interface for Intl.DateTimeFormat, replaces weekday with an capitalized version
+ * @param {string} lang
+ * @param {Intl.DateTimeFormatOptions} [formatOptions]
+ * @param {Date} [date]
+ */
 export function createFormattedDate(lang, formatOptions, date = new Date()) {
   return new Intl.DateTimeFormat(lang, formatOptions)
     .formatToParts(date)

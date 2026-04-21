@@ -63,6 +63,29 @@ Each page can have its own JavaScript and CSS in `src/assets/pages/[page-name]/`
 - `src/assets/pages/dashboard/main.js`
 - `src/assets/pages/dashboard/style.scss`
 
+## Translation Tooling
+
+### `checktranslations.js`
+Validates `src/assets/utils/translations.json` against the compiled frontend output. Scans `dist/` HTML for `{% trans %}` / `{% pgettext %}` / `data-i18n` tags and `src/assets/` JS for `gettext()` / `pgettext()` calls, then reports missing, unused, incomplete, and untranslated keys.
+
+```bash
+npm run checktranslations                    # report only
+npm run checktranslations -- --fix           # auto-add missing / remove unused (empty strings)
+npm run checktranslations -- --fix-interactive  # prompt for each missing/incomplete translation
+npm run checktranslations -- --skip-build    # skip the Vite build step (uses existing dist/)
+```
+
+### `fix-handlebars-indentation.cjs`
+Formats all `src/**/*.hbs` files using `js-beautify` (HTML mode) plus a custom two-pass Handlebars indentation fix that correctly re-indents partial block closing tags (`{{/…}}`).
+
+```bash
+npm run format:templates   # rewrite files in-place
+npm run check:templates    # CI-safe check; exits non-zero if any file is unformatted
+```
+
+### `.jsbeautifyrc`
+Shared configuration for `js-beautify` consumed by `fix-handlebars-indentation.cjs`. Controls indent size, line wrapping, and Handlebars/Django template handling.
+
 ## Migration from vite-plugin-handlebars
 
 This project was migrated from `vite-plugin-handlebars` to Vituum for:

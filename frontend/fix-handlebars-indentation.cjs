@@ -19,6 +19,13 @@ function applyBeautify(content) {
   return beautifyHtml(content, beautifyOptions);
 }
 
+/**
+ * @description Re-indents Handlebars partial-block closing tags so they align with their
+ * opening `{{#> …}}` / `{{#*inline …}}` tag. Regular `{{# …}}` blocks are left untouched
+ * because js-beautify already handles those correctly.
+ * @param {string} content - Raw Handlebars template source
+ * @returns {string} Source with corrected indentation on closing tags
+ */
 function fixHandlebarsIndentation(content) {
   const lines = content.split('\n');
   const fixedLines = [];
@@ -51,6 +58,14 @@ function fixHandlebarsIndentation(content) {
   return fixedLines.join('\n');
 }
 
+/**
+ * @description Applies js-beautify and fixHandlebarsIndentation in alternating passes
+ * until the output stabilises (up to 5 iterations). A single pass is not always enough
+ * because the two transforms can interact — beautify may re-indent lines that the
+ * Handlebars fix just corrected.
+ * @param {string} content - Raw Handlebars template source
+ * @returns {string} Fully formatted source
+ */
 function format(content) {
   // Run both passes until the output stabilises — the two transforms can
   // interact (beautify re-indents what the Handlebars fix just moved) so a
