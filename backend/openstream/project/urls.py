@@ -50,6 +50,7 @@ from app.views.documents import (
     DocumentListView,
 )
 from app.views.integrations import (
+    CalendarICSAPIView,
     DDFEventAPIView,
     DDFEventOptionsAPIView,
     DDFProxyAPIView,
@@ -287,6 +288,7 @@ urlpatterns = [
     path("api/ddf/proxy/", DDFProxyAPIView.as_view(), name="ddf_proxy"),
     path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
     path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
+    path("api/calendar-ics/", CalendarICSAPIView.as_view(), name="calendar_ics"),
     path("api/rss/rss-to-json/", RSSToJSONAPIView.as_view(), name="rss_to_json"),
     path("api/rss/weather/", WeatherAPIView.as_view(), name="weather_data"),
     path(
