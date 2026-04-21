@@ -1025,6 +1025,7 @@ def fetch_weather_data(location):
     except Exception as e:
         return {"error": f"Unexpected error: {str(e)}"}
 
+
 def fetch_ics_data(url):
     """Fetch raw ICS content from a remote calendar URL."""
     try:

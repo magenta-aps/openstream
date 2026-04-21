@@ -813,7 +813,9 @@ class KMDLocationsAPIView(APIView, TokenOrAPIKeyMixin):
 
         return Response(kmd_location_names)
 
+
 ICS_CACHE_TTL = 900  # 15 minutes
+
 
 class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
     """Fetch and proxy an ICS calendar file from a remote URL with change detection."""
@@ -834,7 +836,9 @@ class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
 
         cached_content = cache.get(content_cache_key)
         if cached_content is not None:
-            return Response({"ics_content": cached_content, "updated": False, "cached": True})
+            return Response(
+                {"ics_content": cached_content, "updated": False, "cached": True}
+            )
 
         ics_content, error = fetch_ics_data(url)
         if error:
