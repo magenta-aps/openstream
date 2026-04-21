@@ -19,6 +19,13 @@ const srcDir = 'src';
 const translationsFile = 'src/assets/utils/translations.json';
 
 
+/**
+ * @description Scans compiled HTML dist files and JS source files to build the set of
+ * translation keys actually used in the application. HTML is preferred over source
+ * templates because Handlebars has already resolved partials/props, so dynamic keys
+ * like {% trans "{{text}}" %} appear in their final form (e.g. {% trans "Cancel" %}).
+ * @returns {{ usedKeys: Set<string>, contextMap: Map<string, Set<string>> }}
+ */
 async function extractUsedKeys() {
   const usedKeys = new Set();
   const contextMap = new Map(); // key -> Set<context>
@@ -115,7 +122,7 @@ async function promptTranslations(missing, untranslated, translations, contextMa
     ...untranslated.map(key => ({ key, isNew: false })),
   ];
 
-  console.log('\nEnter translations below, or press Enter to skip:\n');
+  console.log('\nEnter translations below without quotation marks (""), or press Enter to skip:\n');
 
   for (let i = 0; i < queue.length; i++) {
     const { key, isNew } = queue[i];
@@ -177,8 +184,10 @@ async function main() {
 
   const isTemplateArtifact = key => key.includes('{{') || key.includes('}}');
 
+  // Keys present in translations.json, but is not used in application
   const unused = definedKeys.filter(key => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key));
 
+  // Keys exist in application, but is missing in translations.json
   const missing = Array.from(usedKeys)
     .filter(key => !translations[key] && !isTemplateArtifact(key) && !isNumeric(key))
     .sort();
@@ -249,13 +258,14 @@ async function main() {
 
   let addedCount = 0;
 
-  if (fixInteractive && (missing.length > 0 || untranslated.length > 0)) {
-    const prompted = await promptTranslations(missing, untranslated, translations, contextMap);
+  if (fixInteractive && (missing.length > 0 || untranslated.length > 0 || incomplete.length > 0)) {
+    const prompted = await promptTranslations(missing, [...untranslated, ...incomplete], translations, contextMap);
     for (const [key, val] of Object.entries(prompted)) {
       translations[key] = val;
       addedCount++;
     }
   } else {
+    // fix prefix is used: Add empty entries for the missing translations
     for (const key of missing) {
       translations[key] = Object.fromEntries(
         SUPPORTED_LANGS.map(lang => [lang, emptyEntry(key, contextMap)]),
@@ -264,12 +274,15 @@ async function main() {
     }
   }
 
+  // Delete unused translations
   for (const key of unused) delete translations[key];
 
-  for (const key of incomplete) {
-    for (const lang of SUPPORTED_LANGS) {
-      if (translations[key][lang] === undefined) {
-        translations[key][lang] = emptyEntry(key, contextMap);
+  if (!fixInteractive) {
+    for (const key of incomplete) {
+      for (const lang of SUPPORTED_LANGS) {
+        if (translations[key][lang] === undefined) {
+          translations[key][lang] = emptyEntry(key, contextMap);
+        }
       }
     }
   }

@@ -86,6 +86,9 @@ class DocumentationApp {
     // Initialize documentation functionality
     this.renderTableOfContents();
     await this.buildSearchIndex();
+    // Re-render after index is built so localizedTitles extracted from fetched
+    // chapter content are reflected in the table of contents.
+    this.renderTableOfContents();
     this.setupSearch();
     this.setupNavigation();
 
