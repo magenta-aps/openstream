@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from datetime import datetime, timedelta, timezone as dt_timezone
 from django.utils.text import slugify
+import hashlib
 import logging
 import json
 import dateutil.parser
@@ -41,6 +42,7 @@ from app.services import (
     fetch_weather_data,
     DMI_WEATHER_LOCATIONS,
     fetch_rss_data,
+    fetch_ics_data,
 )
 
 
@@ -810,3 +812,40 @@ class KMDLocationsAPIView(APIView, TokenOrAPIKeyMixin):
                 )
 
         return Response(kmd_location_names)
+
+ICS_CACHE_TTL = 900  # 15 minutes
+
+class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
+    """Fetch and proxy an ICS calendar file from a remote URL with change detection."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        url = request.query_params.get("url")
+        if not url:
+            return Response(
+                {"error": "url parameter is required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        url_hash = hashlib.sha256(url.encode()).hexdigest()[:16]
+        content_cache_key = f"ics_content_{url_hash}"
+        hash_cache_key = f"ics_hash_{url_hash}"
+
+        cached_content = cache.get(content_cache_key)
+        if cached_content is not None:
+            return Response({"ics_content": cached_content, "updated": False, "cached": True})
+
+        ics_content, error = fetch_ics_data(url)
+        if error:
+            return Response(error, status=status.HTTP_502_BAD_GATEWAY)
+
+        new_hash = hashlib.sha256(ics_content.encode()).hexdigest()
+        last_hash = cache.get(hash_cache_key)
+        updated = last_hash is None or new_hash != last_hash
+
+        cache.set(content_cache_key, ics_content, ICS_CACHE_TTL)
+        # Store the hash indefinitely (no TTL) so we can detect changes across restarts
+        cache.set(hash_cache_key, new_hash)
+
+        return Response({"ics_content": ics_content, "updated": updated})

@@ -1024,3 +1024,16 @@ def fetch_weather_data(location):
         return {"error": f"Missing key in response: {str(e)}"}
     except Exception as e:
         return {"error": f"Unexpected error: {str(e)}"}
+
+def fetch_ics_data(url):
+    """Fetch raw ICS content from a remote calendar URL."""
+    try:
+        print(f"Fetching ICS data from URL: {url}")
+        response = requests.get(url, timeout=10)
+        if response.status_code != 200:
+            return None, {"error": f"HTTP error {response.status_code}"}
+        return response.text, None
+    except requests.RequestException as e:
+        return None, {"error": f"Request error: {str(e)}"}
+    except Exception as e:
+        return None, {"error": f"Unexpected error: {str(e)}"}
