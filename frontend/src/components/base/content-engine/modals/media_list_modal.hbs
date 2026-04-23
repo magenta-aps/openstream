@@ -1,10 +1,6 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-<div class="modal fade"
-     id="mediaListModal"
-     tabindex="-1"
-     aria-labelledby="mediaListLabel"
-     aria-hidden="true">
+<div class="modal fade" id="mediaListModal" tabindex="-1" aria-labelledby="mediaListLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
             <div class="modal-header">
@@ -19,23 +15,14 @@
                     <!-- Background Pattern Toggle Group -->
                     <div class="control-group">
                         <span class="control-label">{% trans 'Background:' %}</span>
-                        <div class="btn-group btn-group-sm"
-                             role="group"
-                             id="backgroundPatternToggle">
-                            <input type="radio"
-                                   class="btn-check pattern-light-btn"
-                                   name="backgroundPattern"
-                                   id="lightPattern"
-                                   autocomplete="off"
-                                   checked>
+                        <div class="btn-group btn-group-sm" role="group" id="backgroundPatternToggle">
+                            <input type="radio" class="btn-check pattern-light-btn" name="backgroundPattern"
+                                id="lightPattern" autocomplete="off" checked>
                             <label class="btn btn-outline-secondary" for="lightPattern">
                                 <span class="material-symbols-outlined">light_mode</span>
                             </label>
-                            <input type="radio"
-                                   class="btn-check pattern-dark-btn"
-                                   name="backgroundPattern"
-                                   id="darkPattern"
-                                   autocomplete="off">
+                            <input type="radio" class="btn-check pattern-dark-btn" name="backgroundPattern"
+                                id="darkPattern" autocomplete="off">
                             <label class="btn btn-outline-secondary" for="darkPattern">
                                 <span class="material-symbols-outlined">dark_mode</span>
                             </label>
@@ -45,23 +32,17 @@
                     <div class="header-divider"></div>
                     <!-- Filter Toggle Group -->
                     <div class="control-group">
-                        <button id="filterToggleBtn"
-                                class="btn btn-outline-primary btn-sm"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#filterCollapse"
-                                aria-expanded="true"
-                                aria-controls="filterCollapse">
+                        <button id="filterToggleBtn" class="btn btn-outline-primary btn-sm" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="true"
+                            aria-controls="filterCollapse">
                             <span class="material-symbols-outlined me-1">tune</span>
                             <span id="filterToggleText">{% trans 'Filters' %}</span>
                             <span class="material-symbols-outlined ms-1" id="filterToggleIcon">expand_less</span>
                         </button>
                     </div>
                     <!-- Close Button -->
-                    <button type="button"
-                            class="btn-close ms-2"
-                            data-bs-dismiss="modal"
-                            aria-label='{% trans "Close" %}'></button>
+                    <button type="button" class="btn-close ms-2" data-bs-dismiss="modal"
+                        aria-label='{% trans "Close" %}'></button>
                 </div>
             </div>
             <div class="modal-body">

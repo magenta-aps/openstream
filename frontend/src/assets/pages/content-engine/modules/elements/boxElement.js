@@ -11,12 +11,15 @@ import { GridUtils } from "../config/gridConfig.js";
  * The Box element is a simple generic box with no content.
  * Default appearance: black background, transparent border.
  */
-export function addBoxElement() {
+function addBoxElement() {
   if (store.currentSlideIndex === -1) return;
   pushCurrentSlideState();
 
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = GridUtils.getDefaultElementSize("medium");
+  const centeredPos = GridUtils.getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
   const newBox = {
     id: store.elementIdCounter++,
     type: "box",
@@ -39,8 +42,7 @@ export function addBoxElement() {
 /**
  * Render helper used by renderSlide.js
  */
-export function _renderBox() {
-}
+export function _renderBox() {}
 
 export function initBoxElement() {
   const btn = document.querySelector('[data-type="box"]');

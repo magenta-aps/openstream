@@ -75,7 +75,7 @@ Lint Frontend JavaScript:
     - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run lint
 
-Check Unused Frontend Translations:
+Check Frontend JavaScript formatting:
   extends: .lint-default
   image: node:24-alpine
   cache:
@@ -86,7 +86,60 @@ Check Unused Frontend Translations:
       - frontend/node_modules/
   script:
     - cd $CI_PROJECT_DIR/frontend && npm ci
-    - npm run checkunusedtranslations
+    - npm run check-js
+
+Check Frontend SCSS formatting:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run check:scss
+
+Check Frontend Templates formatting:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run check:templates
+
+Check Frontend Unused Exports:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run knip
+
+Check Frontend Translations:
+  extends: .lint-default
+  image: node:24-alpine
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci
+    - npm run build
+    - npm run checktranslations -- --skip-build
 
 #############
 #  Testing  #

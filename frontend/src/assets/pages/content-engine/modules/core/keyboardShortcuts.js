@@ -54,10 +54,22 @@ document.addEventListener("keydown", (e) => {
   // Push undo snapshot once at start of continuous key press
   if (!e.repeat) pushCurrentSlideState();
 
-  const currentX = typeof selData.gridX === "number" ? selData.gridX : (parseInt(selEl.style.left, 10) || 0);
-  const currentY = typeof selData.gridY === "number" ? selData.gridY : (parseInt(selEl.style.top, 10) || 0);
-  const currentWidth = typeof selData.gridWidth === "number" ? selData.gridWidth : (parseInt(selEl.style.width, 10) || 1);
-  const currentHeight = typeof selData.gridHeight === "number" ? selData.gridHeight : (parseInt(selEl.style.height, 10) || 1);
+  const currentX =
+    typeof selData.gridX === "number"
+      ? selData.gridX
+      : parseInt(selEl.style.left, 10) || 0;
+  const currentY =
+    typeof selData.gridY === "number"
+      ? selData.gridY
+      : parseInt(selEl.style.top, 10) || 0;
+  const currentWidth =
+    typeof selData.gridWidth === "number"
+      ? selData.gridWidth
+      : parseInt(selEl.style.width, 10) || 1;
+  const currentHeight =
+    typeof selData.gridHeight === "number"
+      ? selData.gridHeight
+      : parseInt(selEl.style.height, 10) || 1;
 
   let newX = currentX;
   let newY = currentY;

@@ -85,8 +85,12 @@ function applyBorderRadiusToElement(element, radius, corners) {
   } else {
     element.style.borderTopLeftRadius = corners.topLeft ? `${radius}px` : "0";
     element.style.borderTopRightRadius = corners.topRight ? `${radius}px` : "0";
-    element.style.borderBottomRightRadius = corners.bottomRight ? `${radius}px` : "0";
-    element.style.borderBottomLeftRadius = corners.bottomLeft ? `${radius}px` : "0";
+    element.style.borderBottomRightRadius = corners.bottomRight
+      ? `${radius}px`
+      : "0";
+    element.style.borderBottomLeftRadius = corners.bottomLeft
+      ? `${radius}px`
+      : "0";
   }
 }
 
@@ -136,11 +140,9 @@ function buildStylePanelHtml(elData) {
     color: "#000000",
   };
 
-  const rotation =
-    typeof elData.rotation === "number" ? elData.rotation : 0;
+  const rotation = typeof elData.rotation === "number" ? elData.rotation : 0;
   const blur = typeof elData.blur === "number" ? elData.blur : 0;
-  const grayscale =
-    typeof elData.grayscale === "number" ? elData.grayscale : 0;
+  const grayscale = typeof elData.grayscale === "number" ? elData.grayscale : 0;
   const scale = elData.scale ? parseFloat(elData.scale) : 1;
   const paddingPct = elData.padding ? parseFloat(elData.padding) : 0;
   const paddingSliderVal = paddingPct * 5;
@@ -179,11 +181,17 @@ function buildStylePanelHtml(elData) {
       "opacity",
       gettext("Opacity"),
       `<div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Background")}: <span data-role="bg-opacity-val">${Math.round(bgOpacity * 100)}%</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Background")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(bgOpacity * 100)}" data-role="bg-opacity-val">
+        </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${bgOpacity}" data-role="bg-opacity-slider">
       </div>
       <div>
-        <label class="form-label small mb-1">${gettext("Element")}: <span data-role="el-opacity-val">${Math.round(elementOpacity * 100)}%</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Element")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(elementOpacity * 100)}" data-role="el-opacity-val">
+        </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${elementOpacity}" data-role="el-opacity-slider">
       </div>`,
     ) +
@@ -192,7 +200,10 @@ function buildStylePanelHtml(elData) {
       "border_style",
       gettext("Border"),
       `<div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Thickness")}: <span data-role="border-thickness-val">${bd.thickness}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Thickness")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="60" step="1" value="${bd.thickness}" data-role="border-thickness-val">
+        </div>
         <input type="range" class="form-range" min="0" max="60" value="${bd.thickness}" data-role="border-thickness-slider">
       </div>
       <div class="mb-2 d-flex align-items-center gap-2">
@@ -216,7 +227,10 @@ function buildStylePanelHtml(elData) {
       "rounded_corner",
       gettext("Border Radius"),
       `<div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Radius")}: <span data-role="border-radius-val">${borderRadius}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Radius")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${borderRadius}" data-role="border-radius-val">
+        </div>
         <input type="range" class="form-range" min="0" max="100" value="${borderRadius}" data-role="border-radius-slider">
       </div>
       <div class="mb-2">
@@ -237,19 +251,31 @@ function buildStylePanelHtml(elData) {
       "shadow",
       gettext("Box Shadow"),
       `<div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Horizontal")}: <span data-role="shadow-h-val">${sd.horizontalOffset}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Horizontal")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.horizontalOffset}" data-role="shadow-h-val">
+        </div>
         <input type="range" class="form-range" min="-50" max="50" value="${sd.horizontalOffset}" data-role="shadow-h-slider">
       </div>
       <div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Vertical")}: <span data-role="shadow-v-val">${sd.verticalOffset}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Vertical")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.verticalOffset}" data-role="shadow-v-val">
+        </div>
         <input type="range" class="form-range" min="-50" max="50" value="${sd.verticalOffset}" data-role="shadow-v-slider">
       </div>
       <div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Blur")}: <span data-role="shadow-blur-val">${sd.blurRadius}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Blur")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${sd.blurRadius}" data-role="shadow-blur-val">
+        </div>
         <input type="range" class="form-range" min="0" max="50" value="${sd.blurRadius}" data-role="shadow-blur-slider">
       </div>
       <div class="mb-2">
-        <label class="form-label small mb-1">${gettext("Spread")}: <span data-role="shadow-spread-val">${sd.spreadRadius}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Spread")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-20" max="20" step="1" value="${sd.spreadRadius}" data-role="shadow-spread-val">
+        </div>
         <input type="range" class="form-range" min="-20" max="20" value="${sd.spreadRadius}" data-role="shadow-spread-slider">
       </div>
       <div class="mb-2 d-flex align-items-center gap-2">
@@ -264,7 +290,10 @@ function buildStylePanelHtml(elData) {
       "rotate_right",
       gettext("Rotate"),
       `<div>
-        <label class="form-label small mb-1">${gettext("Rotation")}: <span data-role="rotate-val">${rotation}°</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Rotation")} (°)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-180" max="180" step="1" value="${rotation}" data-role="rotate-val">
+        </div>
         <input type="range" class="form-range" min="-180" max="180" step="5" value="${rotation}" data-role="rotate-slider">
       </div>`,
     ) +
@@ -273,7 +302,10 @@ function buildStylePanelHtml(elData) {
       "blur_on",
       gettext("Blur"),
       `<div>
-        <label class="form-label small mb-1">${gettext("Blur")}: <span data-role="blur-val">${blur}px</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Blur")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${blur}" data-role="blur-val">
+        </div>
         <input type="range" class="form-range" min="0" max="50" step="1" value="${blur}" data-role="blur-slider">
       </div>`,
     ) +
@@ -282,7 +314,10 @@ function buildStylePanelHtml(elData) {
       "filter_b_and_w",
       gettext("Grayscale"),
       `<div>
-        <label class="form-label small mb-1">${gettext("Grayscale")}: <span data-role="grayscale-val">${grayscale}%</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Grayscale")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-val">
+        </div>
         <input type="range" class="form-range" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-slider">
       </div>`,
     ) +
@@ -291,7 +326,10 @@ function buildStylePanelHtml(elData) {
       "zoom_in",
       gettext("Scale"),
       `<div>
-        <label class="form-label small mb-1">${gettext("Scale")}: <span data-role="scale-val">${scale}x</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Scale")} (×)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="1" max="5" step="0.1" value="${scale.toFixed(1)}" data-role="scale-val">
+        </div>
         <input type="range" class="form-range" min="1" max="5" step="0.1" value="${scale}" data-role="scale-slider">
       </div>`,
     ) +
@@ -300,7 +338,10 @@ function buildStylePanelHtml(elData) {
       "padding",
       gettext("Padding"),
       `<div>
-        <label class="form-label small mb-1">${gettext("Padding")}: <span data-role="padding-val">${paddingPct}%</span></label>
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <label class="form-label small mb-0">${gettext("Padding")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="20" step="0.2" value="${paddingPct}" data-role="padding-val">
+        </div>
         <input type="range" class="form-range" min="0" max="100" step="1" value="${paddingSliderVal}" data-role="padding-slider">
       </div>`,
     ) +
@@ -336,7 +377,8 @@ function attachSectionToggles(panel) {
       const nowCollapsed = body.classList.toggle("d-none");
       _sectionCollapsed[id] = nowCollapsed;
       const chevron = btn.querySelector(".material-symbols-outlined");
-      if (chevron) chevron.textContent = nowCollapsed ? "chevron_right" : "expand_more";
+      if (chevron)
+        chevron.textContent = nowCollapsed ? "chevron_right" : "expand_more";
     });
   });
 }
@@ -381,15 +423,33 @@ function attachStyleListeners(panel) {
   });
 
   // ── Opacity ───────────────────────────────────────────────────────────────
-  const bgOpacitySlider = panel.querySelector('[data-role="bg-opacity-slider"]');
+  const bgOpacitySlider = panel.querySelector(
+    '[data-role="bg-opacity-slider"]',
+  );
   const bgOpacityVal = panel.querySelector('[data-role="bg-opacity-val"]');
-  const elOpacitySlider = panel.querySelector('[data-role="el-opacity-slider"]');
+  const elOpacitySlider = panel.querySelector(
+    '[data-role="el-opacity-slider"]',
+  );
   const elOpacityVal = panel.querySelector('[data-role="el-opacity-val"]');
 
   registerListener(bgOpacitySlider, "pointerdown", safePush);
   registerListener(bgOpacitySlider, "input", () => {
     const val = parseFloat(bgOpacitySlider.value);
-    if (bgOpacityVal) bgOpacityVal.textContent = Math.round(val * 100) + "%";
+    if (bgOpacityVal) bgOpacityVal.value = Math.round(val * 100);
+    if (!data() || !el()) return;
+    data().backgroundOpacity = val;
+    if (data().backgroundColor) {
+      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
+    }
+  });
+  registerListener(bgOpacityVal, "focus", safePush);
+  registerListener(bgOpacityVal, "input", () => {
+    let pct = parseInt(bgOpacityVal.value);
+    if (isNaN(pct)) return;
+    pct = Math.min(100, Math.max(0, pct));
+    const val = pct / 100;
+    bgOpacitySlider.value = val;
+    bgOpacityVal.value = pct;
     if (!data() || !el()) return;
     data().backgroundOpacity = val;
     if (data().backgroundColor) {
@@ -400,22 +460,45 @@ function attachStyleListeners(panel) {
   registerListener(elOpacitySlider, "pointerdown", safePush);
   registerListener(elOpacitySlider, "input", () => {
     const val = parseFloat(elOpacitySlider.value);
-    if (elOpacityVal) elOpacityVal.textContent = Math.round(val * 100) + "%";
+    if (elOpacityVal) elOpacityVal.value = Math.round(val * 100);
+    if (!data() || !el()) return;
+    data().opacity = val;
+    el().style.setProperty("opacity", val, "important");
+  });
+  registerListener(elOpacityVal, "focus", safePush);
+  registerListener(elOpacityVal, "input", () => {
+    let pct = parseInt(elOpacityVal.value);
+    if (isNaN(pct)) return;
+    pct = Math.min(100, Math.max(0, pct));
+    const val = pct / 100;
+    elOpacitySlider.value = val;
+    elOpacityVal.value = pct;
     if (!data() || !el()) return;
     data().opacity = val;
     el().style.setProperty("opacity", val, "important");
   });
 
   // ── Border ────────────────────────────────────────────────────────────────
-  const borderThicknessSlider = panel.querySelector('[data-role="border-thickness-slider"]');
-  const borderThicknessVal = panel.querySelector('[data-role="border-thickness-val"]');
-  const borderColorSwatch = panel.querySelector('[data-role="border-color-swatch"]');
-  const borderColorText = panel.querySelector('[data-role="border-color-text"]');
+  const borderThicknessSlider = panel.querySelector(
+    '[data-role="border-thickness-slider"]',
+  );
+  const borderThicknessVal = panel.querySelector(
+    '[data-role="border-thickness-val"]',
+  );
+  const borderColorSwatch = panel.querySelector(
+    '[data-role="border-color-swatch"]',
+  );
+  const borderColorText = panel.querySelector(
+    '[data-role="border-color-text"]',
+  );
   const borderSideTop = panel.querySelector('[data-role="border-side-top"]');
-  const borderSideRight = panel.querySelector('[data-role="border-side-right"]');
-  const borderSideBottom = panel.querySelector('[data-role="border-side-bottom"]');
+  const borderSideRight = panel.querySelector(
+    '[data-role="border-side-right"]',
+  );
+  const borderSideBottom = panel.querySelector(
+    '[data-role="border-side-bottom"]',
+  );
   const borderSideLeft = panel.querySelector('[data-role="border-side-left"]');
-
 
   const applyBorder = () => {
     if (!el() || !data()) return;
@@ -434,7 +517,17 @@ function attachStyleListeners(panel) {
 
   registerListener(borderThicknessSlider, "pointerdown", safePush);
   registerListener(borderThicknessSlider, "input", () => {
-    if (borderThicknessVal) borderThicknessVal.textContent = borderThicknessSlider.value + "px";
+    if (borderThicknessVal)
+      borderThicknessVal.value = borderThicknessSlider.value;
+    applyBorder();
+  });
+  registerListener(borderThicknessVal, "focus", safePush);
+  registerListener(borderThicknessVal, "input", () => {
+    let v = parseInt(borderThicknessVal.value);
+    if (isNaN(v)) return;
+    v = Math.min(60, Math.max(0, v));
+    borderThicknessSlider.value = v;
+    borderThicknessVal.value = v;
     applyBorder();
   });
 
@@ -451,14 +544,20 @@ function attachStyleListeners(panel) {
   });
 
   [borderSideTop, borderSideRight, borderSideBottom, borderSideLeft].forEach(
-    (cb) => registerListener(cb, "change", () => { safePush(); applyBorder(); }),
+    (cb) =>
+      registerListener(cb, "change", () => {
+        safePush();
+        applyBorder();
+      }),
   );
 
   // ── Border Radius ─────────────────────────────────────────────────────────
   const brSlider = panel.querySelector('[data-role="border-radius-slider"]');
   const brVal = panel.querySelector('[data-role="border-radius-val"]');
   const brCornerAll = panel.querySelector('[data-role="br-corner-all"]');
-  const brIndividual = panel.querySelector('[data-role="br-individual-corners"]');
+  const brIndividual = panel.querySelector(
+    '[data-role="br-individual-corners"]',
+  );
   const brCornerTL = panel.querySelector('[data-role="br-corner-tl"]');
   const brCornerTR = panel.querySelector('[data-role="br-corner-tr"]');
   const brCornerBR = panel.querySelector('[data-role="br-corner-br"]');
@@ -481,18 +580,31 @@ function attachStyleListeners(panel) {
 
   registerListener(brSlider, "pointerdown", safePush);
   registerListener(brSlider, "input", () => {
-    if (brVal) brVal.textContent = brSlider.value + "px";
+    if (brVal) brVal.value = brSlider.value;
+    applyBR();
+  });
+  registerListener(brVal, "focus", safePush);
+  registerListener(brVal, "input", () => {
+    let v = parseInt(brVal.value);
+    if (isNaN(v)) return;
+    v = Math.min(100, Math.max(0, v));
+    brSlider.value = v;
+    brVal.value = v;
     applyBR();
   });
 
   registerListener(brCornerAll, "change", () => {
-    if (brIndividual) brIndividual.classList.toggle("d-none", brCornerAll.checked);
+    if (brIndividual)
+      brIndividual.classList.toggle("d-none", brCornerAll.checked);
     safePush();
     applyBR();
   });
 
-  [brCornerTL, brCornerTR, brCornerBR, brCornerBL].forEach(
-    (cb) => registerListener(cb, "change", () => { safePush(); applyBR(); }),
+  [brCornerTL, brCornerTR, brCornerBR, brCornerBL].forEach((cb) =>
+    registerListener(cb, "change", () => {
+      safePush();
+      applyBR();
+    }),
   );
 
   // ── Box Shadow ────────────────────────────────────────────────────────────
@@ -500,12 +612,22 @@ function attachStyleListeners(panel) {
   const shadowHVal = panel.querySelector('[data-role="shadow-h-val"]');
   const shadowV = panel.querySelector('[data-role="shadow-v-slider"]');
   const shadowVVal = panel.querySelector('[data-role="shadow-v-val"]');
-  const shadowBlurSlider = panel.querySelector('[data-role="shadow-blur-slider"]');
+  const shadowBlurSlider = panel.querySelector(
+    '[data-role="shadow-blur-slider"]',
+  );
   const shadowBlurVal = panel.querySelector('[data-role="shadow-blur-val"]');
-  const shadowSpread = panel.querySelector('[data-role="shadow-spread-slider"]');
-  const shadowSpreadVal = panel.querySelector('[data-role="shadow-spread-val"]');
-  const shadowColorSwatch = panel.querySelector('[data-role="shadow-color-swatch"]');
-  const shadowColorText = panel.querySelector('[data-role="shadow-color-text"]');
+  const shadowSpread = panel.querySelector(
+    '[data-role="shadow-spread-slider"]',
+  );
+  const shadowSpreadVal = panel.querySelector(
+    '[data-role="shadow-spread-val"]',
+  );
+  const shadowColorSwatch = panel.querySelector(
+    '[data-role="shadow-color-swatch"]',
+  );
+  const shadowColorText = panel.querySelector(
+    '[data-role="shadow-color-text"]',
+  );
   const shadowRemoveBtn = panel.querySelector('[data-role="shadow-remove"]');
 
   const applyShadow = () => {
@@ -522,17 +644,26 @@ function attachStyleListeners(panel) {
     data().boxShadow = shadowData.color;
   };
 
-  const bindShadowSlider = (slider, valEl, suffix) => {
+  const bindShadowSlider = (slider, valEl, min, max) => {
     registerListener(slider, "pointerdown", safePush);
     registerListener(slider, "input", () => {
-      if (valEl) valEl.textContent = slider.value + suffix;
+      if (valEl) valEl.value = slider.value;
+      applyShadow();
+    });
+    registerListener(valEl, "focus", safePush);
+    registerListener(valEl, "input", () => {
+      let v = parseInt(valEl.value);
+      if (isNaN(v)) return;
+      v = Math.min(max, Math.max(min, v));
+      slider.value = v;
+      valEl.value = v;
       applyShadow();
     });
   };
-  bindShadowSlider(shadowH, shadowHVal, "px");
-  bindShadowSlider(shadowV, shadowVVal, "px");
-  bindShadowSlider(shadowBlurSlider, shadowBlurVal, "px");
-  bindShadowSlider(shadowSpread, shadowSpreadVal, "px");
+  bindShadowSlider(shadowH, shadowHVal, -50, 50);
+  bindShadowSlider(shadowV, shadowVVal, -50, 50);
+  bindShadowSlider(shadowBlurSlider, shadowBlurVal, 0, 50);
+  bindShadowSlider(shadowSpread, shadowSpreadVal, -20, 20);
 
   registerListener(shadowColorSwatch, "click", (e) => {
     e.stopPropagation();
@@ -562,7 +693,18 @@ function attachStyleListeners(panel) {
   registerListener(rotateSlider, "pointerdown", safePush);
   registerListener(rotateSlider, "input", () => {
     const deg = parseFloat(rotateSlider.value);
-    if (rotateValEl) rotateValEl.textContent = deg + "°";
+    if (rotateValEl) rotateValEl.value = deg;
+    if (!data() || !el()) return;
+    data().rotation = deg;
+    el().style.rotate = `${deg}deg`;
+  });
+  registerListener(rotateValEl, "focus", safePush);
+  registerListener(rotateValEl, "input", () => {
+    let deg = parseFloat(rotateValEl.value);
+    if (isNaN(deg)) return;
+    deg = Math.min(180, Math.max(-180, deg));
+    rotateSlider.value = deg;
+    rotateValEl.value = deg;
     if (!data() || !el()) return;
     data().rotation = deg;
     el().style.rotate = `${deg}deg`;
@@ -575,7 +717,18 @@ function attachStyleListeners(panel) {
   registerListener(blurSlider, "pointerdown", safePush);
   registerListener(blurSlider, "input", () => {
     const px = parseInt(blurSlider.value);
-    if (blurValEl) blurValEl.textContent = px + "px";
+    if (blurValEl) blurValEl.value = px;
+    if (!data() || !el()) return;
+    data().blur = px;
+    applyFilter(el(), "blur", `blur(${px}px)`);
+  });
+  registerListener(blurValEl, "focus", safePush);
+  registerListener(blurValEl, "input", () => {
+    let px = parseInt(blurValEl.value);
+    if (isNaN(px)) return;
+    px = Math.min(50, Math.max(0, px));
+    blurSlider.value = px;
+    blurValEl.value = px;
     if (!data() || !el()) return;
     data().blur = px;
     applyFilter(el(), "blur", `blur(${px}px)`);
@@ -588,7 +741,18 @@ function attachStyleListeners(panel) {
   registerListener(grayscaleSlider, "pointerdown", safePush);
   registerListener(grayscaleSlider, "input", () => {
     const pct = parseInt(grayscaleSlider.value);
-    if (grayscaleValEl) grayscaleValEl.textContent = pct + "%";
+    if (grayscaleValEl) grayscaleValEl.value = pct;
+    if (!data() || !el()) return;
+    data().grayscale = pct;
+    applyFilter(el(), "grayscale", `grayscale(${pct}%)`);
+  });
+  registerListener(grayscaleValEl, "focus", safePush);
+  registerListener(grayscaleValEl, "input", () => {
+    let pct = parseInt(grayscaleValEl.value);
+    if (isNaN(pct)) return;
+    pct = Math.min(100, Math.max(0, pct));
+    grayscaleSlider.value = pct;
+    grayscaleValEl.value = pct;
     if (!data() || !el()) return;
     data().grayscale = pct;
     applyFilter(el(), "grayscale", `grayscale(${pct}%)`);
@@ -601,7 +765,18 @@ function attachStyleListeners(panel) {
   registerListener(scaleSlider, "pointerdown", safePush);
   registerListener(scaleSlider, "input", () => {
     const val = parseFloat(scaleSlider.value);
-    if (scaleValEl) scaleValEl.textContent = val.toFixed(1) + "x";
+    if (scaleValEl) scaleValEl.value = val.toFixed(1);
+    if (!data() || !el()) return;
+    data().scale = val.toString();
+    el().style.scale = val.toString();
+  });
+  registerListener(scaleValEl, "focus", safePush);
+  registerListener(scaleValEl, "input", () => {
+    let val = parseFloat(scaleValEl.value);
+    if (isNaN(val)) return;
+    val = Math.min(5, Math.max(1, val));
+    scaleSlider.value = val;
+    scaleValEl.value = val.toFixed(1);
     if (!data() || !el()) return;
     data().scale = val.toString();
     el().style.scale = val.toString();
@@ -614,10 +789,21 @@ function attachStyleListeners(panel) {
   registerListener(paddingSliderEl, "pointerdown", safePush);
   registerListener(paddingSliderEl, "input", () => {
     const effective = parseFloat(paddingSliderEl.value) / 5;
-    if (paddingValEl) paddingValEl.textContent = effective + "%";
+    if (paddingValEl) paddingValEl.value = effective;
     if (!data() || !el()) return;
     data().padding = effective + "%";
     el().style.padding = effective + "%";
+  });
+  registerListener(paddingValEl, "focus", safePush);
+  registerListener(paddingValEl, "input", () => {
+    let pct = parseFloat(paddingValEl.value);
+    if (isNaN(pct)) return;
+    pct = Math.min(20, Math.max(0, pct));
+    paddingSliderEl.value = pct * 5;
+    paddingValEl.value = pct;
+    if (!data() || !el()) return;
+    data().padding = pct + "%";
+    el().style.padding = pct + "%";
   });
 
   // ── Mirror ────────────────────────────────────────────────────────────────
@@ -628,7 +814,10 @@ function attachStyleListeners(panel) {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: mirrorHBtn.checked, vertical: mirror.vertical };
+    const newMirror = {
+      horizontal: mirrorHBtn.checked,
+      vertical: mirror.vertical,
+    };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
@@ -637,7 +826,10 @@ function attachStyleListeners(panel) {
     if (!data() || !el()) return;
     safePush();
     const mirror = data().mirror || { horizontal: false, vertical: false };
-    const newMirror = { horizontal: mirror.horizontal, vertical: mirrorVBtn.checked };
+    const newMirror = {
+      horizontal: mirror.horizontal,
+      vertical: mirrorVBtn.checked,
+    };
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
@@ -654,7 +846,9 @@ export function renderElementStyleSidebar() {
   const elementChanged = currentId !== _lastRenderedElementId;
 
   // Suppress rebuild while a color palette is open (it lives outside the panel)
-  const isColorPickerOpen = !!document.querySelector(".custom-color-palette.popover");
+  const isColorPickerOpen = !!document.querySelector(
+    ".custom-color-palette.popover",
+  );
   const isFocused = panel.contains(document.activeElement) || isColorPickerOpen;
 
   if (!elData) {

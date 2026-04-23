@@ -5,8 +5,8 @@
         {{#*inline "header"}}
             {{> base/modal/modal-title title="Edit Category"}}
             {{> base/modal/modal-header-close}}
-    {{/inline}}
-        
+        {{/inline}}
+
         {{#*inline "body"}}
             {{> base/form/label for="categorySelect" text="Category"}}
             <div class="d-flex">
@@ -14,14 +14,14 @@
                     <!-- (No Category) + categories inserted by JS -->
                 </select>
             </div>
-    {{/inline}}
-        
+        {{/inline}}
+
         {{#*inline "footer"}}
             {{> base/modal/modal-footer-close btn-text="Cancel"}}
             <button type="submit" class="btn btn-primary">
                 <span class="material-symbols-outlined me-1">save</span>
                 {% trans "Save Changes" %}
             </button>
-    {{/inline}}
-{{/base/modal/modal}}
+        {{/inline}}
+    {{/base/modal/modal}}
 </form>

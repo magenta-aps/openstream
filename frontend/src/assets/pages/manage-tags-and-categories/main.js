@@ -2,11 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import * as bootstrap from "bootstrap";
-import {
-  gettext,
-  translateHTML,
-  fetchUserLangugage,
-} from "../../utils/locales";
+import { gettext, translateHTML } from "../../utils/locales";
+
+const CANNOT_DELETE_MSGS = {
+  tag: gettext("This tag cannot be deleted because it is being used"),
+  category: gettext("This category cannot be deleted because it is being used"),
+};
+
+const ITEM_TYPE_LABELS = {
+  tag: gettext("Tag"),
+  category: gettext("Category"),
+};
 import {
   validateToken,
   makeActiveInNav,
@@ -65,7 +71,6 @@ let deleteType = null; // "category" or "tag"
 // Initialize the page
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
-  await fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/manage-categories-and-tags");
   initOrgUrlRouting();
@@ -208,7 +213,7 @@ async function saveCategory() {
   } catch (error) {
     console.error("Error saving category:", error);
     if (error.non_field_errors) {
-      showToast(gettext(error.non_field_errors), "Error");
+      showToast(error.non_field_errors, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save category"), "Error");
     }
@@ -246,7 +251,7 @@ async function saveTag() {
   } catch (error) {
     console.error("Error saving tag:", error);
     if (error.non_field_errors) {
-      showToast(gettext(error.non_field_errors), "Error");
+      showToast(error.non_field_errors, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save tag"), "Error");
     }
@@ -257,7 +262,7 @@ async function saveTag() {
 function showDeleteConfirmation(item, type) {
   itemToDelete = item;
   deleteType = type;
-  deleteItemName.textContent = `${item.name} (${gettext(type)})`;
+  deleteItemName.textContent = `${item.name} (${ITEM_TYPE_LABELS[type] || type})`;
   deleteConfirmModal.show();
 }
 
@@ -286,9 +291,8 @@ async function confirmDelete() {
     console.error(`Error deleting ${deleteType}:`, error);
     showToast(
       error.detail ||
-        gettext(
-          `This ${deleteType} cannot be deleted because it is being used`,
-        ),
+        CANNOT_DELETE_MSGS[deleteType] ||
+        gettext("This item cannot be deleted because it is being used"),
       "Error",
     );
   } finally {
@@ -406,5 +410,3 @@ function renderTags(tags) {
     tagsTableBody.appendChild(row);
   });
 }
-
-

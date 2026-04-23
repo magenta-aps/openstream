@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-// htmlElement.js
 // Handles creation, editing and rendering of custom HTML elements that are “sandboxed”
-// inside iframes.  Uses Monaco (if present) but gracefully falls     originSlideIndex: store.currentSlideIndex, // Track which slide this element was created on
-
+// inside iframes. Uses Monaco (if present) but gracefully falls back to textareas
 // if Monaco failed to load.
 
 /*********************************
@@ -18,6 +16,24 @@ import { queryParams, showToast } from "../../../../utils/utils.js";
 import { GridUtils } from "../config/gridConfig.js";
 import * as bootstrap from "bootstrap";
 import loader from "@monaco-editor/loader";
+import * as monaco from "monaco-editor";
+import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
+import cssWorker from "monaco-editor/esm/vs/language/css/css.worker?worker";
+import htmlWorker from "monaco-editor/esm/vs/language/html/html.worker?worker";
+import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
+
+self.MonacoEnvironment = {
+  getWorker(_, label) {
+    if (label === "css" || label === "scss" || label === "less")
+      return new cssWorker();
+    if (label === "html" || label === "handlebars" || label === "razor")
+      return new htmlWorker();
+    if (label === "typescript" || label === "javascript") return new tsWorker();
+    return new editorWorker();
+  },
+};
+
+loader.config({ monaco });
 
 // ――― Re‑usable debouncer — single instance for the whole module ―――
 function debounce(fn, delay = 300) {
@@ -31,10 +47,9 @@ function debounce(fn, delay = 300) {
 /*********************************
  *  MONACO LOADER (singleton)    *
  *********************************/
-// Using @monaco-editor/loader for modern ES6 imports with Vite
 let _monacoPromise = null;
 function loadMonaco() {
-  if (_monacoPromise) return _monacoPromise; // already in flight / done
+  if (_monacoPromise) return _monacoPromise;
 
   _monacoPromise = loader
     .init()
@@ -266,8 +281,11 @@ function saveHtmlElement(existingElement = null) {
       return;
     }
 
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = GridUtils.getDefaultElementSize("medium");
+    const centeredPos = GridUtils.getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newElement = {
       id: store.elementIdCounter++,
       type: "html",
@@ -403,4 +421,4 @@ document.addEventListener("DOMContentLoaded", () => {
 /*********************************
  *  PUBLIC EXPORTS               *
  *********************************/
-export { _renderHtmlElement, initHtmlElement, openHtmlElementModal };
+export { _renderHtmlElement, initHtmlElement };

@@ -226,9 +226,7 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
         slideObject.categoryName = templateCategory
           ? templateCategory.name
           : null;
-        const templateTags = Array.isArray(template.tags)
-          ? template.tags
-          : [];
+        const templateTags = Array.isArray(template.tags) ? template.tags : [];
         slideObject.tagIds = templateTags.map((tag) => tag.id);
         slideObject.tagNames = templateTags.map((tag) => tag.name || "");
 
@@ -323,7 +321,7 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
         syncGridToCurrentSlide(currentTemplateSlide);
       }
 
-        syncGridToCurrentSlide(currentTemplateSlide);
+      syncGridToCurrentSlide(currentTemplateSlide);
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
 
@@ -348,8 +346,10 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
   suborgId = suborgIdToUse;
   store.editorMode = "suborg_templates";
   store.globalTemplateContext = false;
-  const templateEditorLink  = document.querySelector('a[href="/manage-templates?mode=template_editor"]');
-  templateEditorLink.href = '/manage-templates?mode=suborg_templates';
+  const templateEditorLink = document.querySelector(
+    'a[href="/manage-templates?mode=template_editor"]',
+  );
+  templateEditorLink.href = "/manage-templates?mode=suborg_templates";
   try {
     // Ensure 'suborg_templates' branch exists and get its ID
     const suborgTemplatesBranchId = await ensureSuborgTemplatesBranch(suborgId);
@@ -376,61 +376,3 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
     );
   }
 }
-
-/**
- * Update a suborg template
- */
-export async function updateSuborgTemplate(templateId, templateData) {
-  try {
-    const resp = await fetch(
-      `${BASE_URL}/api/suborg-templates/${templateId}/`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(templateData),
-      },
-    );
-
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(JSON.stringify(err));
-    }
-
-    return await resp.json();
-  } catch (err) {
-    console.error("Error updating suborg template:", err);
-    throw err;
-  }
-}
-
-/**
- * Delete a suborg template
- */
-export async function deleteSuborgTemplate(templateId) {
-  try {
-    const resp = await fetch(
-      `${BASE_URL}/api/suborg-templates/${templateId}/`,
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(JSON.stringify(err));
-    }
-
-    return true;
-  } catch (err) {
-    console.error("Error deleting suborg template:", err);
-    throw err;
-  }
-}
-
-

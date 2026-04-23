@@ -6,12 +6,12 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
-import { translateHTML } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 import * as bootstrap from "bootstrap";
 
 export const FrontdeskLtkBorgerserviceSlideType = {
-  name: "Frontdesk LTK Borgerservice",
+  name: gettext("Frontdesk LTK Borgerservice"),
   description: "Display live frontdesk queue for LTK Borgerservice",
   categoryId: 1,
 

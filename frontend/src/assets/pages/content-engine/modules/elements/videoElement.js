@@ -39,8 +39,11 @@ function addVideoElementToSlide(videoId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = GridUtils.getDefaultElementSize("medium");
+    const centeredPos = GridUtils.getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newVideo = {
       id: store.elementIdCounter++,
       type: "video",
@@ -104,21 +107,30 @@ function showVideoAlignmentPopover(button) {
 
   const hGroup = document.createElement("div");
   hGroup.className = "d-flex gap-2 mb-3";
-  const currentHAlign = window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[0] || "center";
+  const currentHAlign =
+    window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[0] ||
+    "center";
 
   hOptions.forEach(({ value, icon, label }) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn btn-sm " + (currentHAlign === value ? "btn-primary" : "btn-outline-secondary");
+    btn.className =
+      "btn btn-sm " +
+      (currentHAlign === value ? "btn-primary" : "btn-outline-secondary");
     btn.title = label;
     btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:1rem">${icon}</span>`;
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type === "video") {
         pushCurrentSlideState();
-        const parts = (window.selectedElementForUpdate.element.objectPosition || "center center").split(" ");
+        const parts = (
+          window.selectedElementForUpdate.element.objectPosition ||
+          "center center"
+        ).split(" ");
         parts[0] = value;
-        window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
-        const video = window.selectedElementForUpdate.container.querySelector("video");
+        window.selectedElementForUpdate.element.objectPosition =
+          parts.join(" ");
+        const video =
+          window.selectedElementForUpdate.container.querySelector("video");
         if (video) video.style.objectPosition = parts.join(" ");
         document.getElementById("video-ha-left").checked = value === "left";
         document.getElementById("video-ha-center").checked = value === "center";
@@ -147,21 +159,30 @@ function showVideoAlignmentPopover(button) {
 
   const vGroup = document.createElement("div");
   vGroup.className = "d-flex gap-2";
-  const currentVAlign = window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[1] || "center";
+  const currentVAlign =
+    window.selectedElementForUpdate?.element?.objectPosition?.split(" ")[1] ||
+    "center";
 
   vOptions.forEach(({ value, icon, label }) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn btn-sm " + (currentVAlign === value ? "btn-primary" : "btn-outline-secondary");
+    btn.className =
+      "btn btn-sm " +
+      (currentVAlign === value ? "btn-primary" : "btn-outline-secondary");
     btn.title = label;
     btn.innerHTML = `<span class="material-symbols-outlined" style="font-size:1rem">${icon}</span>`;
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type === "video") {
         pushCurrentSlideState();
-        const parts = (window.selectedElementForUpdate.element.objectPosition || "center center").split(" ");
+        const parts = (
+          window.selectedElementForUpdate.element.objectPosition ||
+          "center center"
+        ).split(" ");
         parts[1] = value;
-        window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
-        const video = window.selectedElementForUpdate.container.querySelector("video");
+        window.selectedElementForUpdate.element.objectPosition =
+          parts.join(" ");
+        const video =
+          window.selectedElementForUpdate.container.querySelector("video");
         if (video) video.style.objectPosition = parts.join(" ");
         document.getElementById("video-va-top").checked = value === "top";
         document.getElementById("video-va-center").checked = value === "center";

@@ -252,7 +252,7 @@ function initTableEventListeners() {
 
 function addTableElementToSlide() {
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('table');
+  const defaultSize = GridUtils.getDefaultElementSize("table");
 
   const newTable = {
     id: store.elementIdCounter++,
@@ -1223,9 +1223,7 @@ function populateTableFontDropdowns() {
 
   // Add fetched custom fonts
   const activeSlide =
-    store.currentSlideIndex > -1
-      ? store.slides[store.currentSlideIndex]
-      : null;
+    store.currentSlideIndex > -1 ? store.slides[store.currentSlideIndex] : null;
   const availableFonts = getAvailableFonts({ slide: activeSlide });
   availableFonts.forEach((font) => {
     if (font.name) {
@@ -1322,8 +1320,8 @@ function showTableStructurePopover(button) {
   rowsInput.addEventListener("input", () => {
     clearTimeout(rowsDebounceTimer);
     rowsDebounceTimer = setTimeout(() => {
-    document.getElementById("table-rows").value = rowsInput.value;
-    updateTableStructure();
+      document.getElementById("table-rows").value = rowsInput.value;
+      updateTableStructure();
     }, 750);
   });
 
@@ -1345,13 +1343,13 @@ function showTableStructurePopover(button) {
   colsInput.value = document.getElementById("table-cols").value;
 
   let colDebounceTimer;
-  
+
   colsInput.addEventListener("input", () => {
     clearTimeout(colDebounceTimer);
     colDebounceTimer = setTimeout(() => {
       document.getElementById("table-cols").value = colsInput.value;
       updateTableStructure();
-    }, 750); 
+    }, 750);
   });
 
   colsDiv.appendChild(colsLabel);
@@ -1520,7 +1518,8 @@ function showTableTypographyPopover(button) {
 function showTableColorPopover(button) {
   // Remove any existing popovers
   document.querySelectorAll(".table-popover").forEach((p) => p.remove());
-  const previewContainerHeight = document.querySelector(".preview-container").offsetHeight + "px";
+  const previewContainerHeight =
+    document.querySelector(".preview-container").offsetHeight + "px";
   const popover = document.createElement("div");
   popover.className = "table-popover popover";
   popover.style.position = "absolute";

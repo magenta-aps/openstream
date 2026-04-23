@@ -26,11 +26,7 @@ updateNavbarBranchName();
 
 import { BASE_URL } from "../../utils/constants";
 
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -41,11 +37,7 @@ import {
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 makeActiveInNav("/manage-content");
 
@@ -300,7 +292,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function openCreateSlideshowModal() {
     {
-      createSlideshowName.value = gettext("New content") + ` ${allSlideshows.length + 1}`;
+      createSlideshowName.value =
+        gettext("New content") + ` ${allSlideshows.length + 1}`;
       setTimeout(() => {
         createSlideshowName.focus();
       }, 500); // Focus on name input after modal opens
@@ -349,7 +342,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
 
       // Initialize tags dropdown
-      initializeMultiSelectDropdown(tagsList, "tagsDropdownBtn", "tagsDropdownMenu");
+      initializeMultiSelectDropdown(
+        tagsList,
+        "tagsDropdownBtn",
+        "tagsDropdownMenu",
+      );
 
       createSlideshowModal.show();
     }
@@ -360,9 +357,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function renderAspectRatioSelection() {
-    const containers = document.querySelectorAll(
-      ".js-aspect-ratio-options",
-    );
+    const containers = document.querySelectorAll(".js-aspect-ratio-options");
 
     containers.forEach((container) => {
       const orientation = container.getAttribute("data-orientation");
@@ -381,11 +376,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       ratios.forEach((ratio) => {
         const wrapper = document.createElement("div");
-        wrapper.className = "resolution-option-wrapper d-flex flex-column align-items-center";
+        wrapper.className =
+          "resolution-option-wrapper d-flex flex-column align-items-center";
 
         if (ratio.note) {
           const note = document.createElement("div");
-          note.className = "resolution-option-note text-darker-gray small text-center";
+          note.className =
+            "resolution-option-note text-darker-gray small text-center";
           note.textContent = ratio.note;
           wrapper.appendChild(note);
         }
@@ -396,10 +393,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         option.setAttribute("data-width", ratio.width);
         option.setAttribute("data-height", ratio.height);
         option.setAttribute("data-ratio", ratio.value);
-        option.setAttribute("data-small-preview-width", ratio.smallMenuPreviewWidth);
-        option.setAttribute("data-small-preview-height", ratio.smallMenuPreviewHeight);
-        option.setAttribute("data-medium-preview-width", ratio.mediumMenuPreviewWidth);
-        option.setAttribute("data-medium-preview-height", ratio.mediumMenuPreviewHeight);
+        option.setAttribute(
+          "data-small-preview-width",
+          ratio.smallMenuPreviewWidth,
+        );
+        option.setAttribute(
+          "data-small-preview-height",
+          ratio.smallMenuPreviewHeight,
+        );
+        option.setAttribute(
+          "data-medium-preview-width",
+          ratio.mediumMenuPreviewWidth,
+        );
+        option.setAttribute(
+          "data-medium-preview-height",
+          ratio.mediumMenuPreviewHeight,
+        );
         option.style.width = `${ratio.smallMenuPreviewWidth}px`;
         option.style.height = `${ratio.smallMenuPreviewHeight}px`;
         option.title = ratio.label;
@@ -416,7 +425,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
 
       // Hide the entire aspect ratio section if there are no ratios to display
-      const aspectRatioContainer = container.closest(".js-aspect-ratio-options");
+      const aspectRatioContainer = container.closest(
+        ".js-aspect-ratio-options",
+      );
       if (aspectRatioContainer) {
         aspectRatioContainer.classList.toggle("d-none", ratios.length === 0);
       }
@@ -433,7 +444,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Remove active class from all options
         aspectRatioOptions.forEach((opt) => {
           opt.classList.remove("active");
-          opt.querySelector("i")?.remove(); 
+          opt.querySelector("i")?.remove();
         });
 
         // Add active class to clicked option
@@ -547,11 +558,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       slideshowCreatedModal.show();
 
       openSlideshowBtn.onclick = () => {
-        window.location.href = createUrl(`/edit-content?id=${data.id}&mode=edit`, true, true);
+        window.location.href = createUrl(
+          `/edit-content?id=${data.id}&mode=edit`,
+          true,
+          true,
+        );
       };
     } catch (err) {
       console.error(err);
-      showToast(gettext(err.message), "Error");
+      showToast(err.message, "Error");
     }
   });
 });
@@ -822,7 +837,7 @@ function renderSlideshowsTable(slideshows) {
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
-    openBtn.innerHTML = gettext(`Open`);
+    openBtn.innerHTML = gettext("Open");
     openBtn.href = `/edit-content?id=${ss.id}&mode=edit`;
     actionsCell.appendChild(openBtn);
     const duplicateBtn = document.createElement("button");
@@ -867,7 +882,7 @@ async function duplicateSlideshow(id) {
     applySearchFilterSort();
   } catch (err) {
     console.error(err);
-    showToast(gettext(err.message), "Error");
+    showToast(err.message, "Error");
   }
 }
 
@@ -919,7 +934,6 @@ window.openDeleteSlideshowModal = (id, name) => {
   deleteModal.show();
 };
 
-
 async function patchSlideshow(id, partialData) {
   try {
     await genericFetch(
@@ -933,7 +947,7 @@ async function patchSlideshow(id, partialData) {
   } catch (err) {
     console.error(err);
 
-    showToast(gettext(err.message || err.detail), "Error");
+    showToast(err.message || err.detail, "Error");
   }
 }
 
@@ -987,7 +1001,7 @@ function showTagsModal(slideshowId, tagsArr) {
 
 function createAlertElement(alertText) {
   return `<div class="alert alert-primary text-center mx-0" role="alert">
-           ${gettext(alertText)}
+           ${alertText}
      </div>`;
 }
 
@@ -1078,6 +1092,6 @@ document
       applySearchFilterSort();
     } catch (err) {
       console.error(err);
-      showToast(gettext(err.message), "Error");
+      showToast(err.message, "Error");
     }
   });

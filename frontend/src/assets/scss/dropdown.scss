@@ -2,28 +2,28 @@
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .multiSelectDropdownMenu {
-    max-height: 250px;
-    overflow-y: auto;
+  max-height: 250px;
+  overflow-y: auto;
 
-    .hide {
-        display: none;
-    }
+  .hide {
+    display: none;
+  }
 
-    .show {
-        display: block;
-    }
+  .show {
+    display: block;
+  }
 
-    .dropdownCheckboxesContainer {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.5rem;
-    }
+  .dropdownCheckboxesContainer {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
 }
 
 .multiSelectDropdownToggle .selected-values-text {
-    display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    gap: 5px;
-    width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  width: 100%;
 }

@@ -43,11 +43,9 @@ const extensionSelectEl = document.querySelector("#extension-select-wrapper");
 const tagInput = document.querySelector("#submitMediaTagsInput");
 const imageGrid = document.getElementById("imageGrid");
 
-export { bsMediaListModal };
-
 const currentMediaTags = new Set();
 const currentFilterTags = new Set();
-export let currentlyEditingMedia = null;
+let currentlyEditingMedia = null;
 let categories = [];
 let associatedBranches = [];
 let currentPage = 1;
@@ -122,7 +120,7 @@ let selectedFilesArray = [];
  * @param {(modal: MediaModal) => void} [onOpen] - runs when the modal is opened
  * @returns {MediaModal | null}
  */
-export function createMediaModal(modalID, formID, onOpen) {
+function createMediaModal(modalID, formID, onOpen) {
   const modal = document.getElementById(modalID);
   if (!modal) {
     console.error(`Could not find media modal with id: ${formID}`);
@@ -855,7 +853,7 @@ export async function handleUploadSubmit(
     msg: gettext("Media successfully uploaded"),
   };
   if (rejectedUploadsAmount > 0) {
-    console.log(rejectedUploads)
+    console.log(rejectedUploads);
     status.msg =
       rejectedUploads[0].reason["message"] ||
       `${gettext("Failed to upload files")}: ${rejectedUploadsAmount}`;

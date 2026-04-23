@@ -3,7 +3,10 @@
 import "./style.scss";
 import VanillaMarquee from "vanilla-marquee"; // Import vanilla-marquee
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
 
 // Parse config from query parameters
 const config = {

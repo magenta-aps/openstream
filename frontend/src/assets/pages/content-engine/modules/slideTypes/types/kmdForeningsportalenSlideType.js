@@ -10,7 +10,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const KmdForeningsportalenSlideType = {
-  name: "KMD - Foreningsportalen",
+  name: gettext("KMD - Foreningsportalen"),
   description: "Display booking overview from KMD Foreningsportalen system",
   categoryId: 1,
 
@@ -20,7 +20,10 @@ export const KmdForeningsportalenSlideType = {
 
   // Helper method to parse double-underscore separated strings into arrays
   _parseSeparatedValues(value) {
-    return (value || "").split("__").map((s) => s.trim()).filter(Boolean);
+    return (value || "")
+      .split("__")
+      .map((s) => s.trim())
+      .filter(Boolean);
   },
 
   async fetchLocationsData() {
@@ -88,7 +91,7 @@ export const KmdForeningsportalenSlideType = {
   populateFormData(config) {
     this.populateLocationOptions(config.location);
     this.updateSubLocationOptions(config.location, config.sub_locations);
-    this.ensureSkippedEventsInput(config.skipped_events); 
+    this.ensureSkippedEventsInput(config.skipped_events);
 
     // Populate marquee (scroll speed) control
     const scrollSpeedInput = document.getElementById("scroll-speed");
@@ -111,19 +114,23 @@ export const KmdForeningsportalenSlideType = {
     if (!hidden || !list) return;
 
     const items = this._parseSeparatedValues(hidden.value);
-    
-    list.innerHTML = items.map(item => `
+
+    list.innerHTML = items
+      .map(
+        (item) => `
       <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${item}">
         <span class="badge bg-secondary py-2">${item}</span>
         <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-event" aria-label="Remove">&minus;</button>
       </div>
-    `).join('');
+    `,
+      )
+      .join("");
   },
 
   ensureSkippedEventsInput(value) {
     const container = document.getElementById("skipped-events-container");
     const existingHidden = document.getElementById("skipped-events-input");
-    
+
     if (existingHidden) {
       existingHidden.value = value || "";
       this._renderSkippedEventsList();
@@ -248,7 +255,9 @@ export const KmdForeningsportalenSlideType = {
   _addListener(element, event, handler) {
     if (!element) return;
     element.addEventListener(event, handler);
-    this.eventListenerCleanup.push(() => element.removeEventListener(event, handler));
+    this.eventListenerCleanup.push(() =>
+      element.removeEventListener(event, handler),
+    );
   },
 
   // Setup listeners for skipped events section
@@ -260,12 +269,17 @@ export const KmdForeningsportalenSlideType = {
       skippedList: document.getElementById("skipped-events-list"),
     };
 
-    if (!elements.addBtn || !elements.skippedTextField || !elements.skippedField) return;
+    if (
+      !elements.addBtn ||
+      !elements.skippedTextField ||
+      !elements.skippedField
+    )
+      return;
 
     const addHandler = () => {
       const val = elements.skippedTextField.value.trim();
       if (!val) return;
-      
+
       const items = this._parseSeparatedValues(elements.skippedField.value);
       if (!items.includes(val)) {
         items.push(val);
@@ -286,12 +300,13 @@ export const KmdForeningsportalenSlideType = {
     if (elements.skippedList) {
       this._addListener(elements.skippedList, "click", (e) => {
         if (!e.target.classList.contains("remove-skipped-event")) return;
-        
+
         const item = e.target.closest(".skipped-event-item");
         if (!item) return;
-        
-        const items = this._parseSeparatedValues(elements.skippedField.value)
-          .filter((i) => i !== item.dataset.value);
+
+        const items = this._parseSeparatedValues(
+          elements.skippedField.value,
+        ).filter((i) => i !== item.dataset.value);
         elements.skippedField.value = items.join("__");
         this._renderSkippedEventsList();
       });

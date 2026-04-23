@@ -5,11 +5,11 @@
  * Dreambroker Video slide type definition
  ************************************************************/
 
-import { translateHTML } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const DreambrokerSlideType = {
-  name: "Dreambroker",
+  name: gettext("Dreambroker"),
   description: "Video player for Dreambroker video content",
   categoryId: 2, // Video category
 

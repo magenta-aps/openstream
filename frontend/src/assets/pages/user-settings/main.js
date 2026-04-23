@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 
-import { fetchUserLangugage, translateHTML } from "../../utils/locales";
+import { translateHTML, setLanguageCookie } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -20,7 +20,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   makeActiveInNav("/user-settings");
   updateNavbarUsername();
-  fetchUserLangugage();
   translateHTML();
   initOrgUrlRouting();
 
@@ -87,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await genericFetch(`${BASE_URL}/api/user/update/`, "PATCH", formData);
       showToast(gettext("User information updated successfully!"), "success");
       localStorage.setItem("username", formData.username);
-      localStorage.setItem("userLanguage", formData.language_preference);
+      setLanguageCookie(formData.language_preference);
       // Update the username in the UI if it's displayed in the header
       const usernameElement = document.getElementById("username");
       if (usernameElement) {

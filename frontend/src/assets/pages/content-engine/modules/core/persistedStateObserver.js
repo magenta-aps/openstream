@@ -45,7 +45,7 @@ export function observeValue(value) {
       value[i] = observeValue(value[i]);
     }
   } else {
-    Object.keys(value).forEach(key => {
+    Object.keys(value).forEach((key) => {
       value[key] = observeValue(value[key]);
     });
   }
@@ -100,8 +100,8 @@ export function definePersistedProperty(target, key) {
     enumerable: true,
     configurable: true,
   });
-  
-  // Update the original target with the proxy to ensure 
+
+  // Update the original target with the proxy to ensure
   // direct access to store.slides is also proxied.
   target[key] = currentValue;
 }

@@ -126,11 +126,6 @@ export async function updateTextFormattingSettings(partial, options = {}) {
   return getTextFormattingSettings();
 }
 
-export function setLocalTextFormattingSettings(partial = {}) {
-  cachedSettings = { ...cachedSettings, ...partial };
-  return getTextFormattingSettings();
-}
-
 export const TEXT_FORMATTING_FEATURES = Object.freeze({
   BOLD: "bold",
   ITALIC: "italic",

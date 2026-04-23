@@ -2,14 +2,15 @@
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="unpinConfirmationModal" ariaLabelledby="unpinConfirmationModalLabel" size="modal-sm"}}
     {{#*inline "header"}}
-    {{> base/modal/modal-title title="Unpin Element" id="unpinConfirmationModalLabel"}}
+        {{> base/modal/modal-title title="Unpin Element" id="unpinConfirmationModalLabel"}}
         {{> base/modal/modal-header-close}}
     {{/inline}}
 
     {{#*inline "body"}}
         <div class="alert alert-warning" role="alert">
             <i class="material-symbols-outlined me-2">warning</i>
-            <strong>{% trans "Important:" %}</strong> {% trans "When you unpin this element, it will only be visible on the slide where it was originally created." %}
+            <strong>{% trans "Important:" %}</strong>
+            {% trans "When you unpin this element, it will only be visible on the slide where it was originally created." %}
         </div>
 
         {{!-- Use form components for consistent markup --}}
@@ -18,7 +19,8 @@
             <div class="card bg-light">
                 <div class="card-body">
                     <h6 class="card-title mb-1">
-                        <i class="material-symbols-outlined me-2" style="font-size: 1.2em; vertical-align: middle">slideshow</i>
+                        <i class="material-symbols-outlined me-2"
+                            style="font-size: 1.2em; vertical-align: middle">slideshow</i>
                         <span id="originSlideName">{% trans "Slide Name" %}</span>
                     </h6>
                     <small class="text-muted">{% trans "Slide #" %}<span id="originSlideNumber">1</span></small>
@@ -30,7 +32,7 @@
     {{/inline}}
 
     {{#*inline "footer"}}
-    {{> base/modal/modal-footer-close btn-text="Cancel"}}
+        {{> base/modal/modal-footer-close btn-text="Cancel"}}
         {{> base/buttons/icon-button type='button' id='confirmUnpinBtn' variant='warning' icon='push_pin' text='Unpin'}}
     {{/inline}}
 {{/base/modal/modal}}

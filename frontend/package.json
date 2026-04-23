@@ -12,12 +12,17 @@
     "serve": "vite preview --host",
     "clean": "rm -rf dist",
     "lint": "eslint \"src/assets/**/*.js\"",
-    "format-js": "prettier --write \"src/assets/**/*.js\" && node fix-handlebars-indentation.cjs",
+    "format-js": "prettier --write \"src/assets/**/*.js\"",
     "format:scss": "prettier --write \"src/assets/**/*.scss\"",
     "format:templates": "node fix-handlebars-indentation.cjs",
+    "check-js": "prettier --check \"src/assets/**/*.js\"",
+    "check:scss": "prettier --check \"src/assets/**/*.scss\"",
+    "check:templates": "node fix-handlebars-indentation.cjs --check",
+    "check:all": "npm run check-js && npm run check:scss && npm run check:templates",
     "format:all": "npm run format-js && npm run format:scss && npm run format:templates",
-    "maketranslations": "node maketranslations.js",
-    "checkunusedtranslations": "node checkunusedtranslations.js"
+    "checktranslations": "node checktranslations.js",
+    "checktranslations:interactive": "node checktranslations.js --fix-interactive",
+    "knip": "knip"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -27,6 +32,7 @@
     "glob": "^11.0.3",
     "globals": "^17.5.0",
     "js-beautify": "^1.15.4",
+    "knip": "^6.5.0",
     "prettier": "^3.6.2",
     "vituum": "^1.2.0"
   },

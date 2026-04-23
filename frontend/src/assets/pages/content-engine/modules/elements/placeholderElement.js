@@ -20,8 +20,11 @@ function addPlaceholderToSlide() {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = GridUtils.getDefaultElementSize("medium");
+  const centeredPos = GridUtils.getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newPlaceholder = {
     id: store.elementIdCounter++,

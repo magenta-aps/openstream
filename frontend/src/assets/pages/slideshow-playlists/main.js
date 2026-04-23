@@ -15,23 +15,15 @@ import {
   setupDeleteConfirmation,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
 } from "../../utils/availableAspectRatios";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-  populatePlaylistAspectRatioSelect();
-})();
+translateHTML();
+populatePlaylistAspectRatioSelect();
 
 makeActiveInNav("/slideshow-playlists");
 updateNavbarBranchName();
@@ -64,7 +56,6 @@ function populatePlaylistAspectRatioSelect() {
     aspectRatioSelect.appendChild(option);
   });
 }
-
 
 async function fetchSlideshowPlaylists() {
   try {
@@ -112,8 +103,8 @@ function renderSlideshowPlaylists(slideshowPlaylists) {
     nameSpan.style.hyphens = "auto";
     nameSpan.style.fontWeight = "500";
 
-  const aspectRatioSpan = document.createElement("small");
-  aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    const aspectRatioSpan = document.createElement("small");
+    aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
     aspectRatioSpan.className = "text-muted";
     aspectRatioSpan.style.fontSize = "0.75rem";
 
@@ -594,9 +585,9 @@ function populateSlideshowSelect(slideshows) {
     noMatchOption.disabled = true;
     noMatchOption.selected = true;
     noMatchOption.textContent = currentSlideshowPlaylist
-      ? gettext(
-          `No slideshows available with aspect ratio ${currentSlideshowPlaylist.aspect_ratio}`,
-        )
+      ? gettext("No slideshows available with aspect ratio") +
+        " " +
+        currentSlideshowPlaylist.aspect_ratio
       : gettext("No slideshows available");
     select.appendChild(noMatchOption);
     return;

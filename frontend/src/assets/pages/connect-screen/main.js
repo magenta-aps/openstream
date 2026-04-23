@@ -1,19 +1,14 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import { BASE_URL, derivePollingServiceFromHostname } from "../../utils/constants";
 import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+  BASE_URL,
+  derivePollingServiceFromHostname,
+} from "../../utils/constants";
+import { translateHTML, gettext } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 // Get API key from URL parameters
 const urlParams = new URLSearchParams(window.location.search);
@@ -148,7 +143,7 @@ async function checkForGroupAssignment(checkScreenId) {
 
       if (data && data.groupId) {
         // Redirect to the open-screen URL when a group is assigned.
-        window.location.href = `/open-screen?displayWebsiteId=${checkScreenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ''}${uid ? `&uid=${uid}` : ''}`;
+        window.location.href = `/open-screen?displayWebsiteId=${checkScreenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ""}${uid ? `&uid=${uid}` : ""}`;
         return true;
       }
       return false;
@@ -201,7 +196,6 @@ async function initializeScreen() {
       localStorage.setItem("screenId", screenId);
       showRegistration(screenId);
       await checkForGroupAssignment(screenId);
-      
     }
   } catch (error) {
     console.error("Error initializing screen:", error);
@@ -213,7 +207,6 @@ async function initializeScreen() {
   }
 }
 
-
 function initLiveReload() {
   console.log("Initializing live reload via SSE");
   // 1. Point this to your Express route
@@ -221,14 +214,17 @@ function initLiveReload() {
 
   // Check connection status
   eventSource.onopen = () => {
-    console.log('[sse] connection established at', new Date().toISOString());
+    console.log("[sse] connection established at", new Date().toISOString());
   };
 
   // 2. Listen for the "custom-event" sent by channel.broadcast()
-  eventSource.addEventListener('custom-event', (event) => {
+  eventSource.addEventListener("custom-event", (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.model == "DisplayWebsite" && String(data.id) === String(screenId)) {
+    if (
+      data.model == "DisplayWebsite" &&
+      String(data.id) === String(screenId)
+    ) {
       console.log("DisplayWebsite change detected for current screen");
       checkForGroupAssignment(screenId);
     }
@@ -236,7 +232,7 @@ function initLiveReload() {
 
   // Handle errors (like server going down)
   eventSource.onerror = (err) => {
-    console.error('[sse] error', err);
+    console.error("[sse] error", err);
   };
 }
 

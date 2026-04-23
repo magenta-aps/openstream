@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-// ─────────────────────────────────────────────────────────────
+
+// -------------------------------------------------------------
 // FONT UTILITIES
 // Handles fetching and managing custom fonts across the application
-// ─────────────────────────────────────────────────────────────
+// -------------------------------------------------------------
 
 import {
   parentOrgID,
@@ -27,11 +28,7 @@ let globalFontManifest = null; // Cached manifest of static global fonts
 let globalFontManifestPromise = null; // In-flight manifest fetch promise
 let slideKeyCounter = 0;
 
-const FONT_PROPERTY_KEYS = [
-  "fontFamily",
-  "headerFontFamily",
-  "rowFontFamily",
-];
+const FONT_PROPERTY_KEYS = ["fontFamily", "headerFontFamily", "rowFontFamily"];
 
 function normalizeFontName(name) {
   return typeof name === "string" ? name.trim().toLowerCase() : "";
@@ -151,7 +148,10 @@ function notifyFontListChanged() {
   document.dispatchEvent(new CustomEvent("content-engine:fonts-changed"));
 }
 
-function setAvailableFonts(fonts = [], { source = "org", resetTransient = true } = {}) {
+function setAvailableFonts(
+  fonts = [],
+  { source = "org", resetTransient = true } = {},
+) {
   const normalized = fonts
     .map((font) => normalizeFontRecord(font, source))
     .filter(Boolean);
@@ -262,12 +262,13 @@ async function fetchGlobalFontsFromStatic() {
     console.warn("Global font manifest is empty. No global fonts loaded.");
     return [];
   }
-  return manifest
-    .map(mapManifestEntryToFont)
-    .filter(Boolean);
+  return manifest.map(mapManifestEntryToFont).filter(Boolean);
 }
 
-async function ensureGlobalFontsAvailable(fontNames = [], { transient = false } = {}) {
+async function ensureGlobalFontsAvailable(
+  fontNames = [],
+  { transient = false } = {},
+) {
   if (!fontNames || fontNames.length === 0) {
     return [];
   }
@@ -296,9 +297,7 @@ async function ensureGlobalFontsAvailable(fontNames = [], { transient = false } 
     return [];
   }
 
-  return transient
-    ? addTransientFonts(matchedFonts)
-    : matchedFonts;
+  return transient ? addTransientFonts(matchedFonts) : matchedFonts;
 }
 
 /**
@@ -378,8 +377,6 @@ async function fetchOrgFontsFromApi() {
     return [];
   }
 
-
-
   // Keep legacy behavior of FontFace API attempts disabled (see previous note)
   return fonts;
 }
@@ -427,9 +424,7 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
       console.warn(`Skipping font with missing name or URL:`, font);
     }
   });
-
 }
-
 
 /**
  * Gets all available custom fonts fetched from the backend
@@ -482,7 +477,6 @@ export function getFontDisplayLabel(font) {
   return font.name;
 }
 
-
 /**
  * Actually verify fonts work by measuring text rendering
  * @returns {Promise<boolean>} - True if fonts render differently than fallback
@@ -534,14 +528,6 @@ async function verifyFontsActuallyWork() {
 }
 
 /**
- * Checks if fonts have been loaded
- * @returns {boolean} True if fonts are loaded
- */
-export function areFontsLoaded() {
-  return getAllFonts().length > 0;
-}
-
-/**
  * Wait for fonts to be fully ready for use
  * @param {number} maxWaitMs - Maximum time to wait in milliseconds
  * @returns {Promise<boolean>} - True if fonts are ready, false if timeout
@@ -551,7 +537,6 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
   if (fonts.length === 0) {
     return true;
   }
-
 
   const startTime = Date.now();
   const checkInterval = 100; // Check every 100ms
@@ -625,11 +610,7 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
 }
 
 export async function registerFontsFromSlides(slides = []) {
-  if (
-    !Array.isArray(slides) ||
-    slides.length === 0 ||
-    SPECIAL_SAVE_ENABLED
-  ) {
+  if (!Array.isArray(slides) || slides.length === 0 || SPECIAL_SAVE_ENABLED) {
     return;
   }
 
@@ -677,7 +658,7 @@ export async function registerFontsFromSlides(slides = []) {
  * Debug function to log current font status - useful for troubleshooting
  * Can be called from browser console: window.debugFonts()
  */
-export function debugFonts() {
+function debugFonts() {
   console.group("Font Debug Information");
 
   const fonts = getAllFonts();
@@ -714,7 +695,6 @@ if (typeof window !== "undefined") {
   window.testFontRendering = function (fontName = null) {
     const allFonts = getAllFonts();
     const testFonts = fontName ? [{ name: fontName }] : allFonts;
-
 
     // Create test container
     const testContainer = document.createElement("div");
@@ -803,7 +783,6 @@ if (typeof window !== "undefined") {
       }
     });
 
-
     // Check specific slide elements that should use custom fonts
     const slideElements = document.querySelectorAll(
       ".textbox .text-content, .table-element",
@@ -829,12 +808,12 @@ if (typeof window !== "undefined") {
   // Add function to force-apply a custom font to test if it works
   window.forceApplyFont = function (fontName = null) {
     const allFonts = getAllFonts();
-    const targetFont = fontName || (allFonts.length > 0 ? allFonts[0].name : null);
+    const targetFont =
+      fontName || (allFonts.length > 0 ? allFonts[0].name : null);
     if (!targetFont) {
       console.error("No font specified and no fonts available");
       return;
     }
-
 
     // Apply to textbox elements
     const textboxes = document.querySelectorAll(".textbox .text-content");
@@ -856,6 +835,5 @@ if (typeof window !== "undefined") {
         cell.style.fontFamily = `"${targetFont}", Arial, sans-serif`;
       });
     });
-
   };
 }

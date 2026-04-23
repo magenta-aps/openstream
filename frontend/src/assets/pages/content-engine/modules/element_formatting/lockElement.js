@@ -54,9 +54,7 @@ function toggleElementLock() {
       ? store.selectedElement._resizeHandles
       : store.selectedElement._resizeHandle
         ? [store.selectedElement._resizeHandle]
-        : Array.from(
-            store.selectedElement.querySelectorAll(".resize-handle"),
-          );
+        : Array.from(store.selectedElement.querySelectorAll(".resize-handle"));
     resizeHandles.forEach((handle) => {
       handle.style.display = nowLocked ? "none" : "block";
     });
@@ -87,7 +85,6 @@ function updateLockButtonState(button, isLocked) {
     );
   }
 }
-
 
 export function updateLockButtonForSelectedElement() {
   const lockButton = document.getElementById("lock-element-btn");
