@@ -1216,6 +1216,7 @@ class RegisteredSlideTypes(models.Model):
         DATE = 12, "Date"
         DDF_OPENING_HOURS = 13, "DDF Opening hours"
         DDF_EVENTS_ROLLING = 14, "DDF Events Rolling"
+        CALENDAR_EVENTS = 14, "Calendar Events"
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="registered_slide_types"
