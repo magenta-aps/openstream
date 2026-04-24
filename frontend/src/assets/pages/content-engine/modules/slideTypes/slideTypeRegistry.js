@@ -274,6 +274,11 @@ class SlideTypeRegistry {
         "./types/ddfEventsMarqueeSlideType.js"
       );
       this.registerSlideType(14, DDFEventsMarquee);
+
+      // Import Calendar Events slide type
+      const { CalenderEventsSlideType } =
+        await import("./types/calenderEventsSlideType.js");
+      this.registerSlideType(14, CalenderEventsSlideType);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }

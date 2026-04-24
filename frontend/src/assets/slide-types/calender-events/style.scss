@@ -1,0 +1,62 @@
+/* SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> */
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+@use "../../scss/colors" as *;
+
+// Temporary styles for calendar events slide type - To do: Change to fit desired design
+
+.calender-events-widget {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: 1em;
+    color: white;
+}
+
+.calender-events-title {
+    font-size: 1.4em;
+    font-weight: bold;
+    margin-bottom: 0.6em;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+}
+
+.calender-events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    overflow: hidden;
+    flex: 1;
+}
+
+.calender-event-item {
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 6px;
+    padding: 0.5em 0.75em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+}
+
+.calender-event-summary {
+    font-weight: bold;
+    font-size: 1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.calender-event-meta {
+    font-size: 0.8em;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.calender-events-empty {
+    opacity: 0.7;
+    font-size: 0.95em;
+    margin-top: 0.5em;
+}
