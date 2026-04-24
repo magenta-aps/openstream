@@ -1,0 +1,67 @@
+{{!-- SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> --}}
+{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
+{{#> base/containers/html-container title="Calendar Events Configuration" }}
+
+    <div>
+        <div class="card-body">
+            <!-- Description Section -->
+            <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>{% trans "About this widget:" %}</strong>
+                {% trans "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file." %}
+            </div>
+
+            <!-- ICS URL -->
+            <div class="mb-4">
+                <label for="calender-events-ics-url" class="form-label">
+                    {% trans "ICS Calendar URL" %} <span class="text-danger">*</span>
+                </label>
+                <input
+                    type="url"
+                    id="calender-events-ics-url"
+                    class="form-control border-gray"
+                    placeholder="https://example.com/calendar.ics"
+                    required
+                />
+                <div class="form-text">
+                    {% trans "The URL must point to a publicly accessible ICS file." %}
+                </div>
+            </div>
+
+            <!-- Optional title -->
+            <div class="mb-4">
+                <label for="calender-events-title" class="form-label">
+                    {% trans "Widget Title" %}
+                </label>
+                <input
+                    type="text"
+                    id="calender-events-title"
+                    class="form-control border-gray"
+                    placeholder="{% trans 'e.g. Upcoming Events' %}"
+                />
+                <div class="form-text">
+                    {% trans "Optional title shown at the top of the widget." %}
+                </div>
+            </div>
+
+            <!-- Max days -->
+            <div class="mb-4">
+                <label for="calender-events-max-days" class="form-label">
+                    {% trans "Days to Show" %}
+                </label>
+                <input
+                    type="number"
+                    id="calender-events-max-days"
+                    class="form-control border-gray"
+                    min="1"
+                    max="365"
+                    value="7"
+                />
+                <div class="form-text">
+                    {% trans "Show events from the next N days (1–365). For example, 7 shows events from today through the next 7 days." %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+{{/ base/containers/html-container }}
