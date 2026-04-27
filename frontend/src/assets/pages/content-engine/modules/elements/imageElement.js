@@ -14,7 +14,10 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
 import { openImageEditorForElement } from "../modals/imageEditorModal.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
@@ -52,8 +55,8 @@ function addImageElementToSlide(imageId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize("medium");
-    const centeredPos = GridUtils.getCenteredPosition(
+    const defaultSize = getDefaultElementSize("medium");
+    const centeredPos = getCenteredPosition(
       defaultSize.width,
       defaultSize.height,
     );

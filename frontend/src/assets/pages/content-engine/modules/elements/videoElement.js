@@ -7,7 +7,10 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 const videoExtensionsList = ["mp4", "webm", "gif"];
@@ -39,8 +42,8 @@ function addVideoElementToSlide(videoId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize("medium");
-    const centeredPos = GridUtils.getCenteredPosition(
+    const defaultSize = getDefaultElementSize("medium");
+    const centeredPos = getCenteredPosition(
       defaultSize.width,
       defaultSize.height,
     );

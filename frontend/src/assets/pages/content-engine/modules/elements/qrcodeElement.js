@@ -6,7 +6,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import QRCode from "qrcode";
 import { showColorPalette } from "../utils/colorUtils.js";
@@ -18,8 +21,8 @@ function addQRCodeElementToSlide(url = "") {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize("qrcode");
-  const centeredPos = GridUtils.getCenteredPosition(
+  const defaultSize = getDefaultElementSize("qrcode");
+  const centeredPos = getCenteredPosition(
     defaultSize.width,
     defaultSize.height,
   );

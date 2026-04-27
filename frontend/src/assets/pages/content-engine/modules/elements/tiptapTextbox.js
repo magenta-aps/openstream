@@ -23,7 +23,7 @@ import {
 } from "../utils/fontUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getDefaultElementSize } from "../config/gridConfig.js";
 import {
   getTextFormattingSettings,
   isTextFormattingFeatureEnabled,
@@ -1180,7 +1180,7 @@ function addTiptapTextboxToSlide() {
   pushCurrentSlideState();
   const defaultFontSizeKey = DEFAULT_FONT_SIZE_KEY;
   const defaultFontFamily = getDefaultFont();
-  const defaultSize = GridUtils.getDefaultElementSize("textbox");
+  const defaultSize = getDefaultElementSize("textbox");
 
   const newTextbox = {
     id: store.elementIdCounter++,

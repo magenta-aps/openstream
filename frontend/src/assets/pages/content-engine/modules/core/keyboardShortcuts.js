@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { getDragSnapSteps, GridUtils } from "../config/gridConfig.js";
+import { getDragSnapSteps, constrainPosition } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { showToast } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -118,7 +118,7 @@ document.addEventListener("keydown", (e) => {
   }
 
   // Constrain within grid
-  const constrained = GridUtils.constrainPosition(
+  const constrained = constrainPosition(
     newX,
     newY,
     currentWidth,

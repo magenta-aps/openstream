@@ -9,7 +9,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { showFrontendSlideTypeModal } from "../slideTypes/frontendSlideTypeModal.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 
 // Helper function to detect if content is a URL
 function isUrl(content) {
@@ -79,11 +82,8 @@ export function addIframe(html, newElementOverrides = {}) {
       integrationType = integrationMap[newElementOverrides.integrationName];
     }
 
-    const defaultSize = GridUtils.getDefaultElementSize(
-      "medium",
-      integrationType,
-    );
-    const centeredPos = GridUtils.getCenteredPosition(
+    const defaultSize = getDefaultElementSize("medium", integrationType);
+    const centeredPos = getCenteredPosition(
       defaultSize.width,
       defaultSize.height,
     );
