@@ -1,13 +1,8 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-<div class="modal fade" id="imageEditorModal" tabindex="-1" aria-labelledby="imageEditorModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen image-editor-modal-dialog">
+<div class="modal fade" id="imageEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog image-editor-modal-dialog">
         <div class="modal-content h-100 image-editor-modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="imageEditorModalLabel">{% trans "Image Editor" %}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                    aria-label="{% trans 'Close' %}"></button>
-            </div>
             <div class="modal-body position-relative p-0 image-editor-body">
                 <div class="image-editor-viewport">
                     <div id="image-editor-loading"
@@ -20,10 +15,6 @@
                     </div>
                     <div id="filerobot-image-editor-root" class="image-editor-root"></div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
-                    id="imageEditorCancelBtn">{% trans "Cancel" %}</button>
             </div>
         </div>
     </div>
