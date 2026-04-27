@@ -142,11 +142,7 @@ function formatDate(date, allDay) {
   if (!date || isNaN(date.getTime())) return "";
 
   if (allDay) {
-    return date.toLocaleDateString("da-DK", {
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-    });
+    return "Hele dagen";
   }
 
   return date.toLocaleDateString("da-DK", {
@@ -161,79 +157,190 @@ function formatDate(date, allDay) {
 //*** Rendering ***//
 
 /**
- * Renders the list of events into the list container
- * @param {ICSEvent[]} events 
- * @returns 
+ * Renders the list of events into the list container, grouped by day
+ * @param {ICSEvent[]} events
  */
 function renderEvents(events) {
   const list = document.getElementById("calender-events-list");
   if (!list) return;
 
   list.innerHTML = "";
-  
-  if (!events.length) {
-    const empty = document.createElement("div");
-    empty.className = "calender-events-empty";
-    empty.textContent = "No upcoming events.";
-    list.appendChild(empty);
-    return;
+
+  // Create day containers for each day in the maxDays range
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const dayContainers = {}; // Map from dateKey (YYYY-MM-DD) to container div
+  const dayNameCount = {}; // Count occurrences of each day name for unique IDs
+
+  for (let i = 0; i < config.maxDays; i++) {
+    const day = new Date(today);
+    day.setDate(day.getDate() + i);
+
+    const dateKey = day.toISOString().split("T")[0]; // YYYY-MM-DD
+    const dayName = day
+      .toLocaleDateString("da-DK", { weekday: "long" })
+      .toLowerCase();
+
+    // Create unique ID (append number if day name repeats across weeks)
+    dayNameCount[dayName] = (dayNameCount[dayName] || 0) + 1;
+    console.log("dayNameCount is now: ", dayNameCount);
+    const dayId =
+      dayNameCount[dayName] > 1 ? `${dayName}-${dayNameCount[dayName]}` : dayName;
+
+    const dayHeader = day.toLocaleDateString("da-DK", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+    });
+
+    const dayDiv = document.createElement("div");
+    dayDiv.id = dayId;
+    dayDiv.className = "calender-event-day";
+
+    const header = document.createElement("div");
+    header.className = "calender-event-day-header";
+    header.textContent = dayHeader;
+    dayDiv.appendChild(header);
+
+    const eventsContainer = document.createElement("div");
+    eventsContainer.className = "calender-event-day-events";
+    dayDiv.appendChild(eventsContainer);
+
+    list.appendChild(dayDiv);
+    dayContainers[dateKey] = eventsContainer;
   }
 
+  // Add events to their respective day containers
   for (const event of events) {
-    const item = document.createElement("div");
-    item.className = "calender-event-item";
+    if (!event.dtstart) continue;
 
-    const summary = document.createElement("div");
-    summary.className = "calender-event-summary";
-    summary.textContent = event.summary || "Untitled event";
-    item.appendChild(summary);
+    // Determine all days this event spans
+    const eventStartDate = new Date(event.dtstart);
+    eventStartDate.setHours(0, 0, 0, 0);
 
-    const metaParts = [];
-    if (event.dtstart) {
-      // Check if start and end are on the same day for timed events
-      if (event.dtend && !event.dtstartAllDay &&
-          event.dtstart.toDateString() === event.dtend.toDateString()) {
-        // Same day: show date once with time range
-        const dateStr = event.dtstart.toLocaleDateString("da-DK", {
-          weekday: "long",
-          day: "numeric",
-          month: "short",
-        });
-        const startTime = event.dtstart.toLocaleTimeString("da-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        const endTime = event.dtend.toLocaleTimeString("da-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        metaParts.push(`${dateStr}, ${startTime} - ${endTime}`);
+    const eventEndDate = event.dtend
+      ? new Date(event.dtend)
+      : new Date(event.dtstart);
+    eventEndDate.setHours(0, 0, 0, 0);
+
+    // Generate all date keys for days this event spans
+    const eventDateKeys = [];
+    let currentDate = new Date(eventStartDate);
+    while (currentDate <= eventEndDate) {
+      const dateKey = currentDate.toISOString().split("T")[0];
+      if (dayContainers[dateKey]) {
+        eventDateKeys.push(dateKey);
+      }
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    // If no valid dates, skip
+    if (eventDateKeys.length === 0) continue;
+
+    // Determine time display based on scenarios
+    let timeDisplay = "";
+
+    if (event.dtstartAllDay && event.dtend && event.dtend.getTime() === event.dtstart.getTime()) {
+      // Scenario 2: Single-day all-day event
+      timeDisplay = "All day";
+    } else if (
+      event.dtend &&
+      !event.dtstartAllDay &&
+      event.dtstart.toDateString() === event.dtend.toDateString()
+    ) {
+      // Scenario 1: Same date, timed event
+      const startTime = event.dtstart.toLocaleTimeString("da-DK", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const endTime = event.dtend.toLocaleTimeString("da-DK", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      timeDisplay = `${startTime} - ${endTime}`;
+    } else if (event.dtend && event.dtstart.toDateString() !== event.dtend.toDateString()) {
+      // Scenario 3: Different dates
+      const startDay = event.dtstart.toLocaleDateString("da-DK", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      });
+      const startTime = event.dtstartAllDay
+        ? ""
+        : event.dtstart.toLocaleTimeString("da-DK", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+      const endDay = event.dtend.toLocaleDateString("da-DK", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      });
+      const endTime = event.dtstartAllDay
+        ? ""
+        : event.dtend.toLocaleTimeString("da-DK", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+
+      if (startTime && endTime) {
+        timeDisplay = `${startDay} ${startTime} - ${endDay} ${endTime}`;
+      } else if (startTime) {
+        timeDisplay = `${startDay} ${startTime} - ${endDay}`;
       } else {
-        // Different days or all-day: show start date normally
-        metaParts.push(formatDate(event.dtstart, event.dtstartAllDay));
-        // Show end date if it exists and is different
-        if (event.dtend) {
-          if (event.dtstartAllDay && event.dtend.getTime() === event.dtstart.getTime()) {
-            // Single-day all-day event, don't show end date
-          } else {
-            // Multi-day event or different day timed event: show end date
-            metaParts.push(`- ${formatDate(event.dtend, event.dtendAllDay)}`);
-          }
-        }
+        timeDisplay = `${startDay} - ${endDay}`;
+      }
+    } else {
+      // Fallback: single date without end time or all-day multi-day
+      if (event.dtstartAllDay) {
+        timeDisplay = "All day";
+      } else {
+        timeDisplay = event.dtstart.toLocaleTimeString("da-DK", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
       }
     }
-    if (event.location) {
-      metaParts.push(event.location);
-    }
 
-    if (metaParts.length) {
-      const meta = document.createElement("div");
-      meta.className = "calender-event-meta";
-      meta.textContent = metaParts.join("  ·  ");
-      item.appendChild(meta);
-    }
+    // Add event to all relevant day containers
+    for (const dateKey of eventDateKeys) {
+      const container = dayContainers[dateKey];
 
-    list.appendChild(item);
+      const item = document.createElement("div");
+      item.className = "calender-event-item";
+
+      const summary = document.createElement("div");
+      summary.className = "calender-event-summary";
+      summary.textContent = event.summary || "Untitled event";
+      item.appendChild(summary);
+
+      const metaParts = [timeDisplay];
+      if (event.location) {
+        metaParts.push(event.location);
+      }
+
+      if (metaParts.length) {
+        const meta = document.createElement("div");
+        meta.className = "calender-event-meta";
+        meta.textContent = metaParts.join("  ·  ");
+        item.appendChild(meta);
+      }
+
+      container.appendChild(item);
+    }
+  }
+
+  // If a day has no events, show a placeholder
+  for (const dateKey in dayContainers) {
+    const container = dayContainers[dateKey];
+    if (container.children.length === 0) {
+      const placeholder = document.createElement("div");
+      placeholder.className = "calender-event-placeholder";
+      placeholder.textContent = "No events";
+      container.appendChild(placeholder);
+    }
   }
 }
 
@@ -277,7 +384,7 @@ async function fetchAndRender() {
         return true;
       })
       .sort((a, b) => a.dtstart - b.dtstart);
-
+      console.log("events: ", events);
     renderEvents(events);
   } catch (err) {
     console.error("Error loading calendar events:", err);

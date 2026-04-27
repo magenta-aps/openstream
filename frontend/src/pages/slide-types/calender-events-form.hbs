@@ -1,7 +1,16 @@
 {{!-- SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-{{#> base/containers/html-container title="Calendar Events Configuration" }}
 
+{{#*inline "size-options"}}
+    <option value="24">{% trans "Small"%}</option>
+    <option selected value="32">{% trans "Default"%}</option>
+    <option value="48">{% trans "Medium"%}</option>
+    <option value="72">{% trans "Large"%}</option>
+    <option value="96">{% trans "XL"%}</option>
+    <option value="128">{% trans "2XL"%}</option>
+{{/inline}}
+
+{{#> base/containers/html-container title="Calendar Events Configuration" }}
     <div>
         <div class="card-body">
             <!-- Description Section -->
@@ -31,7 +40,7 @@
             <!-- Max days -->
             <div class="mb-4">
                 <label for="calender-events-max-days" class="form-label">
-                    {% trans "Days to Show" %}
+                    {% trans "Number of days to display (From today):" %}
                 </label>
                 <input
                     type="number"
@@ -42,9 +51,22 @@
                     value="7"
                 />
                 <div class="form-text">
-                    {% trans "Show events from the next N days (1–365). For example, 7 shows events from today through the next 7 days." %}
+                    {% trans "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days." %}
                 </div>
             </div>
+
+            {{!-- <div class="row mb-4 px-2">
+                <span class="border border-gray"></span>
+            </div> --}}
+
+            {{!-- // Appearance settings --}}
+            {{!-- <div class="mb-4">
+                <label for="calender-events-title-header-font-size" class="form-label mb-1">{% trans "Font size of the title header:" %}</label>
+
+                <select id="calender-events-title-header-font-size" class="form-select border-gray">
+                    {{> size-options}}
+                </select>
+            </div> --}}
         </div>
     </div>
 

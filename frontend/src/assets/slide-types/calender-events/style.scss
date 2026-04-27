@@ -17,21 +17,45 @@
 .calender-events-list {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
     overflow: hidden;
+    gap: 1em;
     flex: 1;
 }
 
-.calender-event-item {
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 6px;
-    padding: 0.5em 0.75em;
+.calender-event-day {
     display: flex;
     flex-direction: column;
-    gap: 0.15em;
+    gap: 0.3em;
+}
+
+.calender-event-day-header {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: black;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid $black;
+}
+
+.calender-event-day-events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.calender-event-item {
+    background: $white;
+    border-radius: 6px;
+    margin: 1rem 0;
+    display: flex;
+    align-items: center;
+
+    &:nth-child(even) {
+        background-color: #dbdbdb;
+    }
 }
 
 .calender-event-summary {
+    flex: 1;
     font-weight: bold;
     font-size: 1em;
     white-space: nowrap;
@@ -40,6 +64,10 @@
 }
 
 .calender-event-meta {
+    flex: 1;
+    display: flex;
+    justify-content: flex-start;
+    gap: 2rem;
     font-size: 0.8em;
     opacity: 0.85;
     white-space: nowrap;
