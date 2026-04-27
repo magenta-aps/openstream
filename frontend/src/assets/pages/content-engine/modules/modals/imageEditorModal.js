@@ -12,6 +12,7 @@ import {
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
+import { getEditorLocale } from "./imageEditorTranslations.js";
 
 const { TABS } = FilerobotImageEditor;
 
@@ -94,6 +95,7 @@ function createEditorInstance(base64Image, imageName) {
   }
 
   editorInstance = new FilerobotImageEditor(editorRoot, {
+    ...getEditorLocale(),
     source: base64Image,
     defaultSavedImageName: imageName || "image",
     defaultSavedImageType: "png",
