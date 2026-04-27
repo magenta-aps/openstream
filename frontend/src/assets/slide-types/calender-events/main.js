@@ -321,12 +321,16 @@ function renderEvents(events) {
         metaParts.push(event.location);
       }
 
-      if (metaParts.length) {
         const meta = document.createElement("div");
         meta.className = "calender-event-meta";
-        meta.textContent = metaParts.join("  ·  ");
+
+      metaParts.forEach(part => {
+        const partDiv = document.createElement("div");
+        partDiv.textContent = part;
+        meta.appendChild(partDiv);
+      });
+      // meta.textContent = metaParts.join("  ·  ");
         item.appendChild(meta);
-      }
 
       container.appendChild(item);
     }

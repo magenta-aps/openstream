@@ -73,6 +73,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    >:first-child {
+        flex: 1;
+    }
+    >:last-child {
+        flex: 1;
+    }
 }
 
 .calender-events-empty {
