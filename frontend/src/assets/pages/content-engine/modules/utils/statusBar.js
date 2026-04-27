@@ -184,6 +184,14 @@ function createSnapControls(rightSection) {
   updateSnapControlsUI();
 }
 
+/**
+ * Rebuilds the snap amount controls inside `snapDropdownContainer` based on
+ * the current snap unit and grid dimensions.
+ *
+ * @param {number} [columns] - Number of grid columns; defaults to `GRID_CONFIG.COLUMNS`.
+ * @param {number} [rows] - Number of grid rows; defaults to `GRID_CONFIG.ROWS`.
+ * @param {object} [settings] - Current snap settings; defaults to `getCurrentSnapSettings()`.
+ */
 function updateSnapAmountOptions(
   columns = GRID_CONFIG.COLUMNS,
   rows = GRID_CONFIG.ROWS,
