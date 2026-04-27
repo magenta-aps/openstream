@@ -649,6 +649,17 @@ function setupPinToggle({ checkbox, elData, state }) {
 function setupLockToggle({ checkbox, elData, state }) {
   if (!checkbox) return;
 
+  const panel = checkbox.closest("#element-settings-panel");
+  const setPositionSizeDisabled = (disabled) => {
+    if (!panel) return;
+    ["position-x", "position-y", "size-width", "size-height"].forEach(
+      (role) => {
+        const input = panel.querySelector(`[data-role="${role}"]`);
+        if (input) input.disabled = disabled;
+      },
+    );
+  };
+
   registerListener(checkbox, "click", stopEventPropagation);
   registerListener(checkbox, "change", (event) => {
     event.stopPropagation();
@@ -663,6 +674,7 @@ function setupLockToggle({ checkbox, elData, state }) {
     }
 
     elData.isLocked = checkbox.checked;
+    setPositionSizeDisabled(elData.isLocked);
     safeUpdateSlideElement(elData);
     state.rerender();
   });
@@ -1401,19 +1413,19 @@ function buildSettingsPanelHtml(elData) {
       <div class="row g-2">
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("X Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" />
+          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${elData.isLocked ? "disabled" : ""} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Y Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" />
+          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${elData.isLocked ? "disabled" : ""} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Width")}</label>
-          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" />
+          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${elData.isLocked ? "disabled" : ""} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Height")}</label>
-          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" />
+          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${elData.isLocked ? "disabled" : ""} />
         </div>
       </div>
     </div>
