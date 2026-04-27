@@ -5,7 +5,7 @@ import { pushCurrentSlideState } from "./undoRedo.js";
 import { loadSlide } from "./renderSlide.js";
 import { selectElement, deselectElement } from "./elementSelector.js";
 import { showToast, queryParams } from "../../../../utils/utils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getMaxGridX, getMaxGridY } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { gettext } from "../../../../utils/locales.js";
 
@@ -239,11 +239,11 @@ function createElementContextMenu(e, element, dataObj) {
       // Slightly offset the duplicated element
       newElement.gridX = Math.min(
         newElement.gridX + 1,
-        GridUtils.getMaxGridX(newElement.gridWidth),
+        getMaxGridX(newElement.gridWidth),
       );
       newElement.gridY = Math.min(
         newElement.gridY + 1,
-        GridUtils.getMaxGridY(newElement.gridHeight),
+        getMaxGridY(newElement.gridHeight),
       );
       // Set the origin slide for the duplicated element to the current slide
       newElement.originSlideIndex = store.currentSlideIndex;
@@ -344,11 +344,11 @@ function createPasteContextMenu(e) {
     newElement.id = store.elementIdCounter++;
     newElement.gridX = Math.min(
       newElement.gridX + 1,
-      GridUtils.getMaxGridX(newElement.gridWidth),
+      getMaxGridX(newElement.gridWidth),
     );
     newElement.gridY = Math.min(
       newElement.gridY + 1,
-      GridUtils.getMaxGridY(newElement.gridHeight),
+      getMaxGridY(newElement.gridHeight),
     );
     newElement.originSlideIndex = store.currentSlideIndex;
     newElement.isPersistent = false;

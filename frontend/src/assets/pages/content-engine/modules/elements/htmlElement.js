@@ -13,7 +13,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { queryParams, showToast } from "../../../../utils/utils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import * as bootstrap from "bootstrap";
 import loader from "@monaco-editor/loader";
 import * as monaco from "monaco-editor";
@@ -281,8 +284,8 @@ function saveHtmlElement(existingElement = null) {
       return;
     }
 
-    const defaultSize = GridUtils.getDefaultElementSize("medium");
-    const centeredPos = GridUtils.getCenteredPosition(
+    const defaultSize = getDefaultElementSize("medium");
+    const centeredPos = getCenteredPosition(
       defaultSize.width,
       defaultSize.height,
     );

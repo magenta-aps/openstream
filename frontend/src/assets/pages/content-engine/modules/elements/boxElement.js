@@ -5,7 +5,10 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 
 /**
  * The Box element is a simple generic box with no content.
@@ -15,8 +18,8 @@ function addBoxElement() {
   if (store.currentSlideIndex === -1) return;
   pushCurrentSlideState();
 
-  const defaultSize = GridUtils.getDefaultElementSize("medium");
-  const centeredPos = GridUtils.getCenteredPosition(
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
     defaultSize.width,
     defaultSize.height,
   );

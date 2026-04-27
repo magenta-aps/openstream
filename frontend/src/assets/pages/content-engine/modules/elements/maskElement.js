@@ -9,7 +9,10 @@ import {
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { BASE_URL } from "../../../../utils/constants.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide, updateSlideElement } from "../core/renderSlide.js";
@@ -56,8 +59,8 @@ function ensureMaskDefaults(element) {
 }
 
 function createMaskElement() {
-  const defaultSize = GridUtils.getDefaultElementSize("mask");
-  const centeredPos = GridUtils.getCenteredPosition(
+  const defaultSize = getDefaultElementSize("mask");
+  const centeredPos = getCenteredPosition(
     defaultSize.width,
     defaultSize.height,
   );

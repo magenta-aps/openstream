@@ -13,7 +13,7 @@ import {
   getDefaultFont,
   getFontDisplayLabel,
 } from "../utils/fontUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getDefaultElementSize } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 
 export function initTableElement() {
@@ -252,7 +252,7 @@ function initTableEventListeners() {
 
 function addTableElementToSlide() {
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize("table");
+  const defaultSize = getDefaultElementSize("table");
 
   const newTable = {
     id: store.elementIdCounter++,
