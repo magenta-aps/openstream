@@ -1074,6 +1074,11 @@ function hidePopover(popover, state) {
   }
 }
 
+/**
+ * Runs all queued popover cleanup functions and clears the queue, then
+ * resets the cleanup registry. Prevents duplicate listeners from accumulating
+ * when the sidebar re-renders on a polling interval.
+ */
 function beginRenderLifecycle() {
   if (Array.isArray(window.__popoverCleanupFunctions)) {
     window.__popoverCleanupFunctions.forEach((fn) => {
