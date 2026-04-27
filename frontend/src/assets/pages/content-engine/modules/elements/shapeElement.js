@@ -7,7 +7,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
 /**
@@ -192,8 +195,8 @@ function addShapeElement() {
 
   const defaultFill = "#000000";
   const defaultStroke = "#000000";
-  const defaultSize = GridUtils.getDefaultElementSize("medium");
-  const centeredPos = GridUtils.getCenteredPosition(
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
     defaultSize.width,
     defaultSize.height,
   );

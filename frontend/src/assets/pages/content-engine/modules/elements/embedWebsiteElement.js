@@ -5,7 +5,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getDefaultElementSize } from "../config/gridConfig.js";
 import {
   token,
   selectedBranchID,
@@ -201,7 +201,7 @@ function addEmbedWebsiteElementToSlide(url) {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize("embedWebsite");
+  const defaultSize = getDefaultElementSize("embedWebsite");
   const newEmbedWebsite = {
     id: store.elementIdCounter++,
     type: "embed-website",
