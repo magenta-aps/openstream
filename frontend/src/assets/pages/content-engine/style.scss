@@ -683,17 +683,23 @@ body {
 }
 
 /* Modal styles for the embedded image editor */
+#imageEditorModal.show {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
 #imageEditorModal .modal-dialog {
-  max-width: 100vw;
-  width: 100vw;
-  height: 100vh;
-  margin: 0;
+  max-width: 95vw;
+  width: 95vw;
+  height: 95vh;
+  margin: auto;
 }
 
 #imageEditorModal .modal-content,
 .image-editor-modal-content {
-  height: 100vh !important;
-  border-radius: 0;
+  height: 95vh !important;
+  border-radius: 0.75rem !important;
 }
 
 #imageEditorModal .image-editor-body {
@@ -704,12 +710,8 @@ body {
 }
 
 .image-editor-viewport {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  background-color: $black;
-  border-radius: 0.75rem;
-  overflow: visible;
+  width: 100%;
+  height: 100%;
 }
 
 .image-editor-root {
