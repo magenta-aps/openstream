@@ -20,7 +20,6 @@ export const CalenderEventsSlideType = {
     return {
       icsUrl: config.icsUrl || "",
       maxDays: config.maxDays || 7,
-      title: config.title || "",
     };
   },
 
@@ -49,7 +48,6 @@ export const CalenderEventsSlideType = {
   populateFormData(config) {
     this.setElementValue("calender-events-ics-url", config.icsUrl);
     this.setElementValue("calender-events-max-days", config.maxDays);
-    this.setElementValue("calender-events-title", config.title);
   },
 
   setElementValue(id, value) {
@@ -70,7 +68,6 @@ export const CalenderEventsSlideType = {
     const params = {
       icsUrl: config.icsUrl || "",
       maxDays: config.maxDays || 7,
-      title: config.title || "",
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -84,12 +81,10 @@ export const CalenderEventsSlideType = {
     const icsUrl = document.getElementById("calender-events-ics-url")?.value?.trim() || "";
     const maxDaysRaw = document.getElementById("calender-events-max-days")?.value;
     const maxDays = parseInt(maxDaysRaw, 10);
-    const title = document.getElementById("calender-events-title")?.value?.trim() || "";
 
     return {
       icsUrl,
       maxDays: Number.isFinite(maxDays) && maxDays > 0 ? maxDays : 7,
-      title,
     };
   },
 
