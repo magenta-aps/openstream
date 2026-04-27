@@ -357,7 +357,7 @@ function buildStylePanelHtml(elData) {
         </label>
         <label class="d-flex align-items-center gap-2 small" style="cursor:pointer;">
           <input type="checkbox" data-role="mirror-v" ${mirror.vertical ? "checked" : ""}>
-          <span class="material-symbols-outlined" style="font-size:16px;transform:rotate(90deg);">flip</span>
+          <span class="material-symbols-outlined" style="font-size:16px;transform:rotate(90deg) !important;">flip</span>
           ${gettext("Vertical")}
         </label>
       </div>`,
