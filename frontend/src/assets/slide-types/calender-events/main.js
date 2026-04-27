@@ -17,7 +17,6 @@ import { BASE_URL } from "../../utils/constants";
 const config = {
   icsUrl: queryParams.icsUrl || "",
   maxDays: Math.max(1, Math.min(365, parseInt(queryParams.maxDays, 10) || 7)),
-  title: queryParams.title || "",
 };
 
 //*** ICS parsing ***//
@@ -287,12 +286,6 @@ async function fetchAndRender() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const titleEl = document.getElementById("calender-events-title");
-  if (titleEl && config.title) {
-    titleEl.textContent = config.title;
-    titleEl.style.display = "";
-  }
-
   fetchAndRender();
 
   // Refresh every 15 minutes to pick up new ICS data
