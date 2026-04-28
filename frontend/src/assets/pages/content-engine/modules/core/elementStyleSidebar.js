@@ -256,29 +256,29 @@ function buildStylePanelHtml(elData) {
       gettext("Box Shadow"),
       `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Horizontal")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.horizontalOffset}" data-role="shadow-h-val">
+          <label class="form-label small mb-0" for="shadow-h-val">${gettext("Horizontal")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.horizontalOffset}" data-role="shadow-h-val" id="shadow-h-val">
         </div>
         <input type="range" class="form-range" min="-50" max="50" value="${sd.horizontalOffset}" data-role="shadow-h-slider">
       </div>
       <div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Vertical")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.verticalOffset}" data-role="shadow-v-val">
+          <label class="form-label small mb-0" for="shadow-v-val">${gettext("Vertical")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.verticalOffset}" data-role="shadow-v-val" id="shadow-v-val">
         </div>
         <input type="range" class="form-range" min="-50" max="50" value="${sd.verticalOffset}" data-role="shadow-v-slider">
       </div>
       <div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Blur")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${sd.blurRadius}" data-role="shadow-blur-val">
+          <label class="form-label small mb-0" for="shadow-blur-val">${gettext("Blur")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${sd.blurRadius}" data-role="shadow-blur-val" id="shadow-blur-val">
         </div>
         <input type="range" class="form-range" min="0" max="50" value="${sd.blurRadius}" data-role="shadow-blur-slider">
       </div>
       <div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Spread")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-20" max="20" step="1" value="${sd.spreadRadius}" data-role="shadow-spread-val">
+          <label class="form-label small mb-0" for="shadow-spread-val">${gettext("Spread")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-20" max="20" step="1" value="${sd.spreadRadius}" data-role="shadow-spread-val" id="shadow-spread-val">
         </div>
         <input type="range" class="form-range" min="-20" max="20" value="${sd.spreadRadius}" data-role="shadow-spread-slider">
       </div>
