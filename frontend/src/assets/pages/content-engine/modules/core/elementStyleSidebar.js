@@ -295,8 +295,8 @@ function buildStylePanelHtml(elData) {
       gettext("Rotate"),
       `<div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Rotation")} (°)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-180" max="180" step="1" value="${rotation}" data-role="rotate-val">
+          <label class="form-label small mb-0" for="rotate-val">${gettext("Rotation")} (°)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="-180" max="180" step="1" value="${rotation}" data-role="rotate-val" id="rotate-val">
         </div>
         <input type="range" class="form-range" min="-180" max="180" step="5" value="${rotation}" data-role="rotate-slider">
       </div>`,
@@ -307,8 +307,8 @@ function buildStylePanelHtml(elData) {
       gettext("Blur"),
       `<div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Blur")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${blur}" data-role="blur-val">
+          <label class="form-label small mb-0" for="blur-val">${gettext("Blur")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="50" step="1" value="${blur}" data-role="blur-val" id="blur-val">
         </div>
         <input type="range" class="form-range" min="0" max="50" step="1" value="${blur}" data-role="blur-slider">
       </div>`,
@@ -319,8 +319,8 @@ function buildStylePanelHtml(elData) {
       gettext("Grayscale"),
       `<div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Grayscale")} (%)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-val">
+          <label class="form-label small mb-0" for="grayscale-val">${gettext("Grayscale")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-val" id="grayscale-val">
         </div>
         <input type="range" class="form-range" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-slider">
       </div>`,
