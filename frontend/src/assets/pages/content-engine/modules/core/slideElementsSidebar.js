@@ -20,7 +20,7 @@ import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
 const POLL_INTERVAL_MS = 600;
-const NO_ELEMENTS_HTML = `<div class="text-muted small">No elements</div>`;
+const NO_ELEMENTS_HTML = `<div class="text-muted small">${gettext("No elements")}</div>`;
 
 let globalExpandState = false; // Track global expand/collapse state
 
