@@ -46,6 +46,10 @@ function registerListener(target, eventName, handler, options) {
 
 // ─── Apply helpers ────────────────────────────────────────────────────────────
 
+/**
+ * Safely pushes the current slide state, catching and warning on any errors.
+ * This prevents style updates from crashing if the push operation fails.
+ */
 function safePush() {
   try {
     pushCurrentSlideState();
