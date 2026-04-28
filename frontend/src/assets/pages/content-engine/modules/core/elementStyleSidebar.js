@@ -688,6 +688,20 @@ function attachStyleListeners(panel) {
     el().style.boxShadow = "";
     data().boxShadow = "";
     data().boxShadowData = null;
+    if (shadowH) shadowH.value = 0;
+    if (shadowHVal) shadowHVal.value = 0;
+    if (shadowV) shadowV.value = 4;
+    if (shadowVVal) shadowVVal.value = 4;
+    if (shadowBlurSlider) shadowBlurSlider.value = 8;
+    if (shadowBlurVal) shadowBlurVal.value = 8;
+    if (shadowSpread) shadowSpread.value = 0;
+    if (shadowSpreadVal) shadowSpreadVal.value = 0;
+    const defaultColor = "#000000";
+    if (shadowColorSwatch) {
+      shadowColorSwatch.style.background = defaultColor;
+      shadowColorSwatch.dataset.color = defaultColor;
+    }
+    if (shadowColorText) shadowColorText.textContent = defaultColor;
   });
 
   // ── Rotate ────────────────────────────────────────────────────────────────
