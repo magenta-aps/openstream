@@ -218,10 +218,10 @@ function buildStylePanelHtml(elData) {
       <div class="mb-2">
         <span class="small">${gettext("Sides")}:</span>
         <div class="d-flex flex-wrap mt-1">
-          <label class="small w-50"><input type="checkbox" data-role="border-side-top" ${bd.sides?.top ? "checked" : ""}> ${gettext("Top")}</label>
-          <label class="small w-50"><input type="checkbox" data-role="border-side-right" ${bd.sides?.right ? "checked" : ""}> ${gettext("Right")}</label>
-          <label class="small w-50"><input type="checkbox" data-role="border-side-bottom" ${bd.sides?.bottom ? "checked" : ""}> ${gettext("Bottom")}</label>
-          <label class="small w-50"><input type="checkbox" data-role="border-side-left" ${bd.sides?.left ? "checked" : ""}> ${gettext("Left")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-top" class="form-check-input" ${bd.sides?.top ? "checked" : ""}> ${gettext("Top")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-right" class="form-check-input" ${bd.sides?.right ? "checked" : ""}> ${gettext("Right")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-bottom" class="form-check-input" ${bd.sides?.bottom ? "checked" : ""}> ${gettext("Bottom")}</label>
+          <label class="small w-50"><input type="checkbox" data-role="border-side-left" class="form-check-input" ${bd.sides?.left ? "checked" : ""}> ${gettext("Left")}</label>
         </div>
       </div>
 `,
