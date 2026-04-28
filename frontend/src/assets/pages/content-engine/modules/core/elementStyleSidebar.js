@@ -355,12 +355,12 @@ function buildStylePanelHtml(elData) {
       gettext("Mirror"),
       `<div class="d-flex flex-column gap-1">
         <label class="d-flex align-items-center gap-2 small" style="cursor:pointer;">
-          <input type="checkbox" data-role="mirror-h" ${mirror.horizontal ? "checked" : ""}>
+          <input type="checkbox" data-role="mirror-h" class="form-check-input" ${mirror.horizontal ? "checked" : ""}>
           <span class="material-symbols-outlined" style="font-size:16px;">flip</span>
           ${gettext("Horizontal")}
         </label>
         <label class="d-flex align-items-center gap-2 small" style="cursor:pointer;">
-          <input type="checkbox" data-role="mirror-v" ${mirror.vertical ? "checked" : ""}>
+          <input type="checkbox" data-role="mirror-v" class="form-check-input" ${mirror.vertical ? "checked" : ""}>
           <span class="material-symbols-outlined" style="font-size:16px;transform:rotate(90deg) !important;">flip</span>
           ${gettext("Vertical")}
         </label>
