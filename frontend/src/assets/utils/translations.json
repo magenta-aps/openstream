@@ -7744,5 +7744,11 @@
     "sv": "Visa/dölj elementinställningar sidopanel",
     "de": "Einblenden/Ausblenden Elementeinstellungen Seitenleiste",
     "no": "Vis/skjul elementinnstillinger sidepanel"
+  },
+  "Toggle element styling sidebar": {
+    "da": "Slå elementstyling sidepanel til/fra",
+    "sv": "Växla sidopanel för elementstyling",
+    "de": "Element-Styling-Seitenleiste umschalten",
+    "no": "Slå av/på sidepanel for elementstyling"
   }
 }
