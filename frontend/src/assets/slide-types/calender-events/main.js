@@ -132,28 +132,6 @@ function parseICS(raw) {
   return events;
 }
 
-/**
- * Formats a date for display
- * @param {Date} date 
- * @param {boolean} allDay 
- * @returns {string}
- */
-function formatDate(date, allDay) {
-  if (!date || isNaN(date.getTime())) return "";
-
-  if (allDay) {
-    return "Hele dagen";
-  }
-
-  return date.toLocaleDateString("da-DK", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 //*** Rendering ***//
 
 /**
