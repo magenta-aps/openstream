@@ -7732,5 +7732,11 @@
     "sv": "Norska",
     "de": "Norwegisch",
     "no": "Norsk"
+  },
+  "Toggle sidebar": {
+    "da": "Vis/skjul sidepanel",
+    "sv": "Visa/dölj sidofält",
+    "de": "Seitenleiste anzeigen/ausblenden",
+    "no": "Vis/skjul sidepanel"
   }
 }
