@@ -7750,5 +7750,11 @@
     "sv": "Växla sidopanel för elementstyling",
     "de": "Element-Styling-Seitenleiste umschalten",
     "no": "Slå av/på sidepanel for elementstyling"
+  },
+  "No elements": {
+    "da": "Ingen elementer",
+    "sv": "Inga element",
+    "de": "Keine Elemente",
+    "no": "Ingen elementer"
   }
 }
