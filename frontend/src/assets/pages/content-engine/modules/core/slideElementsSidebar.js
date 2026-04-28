@@ -1501,8 +1501,8 @@ function buildSettingsPanelHtml(elData) {
     <div class="setting-item template-lock-setting">
       <div class="d-flex align-items-start">
         <div class="form-check form-switch w-100">
-          <input class="form-check-input" type="checkbox" role="switch" ${elData.preventSettingsChanges ? "checked" : ""} ${hasParentTemplateLock(elData) ? "disabled" : ""} data-role="force-settings-toggle">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
+          <input class="form-check-input" type="checkbox" role="switch" ${elData.preventSettingsChanges ? "checked" : ""} ${hasParentTemplateLock(elData) ? "disabled" : ""} data-role="force-settings-toggle" id="force-settings-toggle">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="force-settings-toggle">
             <span class="material-symbols-outlined small-icon">lock_person</span>
             ${gettext("Block editing of element settings")}
           </label>
