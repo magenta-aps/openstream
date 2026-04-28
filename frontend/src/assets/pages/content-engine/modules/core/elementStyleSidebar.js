@@ -205,8 +205,8 @@ function buildStylePanelHtml(elData) {
       gettext("Border"),
       `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Thickness")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="60" step="1" value="${bd.thickness}" data-role="border-thickness-val">
+          <label class="form-label small mb-0" for="border-thickness-val">${gettext("Thickness")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="60" step="1" value="${bd.thickness}" data-role="border-thickness-val" id="border-thickness-val">
         </div>
         <input type="range" class="form-range" min="0" max="60" value="${bd.thickness}" data-role="border-thickness-slider">
       </div>
