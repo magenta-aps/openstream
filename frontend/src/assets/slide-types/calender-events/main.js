@@ -203,85 +203,40 @@ function renderEvents(events) {
     const eventDateKeys = [];
     let currentDate = new Date(eventStartDate);
     while (currentDate <= eventEndDate) {
-      const dateKey = currentDate.toISOString().split("T")[0];
-      if (dayContainers[dateKey]) {
-        eventDateKeys.push(dateKey);
-      }
+      const dateKey = currentDate.toISOString().split("T")[0]; // e.g. YYYY-MM-DD
+      eventDateKeys.push(dateKey);
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
     // If no valid dates, skip
     if (eventDateKeys.length === 0) continue;
 
-    // Determine time display based on scenarios
-    let timeDisplay = "";
-
-    if (event.dtstartAllDay && event.dtend && event.dtend.getTime() === event.dtstart.getTime()) {
-      // Scenario 2: Single-day all-day event
-      timeDisplay = "All day";
-    } else if (
-      event.dtend &&
-      !event.dtstartAllDay &&
-      event.dtstart.toDateString() === event.dtend.toDateString()
-    ) {
-      // Scenario 1: Same date, timed event
-      const startTime = event.dtstart.toLocaleTimeString("da-DK", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      const endTime = event.dtend.toLocaleTimeString("da-DK", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      timeDisplay = `${startTime} - ${endTime}`;
-    } else if (event.dtend && event.dtstart.toDateString() !== event.dtend.toDateString()) {
-      // Scenario 3: Different dates
-      const startDay = event.dtstart.toLocaleDateString("da-DK", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      });
-      const startTime = event.dtstartAllDay
-        ? ""
-        : event.dtstart.toLocaleTimeString("da-DK", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-
-      const endDay = event.dtend.toLocaleDateString("da-DK", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      });
-      const endTime = event.dtstartAllDay
-        ? ""
-        : event.dtend.toLocaleTimeString("da-DK", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-
-      if (startTime && endTime) {
-        timeDisplay = `${startDay} ${startTime} - ${endDay} ${endTime}`;
-      } else if (startTime) {
-        timeDisplay = `${startDay} ${startTime} - ${endDay}`;
-      } else {
-        timeDisplay = `${startDay} - ${endDay}`;
-      }
-    } else {
-      // Fallback: single date without end time or all-day multi-day
-      if (event.dtstartAllDay) {
-        timeDisplay = "All day";
-      } else {
-        timeDisplay = event.dtstart.toLocaleTimeString("da-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-      }
-    }
-
     // Add event to all relevant day containers
-    for (const dateKey of eventDateKeys) {
-      const container = dayContainers[dateKey];
+    for (let idx = 0; idx < eventDateKeys.length; idx++) {
+      const dateKey = eventDateKeys[idx];
+      const dayContainer = dayContainers[dateKey] ? dayContainers[dateKey] : null;
+      const isMultiDay = eventDateKeys.length > 1;
+
+      let timeDisplay = "";
+
+      if (event.dtstartAllDay) {
+        timeDisplay = "Hele dagen";
+      } else if (!isMultiDay) {
+        const startTime = event.dtstart.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+        const endTime = event.dtend
+          ? event.dtend.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })
+          : "";
+        timeDisplay = endTime ? `${startTime} - ${endTime}` : startTime;
+      } else {
+        // Multi-day timed event: show full span on all days
+        const startDay = event.dtstart.toLocaleDateString("da-DK", { weekday: "short" });
+        const startTime = event.dtstart.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+        const endDay = event.dtend.toLocaleDateString("da-DK", { weekday: "short" });
+        const endTime = event.dtend
+          ? event.dtend.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })
+          : "";
+        timeDisplay = endTime ? `${startDay} kl. ${startTime} - ${endDay} kl. ${endTime}` : `${startDay} kl. ${startTime}`;
+      }
 
       const item = document.createElement("div");
       item.className = "calender-event-item";
@@ -307,7 +262,7 @@ function renderEvents(events) {
       // meta.textContent = metaParts.join("  ·  ");
         item.appendChild(meta);
 
-      container.appendChild(item);
+      dayContainer && dayContainer.appendChild(item);
     }
   }
 
