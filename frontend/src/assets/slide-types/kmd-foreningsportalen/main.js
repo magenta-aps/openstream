@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
 
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
@@ -127,8 +130,10 @@ function filterSkippedEvents(bookings) {
 
   return bookings.filter((booking) => {
     // Check Activity/ActivityType against skipped list
-    const subject = (booking.Activity || booking.ActivityType || "").trim().toLowerCase();
-    
+    const subject = (booking.Activity || booking.ActivityType || "")
+      .trim()
+      .toLowerCase();
+
     // If subject is in the skipped list, filter it out (return false)
     return !skippedList.includes(subject);
   });
@@ -157,7 +162,7 @@ async function fetchAndDisplayBookings() {
     }
 
     const data = await response.json();
-    
+
     // Filter data before displaying
     if (data && data.data) {
       data.data = filterSkippedEvents(data.data);
@@ -229,7 +234,7 @@ function displayBookingsInCarousel(locationBookings) {
 
   const headerHeight = document.getElementById("header").clientHeight;
 
-  if (list.clientHeight > (bookingBody.clientHeight - headerHeight)) {
+  if (list.clientHeight > bookingBody.clientHeight - headerHeight) {
     // Add one empty booking entry to the end of the list if the marquee is running.
     // This creates a visual spacer when the list loops.
     const emptyBooking = document.createElement("div");
@@ -320,89 +325,6 @@ function createKmdBookingElement(booking, fallbackLocationName = "") {
         <div class="booking-title">${booking.Activity || booking.ActivityType || "Aktivitet"}</div>
         <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
         ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${booking.CustomerName}</div>` : ""}
-      </div>
-    </div>
-  `;
-
-  return bookingElement;
-}
-
-function parseWinKASDate(input) {
-  if (!input && input !== 0) return null;
-  if (input instanceof Date) return input;
-
-  if (typeof input === "number" && isFinite(input)) {
-    const ms = input > 1e12 ? input : input * 1000;
-    const d = new Date(ms);
-    return isFinite(d.getTime()) ? d : null;
-  }
-
-  if (typeof input === "string") {
-    const isoTry = new Date(input);
-    if (isFinite(isoTry.getTime())) return isoTry;
-
-    const m = input
-      .trim()
-      .match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-    if (m) {
-      const [, dd, mm, yyyy, hh, min, sec] = m;
-      const d = new Date(
-        parseInt(yyyy, 10),
-        parseInt(mm, 10) - 1,
-        parseInt(dd, 10),
-        parseInt(hh, 10),
-        parseInt(min, 10),
-        parseInt(sec || "0", 10),
-      );
-      return isFinite(d.getTime()) ? d : null;
-    }
-  }
-
-  return null;
-}
-
-function createBookingElement(booking, fallbackLocationName = "") {
-  const bookingData = booking.booking_data || booking;
-  const locationName =
-    booking.sub_location || booking.location_name || fallbackLocationName || "";
-
-  const startTime = parseWinKASDate(bookingData.start);
-  const endTime = parseWinKASDate(bookingData.stop);
-
-  const timeFormatter = new Intl.DateTimeFormat("da-DK", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-  const safeFormatTime = (d) => {
-    if (!d || !isFinite(d.getTime())) return "--:--";
-    return timeFormatter.format(d);
-  };
-
-  const startTimeStr = safeFormatTime(startTime);
-  const endTimeStr = safeFormatTime(endTime);
-
-  const now = new Date();
-  let statusClass = "upcoming";
-  if (startTime && endTime) {
-    if (now >= startTime && now <= endTime) statusClass = "ongoing";
-    else if (now > endTime) statusClass = "completed";
-  }
-
-  const bookingElement = document.createElement("div");
-  bookingElement.className = `booking-entry ${statusClass}`;
-
-  bookingElement.innerHTML = `
-    <div class="booking-details">
-      <div class="time-column">
-        <div class="start-time">${startTimeStr}</div>
-        <div class="time-divider"></div>
-        <div class="end-time">${endTimeStr}</div>
-      </div>
-      <div class="booking-info">
-        <div class="booking-title">${bookingData.subject || "Untitled Booking"}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
-        ${bookingData.booked_by ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${bookingData.booked_by}</div>` : ""}
       </div>
     </div>
   `;

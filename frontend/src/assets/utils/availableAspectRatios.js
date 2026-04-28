@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { gettext } from "./locales";
+import { greatestCommonDivisor } from "./utils.js";
 
 export const ORIENTATION = {
   LANDSCAPE: "landscape",
@@ -10,16 +11,25 @@ export const ORIENTATION = {
 };
 
 const ORIENTATION_LABEL = {
-  [ORIENTATION.LANDSCAPE]: "Landscape",
-  [ORIENTATION.PORTRAIT]: "Portrait",
-  [ORIENTATION.SQUARE]: "Square",
+  [ORIENTATION.LANDSCAPE]: gettext("Landscape"),
+  [ORIENTATION.PORTRAIT]: gettext("Portrait"),
+  [ORIENTATION.SQUARE]: gettext("Square"),
+};
+
+const NOTE_LABELS = {
+  "Most Common": gettext("Most Common"),
 };
 
 const SMALL_MENU_PREVIEW_MAX_DIMENSION = 160;
 const MEDIUM_MENU_PREVIEW_MAX_DIMENSION = 240;
 
 function calculatePreviewDimensions(width, height, maxDimension) {
-  if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height)) {
+  if (
+    !width ||
+    !height ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height)
+  ) {
     return { width: maxDimension, height: maxDimension };
   }
 
@@ -33,9 +43,8 @@ function calculatePreviewDimensions(width, height, maxDimension) {
 }
 
 function buildLabel(ratioValue, orientation, noteKey) {
-  const orientationKey = ORIENTATION_LABEL[orientation] || "";
-  const orientationText = orientationKey ? gettext(orientationKey) : "";
-  const noteText = noteKey ? gettext(noteKey) : "";
+  const orientationText = ORIENTATION_LABEL[orientation] || "";
+  const noteText = noteKey ? NOTE_LABELS[noteKey] || noteKey : "";
   const suffix = noteText ? ` - ${noteText}` : "";
   return `${ratioValue} (${orientationText}${suffix})`;
 }
@@ -106,14 +115,10 @@ function createDefinitionsForBase(baseRatio) {
     orientation: isSquare ? ORIENTATION.SQUARE : ORIENTATION.LANDSCAPE,
     noteKey: note,
     get note() {
-      return this.noteKey ? gettext(this.noteKey) : "";
+      return this.noteKey ? NOTE_LABELS[this.noteKey] || this.noteKey : "";
     },
     get label() {
-      return buildLabel(
-        this.value,
-        this.orientation,
-        this.noteKey,
-      );
+      return buildLabel(this.value, this.orientation, this.noteKey);
     },
     inUI,
     isDefault,
@@ -146,14 +151,10 @@ function createDefinitionsForBase(baseRatio) {
       orientation: ORIENTATION.PORTRAIT,
       noteKey: note,
       get note() {
-        return this.noteKey ? gettext(this.noteKey) : "";
+        return this.noteKey ? NOTE_LABELS[this.noteKey] || this.noteKey : "";
       },
       get label() {
-        return buildLabel(
-          this.value,
-          this.orientation,
-          this.noteKey,
-        );
+        return buildLabel(this.value, this.orientation, this.noteKey);
       },
       inUI,
       isDefault: false,
@@ -168,7 +169,7 @@ function createDefinitionsForBase(baseRatio) {
   return definitions;
 }
 
-export const AVAILABLE_ASPECT_RATIOS = BASE_ASPECT_RATIOS.flatMap(
+const AVAILABLE_ASPECT_RATIOS = BASE_ASPECT_RATIOS.flatMap(
   createDefinitionsForBase,
 );
 
@@ -198,7 +199,8 @@ export function getAspectRatioDefinition(value) {
 }
 
 export function getResolutionForAspectRatio(value) {
-  const definition = ratioValueToDefinition.get(value) || defaultRatioDefinition;
+  const definition =
+    ratioValueToDefinition.get(value) || defaultRatioDefinition;
   return { width: definition.width, height: definition.height };
 }
 
@@ -232,27 +234,4 @@ export function getAspectRatiosByOrientation(orientation) {
   return DISPLAYABLE_ASPECT_RATIOS.filter(
     (ratio) => ratio.orientation === orientation,
   );
-}
-
-export function isAspectRatioSupported(value) {
-  return ratioValueToDefinition.has(value);
-}
-
-function greatestCommonDivisor(a, b) {
-  const absA = Math.abs(a);
-  const absB = Math.abs(b);
-  if (absA === 0) {
-    return absB;
-  }
-  if (absB === 0) {
-    return absA;
-  }
-  let x = absA;
-  let y = absB;
-  while (y !== 0) {
-    const remainder = x % y;
-    x = y;
-    y = remainder;
-  }
-  return x;
 }

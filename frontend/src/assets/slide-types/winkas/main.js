@@ -305,6 +305,7 @@ function displayBookingsInCarousel(locationBookings) {
       },
     });
   } else {
+    // intentional
   }
 }
 

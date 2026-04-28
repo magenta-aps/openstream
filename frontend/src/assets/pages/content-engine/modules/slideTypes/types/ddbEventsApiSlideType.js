@@ -13,7 +13,7 @@ import { SlideTypeUtils } from "../slideTypeRegistry.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 
 export const DdbEventsApiSlideType = {
-  name: "DDB Events API",
+  name: gettext("DDB Events API"),
   description: "Display events from the Danish Digital Library",
   categoryId: 1,
 
@@ -101,8 +101,7 @@ export const DdbEventsApiSlideType = {
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
-      showPrice:
-        config.showPrice === true || config.showPrice === "true",
+      showPrice: config.showPrice === true || config.showPrice === "true",
       showFreeEvents:
         config.showFreeEvents === false || config.showFreeEvents === "false"
           ? false
@@ -226,13 +225,15 @@ export const DdbEventsApiSlideType = {
 
     kommuneSelect.innerHTML = `<option value="">${gettext("Select municipality")}</option>`;
 
-    Object.keys(this.currentLibrariesData.kommuner).forEach((municipalityName) => {
-      const option = document.createElement("option");
-      option.value = municipalityName;
-      option.textContent = municipalityName;
-      option.selected = municipalityName === selectedMunicipality;
-      kommuneSelect.appendChild(option);
-    });
+    Object.keys(this.currentLibrariesData.kommuner).forEach(
+      (municipalityName) => {
+        const option = document.createElement("option");
+        option.value = municipalityName;
+        option.textContent = municipalityName;
+        option.selected = municipalityName === selectedMunicipality;
+        kommuneSelect.appendChild(option);
+      },
+    );
   },
 
   setElementValue(selector, value) {
@@ -244,8 +245,8 @@ export const DdbEventsApiSlideType = {
       const normalizedValues = Array.isArray(value)
         ? value.map((item) => String(item).toLowerCase())
         : value
-        ? [String(value).toLowerCase()]
-        : [];
+          ? [String(value).toLowerCase()]
+          : [];
 
       Array.from(element.options).forEach((option) => {
         option.selected = normalizedValues.includes(option.value.toLowerCase());
@@ -550,8 +551,7 @@ export const DdbEventsApiSlideType = {
 
       const title = document.createElement("div");
       title.className = "fw-bold";
-      title.textContent =
-        meta?.title || meta?.id || gettext("Untitled event");
+      title.textContent = meta?.title || meta?.id || gettext("Untitled event");
       content.appendChild(title);
 
       const detailParts = [];
@@ -669,12 +669,10 @@ export const DdbEventsApiSlideType = {
     });
 
     const normalizedSelections = Array.isArray(selectedLibraries)
-      ? selectedLibraries.map((library) =>
-          String(library).toLowerCase().trim(),
-        )
+      ? selectedLibraries.map((library) => String(library).toLowerCase().trim())
       : selectedLibraries
-      ? [String(selectedLibraries).toLowerCase().trim()]
-      : [];
+        ? [String(selectedLibraries).toLowerCase().trim()]
+        : [];
 
     if (!selectedMunicipality) {
       setPlaceholder(gettext("Select a municipality to load libraries."));
@@ -687,7 +685,8 @@ export const DdbEventsApiSlideType = {
       this.currentLibrariesData.kommuner[selectedMunicipality]
         ? this.currentLibrariesData.kommuner[selectedMunicipality]
         : null;
-    const libraries = municipalityData?.libraries.map(library => library.name) || [];
+    const libraries =
+      municipalityData?.libraries.map((library) => library.name) || [];
 
     if (!Array.isArray(libraries) || libraries.length === 0) {
       setPlaceholder(
@@ -788,8 +787,8 @@ export const DdbEventsApiSlideType = {
           String(category).toLowerCase().trim(),
         )
       : selectedCategories
-      ? [String(selectedCategories).toLowerCase().trim()]
-      : [];
+        ? [String(selectedCategories).toLowerCase().trim()]
+        : [];
 
     if (!selectedMunicipality) {
       setPlaceholder(gettext("Select a municipality to load categories."));
@@ -894,7 +893,9 @@ export const DdbEventsApiSlideType = {
       return;
     }
 
-    const checkedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+    const checkedCount = checkboxes.filter(
+      (checkbox) => checkbox.checked,
+    ).length;
     const allChecked = checkedCount === checkboxes.length;
     const noneChecked = checkedCount === 0;
 
@@ -953,7 +954,12 @@ export const DdbEventsApiSlideType = {
     );
     const previewList = document.getElementById("eventPreviewList");
 
-    if (!kommuneSelect || !libraryContainer || !categoryContainer || !previewList) {
+    if (
+      !kommuneSelect ||
+      !libraryContainer ||
+      !categoryContainer ||
+      !previewList
+    ) {
       setTimeout(() => this.setupFormEventListeners(), 100);
       return;
     }
@@ -1154,7 +1160,6 @@ export const DdbEventsApiSlideType = {
     if (showPaidEventsListener)
       this.eventListenerCleanup.push(showPaidEventsListener);
 
-
     const previewSelectionListener = SlideTypeUtils.setupEventListener(
       "eventPreviewList",
       "change",
@@ -1260,10 +1265,6 @@ export const DdbEventsApiSlideType = {
     const visualRadios = document.querySelectorAll(
       'input[name="layout-visual"]',
     );
-    const selectedValue = document.querySelector(
-      'input[name="layout"]:checked',
-    )?.value;
-
     layoutRadios.forEach((r, index) => {
       const card = r.closest("label").querySelector(".card");
       if (r.checked) {
@@ -1278,15 +1279,16 @@ export const DdbEventsApiSlideType = {
 
   cleanupFormEventListeners() {
     if (Array.isArray(this.eventListenerCleanup)) {
-      this.eventListenerCleanup.forEach((listener) =>
-        listener?.cleanup?.(),
-      );
+      this.eventListenerCleanup.forEach((listener) => listener?.cleanup?.());
     } else if (this.eventListenerCleanup?.cleanup) {
       this.eventListenerCleanup.cleanup();
     }
     this.eventListenerCleanup = [];
 
-    if (Array.isArray(this.layoutRadioCleanup) && this.boundUpdateLayoutVisuals) {
+    if (
+      Array.isArray(this.layoutRadioCleanup) &&
+      this.boundUpdateLayoutVisuals
+    ) {
       this.layoutRadioCleanup.forEach((radio) => {
         if (radio && radio.removeEventListener) {
           radio.removeEventListener("change", this.boundUpdateLayoutVisuals);
@@ -1328,10 +1330,13 @@ export const DdbEventsApiSlideType = {
       clearTimeout(this.previewRefreshTimeout);
     }
 
-    this.previewRefreshTimeout = window.setTimeout(() => {
-      this.previewRefreshTimeout = null;
-      this.refreshEventPreview();
-    }, Math.max(delay, 0));
+    this.previewRefreshTimeout = window.setTimeout(
+      () => {
+        this.previewRefreshTimeout = null;
+        this.refreshEventPreview();
+      },
+      Math.max(delay, 0),
+    );
   },
 
   ensurePreviewElements() {
@@ -1385,14 +1390,14 @@ export const DdbEventsApiSlideType = {
     const kommune = (config.kommune || "").trim();
     const selectionMode = config.selectionMode || this.getSelectionMode();
     const libraries = Array.isArray(config.libraries)
-  ? config.libraries
-      .map((library) => String(library).toLowerCase().trim())
-      .filter((library) => library.length > 0)
+      ? config.libraries
+          .map((library) => String(library).toLowerCase().trim())
+          .filter((library) => library.length > 0)
       : [];
     const categories = Array.isArray(config.categories)
-  ? config.categories
-      .map((category) => String(category).toLowerCase().trim())
-      .filter((category) => category.length > 0)
+      ? config.categories
+          .map((category) => String(category).toLowerCase().trim())
+          .filter((category) => category.length > 0)
       : [];
 
     if (!kommune) {
@@ -1469,14 +1474,11 @@ export const DdbEventsApiSlideType = {
       selectedParams.set("eventIds", selectedEventIds.join(","));
       selectedParams.set("selectionMode", "manual");
 
-      return fetch(
-        `${BASE_URL}/api/ddb/events?${selectedParams.toString()}`,
-        {
-          method: "GET",
-          headers: this.buildAuthHeaders(),
-          signal: this.previewAbortController.signal,
-        },
-      );
+      return fetch(`${BASE_URL}/api/ddb/events?${selectedParams.toString()}`, {
+        method: "GET",
+        headers: this.buildAuthHeaders(),
+        signal: this.previewAbortController.signal,
+      });
     })();
 
     try {
@@ -1505,7 +1507,9 @@ export const DdbEventsApiSlideType = {
         const selectedEvents = await selectedResponse.json();
         if (Array.isArray(selectedEvents) && selectedEvents.length > 0) {
           const existingIds = new Set(
-            events.map((event) => this.normalizeEventId(this.getEventPrimaryId(event))),
+            events.map((event) =>
+              this.normalizeEventId(this.getEventPrimaryId(event)),
+            ),
           );
 
           selectedEvents.forEach((event) => {
@@ -1764,11 +1768,13 @@ export const DdbEventsApiSlideType = {
       this.currentLibrariesData.kommuner[kommune] &&
       Array.isArray(this.currentLibrariesData.kommuner[kommune].libraries)
     ) {
-      this.currentLibrariesData.kommuner[kommune].libraries.forEach(({ name: libraryName}) => {
-        if (typeof libraryName === "string") {
-          lookup.set(libraryName.toLowerCase(), libraryName);
-        }
-      });
+      this.currentLibrariesData.kommuner[kommune].libraries.forEach(
+        ({ name: libraryName }) => {
+          if (typeof libraryName === "string") {
+            lookup.set(libraryName.toLowerCase(), libraryName);
+          }
+        },
+      );
     }
 
     return lookup;
@@ -1784,11 +1790,13 @@ export const DdbEventsApiSlideType = {
       this.currentLibrariesData.kommuner[kommune] &&
       Array.isArray(this.currentLibrariesData.kommuner[kommune].categories)
     ) {
-      this.currentLibrariesData.kommuner[kommune].categories.forEach((categoryName) => {
-        if (typeof categoryName === "string") {
-          lookup.set(categoryName.toLowerCase(), categoryName);
-        }
-      });
+      this.currentLibrariesData.kommuner[kommune].categories.forEach(
+        (categoryName) => {
+          if (typeof categoryName === "string") {
+            lookup.set(categoryName.toLowerCase(), categoryName);
+          }
+        },
+      );
     }
 
     return lookup;
@@ -1937,9 +1945,10 @@ export const DdbEventsApiSlideType = {
       subtitle: event?.subtitle || "",
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
-      location: libraryMatches.length > 0
-        ? libraryMatches.join(", ")
-        : fallbackLocation,
+      location:
+        libraryMatches.length > 0
+          ? libraryMatches.join(", ")
+          : fallbackLocation,
       libraries: libraryMatches,
       categories,
       url: event?.url || "",
@@ -1952,25 +1961,25 @@ export const DdbEventsApiSlideType = {
     const libraries = Array.isArray(config.libraries)
       ? config.libraries
       : config.library
-      ? [config.library]
-      : [];
+        ? [config.library]
+        : [];
     const categories = Array.isArray(config.categories)
       ? config.categories
       : config.category
-      ? [config.category]
-      : [];
+        ? [config.category]
+        : [];
 
-    const selectionMode = config.selectionMode === "manual" ? "manual" : "automatic";
+    const selectionMode =
+      config.selectionMode === "manual" ? "manual" : "automatic";
     const selectedEventIds = Array.isArray(config.selectedEventIds)
-      ? config.selectedEventIds.filter((id) => typeof id === "string" && id.trim().length > 0)
+      ? config.selectedEventIds.filter(
+          (id) => typeof id === "string" && id.trim().length > 0,
+        )
       : [];
 
     const params = {
       kommune: config.kommune || "",
-      days:
-        selectionMode === "manual"
-          ? "0"
-          : config.days || "7",
+      days: selectionMode === "manual" ? "0" : config.days || "7",
       slideDuration: config.slideDuration || "",
       layout: config.layout || "vertical",
       showTitle: config.showTitle === false ? "false" : "true",
@@ -2028,7 +2037,7 @@ export const DdbEventsApiSlideType = {
 
     const selectedLibraries = Array.from(
       document.querySelectorAll(
-        "#libraryCheckboxContainer input[type=\"checkbox\"]:checked",
+        '#libraryCheckboxContainer input[type="checkbox"]:checked',
       ),
     )
       .filter((input) => input.dataset.selectAll !== "true")
@@ -2038,7 +2047,7 @@ export const DdbEventsApiSlideType = {
 
     const selectedCategories = Array.from(
       document.querySelectorAll(
-        "#categoryCheckboxContainer input[type=\"checkbox\"]:checked",
+        '#categoryCheckboxContainer input[type="checkbox"]:checked',
       ),
     )
       .filter((input) => input.dataset.selectAll !== "true")
@@ -2065,10 +2074,7 @@ export const DdbEventsApiSlideType = {
       library: selectedLibraries[0] || "",
       categories: selectedCategories,
       category: selectedCategories[0] || "",
-      days:
-        selectionMode === "manual"
-          ? "0"
-          : getElementValue("nrOfDaysInput"),
+      days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
       slideDuration: getElementValue("slideDurationInput"),
       layout: getSelectedRadio("layout"),
       showTitle: getElementChecked("title"),
@@ -2120,13 +2126,13 @@ export const DdbEventsApiSlideType = {
         libraries: Array.isArray(config.libraries)
           ? config.libraries
           : config.library
-          ? [config.library]
-          : [],
+            ? [config.library]
+            : [],
         categories: Array.isArray(config.categories)
           ? config.categories
           : config.category
-          ? [config.category]
-          : [],
+            ? [config.category]
+            : [],
       },
       integrationName: "Det Digitale Folkebibliotek Events API",
     };

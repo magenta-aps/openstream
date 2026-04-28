@@ -9,7 +9,10 @@ import {
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { BASE_URL } from "../../../../utils/constants.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide, updateSlideElement } from "../core/renderSlide.js";
@@ -18,7 +21,7 @@ import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
-import { getShapeSVG, shapeMap } from "./shapeElement.js";
+import { getShapeSVG, shapeMap, SHAPE_LABELS } from "./shapeElement.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
 import * as bootstrap from "bootstrap";
 
@@ -48,15 +51,19 @@ function ensureMaskDefaults(element) {
   if (!element.contentFit || !["cover", "fill"].includes(element.contentFit)) {
     element.contentFit = DEFAULT_CONTENT_FIT;
   }
-  if (!element.contentPosition) element.contentPosition = DEFAULT_CONTENT_POSITION;
+  if (!element.contentPosition)
+    element.contentPosition = DEFAULT_CONTENT_POSITION;
   if (typeof element.contentMuted === "undefined") {
     element.contentMuted = true;
   }
 }
 
 function createMaskElement() {
-  const defaultSize = GridUtils.getDefaultElementSize('mask');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("mask");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
   const base = {
     id: store.elementIdCounter++,
     type: "mask",
@@ -150,7 +157,7 @@ function buildMaskShapeGrid() {
       false,
       true,
     );
-    button.title = gettext(shapeKey);
+    button.title = SHAPE_LABELS[shapeKey] || shapeKey;
     wrapper.appendChild(button);
   });
 
@@ -159,7 +166,13 @@ function buildMaskShapeGrid() {
 
 function buildMaskSourcePopoverContent() {
   const wrapper = document.createElement("div");
-  wrapper.classList.add("d-flex", "flex-column", "gap-2", "p-2", "mask-source-menu");
+  wrapper.classList.add(
+    "d-flex",
+    "flex-column",
+    "gap-2",
+    "p-2",
+    "mask-source-menu",
+  );
 
   const imageBtn = document.createElement("button");
   imageBtn.type = "button";
@@ -184,7 +197,13 @@ function buildMaskSourcePopoverContent() {
 
 function buildMaskContentPopoverContent() {
   const wrapper = document.createElement("div");
-  wrapper.classList.add("d-flex", "flex-column", "gap-2", "p-2", "mask-content-menu");
+  wrapper.classList.add(
+    "d-flex",
+    "flex-column",
+    "gap-2",
+    "p-2",
+    "mask-content-menu",
+  );
 
   const options = [
     { kind: "image", label: gettext("Use image") },
@@ -334,8 +353,7 @@ function openMaskContentPicker(kind, anchorEl = null) {
   }
 
   if (kind === "color") {
-    const anchor =
-      document.querySelector("#mask-content-menu-btn") || anchorEl;
+    const anchor = document.querySelector("#mask-content-menu-btn") || anchorEl;
     withSelectedMaskElement((element) => {
       showColorPalette(anchor, (chosenColor) => {
         if (!chosenColor) return;
@@ -352,23 +370,29 @@ function openMaskContentPicker(kind, anchorEl = null) {
 function handleMaskFitChange(event) {
   const value = event.target?.value;
   if (!value) return;
-  withSelectedMaskElement((element) => {
-    if (element.maskFit === value) return;
-    pushCurrentSlideState();
-    element.maskFit = value;
-    refreshMaskElement(element);
-  }, { silent: true });
+  withSelectedMaskElement(
+    (element) => {
+      if (element.maskFit === value) return;
+      pushCurrentSlideState();
+      element.maskFit = value;
+      refreshMaskElement(element);
+    },
+    { silent: true },
+  );
 }
 
 function handleContentFitChange(event) {
   const value = event.target?.value;
   if (!value) return;
-  withSelectedMaskElement((element) => {
-    if (element.contentFit === value) return;
-    pushCurrentSlideState();
-    element.contentFit = value;
-    refreshMaskElement(element);
-  }, { silent: true });
+  withSelectedMaskElement(
+    (element) => {
+      if (element.contentFit === value) return;
+      pushCurrentSlideState();
+      element.contentFit = value;
+      refreshMaskElement(element);
+    },
+    { silent: true },
+  );
 }
 
 export function setupMaskToolbar() {
@@ -386,14 +410,11 @@ export function setupMaskToolbar() {
     radio.parentElement?.classList.toggle("active", isActive);
   });
 
-  toolbar
-    .querySelectorAll('input[name="maskContentFit"]')
-    .forEach((radio) => {
-      const isActive = radio.value === element.contentFit;
-      radio.checked = isActive;
-      radio.parentElement?.classList.toggle("active", isActive);
-    });
-
+  toolbar.querySelectorAll('input[name="maskContentFit"]').forEach((radio) => {
+    const isActive = radio.value === element.contentFit;
+    radio.checked = isActive;
+    radio.parentElement?.classList.toggle("active", isActive);
+  });
 }
 
 function attachToolbarHandlers() {

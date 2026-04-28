@@ -7,7 +7,7 @@
             {{> base/modal/modal-header-close}}
         </div>
     {{/inline}}
-    
+
     {{#*inline "body"}}
         <div id="deleteBranchMessage" class="mb-3"></div>
         {{> base/modal/confirmation-prompt textBoxId="deleteBranchTextToType"}}
@@ -21,9 +21,10 @@
             {{> base/form/input type="hidden" id="deleteBranchName"}}
         </form>
     {{/inline}}
-    
+
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close id="deleteBranchCancelBtn" btn-text="Cancel"}}
-        <button type="button" class="btn btn-danger" id="deleteBranchConfirmBtn" disabled>{% trans "Confirm Delete" %}</button>
+        <button type="button" class="btn btn-danger" id="deleteBranchConfirmBtn"
+            disabled>{% trans "Confirm Delete" %}</button>
     {{/inline}}
 {{/base/modal/modal}}

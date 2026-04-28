@@ -1,6 +1,6 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https: //magenta.dk> --}}
-    {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-    {{#> base/containers/html-container title="DDB Events Configuration Form" }}
+{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
+{{#> base/containers/html-container title="DDB Events Configuration Form" }}
     <div>
         <div class="card-body">
             <div class="mb-4">
@@ -15,8 +15,10 @@
                     <span class="form-label mb-0">{% trans "Choose libraries:" %}</span>
                     <div id="librarySelectAllWrapper" class="d-flex justify-content-end align-items-center d-none">
                         <div class="form-check m-0">
-                            <input class="form-check-input" type="checkbox" id="librarySelectAll" data-select-all="true" />
-                            <label class="form-check-label small" for="librarySelectAll">{% trans "Select all" %}</label>
+                            <input class="form-check-input" type="checkbox" id="librarySelectAll"
+                                data-select-all="true" />
+                            <label class="form-check-label small"
+                                for="librarySelectAll">{% trans "Select all" %}</label>
                         </div>
                     </div>
                 </div>
@@ -36,8 +38,10 @@
                     <span class="form-label mb-0">{% trans "Filter by categories:" %}</span>
                     <div id="categorySelectAllWrapper" class="d-flex justify-content-end align-items-center d-none">
                         <div class="form-check m-0">
-                            <input class="form-check-input" type="checkbox" id="categorySelectAll" data-select-all="true" />
-                            <label class="form-check-label small" for="categorySelectAll">{% trans "Select all" %}</label>
+                            <input class="form-check-input" type="checkbox" id="categorySelectAll"
+                                data-select-all="true" />
+                            <label class="form-check-label small"
+                                for="categorySelectAll">{% trans "Select all" %}</label>
                         </div>
                     </div>
                 </div>
@@ -57,13 +61,15 @@
                 <span class="form-label mb-2 d-block">{% trans "Filter by price:" %}</span>
                 <div class="d-flex flex-wrap gap-4">
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="showFreeEvents" name="showFreeEvents" checked />
+                        <input class="form-check-input" type="checkbox" id="showFreeEvents" name="showFreeEvents"
+                            checked />
                         <label class="form-check-label" for="showFreeEvents">
                             {% trans "Show free events" %}
                         </label>
                     </div>
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="showPaidEvents" name="showPaidEvents" checked />
+                        <input class="form-check-input" type="checkbox" id="showPaidEvents" name="showPaidEvents"
+                            checked />
                         <label class="form-check-label" for="showPaidEvents">
                             {% trans "Show paid events" %}
                         </label>
@@ -89,7 +95,7 @@
                         <label class="form-check-label" for="ddbModeManual">
                             {% trans "Fetch events maunally" %}</label>
                     </div>
-                    </div>
+                </div>
             </div>
 
             <div class="ms-3 mb-4" id="automaticModeFields">
@@ -102,18 +108,19 @@
     <div class="mt-2 mb-2 ms-3" id="events-preview">
         <div class="card border border-gray bg-light">
             <div class="card-body bg-light">
-           
+
                 <p class=" mb-3">
                     {% trans "The list to the left shows events based on your filters. Select events to add them to your preview." %}
                 </p>
                 <div class="row g-4">
                     <div class="col-12 col-xl-7">
-                             <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="material-symbols-outlined" style="z-index: 2">search</span>        
-                    <input type="search" id="eventSearchInput" style="padding-left: 2.3rem; position: relative; left: -2rem;" class="form-control border-gray w-100"
-                        placeholder='{% trans "Search for event" %}' />
-                        
-                </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="material-symbols-outlined" style="z-index: 2">search</span>
+                            <input type="search" id="eventSearchInput"
+                                style="padding-left: 2.3rem; position: relative; left: -2rem;"
+                                class="form-control border-gray w-100" placeholder='{% trans "Search for event" %}' />
+
+                        </div>
                         <div id="eventPreviewStatus" class="small mb-2"></div>
                         <ul id="eventPreviewList" class="list-group list-group-flush small"
                             style="max-height: 320px; overflow-y: auto;"></ul>
@@ -138,7 +145,6 @@
         </div>
     </div>
 
-    
     <div class="mt-4 mb-4">
         <label for="layoutSelection" class="form-label ">{% trans "Choose layout and content:" %}</label>
         <div class="card border border-gray bg-light">
@@ -257,8 +263,6 @@
         </div>
     </div>
 
-    
-
     <div class="mb-4">
         <label for="slideDurationInput" class="form-label mb-1">
             {% trans "Slide Duration (in seconds):" %}
@@ -266,5 +270,4 @@
         <input required type="number" id="slideDurationInput" class="form-control border-gray" min="0" value="10" />
     </div>
 
-
-    {{/ base/containers/html-container }}
+{{/ base/containers/html-container }}

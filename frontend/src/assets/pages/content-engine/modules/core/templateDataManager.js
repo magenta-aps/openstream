@@ -14,7 +14,6 @@ import {
   subscribeToPersistedStateChanges,
   suspendPersistedStateNotifications,
 } from "./persistedStateObserver.js";
-import { updateResolution } from "./virutalPreviewResolution.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
 import { getCurrentAspectRatio } from "./addSlide.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -41,14 +40,6 @@ let templatePendingSnapshot = null;
 let templateLastSavedSnapshot = null;
 let templateDirtySinceLastSave = false;
 let templateSaveInFlight = false;
-
-let lastStoredSingleSlideStr = null;
-
-function ensureTemplateLegacyMap() {
-  if (!(store.templateLegacyFlags instanceof Map)) {
-    store.templateLegacyFlags = new Map();
-  }
-}
 
 /**
  * Set the resolution based on aspect ratio and update resolution modal
@@ -116,10 +107,6 @@ export async function populateStoreFromTemplates({
     store.slides.length = 0;
     store.currentSlideIndex = -1;
     store.lastSlideIndex = null;
-    store.activeSlideshowIsLegacy = false;
-    store.legacyGridEnabled = false;
-    ensureTemplateLegacyMap();
-    store.templateLegacyFlags.clear();
 
     templates.forEach((template) => {
       if (!template?.slide_data) {
@@ -128,8 +115,6 @@ export async function populateStoreFromTemplates({
         );
         return;
       }
-
-      store.templateLegacyFlags.set(template.id, Boolean(template.is_legacy));
 
       const slideObject = JSON.parse(JSON.stringify(template.slide_data));
       slideObject.templateId = template.id;
@@ -233,7 +218,6 @@ export async function populateStoreFromTemplates({
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
       initTemplateAutoSave();
-      lastStoredSingleSlideStr = JSON.stringify(currentTemplateSlide);
     }
   } finally {
     resumePersistedNotifications();
@@ -297,7 +281,7 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
   }
 }
 
-export async function saveCurrentTemplateData() {
+async function saveCurrentTemplateData() {
   if (
     store.currentSlideIndex === -1 ||
     !store.slides[store.currentSlideIndex]
@@ -406,20 +390,10 @@ export async function saveCurrentTemplateData() {
     currentSlideObject.aspect_ratio =
       updatedTemplateFromServer.aspect_ratio || DEFAULT_ASPECT_RATIO;
 
-    if (updatedTemplateFromServer?.id) {
-      ensureTemplateLegacyMap();
-      store.templateLegacyFlags.set(
-        updatedTemplateFromServer.id,
-        Boolean(updatedTemplateFromServer.isLegacy),
-      );
-    }
-
     if (isGlobalTemplateContext) {
       currentSlideObject.thumbnail_url =
         updatedTemplateFromServer.thumbnail_url || null;
     }
-
-    lastStoredSingleSlideStr = JSON.stringify(currentSlideObject);
 
     return updatedTemplateFromServer;
   } catch (err) {
@@ -434,7 +408,6 @@ export function initTemplateAutoSave() {
 
   if (!canTemplateAutoSave()) {
     console.warn("Template auto-save not initialized - conditions not met");
-    lastStoredSingleSlideStr = null;
     showSavingStatus("idle");
     return;
   }
@@ -442,7 +415,6 @@ export function initTemplateAutoSave() {
   templateLastSavedSnapshot = captureCurrentTemplateSnapshot();
   templatePendingSnapshot = templateLastSavedSnapshot;
   templateDirtySinceLastSave = false;
-  lastStoredSingleSlideStr = templateLastSavedSnapshot;
   showSavingStatus("idle");
 
   templateAutosaveUnsubscribe = subscribeToPersistedStateChanges(() => {
@@ -516,7 +488,6 @@ async function runTemplateAutoSave() {
   try {
     await saveCurrentTemplateData();
     templateLastSavedSnapshot = snapshotToPersist;
-    lastStoredSingleSlideStr = snapshotToPersist;
     templateDirtySinceLastSave =
       templatePendingSnapshot !== templateLastSavedSnapshot;
     showSavingStatus("success", { timestamp: new Date() });
@@ -561,14 +532,6 @@ export async function initTemplateEditor() {
   if (slideSelectorContainer) slideSelectorContainer.style.display = "block";
 
   await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
-}
-
-export function clearTemplateAutoSave() {
-  stopTemplateAutoSave();
-  templatePendingSnapshot = null;
-  templateLastSavedSnapshot = null;
-  templateDirtySinceLastSave = false;
-  lastStoredSingleSlideStr = null;
 }
 
 export async function duplicateTemplateOnBackend(templateId) {

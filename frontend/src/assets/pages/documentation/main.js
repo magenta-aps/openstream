@@ -4,12 +4,8 @@ import "bootstrap";
 import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
-import {initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales.js";
+import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
+import { translateHTML } from "../../utils/locales.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -47,7 +43,7 @@ const DOCS_CONFIG = {
     {
       slug: "07_Edit_Content",
       title: "Edit Content",
-      order: 7
+      order: 7,
     },
     {
       slug: "08_User_Settings",
@@ -90,6 +86,9 @@ class DocumentationApp {
     // Initialize documentation functionality
     this.renderTableOfContents();
     await this.buildSearchIndex();
+    // Re-render after index is built so localizedTitles extracted from fetched
+    // chapter content are reflected in the table of contents.
+    this.renderTableOfContents();
     this.setupSearch();
     this.setupNavigation();
 
@@ -111,8 +110,7 @@ class DocumentationApp {
     const tocHTML = this.chapters
       .sort((a, b) => a.order - b.order) // Sort chapters by order number
       .map((chapter) => {
-        const displayTitle =
-          chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+        const displayTitle = chapter.localizedTitle || chapter.title;
         return `
       <div class="toc-chapter">
         <a href="#${chapter.slug}" class="chapter-link" data-chapter="${chapter.slug}">
@@ -142,7 +140,7 @@ class DocumentationApp {
   /**
    * @description Creates an instance of the Renderer class from Marked and adds section numbering to headings, based on the chapters order number
    * @param {DocumentationApp.chapters[]} chapters
-   * @param {string} slug 
+   * @param {string} slug
    * @returns New Renderer class to use when parsing the markdown content with Marked
    */
   async renderSectionNumbering(chapters, slug) {
@@ -153,7 +151,7 @@ class DocumentationApp {
     let h3Count = 0;
     let h4Count = 0;
 
-    renderer.heading = function({ tokens, depth }) {
+    renderer.heading = function ({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const chapterOrder = chapters.find((c) => c.slug === slug).order;
 
@@ -172,7 +170,7 @@ class DocumentationApp {
       }
       if (depth === 4) {
         h4Count++;
-        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`
+        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`;
       }
       return `<h${depth}>${text}</h${depth}>`;
     };
@@ -196,8 +194,11 @@ class DocumentationApp {
         const response = await fetch(url);
         if (response.ok) {
           const markdownContent = await response.text();
-          const renderer = await this.renderSectionNumbering(this.chapters, slug);
-          const htmlContent = marked.parse(markdownContent, {renderer});
+          const renderer = await this.renderSectionNumbering(
+            this.chapters,
+            slug,
+          );
+          const htmlContent = marked.parse(markdownContent, { renderer });
           this.loadedChapters[slug] = htmlContent;
 
           // Extract H1 from the fetched content to use as localized chapter title
@@ -234,7 +235,6 @@ class DocumentationApp {
     if (chapterIndex === -1) return;
 
     this.currentChapterIndex = chapterIndex;
-    const chapter = this.chapters[chapterIndex];
 
     // Show loading state
     this.docContainer.innerHTML =
@@ -338,10 +338,7 @@ class DocumentationApp {
 
     if (nextChapterIndex < this.chapters.length) {
       const nextChapter = this.chapters[nextChapterIndex];
-      const nextTitle =
-        nextChapter.localizedTitle ||
-        gettext(nextChapter.title) ||
-        nextChapter.title;
+      const nextTitle = nextChapter.localizedTitle || nextChapter.title;
       this.nextChapterTitle.textContent = nextTitle;
       this.nextChapterBtn.style.display = "inline-flex";
 
@@ -380,8 +377,7 @@ class DocumentationApp {
       const doc = new DOMParser().parseFromString(content, "text/html");
 
       // Index the chapter title (use localized title if available)
-      const chapterTitleForIndex =
-        chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+      const chapterTitleForIndex = chapter.localizedTitle || chapter.title;
       this.searchData.push({
         id: searchId++,
         chapterSlug: chapter.slug,
@@ -544,7 +540,6 @@ class DocumentationApp {
       let activeSection = null;
       const containerRect = this.docContainer.getBoundingClientRect();
       const containerTop = containerRect.top;
-      const containerHeight = containerRect.height;
 
       // Find the heading that's currently in view
       headings.forEach((heading) => {
@@ -669,7 +664,6 @@ class DocumentationApp {
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
-  fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/documentation");
   initOrgUrlRouting();

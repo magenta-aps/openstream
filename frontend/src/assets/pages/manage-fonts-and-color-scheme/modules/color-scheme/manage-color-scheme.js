@@ -3,11 +3,7 @@
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { gettext } from "../../../../utils/locales";
-import {
-  genericFetch,
-  showToast,
-  parentOrgID,
-} from "../../../../utils/utils";
+import { genericFetch, showToast, parentOrgID } from "../../../../utils/utils";
 import { BASE_URL } from "../../../../utils/constants";
 
 let colors = [];
@@ -246,10 +242,7 @@ async function handleModalSave() {
   } catch (err) {
     const errorMessage = err.message;
     if (errorMessage) {
-      showToast(
-        gettext("Failed to save color") + ": " + gettext(errorMessage),
-        "Error",
-      );
+      showToast(gettext("Failed to save color") + ": " + errorMessage, "Error");
     } else {
       showToast(err.detail || gettext("Failed to save color"), "Error");
     }

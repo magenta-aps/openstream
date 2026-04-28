@@ -18,7 +18,7 @@
             {{> base/form/label for="scheduledGroup" text="Group"}}
             {{#> base/form/dropdown id="scheduledGroup"}}
                 <!-- Populated by JS with existing groups -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="scheduledGroupAspectRatio" style="display: none;">
                 Aspect Ratio: <span class="fw-bold" id="scheduledGroupAspectRatioValue"></span>
             </small>
@@ -37,9 +37,10 @@
             {{#> base/form/dropdown id="scheduledSlideshowSelect"}}
                 {{> base/form/dropdown-option value="" text="Select a slideshow" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="scheduledSlideshowAspectRatio" style="display: none;">
-                Showing slideshows with aspect ratio: <span class="fw-bold" id="scheduledSlideshowAspectRatioValue"></span>
+                Showing slideshows with aspect ratio: <span class="fw-bold"
+                    id="scheduledSlideshowAspectRatioValue"></span>
             </small>
         </div>
         <!-- Dropdown for Scheduled Playlist (hidden by default) -->
@@ -48,9 +49,10 @@
             {{#> base/form/dropdown id="scheduledPlaylistSelect"}}
                 {{> base/form/dropdown-option value="" text="Select a playlist" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <small class="text-muted" id="scheduledPlaylistAspectRatio" style="display: none;">
-                Showing playlists with aspect ratio: <span class="fw-bold" id="scheduledPlaylistAspectRatioValue"></span>
+                Showing playlists with aspect ratio: <span class="fw-bold"
+                    id="scheduledPlaylistAspectRatioValue"></span>
             </small>
         </div>
         {{> base/form/input-pair

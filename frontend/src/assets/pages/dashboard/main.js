@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "bootstrap";
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-  fetchUserLangugage,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   token,
@@ -84,7 +80,7 @@ function renderNowPlaying(items) {
     return;
   }
 
-  items.forEach((item, idx) => {
+  items.forEach((item) => {
     const article = document.createElement("article");
     article.className = "dashboard-card-row calendar-entry";
 
@@ -101,9 +97,6 @@ function renderNowPlaying(items) {
 
     const title = document.createElement("span");
     title.className = "dashboard-body-text strong-text";
-    // Prefer slideshow title if present otherwise playlist name
-    const content =
-      item.slideshow || item.slideshow_playlist || item.slideshow_playlist;
     let name = "";
     if (item.slideshow && item.slideshow.name) name = item.slideshow.name;
     else if (
@@ -127,7 +120,7 @@ function renderNowPlaying(items) {
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
     article.appendChild(left);
@@ -178,7 +171,7 @@ function renderNowPlayingGrouped(groups) {
     }
 
     const groupName = group.display_website_group || gettext("All screens");
-    title.innerHTML = `<span class=\"text-darkest-gray\">${groupName}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
 
     titleWrapper.appendChild(loc);
     titleWrapper.appendChild(title);
@@ -276,7 +269,9 @@ function renderNowPlayingGrouped(groups) {
           closePopover();
           try {
             pop.remove();
-          } catch (e) { }
+          } catch {
+            // intentional
+          }
           window.removeEventListener("resize", reposition);
           window.removeEventListener("scroll", reposition, true);
           observer.disconnect();
@@ -291,7 +286,7 @@ function renderNowPlayingGrouped(groups) {
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${new Date().toLocaleString()}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
     left.appendChild(time);
 
     article.appendChild(left);
@@ -486,7 +481,7 @@ function formatShortDate(iso) {
   try {
     const d = new Date(iso);
     return d.toLocaleString();
-  } catch (e) {
+  } catch {
     return iso;
   }
 }
@@ -523,19 +518,18 @@ function renderUpcoming(items) {
     const group = it.group || gettext("All screens");
     const name =
       it.content?.name || it.content?.title || gettext("Unknown content");
-    title.innerHTML = `<span class=\"text-darkest-gray\">${group}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${group}:</span> ${name}`;
 
     titleWrapper.appendChild(loc);
     titleWrapper.appendChild(title);
     left.appendChild(titleWrapper);
 
     const time = document.createElement("div");
-    time.innerHTML = `<span class=\"dashboard-body-text text-darkest-gray small-text\"><span class=\"material-symbols-outlined icon-16 me-1\" aria-hidden=\"true\">event</span>${formatShortDate(it.start_time)}</span>`;
+    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${formatShortDate(it.start_time)}</span>`;
     left.appendChild(time);
 
     const right = document.createElement("div");
     right.className = "calendar-entry-right-action";
-
 
     article.appendChild(left);
     article.appendChild(right);
@@ -545,8 +539,11 @@ function renderUpcoming(items) {
 
 (async () => {
   if ((await getSubOrgName(selectedSubOrgID)) === "Global") {
-    window.location.href =
-      createUrl("/manage-fonts-and-color-scheme", true, true);
+    window.location.href = createUrl(
+      "/manage-fonts-and-color-scheme",
+      true,
+      true,
+    );
   }
 })();
 
@@ -554,7 +551,6 @@ function renderUpcoming(items) {
 fetchUpcoming();
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await fetchUserLangugage();
   translateHTML();
   updateNavbarUsername();
   updateNavbarBranchName();

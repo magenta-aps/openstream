@@ -309,7 +309,7 @@ function renderFilterPanel() {
   const categoriesLabel = gettext("Categories");
   const tagsLabel = gettext("Tags");
   const aspectLabel = gettext("Aspect Ratio");
-  const searchLabel = gettext("Search templates");
+  const searchLabel = gettext("Search");
   const resetLabel = gettext("Reset Filters");
 
   const categoryCollapse = createCollapse(
@@ -605,7 +605,7 @@ function renderFilterOptions() {
       title: gettext("Category"),
       idPrefix: "template-filter-category",
       filters: availableCategories,
-      noneAvailableName: "No categories available yet.",
+      noneAvailableName: gettext("No categories available yet."),
     },
     {
       state: filterState.tags,
@@ -613,7 +613,7 @@ function renderFilterOptions() {
       title: gettext("Tags"),
       idPrefix: "template-filter-tag",
       filters: availableTags,
-      noneAvailableName: "No tags available yet.",
+      noneAvailableName: gettext("No tags available yet."),
     },
     {
       state: filterState.aspectRatios,
@@ -621,7 +621,7 @@ function renderFilterOptions() {
       title: gettext("Aspect Ratio"),
       idPrefix: "template-filter-aspect",
       filters: availableAspectRatios,
-      noneAvailableName: "No aspect ratios detected.",
+      noneAvailableName: gettext("No aspect ratios detected."),
     },
   ].map((type) => ({
     ...type,
@@ -638,27 +638,24 @@ function renderFilterOptions() {
     if (type.filters.length === 0) {
       return {
         ...option,
-        body: `<p class="text-muted small mb-0">${gettext(type.noneAvailableName)}</p>`,
+        body: `<p class="text-muted small mb-0">${type.noneAvailableName}</p>`,
       };
     }
 
     return {
       ...option,
-      body:
-        type.filters.length === 0
-          ? noFiltersAvailable
-          : type.filters
-              .map(([id, data]) => {
-                const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
-                const checked = type.state.has(id) ? "checked" : "";
-                return createFilterItem(
-                  checkboxId,
-                  id,
-                  `${data.name} (${data.count})`,
-                  checked,
-                );
-              })
-              .join(""),
+      body: type.filters
+        .map(([id, data]) => {
+          const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
+          const checked = type.state.has(id) ? "checked" : "";
+          return createFilterItem(
+            checkboxId,
+            id,
+            `${data.name} (${data.count})`,
+            checked,
+          );
+        })
+        .join(""),
     };
   });
 

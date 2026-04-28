@@ -10,7 +10,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
 export const NewstickerSlideType = {
-  name: "Newsticker",
+  name: gettext("Newsticker"),
   description: "Scrolling news ticker with clock and weather",
   categoryId: 3, // Newsfeed category
 

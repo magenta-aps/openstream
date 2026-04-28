@@ -18,7 +18,6 @@ from app.models import (
     GlobalSlideTemplate,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
-    Wayfinding,
     DisplayWebsiteGroup,
     DisplayWebsite,
     ScheduledContent,
@@ -169,19 +168,6 @@ class SlideshowPlaylistItemAdmin(admin.ModelAdmin):
 ###############################################################################
 # Screens
 ###############################################################################
-
-
-@admin.register(Wayfinding)
-class WayfindingAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "name",
-        "branch",
-        "created_by",
-        "updated_at",
-    )
-    list_filter = ("branch",)
-    search_fields = ("name",)
 
 
 @admin.register(DisplayWebsiteGroup)

@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+} from "../../utils/utils";
 import QRCode from "qrcode";
-
 
 // Parse config from query parameters
 const parsedLibraries = (() => {
@@ -89,7 +91,10 @@ if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
 // Fetch events based on config
 async function fetchEvents() {
   try {
-    if (config.selectionMode === "manual" && config.selectedEventIds.length === 0) {
+    if (
+      config.selectionMode === "manual" &&
+      config.selectedEventIds.length === 0
+    ) {
       displayEventsInCarousel([]);
       return;
     }
@@ -160,14 +165,23 @@ async function fetchEvents() {
 
     // In automatic mode, filter events by price if needed
     // In manual mode, show all selected events regardless of price filters
-    if (config.selectionMode !== "manual" && (!config.showFreeEvents || !config.showPaidEvents)) {
-      events = events.filter(event => {
+    if (
+      config.selectionMode !== "manual" &&
+      (!config.showFreeEvents || !config.showPaidEvents)
+    ) {
+      events = events.filter((event) => {
         const isFree = isEventFree(event);
-        return (config.showFreeEvents && isFree) || (config.showPaidEvents && !isFree);
+        return (
+          (config.showFreeEvents && isFree) ||
+          (config.showPaidEvents && !isFree)
+        );
       });
     }
 
-    if (config.selectionMode === "manual" && config.selectedEventIds.length > 0) {
+    if (
+      config.selectionMode === "manual" &&
+      config.selectedEventIds.length > 0
+    ) {
       const orderLookup = new Map();
       config.selectedEventIds.forEach((id, index) => {
         const normalized = normalizeEventId(id);
@@ -182,8 +196,12 @@ async function fetchEvents() {
         .sort((a, b) => {
           const aId = normalizeEventId(getPrimaryEventId(a));
           const bId = normalizeEventId(getPrimaryEventId(b));
-          const aOrder = orderLookup.has(aId) ? orderLookup.get(aId) : Number.MAX_SAFE_INTEGER;
-          const bOrder = orderLookup.has(bId) ? orderLookup.get(bId) : Number.MAX_SAFE_INTEGER;
+          const aOrder = orderLookup.has(aId)
+            ? orderLookup.get(aId)
+            : Number.MAX_SAFE_INTEGER;
+          const bOrder = orderLookup.has(bId)
+            ? orderLookup.get(bId)
+            : Number.MAX_SAFE_INTEGER;
           return aOrder - bOrder;
         });
     }
@@ -252,7 +270,7 @@ function normalizePriceValue(value) {
 
 function isEventFree(event) {
   if (!event || !Array.isArray(event.ticket_categories)) return true;
-  
+
   // Check if all ticket categories have price value of 0
   return event.ticket_categories.every((category) => {
     const price = normalizePriceValue(category?.price?.value);
@@ -261,19 +279,23 @@ function isEventFree(event) {
 }
 
 function getEventPrice(event) {
-  if (!event || !Array.isArray(event.ticket_categories) || event.ticket_categories.length === 0) {
+  if (
+    !event ||
+    !Array.isArray(event.ticket_categories) ||
+    event.ticket_categories.length === 0
+  ) {
     return "Gratis";
   }
-  
+
   // Get the minimum price from all ticket categories
   const prices = event.ticket_categories
     .map((category) => normalizePriceValue(category?.price?.value))
     .filter((price) => price !== null);
-  
+
   if (prices.length === 0 || prices.every((price) => price === 0)) {
     return "Gratis";
   }
-  
+
   const minPrice = Math.min(...prices);
   const currency = event.ticket_categories[0]?.price?.currency || "DKK";
   const formattedPrice = Number.isFinite(minPrice)
@@ -334,12 +356,6 @@ function displayEventsInCarousel(events) {
       .map((library) => library.toLowerCase().trim())
       .filter((library) => library.length > 0),
   );
-  const selectedCategorySet = new Set(
-    (config.categories || [])
-      .map((category) => category.toLowerCase().trim())
-      .filter((category) => category.length > 0),
-  );
-
   if (events.length === 0) {
     let emptyMessage = "No events found";
     if (config.selectionMode === "manual") {
@@ -403,27 +419,16 @@ function displayEventsInCarousel(events) {
     const locationDisplay = !config.showLocation
       ? ""
       : generalLocation && subLocation
-      ? ` &nbsp;|&nbsp; ${generalLocation}`
-      : generalLocation || subLocation;
+        ? ` &nbsp;|&nbsp; ${generalLocation}`
+        : generalLocation || subLocation;
     const locationMarkup = locationDisplay
       ? `<span class="event-location">${locationDisplay}</span>`
       : "";
-    const categories = Array.isArray(event.categories)
-      ? event.categories
-      : event.categories
-      ? [event.categories]
-      : [];
-    const filteredCategories =
-      selectedCategorySet.size > 0
-        ? categories.filter((category) =>
-            selectedCategorySet.has(String(category).toLowerCase()),
-          )
-        : categories;
     const body = config.showDescription ? event.body : "";
 
     const qrValue = event.url || "";
 
-    let carouselItemMarkup = "";
+    let carouselItemMarkup;
 
     if (config.layout === "vertical") {
       carouselItemMarkup = `

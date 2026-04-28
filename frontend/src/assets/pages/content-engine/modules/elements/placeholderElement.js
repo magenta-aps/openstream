@@ -10,7 +10,10 @@ import {
   getAvailableElementTypes,
   replaceElementWithType,
 } from "../utils/elementTypeConverter.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 
 function addPlaceholderToSlide() {
@@ -20,8 +23,11 @@ function addPlaceholderToSlide() {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newPlaceholder = {
     id: store.elementIdCounter++,

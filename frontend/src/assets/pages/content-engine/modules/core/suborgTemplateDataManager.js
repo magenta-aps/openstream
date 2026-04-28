@@ -18,7 +18,6 @@ import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
 import { showToast, token } from "../../../../utils/utils.js";
-import { updateResolution } from "./virutalPreviewResolution.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
 import { getCurrentAspectRatio } from "./addSlide.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -27,98 +26,11 @@ import {
   DEFAULT_ASPECT_RATIO,
   getResolutionForAspectRatio,
 } from "../../../../utils/availableAspectRatios.js";
-import {
-  syncGridToCurrentSlide,
-  getDefaultSnapSettings,
-} from "../config/gridConfig.js";
+import { syncGridToCurrentSlide } from "../config/gridConfig.js";
 import { refreshTemplateFilterOptions } from "./templateFilterControls.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 
 let suborgId = null;
-const parentSnapSettingsCache = new Map();
-
-function cloneSnapSettings(settings) {
-  if (!settings) {
-    return null;
-  }
-  try {
-    return structuredClone(settings);
-  } catch (err) {
-    try {
-      return JSON.parse(JSON.stringify(settings));
-    } catch {
-      return null;
-    }
-  }
-}
-
-function normalizeSnapSettings(settings) {
-  const cloned = cloneSnapSettings(settings);
-  if (!cloned) {
-    return null;
-  }
-
-  const normalizedAmount = Math.max(1, Math.round(Number(cloned.amount)) || 1);
-  return {
-    unit: cloned.unit === "division" ? "division" : "cells",
-    amount: normalizedAmount,
-    isAuto: cloned.isAuto ?? false,
-    snapEnabled: cloned.snapEnabled !== false,
-    savedUnit: cloned.savedUnit,
-    savedAmount: cloned.savedAmount,
-    appliedGridSignature: cloned.appliedGridSignature,
-  };
-}
-
-async function getParentTemplateSnapSettings(template) {
-  const parentId = template?.parent_template?.id;
-  if (!parentId) {
-    return null;
-  }
-
-  if (parentSnapSettingsCache.has(parentId)) {
-    return parentSnapSettingsCache.get(parentId);
-  }
-
-  try {
-    const resp = await fetch(`${BASE_URL}/api/slide-templates/${parentId}/`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!resp.ok) {
-      throw new Error(`Failed to load parent template ${parentId}`);
-    }
-
-    const parentTemplate = await resp.json();
-    const snap = normalizeSnapSettings(
-      parentTemplate?.slide_data?.savedSnapSettings,
-    );
-    parentSnapSettingsCache.set(parentId, snap);
-    return snap;
-  } catch (err) {
-    console.warn("Unable to fetch parent template snap settings", err);
-    parentSnapSettingsCache.set(parentId, null);
-    return null;
-  }
-}
-
-async function deriveSnapSettingsForTemplate(slideObject, template) {
-  const inheritedSnap = normalizeSnapSettings(slideObject.savedSnapSettings);
-  if (inheritedSnap) {
-    return inheritedSnap;
-  }
-
-  const parentSnap = await getParentTemplateSnapSettings(template);
-  if (parentSnap) {
-    return parentSnap;
-  }
-
-  return getDefaultSnapSettings(undefined, undefined, {
-    snapEnabled: false,
-  });
-}
 
 /**
  * Set the resolution based on aspect ratio and update resolution modal
@@ -276,14 +188,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
     store.slides.length = 0;
     store.currentSlideIndex = -1;
     store.lastSlideIndex = null;
-    store.activeSlideshowIsLegacy = false;
-    store.legacyGridEnabled = false;
-
-    if (!(store.templateLegacyFlags instanceof Map)) {
-      store.templateLegacyFlags = new Map();
-    }
-    store.templateLegacyFlags.clear();
-    parentSnapSettingsCache.clear();
 
     if (fetchedTemplates && fetchedTemplates.length > 0) {
       // Filter to only show suborg-specific templates (not global ones)
@@ -298,11 +202,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
           );
           continue;
         }
-        store.templateLegacyFlags.set(
-          template.id,
-          Boolean(template.is_legacy),
-        );
-
         const slideObject = JSON.parse(JSON.stringify(template.slide_data));
 
         slideObject.templateId = template.id;
@@ -327,9 +226,7 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
         slideObject.categoryName = templateCategory
           ? templateCategory.name
           : null;
-        const templateTags = Array.isArray(template.tags)
-          ? template.tags
-          : [];
+        const templateTags = Array.isArray(template.tags) ? template.tags : [];
         slideObject.tagIds = templateTags.map((tag) => tag.id);
         slideObject.tagNames = templateTags.map((tag) => tag.name || "");
 
@@ -424,7 +321,7 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
         syncGridToCurrentSlide(currentTemplateSlide);
       }
 
-        syncGridToCurrentSlide(currentTemplateSlide);
+      syncGridToCurrentSlide(currentTemplateSlide);
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
 
@@ -449,8 +346,10 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
   suborgId = suborgIdToUse;
   store.editorMode = "suborg_templates";
   store.globalTemplateContext = false;
-  const templateEditorLink  = document.querySelector('a[href="/manage-templates?mode=template_editor"]');
-  templateEditorLink.href = '/manage-templates?mode=suborg_templates';
+  const templateEditorLink = document.querySelector(
+    'a[href="/manage-templates?mode=template_editor"]',
+  );
+  templateEditorLink.href = "/manage-templates?mode=suborg_templates";
   try {
     // Ensure 'suborg_templates' branch exists and get its ID
     const suborgTemplatesBranchId = await ensureSuborgTemplatesBranch(suborgId);
@@ -477,61 +376,3 @@ export async function initSuborgTemplateEditor(suborgIdToUse) {
     );
   }
 }
-
-/**
- * Update a suborg template
- */
-export async function updateSuborgTemplate(templateId, templateData) {
-  try {
-    const resp = await fetch(
-      `${BASE_URL}/api/suborg-templates/${templateId}/`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(templateData),
-      },
-    );
-
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(JSON.stringify(err));
-    }
-
-    return await resp.json();
-  } catch (err) {
-    console.error("Error updating suborg template:", err);
-    throw err;
-  }
-}
-
-/**
- * Delete a suborg template
- */
-export async function deleteSuborgTemplate(templateId) {
-  try {
-    const resp = await fetch(
-      `${BASE_URL}/api/suborg-templates/${templateId}/`,
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-
-    if (!resp.ok) {
-      const err = await resp.json();
-      throw new Error(JSON.stringify(err));
-    }
-
-    return true;
-  } catch (err) {
-    console.error("Error deleting suborg template:", err);
-    throw err;
-  }
-}
-
-

@@ -20,7 +20,8 @@
                         <h1 class="card-title text-center">{% trans "Screen Registration" %}</h1>
                         <br>
                         <div class="mb-3 text-center">
-                            <span class="material-symbols-outlined" style="font-size:48px; color:#007bff">browser_updated</span>
+                            <span class="material-symbols-outlined"
+                                style="font-size:48px; color:#007bff">browser_updated</span>
                         </div>
 
                         <!-- Loading State -->
@@ -47,8 +48,10 @@
                         <!-- Error State -->
                         <div id="error-state" class="text-center text-danger" style="display: none;">
                             <span class="material-symbols-outlined" style="font-size:48px; color:#dc3545">error</span>
-                            <h4 id="error-message" class="mt-3">{% trans "An error occurred during registration." %}</h4>
-                            <button class="btn btn-primary mt-3" onclick="location.reload()">{% trans "Retry" %}</button>
+                            <h4 id="error-message" class="mt-3">{% trans "An error occurred during registration." %}
+                            </h4>
+                            <button class="btn btn-primary mt-3"
+                                onclick="location.reload()">{% trans "Retry" %}</button>
                         </div>
                     </div>
                 </div>
@@ -57,8 +60,10 @@
     </div>
 
     <!-- Footer with logos -->
-    <div style="position: absolute; bottom: 0; right: 0; padding: 10px; display: flex; align-items: end; background-color: rgba(237,237,237,0.81); width: 100%; justify-content: space-between">
-        <img src="https://www.magenta.dk/wp-content/uploads/2022/11/Magenta-logo.png" style="max-height: 4.5vh; position: relative; bottom: 5px" class="mx-5" />
+    <div
+        style="position: absolute; bottom: 0; right: 0; padding: 10px; display: flex; align-items: end; background-color: rgba(237,237,237,0.81); width: 100%; justify-content: space-between">
+        <img src="https://www.magenta.dk/wp-content/uploads/2022/11/Magenta-logo.png"
+            style="max-height: 4.5vh; position: relative; bottom: 5px" class="mx-5" />
         <img src="/openstream_logo_primary.svg" style="max-height: 6.5vh" class="mx-4 rounded" />
     </div>
 

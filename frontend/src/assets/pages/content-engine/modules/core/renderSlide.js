@@ -31,18 +31,21 @@ import { _renderShape } from "../elements/shapeElement.js";
 import { _renderMask } from "../elements/maskElement.js";
 import { _renderBox } from "../elements/boxElement.js";
 import { _renderTable } from "../elements/tableElement.js";
-import { _renderTiptapTextbox, getMaxFontSizeFromHtml } from "../elements/tiptapTextbox.js";
+import {
+  _renderTiptapTextbox,
+  getMaxFontSizeFromHtml,
+} from "../elements/tiptapTextbox.js";
 import { _renderVideo } from "../elements/videoElement.js";
 import { _renderPlaceholder } from "../elements/placeholderElement.js";
 import {
   hideElementToolbars,
-  hideResizeHandles,
   selectElement,
+  deselectElement,
 } from "./elementSelector.js";
 import { makeDraggable, makeResizable } from "./gridResizer.js";
 import { updateSlideSelector } from "./slideSelector.js";
 import { playSlideshow } from "./slideshowPlayer.js";
-import { enterPlayerMode, exitPlayerMode } from "./playerMode.js";
+import { enterPlayerMode } from "./playerMode.js";
 import { store } from "./slideStore.js";
 import { addLockIndicatorsToElements } from "../element_formatting/lockElement.js";
 import {
@@ -68,7 +71,7 @@ export function loadSlide(
   const isPreviewMode = options.previewMode === true;
   // Use lastSlideIndex if available, otherwise use currentSlideIndex
   if (!isPreviewMode) {
-    syncGridToCurrentSlide(slide);
+    syncGridToCurrentSlide();
 
     // Initial snap settings
     const defaultSnapSettings = getDefaultSnapSettings(
@@ -280,19 +283,7 @@ export function loadSlide(
     gridContainer.addEventListener("click", (event) => {
       // Only deselect if clicking directly on the grid container (empty space), not on child elements
       if (event.target === gridContainer) {
-        // Exit edit mode for any currently contentEditable elements
-        const activeEditableElements = document.querySelectorAll(
-          '[contenteditable="true"]',
-        );
-        activeEditableElements.forEach((editableEl) => {
-          editableEl.blur();
-          editableEl.contentEditable = false;
-        });
-
-        hideElementToolbars();
-        hideResizeHandles();
-        window.selectedElementForUpdate = null;
-        store.selectedElement = null;
+        deselectElement();
       }
     });
     gridContainer.addEventListener("click", () => {
@@ -388,7 +379,7 @@ export function loadSlide(
   }
 }
 
-export function renderPersistentElements() {
+function renderPersistentElements() {
   const persistentContainer = document.querySelector(
     ".persistent-elements-container",
   );
@@ -449,12 +440,13 @@ export function scaleSlide(previewContainer) {
 
   if (zoomInfo.mode === "fit") {
     // Original fit-to-window behavior
+    const padding = queryParams.mode === "slideshow-player" ? 0 : 8;
     const containerRect = previewContainer.getBoundingClientRect();
     const containerWidth = containerRect.width;
     const containerHeight = containerRect.height;
     const scale = Math.min(
-      containerWidth / store.emulatedWidth,
-      containerHeight / store.emulatedHeight,
+      (containerWidth - padding * 2) / store.emulatedWidth,
+      (containerHeight - padding * 2) / store.emulatedHeight,
     );
     store.currentScale = scale;
 
@@ -534,8 +526,9 @@ async function _startSlideshowPlayer() {
   const apiKey = queryParams.apiKey;
 
   // Re-fetch and ensure fonts are ready BEFORE loading any content
-  const { fetchAndInitializeFonts, waitForFontsReady } =
-    await import("../utils/fontUtils.js");
+  const { fetchAndInitializeFonts, waitForFontsReady } = await import(
+    "../utils/fontUtils.js"
+  );
   await fetchAndInitializeFonts();
 
   // Wait for browser font loading to complete
@@ -577,7 +570,9 @@ async function _startSlideshowPlayer() {
             `/connect-screen?apiKey=${queryParams.apiKey}` +
             (queryParams.hostname ? `&hostname=${queryParams.hostname}` : "") +
             (queryParams.uid ? `&uid=${queryParams.uid}` : "") +
-            (queryParams.displayWebsiteId ? `&displayWebsiteId=${queryParams.displayWebsiteId}` : "");
+            (queryParams.displayWebsiteId
+              ? `&displayWebsiteId=${queryParams.displayWebsiteId}`
+              : "");
         }
         return;
       }
@@ -598,12 +593,6 @@ async function _startSlideshowPlayer() {
 
       if (data.items && data.items.length > 0) {
         const firstSlideshow = data.items[0].slideshow;
-
-        const showLegacy = firstSlideshow.is_legacy;
-
-        if (showLegacy) {
-          store.activeSlideshowIsLegacy = showLegacy;
-        }
 
         store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
         store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
@@ -710,8 +699,6 @@ async function _startSlideshowPlayer() {
     }
   } else {
     // Not interactive mode: ensure any player-mode class is removed
-    try {
-    } catch (e) {}
 
     if (store.slides.length > 0) {
       await playSlideshow(false);
@@ -838,11 +825,7 @@ function _syncSlideBgColorIcon(backgroundColor) {
   }
 }
 
-export async function _renderSlideElement(
-  el,
-  isInteractivePlayback,
-  gridContainer,
-) {
+async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
   // Consider this an interactive playback render when we're not in the
   // editor or template editor modes. That covers slideshow and interactive
   // playback contexts where we shouldn't show editor-only indicators.
@@ -866,10 +849,10 @@ export async function _renderSlideElement(
     container.classList.add("is-persistent");
   }
   container.id = "el-" + el.id;
-  container.style.gridColumnStart = el.gridX + 1;
-  container.style.gridColumnEnd = `span ${el.gridWidth}`;
-  container.style.gridRowStart = el.gridY + 1;
-  container.style.gridRowEnd = `span ${el.gridHeight}`;
+  container.style.left = el.gridX + "px";
+  container.style.top = el.gridY + "px";
+  container.style.width = el.gridWidth + "px";
+  container.style.height = el.gridHeight + "px";
 
   container.addEventListener("click", () => {
     document.querySelectorAll(".popover").forEach((popover) => {
@@ -1004,17 +987,18 @@ export async function _renderSlideElement(
       });
       makeDraggable(container, el);
       // For tiptap-textboxes, calculate the minimum height in pixels needed to fit the largest font size in the content (including padding)
-      const resizeOptions = el.type === "tiptap-textbox"
-        ? {
-            getMinHeight() {
-              const html = el.tiptapContent || el.text || "";
-              const fallback = parseFloat(el.fontSize) || 40;
-              const maxFontSize = getMaxFontSizeFromHtml(html, fallback);
-              const padding = Math.round(maxFontSize * 0.50);
-              return Math.ceil(maxFontSize + padding);
-            },
-          }
-        : {};
+      const resizeOptions =
+        el.type === "tiptap-textbox"
+          ? {
+              getMinHeight() {
+                const html = el.tiptapContent || el.text || "";
+                const fallback = parseFloat(el.fontSize) || 40;
+                const maxFontSize = getMaxFontSizeFromHtml(html, fallback);
+                const padding = Math.round(maxFontSize * 0.5);
+                return Math.ceil(maxFontSize + padding);
+              },
+            }
+          : {};
       makeResizable(container, el, resizeOptions);
     } else {
       // Visual only; don't attach interactive handlers
@@ -1050,7 +1034,10 @@ export async function _renderSlideElement(
             updateSlideSelector();
           }
         } catch (err) {
-          // If anything goes wrong with debounce logic, fall back to navigation
+          console.warn(
+            "Debounce slide navigation failed, using fallback:",
+            err,
+          );
           if (store.slides[el.goToSlideIndex]) {
             store.currentSlideIndex = el.goToSlideIndex;
             loadSlide(store.slides[el.goToSlideIndex]);
@@ -1120,7 +1107,10 @@ export async function _renderSlideElement(
           parsedValue = parsedComputed;
         }
       } catch (err) {
-        // Ignore inability to read computed styles (element may be detached)
+        console.warn(
+          "Failed to read computed styles (element may be detached):",
+          err,
+        );
       }
 
       if (parsedValue === 0 && node.style) {

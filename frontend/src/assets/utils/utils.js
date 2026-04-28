@@ -290,102 +290,11 @@ export async function genericFetch(
       return data;
     } catch (err) {
       console.warn("Failed to parse JSON:", text, err);
-      throw new Error(gettext("Invalid JSON response"));
+      throw new Error(gettext("Invalid JSON response"), { cause: err });
     }
   }
 
   return result;
-}
-
-let cachedSuborganisationsPromise = null;
-
-async function fetchUserSuborganisationsWithRoles() {
-  if (!localStorage.getItem("accessToken")) {
-    return [];
-  }
-  if (!cachedSuborganisationsPromise) {
-    cachedSuborganisationsPromise = genericFetch(
-      `${BASE_URL}/api/user/suborganisations/`,
-      "GET",
-    ).catch((err) => {
-      cachedSuborganisationsPromise = null;
-      throw err;
-    });
-  }
-  return cachedSuborganisationsPromise;
-}
-
-export async function updateUserLanguagePreference() {
-  if (!localStorage.getItem("accessToken")) {
-    return;
-  }
-
-  try {
-    const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-
-      if (data && data.language_preference) {
-        const serverLang = data.language_preference;
-        const currentLangInStorage = localStorage.getItem("userLanguage");
-        const currentCookieLang = document.cookie
-          .split("; ")
-          .find((row) => row.startsWith("django_language="))
-          ?.split("=")[1];
-
-        if (
-          serverLang !== currentLangInStorage ||
-          serverLang !== currentCookieLang
-        ) {
-          localStorage.setItem("userLanguage", serverLang);
-          document.cookie = `django_language=${serverLang};path=/;max-age=31536000;SameSite=Lax`;
-          window.location.reload();
-        }
-      }
-    } else {
-      console.error(
-        "Failed to fetch user language preference:",
-        response.status,
-      );
-    }
-  } catch (error) {
-    console.error("Error fetching user language preference:", error);
-  }
-}
-
-export async function fetchUserLanguageFromBackend() {
-  if (!localStorage.getItem("accessToken")) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(`${BASE_URL}/api/user-language-preference/`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      localStorage.setItem("userLanguage", data.language_preference);
-    } else {
-      console.error(
-        "Failed to fetch user language preference:",
-        response.status,
-      );
-      return null;
-    }
-  } catch (error) {
-    console.error("Error fetching user language preference:", error);
-    return null;
-  }
 }
 
 export function makeActiveInNav(href) {
@@ -507,7 +416,7 @@ export function promptDelete(
   }
 }
 
-export function cloneAndReplaceNode(oldNode) {
+function cloneAndReplaceNode(oldNode) {
   const newNode = oldNode.cloneNode(true);
   oldNode.replaceWith(newNode);
   return newNode;
@@ -676,13 +585,6 @@ export function getSelectedExtensions(container) {
     .map((cb) => String(cb.value).trim().toLowerCase());
 }
 
-export function capitalizeStartLetters(string) {
-  return string
-    .split(" ")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 export function debounce(func, delay = 500) {
   let timeout;
   return function (...args) {
@@ -703,7 +605,6 @@ export function setupDeleteConfirmation(
   errorId,
   textToTypeId,
   confirmationText,
-  onConfirm,
 ) {
   const inputEl = document.getElementById(inputId);
   const confirmBtn = document.getElementById(buttonId);
@@ -801,22 +702,6 @@ export async function updateTagSearchSuggestions(
   suggestionContainer.classList.remove("d-none");
 }
 
-// Ensure these functions are defined and return the correct values (or null/undefined)
-// function getOrgId() { return 'org_123'; }
-// function getSuborgId() { return 'sub_789'; }
-
-export function getOrgId() {
-  return parentOrgID;
-}
-
-export function getBranchId() {
-  return selectedBranchID;
-}
-
-export function getSuborgId() {
-  return selectedSubOrgID;
-}
-
 /**
  * Fetches organisation/suborg/branch name by id and returns the name string or null
  */
@@ -863,7 +748,7 @@ export async function getSubOrgName(id) {
   }
 }
 
-export async function getBranchName(id) {
+async function getBranchName(id) {
   if (!id) return null;
   try {
     const res = await genericFetch(
@@ -960,11 +845,7 @@ export function initOrgUrlRouting() {
     )
       return;
 
-    const linksToHideInProd = [
-      "/emergency-slideshows",
-      "/manage-wayfinding-systems",
-      "/template-store",
-    ];
+    const linksToHideInProd = ["/emergency-slideshows", "/template-store"];
     // Hide specific links in production environment only
     if (window.location.hostname === "openstream.dk") {
       if (
@@ -1029,6 +910,21 @@ export function shouldUseApiKeyInSlideTypeIframe() {
     console.log("using token in editor mode");
     return false;
   }
+}
+
+export function greatestCommonDivisor(a, b) {
+  const absA = Math.abs(a);
+  const absB = Math.abs(b);
+  if (absA === 0) return absB;
+  if (absB === 0) return absA;
+  let x = absA;
+  let y = absB;
+  while (y !== 0) {
+    const remainder = x % y;
+    x = y;
+    y = remainder;
+  }
+  return x;
 }
 
 /**

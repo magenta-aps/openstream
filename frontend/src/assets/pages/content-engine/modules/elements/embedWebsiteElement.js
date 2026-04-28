@@ -5,7 +5,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getDefaultElementSize } from "../config/gridConfig.js";
 import {
   token,
   selectedBranchID,
@@ -201,7 +201,7 @@ function addEmbedWebsiteElementToSlide(url) {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('embedWebsite');
+  const defaultSize = getDefaultElementSize("embedWebsite");
   const newEmbedWebsite = {
     id: store.elementIdCounter++,
     type: "embed-website",
@@ -303,7 +303,7 @@ function updateExistingEmbedWebsiteElement(url) {
         try {
           if (shouldMute) webviewEl.setAttribute("muted", "");
           else webviewEl.removeAttribute("muted");
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -408,6 +408,7 @@ export function initEmbedWebsite() {
   });
 
   // "Save/Embed" button - ALWAYS creates a NEW element
+  const embedWebsiteUrlError = document.getElementById("embedWebsiteUrlError");
   const saveBtn = document.getElementById("saveEmbedWebsiteBtn");
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {
@@ -453,7 +454,7 @@ export function initEmbedWebsite() {
     try {
       new URL(string);
       return true;
-    } catch (err) {
+    } catch {
       return false;
     }
   }

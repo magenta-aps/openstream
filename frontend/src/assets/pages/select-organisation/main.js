@@ -2,23 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "bootstrap";
 import "./style.scss";
-import {
-  translateHTML,
-  gettext,
-  fetchUserLangugage,
-} from "../../utils/locales";
+import { translateHTML } from "../../utils/locales";
 
-await fetchUserLanguageFromBackend();
-await fetchUserLangugage();
 translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
-import {
-  createUrl,
-  fetchUserLanguageFromBackend,
-  initSignOutButton,
-  signOut,
-} from "../../utils/utils";
+import { signOut } from "../../utils/utils";
 // Get DOM elements
 const errorMessage = document.getElementById("error-message");
 const errorText = document.getElementById("error-text");
@@ -92,9 +81,6 @@ function displayOrganisations(organisations) {
     showEmptyState();
     return;
   }
-
-
-
 
   // If user has only one organization, redirect directly to it
   if (organisations.length === 1) {

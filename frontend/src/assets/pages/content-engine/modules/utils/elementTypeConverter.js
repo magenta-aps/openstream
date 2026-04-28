@@ -199,7 +199,7 @@ const preservedProperties = [
  * @param {string} targetType - The type to convert to
  * @returns {Object} - The new element with converted type
  */
-export function convertElementType(sourceElement, targetType) {
+function convertElementType(sourceElement, targetType) {
   if (!sourceElement || !targetType) {
     throw new Error("Source element and target type are required");
   }
@@ -225,7 +225,7 @@ export function convertElementType(sourceElement, targetType) {
   // Preserve size, position and other important properties
   // This includes all element settings like isLocked, isPersistent, preventSettingsChanges, etc.
   preservedProperties.forEach((prop) => {
-    if (sourceElement.hasOwnProperty(prop)) {
+    if (Object.prototype.hasOwnProperty.call(sourceElement, prop)) {
       newElement[prop] = sourceElement[prop];
     }
   });
@@ -342,26 +342,6 @@ export function getAvailableElementTypes() {
 }
 
 /**
- * Get all element types including placeholder (used internally)
- */
-export function getAllElementTypes() {
-  return [
-    { type: "tiptap-textbox", name: "Textbox", icon: "text_fields" },
-    { type: "image", name: "Image", icon: "image" },
-    { type: "video", name: "Video", icon: "videocam" },
-    { type: "table", name: "Table", icon: "table" },
-    { type: "shape", name: "Shape", icon: "interests" },
-    { type: "mask", name: "Mask", icon: "comedy_mask" },
-    { type: "box", name: "Box", icon: "crop_din" },
-    { type: "html", name: "HTML Element", icon: "code" },
-    { type: "embed-website", name: "Embed Website", icon: "language" },
-    { type: "dynamic-element", name: "Dynamic Content", icon: "dynamic_feed" },
-    { type: "qrcode", name: "QR Code", icon: "qr_code" },
-    { type: "placeholder", name: "Placeholder", icon: "crop_free" },
-  ];
-}
-
-/**
  * Check if conversion between two types is supported
  * @param {string} sourceType - The source element type
  * @param {string} targetType - The target element type
@@ -370,8 +350,8 @@ export function getAllElementTypes() {
 export function isConversionSupported(sourceType, targetType) {
   const elementDefaults = getElementDefaults();
   return (
-    elementDefaults.hasOwnProperty(sourceType) &&
-    elementDefaults.hasOwnProperty(targetType) &&
+    Object.prototype.hasOwnProperty.call(elementDefaults, sourceType) &&
+    Object.prototype.hasOwnProperty.call(elementDefaults, targetType) &&
     sourceType !== targetType
   );
 }
@@ -381,7 +361,7 @@ export function isConversionSupported(sourceType, targetType) {
  * @param {string} elementType - The element type to check
  * @returns {boolean} - Whether the element type requires media selection
  */
-export function requiresMediaSelection(elementType) {
+function requiresMediaSelection(elementType) {
   return ["image", "video", "dynamic-element"].includes(elementType);
 }
 
@@ -590,29 +570,5 @@ function handleMediaSelection(element, elementType) {
         console.error("Failed to load dynamic content modal:", err);
         window.selectedElementForUpdate = null;
       });
-  }
-}
-
-/**
- * Get helpful message for elements that need additional setup after conversion
- * @param {string} elementType - The element type
- * @returns {string|null} - A helpful message or null if no message needed
- */
-export function getPostConversionMessage(elementType) {
-  switch (elementType) {
-    case "image":
-      return 'Right-click the element and select "Change Image" to set the image content.';
-    case "video":
-      return 'Right-click the element and select "Change Video" to set the video content.';
-    case "embed-website":
-      return "Right-click the element to edit the website URL.";
-    case "html":
-      return "Right-click the element to edit the HTML, CSS, and JavaScript code.";
-    case "dynamic-element":
-      return "The dynamic content selection modal will open automatically to configure this element.";
-    case "qrcode":
-      return "Use the QR code toolbar to edit the URL and colors.";
-    default:
-      return null;
   }
 }

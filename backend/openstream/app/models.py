@@ -572,34 +572,6 @@ class SlideshowPlaylistItem(AspectRatioValidatorMixin, models.Model):
 ###############################################################################
 
 
-class Wayfinding(models.Model):
-    name = models.CharField(max_length=255)
-
-    branch = models.ForeignKey(
-        Branch,
-        on_delete=models.CASCADE,
-        related_name="wayfinding_systems",
-        null=True,
-        blank=True,
-    )
-    created_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="wayfinding_created",
-    )
-    wayfinding_data = models.JSONField(default=dict, blank=True, null=True)
-    # Track when this wayfinding system was last edited (auto-updated on save)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
 class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     name = models.CharField(max_length=255)
     branch = models.ForeignKey(

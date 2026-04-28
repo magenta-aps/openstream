@@ -15,23 +15,15 @@ import {
   setupDeleteConfirmation,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
 } from "../../utils/availableAspectRatios";
 
-// Initialize translations
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-  populatePlaylistAspectRatioSelect();
-})();
+translateHTML();
+populatePlaylistAspectRatioSelect();
 
 makeActiveInNav("/slideshow-playlists");
 updateNavbarBranchName();
@@ -64,7 +56,6 @@ function populatePlaylistAspectRatioSelect() {
     aspectRatioSelect.appendChild(option);
   });
 }
-
 
 async function fetchSlideshowPlaylists() {
   try {
@@ -112,8 +103,8 @@ function renderSlideshowPlaylists(slideshowPlaylists) {
     nameSpan.style.hyphens = "auto";
     nameSpan.style.fontWeight = "500";
 
-  const aspectRatioSpan = document.createElement("small");
-  aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    const aspectRatioSpan = document.createElement("small");
+    aspectRatioSpan.textContent = pl.aspect_ratio || DEFAULT_ASPECT_RATIO;
     aspectRatioSpan.className = "text-muted";
     aspectRatioSpan.style.fontSize = "0.75rem";
 
@@ -312,11 +303,10 @@ async function submitRenamePlaylist() {
 }
 
 function deleteSlideshowPlaylist(playlistId, playlistName) {
-  openDeletePlaylistModal(playlistId, playlistName);
+  window.openDeletePlaylistModal(playlistId, playlistName);
 }
 
 window.openDeletePlaylistModal = (id, name) => {
-  const playlistIdToDelete = id;
   document.getElementById("playlistToDeleteName").textContent = name;
 
   // Set up confirmation text for typing validation
@@ -408,7 +398,7 @@ function setPlaylistQueryParam(id) {
       url.searchParams.set("playlist_id", String(id));
     }
     window.history.replaceState({}, "", url.toString());
-  } catch (e) {
+  } catch {
     // ignore (older browsers) — not critical
   }
 }
@@ -595,9 +585,9 @@ function populateSlideshowSelect(slideshows) {
     noMatchOption.disabled = true;
     noMatchOption.selected = true;
     noMatchOption.textContent = currentSlideshowPlaylist
-      ? gettext(
-          `No slideshows available with aspect ratio ${currentSlideshowPlaylist.aspect_ratio}`,
-        )
+      ? gettext("No slideshows available with aspect ratio") +
+        " " +
+        currentSlideshowPlaylist.aspect_ratio
       : gettext("No slideshows available");
     select.appendChild(noMatchOption);
     return;
@@ -659,7 +649,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const url = new URL(window.location.href);
     const pid = url.searchParams.get("playlist_id");
     if (pid) initialSelectedPlaylistId = String(pid);
-  } catch (e) {
+  } catch {
     initialSelectedPlaylistId = null;
   }
 
