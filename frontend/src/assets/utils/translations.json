@@ -7738,5 +7738,11 @@
     "sv": "Visa/dölj sidofält",
     "de": "Seitenleiste anzeigen/ausblenden",
     "no": "Vis/skjul sidepanel"
+  },
+  "Toggle element settings sidebar": {
+    "da": "Vis/skjul elementindstillinger sidepanel",
+    "sv": "Visa/dölj elementinställningar sidopanel",
+    "de": "Einblenden/Ausblenden Elementeinstellungen Seitenleiste",
+    "no": "Vis/skjul elementinnstillinger sidepanel"
   }
 }
