@@ -54,18 +54,17 @@ function parseICSDate(rawValue, isAllDay = false) {
   // or just the value part after the colon in the original line
   const valueStr = rawValue.includes(":") ? rawValue.split(":").pop() : rawValue;
 
-  const s = valueStr.trim();
-  if (s.length === 8) {
+  const string = valueStr.trim();
+  if (string.length === 8) {
     // DATE: YYYYMMDD (all-day event)
-    // Create as local date to avoid timezone shifts
-    const year = parseInt(s.slice(0, 4), 10);
-    const month = parseInt(s.slice(4, 6), 10) - 1; // Month is 0-indexed
-    const day = parseInt(s.slice(6, 8), 10);
+    const year = parseInt(string.slice(0, 4), 10);
+    const month = parseInt(string.slice(4, 6), 10) - 1;
+    const day = parseInt(string.slice(6, 8), 10);
     return new Date(year, month, day, 0, 0, 0, 0);
   }
-  if (s.length >= 15) {
-    // DATE-TIME: YYYYMMDDTHHmmss[Z]
-    const iso = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}${s.endsWith("Z") ? "Z" : ""}`;
+  if (string.length >= 15) {
+    // DATE-TIME: YYYYMMDDTHHmmss[Z] (event with time)
+    const iso = `${string.slice(0, 4)}-${string.slice(4, 6)}-${string.slice(6, 8)}T${string.slice(9, 11)}:${string.slice(11, 13)}:${string.slice(13, 15)}${string.endsWith("Z") ? "Z" : ""}`;
     return new Date(iso);
   }
   return null;
@@ -122,9 +121,6 @@ function parseICS(raw) {
         case "LOCATION":
           current.location = unescapeValue(value);
           break;
-        case "DESCRIPTION":
-          // Not currently used, but could be added to the UI if desired
-          break;
       }
     }
   }
@@ -149,7 +145,7 @@ function renderEvents(events) {
   today.setHours(0, 0, 0, 0);
 
   const dayContainers = {}; // Map from dateKey (YYYY-MM-DD) to container div
-  const dayNameCount = {}; // Count occurrences of each day name for unique IDs
+  const dayNameCount = {}; // Count occurrences of each day name
 
   for (let i = 0; i < config.maxDays; i++) {
     const day = new Date(today);
