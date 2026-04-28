@@ -193,8 +193,8 @@ function buildStylePanelHtml(elData) {
       </div>
       <div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Element")} (%)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(elementOpacity * 100)}" data-role="el-opacity-val">
+          <label class="form-label small mb-0" for="el-opacity-val">${gettext("Element")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(elementOpacity * 100)}" data-role="el-opacity-val" id="el-opacity-val">
         </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${elementOpacity}" data-role="el-opacity-slider">
       </div>`,
