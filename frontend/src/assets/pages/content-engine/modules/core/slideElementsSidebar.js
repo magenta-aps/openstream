@@ -1460,9 +1460,9 @@ function buildSettingsPanelHtml(elData) {
     }
     <div class="setting-item mb-3">
       <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isLocked ? "checked" : ""} data-role="lock-checkbox">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isLocked ? "checked" : ""} data-role="lock-checkbox" id="lock-checkbox">
         <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="lock-checkbox">
             <span class="material-symbols-outlined small-icon">lock</span>
             ${gettext("Lock position & size")}
           </label>
