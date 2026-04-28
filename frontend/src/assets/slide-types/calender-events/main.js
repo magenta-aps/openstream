@@ -177,22 +177,23 @@ function renderEvents(events) {
     const day = new Date(today);
     day.setDate(day.getDate() + i);
 
-    const dateKey = day.toISOString().split("T")[0]; // YYYY-MM-DD
+    const dateKey = day.toISOString().split("T")[0]; // e.g. YYYY-MM-DD
     const dayName = day
       .toLocaleDateString("da-DK", { weekday: "long" })
       .toLowerCase();
 
     // Create unique ID (append number if day name repeats across weeks)
     dayNameCount[dayName] = (dayNameCount[dayName] || 0) + 1;
-    console.log("dayNameCount is now: ", dayNameCount);
+
     const dayId =
       dayNameCount[dayName] > 1 ? `${dayName}-${dayNameCount[dayName]}` : dayName;
 
-    const dayHeader = day.toLocaleDateString("da-DK", {
+    let dayHeader = day.toLocaleDateString("da-DK", {
       weekday: "long",
       day: "numeric",
       month: "short",
     });
+    dayHeader = dayHeader.charAt(0).toUpperCase() + dayHeader.slice(1); // Capitalize first letter of day header
 
     const dayDiv = document.createElement("div");
     dayDiv.id = dayId;
@@ -341,8 +342,8 @@ function renderEvents(events) {
     const container = dayContainers[dateKey];
     if (container.children.length === 0) {
       const placeholder = document.createElement("div");
-      placeholder.className = "calender-event-placeholder";
-      placeholder.textContent = "No events";
+      placeholder.className = "calender-events-empty";
+      placeholder.textContent = "Ingen begivenheder";
       container.appendChild(placeholder);
     }
   }
@@ -388,7 +389,7 @@ async function fetchAndRender() {
         return true;
       })
       .sort((a, b) => a.dtstart - b.dtstart);
-      console.log("events: ", events);
+
     renderEvents(events);
   } catch (err) {
     console.error("Error loading calendar events:", err);
