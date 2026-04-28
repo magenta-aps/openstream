@@ -1092,6 +1092,12 @@ function beginRenderLifecycle() {
   window.__popoverCleanupFunctions = [];
 }
 
+/**
+ * Registers a cleanup function to be executed when the next render lifecycle begins.
+ * Cleanup functions are stored in a global queue and called by `beginRenderLifecycle()`.
+ *
+ * @param {Function} fn - The cleanup function to register.
+ */
 function registerCleanup(fn) {
   window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
   window.__popoverCleanupFunctions.push(fn);
