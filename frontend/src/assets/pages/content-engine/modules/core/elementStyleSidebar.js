@@ -331,8 +331,8 @@ function buildStylePanelHtml(elData) {
       gettext("Scale"),
       `<div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Scale")} (×)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="1" max="5" step="0.1" value="${scale.toFixed(1)}" data-role="scale-val">
+          <label class="form-label small mb-0" for="scale-val">${gettext("Scale")} (×)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="1" max="5" step="0.1" value="${scale.toFixed(1)}" data-role="scale-val" id="scale-val">
         </div>
         <input type="range" class="form-range" min="1" max="5" step="0.1" value="${scale}" data-role="scale-slider">
       </div>`,
@@ -343,8 +343,8 @@ function buildStylePanelHtml(elData) {
       gettext("Padding"),
       `<div>
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Padding")} (%)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="20" step="0.2" value="${paddingPct}" data-role="padding-val">
+          <label class="form-label small mb-0" for="padding-val">${gettext("Padding")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="20" step="0.2" value="${paddingPct}" data-role="padding-val" id="padding-val">
         </div>
         <input type="range" class="form-range" min="0" max="100" step="1" value="${paddingSliderVal}" data-role="padding-slider">
       </div>`,
