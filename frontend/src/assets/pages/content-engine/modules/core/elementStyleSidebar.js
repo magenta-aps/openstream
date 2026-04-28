@@ -186,8 +186,8 @@ function buildStylePanelHtml(elData) {
       gettext("Opacity"),
       `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Background")} (%)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(bgOpacity * 100)}" data-role="bg-opacity-val">
+          <label class="form-label small mb-0" for="bg-opacity-val">${gettext("Background")} (%)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${Math.round(bgOpacity * 100)}" data-role="bg-opacity-val" id="bg-opacity-val">
         </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${bgOpacity}" data-role="bg-opacity-slider">
       </div>
