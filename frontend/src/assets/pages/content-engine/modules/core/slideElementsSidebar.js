@@ -1484,9 +1484,9 @@ function buildSettingsPanelHtml(elData) {
     </div>
     <div class="setting-item mb-3">
       <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isAlwaysOnTop ? "checked" : ""} data-role="always-on-top-checkbox">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isAlwaysOnTop ? "checked" : ""} data-role="always-on-top-checkbox" id="always-on-top-checkbox">
         <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="always-on-top-checkbox">
             <span class="material-symbols-outlined small-icon">vertical_align_top</span>
             ${gettext("Always on top")}
           </label>
