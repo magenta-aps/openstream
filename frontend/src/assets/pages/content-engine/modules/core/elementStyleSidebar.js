@@ -238,14 +238,14 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="100" value="${borderRadius}" data-role="border-radius-slider">
       </div>
       <div class="mb-2">
-        <label class="small"><input type="checkbox" data-role="br-corner-all" ${brc.all ? "checked" : ""}> <strong>${gettext("All corners")}</strong></label>
+        <label class="small"><input type="checkbox" data-role="br-corner-all" class="form-check-input" ${brc.all ? "checked" : ""}> <strong>${gettext("All corners")}</strong></label>
       </div>
       <div data-role="br-individual-corners" class="${brc.all ? "d-none" : ""}">
         <div class="d-flex gap-2 flex-wrap ps-2">
-          <label class="small"><input type="checkbox" data-role="br-corner-tl" ${brc.topLeft && !brc.all ? "checked" : ""}> ${gettext("Top Left")}</label>
-          <label class="small"><input type="checkbox" data-role="br-corner-tr" ${brc.topRight && !brc.all ? "checked" : ""}> ${gettext("Top Right")}</label>
-          <label class="small"><input type="checkbox" data-role="br-corner-br" ${brc.bottomRight && !brc.all ? "checked" : ""}> ${gettext("Bottom Right")}</label>
-          <label class="small"><input type="checkbox" data-role="br-corner-bl" ${brc.bottomLeft && !brc.all ? "checked" : ""}> ${gettext("Bottom Left")}</label>
+          <label class="small"><input type="checkbox" data-role="br-corner-tl" class="form-check-input" ${brc.topLeft && !brc.all ? "checked" : ""}> ${gettext("Top Left")}</label>
+          <label class="small"><input type="checkbox" data-role="br-corner-tr" class="form-check-input" ${brc.topRight && !brc.all ? "checked" : ""}> ${gettext("Top Right")}</label>
+          <label class="small"><input type="checkbox" data-role="br-corner-br" class="form-check-input" ${brc.bottomRight && !brc.all ? "checked" : ""}> ${gettext("Bottom Right")}</label>
+          <label class="small"><input type="checkbox" data-role="br-corner-bl" class="form-check-input" ${brc.bottomLeft && !brc.all ? "checked" : ""}> ${gettext("Bottom Left")}</label>
         </div>
       </div>
 `,
