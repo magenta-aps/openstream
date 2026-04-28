@@ -232,8 +232,8 @@ function buildStylePanelHtml(elData) {
       gettext("Border Radius"),
       `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
-          <label class="form-label small mb-0">${gettext("Radius")} (px)</label>
-          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${borderRadius}" data-role="border-radius-val">
+          <label class="form-label small mb-0" for="border-radius-val">${gettext("Radius")} (px)</label>
+          <input type="number" class="form-control form-control-sm" style="width:60px;" min="0" max="100" step="1" value="${borderRadius}" data-role="border-radius-val" id="border-radius-val">
         </div>
         <input type="range" class="form-range" min="0" max="100" value="${borderRadius}" data-role="border-radius-slider">
       </div>
