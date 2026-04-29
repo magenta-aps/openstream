@@ -9,7 +9,13 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+  validateRequired,
+} from "../slideTypeUtils.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 
 export const DdbEventsApiSlideType = {
@@ -17,12 +23,12 @@ export const DdbEventsApiSlideType = {
   description: "Display events from the Danish Digital Library",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
+  /** @type {AbortController | null} */
+  _controller: null,
   _librariesData: null,
   currentLibrariesData: null,
-  eventListenerCleanup: [],
-  layoutRadioCleanup: [],
   previewElements: null,
   previewAbortController: null,
   previewRefreshTimeout: null,
@@ -124,7 +130,7 @@ export const DdbEventsApiSlideType = {
       const config = this.getDefaultConfig(existingConfig);
       this.initializeManualSelection(config);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/ddb-events-form",
         "DDB Events Form",
         () => {
@@ -136,7 +142,7 @@ export const DdbEventsApiSlideType = {
       );
     } catch (error) {
       console.error("Error generating DDB Events form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize DDB Events form: ${error.message}`,
         "DDB Events Form",
       );
@@ -952,24 +958,44 @@ export const DdbEventsApiSlideType = {
     const categoryContainer = document.getElementById(
       "categoryCheckboxContainer",
     );
+    const librarySelectAll = document.getElementById("librarySelectAll");
+    const categorySelectAll = document.getElementById("categorySelectAll");
+    const ddbModeAutomatic = document.getElementById("ddbModeAutomatic");
+    const ddbModeManual = document.getElementById("ddbModeManual");
+    const nrOfDaysInput = document.getElementById("nrOfDaysInput");
+    const eventSearchInput = document.getElementById("eventSearchInput");
+    const showFreeEvents = document.getElementById("showFreeEvents");
+    const showPaidEvents = document.getElementById("showPaidEvents");
     const previewList = document.getElementById("eventPreviewList");
+    const manualSelectedEventsList = document.getElementById(
+      "manualSelectedEventsList",
+    );
 
     if (
       !kommuneSelect ||
       !libraryContainer ||
       !categoryContainer ||
-      !previewList
+      !librarySelectAll ||
+      !categorySelectAll ||
+      !ddbModeAutomatic ||
+      !ddbModeManual ||
+      !nrOfDaysInput ||
+      !eventSearchInput ||
+      !showFreeEvents ||
+      !showPaidEvents ||
+      !previewList ||
+      !manualSelectedEventsList
     ) {
       setTimeout(() => this.setupFormEventListeners(), 100);
       return;
     }
 
-    this.eventListenerCleanup = [];
+    this._controller = new AbortController();
+    const { signal } = this._controller;
 
-    const kommuneListener = SlideTypeUtils.setupEventListener(
-      "kommuneSelect",
+    kommuneSelect.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         this.updateLibraryOptions(event.target.value, []);
         this.updateCategoryOptions(event.target.value, []);
 
@@ -982,14 +1008,12 @@ export const DdbEventsApiSlideType = {
 
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (kommuneListener) this.eventListenerCleanup.push(kommuneListener);
 
-    const libraryClickListener = SlideTypeUtils.setupEventListener(
-      "libraryCheckboxContainer",
+    libraryContainer.addEventListener(
       "click",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1009,15 +1033,12 @@ export const DdbEventsApiSlideType = {
           }, 0);
         }
       },
-      this,
+      { signal },
     );
-    if (libraryClickListener)
-      this.eventListenerCleanup.push(libraryClickListener);
 
-    const libraryChangeListener = SlideTypeUtils.setupEventListener(
-      "libraryCheckboxContainer",
+    libraryContainer.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1028,15 +1049,12 @@ export const DdbEventsApiSlideType = {
           this.schedulePreviewRefresh(100);
         }
       },
-      this,
+      { signal },
     );
-    if (libraryChangeListener)
-      this.eventListenerCleanup.push(libraryChangeListener);
 
-    const categoryListener = SlideTypeUtils.setupEventListener(
-      "categoryCheckboxContainer",
+    categoryContainer.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1047,14 +1065,12 @@ export const DdbEventsApiSlideType = {
           this.schedulePreviewRefresh(100);
         }
       },
-      this,
+      { signal },
     );
-    if (categoryListener) this.eventListenerCleanup.push(categoryListener);
 
-    const librarySelectAllListener = SlideTypeUtils.setupEventListener(
-      "librarySelectAll",
+    librarySelectAll.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!(target instanceof HTMLInputElement)) return;
         this.applySelectAll({
@@ -1065,15 +1081,12 @@ export const DdbEventsApiSlideType = {
         this.syncLibrarySelectAllState();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (librarySelectAllListener)
-      this.eventListenerCleanup.push(librarySelectAllListener);
 
-    const categorySelectAllListener = SlideTypeUtils.setupEventListener(
-      "categorySelectAll",
+    categorySelectAll.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!(target instanceof HTMLInputElement)) return;
         this.applySelectAll({
@@ -1084,86 +1097,68 @@ export const DdbEventsApiSlideType = {
         this.syncCategorySelectAllState();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (categorySelectAllListener)
-      this.eventListenerCleanup.push(categorySelectAllListener);
 
-    const automaticModeListener = SlideTypeUtils.setupEventListener(
-      "ddbModeAutomatic",
+    ddbModeAutomatic.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (!event?.target?.checked) return;
         this.updateModeVisibility("automatic");
         this.renderSelectedEventsSummary();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (automaticModeListener)
-      this.eventListenerCleanup.push(automaticModeListener);
 
-    const manualModeListener = SlideTypeUtils.setupEventListener(
-      "ddbModeManual",
+    ddbModeManual.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (!event?.target?.checked) return;
         this.updateModeVisibility("manual");
         this.renderSelectedEventsSummary();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (manualModeListener) this.eventListenerCleanup.push(manualModeListener);
 
-    const daysListener = SlideTypeUtils.setupEventListener(
-      "nrOfDaysInput",
+    nrOfDaysInput.addEventListener(
       "input",
-      function () {
+      () => {
         this.schedulePreviewRefresh(200);
       },
-      this,
+      { signal },
     );
-    if (daysListener) this.eventListenerCleanup.push(daysListener);
 
-    const searchListener = SlideTypeUtils.setupEventListener(
-      "eventSearchInput",
+    eventSearchInput.addEventListener(
       "input",
-      function (event) {
+      (event) => {
         if (this.getSelectionMode() !== "manual") return;
         this.manualSearchTerm = event?.target?.value || "";
         this.schedulePreviewRefresh(300);
       },
-      this,
+      { signal },
     );
-    if (searchListener) this.eventListenerCleanup.push(searchListener);
 
-    const showFreeEventsListener = SlideTypeUtils.setupEventListener(
-      "showFreeEvents",
+    showFreeEvents.addEventListener(
       "change",
-      function () {
+      () => {
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (showFreeEventsListener)
-      this.eventListenerCleanup.push(showFreeEventsListener);
 
-    const showPaidEventsListener = SlideTypeUtils.setupEventListener(
-      "showPaidEvents",
+    showPaidEvents.addEventListener(
       "change",
-      function () {
+      () => {
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (showPaidEventsListener)
-      this.eventListenerCleanup.push(showPaidEventsListener);
 
-    const previewSelectionListener = SlideTypeUtils.setupEventListener(
-      "eventPreviewList",
+    previewList.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (this.getSelectionMode() !== "manual") return;
         const target = event?.target;
         if (
@@ -1201,15 +1196,12 @@ export const DdbEventsApiSlideType = {
           listItem.classList.toggle("active", target.checked);
         }
       },
-      this,
+      { signal },
     );
-    if (previewSelectionListener)
-      this.eventListenerCleanup.push(previewSelectionListener);
 
-    const selectedListListener = SlideTypeUtils.setupEventListener(
-      "manualSelectedEventsList",
+    manualSelectedEventsList.addEventListener(
       "click",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!target || target.getAttribute("data-action") !== "remove-event")
           return;
@@ -1241,22 +1233,15 @@ export const DdbEventsApiSlideType = {
           if (listItem) listItem.classList.remove("active");
         }
       },
-      this,
+      { signal },
     );
-    if (selectedListListener)
-      this.eventListenerCleanup.push(selectedListListener);
 
-    // Handle layout selection changes
-    const layoutRadios = document.querySelectorAll('input[name="layout"]');
-    if (!this.boundUpdateLayoutVisuals) {
-      this.boundUpdateLayoutVisuals = this.updateLayoutVisuals.bind(this);
-    }
-    this.layoutRadioCleanup = Array.from(layoutRadios);
-    this.layoutRadioCleanup.forEach((radio) => {
-      radio.addEventListener("change", this.boundUpdateLayoutVisuals);
+    document.querySelectorAll('input[name="layout"]').forEach((radio) => {
+      radio.addEventListener("change", () => this.updateLayoutVisuals(), {
+        signal,
+      });
     });
 
-    // Set initial state
     this.updateLayoutVisuals();
   },
 
@@ -1278,25 +1263,8 @@ export const DdbEventsApiSlideType = {
   },
 
   cleanupFormEventListeners() {
-    if (Array.isArray(this.eventListenerCleanup)) {
-      this.eventListenerCleanup.forEach((listener) => listener?.cleanup?.());
-    } else if (this.eventListenerCleanup?.cleanup) {
-      this.eventListenerCleanup.cleanup();
-    }
-    this.eventListenerCleanup = [];
-
-    if (
-      Array.isArray(this.layoutRadioCleanup) &&
-      this.boundUpdateLayoutVisuals
-    ) {
-      this.layoutRadioCleanup.forEach((radio) => {
-        if (radio && radio.removeEventListener) {
-          radio.removeEventListener("change", this.boundUpdateLayoutVisuals);
-        }
-      });
-    }
-    this.layoutRadioCleanup = [];
-    this.boundUpdateLayoutVisuals = null;
+    this._controller?.abort();
+    this._controller = null;
 
     if (this.previewAbortController) {
       this.previewAbortController.abort();
@@ -2018,11 +1986,7 @@ export const DdbEventsApiSlideType = {
       params.eventIds = selectedEventIds.join(",");
     }
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/ddb-events",
-      params,
-      "DDB Events",
-    );
+    return generateSlideUrl("/slide-types/ddb-events", params, "DDB Events");
   },
 
   extractFormData() {
@@ -2111,12 +2075,12 @@ export const DdbEventsApiSlideType = {
       labels.days = "number of days";
     }
 
-    return SlideTypeUtils.validateRequired(requiredFields, labels);
+    return validateRequired(requiredFields, labels);
   },
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,
