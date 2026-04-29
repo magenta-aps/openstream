@@ -6,14 +6,21 @@
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const ClockSlideType = {
   name: gettext("Clock"),
   description: "Digital clock widget that updates every second",
   categoryId: 4, // Widgets category
+  /** @type {AbortController | null} */
+  _controller: null,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -26,7 +33,7 @@ export const ClockSlideType = {
     try {
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/clock-form",
         "Clock Form",
         () => {
@@ -37,7 +44,7 @@ export const ClockSlideType = {
       );
     } catch (error) {
       console.error("Error generating Clock form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Clock form: ${error.message}`,
         "Clock Form",
       );
@@ -110,9 +117,10 @@ export const ClockSlideType = {
       return;
     }
 
-    // Show/hide custom color picker based on selection
-    this.colorSelectListener = SlideTypeUtils.setupEventListener(
-      "choose-color",
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+
+    colorSelect.addEventListener(
       "change",
       (event) => {
         if (event.target.value === "custom") {
@@ -123,35 +131,26 @@ export const ClockSlideType = {
           this.updatePreviewColor(event.target.value);
         }
       },
-      this,
+      { signal },
     );
 
-    // Update preview when custom color changes
-    this.customColorListener = SlideTypeUtils.setupEventListener(
-      "custom-color-picker",
+    customColorPicker?.addEventListener(
       "input",
       (event) => {
         if (colorSelect.value === "custom") {
           this.updatePreviewColor(event.target.value);
         }
       },
-      this,
+      { signal },
     );
 
-    // Start preview clock updates
     this.updateClockPreview();
     this.clockInterval = setInterval(() => this.updateClockPreview(), 1000);
   },
 
   cleanupFormEventListeners() {
-    if (this.colorSelectListener) {
-      this.colorSelectListener.cleanup();
-      this.colorSelectListener = null;
-    }
-    if (this.customColorListener) {
-      this.customColorListener.cleanup();
-      this.customColorListener = null;
-    }
+    this._controller?.abort();
+    this._controller = null;
     if (this.clockInterval) {
       clearInterval(this.clockInterval);
       this.clockInterval = null;
@@ -163,11 +162,7 @@ export const ClockSlideType = {
       color: config.color || "white",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/clock",
-      params,
-      "Clock",
-    );
+    return generateSlideUrl("/slide-types/clock", params, "Clock");
   },
 
   extractFormData() {

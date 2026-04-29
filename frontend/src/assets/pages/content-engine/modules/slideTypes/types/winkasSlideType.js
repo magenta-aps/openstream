@@ -6,7 +6,12 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../../utils/constants.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 
 const skipSeparator = "__OS_SEPARATOR__";
@@ -16,9 +21,11 @@ export const WinkasSlideType = {
   description: "Display booking overview from WinKAS system",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _locationsData: null,
+  /** @type {AbortController | null} */
+  _controller: null,
 
   // Helper method to parse comma-separated strings into arrays
   _parseCommaSeparated(value) {
@@ -67,7 +74,7 @@ export const WinkasSlideType = {
       this.currentLocationsData = await this.fetchLocationsData();
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/winkas-form",
         "WinKAS Form",
         () => {
@@ -78,7 +85,7 @@ export const WinkasSlideType = {
       );
     } catch (error) {
       console.error("Error generating WinKAS form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize WinKAS form: ${error.message}`,
         "WinKAS Form",
       );
@@ -241,41 +248,49 @@ export const WinkasSlideType = {
     }
   },
 
-  // Helper to add event listener with cleanup tracking
-  _addListener(element, event, handler) {
-    if (!element) return;
-    element.addEventListener(event, handler);
-    this.eventListenerCleanup.push(() =>
-      element.removeEventListener(event, handler),
-    );
-  },
-
   setupFormEventListeners() {
-    this.eventListenerCleanup = [];
-
     const locationSelect = document.getElementById("location-input");
-    this._addListener(locationSelect, "change", (e) =>
-      this.updateSubLocationOptions(e.target.value),
+    const allSelector = document.getElementById("all-selector");
+    const scrollSpeedInput = document.getElementById("scroll-speed");
+
+    if (!locationSelect || !allSelector || !scrollSpeedInput) {
+      setTimeout(() => this.setupFormEventListeners(), 100);
+      return;
+    }
+
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+
+    locationSelect.addEventListener(
+      "change",
+      (e) => this.updateSubLocationOptions(e.target.value),
+      { signal },
     );
 
-    const allSelector = document.getElementById("all-selector");
-    this._addListener(allSelector, "click", () => {
-      const isChecked = allSelector.checked;
-      document
-        .querySelectorAll(".sub_loc_box")
-        .forEach((box) => (box.checked = isChecked));
-    });
+    allSelector.addEventListener(
+      "click",
+      () => {
+        const isChecked = allSelector.checked;
+        document
+          .querySelectorAll(".sub_loc_box")
+          .forEach((box) => (box.checked = isChecked));
+      },
+      { signal },
+    );
 
-    const scrollSpeedInput = document.getElementById("scroll-speed");
-    this._addListener(scrollSpeedInput, "input", (e) => {
-      const display = document.getElementById("scroll-speed-value");
-      if (display) display.textContent = e.target.value;
-    });
+    scrollSpeedInput.addEventListener(
+      "input",
+      (e) => {
+        const display = document.getElementById("scroll-speed-value");
+        if (display) display.textContent = e.target.value;
+      },
+      { signal },
+    );
 
-    this._setupSkippedEventsListeners();
+    this._setupSkippedEventsListeners(signal);
   },
 
-  _setupSkippedEventsListeners() {
+  _setupSkippedEventsListeners(signal) {
     const elements = {
       addTitleBtn: document.getElementById("add-skipped-event-title-btn"),
       addBookedByBtn: document.getElementById(
@@ -332,23 +347,29 @@ export const WinkasSlideType = {
         elements.addBookedByBtn,
       ],
     ].forEach(([textField, field, addBtn]) => {
-      this._addListener(addBtn, "click", () => {
-        addHandler(textField, field);
+      addBtn.addEventListener("click", () => addHandler(textField, field), {
+        signal,
       });
-      this._addListener(textField, "keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          addHandler(textField, field);
-        }
-      });
+      textField.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addHandler(textField, field);
+          }
+        },
+        { signal },
+      );
     });
 
-    if (elements.skippedTitleList || elements.skippedBookedByList) {
-      [
-        [elements.skippedTitleList, elements.skippedTitleField],
-        [elements.skippedBookedByList, elements.skippedBookedByField],
-      ].forEach(([list, field]) =>
-        this._addListener(list, "click", (e) => {
+    [
+      [elements.skippedTitleList, elements.skippedTitleField],
+      [elements.skippedBookedByList, elements.skippedBookedByField],
+    ].forEach(([list, field]) => {
+      if (!list) return;
+      list.addEventListener(
+        "click",
+        (e) => {
           if (!e.target.classList.contains("remove-skipped-event")) return;
 
           const item = e.target.closest(".skipped-event-item");
@@ -359,18 +380,17 @@ export const WinkasSlideType = {
           );
           field.value = items.join(skipSeparator);
           this._renderSkippedEventsList();
-        }),
+        },
+        { signal },
       );
-    }
+    });
 
     this._renderSkippedEventsList();
   },
 
   cleanupFormEventListeners() {
-    if (this.eventListenerCleanup) {
-      this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      this.eventListenerCleanup = null;
-    }
+    this._controller?.abort();
+    this._controller = null;
     this.currentLocationsData = null;
   },
 
@@ -385,11 +405,7 @@ export const WinkasSlideType = {
       skipped_events_booked_by: config.skipped_events_booked_by,
     };
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/winkas",
-      params,
-      "WinKAS Bookings",
-    );
+    return generateSlideUrl("/slide-types/winkas", params, "WinKAS Bookings");
   },
 
   extractFormData() {
@@ -439,7 +455,7 @@ export const WinkasSlideType = {
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,

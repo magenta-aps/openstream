@@ -16,7 +16,11 @@
 
 import { gettext, translateHTML } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
-import { SlideTypeUtils } from "../slideTypeRegistry";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils";
 
 /**
  * @returns {DomCtx}
@@ -279,6 +283,8 @@ export const DateSlideType = {
   description: "Date widget with formatting functionality",
   categoryId: 4,
 
+  /** @type {AbortController | null} */
+  _controller: null,
   /** @type {DomCtx} */
   _domCtx: initDomCtx(),
   /** @type {CurrentData} */
@@ -290,7 +296,7 @@ export const DateSlideType = {
    * @param {CurrentData} existingConfig
    */
   async generateForm(existingConfig = null) {
-    return await SlideTypeUtils.loadFormTemplateWithCallback(
+    return await loadFormTemplateWithCallback(
       "/slide-types/date-form",
       "Date Form",
       () => {
@@ -354,36 +360,19 @@ export const DateSlideType = {
       params.month = config.month;
     }
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/date",
-      params,
-      "Date widget",
-    );
+    return generateSlideUrl("/slide-types/date", params, "Date widget");
   },
 
   generateSlideData() {
     return {
-      ...SlideTypeUtils.getDefaultSlideSettings(),
+      ...getDefaultSlideSettings(),
       gridWidth: 400,
     };
   },
 
   cleanupFormEventListeners() {
-    // get elements
-    const weekdaySelectEl = this._domCtx.weekdaySelectEl;
-    const daySelectEl = this._domCtx.daySelectEl;
-    const monthSelectEl = this._domCtx.monthSelectEl;
-    const colorSelectEl = this._domCtx.colorSelectEl;
-    const colorPickerEl = this._domCtx.colorPickerEl;
-    const fontSizeEl = this._domCtx.fontSizeInputEl;
-
-    // remove listeners
-    weekdaySelectEl.removeEventListener("change", setWeekday);
-    daySelectEl.removeEventListener("change", setDay);
-    monthSelectEl.removeEventListener("change", setMonth);
-    colorSelectEl.removeEventListener("change", setColorFromSelect);
-    colorPickerEl.removeEventListener("change", setColorFromPicker);
-    fontSizeEl.removeEventListener("change", setFontSize);
+    this._controller?.abort();
+    this._controller = null;
   },
 
   // component functions
@@ -456,12 +445,22 @@ export const DateSlideType = {
   },
 
   initEventListeners() {
-    this._domCtx.weekdaySelectEl.addEventListener("change", setWeekday);
-    this._domCtx.daySelectEl.addEventListener("change", setDay);
-    this._domCtx.monthSelectEl.addEventListener("change", setMonth);
-    this._domCtx.colorSelectEl.addEventListener("change", setColorFromSelect);
-    this._domCtx.colorPickerEl.addEventListener("change", setColorFromPicker);
-    this._domCtx.fontSizeInputEl.addEventListener("change", setFontSize);
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+    this._domCtx.weekdaySelectEl.addEventListener("change", setWeekday, {
+      signal,
+    });
+    this._domCtx.daySelectEl.addEventListener("change", setDay, { signal });
+    this._domCtx.monthSelectEl.addEventListener("change", setMonth, { signal });
+    this._domCtx.colorSelectEl.addEventListener("change", setColorFromSelect, {
+      signal,
+    });
+    this._domCtx.colorPickerEl.addEventListener("change", setColorFromPicker, {
+      signal,
+    });
+    this._domCtx.fontSizeInputEl.addEventListener("change", setFontSize, {
+      signal,
+    });
   },
 
   /**
