@@ -6,14 +6,19 @@
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const DrStreamsSlideType = {
   name: gettext("DR Video Streams"),
   description: "Live video streams from Danish Broadcasting Corporation",
   categoryId: 5, // DR Video Streams category
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -29,7 +34,7 @@ export const DrStreamsSlideType = {
     try {
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/dr-streams-form",
         "DR Streams Form",
         () => {
@@ -40,7 +45,7 @@ export const DrStreamsSlideType = {
       );
     } catch (error) {
       console.error("Error generating DR Streams form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize DR Streams form: ${error.message}`,
         "DR Streams Form",
       );
@@ -81,11 +86,7 @@ export const DrStreamsSlideType = {
       mute: config.mute ? "true" : "false",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/dr-streams",
-      params,
-      "DR Streams",
-    );
+    return generateSlideUrl("/slide-types/dr-streams", params, "DR Streams");
   },
 
   extractFormData() {
