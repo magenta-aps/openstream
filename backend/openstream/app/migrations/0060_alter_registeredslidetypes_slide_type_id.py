@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("app", "0058_alter_registeredslidetypes_slide_type_id"),
+        ("app", "0059_delete_wayfinding"),
     ]
 
     operations = [
