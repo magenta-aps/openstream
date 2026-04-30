@@ -51,7 +51,8 @@
                 </div>
                 <div id="categoryCheckboxGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 mt-2"></div>
             </div>
-            <small class="text-muted d-block mt-2">{% trans "Select one or more categories, or leave blank to include all." %}</small>
+            <small
+                class="text-muted d-block mt-2">{% trans "Select one or more categories, or leave blank to include all." %}</small>
         </div>
 
         <!-- Price filter -->
@@ -92,7 +93,7 @@
                     <label class="form-check-label" for="ddfModeManual">
                         {% trans "Fetch events manually" %}</label>
                 </div>
-                </div>
+            </div>
         </div>
         <!-- Number of days -->
         <div class="ms-3 mb-4" id="automaticModeFields">
@@ -110,12 +111,14 @@
                     </p>
                     <div class="row g-4">
                         <div class="col-12 col-xl-7">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="material-symbols-outlined" style="z-index: 2">search</span>
-                        <input type="search" id="eventSearchInput" style="padding-left: 2.3rem; position: relative; left: -2rem;" class="form-control border-gray w-100"
-                            placeholder='{% trans "Search for event" %}' />
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="material-symbols-outlined" style="z-index: 2">search</span>
+                                <input type="search" id="eventSearchInput"
+                                    style="padding-left: 2.3rem; position: relative; left: -2rem;"
+                                    class="form-control border-gray w-100"
+                                    placeholder='{% trans "Search for event" %}' />
 
-                    </div>
+                            </div>
                             <div id="eventPreviewStatus" class="small mb-2"></div>
                             <ul id="eventPreviewList" class="list-group list-group-flush small"
                                 style="max-height: 320px; overflow-y: auto;"></ul>
@@ -146,13 +149,15 @@
                 <span class="form-label mb-0">{% trans "Choose content:" %}</span>
                 <div id="content-select-all-wrapper" class="d-flex justify-content-end align-items-center">
                     <div class="form-check m-0">
-                        <input id="content-select-all" type="checkbox" class="form-check-input" data-select-all="true" />
+                        <input id="content-select-all" type="checkbox" class="form-check-input"
+                            data-select-all="true" />
                         <label for="content-select-all" class="form-check-label small">{% trans "Select all" %}</label>
                     </div>
                 </div>
             </div>
 
-            <div id="content-checkbox-container" class="border border-gray bg-light rounded row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 px-3 pb-1 mt-2">
+            <div id="content-checkbox-container"
+                class="border border-gray bg-light rounded row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 px-3 pb-1 mt-2">
 
                 <div class="form-check mt-2">
                     <input class="form-check-input fs-5" type="checkbox" id="location" name="location"
@@ -164,19 +169,18 @@
 
                 <div class="form-check mt-2">
                     <input class="form-check-input fs-5" type="checkbox" id="subLocation" name="subLocation"
-                        value="subLocation" title="title is g"/>
+                        value="subLocation" title="title is g" />
                     <label class="form-check-label " for="subLocation">
                         {% trans "Sub-location" %}
                     </label>
                 </div>
 
                 <div class="form-check mt-2">
-                    <input class="form-check-input fs-5" type="checkbox" id="price" name="price"
-                        value="price" />
+                    <input class="form-check-input fs-5" type="checkbox" id="price" name="price" value="price" />
                     <label class="form-check-label " for="price">
                         {% trans "Price" %}
                     </label>
-                </div>  
+                </div>
             </div>
             <div class="form-text">{% trans "Sub-location can only be checked if the location is checked." %}</div>
         </div>

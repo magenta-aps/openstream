@@ -7649,6 +7649,18 @@
     "de": "DDF Events API (Scrollende Liste)",
     "no": "DDF Events API (Rullende liste)"
   },
+  "DDF Events Marquee": {
+    "da": "DDF Events Marquee",
+    "sv": "DDF Events Marquee",
+    "de": "DDF Events Marquee",
+    "no": "DDF Events Marquee"
+  },
+  "DDF Events Rolling Configuration Form": {
+    "da": "DDF Events Rolling Konfigurationsformular",
+    "sv": "DDF Events Rolling Konfigurationsformulär",
+    "de": "DDF Events Rolling Konfigurationsformular",
+    "no": "DDF Events Rolling Konfigurasjonsform"
+  },
   "DDF Opening Hours": {
     "da": "DDF Åbningstider",
     "sv": "DDF Öppettider",
