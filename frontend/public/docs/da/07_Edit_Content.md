@@ -27,8 +27,8 @@ Herefter åbnet et modal vindue sig, hvori det er muligt at aktivere dato planl�
 ### Interaktiv 
 Interaktiv tilstand er til visning af indhold på interaktive skærme (også kaldet touchskærme). Altså skærme, der gør det muligt for brugere at klikke på dens indhold og styre visningen. Det kunne eksempelvis være ved informationsskærme i det offentlige rum, hvor der ved brug elementer, fungerende som knapper, kan klikkes fra et slide til et andet. Her skifter slides altså ikke af sig selv, men ved klik på link-indstillet elementer på slidet.  
 
-For at konfigurere et element til at fungere som knap, der linker til et andet slide, skal du i "Lag"-sidebaren klikke på "Link"-dropdown inputtet ved elementet. Her kan det ønskede slide vælges, som elementet skal linke hen til. Nu vil klik på det gældende element skifte til det valgte slide.
-<!-- To do - Tilføj screenshot af Lag-sidebaren ved interaktiv slide element -->
+For at konfigurere et element til at fungere som knap, der linker til et andet slide, skal du i "Lag"-sidebaren klikke på "Link"-dropdown inputtet ved elementet. Her kan det ønskede slide vælges, som elementet skal linke hen til. Nu vil klik på det gældende element skifte til det valgte slide. Link knappens placering kan ses i eksemplet herunder:  
+![Interaktiv - linke element](/docs/docs_images/da/edit_content_interactive_link_da.png) 
 
 ## Slide oprettelse
 For at tilføje et slide skal du klikke på **+ Tilføj Slide** knappen til venstre på siden. Dette åbner et modal vindue, hvori der kan vælges hvilken underorganisations skabelon slidet skal laves ud fra. Du kan søge efter skabeloner i søgefeltet, eller filtrere efter kategori og/eller tags. Der vises et preview af skabelonen til højre i vinduet, og slidets navn og varighed kan angives i bunden af vinduet. Slidet får automatisk et præ-lavet navn og en varighed på 5 sekunder, så det er derfor ikke et krav selv at give slidet et navn.   
