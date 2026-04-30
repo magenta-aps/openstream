@@ -30,7 +30,7 @@ import { asMarquee } from "../../utils/marqueeUtils";
  * @property {Array<string>} Ctx.selectedEventIds
  * @property {boolean} Ctx.showFreeEvents
  * @property {boolean} Ctx.showPaidEvents
- * @property {boolean} Ctx.showLocation 
+ * @property {boolean} Ctx.showLocation
  * @property {boolean} Ctx.showSubLocation
  * @property {boolean} Ctx.showPrice
  * @property {string} Ctx.theme
@@ -456,19 +456,15 @@ function createEvent(apiEvent) {
 
   const title = apiEvent.title || "Untitled Event";
 
-  /** @type {string | null} */
-  let date = null;
-  /** @type {string | null} */
-  let time = null;
   const dateInstance = new Date(apiEvent.date_time.start);
 
-  date = new Intl.DateTimeFormat("da-dk", {
+  const date = new Intl.DateTimeFormat("da-dk", {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",
     year: "2-digit",
   }).format(dateInstance);
-  time = new Intl.DateTimeFormat("da-dk", {
+  const time = new Intl.DateTimeFormat("da-dk", {
     hour: "2-digit",
     minute: "2-digit",
   }).format(dateInstance);
@@ -486,15 +482,18 @@ function createEvent(apiEvent) {
 
   // Show general location (e.g. library/branch) and sub-location if available
   const generalLocation = branches;
-  const subLocation = !ctx.showSubLocation || !ctx.showLocation
-    ? ""
-    : apiEvent.address
-    ? apiEvent.address.location || ""
-    : "";
+  const subLocation =
+    !ctx.showSubLocation || !ctx.showLocation
+      ? ""
+      : apiEvent.address
+        ? apiEvent.address.location || ""
+        : "";
 
   const location = !ctx.showLocation
     ? ""
-    : [generalLocation, generalLocation && subLocation].filter(Boolean).join(" - ") || "Lokation ikke angivet";
+    : [generalLocation, generalLocation && subLocation]
+        .filter(Boolean)
+        .join(" - ") || "Lokation ikke angivet";
 
   const price = ctx.showPrice ? getEventPrice(apiEvent) : "";
 

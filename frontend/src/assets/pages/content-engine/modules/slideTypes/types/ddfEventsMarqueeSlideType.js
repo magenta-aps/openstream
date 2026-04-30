@@ -10,7 +10,7 @@ import {
 } from "../../../../../utils/utils.js";
 
 export const DDFEventsRolling = {
-  name: "DDF Events API (Scrolling list)",
+  name: gettext("DDF Events API (Scrolling list)"),
   description:
     "Displays events from the Danish Digital Library, but in a marquee format",
   categoryId: 1,
@@ -1316,13 +1316,16 @@ export const DDFEventsRolling = {
       (e) => {
         // If location is unchecked, then it is not possible to select sub-location
         const locationIsChecked = e.target.checked;
-        !locationIsChecked ? document.getElementById("subLocation").checked = false : "";
-        document.getElementById("subLocation").toggleAttribute("disabled", !locationIsChecked);
+        !locationIsChecked
+          ? (document.getElementById("subLocation").checked = false)
+          : "";
+        document
+          .getElementById("subLocation")
+          .toggleAttribute("disabled", !locationIsChecked);
       },
       this,
     );
-    if (locationListener)
-      this.eventListenerCleanup.push(locationListener);
+    if (locationListener) this.eventListenerCleanup.push(locationListener);
   },
 
   cleanupFormEventListeners() {
