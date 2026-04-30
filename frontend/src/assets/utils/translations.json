@@ -7834,5 +7834,29 @@
     "sv": "Box-elementet har inga särskilda inställningar",
     "de": "Das Box-Element hat keine speziellen Einstellungen",
     "no": "Boks-elementet har ingen spesielle innstillinger"
+  },
+  "Every": {
+    "da": "Hver",
+    "sv": "Varje",
+    "de": "Alle",
+    "no": "Hver"
+  },
+  "Leave blank for no end date.": {
+    "da": "Lad feltet stå tomt for ingen slutdato.",
+    "sv": "Lämna tomt för inget slutdatum.",
+    "de": "Leer lassen für kein Enddatum.",
+    "no": "La feltet stå tomt for ingen sluttdato."
+  },
+  "from": {
+    "da": "fra",
+    "sv": "från",
+    "de": "von",
+    "no": "fra"
+  },
+  "to": {
+    "da": "til",
+    "sv": "till",
+    "de": "bis",
+    "no": "til"
   }
 }
