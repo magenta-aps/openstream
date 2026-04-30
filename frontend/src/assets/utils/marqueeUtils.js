@@ -73,8 +73,6 @@ export function asMarquee(container, emptyElement, options) {
       const infiniteMarquee = createInfiniteMarquee(
         originalContainerState,
         emptyElement,
-        scrollDistance,
-        totalContentHeight,
       );
 
       trackEl.classList.add(animateClass);
@@ -99,15 +97,8 @@ export function asMarquee(container, emptyElement, options) {
  * By duplicating the contents of the original container it will create the effect of a inifinite scrolling animation
  * @param {HTMLElement} originalState - original state of the container to create duplicates from
  * @param {HTMLElement} emptyElement - an empty element to create some space between iterations of the animation
- * @param {number} scrollDistance
- * @param {number} firstSectionHeight
  */
-function createInfiniteMarquee(
-  originalState,
-  emptyElement,
-  scrollDistance,
-  firstSectionHeight,
-) {
+function createInfiniteMarquee(originalState, emptyElement) {
   const clone = originalState.cloneNode(true);
   clone.appendChild(emptyElement);
 
