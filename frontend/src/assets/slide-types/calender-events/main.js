@@ -23,16 +23,19 @@ const config = {
 
 /**
  * Unfolds folded lines in ICS content
- * @param {string} raw 
+ * @param {string} raw
  * @returns {string}
  */
 function unfoldLines(raw) {
-  return raw.replace(/\r\n[ \t]/g, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  return raw
+    .replace(/\r\n[ \t]/g, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
 }
 
 /**
  * Unescapes a value from ICS format
- * @param {string} value 
+ * @param {string} value
  * @returns {string}
  */
 function unescapeValue(value) {
@@ -45,14 +48,15 @@ function unescapeValue(value) {
 
 /**
  * Parses a date from ICS format
- * @param {string} rawValue 
- * @param {boolean} isAllDay 
+ * @param {string} rawValue
  * @returns {Date}
  */
-function parseICSDate(rawValue, isAllDay = false) {
+function parseICSDate(rawValue) {
   // rawValue may include TZID param: "TZID=Europe/Copenhagen:20260424T100000"
   // or just the value part after the colon in the original line
-  const valueStr = rawValue.includes(":") ? rawValue.split(":").pop() : rawValue;
+  const valueStr = rawValue.includes(":")
+    ? rawValue.split(":").pop()
+    : rawValue;
 
   const string = valueStr.trim();
   if (string.length === 8) {
@@ -72,7 +76,7 @@ function parseICSDate(rawValue, isAllDay = false) {
 
 /**
  * Parses ICS content into an array of events
- * @param {string} raw 
+ * @param {string} raw
  * @returns {ICSEvent[]}
  */
 function parseICS(raw) {
@@ -90,7 +94,9 @@ function parseICS(raw) {
       if (current) {
         // For all-day events, DTEND is exclusive (next day), so subtract 1 day for display
         if (current.dtstartAllDay && current.dtend) {
-          current.dtend = new Date(current.dtend.getTime() - 24 * 60 * 60 * 1000);
+          current.dtend = new Date(
+            current.dtend.getTime() - 24 * 60 * 60 * 1000,
+          );
           current.dtendAllDay = true;
         }
         events.push(current);
@@ -160,7 +166,9 @@ function renderEvents(events) {
     dayNameCount[dayName] = (dayNameCount[dayName] || 0) + 1;
 
     const dayId =
-      dayNameCount[dayName] > 1 ? `${dayName}-${dayNameCount[dayName]}` : dayName;
+      dayNameCount[dayName] > 1
+        ? `${dayName}-${dayNameCount[dayName]}`
+        : dayName;
 
     let dayHeader = day.toLocaleDateString("da-DK", {
       weekday: "long",
@@ -214,28 +222,48 @@ function renderEvents(events) {
     // Add event to all relevant day containers
     for (let idx = 0; idx < eventDateKeys.length; idx++) {
       const dateKey = eventDateKeys[idx];
-      const dayContainer = dayContainers[dateKey] ? dayContainers[dateKey] : null;
+      const dayContainer = dayContainers[dateKey]
+        ? dayContainers[dateKey]
+        : null;
       const isMultiDay = eventDateKeys.length > 1;
 
-      let timeDisplay = "";
+      let timeDisplay;
 
       if (event.dtstartAllDay) {
         timeDisplay = "Hele dagen";
       } else if (!isMultiDay) {
-        const startTime = event.dtstart.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+        const startTime = event.dtstart.toLocaleTimeString("da-DK", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
         const endTime = event.dtend
-          ? event.dtend.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })
+          ? event.dtend.toLocaleTimeString("da-DK", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
           : "";
         timeDisplay = endTime ? `${startTime} - ${endTime}` : startTime;
       } else {
         // Multi-day timed event: show full span on all days
-        const startDay = event.dtstart.toLocaleDateString("da-DK", { weekday: "short" });
-        const startTime = event.dtstart.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
-        const endDay = event.dtend.toLocaleDateString("da-DK", { weekday: "short" });
+        const startDay = event.dtstart.toLocaleDateString("da-DK", {
+          weekday: "short",
+        });
+        const startTime = event.dtstart.toLocaleTimeString("da-DK", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const endDay = event.dtend.toLocaleDateString("da-DK", {
+          weekday: "short",
+        });
         const endTime = event.dtend
-          ? event.dtend.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })
+          ? event.dtend.toLocaleTimeString("da-DK", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
           : "";
-        timeDisplay = endTime ? `${startDay} kl. ${startTime} - ${endDay} kl. ${endTime}` : `${startDay} kl. ${startTime}`;
+        timeDisplay = endTime
+          ? `${startDay} kl. ${startTime} - ${endDay} kl. ${endTime}`
+          : `${startDay} kl. ${startTime}`;
       }
 
       const item = document.createElement("div");
@@ -251,16 +279,16 @@ function renderEvents(events) {
         metaParts.push(event.location);
       }
 
-        const meta = document.createElement("div");
-        meta.className = "calender-event-meta";
+      const meta = document.createElement("div");
+      meta.className = "calender-event-meta";
 
-      metaParts.forEach(part => {
+      metaParts.forEach((part) => {
         const partDiv = document.createElement("div");
         partDiv.textContent = part;
         meta.appendChild(partDiv);
       });
       // meta.textContent = metaParts.join("  ·  ");
-        item.appendChild(meta);
+      item.appendChild(meta);
 
       dayContainer && dayContainer.appendChild(item);
     }

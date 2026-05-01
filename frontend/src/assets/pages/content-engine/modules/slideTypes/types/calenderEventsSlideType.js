@@ -78,8 +78,11 @@ export const CalenderEventsSlideType = {
   },
 
   extractFormData() {
-    const icsUrl = document.getElementById("calender-events-ics-url")?.value?.trim() || "";
-    const maxDaysRaw = document.getElementById("calender-events-max-days")?.value;
+    const icsUrl =
+      document.getElementById("calender-events-ics-url")?.value?.trim() || "";
+    const maxDaysRaw = document.getElementById(
+      "calender-events-max-days",
+    )?.value;
     const maxDays = parseInt(maxDaysRaw, 10);
 
     return {
