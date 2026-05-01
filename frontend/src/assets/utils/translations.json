@@ -7828,5 +7828,52 @@
     "sv": "den",
     "de": "am",
     "no": "den"
+  "Calendar Events": {
+    "da": "Kalenderbegivenheder",
+    "sv": "Kalenderhändelser",
+    "de": "Kalendereinträge",
+    "no": "Kalenderhendelser"
+  },
+  "Calendar Events Configuration": {
+    "da": "Konfiguration af kalenderbegivenheder",
+    "sv": "Konfiguration av kalenderhändelser",
+    "de": "Konfiguration der Kalendereinträge",
+    "no": "Konfigurasjon av kalenderhendelser"
+  },
+  "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file.": {
+    "da": "Viser kommende begivenheder fra et ICS-kalenderfeed. Angiv URL'en til en offentlig ICS-fil.",
+    "sv": "Visar kommande händelser från ett ICS-kalenderflöde. Ange URL:en till en offentlig ICS-fil.",
+    "de": "Zeigt bevorstehende Ereignisse aus einem ICS-Kalender-Feed an. Geben Sie die URL einer öffentlichen ICS-Datei an.",
+    "no": "Viser kommende hendelser fra en ICS-kalenderstrøm. Oppgi URL-en til en offentlig ICS-fil."
+  },
+  "ICS Calendar URL": {
+    "da": "ICS-kalender-URL",
+    "sv": "ICS-kalender-URL",
+    "de": "ICS-Kalender-URL",
+    "no": "ICS-kalender-URL"
+  },
+  "Please provide a valid ICS calendar URL.": {
+    "da": "Angiv venligst en gyldig ICS-kalender-URL.",
+    "sv": "Ange en giltig ICS-kalender-URL.",
+    "de": "Bitte geben Sie eine gültige ICS-Kalender-URL an.",
+    "no": "Oppgi en gyldig ICS-kalender-URL."
+  },
+  "Please provide an ICS calendar URL.": {
+    "da": "Angiv venligst en ICS-kalender-URL.",
+    "sv": "Ange en ICS-kalender-URL.",
+    "de": "Bitte geben Sie eine ICS-Kalender-URL an.",
+    "no": "Oppgi en ICS-kalender-URL."
+  },
+  "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days.": {
+    "da": "Vis begivenheder fra det valgte antal dage (1–365). Eksempel: 7 viser begivenheder fra i dag og de næste 7 dage.",
+    "sv": "Visa händelser för det valda antalet dagar (1–365). Exempel: 7 visar händelser från idag och de nästa 7 dagarna.",
+    "de": "Zeigt Ereignisse für die gewählte Anzahl von Tagen an (1–365). Beispiel: 7 zeigt Ereignisse von heute bis in 7 Tagen.",
+    "no": "Vis hendelser fra valgt antall dager (1–365). Eksempel: 7 viser hendelser fra i dag og de neste 7 dagene."
+  },
+  "The URL must point to a publicly accessible ICS file.": {
+    "da": "URL'en skal pege på en offentligt tilgængelig ICS-fil.",
+    "sv": "URL:en måste peka på en offentligt tillgänglig ICS-fil.",
+    "de": "Die URL muss auf eine öffentlich zugängliche ICS-Datei verweisen.",
+    "no": "URL-en må peke på en offentlig tilgjengelig ICS-fil."
   }
 }

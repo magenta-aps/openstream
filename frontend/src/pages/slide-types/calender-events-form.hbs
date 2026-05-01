@@ -25,13 +25,8 @@
                 <label for="calender-events-ics-url" class="form-label">
                     {% trans "ICS Calendar URL" %} <span class="text-danger">*</span>
                 </label>
-                <input
-                    type="url"
-                    id="calender-events-ics-url"
-                    class="form-control border-gray"
-                    placeholder="https://example.com/calendar.ics"
-                    required
-                />
+                <input type="url" id="calender-events-ics-url" class="form-control border-gray"
+                    placeholder="https://example.com/calendar.ics" required />
                 <div class="form-text">
                     {% trans "The URL must point to a publicly accessible ICS file." %}
                 </div>
@@ -42,14 +37,8 @@
                 <label for="calender-events-max-days" class="form-label">
                     {% trans "Number of days to display (From today):" %}
                 </label>
-                <input
-                    type="number"
-                    id="calender-events-max-days"
-                    class="form-control border-gray"
-                    min="1"
-                    max="365"
-                    value="7"
-                />
+                <input type="number" id="calender-events-max-days" class="form-control border-gray" min="1" max="365"
+                    value="7" />
                 <div class="form-text">
                     {% trans "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days." %}
                 </div>
