@@ -229,9 +229,11 @@ function renderEvents(events) {
 
       let timeDisplay;
 
-      if (event.dtstartAllDay) {
+      if (event.dtstartAllDay && !isMultiDay) {
+        // All-day single-day event
         timeDisplay = "Hele dagen";
       } else if (!isMultiDay) {
+        // Single-day timed event
         const startTime = event.dtstart.toLocaleTimeString("da-DK", {
           hour: "2-digit",
           minute: "2-digit",
@@ -244,26 +246,37 @@ function renderEvents(events) {
           : "";
         timeDisplay = endTime ? `${startTime} - ${endTime}` : startTime;
       } else {
-        // Multi-day timed event: show full span on all days
+        // Multi-day event
         const startDay = event.dtstart.toLocaleDateString("da-DK", {
           weekday: "short",
-        });
-        const startTime = event.dtstart.toLocaleTimeString("da-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
+          month: "short",
+          day: "numeric",
         });
         const endDay = event.dtend.toLocaleDateString("da-DK", {
           weekday: "short",
+          month: "short",
+          day: "numeric",
         });
-        const endTime = event.dtend
-          ? event.dtend.toLocaleTimeString("da-DK", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : "";
-        timeDisplay = endTime
-          ? `${startDay} kl. ${startTime} - ${endDay} kl. ${endTime}`
-          : `${startDay} kl. ${startTime}`;
+
+        // Only display time if event is timed (not all-day)
+        if (event.dtstartAllDay) {
+          timeDisplay = `<span>${startDay}</span> - <span>${endDay}</span>`;
+        } else {
+          const startTime = event.dtstart.toLocaleTimeString("da-DK", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          const endTime = event.dtend
+            ? event.dtend.toLocaleTimeString("da-DK", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "";
+
+          timeDisplay = endTime
+            ? `<span>${startDay} kl. ${startTime}</span> - <span>${endDay} kl. ${endTime}</span>`
+            : `<span>${startDay} kl. ${startTime}</span>`;
+        }
       }
 
       const item = document.createElement("div");
@@ -284,7 +297,7 @@ function renderEvents(events) {
 
       metaParts.forEach((part) => {
         const partDiv = document.createElement("div");
-        partDiv.textContent = part;
+        partDiv.innerHTML = part;
         meta.appendChild(partDiv);
       });
       // meta.textContent = metaParts.join("  ·  ");

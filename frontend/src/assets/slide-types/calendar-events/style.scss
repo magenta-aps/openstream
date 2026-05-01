@@ -71,14 +71,17 @@
   margin-left: 0.5rem;
 
   > :first-child {
-    flex: 1;
-    max-width: 5rem;
+    flex: 2;
   }
   > :last-child {
     flex: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  span {
+    text-wrap: nowrap;
   }
 }
 
