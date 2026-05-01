@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
- * calenderEventsSlideType.js
+ * calendarEventsSlideType.js
  * Calendar Events slide type definition
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { SlideTypeUtils } from "../slideTypeRegistry.js";
 
-export const CalenderEventsSlideType = {
+export const CalendarEventsSlideType = {
   name: "Calendar Events",
   description: "Display upcoming events from an ICS calendar feed",
   categoryId: 1, // API & RSS
@@ -28,7 +28,7 @@ export const CalenderEventsSlideType = {
       const config = this.getDefaultConfig(existingConfig);
 
       return await SlideTypeUtils.loadFormTemplateWithCallback(
-        "/slide-types/calender-events-form",
+        "/slide-types/calendar-events-form",
         "Calendar Events Form",
         () => {
           translateHTML();
@@ -46,8 +46,8 @@ export const CalenderEventsSlideType = {
   },
 
   populateFormData(config) {
-    this.setElementValue("calender-events-ics-url", config.icsUrl);
-    this.setElementValue("calender-events-max-days", config.maxDays);
+    this.setElementValue("calendar-events-ics-url", config.icsUrl);
+    this.setElementValue("calendar-events-max-days", config.maxDays);
   },
 
   setElementValue(id, value) {
@@ -71,7 +71,7 @@ export const CalenderEventsSlideType = {
     };
 
     return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/calender-events",
+      "/slide-types/calendar-events",
       params,
       "Calendar Events",
     );
@@ -79,9 +79,9 @@ export const CalenderEventsSlideType = {
 
   extractFormData() {
     const icsUrl =
-      document.getElementById("calender-events-ics-url")?.value?.trim() || "";
+      document.getElementById("calendar-events-ics-url")?.value?.trim() || "";
     const maxDaysRaw = document.getElementById(
-      "calender-events-max-days",
+      "calendar-events-max-days",
     )?.value;
     const maxDays = parseInt(maxDaysRaw, 10);
 

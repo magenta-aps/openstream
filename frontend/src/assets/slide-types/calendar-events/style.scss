@@ -5,7 +5,7 @@
 
 // Temporary styles for calendar events slide type - To do: Change to fit desired design
 
-.calender-events-widget {
+.calendar-events-widget {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -14,19 +14,19 @@
   color: black;
 }
 
-.calender-events-list {
+.calendar-events-list {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   flex: 1;
 }
 
-.calender-event-day {
+.calendar-event-day {
   display: flex;
   flex-direction: column;
 }
 
-.calender-event-day-header {
+.calendar-event-day-header {
   font-weight: 500;
   font-size: 1.1em;
   color: black;
@@ -34,13 +34,13 @@
   background-color: $light-gray;
 }
 
-.calender-event-day-events {
+.calendar-event-day-events {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
 }
 
-.calender-event-item {
+.calendar-event-item {
   background: $white;
   padding: 1rem 0 1rem 0.5rem;
   display: flex;
@@ -51,7 +51,7 @@
   }
 }
 
-.calender-event-summary {
+.calendar-event-summary {
   flex: 1;
   font-weight: 600;
   font-size: 1em;
@@ -60,7 +60,7 @@
   text-overflow: ellipsis;
 }
 
-.calender-event-meta {
+.calendar-event-meta {
   flex: 1;
   display: flex;
   justify-content: flex-start;
@@ -82,7 +82,7 @@
   }
 }
 
-.calender-events-empty {
+.calendar-events-empty {
   opacity: 0.7;
   font-size: 0.95em;
   margin-top: 0.5em;

@@ -22,10 +22,10 @@
 
             <!-- ICS URL -->
             <div class="mb-4">
-                <label for="calender-events-ics-url" class="form-label">
+                <label for="calendar-events-ics-url" class="form-label">
                     {% trans "ICS Calendar URL" %} <span class="text-danger">*</span>
                 </label>
-                <input type="url" id="calender-events-ics-url" class="form-control border-gray"
+                <input type="url" id="calendar-events-ics-url" class="form-control border-gray"
                     placeholder="https://example.com/calendar.ics" required />
                 <div class="form-text">
                     {% trans "The URL must point to a publicly accessible ICS file." %}
@@ -34,10 +34,10 @@
 
             <!-- Max days -->
             <div class="mb-4">
-                <label for="calender-events-max-days" class="form-label">
+                <label for="calendar-events-max-days" class="form-label">
                     {% trans "Number of days to display (From today):" %}
                 </label>
-                <input type="number" id="calender-events-max-days" class="form-control border-gray" min="1" max="365"
+                <input type="number" id="calendar-events-max-days" class="form-control border-gray" min="1" max="365"
                     value="7" />
                 <div class="form-text">
                     {% trans "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days." %}
@@ -50,9 +50,9 @@
 
             {{!-- // Appearance settings --}}
             {{!-- <div class="mb-4">
-                <label for="calender-events-title-header-font-size" class="form-label mb-1">{% trans "Font size of the title header:" %}</label>
+                <label for="calendar-events-title-header-font-size" class="form-label mb-1">{% trans "Font size of the title header:" %}</label>
 
-                <select id="calender-events-title-header-font-size" class="form-select border-gray">
+                <select id="calendar-events-title-header-font-size" class="form-select border-gray">
                     {{> size-options}}
                 </select>
             </div> --}}
