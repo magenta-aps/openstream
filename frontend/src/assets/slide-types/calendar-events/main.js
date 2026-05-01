@@ -141,7 +141,7 @@ function parseICS(raw) {
  * @param {ICSEvent[]} events
  */
 function renderEvents(events) {
-  const list = document.getElementById("calender-events-list");
+  const list = document.getElementById("calendar-events-list");
   if (!list) return;
 
   list.innerHTML = "";
@@ -179,15 +179,15 @@ function renderEvents(events) {
 
     const dayDiv = document.createElement("div");
     dayDiv.id = dayId;
-    dayDiv.className = "calender-event-day";
+    dayDiv.className = "calendar-event-day";
 
     const header = document.createElement("div");
-    header.className = "calender-event-day-header";
+    header.className = "calendar-event-day-header";
     header.textContent = dayHeader;
     dayDiv.appendChild(header);
 
     const eventsContainer = document.createElement("div");
-    eventsContainer.className = "calender-event-day-events";
+    eventsContainer.className = "calendar-event-day-events";
     dayDiv.appendChild(eventsContainer);
 
     list.appendChild(dayDiv);
@@ -267,10 +267,10 @@ function renderEvents(events) {
       }
 
       const item = document.createElement("div");
-      item.className = "calender-event-item";
+      item.className = "calendar-event-item";
 
       const summary = document.createElement("div");
-      summary.className = "calender-event-summary";
+      summary.className = "calendar-event-summary";
       summary.textContent = event.summary || "Untitled event";
       item.appendChild(summary);
 
@@ -280,7 +280,7 @@ function renderEvents(events) {
       }
 
       const meta = document.createElement("div");
-      meta.className = "calender-event-meta";
+      meta.className = "calendar-event-meta";
 
       metaParts.forEach((part) => {
         const partDiv = document.createElement("div");
@@ -299,7 +299,7 @@ function renderEvents(events) {
     const container = dayContainers[dateKey];
     if (container.children.length === 0) {
       const placeholder = document.createElement("div");
-      placeholder.className = "calender-events-empty";
+      placeholder.className = "calendar-events-empty";
       placeholder.textContent = "Ingen begivenheder";
       container.appendChild(placeholder);
     }
