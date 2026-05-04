@@ -1,11 +1,13 @@
 ## SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 ## SPDX-License-Identifier: AGPL-3.0-only
 
+import ipaddress
 import json
 import logging
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -1026,14 +1028,84 @@ def fetch_weather_data(location):
         return {"error": f"Unexpected error: {str(e)}"}
 
 
-def fetch_ics_data(url):
-    """Fetch raw ICS content from a remote calendar URL."""
+_ICS_ALLOWED_SCHEMES = {"http", "https"}
+_ICS_BLOCKED_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+_ICS_BLOCKED_PREFIXES = (
+    "10.",
+    "172.16.",
+    "172.17.",
+    "172.18.",
+    "172.19.",
+    "172.20.",
+    "172.21.",
+    "172.22.",
+    "172.23.",
+    "172.24.",
+    "172.25.",
+    "172.26.",
+    "172.27.",
+    "172.28.",
+    "172.29.",
+    "172.30.",
+    "172.31.",
+    "192.168.",
+    "169.254.",
+)
+_ICS_MAX_BYTES = 5 * 1024 * 1024  # Max 5 MB
+_ICS_BLOCKED_CONTENT_TYPES = ("text/html", "application/json", "application/javascript")
+
+
+def _validate_ics_url(url):
+    """Return an error string if the URL is unsafe, else None."""
     try:
-        print(f"Fetching ICS data from URL: {url}")
-        response = requests.get(url, timeout=10)
-        if response.status_code != 200:
-            return None, {"error": f"HTTP error {response.status_code}"}
-        return response.text, None
+        parsed = urlparse(url)
+    except Exception:
+        return "Invalid URL"
+    if parsed.scheme not in _ICS_ALLOWED_SCHEMES:
+        return f"URL scheme '{parsed.scheme}' not allowed"
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return "URL has no host"
+    if host in _ICS_BLOCKED_HOSTS:
+        return "URL points to a blocked host"
+    if any(host.startswith(p) for p in _ICS_BLOCKED_PREFIXES):
+        return "URL points to a private network address"
+    try:
+        addr = ipaddress.ip_address(host)
+        if not addr.is_global:
+            return "URL resolves to a non-public IP address"
+    except ValueError:
+        pass  # hostname, not an IP literal
+    return None
+
+
+def fetch_ics_data(url):
+    err = _validate_ics_url(url)
+    if err:
+        return None, {"error": err}
+
+    try:
+        with requests.get(url, timeout=10, stream=True) as response:
+            if response.status_code != 200:
+                return None, {"error": f"HTTP error {response.status_code}"}
+
+            content_type = response.headers.get("content-type", "")
+            if any(t in content_type for t in _ICS_BLOCKED_CONTENT_TYPES):
+                return None, {"error": "URL did not return a calendar file"}
+
+            # Read the content in chunks to protect the server's memory
+            blocks = []
+            total_size = 0
+            for chunk in response.iter_content(chunk_size=8192):
+                total_size += len(chunk)
+                if total_size > _ICS_MAX_BYTES:
+                    return None, {"error": "ICS file exceeds maximum allowed size"}
+                blocks.append(chunk)
+
+            # Join the chunks and decode
+            full_content = b"".join(blocks)
+            return full_content.decode("utf-8", errors="replace"), None
+
     except requests.RequestException as e:
         return None, {"error": f"Request error: {str(e)}"}
     except Exception as e:
