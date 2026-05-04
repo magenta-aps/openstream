@@ -7875,5 +7875,17 @@
     "sv": "URL:en måste peka på en offentligt tillgänglig ICS-fil.",
     "de": "Die URL muss auf eine öffentlich zugängliche ICS-Datei verweisen.",
     "no": "URL-en må peke på en offentlig tilgjengelig ICS-fil."
+  },
+  "Font size of the day header:": {
+    "da": "Skriftstørrelse for dag overskrift:",
+    "sv": "Teckenstorlek för dagsrubriken:",
+    "de": "Schriftgröße für die Tagesüberschrift:",
+    "no": "Skriftstørrelse for dagsoverskrift:"
+  },
+  "Font size of the event:": {
+    "da": "Skriftstørrelse for begivenhed:",
+    "sv": "Textstorlek för händelse:",
+    "de": "Schriftgröße des Ereignisses:",
+    "no": "Skriftstørrelse for hendelse:"
   }
 }

@@ -17,6 +17,8 @@ import { BASE_URL } from "../../utils/constants";
 const config = {
   icsUrl: queryParams.icsUrl || "",
   maxDays: Math.max(1, Math.min(365, parseInt(queryParams.maxDays, 10) || 7)),
+  dayHeaderFontSize: queryParams.dayHeaderFontSize || "20",
+  eventHeaderFontSize: queryParams.eventHeaderFontSize || "18",
 };
 
 //*** ICS parsing ***//
@@ -184,6 +186,7 @@ function renderEvents(events) {
     const header = document.createElement("div");
     header.className = "calendar-event-day-header";
     header.textContent = dayHeader;
+    header.style.fontSize = `${config.dayHeaderFontSize}px`;
     dayDiv.appendChild(header);
 
     const eventsContainer = document.createElement("div");
@@ -285,6 +288,7 @@ function renderEvents(events) {
       const summary = document.createElement("div");
       summary.className = "calendar-event-summary";
       summary.textContent = event.summary || "Untitled event";
+      summary.style.fontSize = `${config.eventHeaderFontSize}px`;
       item.appendChild(summary);
 
       const metaParts = [timeDisplay];
@@ -294,6 +298,7 @@ function renderEvents(events) {
 
       const meta = document.createElement("div");
       meta.className = "calendar-event-meta";
+      meta.style.fontSize = `${config.eventHeaderFontSize - 2}px`;
 
       metaParts.forEach((part) => {
         const partDiv = document.createElement("div");
@@ -314,6 +319,7 @@ function renderEvents(events) {
       const placeholder = document.createElement("div");
       placeholder.className = "calendar-events-empty";
       placeholder.textContent = "Ingen begivenheder";
+      placeholder.style.fontSize = `${config.eventHeaderFontSize}px`;
       container.appendChild(placeholder);
     }
   }
