@@ -215,7 +215,11 @@ class DocumentationApp {
               // Store localized title on the chapter object for later use
               const chapter = this.chapters.find((c) => c.slug === slug);
               if (chapter) {
-                chapter.localizedTitle = h1.textContent.trim();
+                const prefix = `${chapter.order}. `;
+                const rawTitle = h1.textContent.trim();
+                chapter.localizedTitle = rawTitle.startsWith(prefix)
+                  ? rawTitle.slice(prefix.length)
+                  : rawTitle;
               }
             }
           } catch (e) {
