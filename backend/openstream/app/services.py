@@ -2,6 +2,7 @@
 ## SPDX-License-Identifier: AGPL-3.0-only
 
 import ipaddress
+import socket
 import json
 import logging
 import re
@@ -1071,11 +1072,21 @@ def _validate_ics_url(url):
     if any(host.startswith(p) for p in _ICS_BLOCKED_PREFIXES):
         return "URL points to a private network address"
     try:
-        addr = ipaddress.ip_address(host)
-        if not addr.is_global:
-            return "URL resolves to a non-public IP address"
-    except ValueError:
-        pass  # hostname, not an IP literal
+        # Resolve the hostname to check if it points to a private IP address.
+        addr_info = socket.getaddrinfo(host, None)
+        # getaddrinfo returns a list of tuples.
+        # The first element of each tuple contains the socket address info.
+
+        for item in addr_info:
+            # item[4][0] is the actual IP string (works for both v4 and v6)
+            ip_str = item[4][0]
+            addr = ipaddress.ip_address(ip_str)
+
+            if not addr.is_global:
+                return f"URL resolves to a non-public address ({ip_str})"
+
+    except (socket.gaierror, ValueError):
+        return "URL hostname could not be resolved"
     return None
 
 
