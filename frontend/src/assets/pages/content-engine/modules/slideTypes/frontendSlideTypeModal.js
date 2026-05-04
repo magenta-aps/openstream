@@ -692,12 +692,6 @@ class FrontendSlideTypeModal {
       // Extract form data
       const config = slideTypeRegistry.extractFormData(this.currentSlideTypeId);
 
-      // Generate slide HTML
-      const slideHTML = await slideTypeRegistry.generateSlide(
-        this.currentSlideTypeId,
-        config,
-      );
-
       // Get slide type info
       const slideType = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
 
@@ -735,7 +729,7 @@ class FrontendSlideTypeModal {
       }
 
       // Create the iframe element
-      addIframe(slideHTML, overrides);
+      addIframe(overrides);
 
       // Close modal
       this.hide();
