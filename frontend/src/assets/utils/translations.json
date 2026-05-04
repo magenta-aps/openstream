@@ -7887,5 +7887,23 @@
     "sv": "Textstorlek för händelse:",
     "de": "Schriftgröße des Ereignisses:",
     "no": "Skriftstørrelse for hendelse:"
+  },
+  "Theme": {
+    "da": "Tema",
+    "sv": "Tema",
+    "de": "Thema",
+    "no": "Tema"
+  },
+  "Dark": {
+    "da": "Mørk",
+    "sv": "Mörk",
+    "de": "Dunkel",
+    "no": "Mørk"
+  },
+  "Light": {
+    "da": "Lys",
+    "sv": "Ljus",
+    "de": "Hell",
+    "no": "Lys"
   }
 }

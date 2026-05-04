@@ -22,6 +22,7 @@ export const CalendarEventsSlideType = {
       maxDays: config.maxDays || 7,
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
+      theme: config.theme || "light",
     };
   },
 
@@ -58,6 +59,7 @@ export const CalendarEventsSlideType = {
       "calendar-events-event-header-font-size",
       config.eventHeaderFontSize,
     );
+    this.setElementValue("calendar-events-theme", config.theme);
   },
 
   setElementValue(id, value) {
@@ -80,6 +82,7 @@ export const CalendarEventsSlideType = {
       maxDays: config.maxDays || 7,
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
+      theme: config.theme || "light",
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -102,12 +105,14 @@ export const CalendarEventsSlideType = {
     const eventHeaderFontSize = document.getElementById(
       "calendar-events-event-header-font-size",
     )?.value;
+    const theme = document.getElementById("calendar-events-theme")?.value;
 
     return {
       icsUrl,
       maxDays: Number.isFinite(maxDays) && maxDays > 0 ? maxDays : 7,
       dayHeaderFontSize: dayHeaderFontSize || "20",
       eventHeaderFontSize: eventHeaderFontSize || "18",
+      theme: theme || "light",
     };
   },
 

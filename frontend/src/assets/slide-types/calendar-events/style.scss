@@ -3,7 +3,23 @@
 
 @use "../../scss/colors" as *;
 
-// Temporary styles for calendar events slide type - To do: Change to fit desired design
+/* Root variables for the marquee */
+// Default is light theme
+:root {
+  --bg-color: #{$white};
+  --day-bg-color: #{$light-gray};
+  --event-bg-color: #{$white};
+  --even-event-bg-color: #{rgba($lighter-gray, 0.6)};
+  --text-color: #{$black};
+}
+
+[data-bs-theme="dark"] {
+  --bg-color: #{$darkest-gray};
+  --day-bg-color: #{rgba($darker-gray, 0.4)};
+  --event-bg-color: #{$darkest-gray};
+  --even-event-bg-color: #{rgba($darker-gray, 0.2)};
+  --text-color: #{$white};
+}
 
 .calendar-events-widget {
   display: flex;
@@ -11,7 +27,8 @@
   width: 100%;
   height: 100%;
   padding: 1em;
-  color: black;
+  background-color: var(--bg-color);
+  color: var(--text-color);
 }
 
 .calendar-events-list {
@@ -28,9 +45,9 @@
 
 .calendar-event-day-header {
   font-weight: 500;
-  color: black;
+  color: var(--text-color);
   padding: 0.3rem 0.5rem;
-  background-color: $light-gray;
+  background-color: var(--day-bg-color);
 }
 
 .calendar-event-day-events {
@@ -40,13 +57,13 @@
 }
 
 .calendar-event-item {
-  background: $white;
+  background-color: var(--event-bg-color);
   padding: 1rem 0 1rem 0.5rem;
   display: flex;
   align-items: center;
 
   &:nth-of-type(2n) {
-    background-color: rgba($lighter-gray, 0.6);
+    background-color: var(--even-event-bg-color);
   }
 }
 
