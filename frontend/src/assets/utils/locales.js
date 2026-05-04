@@ -82,6 +82,7 @@ export function translateHTML() {
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = gettext(el.textContent.trim());
+    el.removeAttribute("data-i18n"); // Remove attribute after translation to prevent re-translation if translateHTML is called again
   });
 }
 
