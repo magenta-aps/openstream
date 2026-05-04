@@ -19,6 +19,7 @@ const config = {
   maxDays: Math.max(1, Math.min(365, parseInt(queryParams.maxDays, 10) || 7)),
   dayHeaderFontSize: queryParams.dayHeaderFontSize || "20",
   eventHeaderFontSize: queryParams.eventHeaderFontSize || "18",
+  theme: queryParams.theme || "light",
 };
 
 //*** ICS parsing ***//
@@ -143,6 +144,9 @@ function parseICS(raw) {
  * @param {ICSEvent[]} events
  */
 function renderEvents(events) {
+  // Set theme on html element based on the chosen theme
+  document.documentElement.setAttribute("data-bs-theme", config.theme);
+
   const list = document.getElementById("calendar-events-list");
   if (!list) return;
 
