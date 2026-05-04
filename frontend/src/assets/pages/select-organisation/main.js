@@ -7,7 +7,7 @@ import { translateHTML } from "../../utils/locales";
 translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
-import { signOut } from "../../utils/utils";
+import { escapeHTML, signOut } from "../../utils/utils";
 // Get DOM elements
 const errorMessage = document.getElementById("error-message");
 const errorText = document.getElementById("error-text");
@@ -108,10 +108,10 @@ function createOrganisationCard(org) {
                             <span class="material-symbols-outlined">business</span>
                         </div>
                         <div class="flex-grow-1">
-                            <div class="organisation-name fw-bold fs-3">${escapeHtml(
+                            <div class="organisation-name fw-bold fs-3">${escapeHTML(
                               org.name,
                             )}</div>
-                            <div class="organisation-id">ID: ${org.id}</div>
+                            <div class="organisation-id">ID: ${escapeHTML(org.id)}</div>
                         </div>
                         <div>
                             <span class="material-symbols-outlined text-muted">arrow_forward_ios</span>
@@ -142,12 +142,6 @@ function showError(message) {
 function showEmptyState() {
   emptyState.style.display = "block";
   organisationsList.style.display = "none";
-}
-
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 // Initialize the page

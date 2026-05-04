@@ -1,13 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+import { escapeHTML } from "../../../../utils/utils.js";
 
 async function loadFormTemplate(templatePath, errorContext = "Form") {
   try {
@@ -59,7 +53,7 @@ export function getErrorTemplate(errorMessage, slideTypeName = "Slide") {
     <html>
       <head>
         <meta charset="UTF-8">
-        <title>${escapeHtml(slideTypeName)} - Error</title>
+        <title>${escapeHTML(slideTypeName)} - Error</title>
         <style>
           body {
             font-family: Arial, sans-serif;
@@ -90,7 +84,7 @@ export function getErrorTemplate(errorMessage, slideTypeName = "Slide") {
       <body>
         <div class="error-container">
           <h2 class="error-title">Template Loading Error</h2>
-          <p class="error-message">${escapeHtml(errorMessage)}</p>
+          <p class="error-message">${escapeHTML(errorMessage)}</p>
         </div>
       </body>
     </html>

@@ -67,41 +67,53 @@ class SlideTypeRegistry {
     this.slideTypes = new Map();
     this.categories = new Map();
     this.initialized = false;
+    this._initPromise = null;
   }
 
   async initialize() {
     if (this.initialized) return;
+    if (!this._initPromise) {
+      this._initPromise = this._doInitialize();
+    }
+    return this._initPromise;
+  }
 
-    // Define categories
-    this.registerCategory(1, {
-      name: gettext("API & RSS"),
-      materialIcon: "event",
-    });
+  async _doInitialize() {
+    try {
+      // Define categories
+      this.registerCategory(1, {
+        name: gettext("API & RSS"),
+        materialIcon: "event",
+      });
 
-    this.registerCategory(2, {
-      name: gettext("Video"),
-      materialIcon: "movie",
-    });
+      this.registerCategory(2, {
+        name: gettext("Video"),
+        materialIcon: "movie",
+      });
 
-    this.registerCategory(3, {
-      name: gettext("Newsfeed"),
-      materialIcon: "article",
-    });
+      this.registerCategory(3, {
+        name: gettext("Newsfeed"),
+        materialIcon: "article",
+      });
 
-    this.registerCategory(4, {
-      name: gettext("Widgets"),
-      materialIcon: "widgets",
-    });
+      this.registerCategory(4, {
+        name: gettext("Widgets"),
+        materialIcon: "widgets",
+      });
 
-    this.registerCategory(5, {
-      name: gettext("DR News Feed"),
-      materialIcon: "news",
-    });
+      this.registerCategory(5, {
+        name: gettext("DR News Feed"),
+        materialIcon: "news",
+      });
 
-    // Load slide types
-    await this.loadSlideTypes();
+      // Load slide types
+      await this.loadSlideTypes();
 
-    this.initialized = true;
+      this.initialized = true;
+    } catch (err) {
+      this._initPromise = null;
+      throw err;
+    }
   }
 
   registerCategory(id, categoryData) {
