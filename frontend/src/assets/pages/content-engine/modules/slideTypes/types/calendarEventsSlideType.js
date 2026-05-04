@@ -20,6 +20,8 @@ export const CalendarEventsSlideType = {
     return {
       icsUrl: config.icsUrl || "",
       maxDays: config.maxDays || 7,
+      dayHeaderFontSize: config.dayHeaderFontSize || "20",
+      eventHeaderFontSize: config.eventHeaderFontSize || "18",
     };
   },
 
@@ -48,6 +50,14 @@ export const CalendarEventsSlideType = {
   populateFormData(config) {
     this.setElementValue("calendar-events-ics-url", config.icsUrl);
     this.setElementValue("calendar-events-max-days", config.maxDays);
+    this.setElementValue(
+      "calendar-events-day-header-font-size",
+      config.dayHeaderFontSize,
+    );
+    this.setElementValue(
+      "calendar-events-event-header-font-size",
+      config.eventHeaderFontSize,
+    );
   },
 
   setElementValue(id, value) {
@@ -68,6 +78,8 @@ export const CalendarEventsSlideType = {
     const params = {
       icsUrl: config.icsUrl || "",
       maxDays: config.maxDays || 7,
+      dayHeaderFontSize: config.dayHeaderFontSize || "20",
+      eventHeaderFontSize: config.eventHeaderFontSize || "18",
     };
 
     return SlideTypeUtils.generateSlideUrl(
@@ -84,10 +96,18 @@ export const CalendarEventsSlideType = {
       "calendar-events-max-days",
     )?.value;
     const maxDays = parseInt(maxDaysRaw, 10);
+    const dayHeaderFontSize = document.getElementById(
+      "calendar-events-day-header-font-size",
+    )?.value;
+    const eventHeaderFontSize = document.getElementById(
+      "calendar-events-event-header-font-size",
+    )?.value;
 
     return {
       icsUrl,
       maxDays: Number.isFinite(maxDays) && maxDays > 0 ? maxDays : 7,
+      dayHeaderFontSize: dayHeaderFontSize || "20",
+      eventHeaderFontSize: eventHeaderFontSize || "18",
     };
   },
 

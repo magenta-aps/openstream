@@ -2,12 +2,12 @@
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 
 {{#*inline "size-options"}}
-    <option value="24">{% trans "Small"%}</option>
-    <option selected value="32">{% trans "Default"%}</option>
-    <option value="48">{% trans "Medium"%}</option>
-    <option value="72">{% trans "Large"%}</option>
-    <option value="96">{% trans "XL"%}</option>
-    <option value="128">{% trans "2XL"%}</option>
+    <option value="16">{% trans "Small"%}</option>
+    <option selected value="18">{% trans "Default"%}</option>
+    <option value="20">{% trans "Medium"%}</option>
+    <option value="24">{% trans "Large"%}</option>
+    <option value="28">{% trans "XL"%}</option>
+    <option value="32">{% trans "2XL"%}</option>
 {{/inline}}
 
 {{#> base/containers/html-container title="Calendar Events Configuration" }}
@@ -44,18 +44,28 @@
                 </div>
             </div>
 
-            {{!-- <div class="row mb-4 px-2">
+            <div class="row mb-4 px-2">
                 <span class="border border-gray"></span>
-            </div> --}}
+            </div>
 
-            {{!-- // Appearance settings --}}
-            {{!-- <div class="mb-4">
-                <label for="calendar-events-title-header-font-size" class="form-label mb-1">{% trans "Font size of the title header:" %}</label>
+            <!-- Appearance settings -->
+            <div class="mb-4">
+                <label for="calendar-events-day-header-font-size"
+                    class="form-label mb-1">{% trans "Font size of the day header:" %}</label>
 
-                <select id="calendar-events-title-header-font-size" class="form-select border-gray">
+                <select id="calendar-events-day-header-font-size" class="form-select border-gray">
                     {{> size-options}}
                 </select>
-            </div> --}}
+            </div>
+
+            <div class="mb-4">
+                <label for="calendar-events-event-header-font-size"
+                    class="form-label mb-1">{% trans "Font size of the event:" %}</label>
+
+                <select id="calendar-events-event-header-font-size" class="form-select border-gray">
+                    {{> size-options}}
+                </select>
+            </div>
         </div>
     </div>
 
