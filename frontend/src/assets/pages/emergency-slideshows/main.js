@@ -5,6 +5,7 @@ import "./style.scss";
 import { translateHTML, gettext } from "../../utils/locales";
 import {
   autoHyphenate,
+  escapeHTML,
   genericFetch,
   initOrgUrlRouting,
   initSignOutButton,
@@ -201,7 +202,7 @@ async function loadSlideshows(showToastOnSuccess = false) {
     }
   } catch (error) {
     console.error("Could not load slideshows", error);
-    elements.slideshowList.innerHTML = `<p class="text-danger text-center my-4">${escapeHtml(
+    elements.slideshowList.innerHTML = `<p class="text-danger text-center my-4">${escapeHTML(
       extractErrorMessage(error),
     )}</p>`;
     state.selectedSlideshowId = null;
@@ -1134,22 +1135,6 @@ function extractErrorMessage(error) {
     return error.message;
   }
   return gettext("Unexpected error");
-}
-
-function escapeHtml(text) {
-  if (!text) {
-    return "";
-  }
-  return text.replace(/[&<>"']/g, (char) => {
-    const map = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return map[char] || char;
-  });
 }
 
 function handleSlideshowListClick(event) {

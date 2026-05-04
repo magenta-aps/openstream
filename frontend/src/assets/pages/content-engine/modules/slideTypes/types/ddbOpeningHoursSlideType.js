@@ -4,7 +4,11 @@
 import { BASE_URL } from "../../../../../utils/constants";
 import { gettext, translateHTML } from "../../../../../utils/locales";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils";
-import { SlideTypeUtils } from "../slideTypeRegistry";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils";
 
 /**
  * @typedef {Object} DomCtx
@@ -181,17 +185,11 @@ function initDomCtx() {
  */
 
 export const DDBOpeningHoursSlideType = {
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _domCtx: initDomCtx(),
-  /** @type {EventListeners} */
-  _eventListeners: {
-    updateLibrarySelection: null,
-    setSelectedLibrary: null,
-    setDays: null,
-    setDateHeaderFontSize: null,
-    setListElementFontSize: null,
-  },
+  /** @type {AbortController | null} */
+  _controller: null,
   /** @type {MunicipalitiesData} */
   _municipalitiesData: null,
 
@@ -215,7 +213,7 @@ export const DDBOpeningHoursSlideType = {
    * @param {FormConfig} [existingConfig=null]
    */
   generateForm(existingConfig = null) {
-    return SlideTypeUtils.loadFormTemplateWithCallback(
+    return loadFormTemplateWithCallback(
       "/slide-types/ddb-opening-hours-form",
       "DDB opening hours",
       async () => {
@@ -259,7 +257,7 @@ export const DDBOpeningHoursSlideType = {
    * @param {FormConfig} config
    */
   generateSlide(config) {
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/ddb-opening-hours",
       config,
       "DDB opening hours",
@@ -267,7 +265,7 @@ export const DDBOpeningHoursSlideType = {
   },
 
   generateSlideData() {
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       ...defaults,
@@ -278,26 +276,8 @@ export const DDBOpeningHoursSlideType = {
   },
 
   cleanupFormEventListeners() {
-    this._domCtx.municipalitySelectEl.removeEventListener(
-      "change",
-      this._eventListeners.updateLibrarySelection,
-    );
-    this._domCtx.librarySelectEl.removeEventListener(
-      "change",
-      this._eventListeners.setSelectedLibrary,
-    );
-    this._domCtx.daysInputEl.removeEventListener(
-      "change",
-      this._eventListeners.setDays,
-    );
-    this._domCtx.dateHeaderFontSizeEl.removeEventListener(
-      "change",
-      this._eventListeners.setDateHeaderFontSize,
-    );
-    this._domCtx.listElementFontSizeEl.removeEventListener(
-      "change",
-      this._eventListeners.setListElementFontSize,
-    );
+    this._controller?.abort();
+    this._controller = null;
   },
 
   // Component functions
@@ -374,44 +354,33 @@ export const DDBOpeningHoursSlideType = {
    * adds all event listeners and stores the references to be removed later
    */
   initEventListeners() {
-    this._eventListeners.updateLibrarySelection = (event) => {
-      this.onMunicipalityChange(event);
-    };
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+
     this._domCtx.municipalitySelectEl.addEventListener(
       "change",
-      this._eventListeners.updateLibrarySelection,
+      (event) => this.onMunicipalityChange(event),
+      { signal },
     );
-
-    this._eventListeners.setSelectedLibrary = (event) => {
-      this.onLibraryChange(event);
-    };
     this._domCtx.librarySelectEl.addEventListener(
       "change",
-      this._eventListeners.setSelectedLibrary,
+      (event) => this.onLibraryChange(event),
+      { signal },
     );
-
-    this._eventListeners.setDays = (event) => {
-      this.onDaysChange(event);
-    };
     this._domCtx.daysInputEl.addEventListener(
       "change",
-      this._eventListeners.setDays,
+      (event) => this.onDaysChange(event),
+      { signal },
     );
-
-    this._eventListeners.setDateHeaderFontSize = (event) => {
-      this.onDateHeaderFontSizeChange(event);
-    };
     this._domCtx.dateHeaderFontSizeEl.addEventListener(
       "change",
-      this._eventListeners.setDateHeaderFontSize,
+      (event) => this.onDateHeaderFontSizeChange(event),
+      { signal },
     );
-
-    this._eventListeners.setListElementFontSize = (event) => {
-      this.onListElementFontSizeChange(event);
-    };
     this._domCtx.listElementFontSizeEl.addEventListener(
       "change",
-      this._eventListeners.setListElementFontSize,
+      (event) => this.onListElementFontSizeChange(event),
+      { signal },
     );
   },
 

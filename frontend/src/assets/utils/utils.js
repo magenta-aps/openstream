@@ -228,6 +228,11 @@ const HTML_ESCAPE_MAP = {
   "'": "&#39;",
 };
 
+export function escapeHTML(s) {
+  if (s == null) return "";
+  return String(s).replace(/[&<>"']/g, (char) => HTML_ESCAPE_MAP[char]);
+}
+
 export function autoHyphenate(text) {
   if (text === undefined || text === null) {
     return "";

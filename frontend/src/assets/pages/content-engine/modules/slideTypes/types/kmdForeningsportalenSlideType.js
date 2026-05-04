@@ -7,16 +7,23 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const KmdForeningsportalenSlideType = {
   name: gettext("KMD - Foreningsportalen"),
   description: "Display booking overview from KMD Foreningsportalen system",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _locationsData: null,
+  /** @type {AbortController | null} */
+  _controller: null,
 
   // Helper method to parse double-underscore separated strings into arrays
   _parseSeparatedValues(value) {
@@ -70,7 +77,7 @@ export const KmdForeningsportalenSlideType = {
       this.currentLocationsData = locationsData;
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/kmd-foreningsportalen-form",
         "KMD Foreningsportalen Form",
         () => {
@@ -81,7 +88,7 @@ export const KmdForeningsportalenSlideType = {
       );
     } catch (error) {
       console.error("Error generating KMD Foreningsportalen form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize KMD Foreningsportalen form: ${error.message}`,
         "KMD Foreningsportalen Form",
       );
@@ -251,17 +258,7 @@ export const KmdForeningsportalenSlideType = {
     if (allSelector) allSelector.checked = false;
   },
 
-  // Helper to add event listener with cleanup tracking
-  _addListener(element, event, handler) {
-    if (!element) return;
-    element.addEventListener(event, handler);
-    this.eventListenerCleanup.push(() =>
-      element.removeEventListener(event, handler),
-    );
-  },
-
-  // Setup listeners for skipped events section
-  _setupSkippedEventsListeners() {
+  _setupSkippedEventsListeners(signal) {
     const elements = {
       addBtn: document.getElementById("add-skipped-event-btn"),
       skippedField: document.getElementById("skipped-events-input"),
@@ -289,27 +286,35 @@ export const KmdForeningsportalenSlideType = {
       }
     };
 
-    this._addListener(elements.addBtn, "click", addHandler);
-    this._addListener(elements.skippedTextField, "keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addHandler();
-      }
-    });
+    elements.addBtn.addEventListener("click", addHandler, { signal });
+    elements.skippedTextField.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addHandler();
+        }
+      },
+      { signal },
+    );
 
     if (elements.skippedList) {
-      this._addListener(elements.skippedList, "click", (e) => {
-        if (!e.target.classList.contains("remove-skipped-event")) return;
+      elements.skippedList.addEventListener(
+        "click",
+        (e) => {
+          if (!e.target.classList.contains("remove-skipped-event")) return;
 
-        const item = e.target.closest(".skipped-event-item");
-        if (!item) return;
+          const item = e.target.closest(".skipped-event-item");
+          if (!item) return;
 
-        const items = this._parseSeparatedValues(
-          elements.skippedField.value,
-        ).filter((i) => i !== item.dataset.value);
-        elements.skippedField.value = items.join("__");
-        this._renderSkippedEventsList();
-      });
+          const items = this._parseSeparatedValues(
+            elements.skippedField.value,
+          ).filter((i) => i !== item.dataset.value);
+          elements.skippedField.value = items.join("__");
+          this._renderSkippedEventsList();
+        },
+        { signal },
+      );
     }
 
     this._renderSkippedEventsList();
@@ -326,51 +331,39 @@ export const KmdForeningsportalenSlideType = {
       return;
     }
 
-    // Store cleanup functions
-    this.eventListenerCleanup = [];
+    this._controller = new AbortController();
+    const { signal } = this._controller;
 
-    // Location change listener
-    const locationChangeHandler = (event) => {
-      this.updateSubLocationOptions(event.target.value);
-    };
-    locationSelect.addEventListener("change", locationChangeHandler);
-    this.eventListenerCleanup.push(() =>
-      locationSelect.removeEventListener("change", locationChangeHandler),
+    locationSelect.addEventListener(
+      "change",
+      (event) => this.updateSubLocationOptions(event.target.value),
+      { signal },
     );
 
-    // Select all toggle listener
-    if (allSelector) {
-      const allSelectorHandler = (ev) => {
-        const checkboxes = document.querySelectorAll(".sub_loc_box");
-        checkboxes.forEach((cb) => {
-          cb.checked = ev.target.checked;
-        });
-      };
-      allSelector.addEventListener("change", allSelectorHandler);
-      this.eventListenerCleanup.push(() =>
-        allSelector.removeEventListener("change", allSelectorHandler),
-      );
-    }
+    allSelector?.addEventListener(
+      "change",
+      (ev) => {
+        document
+          .querySelectorAll(".sub_loc_box")
+          .forEach((cb) => (cb.checked = ev.target.checked));
+      },
+      { signal },
+    );
 
-    // Scroll speed listener
     if (scrollSpeedInput && scrollSpeedValue) {
-      const speedHandler = (e) => {
-        scrollSpeedValue.textContent = e.target.value;
-      };
-      scrollSpeedInput.addEventListener("input", speedHandler);
-      this.eventListenerCleanup.push(() =>
-        scrollSpeedInput.removeEventListener("input", speedHandler),
+      scrollSpeedInput.addEventListener(
+        "input",
+        (e) => (scrollSpeedValue.textContent = e.target.value),
+        { signal },
       );
     }
 
-    this._setupSkippedEventsListeners();
+    this._setupSkippedEventsListeners(signal);
   },
 
   cleanupFormEventListeners() {
-    if (this.eventListenerCleanup) {
-      this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      this.eventListenerCleanup = null;
-    }
+    this._controller?.abort();
+    this._controller = null;
     this.currentLocationsData = null;
   },
 
@@ -384,7 +377,7 @@ export const KmdForeningsportalenSlideType = {
       skipped_events: config.skipped_events || "",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/kmd-foreningsportalen",
       params,
       "KMD Foreningsportalen",
@@ -444,7 +437,7 @@ export const KmdForeningsportalenSlideType = {
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,

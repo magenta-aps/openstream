@@ -7,7 +7,12 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 import * as bootstrap from "bootstrap";
 
 export const FrontdeskLtkBorgerserviceSlideType = {
@@ -15,9 +20,11 @@ export const FrontdeskLtkBorgerserviceSlideType = {
   description: "Display live frontdesk queue for LTK Borgerservice",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _apiKey: null,
+  /** @type {AbortController | null} */
+  _controller: null,
 
   async fetchApiKey() {
     if (this._apiKey) return this._apiKey;
@@ -58,13 +65,13 @@ export const FrontdeskLtkBorgerserviceSlideType = {
       // Try to fetch the API key to verify it's available
       const apiKey = await this.fetchApiKey();
       if (!apiKey) {
-        return SlideTypeUtils.getErrorTemplate(
+        return getErrorTemplate(
           "Could not retrieve Frontdesk API key. Please contact your administrator.",
           "Frontdesk LTK Borgerservice",
         );
       }
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/frontdesk-ltk-borgerservice-form",
         "Frontdesk LTK Borgerservice Form",
         () => {
@@ -77,7 +84,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
         "Error generating Frontdesk LTK Borgerservice form:",
         error,
       );
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Frontdesk LTK Borgerservice form: ${error.message}`,
         "Frontdesk LTK Borgerservice Form",
       );
@@ -85,111 +92,72 @@ export const FrontdeskLtkBorgerserviceSlideType = {
   },
 
   setupFormEventListeners() {
-    // Attach handler to the centralized Generate Slide button in the modal
-    // This avoids duplicate buttons and ensures the modal flow is used.
     const generateBtn = document.getElementById("generateSlideBtn");
     if (!generateBtn) {
-      // Modal/button may not be rendered yet; retry shortly
       setTimeout(() => this.setupFormEventListeners(), 100);
       return;
     }
 
-    // If listeners were previously registered, remove them first so we don't
-    // accumulate multiple handlers across repeated form renders.
-    if (this.eventListenerCleanup && Array.isArray(this.eventListenerCleanup)) {
-      try {
-        this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      } catch {
-        // ignore
-      }
-    }
-    // Store cleanup functions
-    this.eventListenerCleanup = [];
+    // Abort previous controller to remove any previously registered handler
+    // before attaching a new one (handles repeated form renders).
+    this._controller?.abort();
+    this._controller = new AbortController();
+    const { signal } = this._controller;
 
-    const addQueueHandler = async (evt) => {
-      // prevent the modal's central generate handler from running after we
-      // handle the frontdesk embed. This avoids duplicate flows and errors
-      // like "window.selectedElementForUpdate.querySelector is not a function".
-      if (evt) {
-        try {
-          // stop other listeners on the same element
-          typeof evt.stopImmediatePropagation === "function" &&
-            evt.stopImmediatePropagation();
-          // stop the event from bubbling to the modal's delegated handler
-          typeof evt.stopPropagation === "function" && evt.stopPropagation();
-          evt.preventDefault && evt.preventDefault();
-        } catch {
-          // ignore
-        }
-      }
-
-      try {
-        const apiKey = await this.fetchApiKey();
-        if (!apiKey) {
-          console.error(
-            "Could not retrieve API key for Frontdesk LTK Borgerservice",
-          );
-          // close the modal anyway so the user isn't left with a duplicate flow
-          this._hideModal();
-          return;
-        }
-
-        const url = `https://clientdevicebrowser.frontdesksuite.com/ltk?clientIdentifier=${apiKey}`;
-
-        // Use the global embed website function to add the element (best-effort)
-        try {
-          if (window.addEmbedWebsiteElementToSlide) {
-            window.addEmbedWebsiteElementToSlide(url);
-          } else {
-            console.error(
-              "addEmbedWebsiteElementToSlide function not available",
-            );
+    generateBtn.addEventListener(
+      "click",
+      async (evt) => {
+        // prevent the modal's central generate handler from running after we
+        // handle the frontdesk embed. This avoids duplicate flows and errors
+        // like "window.selectedElementForUpdate.querySelector is not a function".
+        if (evt) {
+          try {
+            typeof evt.stopImmediatePropagation === "function" &&
+              evt.stopImmediatePropagation();
+            typeof evt.stopPropagation === "function" && evt.stopPropagation();
+            evt.preventDefault && evt.preventDefault();
+          } catch {
+            // ignore
           }
-        } catch (err) {
-          console.error("addEmbedWebsiteElementToSlide threw:", err);
         }
 
-        // Close any modal that might be open regardless of success to avoid
-        // leaving the modal open or running the modal's generate flow.
-        // Attempt to hide the modal via a robust helper that falls back
-        // to direct DOM cleanup if the Bootstrap instance isn't reachable.
-        this._hideModal();
-      } catch (error) {
-        // Log, but do not alert — user prefers no popup; close modal to finish flow.
-        console.error("Error adding frontdesk queue display:", error);
-        this._hideModal();
-      }
-    };
+        try {
+          const apiKey = await this.fetchApiKey();
+          if (!apiKey) {
+            console.error(
+              "Could not retrieve API key for Frontdesk LTK Borgerservice",
+            );
+            this._hideModal();
+            return;
+          }
 
-    // Keep a direct reference so cleanup can remove this specific handler
-    this._addQueueHandler = addQueueHandler;
-    generateBtn.addEventListener("click", this._addQueueHandler);
-    this.eventListenerCleanup.push(() =>
-      generateBtn.removeEventListener("click", this._addQueueHandler),
+          const url = `https://clientdevicebrowser.frontdesksuite.com/ltk?clientIdentifier=${apiKey}`;
+
+          try {
+            if (window.addEmbedWebsiteElementToSlide) {
+              window.addEmbedWebsiteElementToSlide(url);
+            } else {
+              console.error(
+                "addEmbedWebsiteElementToSlide function not available",
+              );
+            }
+          } catch (err) {
+            console.error("addEmbedWebsiteElementToSlide threw:", err);
+          }
+
+          this._hideModal();
+        } catch (error) {
+          console.error("Error adding frontdesk queue display:", error);
+          this._hideModal();
+        }
+      },
+      { signal },
     );
   },
 
   cleanupFormEventListeners() {
-    // Call any registered cleanup functions
-    if (this.eventListenerCleanup) {
-      try {
-        this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      } catch {
-        // ignore
-      }
-      this.eventListenerCleanup = null;
-    }
-
-    // Also attempt to remove the stored handler reference directly if present
-    try {
-      const generateBtn = document.getElementById("generateSlideBtn");
-      if (generateBtn && this._addQueueHandler) {
-        generateBtn.removeEventListener("click", this._addQueueHandler);
-      }
-    } catch {
-      // ignore
-    }
-    this._addQueueHandler = null;
+    this._controller?.abort();
+    this._controller = null;
     this._apiKey = null;
   },
 
@@ -245,14 +213,14 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     // So this method shouldn't be called, but we'll provide a fallback
     const apiKey = await this.fetchApiKey();
     if (!apiKey) {
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         "Could not retrieve API key for Frontdesk LTK Borgerservice",
         "Frontdesk LTK Borgerservice",
       );
     }
 
     const url = `https://clientdevicebrowser.frontdesksuite.com/ltk?clientIdentifier=${apiKey}`;
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "about:blank",
       { url },
       "Frontdesk LTK Borgerservice",
@@ -271,7 +239,7 @@ export const FrontdeskLtkBorgerserviceSlideType = {
 
   generateSlideData() {
     // This integration creates embed website elements, not slide data
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,

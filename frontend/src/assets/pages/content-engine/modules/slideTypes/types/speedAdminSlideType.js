@@ -7,14 +7,19 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const SpeedAdminSlideType = {
   name: gettext("Speed Admin"),
   description: "Display daily school schedules from Speed Admin system",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _schoolsData: null,
 
@@ -56,18 +61,17 @@ export const SpeedAdminSlideType = {
       this.currentSchoolsData = schoolsData;
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/speed-admin-form",
         "Speed Admin Form",
         () => {
           translateHTML(); // Translate after loading template
           this.populateFormData(config);
-          this.setupFormEventListeners();
         },
       );
     } catch (error) {
       console.error("Error generating Speed Admin form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Speed Admin form: ${error.message}`,
         "Speed Admin Form",
       );
@@ -93,35 +97,12 @@ export const SpeedAdminSlideType = {
     });
   },
 
-  setupFormEventListeners() {
-    const schoolSelect = document.getElementById("location_name-input");
-
-    if (!schoolSelect) {
-      setTimeout(() => this.setupFormEventListeners(), 100);
-      return;
-    }
-
-    // Store cleanup functions
-    this.eventListenerCleanup = [];
-
-    // No additional event listeners needed for this simple form
-    // Just keeping the structure consistent with other slide types
-  },
-
-  cleanupFormEventListeners() {
-    if (this.eventListenerCleanup) {
-      this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      this.eventListenerCleanup = null;
-    }
-    this.currentSchoolsData = null;
-  },
-
   async generateSlide(config) {
     const params = {
       location_name: config.location_name || "",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/speed-admin",
       params,
       "Speed Admin Schedule",
@@ -150,7 +131,7 @@ export const SpeedAdminSlideType = {
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,

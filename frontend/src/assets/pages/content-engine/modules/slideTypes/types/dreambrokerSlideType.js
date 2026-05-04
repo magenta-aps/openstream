@@ -6,14 +6,19 @@
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const DreambrokerSlideType = {
   name: gettext("Dreambroker"),
   description: "Video player for Dreambroker video content",
   categoryId: 2, // Video category
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -27,7 +32,7 @@ export const DreambrokerSlideType = {
     try {
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/dreambroker-form",
         "Dreambroker Form",
         () => {
@@ -38,7 +43,7 @@ export const DreambrokerSlideType = {
       );
     } catch (error) {
       console.error("Error generating Dreambroker form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Dreambroker form: ${error.message}`,
         "Dreambroker Form",
       );
@@ -109,11 +114,7 @@ export const DreambrokerSlideType = {
       userInputUrl: config.userInputUrl, // Keep original URL for editing
     };
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/dreambroker",
-      params,
-      "Dreambroker",
-    );
+    return generateSlideUrl("/slide-types/dreambroker", params, "Dreambroker");
   },
 
   extractFormData() {

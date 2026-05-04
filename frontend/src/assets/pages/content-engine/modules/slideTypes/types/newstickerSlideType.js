@@ -7,14 +7,19 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const NewstickerSlideType = {
   name: gettext("Newsticker"),
   description: "Scrolling news ticker with clock and weather",
   categoryId: 3, // Newsfeed category
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _weatherLocations: null,
 
@@ -65,7 +70,7 @@ export const NewstickerSlideType = {
       this.currentWeatherLocations = weatherLocations;
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/newsticker-form",
         "Newsticker Form",
         () => {
@@ -76,7 +81,7 @@ export const NewstickerSlideType = {
       );
     } catch (error) {
       console.error("Error generating Newsticker form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Newsticker form: ${error.message}`,
         "Newsticker Form",
       );
@@ -143,11 +148,7 @@ export const NewstickerSlideType = {
       lightMode: config.lightMode || "false",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
-      "/slide-types/newsticker",
-      params,
-      "Newsticker",
-    );
+    return generateSlideUrl("/slide-types/newsticker", params, "Newsticker");
   },
 
   extractFormData() {
@@ -186,7 +187,7 @@ export const NewstickerSlideType = {
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     // Don't hardcode sizes - let the aspect ratio presets handle it
     return {
