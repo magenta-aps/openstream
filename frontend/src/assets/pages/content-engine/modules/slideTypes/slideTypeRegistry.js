@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * slideTypeRegistry.js
@@ -195,17 +195,6 @@ class SlideTypeRegistry {
     if (!slideType) return null;
 
     return slideType.generateSlideData();
-  }
-
-  // Cleanup method for slide types that need it
-  cleanupSlideType(slideTypeId) {
-    const slideType = this.slideTypes.get(slideTypeId);
-    if (
-      slideType &&
-      typeof slideType.cleanupFormEventListeners === "function"
-    ) {
-      slideType.cleanupFormEventListeners();
-    }
   }
 
   async loadSlideTypes() {
