@@ -7756,5 +7756,11 @@
     "sv": "Inga element",
     "de": "Keine Elemente",
     "no": "Ingen elementer"
+  },
+  "Error loading form:": {
+    "da": "Fejl ved indlæsning af formular:",
+    "sv": "Fel vid inläsning av formulär:",
+    "de": "Fehler beim Laden des Formulars:",
+    "no": "Feil ved innlasting av skjema:"
   }
 }
