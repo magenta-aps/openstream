@@ -13,24 +13,13 @@ import {
   getDefaultElementSize,
   getCenteredPosition,
 } from "../config/gridConfig.js";
+import { slideTypeRegistry } from "../slideTypes/slideTypeRegistry.js";
 
-// Helper function to detect if content is a URL
-function isUrl(content) {
-  try {
-    new URL(content, window.location.origin);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function addIframe(html, newElementOverrides = {}) {
+export function addIframe(newElementOverrides = {}) {
   if (window.selectedElementForUpdate) {
     pushCurrentSlideState();
 
     const element = store.selectedElementData;
-    element.content = html;
-    // Also update the config if it's provided
     if (newElementOverrides.config) {
       element.config = newElementOverrides.config;
       element.integrationName = newElementOverrides?.integrationName;
@@ -40,14 +29,14 @@ export function addIframe(html, newElementOverrides = {}) {
     }
 
     const iframe = window.selectedElementForUpdate.querySelector("iframe");
-    if (iframe) {
-      if (isUrl(html)) {
-        iframe.src = html;
-        iframe.removeAttribute("srcdoc");
-      } else {
-        iframe.srcdoc = html;
-        iframe.removeAttribute("src");
-      }
+    if (iframe && element.slideTypeId != null) {
+      slideTypeRegistry
+        .initialize()
+        .then(() =>
+          slideTypeRegistry.generateSlide(element.slideTypeId, element.config),
+        )
+        .then((url) => (iframe.src = url))
+        .catch((err) => console.error("Failed to update slide URL:", err));
     }
 
     store.dynamicContentUpdateMode = false;
@@ -66,7 +55,6 @@ export function addIframe(html, newElementOverrides = {}) {
     // Determine integration type from integrationName for sizing
     let integrationType = null;
     if (newElementOverrides.integrationName) {
-      // Map integration names to type keys
       const integrationMap = {
         Clock: "clock",
         "Newsfeed with Image": "newsfeed",
@@ -91,7 +79,6 @@ export function addIframe(html, newElementOverrides = {}) {
     const newElement = {
       id: newId,
       type: "iframe",
-      content: newElementOverrides.html ?? html,
       gridX: newElementOverrides.gridX ?? defaultSize.x ?? centeredPos.x,
       gridY: newElementOverrides.gridY ?? defaultSize.y ?? centeredPos.y,
       gridWidth: newElementOverrides.gridWidth ?? defaultSize.width,
@@ -99,8 +86,7 @@ export function addIframe(html, newElementOverrides = {}) {
       backgroundColor: newElementOverrides.backgroundColor ?? "transparent",
       zIndex: getNewZIndex(),
       isDynamic: true,
-      originSlideIndex: store.currentSlideIndex, // Track which slide this element was created on
-      // Add these new properties
+      originSlideIndex: store.currentSlideIndex,
       slideTypeId: newElementOverrides.slideTypeId,
       config: newElementOverrides.config,
       integrationName: newElementOverrides.integrationName,
@@ -121,20 +107,18 @@ export function addIframe(html, newElementOverrides = {}) {
 // Helper function used by the rendering engine in renderSlide.js
 export function _renderIframe(el, container) {
   const iframe = document.createElement("iframe");
-
-  // Detect if content is a URL or HTML content
-  if (isUrl(el.content)) {
-    iframe.src = el.content;
-  } else {
-    iframe.srcdoc = el.content;
-  }
-
   iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
   iframe.style.width = "100%";
   iframe.style.height = "100%";
   iframe.style.border = "none";
   iframe.style.pointerEvents = "none";
   container.appendChild(iframe);
+
+  slideTypeRegistry
+    .initialize()
+    .then(() => slideTypeRegistry.generateSlide(el.slideTypeId, el.config))
+    .then((url) => (iframe.src = url))
+    .catch((err) => console.error("Failed to generate slide URL:", err));
 }
 
 export function initIframe() {
