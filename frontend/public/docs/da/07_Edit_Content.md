@@ -96,7 +96,8 @@ Boks elementet minder om form elementet, men har en fast form af en boks. Dette 
 **Tip:** Indsæt et boks element og træk dens størrelse ud til at fylde hele slidet. Derved er det muligt at sætte en baggrundsfarve på hele slidet.
 
 ### HTML element
-Ved "<>" ikonet kan et HTML element tilføjes til slidet. Dette element gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved klik på ikonet åbner et modal vindue sig, som indeholder en live-editor inddelt i fire områder: HTML kode, CSS kode, JavaScript kode og til sidst en live forhåndsvisning af din kode. Ved klik på "Gem" knappen gemmes elementets kode, og elementet bliver tilføjet til slidet.    
+Ved "<>" ikonet kan et HTML element tilføjes til slidet. Dette element gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved klik på ikonet åbner et modal vindue sig, som indeholder en live-editor inddelt i fire områder: HTML kode, CSS kode, JavaScript kode og til sidst en live forhåndsvisning af din kode. Ved klik på "Gem" knappen gemmes elementets kode, og elementet bliver tilføjet til slidet.
+
 **OBS:** Det er muligt at opdatere forhåndsvisningen manuelt ved klik på "Opdater Forhåndsvisning" knappen.
 
 ![HTML element](/docs/docs_images/da/edit_content_html_da.png) 
@@ -106,7 +107,9 @@ Tabel elementet viser en tabel med et valgfrit antal rækker og kolonner. Ved st
 ![Tabel element](/docs/docs_images/da/edit_content_table_da.png) 
 
 ### QR element
-QR elementet gør det muligt at oprette en QR-kode.
+Dette elementet gør det muligt at oprette en QR-kode på et slide. URL'en, som QR koden skal linke til, tilføjes ved værktøjslinjen, hvor kodens farve kombi også kan indstilles.  
+
+**OBS:** Hver opmærksom på at sætte en forgrunds- og baggrundsfarven med en vis konstrast, så koden bliver tydelig nok for brugerne at scanne.
 
 ## Lag sidebar
 
