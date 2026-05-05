@@ -243,7 +243,6 @@ export const FrontdeskLtkBorgerserviceSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 10,
       config: {},
       integrationName: "Frontdesk LTK Borgerservice",
     };

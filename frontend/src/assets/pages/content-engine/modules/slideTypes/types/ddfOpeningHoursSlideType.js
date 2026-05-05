@@ -54,7 +54,7 @@ function initDomCtx() {
     get municipalitySelectEl() {
       if (!ctxPrimitive.municipalitySelectEl) {
         const munincipalitySelectEl = getElementByID(
-          "ddb-opening-hours-kommune-select",
+          "ddf-opening-hours-kommune-select",
         );
         if (!(munincipalitySelectEl instanceof HTMLSelectElement)) {
           console.error(
@@ -71,7 +71,7 @@ function initDomCtx() {
     get librarySelectEl() {
       if (!ctxPrimitive.librarySelectEl) {
         const librarySelectEl = getElementByID(
-          "ddb-opening-hours-library-select",
+          "ddf-opening-hours-library-select",
         );
         if (!(librarySelectEl instanceof HTMLSelectElement)) {
           console.error(
@@ -88,7 +88,7 @@ function initDomCtx() {
     get daysInputEl() {
       if (!ctxPrimitive.daysInputEl) {
         const daysInputEl = getElementByID(
-          "ddb-opening-hours-nr-of-days-input",
+          "ddf-opening-hours-nr-of-days-input",
         );
         if (!(daysInputEl instanceof HTMLInputElement)) {
           console.error(
@@ -105,7 +105,7 @@ function initDomCtx() {
     get dateHeaderFontSizeEl() {
       if (!ctxPrimitive.dateHeaderFontSizeEl) {
         const dateHeaderFontSizeEl = getElementByID(
-          "ddb-opening-hours-date-header-font-size",
+          "ddf-opening-hours-date-header-font-size",
         );
         if (!(dateHeaderFontSizeEl instanceof HTMLSelectElement)) {
           console.error(
@@ -123,7 +123,7 @@ function initDomCtx() {
     get listElementFontSizeEl() {
       if (!ctxPrimitive.listElementFontSizeEl) {
         const listElementFontSizeEl = getElementByID(
-          "ddb-opening-hours-list-element-font-size",
+          "ddf-opening-hours-list-element-font-size",
         );
         if (!(listElementFontSizeEl instanceof HTMLSelectElement)) {
           console.error(
@@ -184,7 +184,7 @@ function initDomCtx() {
  * @property {(event: Event) => void} EventListeners.setListElementFontSize
  */
 
-export const DDBOpeningHoursSlideType = {
+export const DDFOpeningHoursSlideType = {
   ...getDefaultSlideSettings(),
 
   _domCtx: initDomCtx(),
@@ -203,7 +203,7 @@ export const DDBOpeningHoursSlideType = {
     dateHeaderFontSize: null,
     listElementFontSize: null,
   },
-  name: gettext("DDB Opening Hours"),
+  name: gettext("DDF Opening Hours"),
   description: "Display opening hours from the Danish Digital Library",
   categoryId: 1,
 
@@ -214,13 +214,13 @@ export const DDBOpeningHoursSlideType = {
    */
   generateForm(existingConfig = null) {
     return loadFormTemplateWithCallback(
-      "/slide-types/ddb-opening-hours-form",
-      "DDB opening hours",
+      "/slide-types/ddf-opening-hours-form",
+      "DDF opening hours",
       async () => {
         translateHTML();
 
         this._domCtx.resetCtx();
-        await this.initDDBOpeningHoursWidget(existingConfig);
+        await this.initDDFOpeningHoursWidget(existingConfig);
         this.initEventListeners();
       },
     );
@@ -258,9 +258,9 @@ export const DDBOpeningHoursSlideType = {
    */
   generateSlide(config) {
     return generateSlideUrl(
-      "/slide-types/ddb-opening-hours",
+      "/slide-types/ddf-opening-hours",
       config,
-      "DDB opening hours",
+      "DDF opening hours",
     );
   },
 
@@ -285,7 +285,7 @@ export const DDBOpeningHoursSlideType = {
   /**
    * @param {FormConfig} [existingConfig=null]
    */
-  async initDDBOpeningHoursWidget(existingConfig = null) {
+  async initDDFOpeningHoursWidget(existingConfig = null) {
     await this.fetchLibrariesData();
     if (!this._municipalitiesData) return;
 
@@ -588,7 +588,7 @@ export const DDBOpeningHoursSlideType = {
       const headers = this.buildAuthHeaders();
       headers["Content-Type"] = "application/json";
 
-      const response = await fetch(`${BASE_URL}/api/ddb/options`, {
+      const response = await fetch(`${BASE_URL}/api/ddf/options`, {
         method: "GET",
         headers,
       });

@@ -29,6 +29,7 @@ class Migration(migrations.Migration):
                     (11, "WinKAS"),
                     (12, "Date"),
                     (13, "DDB Opening hours"),
+                    (14, "DDF Events Rolling"),
                 ],
                 help_text="Slide type that matches the frontend slide type system",
             ),

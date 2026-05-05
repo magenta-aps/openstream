@@ -309,7 +309,7 @@ export function getDefaultElementSize(
       "integration-dreambroker": { width: 1920, height: 1080, x: 0, y: 0 },
       "integration-drstreams": { width: 1920, height: 1080, x: 0, y: 0 },
       "integration-winkas": { width: 960, height: 540, x: null, y: null },
-      "integration-ddb-events": {
+      "integration-ddf-events": {
         width: 1200,
         height: 800,
         x: null,
@@ -344,7 +344,7 @@ export function getDefaultElementSize(
       "integration-dreambroker": { width: 1080, height: 1920, x: 0, y: 0 },
       "integration-drstreams": { width: 1080, height: 1920, x: 0, y: 0 },
       "integration-winkas": { width: 540, height: 960, x: null, y: null },
-      "integration-ddb-events": {
+      "integration-ddf-events": {
         width: 675,
         height: 1400,
         x: null,
@@ -369,7 +369,7 @@ export function getDefaultElementSize(
       "integration-dreambroker": { width: 1024, height: 768, x: 0, y: 0 },
       "integration-drstreams": { width: 1024, height: 768, x: 0, y: 0 },
       "integration-winkas": { width: 512, height: 384, x: null, y: null },
-      "integration-ddb-events": { width: 640, height: 576, x: null, y: null },
+      "integration-ddf-events": { width: 640, height: 576, x: null, y: null },
       "integration-frontdesk": { width: 640, height: 768, x: null, y: null },
     },
     // 4:3 Portrait (768x1024)
@@ -394,7 +394,7 @@ export function getDefaultElementSize(
       "integration-dreambroker": { width: 768, height: 1024, x: 0, y: 0 },
       "integration-drstreams": { width: 768, height: 1024, x: 0, y: 0 },
       "integration-winkas": { width: 384, height: 512, x: null, y: null },
-      "integration-ddb-events": { width: 480, height: 768, x: null, y: null },
+      "integration-ddf-events": { width: 480, height: 768, x: null, y: null },
       "integration-frontdesk": { width: 480, height: 1024, x: null, y: null },
     },
   };

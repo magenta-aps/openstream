@@ -441,7 +441,6 @@ export const KmdForeningsportalenSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 9,
       config: config,
       integrationName: "KMD - Foreningsportalen",
     };

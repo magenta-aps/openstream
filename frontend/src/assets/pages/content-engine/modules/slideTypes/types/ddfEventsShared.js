@@ -1,30 +1,23 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-/*
- ************************************************************
- * ddbEventsApiSlideType.js
- * DDB Events API slide type definition
- ************************************************************
- */
 
 import { BASE_URL } from "../../../../../utils/constants.js";
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import {
-  generateSlideUrl,
-  getDefaultSlideSettings,
-  getErrorTemplate,
-  loadFormTemplateWithCallback,
-  validateRequired,
-} from "../slideTypeUtils.js";
+import { gettext } from "../../../../../utils/locales.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
+import { validateRequired } from "../slideTypeUtils.js";
 
-export const DdbEventsApiSlideType = {
-  name: gettext("DDB Events API"),
-  description: "Display events from the Danish Digital Library",
-  categoryId: 1,
-
-  ...getDefaultSlideSettings(),
-
+/**
+ * Shared mixin for DDF Events slide types.
+ *
+ * Spread this into a slide type object and override only what differs
+ * (getDefaultConfig, generateForm, populateFormData, setupFormEventListeners,
+ * extractFormData, generateSlide, generateSlideData, renderPreviewEvents).
+ *
+ * Data shape contract: currentLibrariesData is the kommuner dict
+ * { "MunicipalityName": { libraries: [{name}], categories: [] }, ... }
+ * fetchLibrariesData stores data.kommuner (not the full API response).
+ */
+export const DDFEventsSharedMixin = {
   /** @type {AbortController | null} */
   _controller: null,
   _librariesData: null,
@@ -62,90 +55,20 @@ export const DdbEventsApiSlideType = {
       headers["Content-Type"] = "application/json";
 
       const response = await fetch(
-        `${BASE_URL}/api/ddb/options?include_categories=true`,
-        {
-          method: "GET",
-          headers,
-        },
+        `${BASE_URL}/api/ddf/options?include_categories=true`,
+        { method: "GET", headers },
       );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch library data: ${response.statusText}`);
       }
 
-      this._librariesData = await response.json();
+      const data = await response.json();
+      this._librariesData = data.kommuner;
       return this._librariesData;
     } catch (error) {
       console.error("Error fetching library data:", error);
       return {};
-    }
-  },
-
-  getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    const legacyLibrary = config.library ? [config.library] : [];
-    const normalizedLibraries = Array.isArray(config.libraries)
-      ? config.libraries
-      : legacyLibrary;
-    const legacyCategory = config.category ? [config.category] : [];
-    const normalizedCategories = Array.isArray(config.categories)
-      ? config.categories
-      : legacyCategory;
-
-    return {
-      kommune: config.kommune || "",
-      libraries: normalizedLibraries,
-      library: normalizedLibraries[0] || config.library || "",
-      categories: normalizedCategories,
-      category: normalizedCategories[0] || config.category || "",
-      days: config.days || "",
-      slideDuration: config.slideDuration || "",
-      layout: config.layout || "vertical",
-      showTitle: config.showTitle !== false,
-      showSubtitle: config.showSubtitle || false,
-      showDateTime: config.showDateTime !== false,
-      showDescription: config.showDescription || false,
-      showQr: config.showQr !== false,
-      showLocation: config.showLocation !== false,
-      showPrice: config.showPrice === true || config.showPrice === "true",
-      showFreeEvents:
-        config.showFreeEvents === false || config.showFreeEvents === "false"
-          ? false
-          : true,
-      showPaidEvents:
-        config.showPaidEvents === false || config.showPaidEvents === "false"
-          ? false
-          : true,
-      selectionMode: config.selectionMode === "manual" ? "manual" : "automatic",
-      selectedEventIds: Array.isArray(config.selectedEventIds)
-        ? config.selectedEventIds
-        : [],
-    };
-  },
-
-  async generateForm(existingConfig = null) {
-    try {
-      const librariesData = await this.fetchLibrariesData();
-      this.currentLibrariesData = librariesData;
-      const config = this.getDefaultConfig(existingConfig);
-      this.initializeManualSelection(config);
-
-      return await loadFormTemplateWithCallback(
-        "/slide-types/ddb-events-form",
-        "DDB Events Form",
-        () => {
-          translateHTML(); // Translate after loading template
-          this.populateFormData(config);
-          this.setupFormEventListeners();
-          this.schedulePreviewRefresh(0);
-        },
-      );
-    } catch (error) {
-      console.error("Error generating DDB Events form:", error);
-      return getErrorTemplate(
-        `Could not initialize DDB Events form: ${error.message}`,
-        "DDB Events Form",
-      );
     }
   },
 
@@ -177,69 +100,19 @@ export const DdbEventsApiSlideType = {
     }
   },
 
-  populateFormData(config) {
-    const selectionMode = config.selectionMode || "automatic";
-    this.populateMunicipalityOptions(config.kommune);
-    this.updateLibraryOptions(config.kommune, config.libraries);
-    this.updateCategoryOptions(config.kommune, config.categories);
-    this.syncLibrarySelectAllState();
-    this.syncCategorySelectAllState();
-
-    // Set form values
-    this.setElementValue("nrOfDaysInput", config.days);
-    this.setElementValue("slideDurationInput", config.slideDuration);
-    this.setElementChecked(
-      `input[name="layout"][value="${config.layout}"]`,
-      true,
-    );
-
-    // Set checkboxes
-    const checkboxMapping = {
-      title: config.showTitle,
-      subtitle: config.showSubtitle,
-      dateTime: config.showDateTime,
-      description: config.showDescription,
-      qrCode: config.showQr,
-      location: config.showLocation,
-      price: config.showPrice,
-      showFreeEvents: config.showFreeEvents,
-      showPaidEvents: config.showPaidEvents,
-    };
-
-    Object.entries(checkboxMapping).forEach(([id, checked]) => {
-      this.setElementChecked(`#${id}`, checked);
-    });
-
-    // Selection mode controls
-    const modeRadio = document.querySelector(
-      `input[name="ddbEventsMode"][value="${selectionMode}"]`,
-    );
-    if (modeRadio) modeRadio.checked = true;
-
-    // Search input
-    const searchInput = document.getElementById("eventSearchInput");
-    if (searchInput) searchInput.value = this.manualSearchTerm || "";
-
-    this.updateModeVisibility(selectionMode);
-    this.renderSelectedEventsSummary();
-    this.refreshLibraryCheckboxStates();
-  },
-
   populateMunicipalityOptions(selectedMunicipality) {
     const kommuneSelect = document.getElementById("kommuneSelect");
     if (!kommuneSelect || !this.currentLibrariesData) return;
 
     kommuneSelect.innerHTML = `<option value="">${gettext("Select municipality")}</option>`;
 
-    Object.keys(this.currentLibrariesData.kommuner).forEach(
-      (municipalityName) => {
-        const option = document.createElement("option");
-        option.value = municipalityName;
-        option.textContent = municipalityName;
-        option.selected = municipalityName === selectedMunicipality;
-        kommuneSelect.appendChild(option);
-      },
-    );
+    Object.keys(this.currentLibrariesData).forEach((municipalityName) => {
+      const option = document.createElement("option");
+      option.value = municipalityName;
+      option.textContent = municipalityName;
+      option.selected = municipalityName === selectedMunicipality;
+      kommuneSelect.appendChild(option);
+    });
   },
 
   setElementValue(selector, value) {
@@ -270,7 +143,7 @@ export const DdbEventsApiSlideType = {
 
   getSelectionMode() {
     return (
-      document.querySelector('input[name="ddbEventsMode"]:checked')?.value ||
+      document.querySelector('input[name="ddfEventsMode"]:checked')?.value ||
       "automatic"
     );
   },
@@ -285,11 +158,6 @@ export const DdbEventsApiSlideType = {
     if (daysInput) {
       daysInput.disabled = mode === "manual";
       daysInput.required = mode !== "manual";
-    }
-
-    const manualSearchRow = document.getElementById("manualSearchRow");
-    if (manualSearchRow) {
-      manualSearchRow.classList.toggle("d-none", mode !== "manual");
     }
 
     const manualSelectedContainer = document.getElementById(
@@ -337,7 +205,7 @@ export const DdbEventsApiSlideType = {
       "gratis",
       "free",
       "fri entre",
-      "fri entr\u00e9",
+      "fri entré",
       "fri adgang",
     ];
 
@@ -345,7 +213,7 @@ export const DdbEventsApiSlideType = {
       return 0;
     }
 
-    str = lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
+    str = lower.replace(/[ \s]+/g, "").replace(/[^0-9.,-]/g, "");
     if (!str) return null;
 
     const commaCount = (str.match(/,/g) || []).length;
@@ -540,7 +408,6 @@ export const DdbEventsApiSlideType = {
 
     emptyState.classList.add("d-none");
 
-    // Sort selections by date (start time)
     const sortedSelections = selections.sort((a, b) => {
       const dateA = a?.start ? new Date(a.start) : new Date(0);
       const dateB = b?.start ? new Date(b.start) : new Date(0);
@@ -687,12 +554,11 @@ export const DdbEventsApiSlideType = {
 
     const municipalityData =
       this.currentLibrariesData &&
-      this.currentLibrariesData.kommuner &&
-      this.currentLibrariesData.kommuner[selectedMunicipality]
-        ? this.currentLibrariesData.kommuner[selectedMunicipality]
+      this.currentLibrariesData[selectedMunicipality]
+        ? this.currentLibrariesData[selectedMunicipality]
         : null;
     const libraries =
-      municipalityData?.libraries.map((library) => library.name) || [];
+      municipalityData?.libraries?.map((library) => library.name) || [];
 
     if (!Array.isArray(libraries) || libraries.length === 0) {
       setPlaceholder(
@@ -749,7 +615,6 @@ export const DdbEventsApiSlideType = {
 
       const wrapper = document.createElement("div");
       wrapper.className = "form-check";
-
       wrapper.appendChild(input);
       wrapper.appendChild(label);
       column.appendChild(wrapper);
@@ -803,9 +668,8 @@ export const DdbEventsApiSlideType = {
 
     const municipalityData =
       this.currentLibrariesData &&
-      this.currentLibrariesData.kommuner &&
-      this.currentLibrariesData.kommuner[selectedMunicipality]
-        ? this.currentLibrariesData.kommuner[selectedMunicipality]
+      this.currentLibrariesData[selectedMunicipality]
+        ? this.currentLibrariesData[selectedMunicipality]
         : null;
     const categories = municipalityData?.categories || [];
 
@@ -850,7 +714,6 @@ export const DdbEventsApiSlideType = {
 
       const wrapper = document.createElement("div");
       wrapper.className = "form-check";
-
       wrapper.appendChild(input);
       wrapper.appendChild(label);
       column.appendChild(wrapper);
@@ -933,10 +796,7 @@ export const DdbEventsApiSlideType = {
 
     const desiredState = Boolean(checked);
     checkboxes.forEach((checkbox) => {
-      if (checkbox.disabled && !desiredState) {
-        return;
-      }
-
+      if (checkbox.disabled && !desiredState) return;
       if (checkbox.checked !== desiredState) {
         checkbox.checked = desiredState;
         checkbox.dispatchEvent(new Event("change", { bubbles: true }));
@@ -950,316 +810,44 @@ export const DdbEventsApiSlideType = {
     });
   },
 
-  setupFormEventListeners() {
-    const kommuneSelect = document.getElementById("kommuneSelect");
-    const libraryContainer = document.getElementById(
-      "libraryCheckboxContainer",
-    );
-    const categoryContainer = document.getElementById(
-      "categoryCheckboxContainer",
-    );
-    const librarySelectAll = document.getElementById("librarySelectAll");
-    const categorySelectAll = document.getElementById("categorySelectAll");
-    const ddbModeAutomatic = document.getElementById("ddbModeAutomatic");
-    const ddbModeManual = document.getElementById("ddbModeManual");
-    const nrOfDaysInput = document.getElementById("nrOfDaysInput");
-    const eventSearchInput = document.getElementById("eventSearchInput");
-    const showFreeEvents = document.getElementById("showFreeEvents");
-    const showPaidEvents = document.getElementById("showPaidEvents");
-    const previewList = document.getElementById("eventPreviewList");
-    const manualSelectedEventsList = document.getElementById(
-      "manualSelectedEventsList",
-    );
+  getLibraryLookup(kommune) {
+    const lookup = new Map();
 
     if (
-      !kommuneSelect ||
-      !libraryContainer ||
-      !categoryContainer ||
-      !librarySelectAll ||
-      !categorySelectAll ||
-      !ddbModeAutomatic ||
-      !ddbModeManual ||
-      !nrOfDaysInput ||
-      !eventSearchInput ||
-      !showFreeEvents ||
-      !showPaidEvents ||
-      !previewList ||
-      !manualSelectedEventsList
+      kommune &&
+      this.currentLibrariesData &&
+      this.currentLibrariesData[kommune] &&
+      Array.isArray(this.currentLibrariesData[kommune].libraries)
     ) {
-      setTimeout(() => this.setupFormEventListeners(), 100);
-      return;
+      this.currentLibrariesData[kommune].libraries.forEach(
+        ({ name: libraryName }) => {
+          if (typeof libraryName === "string") {
+            lookup.set(libraryName.toLowerCase(), libraryName);
+          }
+        },
+      );
     }
 
-    this._controller = new AbortController();
-    const { signal } = this._controller;
-
-    kommuneSelect.addEventListener(
-      "change",
-      (event) => {
-        this.updateLibraryOptions(event.target.value, []);
-        this.updateCategoryOptions(event.target.value, []);
-
-        if (this.getSelectionMode() === "manual") {
-          this.clearManualSelection();
-          this.manualSearchTerm = "";
-          const searchInput = document.getElementById("eventSearchInput");
-          if (searchInput) searchInput.value = "";
-        }
-
-        this.schedulePreviewRefresh(100);
-      },
-      { signal },
-    );
-
-    libraryContainer.addEventListener(
-      "click",
-      (event) => {
-        if (
-          event?.target &&
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "checkbox"
-        ) {
-          if (event.target.dataset.selectAll === "true") return;
-
-          if (event.target.disabled && event.target.checked) {
-            event.preventDefault();
-            event.stopPropagation();
-            return false;
-          }
-
-          window.setTimeout(() => {
-            this.syncLibrarySelectAllState();
-            this.schedulePreviewRefresh(100);
-          }, 0);
-        }
-      },
-      { signal },
-    );
-
-    libraryContainer.addEventListener(
-      "change",
-      (event) => {
-        if (
-          event?.target &&
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "checkbox" &&
-          event.target.dataset.selectAll !== "true"
-        ) {
-          this.syncLibrarySelectAllState();
-          this.schedulePreviewRefresh(100);
-        }
-      },
-      { signal },
-    );
-
-    categoryContainer.addEventListener(
-      "change",
-      (event) => {
-        if (
-          event?.target &&
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "checkbox"
-        ) {
-          if (event.target.dataset.selectAll === "true") return;
-          this.syncCategorySelectAllState();
-          this.schedulePreviewRefresh(100);
-        }
-      },
-      { signal },
-    );
-
-    librarySelectAll.addEventListener(
-      "change",
-      (event) => {
-        const target = event?.target;
-        if (!(target instanceof HTMLInputElement)) return;
-        this.applySelectAll({
-          selectAllId: "librarySelectAll",
-          checkboxSelector: '#libraryCheckboxGrid input[type="checkbox"]',
-          checked: target.checked,
-        });
-        this.syncLibrarySelectAllState();
-        this.schedulePreviewRefresh(0);
-      },
-      { signal },
-    );
-
-    categorySelectAll.addEventListener(
-      "change",
-      (event) => {
-        const target = event?.target;
-        if (!(target instanceof HTMLInputElement)) return;
-        this.applySelectAll({
-          selectAllId: "categorySelectAll",
-          checkboxSelector: '#categoryCheckboxGrid input[type="checkbox"]',
-          checked: target.checked,
-        });
-        this.syncCategorySelectAllState();
-        this.schedulePreviewRefresh(0);
-      },
-      { signal },
-    );
-
-    ddbModeAutomatic.addEventListener(
-      "change",
-      (event) => {
-        if (!event?.target?.checked) return;
-        this.updateModeVisibility("automatic");
-        this.renderSelectedEventsSummary();
-        this.schedulePreviewRefresh(0);
-      },
-      { signal },
-    );
-
-    ddbModeManual.addEventListener(
-      "change",
-      (event) => {
-        if (!event?.target?.checked) return;
-        this.updateModeVisibility("manual");
-        this.renderSelectedEventsSummary();
-        this.schedulePreviewRefresh(0);
-      },
-      { signal },
-    );
-
-    nrOfDaysInput.addEventListener(
-      "input",
-      () => {
-        this.schedulePreviewRefresh(200);
-      },
-      { signal },
-    );
-
-    eventSearchInput.addEventListener(
-      "input",
-      (event) => {
-        if (this.getSelectionMode() !== "manual") return;
-        this.manualSearchTerm = event?.target?.value || "";
-        this.schedulePreviewRefresh(300);
-      },
-      { signal },
-    );
-
-    showFreeEvents.addEventListener(
-      "change",
-      () => {
-        this.schedulePreviewRefresh(100);
-      },
-      { signal },
-    );
-
-    showPaidEvents.addEventListener(
-      "change",
-      () => {
-        this.schedulePreviewRefresh(100);
-      },
-      { signal },
-    );
-
-    previewList.addEventListener(
-      "change",
-      (event) => {
-        if (this.getSelectionMode() !== "manual") return;
-        const target = event?.target;
-        if (
-          !(target instanceof HTMLInputElement) ||
-          target.type !== "checkbox"
-        ) {
-          return;
-        }
-
-        const rawId = target.value;
-        const normalizedId =
-          target.dataset.normalizedId || this.normalizeEventId(rawId);
-        if (!normalizedId) return;
-
-        const eventInfo = this.latestFetchedEvents?.get(normalizedId);
-        const context = this.latestLookupContext || {
-          libraryLookup: this.getLibraryLookup(
-            document.getElementById("kommuneSelect")?.value,
-          ),
-          categoryLookup: this.getCategoryLookup(
-            document.getElementById("kommuneSelect")?.value,
-          ),
-        };
-
-        this.updateManualSelection({
-          normalizedId,
-          rawId: rawId || eventInfo?.id || "",
-          eventData: eventInfo?.event,
-          isSelected: target.checked,
-          context,
-        });
-
-        const listItem = target.closest("li");
-        if (listItem) {
-          listItem.classList.toggle("active", target.checked);
-        }
-      },
-      { signal },
-    );
-
-    manualSelectedEventsList.addEventListener(
-      "click",
-      (event) => {
-        const target = event?.target;
-        if (!target || target.getAttribute("data-action") !== "remove-event")
-          return;
-
-        const normalizedId = target.getAttribute("data-event-id");
-        if (!normalizedId) return;
-
-        this.updateManualSelection({
-          normalizedId,
-          rawId: this.manualSelectedEvents?.get(normalizedId)?.id || "",
-          eventData: null,
-          isSelected: false,
-          context: this.latestLookupContext || {
-            libraryLookup: this.getLibraryLookup(
-              document.getElementById("kommuneSelect")?.value,
-            ),
-            categoryLookup: this.getCategoryLookup(
-              document.getElementById("kommuneSelect")?.value,
-            ),
-          },
-        });
-
-        const checkbox = document.querySelector(
-          `#eventPreviewList input[type="checkbox"][data-normalized-id="${normalizedId}"]`,
-        );
-        if (checkbox) {
-          checkbox.checked = false;
-          const listItem = checkbox.closest("li");
-          if (listItem) listItem.classList.remove("active");
-        }
-      },
-      { signal },
-    );
-
-    document.querySelectorAll('input[name="layout"]').forEach((radio) => {
-      radio.addEventListener("change", () => this.updateLayoutVisuals(), {
-        signal,
-      });
-    });
-
-    this.updateLayoutVisuals();
+    return lookup;
   },
 
-  updateLayoutVisuals() {
-    const layoutRadios = document.querySelectorAll('input[name="layout"]');
-    const visualRadios = document.querySelectorAll(
-      'input[name="layout-visual"]',
-    );
-    layoutRadios.forEach((r, index) => {
-      const card = r.closest("label").querySelector(".card");
-      if (r.checked) {
-        card.classList.add("bg-secondary-accent-lighter");
-        if (visualRadios[index]) visualRadios[index].checked = true;
-      } else {
-        card.classList.remove("bg-secondary-accent-lighter");
-        if (visualRadios[index]) visualRadios[index].checked = false;
-      }
-    });
+  getCategoryLookup(kommune) {
+    const lookup = new Map();
+
+    if (
+      kommune &&
+      this.currentLibrariesData &&
+      this.currentLibrariesData[kommune] &&
+      Array.isArray(this.currentLibrariesData[kommune].categories)
+    ) {
+      this.currentLibrariesData[kommune].categories.forEach((categoryName) => {
+        if (typeof categoryName === "string") {
+          lookup.set(categoryName.toLowerCase(), categoryName);
+        }
+      });
+    }
+
+    return lookup;
   },
 
   cleanupFormEventListeners() {
@@ -1333,7 +921,6 @@ export const DdbEventsApiSlideType = {
   renderPreviewMessage(message) {
     const elements = this.ensurePreviewElements();
     if (!elements) return;
-
     elements.status.textContent = message;
     elements.list.innerHTML = "";
   },
@@ -1341,7 +928,6 @@ export const DdbEventsApiSlideType = {
   renderPreviewLoading() {
     const elements = this.ensurePreviewElements();
     if (!elements) return;
-
     elements.status.textContent = gettext("Loading preview...");
     elements.list.innerHTML = "";
   },
@@ -1442,7 +1028,7 @@ export const DdbEventsApiSlideType = {
       selectedParams.set("eventIds", selectedEventIds.join(","));
       selectedParams.set("selectionMode", "manual");
 
-      return fetch(`${BASE_URL}/api/ddb/events?${selectedParams.toString()}`, {
+      return fetch(`${BASE_URL}/api/ddf/events?${selectedParams.toString()}`, {
         method: "GET",
         headers: this.buildAuthHeaders(),
         signal: this.previewAbortController.signal,
@@ -1451,7 +1037,7 @@ export const DdbEventsApiSlideType = {
 
     try {
       const requests = [
-        fetch(`${BASE_URL}/api/ddb/events?${params.toString()}`, {
+        fetch(`${BASE_URL}/api/ddf/events?${params.toString()}`, {
           method: "GET",
           headers: this.buildAuthHeaders(),
           signal: this.previewAbortController.signal,
@@ -1502,10 +1088,7 @@ export const DdbEventsApiSlideType = {
           const normalizedId = this.normalizeEventId(
             this.getEventPrimaryId(event),
           );
-          if (selectedIdSet.has(normalizedId)) {
-            return true;
-          }
-
+          if (selectedIdSet.has(normalizedId)) return true;
           const isFree = this.isEventFree(event);
           return (
             (formData.showFreeEvents && isFree) ||
@@ -1521,253 +1104,14 @@ export const DdbEventsApiSlideType = {
         selectionMode,
       });
     } catch (error) {
-      if (error?.name === "AbortError") {
-        return;
-      }
-      console.error("Error fetching DDB preview events:", error);
+      if (error?.name === "AbortError") return;
+      console.error("Error fetching DDF preview events:", error);
       this.renderPreviewError(
         gettext("Could not load events for the selected filters."),
       );
     } finally {
       this.previewAbortController = null;
     }
-  },
-
-  renderPreviewEvents(
-    events,
-    { kommune, selectedLibraries, selectedCategories, selectionMode } = {},
-  ) {
-    const elements = this.ensurePreviewElements();
-    if (!elements) return;
-
-    const { status, list } = elements;
-    list.innerHTML = "";
-
-    const mode = selectionMode === "manual" ? "manual" : "automatic";
-
-    if (!Array.isArray(events) || events.length === 0) {
-      status.textContent =
-        mode === "manual"
-          ? gettext(
-              "No events match the current filters. Adjust the filters or search to find events to select.",
-            )
-          : gettext("No events match the current filters.");
-
-      if (mode === "manual") {
-        if (this.latestFetchedEvents instanceof Map) {
-          this.latestFetchedEvents.clear();
-        }
-        this.renderSelectedEventsSummary();
-      }
-      return;
-    }
-
-    status.textContent = `${events.length} ${gettext("results")}`;
-
-    const selectedLibrarySet = new Set(
-      (selectedLibraries || []).map((library) =>
-        String(library).toLowerCase().trim(),
-      ),
-    );
-    const selectedCategorySet = new Set(
-      (selectedCategories || []).map((category) =>
-        String(category).toLowerCase().trim(),
-      ),
-    );
-    const libraryLookup = this.getLibraryLookup(kommune);
-    const categoryLookup = this.getCategoryLookup(kommune);
-
-    this.latestLookupContext = {
-      kommune,
-      libraryLookup,
-      categoryLookup,
-    };
-
-    if (this.latestFetchedEvents instanceof Map) {
-      this.latestFetchedEvents.clear();
-    } else {
-      this.latestFetchedEvents = new Map();
-    }
-
-    events.forEach((event, index) => {
-      const item = document.createElement("li");
-      item.className = "list-group-item py-2";
-
-      const rawId = this.getEventPrimaryId(event);
-      const normalizedId = this.normalizeEventId(rawId);
-
-      let contentTarget = item;
-
-      if (mode === "manual") {
-        item.classList.add("d-flex", "align-items-start", "gap-2");
-        const checkboxWrapper = document.createElement("div");
-        checkboxWrapper.className = "form-check mt-1 me-2";
-
-        const checkboxId = `manual-event-${index}`;
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "form-check-input";
-        checkbox.id = checkboxId;
-        checkbox.value = rawId || "";
-        if (normalizedId) {
-          checkbox.dataset.normalizedId = normalizedId;
-        } else {
-          checkbox.disabled = true;
-        }
-
-        const isSelected =
-          normalizedId &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId);
-
-        checkbox.checked = Boolean(isSelected);
-        checkboxWrapper.appendChild(checkbox);
-        item.appendChild(checkboxWrapper);
-
-        contentTarget = document.createElement("div");
-        contentTarget.className = "flex-grow-1";
-        item.appendChild(contentTarget);
-
-        if (isSelected) {
-          item.classList.add("active");
-        }
-      }
-
-      const title = document.createElement("strong");
-      title.textContent = event?.title || gettext("Untitled event");
-      contentTarget.appendChild(title);
-
-      const metaParts = [];
-      const startDate = this.formatDateTime(event?.date_time?.start);
-      if (startDate) metaParts.push(startDate);
-
-      const libraryMatches = this.getEventLibraryMatches(
-        event,
-        selectedLibrarySet,
-        libraryLookup,
-      );
-
-      if (libraryMatches.length > 0) {
-        metaParts.push(libraryMatches.join(", "));
-      } else {
-        const fallbackLocation =
-          event?.address?.location ||
-          event?.address?.street ||
-          event?.location ||
-          event?.venue_name ||
-          "";
-        if (fallbackLocation) metaParts.push(fallbackLocation);
-      }
-
-      const categoryMatches = this.getEventCategoryMatches(
-        event,
-        selectedCategorySet,
-        categoryLookup,
-      );
-      if (categoryMatches.length > 0) {
-        metaParts.push(
-          `${gettext("Categories")}: ${categoryMatches.join(", ")}`,
-        );
-      }
-
-      const eventPrice = this.getEventPrice(event);
-      if (eventPrice) {
-        metaParts.push(eventPrice);
-      }
-
-      if (metaParts.length > 0) {
-        const meta = document.createElement("div");
-        meta.className = "small text-muted";
-        meta.textContent = metaParts.join(" | ");
-        contentTarget.appendChild(meta);
-      }
-
-      if (event?.subtitle) {
-        const subtitle = document.createElement("div");
-        subtitle.className = "small text-muted";
-        subtitle.textContent = event.subtitle;
-        contentTarget.appendChild(subtitle);
-      }
-
-      if (mode === "manual" && !normalizedId) {
-        const warning = document.createElement("div");
-        warning.className = "small text-muted";
-        warning.textContent = gettext(
-          "This event cannot be selected because it is missing an identifier.",
-        );
-        contentTarget.appendChild(warning);
-      }
-
-      if (normalizedId) {
-        this.latestFetchedEvents.set(normalizedId, {
-          id: rawId,
-          event,
-        });
-
-        if (
-          mode === "manual" &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId)
-        ) {
-          const meta = this.buildEventMeta(
-            event,
-            rawId,
-            this.latestLookupContext,
-          );
-          this.manualSelectedEvents.set(normalizedId, meta);
-        }
-      }
-
-      list.appendChild(item);
-    });
-
-    if (mode === "manual") {
-      this.renderSelectedEventsSummary();
-    }
-  },
-
-  getLibraryLookup(kommune) {
-    const lookup = new Map();
-
-    if (
-      kommune &&
-      this.currentLibrariesData &&
-      this.currentLibrariesData.kommuner &&
-      this.currentLibrariesData.kommuner[kommune] &&
-      Array.isArray(this.currentLibrariesData.kommuner[kommune].libraries)
-    ) {
-      this.currentLibrariesData.kommuner[kommune].libraries.forEach(
-        ({ name: libraryName }) => {
-          if (typeof libraryName === "string") {
-            lookup.set(libraryName.toLowerCase(), libraryName);
-          }
-        },
-      );
-    }
-
-    return lookup;
-  },
-
-  getCategoryLookup(kommune) {
-    const lookup = new Map();
-
-    if (
-      kommune &&
-      this.currentLibrariesData &&
-      this.currentLibrariesData.kommuner &&
-      this.currentLibrariesData.kommuner[kommune] &&
-      Array.isArray(this.currentLibrariesData.kommuner[kommune].categories)
-    ) {
-      this.currentLibrariesData.kommuner[kommune].categories.forEach(
-        (categoryName) => {
-          if (typeof categoryName === "string") {
-            lookup.set(categoryName.toLowerCase(), categoryName);
-          }
-        },
-      );
-    }
-
-    return lookup;
   },
 
   getEventLibraryMatches(event, selectedSet, libraryLookup) {
@@ -1925,136 +1269,6 @@ export const DdbEventsApiSlideType = {
     };
   },
 
-  async generateSlide(config) {
-    const libraries = Array.isArray(config.libraries)
-      ? config.libraries
-      : config.library
-        ? [config.library]
-        : [];
-    const categories = Array.isArray(config.categories)
-      ? config.categories
-      : config.category
-        ? [config.category]
-        : [];
-
-    const selectionMode =
-      config.selectionMode === "manual" ? "manual" : "automatic";
-    const selectedEventIds = Array.isArray(config.selectedEventIds)
-      ? config.selectedEventIds.filter(
-          (id) => typeof id === "string" && id.trim().length > 0,
-        )
-      : [];
-
-    const params = {
-      kommune: config.kommune || "",
-      days: selectionMode === "manual" ? "0" : config.days || "7",
-      slideDuration: config.slideDuration || "",
-      layout: config.layout || "vertical",
-      showTitle: config.showTitle === false ? "false" : "true",
-      showSubtitle: config.showSubtitle ? "true" : "false",
-      showDescription: config.showDescription ? "true" : "false",
-      showQr: config.showQr === false ? "false" : "true",
-      showDateTime: config.showDateTime === false ? "false" : "true",
-      showLocation: config.showLocation === false ? "false" : "true",
-      showPrice: config.showPrice ? "true" : "false",
-      showFreeEvents:
-        config.showFreeEvents === false || config.showFreeEvents === "false"
-          ? "false"
-          : "true",
-      showPaidEvents:
-        config.showPaidEvents === false || config.showPaidEvents === "false"
-          ? "false"
-          : "true",
-      selectionMode,
-    };
-
-    if (libraries.length > 0) {
-      params.libraries = libraries.join(",");
-      params.library = libraries[0];
-    } else if (config.library) {
-      params.library = config.library;
-    }
-
-    if (categories.length > 0) {
-      params.categories = categories.join(",");
-      params.category = categories[0];
-    } else if (config.category) {
-      params.category = config.category;
-    }
-
-    if (selectionMode === "manual" && selectedEventIds.length > 0) {
-      params.eventIds = selectedEventIds.join(",");
-    }
-
-    return generateSlideUrl("/slide-types/ddb-events", params, "DDB Events");
-  },
-
-  extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
-    const getSelectedRadio = (name) =>
-      document.querySelector(`input[name="${name}"]:checked`)?.value ||
-      "vertical";
-
-    const selectionMode = this.getSelectionMode();
-
-    const selectedLibraries = Array.from(
-      document.querySelectorAll(
-        '#libraryCheckboxContainer input[type="checkbox"]:checked',
-      ),
-    )
-      .filter((input) => input.dataset.selectAll !== "true")
-      .map((input) => input.value)
-      .map((value) => String(value).toLowerCase().trim())
-      .filter((value) => value.length > 0);
-
-    const selectedCategories = Array.from(
-      document.querySelectorAll(
-        '#categoryCheckboxContainer input[type="checkbox"]:checked',
-      ),
-    )
-      .filter((input) => input.dataset.selectAll !== "true")
-      .map((input) => input.value)
-      .map((value) => String(value).toLowerCase().trim())
-      .filter((value) => value.length > 0);
-
-    const selectedEventIds =
-      this.manualSelectedEvents instanceof Map
-        ? Array.from(this.manualSelectedEvents.values())
-            // Sort by date first
-            .sort((a, b) => {
-              const dateA = a?.start ? new Date(a.start) : new Date(0);
-              const dateB = b?.start ? new Date(b.start) : new Date(0);
-              return dateA - dateB;
-            })
-            .map((meta) => meta?.id)
-            .filter((id) => typeof id === "string" && id.trim().length > 0)
-        : [];
-
-    return {
-      kommune: getElementValue("kommuneSelect"),
-      libraries: selectedLibraries,
-      library: selectedLibraries[0] || "",
-      categories: selectedCategories,
-      category: selectedCategories[0] || "",
-      days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
-      slideDuration: getElementValue("slideDurationInput"),
-      layout: getSelectedRadio("layout"),
-      showTitle: getElementChecked("title"),
-      showSubtitle: getElementChecked("subtitle"),
-      showDateTime: getElementChecked("dateTime"),
-      showDescription: getElementChecked("description"),
-      showQr: getElementChecked("qrCode"),
-      showLocation: getElementChecked("location"),
-      showPrice: getElementChecked("price"),
-      showFreeEvents: getElementChecked("showFreeEvents"),
-      showPaidEvents: getElementChecked("showPaidEvents"),
-      selectionMode,
-      selectedEventIds,
-    };
-  },
-
   validateSlide() {
     const data = this.extractFormData();
 
@@ -2078,27 +1292,299 @@ export const DdbEventsApiSlideType = {
     return validateRequired(requiredFields, labels);
   },
 
-  generateSlideData() {
-    const config = this.extractFormData();
-    const defaults = getDefaultSlideSettings();
+  _extractCommonFormData() {
+    const getElementValue = (id) => document.getElementById(id)?.value || "";
+    const getElementChecked = (id) =>
+      document.getElementById(id)?.checked || false;
+    const selectionMode = this.getSelectionMode();
+
+    const selectedLibraries = Array.from(
+      document.querySelectorAll(
+        '#libraryCheckboxContainer input[type="checkbox"]:checked',
+      ),
+    )
+      .filter((input) => input.dataset.selectAll !== "true")
+      .map((input) => String(input.value).toLowerCase().trim())
+      .filter((value) => value.length > 0);
+
+    const selectedCategories = Array.from(
+      document.querySelectorAll(
+        '#categoryCheckboxContainer input[type="checkbox"]:checked',
+      ),
+    )
+      .filter((input) => input.dataset.selectAll !== "true")
+      .map((input) => String(input.value).toLowerCase().trim())
+      .filter((value) => value.length > 0);
+
+    const selectedEventIds =
+      this.manualSelectedEvents instanceof Map
+        ? Array.from(this.manualSelectedEvents.values())
+            .sort((a, b) => {
+              const dateA = a?.start ? new Date(a.start) : new Date(0);
+              const dateB = b?.start ? new Date(b.start) : new Date(0);
+              return dateA - dateB;
+            })
+            .map((meta) => meta?.id)
+            .filter((id) => typeof id === "string" && id.trim().length > 0)
+        : [];
 
     return {
-      backgroundColor: defaults.backgroundColor,
-      slideTypeId: 1,
-      config: {
-        ...config,
-        libraries: Array.isArray(config.libraries)
-          ? config.libraries
-          : config.library
-            ? [config.library]
-            : [],
-        categories: Array.isArray(config.categories)
-          ? config.categories
-          : config.category
-            ? [config.category]
-            : [],
-      },
-      integrationName: "Det Digitale Folkebibliotek Events API",
+      kommune: getElementValue("kommuneSelect"),
+      libraries: selectedLibraries,
+      categories: selectedCategories,
+      days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
+      showFreeEvents: getElementChecked("showFreeEvents"),
+      showPaidEvents: getElementChecked("showPaidEvents"),
+      selectionMode,
+      selectedEventIds,
     };
+  },
+
+  _attachCommonListeners({
+    signal,
+    kommuneSelect,
+    libraryContainer,
+    categoryContainer,
+    previewList,
+  }) {
+    kommuneSelect.addEventListener(
+      "change",
+      (event) => {
+        this.updateLibraryOptions(event.target.value, []);
+        this.updateCategoryOptions(event.target.value, []);
+
+        if (this.getSelectionMode() === "manual") {
+          this.clearManualSelection();
+          this.manualSearchTerm = "";
+          const searchInput = document.getElementById("eventSearchInput");
+          if (searchInput) searchInput.value = "";
+        }
+
+        this.schedulePreviewRefresh(100);
+      },
+      { signal },
+    );
+
+    libraryContainer.addEventListener(
+      "click",
+      (event) => {
+        if (
+          event?.target instanceof HTMLInputElement &&
+          event.target.type === "checkbox"
+        ) {
+          if (event.target.dataset.selectAll === "true") return;
+
+          if (event.target.disabled && event.target.checked) {
+            event.preventDefault();
+            event.stopPropagation();
+            return false;
+          }
+
+          window.setTimeout(() => {
+            this.syncLibrarySelectAllState();
+            this.schedulePreviewRefresh(100);
+          }, 0);
+        }
+      },
+      { signal },
+    );
+
+    libraryContainer.addEventListener(
+      "change",
+      (event) => {
+        if (
+          event?.target instanceof HTMLInputElement &&
+          event.target.type === "checkbox" &&
+          event.target.dataset.selectAll !== "true"
+        ) {
+          this.syncLibrarySelectAllState();
+          this.schedulePreviewRefresh(100);
+        }
+      },
+      { signal },
+    );
+
+    categoryContainer.addEventListener(
+      "change",
+      (event) => {
+        if (
+          event?.target instanceof HTMLInputElement &&
+          event.target.type === "checkbox"
+        ) {
+          if (event.target.dataset.selectAll === "true") return;
+          this.syncCategorySelectAllState();
+          this.schedulePreviewRefresh(100);
+        }
+      },
+      { signal },
+    );
+
+    document.getElementById("librarySelectAll")?.addEventListener(
+      "change",
+      (event) => {
+        const target = event?.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        this.applySelectAll({
+          selectAllId: "librarySelectAll",
+          checkboxSelector: '#libraryCheckboxGrid input[type="checkbox"]',
+          checked: target.checked,
+        });
+        this.syncLibrarySelectAllState();
+        this.schedulePreviewRefresh(0);
+      },
+      { signal },
+    );
+
+    document.getElementById("categorySelectAll")?.addEventListener(
+      "change",
+      (event) => {
+        const target = event?.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        this.applySelectAll({
+          selectAllId: "categorySelectAll",
+          checkboxSelector: '#categoryCheckboxGrid input[type="checkbox"]',
+          checked: target.checked,
+        });
+        this.syncCategorySelectAllState();
+        this.schedulePreviewRefresh(0);
+      },
+      { signal },
+    );
+
+    document.getElementById("ddfModeAutomatic")?.addEventListener(
+      "change",
+      (event) => {
+        if (!event?.target?.checked) return;
+        this.updateModeVisibility("automatic");
+        this.renderSelectedEventsSummary();
+        this.schedulePreviewRefresh(0);
+      },
+      { signal },
+    );
+
+    document.getElementById("ddfModeManual")?.addEventListener(
+      "change",
+      (event) => {
+        if (!event?.target?.checked) return;
+        this.updateModeVisibility("manual");
+        this.renderSelectedEventsSummary();
+        this.schedulePreviewRefresh(0);
+      },
+      { signal },
+    );
+
+    document.getElementById("nrOfDaysInput")?.addEventListener(
+      "input",
+      () => {
+        this.schedulePreviewRefresh(200);
+      },
+      { signal },
+    );
+
+    document.getElementById("eventSearchInput")?.addEventListener(
+      "input",
+      (event) => {
+        if (this.getSelectionMode() !== "manual") return;
+        this.manualSearchTerm = event?.target?.value || "";
+        this.schedulePreviewRefresh(300);
+      },
+      { signal },
+    );
+
+    document.getElementById("showFreeEvents")?.addEventListener(
+      "change",
+      () => {
+        this.schedulePreviewRefresh(100);
+      },
+      { signal },
+    );
+
+    document.getElementById("showPaidEvents")?.addEventListener(
+      "change",
+      () => {
+        this.schedulePreviewRefresh(100);
+      },
+      { signal },
+    );
+
+    previewList.addEventListener(
+      "change",
+      (event) => {
+        if (this.getSelectionMode() !== "manual") return;
+        const target = event?.target;
+        if (
+          !(target instanceof HTMLInputElement) ||
+          target.type !== "checkbox"
+        ) {
+          return;
+        }
+
+        const rawId = target.value;
+        const normalizedId =
+          target.dataset.normalizedId || this.normalizeEventId(rawId);
+        if (!normalizedId) return;
+
+        const eventInfo = this.latestFetchedEvents?.get(normalizedId);
+        const context = this.latestLookupContext || {
+          libraryLookup: this.getLibraryLookup(
+            document.getElementById("kommuneSelect")?.value,
+          ),
+          categoryLookup: this.getCategoryLookup(
+            document.getElementById("kommuneSelect")?.value,
+          ),
+        };
+
+        this.updateManualSelection({
+          normalizedId,
+          rawId: rawId || eventInfo?.id || "",
+          eventData: eventInfo?.event,
+          isSelected: target.checked,
+          context,
+        });
+
+        const listItem = target.closest("li");
+        if (listItem) {
+          listItem.classList.toggle("active", target.checked);
+        }
+      },
+      { signal },
+    );
+
+    document.getElementById("manualSelectedEventsList")?.addEventListener(
+      "click",
+      (event) => {
+        const target = event?.target;
+        if (!target || target.getAttribute("data-action") !== "remove-event")
+          return;
+
+        const normalizedId = target.getAttribute("data-event-id");
+        if (!normalizedId) return;
+
+        this.updateManualSelection({
+          normalizedId,
+          rawId: this.manualSelectedEvents?.get(normalizedId)?.id || "",
+          eventData: null,
+          isSelected: false,
+          context: this.latestLookupContext || {
+            libraryLookup: this.getLibraryLookup(
+              document.getElementById("kommuneSelect")?.value,
+            ),
+            categoryLookup: this.getCategoryLookup(
+              document.getElementById("kommuneSelect")?.value,
+            ),
+          },
+        });
+
+        const checkbox = document.querySelector(
+          `#eventPreviewList input[type="checkbox"][data-normalized-id="${normalizedId}"]`,
+        );
+        if (checkbox) {
+          checkbox.checked = false;
+          const listItem = checkbox.closest("li");
+          if (listItem) listItem.classList.remove("active");
+        }
+      },
+      { signal },
+    );
   },
 };

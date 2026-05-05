@@ -204,11 +204,11 @@ class SlideTypeRegistry {
 
   async loadSlideTypesFromFiles() {
     try {
-      // Import DDB Events API slide type
-      const { DdbEventsApiSlideType } = await import(
-        "./types/ddbEventsApiSlideType.js"
+      // Import DDF Events API slide type
+      const { DDFEventsApiSlideType } = await import(
+        "./types/ddfEventsApiSlideType.js"
       );
-      this.registerSlideType(1, DdbEventsApiSlideType);
+      this.registerSlideType(1, DDFEventsApiSlideType);
 
       // Import Newsfeed with Image slide type
       const { NewsfeedWithImageSlideType } = await import(
@@ -264,10 +264,16 @@ class SlideTypeRegistry {
       const { DateSlideType } = await import("./types/dateSlideType.js");
       this.registerSlideType(12, DateSlideType);
 
-      // Import DDB opening hours slide type
-      const { DDBOpeningHoursSlideType: DdbOpeningHoursSlideType } =
-        await import("./types/ddbOpeningHoursSlideType.js");
-      this.registerSlideType(13, DdbOpeningHoursSlideType);
+      // Import DDF opening hours slide type
+      const { DDFOpeningHoursSlideType: DDFOpeningHoursSlideType } =
+        await import("./types/ddfOpeningHoursSlideType.js");
+      this.registerSlideType(13, DDFOpeningHoursSlideType);
+
+      // Import DDF rolling slide type
+      const { DDFEventsRolling: DDFEventsMarquee } = await import(
+        "./types/ddfEventsMarqueeSlideType.js"
+      );
+      this.registerSlideType(14, DDFEventsMarquee);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }

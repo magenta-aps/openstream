@@ -200,7 +200,6 @@ export const ClockSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 7,
       config: config,
       integrationName: "Clock",
     };
