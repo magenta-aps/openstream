@@ -796,11 +796,12 @@ async function saveDisplayChanges() {
             (d) => d.id === parseInt(displayId, 10),
           );
           if (targetGroup) {
-            alert(
+            showToast(
               gettext("Cannot move display to group") +
                 ` "${targetGroup.name}" — ` +
                 gettext("aspect ratios must match.") +
                 ` (${displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO} vs ${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO})`,
+              "Error",
             );
           }
           return;
@@ -845,7 +846,7 @@ function clearDragOverTimer() {
 }
 
 async function batchMoveDisplays(idsToMove, targetGroupId) {
-  await Promise.all(
+  const results = await Promise.all(
     idsToMove.map((id) =>
       fetch(
         `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
@@ -860,6 +861,9 @@ async function batchMoveDisplays(idsToMove, targetGroupId) {
       ),
     ),
   );
+  if (!results.every((r) => r.ok)) {
+    showToast(gettext("Error moving display"), "Error");
+  }
   selectedDisplayIds.clear();
   await refreshData();
 }
