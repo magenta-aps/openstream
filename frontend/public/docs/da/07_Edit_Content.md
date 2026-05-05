@@ -116,13 +116,21 @@ I højre side af indholds editoren kan tre paneler ses. Det første panel er lag
 ![Lag panel](/docs/docs_images/da/edit_content_layer_panel_da.png) 
 I lag panelet ses alle elementerne på det viste slide. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
 
+### Ændring af navn   
 Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere ned, [Elementindstillinger panel](#76-elementindstillinger-panel))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
 
-**OBS:** Hvis et element har nedestående ikon foran sig betyder det 
+**OBS:** Hvis et element har nedestående ikon foran sig, betyder det, at elementets indstillinger er blevet låst fra skabelonens side. Derfor kan elementets navn og indstillinger ikke ændres.  
+![Låst element](/docs/docs_images/da/edit_content_locked_element_da.png) 
 
+### Skjul element  
+Ved elementet i lag panelet kan elementet skjules, ved at trykke på øje-ikonet.
 
+### Placering af element
+Det er muligt at ændre placeringen af et element i z-aksen via drag-and-drop ved lag panelet. Hold musen nede ved det element, du ønsker at rykke på i oversigten, og hiv det op eller ned i placering. 
 
+**OBS:** Hvis et element har nedestående ikon betyder det, at elementet har "Altid Øverst" element indstillingen slået til. Det er her kun muligt at placere et andet element over dette element, hvis det andet element også har denne indstilling slået til.
 
+![Altid øverst](/docs/docs_images/da/edit_content_top_element_da.png) 
 
 ## Element styling panel
 <!-- (eks. baggrundsfarve, border, padding mm.) -->
