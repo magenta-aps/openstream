@@ -192,7 +192,6 @@ export const NewstickerSlideType = {
     // Don't hardcode sizes - let the aspect ratio presets handle it
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 5,
       config: config,
       integrationName: "Newsticker",
     };

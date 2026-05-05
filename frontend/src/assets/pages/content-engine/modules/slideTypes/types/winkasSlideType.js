@@ -459,7 +459,6 @@ export const WinkasSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 6,
       config: config,
       integrationName: "Winkas",
     };

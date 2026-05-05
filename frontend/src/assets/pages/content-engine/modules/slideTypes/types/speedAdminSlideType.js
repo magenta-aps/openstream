@@ -135,7 +135,6 @@ export const SpeedAdminSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 8,
       config: config,
       integrationName: "Speed Admin",
     };

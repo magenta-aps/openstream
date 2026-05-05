@@ -2084,7 +2084,6 @@ export const DDFEventsApiSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 1,
       config: {
         ...config,
         libraries: Array.isArray(config.libraries)
