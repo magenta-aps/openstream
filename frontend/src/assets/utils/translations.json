@@ -5339,12 +5339,6 @@
     "de": "Keine inaktiven Bildschirme",
     "no": "Ingen inaktive skjermer"
   },
-  "Failed to update display group": {
-    "da": "Kunne ikke opdatere skærmgruppe",
-    "sv": "Det gick inte att uppdatera skärmgruppen",
-    "de": "Anzeigegruppe konnte nicht aktualisiert werden",
-    "no": "Kunne ikke oppdatere skjermgruppe"
-  },
   "Error updating display group": {
     "da": "Fejl ved opdatering af skærmgruppe",
     "sv": "Fel vid uppdatering av skärmgrupp",
@@ -7906,5 +7900,65 @@
     "sv": "Visa händelser i en rullande eller statisk lista. Om statisk är vald visas bara det antal händelser som det finns plats för i elementet.",
     "de": "Zeige Ereignisse in einer scrollenden oder statischen Liste. Wenn Statisch ausgewählt ist, werden nur so viele Ereignisse angezeigt, wie in das Element passen.",
     "no": "Vis hendelser i en rulleliste eller en statisk liste. Hvis statisk er valgt, vises bare det antallet hendelser som det er plass til i elementet."
+  },
+  "Cannot move display to group": {
+    "da": "Kan ikke flytte skærm til gruppe",
+    "sv": "Kan inte flytta skärm till grupp",
+    "de": "Display kann nicht in die Gruppe verschoben werden",
+    "no": "Kan ikke flytte skjerm til gruppe"
+  },
+  "Delete selected": {
+    "da": "Slet valgte",
+    "sv": "Ta bort valda",
+    "de": "Ausgewählte löschen",
+    "no": "Slett valgte"
+  },
+  "Display deleted": {
+    "da": "Skærm slettet",
+    "sv": "Skärm borttagen",
+    "de": "Display gelöscht",
+    "no": "Skjerm slettet"
+  },
+  "Error deleting displays": {
+    "da": "Fejl ved sletning af skærme",
+    "sv": "Fel vid borttagning av skärmar",
+    "de": "Fehler beim Löschen der Displays",
+    "no": "Feil ved sletting av skjermer"
+  },
+  "Error moving display": {
+    "da": "Fejl ved flytning af skærm",
+    "sv": "Fel vid flytt av skärm",
+    "de": "Fehler beim Verschieben des Displays",
+    "no": "Feil ved flytting av skjerm"
+  },
+  "Inactive (No Group)": {
+    "da": "Inaktiv (Ingen gruppe)",
+    "sv": "Inaktiv (Ingen grupp)",
+    "de": "Inaktiv (Keine Gruppe)",
+    "no": "Inaktiv (Ingen gruppe)"
+  },
+  "Some displays could not be deleted": {
+    "da": "Nogle skærme kunne ikke slettes",
+    "sv": "Vissa skärmar kunde inte tas bort",
+    "de": "Einige Displays konnten nicht gelöscht werden",
+    "no": "Noen skjermer kunne ikke slettes"
+  },
+  "aspect ratios must match.": {
+    "da": "billedformater skal stemme overens.",
+    "sv": "bildförhållanden måste stämma överens.",
+    "de": "Seitenverhältnisse müssen übereinstimmen.",
+    "no": "bildeforhold må stemme overens."
+  },
+  "displays deleted": {
+    "da": "skærme slettet",
+    "sv": "skärmar borttagna",
+    "de": "Displays gelöscht",
+    "no": "skjermer slettet"
+  },
+  "displays?": {
+    "da": "skærme?",
+    "sv": "skärmar?",
+    "de": "Displays?",
+    "no": "skjermer?"
   }
 }
