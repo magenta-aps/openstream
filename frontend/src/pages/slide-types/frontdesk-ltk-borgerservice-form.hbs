@@ -1,24 +1,20 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https: //magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-{{#> base/containers/html-container title="Frontdesk LTK Borgerservice Configuration Form" }}
+<div>
+    <div class="card-body">
+        <!-- Description Section -->
+        <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>{% trans "About this widget:" %}</strong>
+            {% trans "This element displays the live frontdesk queue for LTK Borgerservice, helping customers see current wait times and queue status." %}
+        </div>
 
-    <div>
-        <div class="card-body">
-            <!-- Description Section -->
-            <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
-                <i class="fas fa-info-circle me-2"></i>
-                <strong>{% trans "About this widget:" %}</strong>
-                {% trans "This element displays the live frontdesk queue for LTK Borgerservice, helping customers see current wait times and queue status." %}
-            </div>
-
-            <!-- Features List -->
-            <div class="mb-4">
-                <h6 class="mb-2">{% trans "Features:" %}</h6>
-                <span class="mb-2">{% trans "Live Queue Status" %}</span>
-                <br>
-                <span class="mb-2">{% trans "Real-time Updates" %}</span>
-            </div>
+        <!-- Features List -->
+        <div class="mb-4">
+            <h6 class="mb-2">{% trans "Features:" %}</h6>
+            <span class="mb-2">{% trans "Live Queue Status" %}</span>
+            <br>
+            <span class="mb-2">{% trans "Real-time Updates" %}</span>
         </div>
     </div>
-
-{{/ base/containers/html-container }}
+</div>
