@@ -114,7 +114,7 @@ Dette elementet gør det muligt at oprette en QR-kode på et slide. URL'en, som 
 ## Lag panel
 I højre side af indholds editoren kan tre paneler ses. Det første panel er lag panelet:  
 ![Lag panel](/docs/docs_images/da/edit_content_layer_panel_da.png) 
-I lag panelet ses alle elementerne på det viste slide. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
+I lag panelet ses alle elementerne på det viste slide. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
 
 ### Ændring af navn   
 Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere ned, [Elementindstillinger panel](#76-elementindstillinger-panel))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
@@ -133,7 +133,46 @@ Det er muligt at ændre placeringen af et element i z-aksen via drag-and-drop ve
 ![Altid øverst](/docs/docs_images/da/edit_content_top_element_da.png) 
 
 ## Element styling panel
-<!-- (eks. baggrundsfarve, border, padding mm.) -->
+Det midterste panel indeholder element styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle styling indstillinger kan sættes for et element:  
+![Element styling panel](/docs/docs_images/da/edit_content_styling_panel_da.png) 
+I element styling panelet ses alle de muligheder, der findes til at style et element. Hver styling indstilling kan åbnes og lukkes ved klik på stylingens navn eller pil ikon.
+
+**OBS:** Elementet skal være markeret før dens styling kan ses og ændres i panelet.
+
+### Baggrundsfarve
+Indstilling til at sætte en baggrundsfarve på elementet. Her kan der vælges mellem organisations farver, samt "Ingen", der giver elementet ingen baggrundsfarve.  
+![Baggrundsfarve](/docs/docs_images/da/edit_content_styling_background_da.png)  
+
+### Gennemsigtighed
+Indstilling til at ændre på elementets baggrunds gennemsigtighed eller hele elementets gennemsigtighed. Her er det muligt at skrive den ønskede værdi (procent) i inputfeltet eller benytte slideren.
+![Gennemsigtighed](/docs/docs_images/da/edit_content_styling_transparency_da.png)  
+
+### Kant
+Indstilling til at sætte en kant på elementet. Her kan tykkelsen og farven indstilles, samt hvilke sider, der skal have en kant.
+
+### Kant Radius
+Indstilling til at sætte en radius på elementets hjørner. Størrelsen på hjørne radiussen kan skrives i inputfeltet eller vælges med en slider. Som standard får alle hjørner en radius, men dette kan ændres ved at fravælge "Alle hjørner" checkboksen og tilvælge hvilke hjørner, der skal have radiussen.
+
+### Boksskygge
+Indstilling til at sætte en skygge på elementet. Her skal skyggens horisontale og vertikale størrelse sættes, samt mængden af sløring og spredning. Skyggens farve kan vælges ud fra organisationens farver. 
+
+### Roter
+Indstilling til at rotere elementet. Du kan skrive det ønskede antal grader elementet skal roteres i inputfeltet eller benytte slideren *(-180° - 180°)*.
+
+### Sløring
+Indstilling til at tilføje sløring til elementet. Dette slører elementet en ønsket mængde *(mellem 0-50 px)*.
+
+### Gråskala
+Indstilling til at ændre elementets gråskala. Dette tilføjer en gråskala til elementet, der ændrer dens udseende til sort/hvid *(alt efter procent af gråskala)*.
+
+### Skalér
+Indstilling til at skalere elementet. Dette forstørrer elementet udfra dens originale størrelse *(x 1-5)*.
+
+### Polstring
+Indstilling til at sætte polstring på elementet. Dette tilføjer en polstring rundt om elementet, og bliver sat i procent.
+
+### Spejl
+Indstilling til at spejle elementet horisontalt eller vertikalt. Dette spejlvender elementer i den ønskede retning.
 
 ## Elementindstillinger panel
 <!-- - Rykning af et element / ændring af størrelse 
