@@ -7355,18 +7355,6 @@
     "de": "Quadrat mit abgewinkelter Oberseite",
     "no": "Skrå topp-firkant"
   },
-  "Aspect ratios must match.": {
-    "da": "Billedformater skal stemme overens.",
-    "sv": "Bildförhållandena måste stämma överens.",
-    "de": "Seitenverhältnisse müssen übereinstimmen.",
-    "no": "Sideforhold må stemme overens."
-  },
-  "Cannot move display": {
-    "da": "Kan ikke flytte skærm",
-    "sv": "Kan inte flytta skärm",
-    "de": "Anzeige kann nicht verschoben werden",
-    "no": "Kan ikke flytte skjerm"
-  },
   "Circle": {
     "da": "Cirkel",
     "sv": "Cirkel",
@@ -7540,12 +7528,6 @@
     "sv": "Pil upp",
     "de": "Pfeil nach oben",
     "no": "Pil opp"
-  },
-  "to group": {
-    "da": "til gruppe",
-    "sv": "till grupp",
-    "de": "zur Gruppe",
-    "no": "til gruppe"
   },
   "API & RSS": {
     "da": "API & RSS",
@@ -7901,12 +7883,6 @@
     "de": "Zeige Ereignisse in einer scrollenden oder statischen Liste. Wenn Statisch ausgewählt ist, werden nur so viele Ereignisse angezeigt, wie in das Element passen.",
     "no": "Vis hendelser i en rulleliste eller en statisk liste. Hvis statisk er valgt, vises bare det antallet hendelser som det er plass til i elementet."
   },
-  "Cannot move display to group": {
-    "da": "Kan ikke flytte skærm til gruppe",
-    "sv": "Kan inte flytta skärm till grupp",
-    "de": "Display kann nicht in die Gruppe verschoben werden",
-    "no": "Kan ikke flytte skjerm til gruppe"
-  },
   "Delete selected": {
     "da": "Slet valgte",
     "sv": "Ta bort valda",
@@ -7943,12 +7919,6 @@
     "de": "Einige Displays konnten nicht gelöscht werden",
     "no": "Noen skjermer kunne ikke slettes"
   },
-  "aspect ratios must match.": {
-    "da": "billedformater skal stemme overens.",
-    "sv": "bildförhållanden måste stämma överens.",
-    "de": "Seitenverhältnisse müssen übereinstimmen.",
-    "no": "bildeforhold må stemme overens."
-  },
   "Are you sure you want to delete %(count)s displays?": {
     "sv": "Är du säker på att du vill ta bort %(count)s skärmar?",
     "de": "Möchten Sie %(count)s Displays löschen?",
@@ -7960,5 +7930,23 @@
     "de": "%(count)s Displays gelöscht",
     "no": "%(count)s skjermer slettet",
     "da": "%(count)s skærme slettet"
+  },
+  "Cannot move display to group \"%(groupName)s\" — aspect ratios must match. (%(displayAR)s vs %(groupAR)s)": {
+    "da": "Kan ikke flytte skærm til gruppe \"%(groupName)s\" — billedformater skal stemme overens. (%(displayAR)s vs %(groupAR)s)",
+    "sv": "Kan inte flytta skärm till grupp \"%(groupName)s\" — bildförhållanden måste stämma överens. (%(displayAR)s vs %(groupAR)s)",
+    "de": "Display kann nicht in die Gruppe \"%(groupName)s\" verschoben werden — Seitenverhältnisse müssen übereinstimmen. (%(displayAR)s vs %(groupAR)s)",
+    "no": "Kan ikke flytte skjerm til gruppe \"%(groupName)s\" — bildeforhold må stemme overens. (%(displayAR)s vs %(groupAR)s)"
+  },
+  "Cannot move display \"%(displayName)s\" (%(displayAR)s) to group \"%(groupName)s\" (%(groupAR)s). Aspect ratios must match.": {
+    "da": "Kan ikke flytte skærm \"%(displayName)s\" (%(displayAR)s) til gruppe \"%(groupName)s\" (%(groupAR)s). Billedformater skal stemme overens.",
+    "sv": "Kan inte flytta skärm \"%(displayName)s\" (%(displayAR)s) till grupp \"%(groupName)s\" (%(groupAR)s). Bildförhållandena måste stämma överens.",
+    "de": "Anzeige \"%(displayName)s\" (%(displayAR)s) kann nicht zur Gruppe \"%(groupName)s\" (%(groupAR)s) verschoben werden. Seitenverhältnisse müssen übereinstimmen.",
+    "no": "Kan ikke flytte skjerm \"%(displayName)s\" (%(displayAR)s) til gruppe \"%(groupName)s\" (%(groupAR)s). Sideforhold må stemme overens."
+  },
+  "Error moving one or more displays": {
+    "da": "Fejl ved flytning af en eller flere skærme",
+    "sv": "Fel vid flytt av ett eller flera skärmar",
+    "de": "Fehler beim Verschieben eines oder mehrerer Displays",
+    "no": "Feil ved flytting av en eller flere skjermer"
   }
 }

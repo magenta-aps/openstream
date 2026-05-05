@@ -797,10 +797,18 @@ async function saveDisplayChanges() {
           );
           if (targetGroup) {
             showToast(
-              gettext("Cannot move display to group") +
-                ` "${targetGroup.name}" — ` +
-                gettext("aspect ratios must match.") +
-                ` (${displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO} vs ${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO})`,
+              gettext(
+                'Cannot move display to group "%(groupName)s" — aspect ratios must match. (%(displayAR)s vs %(groupAR)s)',
+              )
+                .replace("%(groupName)s", targetGroup.name)
+                .replace(
+                  "%(displayAR)s",
+                  displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO,
+                )
+                .replace(
+                  "%(groupAR)s",
+                  targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
+                ),
               "Error",
             );
           }
@@ -854,11 +862,16 @@ function warnIfAspectRatioMismatch(idsToMove, targetGroupId) {
   const targetGroup = groupsData.find((g) => g.id === targetGroupId);
   if (targetGroup) {
     showToast(
-      gettext("Cannot move display") +
-        ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
-        gettext("to group") +
-        ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
-        gettext("Aspect ratios must match."),
+      gettext(
+        'Cannot move display "%(displayName)s" (%(displayAR)s) to group "%(groupName)s" (%(groupAR)s). Aspect ratios must match.',
+      )
+        .replace("%(displayName)s", display?.name)
+        .replace("%(displayAR)s", display?.aspect_ratio || DEFAULT_ASPECT_RATIO)
+        .replace("%(groupName)s", targetGroup.name)
+        .replace(
+          "%(groupAR)s",
+          targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
+        ),
       "Error",
     );
   }
@@ -882,7 +895,7 @@ async function batchMoveDisplays(idsToMove, targetGroupId) {
     ),
   );
   if (!results.every((r) => r.ok)) {
-    showToast(gettext("Error moving display"), "Error");
+    showToast(gettext("Error moving one or more displays"), "Error");
   }
   idsToMove.forEach((id, i) => {
     if (results[i].ok) selectedDisplayIds.delete(id);
@@ -1652,6 +1665,14 @@ function initEventListeners() {
     document
       .querySelectorAll(".display-item[data-multi-drag-count]")
       .forEach((el) => delete el.dataset.multiDragCount);
+  });
+
+  document.getElementById("groupsContainer")?.addEventListener("click", (e) => {
+    if (!e.target.closest(".display-item")) {
+      selectedDisplayIds.clear();
+      lastClickedDisplayInfo = null;
+      updateDisplaySelectionVisuals();
+    }
   });
 
   // Button event listeners
