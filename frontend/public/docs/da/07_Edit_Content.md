@@ -111,12 +111,23 @@ Dette elementet gør det muligt at oprette en QR-kode på et slide. URL'en, som 
 
 **OBS:** Hver opmærksom på at sætte en forgrunds- og baggrundsfarven med en vis konstrast, så koden bliver tydelig nok for brugerne at scanne.
 
-## Lag sidebar
+## Lag panel
+I højre side af indholds editoren kan tre paneler ses. Det første panel er lag panelet:  
+![Lag panel](/docs/docs_images/da/edit_content_layer_panel_da.png) 
+I lag panelet ses alle elementerne på det viste slide. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
 
-## Element styling sidebar
+Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere ned, [Elementindstillinger panel](#76-elementindstillinger-panel))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
+
+**OBS:** Hvis et element har nedestående ikon foran sig betyder det 
+
+
+
+
+
+## Element styling panel
 <!-- (eks. baggrundsfarve, border, padding mm.) -->
 
-## Element indstillinger sidebar
+## Elementindstillinger panel
 <!-- - Rykning af et element / ændring af størrelse 
 - Element låsning muligheder, pin af element mm. (opdater link til element indstillinger ved skabelon docs) -->
 
