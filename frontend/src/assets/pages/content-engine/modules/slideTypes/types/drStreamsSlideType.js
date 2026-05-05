@@ -118,7 +118,6 @@ export const DrStreamsSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 8,
       config: config,
       integrationName: "DR Streams",
     };
