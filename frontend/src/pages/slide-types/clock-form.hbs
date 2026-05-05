@@ -1,61 +1,57 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https: //magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-{{#> base/containers/html-container title="Clock Widget Configuration" }}
+<div>
+    <div class="card-body">
+        <!-- Description Section -->
+        <div class="alert alert-info mb-4 bg-secondary-accent border-gray" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>{% trans "About this widget:" %}</strong>
+            {% trans "Displays a live digital clock that updates every second." %}
+        </div>
 
-    <div>
-        <div class="card-body">
-            <!-- Description Section -->
-            <div class="alert alert-info mb-4 bg-secondary-accent border-gray" role="alert">
-                <i class="fas fa-info-circle me-2"></i>
-                <strong>{% trans "About this widget:" %}</strong>
-                {% trans "Displays a live digital clock that updates every second." %}
+        <!-- Color Selection -->
+        <div class="mb-4">
+            <h6 class=" mb-3">{% trans "Clock Appearance" %}</h6>
+
+            <!-- Preset Colors -->
+            <div class="mb-3">
+                <label for="choose-color" class="form-label ">
+                    {% trans "Preset Colors" %}
+                </label>
+                <select id="choose-color" class="form-select  border-gray">
+                    <option selected value="white">{% trans "White" %}</option>
+                    <option value="black">{% trans "Black" %}</option>
+                    <option value="red">{% trans "Red" %}</option>
+                    <option value="blue">{% trans "Blue" %}</option>
+                    <option value="green">{% trans "Green" %}</option>
+                    <option value="yellow">{% trans "Yellow" %}</option>
+                    <option value="orange">{% trans "Orange" %}</option>
+                    <option value="purple">{% trans "Purple" %}</option>
+                    <option value="custom">{% trans "Custom Color" %}</option>
+                </select>
             </div>
 
-            <!-- Color Selection -->
-            <div class="mb-4">
-                <h6 class=" mb-3">{% trans "Clock Appearance" %}</h6>
-
-                <!-- Preset Colors -->
-                <div class="mb-3">
-                    <label for="choose-color" class="form-label ">
-                        {% trans "Preset Colors" %}
-                    </label>
-                    <select id="choose-color" class="form-select  border-gray">
-                        <option selected value="white">{% trans "White" %}</option>
-                        <option value="black">{% trans "Black" %}</option>
-                        <option value="red">{% trans "Red" %}</option>
-                        <option value="blue">{% trans "Blue" %}</option>
-                        <option value="green">{% trans "Green" %}</option>
-                        <option value="yellow">{% trans "Yellow" %}</option>
-                        <option value="orange">{% trans "Orange" %}</option>
-                        <option value="purple">{% trans "Purple" %}</option>
-                        <option value="custom">{% trans "Custom Color" %}</option>
-                    </select>
-                </div>
-
-                <!-- Custom Color Picker -->
-                <div class="mb-3" id="custom-color-section" style="display: none">
-                    <label for="custom-color-picker" class="form-label ">
-                        {% trans "Custom Color" %}
-                    </label>
-                    <div class="d-flex align-items-center gap-2">
-                        <input type="color" id="custom-color-picker" class="form-control form-control-color border-gray"
-                            value="#ffffff" title="Choose your custom color" />
-                        <span class=" small">{% trans "Click to choose a custom color" %}</span>
-                    </div>
+            <!-- Custom Color Picker -->
+            <div class="mb-3" id="custom-color-section" style="display: none">
+                <label for="custom-color-picker" class="form-label ">
+                    {% trans "Custom Color" %}
+                </label>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="color" id="custom-color-picker" class="form-control form-control-color border-gray"
+                        value="#ffffff" title="Choose your custom color" />
+                    <span class=" small">{% trans "Click to choose a custom color" %}</span>
                 </div>
             </div>
+        </div>
 
-            <!-- Preview Section -->
-            <div class="mb-4">
-                <h6 class=" mb-3">{% trans "Preview" %}</h6>
-                <div class="border border-dark-gray rounded p-3 bg-gray text-center">
-                    <div id="clock-preview" class="display-4 fw-bold" style="color: white">
-                        12:34:56
-                    </div>
+        <!-- Preview Section -->
+        <div class="mb-4">
+            <h6 class=" mb-3">{% trans "Preview" %}</h6>
+            <div class="border border-dark-gray rounded p-3 bg-gray text-center">
+                <div id="clock-preview" class="display-4 fw-bold" style="color: white">
+                    12:34:56
                 </div>
             </div>
         </div>
     </div>
-
-{{/ base/containers/html-container }}
+</div>
