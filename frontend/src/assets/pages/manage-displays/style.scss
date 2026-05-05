@@ -505,15 +505,19 @@ a {
 
 /* ========== Context Menu ========== */
 #display-context-menu {
-  position: fixed;
-  z-index: 9999;
   background: $white;
   border: 1px solid $light-gray;
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba($black, 0.15);
   padding: 4px 0;
-  display: none;
   min-width: 180px;
+  margin: 0;
+  position-anchor: --display-context-anchor;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    bottom span-left,
+    top span-right,
+    top span-left;
 
   .context-menu-item {
     padding: 8px 14px;
