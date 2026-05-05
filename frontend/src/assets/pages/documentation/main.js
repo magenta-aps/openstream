@@ -288,20 +288,11 @@ class DocumentationApp {
         sections.classList.remove("show");
       });
 
-    // Extract headings from the current chapter content
+    // Extract headings, assign IDs, and build accordion hierarchy
     const headings = this.docContainer.querySelectorAll("h2, h3, h4");
-    const sectionsHTML = Array.from(headings)
-      .map((heading) => {
-        const id = this.generateSectionId(heading.textContent);
-        heading.id = id; // Add ID to the heading for navigation
-        const headingStyle = "toc-" + heading.tagName.toLowerCase(); // Create classname based on heading type (h2, h3, h4)
-
-        return `
-        <a href="#${id}" class="section-link ${headingStyle}" data-section="${id}">
-          ${heading.textContent}
-        </a>
-      `;
-      })
+    const hierarchy = this.buildSectionHierarchy(headings);
+    const sectionsHTML = hierarchy
+      .map((node) => this.renderSectionNode(node))
       .join("");
 
     sectionsContainer.innerHTML = sectionsHTML;
@@ -328,8 +319,81 @@ class DocumentationApp {
       });
     });
 
+    // Add click handlers for accordion toggles
+    sectionsContainer
+      .querySelectorAll(".toc-accordion-toggle")
+      .forEach((toggle) => {
+        toggle.addEventListener("click", () => {
+          const body = toggle.closest(
+            ".toc-accordion-header",
+          ).nextElementSibling;
+          const isExpanded = toggle.getAttribute("aria-expanded") === "true";
+          toggle.setAttribute("aria-expanded", String(!isExpanded));
+          body.classList.toggle("show");
+        });
+      });
+
     // Set up scroll tracking for active sections
     this.setupSectionScrollTracking(slug);
+  }
+
+  buildSectionHierarchy(headings) {
+    let h2Node = null;
+    let h3Node = null;
+    const root = [];
+
+    Array.from(headings).forEach((heading) => {
+      console.log("heading", parseInt(heading.tagName[1]));
+      const id = this.generateSectionId(heading.textContent);
+      heading.id = id;
+      const node = {
+        id,
+        text: heading.textContent,
+        level: parseInt(heading.tagName[1]),
+        children: [],
+      };
+
+      if (node.level === 2) {
+        h2Node = node;
+        h3Node = null;
+        root.push(node);
+      } else if (node.level === 3) {
+        h3Node = node;
+        (h2Node ? h2Node.children : root).push(node);
+      } else if (node.level === 4) {
+        const parent = h3Node || h2Node;
+        (parent ? parent.children : root).push(node);
+      }
+    });
+
+    return root;
+  }
+
+  renderSectionNode(node) {
+    const levelClass = `toc-h${node.level}`;
+    const linkHTML = `<a href="#${node.id}" class="section-link ${levelClass}" data-section="${node.id}">${node.text}</a>`;
+
+    if (node.children.length === 0) {
+      return linkHTML;
+    }
+
+    const childrenHTML = node.children
+      .map((child) => this.renderSectionNode(child))
+      .join("");
+
+    return `
+      <div class="toc-accordion">
+        <div class="toc-accordion-header">
+          ${linkHTML}
+          <button class="toc-accordion-toggle" aria-expanded="false">
+            <span class="material-symbols-outlined">expand_more</span>
+          </button>
+        </div>
+        <div class="toc-accordion-body">
+          ${childrenHTML}
+        </div>
+      </div>
+    `;
   }
 
   generateSectionId(text) {
@@ -635,10 +699,22 @@ class DocumentationApp {
     const chapterSlug = parts[0];
     const sectionId = parts[1];
 
-    // Verify chapter exists
-    if (this.chapters.find((ch) => ch.slug === chapterSlug)) {
+    if (!this.chapters.find((ch) => ch.slug === chapterSlug)) return; // Invalid chapter slug in hash, ignore
+
+    const currentSlug = this.chapters[this.currentChapterIndex]?.slug;
+
+    if (chapterSlug === currentSlug) {
+      // Already on this chapter — just scroll, don't reload (preserves accordion state)
+      if (sectionId) {
+        const targetElement = document.getElementById(sectionId);
+        if (targetElement) {
+          const elementTop = targetElement.offsetTop;
+          const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
+          this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
+        }
+      }
+    } else {
       this.loadChapter(chapterSlug).then(() => {
-        // If there's a section ID, scroll to it after chapter loads
         if (sectionId) {
           setTimeout(() => {
             const targetElement = document.getElementById(sectionId);
