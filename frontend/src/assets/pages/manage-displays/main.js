@@ -844,6 +844,121 @@ function clearDragOverTimer() {
   }
 }
 
+async function batchMoveDisplays(idsToMove, targetGroupId) {
+  await Promise.all(
+    idsToMove.map((id) =>
+      fetch(
+        `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ display_website_group: targetGroupId }),
+        },
+      ),
+    ),
+  );
+  selectedDisplayIds.clear();
+  await refreshData();
+}
+
+function attachCollapsedGroupDropHandlers(
+  groupDiv,
+  getDisplaysEl,
+  targetGroupId,
+) {
+  const isCollapsed = () => {
+    const el = getDisplaysEl();
+    return !el || el.style.display === "none";
+  };
+
+  groupDiv.addEventListener("dragenter", () => {
+    if (!globalIsDragging) return;
+    if (!isCollapsed()) return;
+    if (dragOverGroupEl !== groupDiv) {
+      clearDragOverTimer();
+      dragOverGroupEl = groupDiv;
+      groupDiv.classList.add("drag-over-target");
+      dragOverTimer = setTimeout(() => {
+        const el = getDisplaysEl();
+        if (el) {
+          el.style.display = "block";
+          const expandIconEl = groupDiv.querySelector(".expand-icon");
+          if (expandIconEl) expandIconEl.textContent = "expand_less";
+        }
+        groupDiv.classList.remove("drag-over-target");
+        dragOverTimer = null;
+        dragOverGroupEl = null;
+      }, 500);
+    }
+  });
+
+  groupDiv.addEventListener("dragleave", (e) => {
+    if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
+    if (dragOverGroupEl === groupDiv) clearDragOverTimer();
+  });
+
+  groupDiv.addEventListener("dragover", (e) => {
+    if (!globalIsDragging) return;
+    if (!isCollapsed()) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  });
+
+  groupDiv.addEventListener("drop", async (e) => {
+    if (!isCollapsed()) return;
+    e.preventDefault();
+    clearDragOverTimer();
+    groupDiv.classList.remove("drag-over-target");
+    if (!currentlyDraggingDisplayId || Number.isNaN(currentlyDraggingDisplayId))
+      return;
+    if (targetGroupId === currentlyDraggingFromGroupId) {
+      await refreshData();
+      return;
+    }
+    const isMultiMove =
+      selectedDisplayIds.size > 1 &&
+      selectedDisplayIds.has(currentlyDraggingDisplayId);
+    const idsToMove = isMultiMove
+      ? [...selectedDisplayIds]
+      : [currentlyDraggingDisplayId];
+
+    if (targetGroupId !== null) {
+      const invalidId = idsToMove.find(
+        (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
+      );
+      if (invalidId !== undefined) {
+        const draggedDisplay = displaysData.find((d) => d.id === invalidId);
+        const targetGroup = groupsData.find((g) => g.id === targetGroupId);
+        if (targetGroup) {
+          showToast(
+            gettext("Cannot move display") +
+              ` "${draggedDisplay?.name}" (${draggedDisplay?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+              gettext("to group") +
+              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
+              gettext("Aspect ratios must match."),
+            "Error",
+          );
+        }
+        await refreshData();
+        return;
+      }
+    }
+
+    headerDropHandled = true;
+    try {
+      await batchMoveDisplays(idsToMove, targetGroupId);
+    } catch (error) {
+      headerDropHandled = false;
+      console.error("Error moving display to collapsed group:", error);
+      showToast(gettext("Error moving display"), "Error");
+      await refreshData();
+    }
+  });
+}
+
 function updateDisplaySelectionVisuals() {
   document.querySelectorAll(".display-item").forEach((item) => {
     const id = parseInt(item.getAttribute("data-display-id"), 10);
@@ -900,14 +1015,36 @@ function createContextMenu() {
 
   const menu = document.createElement("div");
   menu.id = "display-context-menu";
+  menu.setAttribute("popover", "manual");
   document.body.appendChild(menu);
 
-  document.addEventListener("click", () => {
-    menu.style.display = "none";
+  // Light-dismiss: pointerdown outside the menu closes it
+  document.addEventListener("pointerdown", (e) => {
+    if (menu.matches(":popover-open") && !menu.contains(e.target)) {
+      menu.hidePopover();
+    }
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") menu.style.display = "none";
+    if (e.key === "Escape") menu.hidePopover();
+  });
+
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (menu.matches(":popover-open")) menu.hidePopover();
+    },
+    true,
+  );
+
+  // Clean up anchor-name on the display item when the popover closes
+  menu.addEventListener("toggle", (e) => {
+    if (e.newState === "closed") {
+      const anchored = document.querySelector(
+        ".display-item[style*='anchor-name']",
+      );
+      if (anchored) anchored.style.removeProperty("anchor-name");
+    }
   });
 
   return menu;
@@ -918,6 +1055,13 @@ function showContextMenu(e) {
 
   const menu = document.getElementById("display-context-menu");
   if (!menu) return;
+
+  const anchorEl = e.target.closest(".display-item");
+  if (!anchorEl) return;
+
+  const prev = document.querySelector(".display-item[style*='anchor-name']");
+  if (prev && prev !== anchorEl) prev.style.removeProperty("anchor-name");
+  anchorEl.style.setProperty("anchor-name", "--display-context-anchor");
 
   menu.innerHTML = "";
 
@@ -930,24 +1074,12 @@ function showContextMenu(e) {
       ? `${gettext("Delete selected")} (${count})`
       : gettext("Delete"));
   deleteItem.addEventListener("click", () => {
-    menu.style.display = "none";
+    menu.hidePopover();
     deleteSelectedDisplays();
   });
   menu.appendChild(deleteItem);
 
-  menu.style.display = "block";
-  menu.style.left = `${e.clientX}px`;
-  menu.style.top = `${e.clientY}px`;
-
-  requestAnimationFrame(() => {
-    const menuRect = menu.getBoundingClientRect();
-    if (menuRect.right > window.innerWidth) {
-      menu.style.left = `${e.clientX - menuRect.width}px`;
-    }
-    if (menuRect.bottom > window.innerHeight) {
-      menu.style.top = `${e.clientY - menuRect.height}px`;
-    }
-  });
+  menu.showPopover();
 }
 
 async function deleteSelectedDisplays() {
@@ -984,7 +1116,9 @@ async function deleteSelectedDisplays() {
         } else {
           showToast(gettext("Some displays could not be deleted"), "Error");
         }
-        selectedDisplayIds.clear();
+        idsToDelete.forEach((id, i) => {
+          if (results[i].ok) selectedDisplayIds.delete(id);
+        });
         await refreshData();
       } catch (error) {
         console.error("Error deleting displays:", error);
@@ -1315,7 +1449,7 @@ function renderUngroupedDisplays() {
           };
           updateDisplaySelectionVisuals();
         }
-        showContextMenu(e, display.id);
+        showContextMenu(e);
       });
 
       ungroupedDisplaysDiv.appendChild(displayDiv);
@@ -1324,81 +1458,7 @@ function renderUngroupedDisplays() {
 
   groupDiv.appendChild(ungroupedDisplaysDiv);
 
-  groupDiv.addEventListener("dragenter", () => {
-    if (!globalIsDragging) return;
-    if (ungroupedDisplaysDiv.style.display !== "none") return;
-    if (dragOverGroupEl !== groupDiv) {
-      clearDragOverTimer();
-      dragOverGroupEl = groupDiv;
-      groupDiv.classList.add("drag-over-target");
-      dragOverTimer = setTimeout(() => {
-        ungroupedDisplaysDiv.style.display = "block";
-        const expandIconEl = groupDiv.querySelector(".expand-icon");
-        if (expandIconEl) expandIconEl.textContent = "expand_less";
-        groupDiv.classList.remove("drag-over-target");
-        dragOverTimer = null;
-        dragOverGroupEl = null;
-      }, 500);
-    }
-  });
-
-  groupDiv.addEventListener("dragleave", (e) => {
-    if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
-    if (dragOverGroupEl === groupDiv) {
-      clearDragOverTimer();
-    }
-  });
-
-  groupDiv.addEventListener("dragover", (e) => {
-    if (!globalIsDragging) return;
-    if (ungroupedDisplaysDiv.style.display !== "none") return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-  });
-
-  groupDiv.addEventListener("drop", async (e) => {
-    if (ungroupedDisplaysDiv.style.display !== "none") return;
-    e.preventDefault();
-    clearDragOverTimer();
-    groupDiv.classList.remove("drag-over-target");
-    if (!currentlyDraggingDisplayId || Number.isNaN(currentlyDraggingDisplayId))
-      return;
-    if (currentlyDraggingFromGroupId === null) {
-      await refreshData();
-      return;
-    }
-    const isMultiMove =
-      selectedDisplayIds.size > 1 &&
-      selectedDisplayIds.has(currentlyDraggingDisplayId);
-    const idsToMove = isMultiMove
-      ? [...selectedDisplayIds]
-      : [currentlyDraggingDisplayId];
-    headerDropHandled = true;
-    try {
-      await Promise.all(
-        idsToMove.map((id) =>
-          fetch(
-            `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ display_website_group: null }),
-            },
-          ),
-        ),
-      );
-      selectedDisplayIds.clear();
-      await refreshData();
-    } catch (error) {
-      headerDropHandled = false;
-      console.error("Error moving display to inactive:", error);
-      showToast(gettext("Error moving display"), "Error");
-      await refreshData();
-    }
-  });
+  attachCollapsedGroupDropHandlers(groupDiv, () => ungroupedDisplaysDiv, null);
 
   groupsContainer.appendChild(groupDiv);
 
@@ -1491,25 +1551,7 @@ function renderUngroupedDisplays() {
       }
 
       try {
-        await Promise.all(
-          idsToMove.map((id) =>
-            fetch(
-              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
-              {
-                method: "PATCH",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                  display_website_group: destinationGroupId,
-                }),
-              },
-            ),
-          ),
-        );
-        selectedDisplayIds.clear();
-        await refreshData();
+        await batchMoveDisplays(idsToMove, destinationGroupId);
       } catch (error) {
         console.error("Error updating display group:", error);
         showToast(gettext("Error updating display group"), "Error");
@@ -2519,7 +2561,7 @@ function renderGroups() {
           lastClickedDisplayInfo = { displayId: display.id, groupId: group.id };
           updateDisplaySelectionVisuals();
         }
-        showContextMenu(e, display.id);
+        showContextMenu(e);
       });
 
       displaysDiv.appendChild(displayDiv);
@@ -2527,114 +2569,11 @@ function renderGroups() {
 
     groupDiv.appendChild(displaysDiv);
 
-    groupDiv.addEventListener("dragenter", () => {
-      if (!globalIsDragging) return;
-      const displaysEl = groupDiv.querySelector(".group-displays");
-      if (!displaysEl || displaysEl.style.display !== "none") return;
-      if (dragOverGroupEl !== groupDiv) {
-        clearDragOverTimer();
-        dragOverGroupEl = groupDiv;
-        groupDiv.classList.add("drag-over-target");
-        dragOverTimer = setTimeout(() => {
-          const innerDisplaysEl = groupDiv.querySelector(".group-displays");
-          if (innerDisplaysEl) {
-            innerDisplaysEl.style.display = "block";
-            const expandIconEl = groupDiv.querySelector(".expand-icon");
-            if (expandIconEl) expandIconEl.textContent = "expand_less";
-          }
-          groupDiv.classList.remove("drag-over-target");
-          dragOverTimer = null;
-          dragOverGroupEl = null;
-        }, 500);
-      }
-    });
-
-    groupDiv.addEventListener("dragleave", (e) => {
-      if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
-      if (dragOverGroupEl === groupDiv) {
-        clearDragOverTimer();
-      }
-    });
-
-    groupDiv.addEventListener("dragover", (e) => {
-      if (!globalIsDragging) return;
-      const displaysEl = groupDiv.querySelector(".group-displays");
-      if (!displaysEl || displaysEl.style.display !== "none") return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-    });
-
-    groupDiv.addEventListener("drop", async (e) => {
-      const displaysEl = groupDiv.querySelector(".group-displays");
-      if (!displaysEl || displaysEl.style.display !== "none") return;
-      e.preventDefault();
-      clearDragOverTimer();
-      groupDiv.classList.remove("drag-over-target");
-      if (
-        !currentlyDraggingDisplayId ||
-        Number.isNaN(currentlyDraggingDisplayId)
-      )
-        return;
-      const targetGroupId = getGroupIdFromElement(groupDiv);
-      if (targetGroupId === currentlyDraggingFromGroupId) {
-        await refreshData();
-        return;
-      }
-      const isMultiMove =
-        selectedDisplayIds.size > 1 &&
-        selectedDisplayIds.has(currentlyDraggingDisplayId);
-      const idsToMove = isMultiMove
-        ? [...selectedDisplayIds]
-        : [currentlyDraggingDisplayId];
-
-      const invalidId = idsToMove.find(
-        (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
-      );
-      if (invalidId !== undefined) {
-        const draggedDisplay = displaysData.find((d) => d.id === invalidId);
-        const targetGroup =
-          targetGroupId === null
-            ? null
-            : groupsData.find((g) => g.id === targetGroupId);
-        if (targetGroup) {
-          showToast(
-            gettext("Cannot move display") +
-              ` "${draggedDisplay?.name}" (${draggedDisplay?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
-              gettext("to group") +
-              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
-              gettext("Aspect ratios must match."),
-            "Error",
-          );
-        }
-        await refreshData();
-        return;
-      }
-      headerDropHandled = true;
-      try {
-        await Promise.all(
-          idsToMove.map((id) =>
-            fetch(
-              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
-              {
-                method: "PATCH",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ display_website_group: targetGroupId }),
-              },
-            ),
-          ),
-        );
-        selectedDisplayIds.clear();
-        await refreshData();
-      } catch (error) {
-        headerDropHandled = false;
-        console.error("Error moving display to collapsed group:", error);
-        showToast(gettext("Error moving display"), "Error");
-        await refreshData();
-      }
-    });
+    attachCollapsedGroupDropHandlers(
+      groupDiv,
+      () => groupDiv.querySelector(".group-displays"),
+      group.id,
+    );
 
     groupsContainer.appendChild(groupDiv);
 
@@ -2719,23 +2658,7 @@ function renderGroups() {
         }
 
         try {
-          await Promise.all(
-            idsToMove.map((id) =>
-              fetch(
-                `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
-                {
-                  method: "PATCH",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                  },
-                  body: JSON.stringify({ display_website_group: newGroupId }),
-                },
-              ),
-            ),
-          );
-          selectedDisplayIds.clear();
-          await refreshData();
+          await batchMoveDisplays(idsToMove, newGroupId);
         } catch (error) {
           console.error("Error updating display group:", error);
           showToast(gettext("Error updating display group"), "Error");
