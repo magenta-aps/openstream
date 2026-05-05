@@ -63,6 +63,18 @@ let addGroupModal,
   editRecurringScheduledModal;
 let apiKey = null;
 
+// Multi-select state for displays
+let selectedDisplayIds = new Set();
+let lastClickedDisplayInfo = null;
+
+// Drag tracking
+let globalIsDragging = false;
+let currentlyDraggingDisplayId = null;
+let currentlyDraggingFromGroupId = null;
+let headerDropHandled = false;
+let dragOverTimer = null;
+let dragOverGroupEl = null;
+
 const combineToggleCreate = document.getElementById("combineWithDefaultToggle");
 const combineToggleEdit = document.getElementById(
   "editCombineWithDefaultToggle",
@@ -643,6 +655,60 @@ function openEditDisplayModal(groupId, displayId) {
     aspectRatioNoticeEl.setAttribute("hidden", "true");
   }
 
+  const editDisplayGroupSelectEl = document.getElementById("editDisplayGroup");
+  if (editDisplayGroupSelectEl) {
+    editDisplayGroupSelectEl.innerHTML = "";
+
+    const inactiveOpt = document.createElement("option");
+    inactiveOpt.value = "";
+    inactiveOpt.textContent = gettext("Inactive (No Group)");
+    editDisplayGroupSelectEl.appendChild(inactiveOpt);
+
+    groupsData.forEach((g) => {
+      const opt = document.createElement("option");
+      opt.value = g.id;
+      opt.textContent = g.aspect_ratio
+        ? `${g.name} (${g.aspect_ratio})`
+        : g.name;
+      editDisplayGroupSelectEl.appendChild(opt);
+    });
+
+    if (groupId === "inactive" || groupId === null || groupId === undefined) {
+      editDisplayGroupSelectEl.value = "";
+    } else {
+      editDisplayGroupSelectEl.value = groupId;
+    }
+
+    editDisplayGroupSelectEl.onchange = (e) => {
+      const newGroupIdVal = e.target.value;
+      const newGroupIdNum = newGroupIdVal ? parseInt(newGroupIdVal, 10) : null;
+      const isNowInGroup = newGroupIdNum !== null;
+
+      if (editDisplayAspectRatioEl) {
+        if (isNowInGroup) {
+          const targetGroup = groupsData.find((g) => g.id === newGroupIdNum);
+          if (targetGroup) {
+            setAspectRatioSelectValue(
+              editDisplayAspectRatioEl,
+              targetGroup.aspect_ratio,
+            );
+          }
+          editDisplayAspectRatioEl.disabled = true;
+        } else {
+          editDisplayAspectRatioEl.disabled = false;
+        }
+      }
+
+      if (aspectRatioNoticeEl) {
+        if (isNowInGroup) {
+          aspectRatioNoticeEl.removeAttribute("hidden");
+        } else {
+          aspectRatioNoticeEl.setAttribute("hidden", "true");
+        }
+      }
+    };
+  }
+
   // Build URL dynamically using current domain
   const urlPath =
     "/open-screen?displayWebsiteId=" +
@@ -708,6 +774,41 @@ async function saveDisplayChanges() {
       payload.aspect_ratio = aspectRatio;
     }
 
+    const editDisplayGroupSelectEl =
+      document.getElementById("editDisplayGroup");
+    if (editDisplayGroupSelectEl) {
+      const currentDisplay = displaysData.find(
+        (d) => d.id === parseInt(displayId, 10),
+      );
+      const originalGroupId = currentDisplay
+        ? currentDisplay.display_website_group
+        : null;
+      const newGroupIdValue = editDisplayGroupSelectEl.value;
+      const newGroupId = newGroupIdValue ? parseInt(newGroupIdValue, 10) : null;
+
+      if (originalGroupId !== newGroupId) {
+        if (
+          newGroupId !== null &&
+          !validateDisplayGroupAspectRatio(parseInt(displayId, 10), newGroupId)
+        ) {
+          const targetGroup = groupsData.find((g) => g.id === newGroupId);
+          const displayObj = displaysData.find(
+            (d) => d.id === parseInt(displayId, 10),
+          );
+          if (targetGroup) {
+            alert(
+              gettext("Cannot move display to group") +
+                ` "${targetGroup.name}" — ` +
+                gettext("aspect ratios must match.") +
+                ` (${displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO} vs ${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO})`,
+            );
+          }
+          return;
+        }
+        payload.display_website_group = newGroupId;
+      }
+    }
+
     const res = await fetch(
       `${BASE_URL}/api/display-websites/${displayId}/?branch_id=${selectedBranchID}`,
       {
@@ -730,6 +831,206 @@ async function saveDisplayChanges() {
   } catch (error) {
     console.error("Error updating display:", error);
   }
+}
+
+function clearDragOverTimer() {
+  if (dragOverTimer) {
+    clearTimeout(dragOverTimer);
+    dragOverTimer = null;
+  }
+  if (dragOverGroupEl) {
+    dragOverGroupEl.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
+  }
+}
+
+function updateDisplaySelectionVisuals() {
+  document.querySelectorAll(".display-item").forEach((item) => {
+    const id = parseInt(item.getAttribute("data-display-id"), 10);
+    if (selectedDisplayIds.has(id)) {
+      item.classList.add("selected");
+    } else {
+      item.classList.remove("selected");
+    }
+  });
+}
+
+function toggleDisplaySelection(displayId, groupId, ctrlKey, shiftKey) {
+  if (
+    shiftKey &&
+    lastClickedDisplayInfo &&
+    lastClickedDisplayInfo.groupId === groupId
+  ) {
+    const group =
+      groupId === "inactive" || groupId === null
+        ? { displays: ungroupedDisplays }
+        : groupsData.find((g) => g.id === groupId);
+    if (group) {
+      const displays = group.displays || [];
+      const lastIdx = displays.findIndex(
+        (d) => d.id === lastClickedDisplayInfo.displayId,
+      );
+      const currentIdx = displays.findIndex((d) => d.id === displayId);
+      if (lastIdx !== -1 && currentIdx !== -1) {
+        const start = Math.min(lastIdx, currentIdx);
+        const end = Math.max(lastIdx, currentIdx);
+        for (let i = start; i <= end; i++) {
+          selectedDisplayIds.add(displays[i].id);
+        }
+      }
+    }
+  } else if (ctrlKey) {
+    if (selectedDisplayIds.has(displayId)) {
+      selectedDisplayIds.delete(displayId);
+    } else {
+      selectedDisplayIds.add(displayId);
+    }
+    lastClickedDisplayInfo = { displayId, groupId };
+  } else {
+    selectedDisplayIds.clear();
+    selectedDisplayIds.add(displayId);
+    lastClickedDisplayInfo = { displayId, groupId };
+  }
+  updateDisplaySelectionVisuals();
+}
+
+function createContextMenu() {
+  const existing = document.getElementById("display-context-menu");
+  if (existing) return existing;
+
+  const menu = document.createElement("div");
+  menu.id = "display-context-menu";
+  document.body.appendChild(menu);
+
+  document.addEventListener("click", () => {
+    menu.style.display = "none";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") menu.style.display = "none";
+  });
+
+  return menu;
+}
+
+function showContextMenu(e) {
+  e.preventDefault();
+
+  const menu = document.getElementById("display-context-menu");
+  if (!menu) return;
+
+  menu.innerHTML = "";
+
+  const count = selectedDisplayIds.size;
+  const deleteItem = document.createElement("div");
+  deleteItem.className = "context-menu-item danger";
+  deleteItem.innerHTML =
+    `<span class="material-symbols-outlined me-2" style="font-size: 18px; vertical-align: middle;">delete</span>` +
+    (count > 1
+      ? `${gettext("Delete selected")} (${count})`
+      : gettext("Delete"));
+  deleteItem.addEventListener("click", () => {
+    menu.style.display = "none";
+    deleteSelectedDisplays();
+  });
+  menu.appendChild(deleteItem);
+
+  menu.style.display = "block";
+  menu.style.left = `${e.clientX}px`;
+  menu.style.top = `${e.clientY}px`;
+
+  requestAnimationFrame(() => {
+    const menuRect = menu.getBoundingClientRect();
+    if (menuRect.right > window.innerWidth) {
+      menu.style.left = `${e.clientX - menuRect.width}px`;
+    }
+    if (menuRect.bottom > window.innerHeight) {
+      menu.style.top = `${e.clientY - menuRect.height}px`;
+    }
+  });
+}
+
+async function deleteSelectedDisplays() {
+  if (selectedDisplayIds.size === 0) return;
+
+  const idsToDelete = [...selectedDisplayIds];
+  const count = idsToDelete.length;
+
+  showConfirmModal(
+    count === 1
+      ? gettext("Are you sure you want to delete this display?")
+      : `${gettext("Are you sure you want to delete")} ${count} ${gettext("displays?")}`,
+    async () => {
+      try {
+        const results = await Promise.all(
+          idsToDelete.map((id) =>
+            fetch(
+              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+              {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            ),
+          ),
+        );
+        const allOk = results.every((r) => r.ok);
+        if (allOk) {
+          showToast(
+            count === 1
+              ? gettext("Display deleted")
+              : `${count} ${gettext("displays deleted")}`,
+            "Success",
+          );
+        } else {
+          showToast(gettext("Some displays could not be deleted"), "Error");
+        }
+        selectedDisplayIds.clear();
+        await refreshData();
+      } catch (error) {
+        console.error("Error deleting displays:", error);
+        showToast(gettext("Error deleting displays"), "Error");
+      }
+    },
+  );
+}
+
+function initSidebarResize() {
+  const sidebar = document.getElementById("sidebar");
+  if (!sidebar) return;
+
+  const minWidth = sidebar.offsetWidth;
+  sidebar.style.setProperty("--sidebar-width", `${minWidth}px`);
+
+  const handle = document.createElement("div");
+  handle.id = "sidebar-resize-handle";
+  sidebar.after(handle);
+
+  let isResizing = false;
+
+  handle.addEventListener("mousedown", (e) => {
+    isResizing = true;
+    document.body.style.cursor = "ew-resize";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isResizing) return;
+    const sidebarLeft = sidebar.getBoundingClientRect().left;
+    const newWidth = e.clientX - sidebarLeft;
+    if (newWidth >= minWidth) {
+      sidebar.style.flexBasis = `${newWidth}px`;
+      sidebar.style.setProperty("--sidebar-width", `${newWidth}px`);
+    }
+  });
+
+  document.addEventListener("mouseup", () => {
+    if (isResizing) {
+      isResizing = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+  });
 }
 
 async function loadDisplays() {
@@ -996,18 +1297,134 @@ function renderUngroupedDisplays() {
       };
       displayDiv.appendChild(displayEditIcon);
 
+      displayDiv.addEventListener("click", (e) => {
+        toggleDisplaySelection(
+          display.id,
+          "inactive",
+          e.ctrlKey || e.metaKey,
+          e.shiftKey,
+        );
+      });
+      displayDiv.addEventListener("contextmenu", (e) => {
+        if (!selectedDisplayIds.has(display.id)) {
+          selectedDisplayIds.clear();
+          selectedDisplayIds.add(display.id);
+          lastClickedDisplayInfo = {
+            displayId: display.id,
+            groupId: "inactive",
+          };
+          updateDisplaySelectionVisuals();
+        }
+        showContextMenu(e, display.id);
+      });
+
       ungroupedDisplaysDiv.appendChild(displayDiv);
     });
   }
 
   groupDiv.appendChild(ungroupedDisplaysDiv);
+
+  groupDiv.addEventListener("dragenter", () => {
+    if (!globalIsDragging) return;
+    if (ungroupedDisplaysDiv.style.display !== "none") return;
+    if (dragOverGroupEl !== groupDiv) {
+      clearDragOverTimer();
+      dragOverGroupEl = groupDiv;
+      groupDiv.classList.add("drag-over-target");
+      dragOverTimer = setTimeout(() => {
+        ungroupedDisplaysDiv.style.display = "block";
+        const expandIconEl = groupDiv.querySelector(".expand-icon");
+        if (expandIconEl) expandIconEl.textContent = "expand_less";
+        groupDiv.classList.remove("drag-over-target");
+        dragOverTimer = null;
+        dragOverGroupEl = null;
+      }, 500);
+    }
+  });
+
+  groupDiv.addEventListener("dragleave", (e) => {
+    if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
+    if (dragOverGroupEl === groupDiv) {
+      clearDragOverTimer();
+    }
+  });
+
+  groupDiv.addEventListener("dragover", (e) => {
+    if (!globalIsDragging) return;
+    if (ungroupedDisplaysDiv.style.display !== "none") return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+  });
+
+  groupDiv.addEventListener("drop", async (e) => {
+    if (ungroupedDisplaysDiv.style.display !== "none") return;
+    e.preventDefault();
+    clearDragOverTimer();
+    groupDiv.classList.remove("drag-over-target");
+    if (!currentlyDraggingDisplayId || Number.isNaN(currentlyDraggingDisplayId))
+      return;
+    if (currentlyDraggingFromGroupId === null) {
+      await refreshData();
+      return;
+    }
+    const isMultiMove =
+      selectedDisplayIds.size > 1 &&
+      selectedDisplayIds.has(currentlyDraggingDisplayId);
+    const idsToMove = isMultiMove
+      ? [...selectedDisplayIds]
+      : [currentlyDraggingDisplayId];
+    headerDropHandled = true;
+    try {
+      await Promise.all(
+        idsToMove.map((id) =>
+          fetch(
+            `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+            {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ display_website_group: null }),
+            },
+          ),
+        ),
+      );
+      selectedDisplayIds.clear();
+      await refreshData();
+    } catch (error) {
+      headerDropHandled = false;
+      console.error("Error moving display to inactive:", error);
+      showToast(gettext("Error moving display"), "Error");
+      await refreshData();
+    }
+  });
+
   groupsContainer.appendChild(groupDiv);
 
   Sortable.create(ungroupedDisplaysDiv, {
     group: { name: "shared", pull: true, put: true },
     animation: 150,
     draggable: ".display-item",
+    onStart: function (evt) {
+      globalIsDragging = true;
+      currentlyDraggingDisplayId = parseInt(
+        evt.item.getAttribute("data-display-id"),
+        10,
+      );
+      currentlyDraggingFromGroupId = null;
+    },
     onEnd: async function (evt) {
+      globalIsDragging = false;
+      clearDragOverTimer();
+      currentlyDraggingDisplayId = null;
+      currentlyDraggingFromGroupId = null;
+
+      if (headerDropHandled) {
+        headerDropHandled = false;
+        return;
+      }
+
       if (!evt.to || !evt.from) {
         await refreshData();
         return;
@@ -1036,26 +1453,31 @@ function renderUngroupedDisplays() {
         return;
       }
 
-      if (
-        !validateDisplayGroupAspectRatio(movedDisplayId, destinationGroupId)
-      ) {
-        const display = displaysData.find((d) => d.id === movedDisplayId);
+      const isMultiMove =
+        selectedDisplayIds.size > 1 && selectedDisplayIds.has(movedDisplayId);
+      const idsToMove = isMultiMove
+        ? [...selectedDisplayIds]
+        : [movedDisplayId];
+
+      const invalidId = idsToMove.find(
+        (id) => !validateDisplayGroupAspectRatio(id, destinationGroupId),
+      );
+      if (invalidId !== undefined) {
+        const display = displaysData.find((d) => d.id === invalidId);
         const targetGroup =
           destinationGroupId === null
             ? null
             : groupsData.find((g) => g.id === destinationGroupId);
-
         if (targetGroup) {
           showToast(
             gettext("Cannot move display") +
-              ` "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+              ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
               gettext("to group") +
               ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
               gettext("Aspect ratios must match."),
             "Error",
           );
         }
-
         await refreshData();
         return;
       }
@@ -1069,26 +1491,25 @@ function renderUngroupedDisplays() {
       }
 
       try {
-        const res = await fetch(
-          `${BASE_URL}/api/display-websites/${movedDisplayId}/?branch_id=${selectedBranchID}`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              display_website_group: destinationGroupId,
-            }),
-          },
+        await Promise.all(
+          idsToMove.map((id) =>
+            fetch(
+              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+              {
+                method: "PATCH",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  display_website_group: destinationGroupId,
+                }),
+              },
+            ),
+          ),
         );
-        if (res.ok) {
-          await refreshData();
-        } else {
-          console.error("Failed to update display group");
-          showToast(gettext("Failed to update display group"), "Error");
-          await refreshData();
-        }
+        selectedDisplayIds.clear();
+        await refreshData();
       } catch (error) {
         console.error("Error updating display group:", error);
         showToast(gettext("Error updating display group"), "Error");
@@ -1176,6 +1597,23 @@ async function copyAPIKey() {
 }
 
 function initEventListeners() {
+  // Multi-drag count badge: set before drag starts so it's captured in the ghost
+  document
+    .getElementById("groupsContainer")
+    ?.addEventListener("mousedown", (e) => {
+      const item = e.target.closest(".display-item");
+      if (!item) return;
+      const id = parseInt(item.getAttribute("data-display-id"), 10);
+      if (selectedDisplayIds.has(id) && selectedDisplayIds.size > 1) {
+        item.dataset.multiDragCount = selectedDisplayIds.size;
+      }
+    });
+  document.addEventListener("mouseup", () => {
+    document
+      .querySelectorAll(".display-item[data-multi-drag-count]")
+      .forEach((el) => delete el.dataset.multiDragCount);
+  });
+
   // Button event listeners
   document
     .getElementById("open-add-group-modal-btn")
@@ -2066,10 +2504,138 @@ function renderGroups() {
       };
       displayDiv.appendChild(displayEditIcon);
 
+      displayDiv.addEventListener("click", (e) => {
+        toggleDisplaySelection(
+          display.id,
+          group.id,
+          e.ctrlKey || e.metaKey,
+          e.shiftKey,
+        );
+      });
+      displayDiv.addEventListener("contextmenu", (e) => {
+        if (!selectedDisplayIds.has(display.id)) {
+          selectedDisplayIds.clear();
+          selectedDisplayIds.add(display.id);
+          lastClickedDisplayInfo = { displayId: display.id, groupId: group.id };
+          updateDisplaySelectionVisuals();
+        }
+        showContextMenu(e, display.id);
+      });
+
       displaysDiv.appendChild(displayDiv);
     });
 
     groupDiv.appendChild(displaysDiv);
+
+    groupDiv.addEventListener("dragenter", () => {
+      if (!globalIsDragging) return;
+      const displaysEl = groupDiv.querySelector(".group-displays");
+      if (!displaysEl || displaysEl.style.display !== "none") return;
+      if (dragOverGroupEl !== groupDiv) {
+        clearDragOverTimer();
+        dragOverGroupEl = groupDiv;
+        groupDiv.classList.add("drag-over-target");
+        dragOverTimer = setTimeout(() => {
+          const innerDisplaysEl = groupDiv.querySelector(".group-displays");
+          if (innerDisplaysEl) {
+            innerDisplaysEl.style.display = "block";
+            const expandIconEl = groupDiv.querySelector(".expand-icon");
+            if (expandIconEl) expandIconEl.textContent = "expand_less";
+          }
+          groupDiv.classList.remove("drag-over-target");
+          dragOverTimer = null;
+          dragOverGroupEl = null;
+        }, 500);
+      }
+    });
+
+    groupDiv.addEventListener("dragleave", (e) => {
+      if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
+      if (dragOverGroupEl === groupDiv) {
+        clearDragOverTimer();
+      }
+    });
+
+    groupDiv.addEventListener("dragover", (e) => {
+      if (!globalIsDragging) return;
+      const displaysEl = groupDiv.querySelector(".group-displays");
+      if (!displaysEl || displaysEl.style.display !== "none") return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    });
+
+    groupDiv.addEventListener("drop", async (e) => {
+      const displaysEl = groupDiv.querySelector(".group-displays");
+      if (!displaysEl || displaysEl.style.display !== "none") return;
+      e.preventDefault();
+      clearDragOverTimer();
+      groupDiv.classList.remove("drag-over-target");
+      if (
+        !currentlyDraggingDisplayId ||
+        Number.isNaN(currentlyDraggingDisplayId)
+      )
+        return;
+      const targetGroupId = getGroupIdFromElement(groupDiv);
+      if (targetGroupId === currentlyDraggingFromGroupId) {
+        await refreshData();
+        return;
+      }
+      const isMultiMove =
+        selectedDisplayIds.size > 1 &&
+        selectedDisplayIds.has(currentlyDraggingDisplayId);
+      const idsToMove = isMultiMove
+        ? [...selectedDisplayIds]
+        : [currentlyDraggingDisplayId];
+
+      const invalidId = idsToMove.find(
+        (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
+      );
+      if (invalidId !== undefined) {
+        const draggedDisplay = displaysData.find((d) => d.id === invalidId);
+        const targetGroup =
+          targetGroupId === null
+            ? null
+            : groupsData.find((g) => g.id === targetGroupId);
+        if (targetGroup) {
+          showToast(
+            gettext("Cannot move display") +
+              ` "${draggedDisplay?.name}" (${draggedDisplay?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+              gettext("to group") +
+              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
+              gettext("Aspect ratios must match."),
+            "Error",
+          );
+        }
+        await refreshData();
+        return;
+      }
+      headerDropHandled = true;
+      try {
+        await Promise.all(
+          idsToMove.map((id) =>
+            fetch(
+              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+              {
+                method: "PATCH",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ display_website_group: targetGroupId }),
+              },
+            ),
+          ),
+        );
+        selectedDisplayIds.clear();
+        await refreshData();
+      } catch (error) {
+        headerDropHandled = false;
+        console.error("Error moving display to collapsed group:", error);
+        showToast(gettext("Error moving display"), "Error");
+        await refreshData();
+      }
+    });
+
     groupsContainer.appendChild(groupDiv);
 
     // Sortable for drag-and-drop
@@ -2077,7 +2643,25 @@ function renderGroups() {
       group: { name: "shared", pull: true, put: true },
       animation: 150,
       draggable: ".display-item",
+      onStart: function (evt) {
+        globalIsDragging = true;
+        currentlyDraggingDisplayId = parseInt(
+          evt.item.getAttribute("data-display-id"),
+          10,
+        );
+        currentlyDraggingFromGroupId = group.id;
+      },
       onEnd: async function (evt) {
+        globalIsDragging = false;
+        clearDragOverTimer();
+        currentlyDraggingDisplayId = null;
+        currentlyDraggingFromGroupId = null;
+
+        if (headerDropHandled) {
+          headerDropHandled = false;
+          return;
+        }
+
         if (!evt.to || !evt.from) {
           await refreshData();
           return;
@@ -2105,47 +2689,53 @@ function renderGroups() {
           return;
         }
 
-        if (!validateDisplayGroupAspectRatio(movedDisplayId, newGroupId)) {
-          const display = displaysData.find((d) => d.id === movedDisplayId);
+        const isMultiMove =
+          selectedDisplayIds.size > 1 && selectedDisplayIds.has(movedDisplayId);
+        const idsToMove = isMultiMove
+          ? [...selectedDisplayIds]
+          : [movedDisplayId];
+
+        const invalidId = idsToMove.find(
+          (id) => !validateDisplayGroupAspectRatio(id, newGroupId),
+        );
+        if (invalidId !== undefined) {
+          const display = displaysData.find((d) => d.id === invalidId);
           const targetGroup =
             newGroupId === null
               ? null
               : groupsData.find((g) => g.id === newGroupId);
-
           if (targetGroup) {
             showToast(
               gettext("Cannot move display") +
-                ` "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+                ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
                 gettext("to group") +
                 ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
                 gettext("Aspect ratios must match."),
               "Error",
             );
           }
-
           await refreshData();
           return;
         }
 
         try {
-          const res = await fetch(
-            `${BASE_URL}/api/display-websites/${movedDisplayId}/?branch_id=${selectedBranchID}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ display_website_group: newGroupId }),
-            },
+          await Promise.all(
+            idsToMove.map((id) =>
+              fetch(
+                `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+                {
+                  method: "PATCH",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({ display_website_group: newGroupId }),
+                },
+              ),
+            ),
           );
-          if (res.ok) {
-            await refreshData();
-          } else {
-            console.error("Failed to update display group");
-            showToast(gettext("Failed to update display group"), "Error");
-            await refreshData();
-          }
+          selectedDisplayIds.clear();
+          await refreshData();
         } catch (error) {
           console.error("Error updating display group:", error);
           showToast(gettext("Error updating display group"), "Error");
@@ -4163,6 +4753,8 @@ document.addEventListener("DOMContentLoaded", async function () {
   initEventListeners();
 
   await refreshData();
+  createContextMenu();
+  initSidebarResize();
   initCalendar();
   initOrgUrlRouting();
 

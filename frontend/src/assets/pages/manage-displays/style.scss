@@ -213,7 +213,10 @@ a {
 
 .group-title {
   font-weight: bold;
-  max-width: 6.5rem;
+  max-width: calc(var(--sidebar-width, 16rem) - 8rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .group-displays {
@@ -231,11 +234,49 @@ a {
   padding: 5px;
   border-radius: 4px;
   margin-bottom: 5px;
-  cursor: move;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &:hover {
     background-color: $secondary-accent-hover;
     color: $black;
+  }
+
+  &.selected {
+    background-color: rgba($neutral-blue, 0.12);
+    box-shadow: inset 2px 0 0 $neutral-blue;
+
+    &:hover {
+      background-color: rgba($neutral-blue, 0.2);
+    }
+  }
+
+  &[data-multi-drag-count] {
+    position: relative;
+
+    &::after {
+      content: "×" attr(data-multi-drag-count);
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background-color: $neutral-blue;
+      color: $white;
+      border-radius: 10px;
+      min-width: 20px;
+      height: 20px;
+      font-size: 0.65rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      pointer-events: none;
+      z-index: 10;
+      line-height: 1;
+    }
   }
 }
 
@@ -460,4 +501,55 @@ a {
 
 .fc-event {
   margin: 0.3rem !important;
+}
+
+/* ========== Context Menu ========== */
+#display-context-menu {
+  position: fixed;
+  z-index: 9999;
+  background: $white;
+  border: 1px solid $light-gray;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba($black, 0.15);
+  padding: 4px 0;
+  display: none;
+  min-width: 180px;
+
+  .context-menu-item {
+    padding: 8px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    font-size: 0.9rem;
+
+    &:hover {
+      background-color: $lightest-gray;
+    }
+
+    &.danger {
+      color: $error-red;
+    }
+  }
+}
+
+/* ========== Drag-Over Collapsed Group ========== */
+.group.drag-over-target {
+  outline: 2px solid $darkest-gray;
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: copy;
+}
+
+/* ========== Sidebar Resize Handle ========== */
+#sidebar-resize-handle {
+  width: 6px;
+  cursor: ew-resize;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s;
+
+  &:hover {
+    background: $light-gray;
+  }
 }
