@@ -4679,23 +4679,11 @@
     "de": "Speed Admin Stundenplanfolie",
     "no": "Speed Admin Schedule Slide"
   },
-  "Speed Admin Configuration Form": {
-    "da": "Speed Admin Konfigurationsformular",
-    "sv": "Speed Admin konfigurationsformulär",
-    "de": "Speed Admin Konfigurationsformular",
-    "no": "Speed Admin konfigurasjonsformular"
-  },
   "News Ticker Widget": {
     "da": "Nyhedsticker Widget",
     "sv": "Nyhetsrullningswidget",
     "de": "Newsticker-Widget",
     "no": "Nyhets-ticker-widget"
-  },
-  "Newsticker Configuration Form": {
-    "da": "Nyhedsticker Konfigurationsformular",
-    "sv": "Nyhetsrullningens konfigurationsformulär",
-    "de": "Newsticker-Konfigurationsformular",
-    "no": "Nyhets-ticker-konfigurasjonsformular"
   },
   "News Feed with Image": {
     "da": "Nyhedsfeed med Billede",
@@ -4703,29 +4691,11 @@
     "de": "Nachrichten-Feed mit Bild",
     "no": "Nyhetsfeed med bilde"
   },
-  "News Feed with Image Configuration": {
-    "da": "Nyhedsfeed med Billede Konfiguration",
-    "sv": "Nyhetsflöde med bildkonfiguration",
-    "de": "Nachrichten-Feed mit Bild Konfiguration",
-    "no": "Nyhetsfeed med bildekonfigurasjon"
-  },
   "KMD Foreningsportalen Slide": {
     "da": "KMD Foreningsportalen Slide",
     "sv": "KMD Föreningsportalen Slide",
     "de": "KMD Foreningsportalen Folie",
     "no": "KMD Foreningsportalen Slide"
-  },
-  "KMD Foreningsportalen Configuration Form": {
-    "da": "KMD Foreningsportalen Konfigurationsformular",
-    "sv": "KMD Föreningsportalen konfigurationsformulär",
-    "de": "KMD Foreningsportalen Konfigurationsformular",
-    "no": "KMD Foreningsportalen konfigurasjonsformular"
-  },
-  "Frontdesk LTK Borgerservice Configuration Form": {
-    "da": "Frontdesk LTK Borgerservice Konfigurationsformular",
-    "sv": "Frontdesk LTK Borgerservice konfigurationsformulär",
-    "de": "Frontdesk LTK Borgerservice Konfigurationsformular",
-    "no": "Frontdesk LTK Borgerservice konfigurasjonsformular"
   },
   "Dream Broker Video Player": {
     "da": "Dream Broker Videoafspiller",
@@ -4733,23 +4703,11 @@
     "de": "Dream Broker Video-Player",
     "no": "Dream Broker Video Player"
   },
-  "Dreambroker Video Configuration": {
-    "da": "Dreambroker Video Konfiguration",
-    "sv": "Dreambroker videokonfiguration",
-    "de": "Dreambroker-Video-Konfiguration",
-    "no": "Dreambroker videokonfigurasjon"
-  },
   "DR Channel Stream": {
     "da": "DR Kanal Stream",
     "sv": "DR-kanalström",
     "de": "DR-Kanal-Stream",
     "no": "DR Channel Stream"
-  },
-  "DR Channel Stream Configuration": {
-    "da": "DR Kanal Stream Konfiguration",
-    "sv": "DR-kanalströmkonfiguration",
-    "de": "DR-Kanal-Stream-Konfiguration",
-    "no": "DR Channel Stream-konfigurasjon"
   },
   "DDF Events Slide": {
     "da": "DDF Events Slide",
@@ -4757,23 +4715,11 @@
     "de": "DDF-Ereignisse-Folie",
     "no": "DDF Events Slide"
   },
-  "DDF Events Configuration Form": {
-    "da": "DDF Events Konfigurationsformular",
-    "sv": "DDF Events konfigurationsformulär",
-    "de": "DDF-Ereignisse Konfigurationsformular",
-    "no": "DDF Events konfigurasjonsformular"
-  },
   "Clock Widget": {
     "da": "Ur Widget",
     "sv": "Klockwidget",
     "de": "Uhr-Widget",
     "no": "Klokke-widget"
-  },
-  "Clock Widget Configuration": {
-    "da": "Ur Widget Konfiguration",
-    "sv": "Klockwidgetkonfiguration",
-    "de": "Uhr-Widget-Konfiguration",
-    "no": "Klokke-widget-konfigurasjon"
   },
   "Duplicate": {
     "da": "Dupliker",
@@ -5296,12 +5242,6 @@
     "sv": "Sök namn, läge, kategori, bildförhållande eller taggar...",
     "de": "Name, Modus, Kategorie, Seitenverhältnis oder Tags suchen...",
     "no": "Søk navn, modus, kategori, størrelsesforhold eller tagger..."
-  },
-  "WinKAS Bookings Slide - Configuration": {
-    "da": "WinKAS bookingslide - konfiguration",
-    "sv": "WinKAS Booknings-Slide - konfiguration",
-    "de": "WinKAS-Buchungen-Folie - Konfiguration",
-    "no": "WinKAS Bookings Slide - Konfigurasjon"
   },
   "Select aspect ratio": {
     "da": "Vælg billedformat",
@@ -6293,23 +6233,11 @@
     "de": "Kuratierte Vorlagenbibliothek",
     "no": "Kuratert malbibliotek"
   },
-  "DDF Opening Hours Configuration Form": {
-    "da": "DDF Åbningstider Konfigurationsformular",
-    "sv": "DDF Öppettider konfigurationsformulär",
-    "de": "DDF-Öffnungszeiten Konfigurationsformular",
-    "no": "DDF åpningstider konfigurasjonsformular"
-  },
   "DDF Opening Hours Slide": {
     "da": "DDF Åbningstider Slide",
     "sv": "DDF Öppettider Slide",
     "de": "DDF-Öffnungszeiten-Folie",
     "no": "DDF åpningstider slide"
-  },
-  "Date form": {
-    "da": "Datoformular",
-    "sv": "Datumformulär",
-    "de": "Datumsformat",
-    "no": "Datoformular"
   },
   "Date widget": {
     "da": "Dato-widget",
@@ -7654,12 +7582,6 @@
     "sv": "DDF Events Marquee",
     "de": "DDF Events Marquee",
     "no": "DDF Events Marquee"
-  },
-  "DDF Events Rolling Configuration Form": {
-    "da": "DDF Events Rolling Konfigurationsformular",
-    "sv": "DDF Events Rolling Konfigurationsformulär",
-    "de": "DDF Events Rolling Konfigurationsformular",
-    "no": "DDF Events Rolling Konfigurasjonsform"
   },
   "DDF Opening Hours": {
     "da": "DDF Åbningstider",
