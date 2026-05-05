@@ -1016,7 +1016,7 @@ function toggleDisplaySelection(displayId, groupId, ctrlKey, shiftKey) {
         }
       }
     }
-  } else if (ctrlKey) {
+  } else if (shiftKey || ctrlKey) {
     if (selectedDisplayIds.has(displayId)) {
       selectedDisplayIds.delete(displayId);
     } else {
