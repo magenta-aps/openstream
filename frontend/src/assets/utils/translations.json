@@ -7949,16 +7949,16 @@
     "de": "Seitenverhältnisse müssen übereinstimmen.",
     "no": "bildeforhold må stemme overens."
   },
-  "displays deleted": {
-    "da": "skærme slettet",
-    "sv": "skärmar borttagna",
-    "de": "Displays gelöscht",
-    "no": "skjermer slettet"
+  "Are you sure you want to delete %(count)s displays?": {
+    "sv": "Är du säker på att du vill ta bort %(count)s skärmar?",
+    "de": "Möchten Sie %(count)s Displays löschen?",
+    "no": "Er du sikker på at du vil slette %(count)s skjermer?",
+    "da": "Er du sikker på at du vil slette %(count)s skærme?"
   },
-  "displays?": {
-    "da": "skærme?",
-    "sv": "skärmar?",
-    "de": "Displays?",
-    "no": "skjermer?"
+  "%(count)s displays deleted": {
+    "sv": "%(count)s skärmar borttagna",
+    "de": "%(count)s Displays gelöscht",
+    "no": "%(count)s skjermer slettet",
+    "da": "%(count)s skærme slettet"
   }
 }
