@@ -54,29 +54,59 @@ Ved klik på ellipse tegnet (de tre prikker) ved hvert billede / video, kan file
 ![Indsæt billede](/docs/docs_images/da/edit_content_add_image_da.png) 
 
 **Billede Værktøjslinje**  
-Når der klikkes på et billedelement på slidet i editoren, dukker en værktøjslinje op under den primære værktøjslinje. Her kan billedet skiftes ud og en billede editor kan åbnes (beskæring, rotation mm.). Billedets indstillinger for justering (horisontalt og vertikalt) og størrelse (skaler, stræk eller original) kan også redigeres ved værktøjslinjen.  
+Når der klikkes på et billedelement på slidet i editoren, dukker en værktøjslinje op under den primære værktøjslinje. Her kan billedet skiftes ud og en **billede editor** kan åbnes (beskæring, rotation mm.). Billedets **indstillinger for justering** (horisontalt og vertikalt) og **størrelse** (skaler, stræk eller original) kan også redigeres ved værktøjslinjen.  
 
 **Video Værktøjslinje**  
-Når der klikkes på et videoelement på slidet i editoren, dukker der også en værktøjslinje op under den primære værktøjslinje. Her kan videoen skiftes ud og dens indstillinger for lydstyrke og justering (horisontalt og vertikalt) kan redigeres.  
+Når der klikkes på et videoelement på slidet i editoren, dukker der også en værktøjslinje op under den primære værktøjslinje. Her kan videoen skiftes ud og dens indstillinger for **lydstyrke** og **indstillinger for justering** (horisontalt og vertikalt) kan redigeres.  
 
-### Tekst element
+### Tekstboks element
+Ved tilføjelse af et tekstboks element dukker en tekstboks op på slidet. I dette element kan du skrive og indsætte din ønsket tekst. Ved tekst elementets værktøjslinje kan der vælges skrifttype og skriftfarve ud fra de globale tilgængelige skrifttyper. *(Læs mere om disse ved [Afsnittet om Globale indstillinger](#04_Global_Settings#41-skrifttyper-og-farver))*. Skriftstørrelse og indstillinger for fed, kursiv eller understreget skrift kan også indstilles ved værktøjslinjen.
+
+**OBS:** Det er muligt for organisations administratorer at slå fed, kursiv og understreget tekst indstillinger fra for organisationen, hvis de tilgængelige skrifttyper ikke understøtter det. Læs mere om dette ved [Afsnittet om Brugerdefinerede skriftyper](#04_Global_Settings#411-brugerdefinerede-skrifttyper). 
+
+Ved værktøjslinjen er det desuden muligt at justere teksten placering *(Venstre, center eller højre justeret, samt top, midt eller bund)*. Det er muligt at markere dele af teksten i en tekstboks og give teksten forskellige skrifttype, størrelse mm. i samme tekstboks.
+
+![Tekstboks](/docs/docs_images/da/edit_content_textbox_da.png) 
 
 ### Dynamisk indhold element (Integrationer og widgets)
+Som noget helt særligt i OpenStream er det muligt at benytte integrationer og widgets i dit indhold. Det kan være alt fra at få automatisk hentet og vist åbningstider, til at hente og vise kommende begivender i kommunen. Vi har et udvalg af eksisterende integrationer og widgets, som kan gøres tilgængelig for organisationen, og der er mulighed for at få speciellavet en integration til lige det I har brug for. 
+
+Integrationer og widgets kan være smarte at benytte til at vise informationer, der har skiftende indhold, såsom en begivenhedsoversigt eller et køsystem. Det kan også bruges til at vise en nyhedsoversigt fra DR, vejret i dit lokalområde eller blot klokken og dagens dato. Elementer med dynamisk indhold bliver automatisk opdateret på skærmene løbende, så dit indhold viser brugerne de ønskede informationer. 
+
+Ved klik på ikonet for et element med dynamisk indhold dukker et modal vindue op med en oversigt over de tilgængelige integrationer og widgets. Herfra er det muligt at åbne et ønsket stykke indhold, hvorefter en formular til at indstille det valgte elementet kommer frem. Det er muligt at ændre disse indstillinger når som helst ved et eksisterende element på slidet. 
+
+Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vores nyhedsticker, der kan indstilles til at vise klokken, nyheder fra DR, samt vejret fra en ønsket lokation:  
+
+![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png) 
 
 ### Integreret Webside element
+Ved globus ikonet kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside.
 
 ### Form element
-
-### Boks element
+Det er muligt at indsætte en form ved brug af form elementet. Dette kan være alt fra en firkant, trekant eller rundt element til hjerter, pile eller stjerner. Typen af form kan vælges ved "Skift Form" knappen, og dens omridse, farve og størrelse kan redigeres ved værktøjslinjen.
 
 ### Maske element
+Ved maske elementet er det muligt at vælge et stykke indhold (eks. billede, video eller farve) og derefter vælge en maske, som indholdet skal beskæres til. Det kunne som eksempel være et billede, der skal vises i en hjerte form, som eksemplet herunder viser:   
+![Maske element](/docs/docs_images/da/edit_content_mask_da.png) 
+Det valgte indhold kan tilpasses til at dække eller fylde ud, og masken kan ligeledes tilpasses til at følge indholdet eller strække sig.
+
+### Boks element
+Boks elementet minder om form elementet, men har en fast form af en boks. Dette element er god til at indsætte som værende et baggrundselement bag andre elementer, hvor dens farve kan fungere som baggrundsfarve.  
+
+**Tip:** Indsæt et boks element og træk dens størrelse ud til at fylde hele slidet. Derved er det muligt at sætte en baggrundsfarve på hele slidet.
 
 ### HTML element
+Ved "<>" ikonet kan et HTML element tilføjes til slidet. Dette element gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved klik på ikonet åbner et modal vindue sig, som indeholder en live-editor inddelt i fire områder: HTML kode, CSS kode, JavaScript kode og til sidst en live forhåndsvisning af din kode. Ved klik på "Gem" knappen gemmes elementets kode, og elementet bliver tilføjet til slidet.    
+**OBS:** Det er muligt at opdatere forhåndsvisningen manuelt ved klik på "Opdater Forhåndsvisning" knappen.
+
+![HTML element](/docs/docs_images/da/edit_content_html_da.png) 
 
 ### Tabel element
+Tabel elementet viser en tabel med et valgfrit antal rækker og kolonner. Ved struktur indstillingen i værktøjslinjen kan dette indstilles, samt størrelsen af celler. Skriftstørrelsen og skrifttypen i tabellen kan også indstilles, samt de ønsket farver.   
+![Tabel element](/docs/docs_images/da/edit_content_table_da.png) 
 
 ### QR element
-
+QR elementet gør det muligt at oprette en QR-kode.
 
 ## Lag sidebar
 
