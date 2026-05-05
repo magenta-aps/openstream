@@ -845,6 +845,26 @@ function clearDragOverTimer() {
   }
 }
 
+function warnIfAspectRatioMismatch(idsToMove, targetGroupId) {
+  const invalidId = idsToMove.find(
+    (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
+  );
+  if (invalidId === undefined) return false;
+  const display = displaysData.find((d) => d.id === invalidId);
+  const targetGroup = groupsData.find((g) => g.id === targetGroupId);
+  if (targetGroup) {
+    showToast(
+      gettext("Cannot move display") +
+        ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
+        gettext("to group") +
+        ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
+        gettext("Aspect ratios must match."),
+      "Error",
+    );
+  }
+  return true;
+}
+
 async function batchMoveDisplays(idsToMove, targetGroupId) {
   const results = await Promise.all(
     idsToMove.map((id) =>
@@ -864,7 +884,9 @@ async function batchMoveDisplays(idsToMove, targetGroupId) {
   if (!results.every((r) => r.ok)) {
     showToast(gettext("Error moving display"), "Error");
   }
-  selectedDisplayIds.clear();
+  idsToMove.forEach((id, i) => {
+    if (results[i].ok) selectedDisplayIds.delete(id);
+  });
   await refreshData();
 }
 
@@ -929,26 +951,9 @@ function attachCollapsedGroupDropHandlers(
       ? [...selectedDisplayIds]
       : [currentlyDraggingDisplayId];
 
-    if (targetGroupId !== null) {
-      const invalidId = idsToMove.find(
-        (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
-      );
-      if (invalidId !== undefined) {
-        const draggedDisplay = displaysData.find((d) => d.id === invalidId);
-        const targetGroup = groupsData.find((g) => g.id === targetGroupId);
-        if (targetGroup) {
-          showToast(
-            gettext("Cannot move display") +
-              ` "${draggedDisplay?.name}" (${draggedDisplay?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
-              gettext("to group") +
-              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
-              gettext("Aspect ratios must match."),
-            "Error",
-          );
-        }
-        await refreshData();
-        return;
-      }
+    if (warnIfAspectRatioMismatch(idsToMove, targetGroupId)) {
+      await refreshData();
+      return;
     }
 
     headerDropHandled = true;
@@ -1095,7 +1100,10 @@ async function deleteSelectedDisplays() {
   showConfirmModal(
     count === 1
       ? gettext("Are you sure you want to delete this display?")
-      : `${gettext("Are you sure you want to delete")} ${count} ${gettext("displays?")}`,
+      : gettext("Are you sure you want to delete %(count)s displays?").replace(
+          "%(count)s",
+          count,
+        ),
     async () => {
       try {
         const results = await Promise.all(
@@ -1114,7 +1122,10 @@ async function deleteSelectedDisplays() {
           showToast(
             count === 1
               ? gettext("Display deleted")
-              : `${count} ${gettext("displays deleted")}`,
+              : gettext("%(count)s displays deleted").replace(
+                  "%(count)s",
+                  count,
+                ),
             "Success",
           );
         } else {
@@ -1523,25 +1534,7 @@ function renderUngroupedDisplays() {
         ? [...selectedDisplayIds]
         : [movedDisplayId];
 
-      const invalidId = idsToMove.find(
-        (id) => !validateDisplayGroupAspectRatio(id, destinationGroupId),
-      );
-      if (invalidId !== undefined) {
-        const display = displaysData.find((d) => d.id === invalidId);
-        const targetGroup =
-          destinationGroupId === null
-            ? null
-            : groupsData.find((g) => g.id === destinationGroupId);
-        if (targetGroup) {
-          showToast(
-            gettext("Cannot move display") +
-              ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
-              gettext("to group") +
-              ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
-              gettext("Aspect ratios must match."),
-            "Error",
-          );
-        }
+      if (warnIfAspectRatioMismatch(idsToMove, destinationGroupId)) {
         await refreshData();
         return;
       }
@@ -1563,6 +1556,7 @@ function renderUngroupedDisplays() {
       }
     },
   });
+  updateDisplaySelectionVisuals();
 }
 
 async function loadSlideshows() {
@@ -2638,25 +2632,7 @@ function renderGroups() {
           ? [...selectedDisplayIds]
           : [movedDisplayId];
 
-        const invalidId = idsToMove.find(
-          (id) => !validateDisplayGroupAspectRatio(id, newGroupId),
-        );
-        if (invalidId !== undefined) {
-          const display = displaysData.find((d) => d.id === invalidId);
-          const targetGroup =
-            newGroupId === null
-              ? null
-              : groupsData.find((g) => g.id === newGroupId);
-          if (targetGroup) {
-            showToast(
-              gettext("Cannot move display") +
-                ` "${display?.name}" (${display?.aspect_ratio || DEFAULT_ASPECT_RATIO}) ` +
-                gettext("to group") +
-                ` "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). ` +
-                gettext("Aspect ratios must match."),
-              "Error",
-            );
-          }
+        if (warnIfAspectRatioMismatch(idsToMove, newGroupId)) {
           await refreshData();
           return;
         }
@@ -2672,6 +2648,7 @@ function renderGroups() {
     });
   });
   updateSelectAllCheckbox();
+  updateDisplaySelectionVisuals();
 }
 
 function toggleGroup(iconEl) {
