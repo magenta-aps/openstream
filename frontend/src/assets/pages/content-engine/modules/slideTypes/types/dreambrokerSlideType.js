@@ -154,7 +154,6 @@ export const DreambrokerSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 4,
       config: config,
       integrationName: "Dreambroker Video",
     };

@@ -194,7 +194,6 @@ export const NewsfeedWithImageSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 3,
       config: config,
       integrationName: "Newsfeed with Image",
     };

@@ -3,7 +3,13 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+  validateRequired,
+} from "../slideTypeUtils.js";
 import {
   queryParams,
   shouldUseApiKeyInSlideTypeIframe,
@@ -15,11 +21,11 @@ export const DDFEventsRolling = {
     "Displays events from the Danish Digital Library, but in a marquee format",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _librariesData: null,
   currentLibrariesData: null,
-  eventListenerCleanup: [],
+  _controller: null,
   previewElements: null,
   previewAbortController: null,
   previewRefreshTimeout: null,
@@ -115,7 +121,7 @@ export const DDFEventsRolling = {
       const config = this.getDefaultConfig(existingConfig);
       this.initializeManualSelection(config);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/ddf-events-marquee-form",
         "DDF Events Marquee Form",
         () => {
@@ -127,7 +133,7 @@ export const DDFEventsRolling = {
       );
     } catch (error) {
       console.error("Error generating DDF Events Rolling form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize DDF Events Rolling form: ${error.message}`,
         "DDF Events Rolling Form",
       );
@@ -973,12 +979,13 @@ export const DDFEventsRolling = {
       return;
     }
 
-    this.eventListenerCleanup = [];
+    this._controller?.abort();
+    this._controller = new AbortController();
+    const { signal } = this._controller;
 
-    const kommuneListener = SlideTypeUtils.setupEventListener(
-      "kommuneSelect",
+    kommuneSelect.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         this.updateLibraryOptions(event.target.value, []);
         this.updateCategoryOptions(event.target.value, []);
 
@@ -991,14 +998,12 @@ export const DDFEventsRolling = {
 
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (kommuneListener) this.eventListenerCleanup.push(kommuneListener);
 
-    const libraryClickListener = SlideTypeUtils.setupEventListener(
-      "libraryCheckboxContainer",
+    libraryContainer.addEventListener(
       "click",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1018,15 +1023,12 @@ export const DDFEventsRolling = {
           }, 0);
         }
       },
-      this,
+      { signal },
     );
-    if (libraryClickListener)
-      this.eventListenerCleanup.push(libraryClickListener);
 
-    const libraryChangeListener = SlideTypeUtils.setupEventListener(
-      "libraryCheckboxContainer",
+    libraryContainer.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1037,15 +1039,12 @@ export const DDFEventsRolling = {
           this.schedulePreviewRefresh(100);
         }
       },
-      this,
+      { signal },
     );
-    if (libraryChangeListener)
-      this.eventListenerCleanup.push(libraryChangeListener);
 
-    const categoryListener = SlideTypeUtils.setupEventListener(
-      "categoryCheckboxContainer",
+    categoryContainer.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1056,14 +1055,12 @@ export const DDFEventsRolling = {
           this.schedulePreviewRefresh(100);
         }
       },
-      this,
+      { signal },
     );
-    if (categoryListener) this.eventListenerCleanup.push(categoryListener);
 
-    const contentListener = SlideTypeUtils.setupEventListener(
-      "content-checkbox-container",
+    document.getElementById("content-checkbox-container")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (
           event?.target &&
           event.target instanceof HTMLInputElement &&
@@ -1074,14 +1071,12 @@ export const DDFEventsRolling = {
           this.schedulePreviewRefresh(100);
         }
       },
-      this,
+      { signal },
     );
-    if (contentListener) this.eventListenerCleanup.push(contentListener);
 
-    const librarySelectAllListener = SlideTypeUtils.setupEventListener(
-      "librarySelectAll",
+    document.getElementById("librarySelectAll")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!(target instanceof HTMLInputElement)) return;
         this.applySelectAll({
@@ -1092,15 +1087,12 @@ export const DDFEventsRolling = {
         this.syncLibrarySelectAllState();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (librarySelectAllListener)
-      this.eventListenerCleanup.push(librarySelectAllListener);
 
-    const categorySelectAllListener = SlideTypeUtils.setupEventListener(
-      "categorySelectAll",
+    document.getElementById("categorySelectAll")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!(target instanceof HTMLInputElement)) return;
         this.applySelectAll({
@@ -1111,15 +1103,12 @@ export const DDFEventsRolling = {
         this.syncCategorySelectAllState();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (categorySelectAllListener)
-      this.eventListenerCleanup.push(categorySelectAllListener);
 
-    const contentSelectAllListener = SlideTypeUtils.setupEventListener(
-      "content-select-all",
+    document.getElementById("content-select-all")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!(target instanceof HTMLInputElement)) return;
         this.applySelectAll({
@@ -1131,86 +1120,68 @@ export const DDFEventsRolling = {
         this.syncContentSelectAllState();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (contentSelectAllListener)
-      this.eventListenerCleanup.push(contentSelectAllListener);
 
-    const automaticModeListener = SlideTypeUtils.setupEventListener(
-      "ddfModeAutomatic",
+    document.getElementById("ddfModeAutomatic")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (!event?.target?.checked) return;
         this.updateModeVisibility("automatic");
         this.renderSelectedEventsSummary();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (automaticModeListener)
-      this.eventListenerCleanup.push(automaticModeListener);
 
-    const manualModeListener = SlideTypeUtils.setupEventListener(
-      "ddfModeManual",
+    document.getElementById("ddfModeManual")?.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (!event?.target?.checked) return;
         this.updateModeVisibility("manual");
         this.renderSelectedEventsSummary();
         this.schedulePreviewRefresh(0);
       },
-      this,
+      { signal },
     );
-    if (manualModeListener) this.eventListenerCleanup.push(manualModeListener);
 
-    const daysListener = SlideTypeUtils.setupEventListener(
-      "nrOfDaysInput",
+    document.getElementById("nrOfDaysInput")?.addEventListener(
       "input",
-      function () {
+      () => {
         this.schedulePreviewRefresh(200);
       },
-      this,
+      { signal },
     );
-    if (daysListener) this.eventListenerCleanup.push(daysListener);
 
-    const searchListener = SlideTypeUtils.setupEventListener(
-      "eventSearchInput",
+    document.getElementById("eventSearchInput")?.addEventListener(
       "input",
-      function (event) {
+      (event) => {
         if (this.getSelectionMode() !== "manual") return;
         this.manualSearchTerm = event?.target?.value || "";
         this.schedulePreviewRefresh(300);
       },
-      this,
+      { signal },
     );
-    if (searchListener) this.eventListenerCleanup.push(searchListener);
 
-    const showFreeEventsListener = SlideTypeUtils.setupEventListener(
-      "showFreeEvents",
+    document.getElementById("showFreeEvents")?.addEventListener(
       "change",
-      function () {
+      () => {
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (showFreeEventsListener)
-      this.eventListenerCleanup.push(showFreeEventsListener);
 
-    const showPaidEventsListener = SlideTypeUtils.setupEventListener(
-      "showPaidEvents",
+    document.getElementById("showPaidEvents")?.addEventListener(
       "change",
-      function () {
+      () => {
         this.schedulePreviewRefresh(100);
       },
-      this,
+      { signal },
     );
-    if (showPaidEventsListener)
-      this.eventListenerCleanup.push(showPaidEventsListener);
 
-    const previewSelectionListener = SlideTypeUtils.setupEventListener(
-      "eventPreviewList",
+    previewList.addEventListener(
       "change",
-      function (event) {
+      (event) => {
         if (this.getSelectionMode() !== "manual") return;
         const target = event?.target;
         if (
@@ -1248,15 +1219,12 @@ export const DDFEventsRolling = {
           listItem.classList.toggle("active", target.checked);
         }
       },
-      this,
+      { signal },
     );
-    if (previewSelectionListener)
-      this.eventListenerCleanup.push(previewSelectionListener);
 
-    const selectedListListener = SlideTypeUtils.setupEventListener(
-      "manualSelectedEventsList",
+    document.getElementById("manualSelectedEventsList")?.addEventListener(
       "click",
-      function (event) {
+      (event) => {
         const target = event?.target;
         if (!target || target.getAttribute("data-action") !== "remove-event")
           return;
@@ -1288,13 +1256,10 @@ export const DDFEventsRolling = {
           if (listItem) listItem.classList.remove("active");
         }
       },
-      this,
+      { signal },
     );
-    if (selectedListListener)
-      this.eventListenerCleanup.push(selectedListListener);
 
-    const scrollSpeedListener = SlideTypeUtils.setupEventListener(
-      "scroll-speed-input",
+    document.getElementById("scroll-speed-input")?.addEventListener(
       "input",
       (event) => {
         const scrollSpeedDisplayEl = document.getElementById(
@@ -1305,13 +1270,10 @@ export const DDFEventsRolling = {
         }
         scrollSpeedDisplayEl.textContent = event.target.value;
       },
-      this,
+      { signal },
     );
-    if (scrollSpeedListener)
-      this.eventListenerCleanup.push(scrollSpeedListener);
 
-    const locationListener = SlideTypeUtils.setupEventListener(
-      "location",
+    document.getElementById("location")?.addEventListener(
       "change",
       (e) => {
         // If location is unchecked, then it is not possible to select sub-location
@@ -1323,18 +1285,13 @@ export const DDFEventsRolling = {
           .getElementById("subLocation")
           .toggleAttribute("disabled", !locationIsChecked);
       },
-      this,
+      { signal },
     );
-    if (locationListener) this.eventListenerCleanup.push(locationListener);
   },
 
   cleanupFormEventListeners() {
-    if (Array.isArray(this.eventListenerCleanup)) {
-      this.eventListenerCleanup.forEach((listener) => listener?.cleanup?.());
-    } else if (this.eventListenerCleanup?.cleanup) {
-      this.eventListenerCleanup.cleanup();
-    }
-    this.eventListenerCleanup = [];
+    this._controller?.abort();
+    this._controller = null;
 
     if (this.previewAbortController) {
       this.previewAbortController.abort();
@@ -2036,7 +1993,7 @@ export const DDFEventsRolling = {
       params.eventIds = selectedEventIds.join(",");
     }
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/ddf-events-marquee",
       params,
       "DDF Events Rolling",
@@ -2119,16 +2076,15 @@ export const DDFEventsRolling = {
       labels.days = "number of days";
     }
 
-    return SlideTypeUtils.validateRequired(requiredFields, labels);
+    return validateRequired(requiredFields, labels);
   },
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 13,
       config: {
         ...config,
         libraries: Array.isArray(config.libraries) ? config.libraries : [],
