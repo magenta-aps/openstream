@@ -6,14 +6,19 @@
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const CalendarEventsSlideType = {
   name: "Calendar Events",
   description: "Display upcoming events from an ICS calendar feed",
   categoryId: 1, // API & RSS
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -30,7 +35,7 @@ export const CalendarEventsSlideType = {
     try {
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/calendar-events-form",
         "Calendar Events Form",
         () => {
@@ -41,7 +46,7 @@ export const CalendarEventsSlideType = {
       );
     } catch (error) {
       console.error("Error generating Calendar Events form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Calendar Events form: ${error.message}`,
         "Calendar Events Form",
       );
@@ -85,7 +90,7 @@ export const CalendarEventsSlideType = {
       theme: config.theme || "light",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/calendar-events",
       params,
       "Calendar Events",
@@ -139,7 +144,6 @@ export const CalendarEventsSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 14,
       config,
       integrationName: "Calendar Events",
     };
