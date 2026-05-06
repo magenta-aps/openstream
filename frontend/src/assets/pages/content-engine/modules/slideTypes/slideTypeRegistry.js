@@ -279,7 +279,7 @@ class SlideTypeRegistry {
       const { CalendarEventsSlideType } = await import(
         "./types/calendarEventsSlideType.js"
       );
-      this.registerSlideType(14, CalendarEventsSlideType);
+      this.registerSlideType(15, CalendarEventsSlideType);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }
