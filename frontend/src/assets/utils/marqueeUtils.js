@@ -24,7 +24,7 @@ const speeds = {
  * @param {"up" | "down"} options.direction - how fast the marquee should go
  * @param {number} options.speed - how fast the marquee should go from range 1-10, if outside range defaults to 5
  */
-export function asMarquee(container, emptyElement, options) {
+export function asMarquee(container, emptyElement = null, options) {
   const { direction, speed: speedPrimitive } = options;
   const animateClass = direction === "up" ? "animate-up" : "animate-down";
   const speed = speeds[speedPrimitive] ?? speeds[5];
@@ -45,9 +45,15 @@ export function asMarquee(container, emptyElement, options) {
 
   // Measure emptyElement height while in the DOM so CSS is applied
   // When not applied to totalContentHeight it creates a weird jump upon animation reset
-  marqueeEl.appendChild(emptyElement);
-  const emptyElementHeight = emptyElement.offsetHeight;
-  marqueeEl.removeChild(emptyElement);
+  let emptyElementHeight;
+  if (emptyElement) {
+    marqueeEl.appendChild(emptyElement);
+    emptyElementHeight = emptyElement.offsetHeight;
+    marqueeEl.removeChild(emptyElement);
+  } else {
+    // No empty element provided
+    emptyElementHeight = 0;
+  }
 
   // Total content height includes the gap element shown between loop iterations
   const totalContentHeight = contentHeight + emptyElementHeight;
@@ -98,9 +104,11 @@ export function asMarquee(container, emptyElement, options) {
  * @param {HTMLElement} originalState - original state of the container to create duplicates from
  * @param {HTMLElement} emptyElement - an empty element to create some space between iterations of the animation
  */
-function createInfiniteMarquee(originalState, emptyElement) {
+function createInfiniteMarquee(originalState, emptyElement = null) {
   const clone = originalState.cloneNode(true);
-  clone.appendChild(emptyElement);
+  if (emptyElement) {
+    clone.appendChild(emptyElement);
+  }
 
   [...clone.childNodes]
     .map((element) => element.cloneNode(true))
