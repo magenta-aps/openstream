@@ -7834,12 +7834,6 @@
     "de": "Kalendereinträge",
     "no": "Kalenderhendelser"
   },
-  "Calendar Events Configuration": {
-    "da": "Konfiguration af kalenderbegivenheder",
-    "sv": "Konfiguration av kalenderhändelser",
-    "de": "Konfiguration der Kalendereinträge",
-    "no": "Konfigurasjon av kalenderhendelser"
-  },
   "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file.": {
     "da": "Viser kommende begivenheder fra et ICS-kalenderfeed. Angiv URL'en til en offentlig ICS-fil.",
     "sv": "Visar kommande händelser från ett ICS-kalenderflöde. Ange URL:en till en offentlig ICS-fil.",
