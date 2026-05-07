@@ -20,6 +20,10 @@ const config = {
   dayHeaderFontSize: queryParams.dayHeaderFontSize || "20",
   eventHeaderFontSize: queryParams.eventHeaderFontSize || "18",
   theme: queryParams.theme || "light",
+  scrollSpeed: Math.max(
+    1,
+    Math.min(10, parseInt(queryParams.scrollSpeed, 10) || 5),
+  ),
 };
 
 //*** ICS parsing ***//
@@ -309,7 +313,6 @@ function renderEvents(events) {
         partDiv.innerHTML = part;
         meta.appendChild(partDiv);
       });
-      // meta.textContent = metaParts.join("  ·  ");
       item.appendChild(meta);
 
       dayContainer && dayContainer.appendChild(item);
