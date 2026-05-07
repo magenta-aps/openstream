@@ -127,27 +127,10 @@ export function setupStickyHeader(marqueeEl, options = {}) {
 
   let currentText = null;
 
-  let headerElements = [];
-
-  // 1. Create a function to refresh the list of headers
-  const refreshHeaderList = () => {
-    console.log("here");
-    headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
-  };
-
-  // 2. Run it once immediately
-  refreshHeaderList();
-
-  // 3. Run it whenever the window resizes
-  window.addEventListener("resize", refreshHeaderList);
-
   const tick = () => {
     const marqueeTop = marqueeEl.getBoundingClientRect().top;
     const stickyHeight = stickyHeader.offsetHeight;
-    // const headerElements = [
-    //   ...trackEl.querySelectorAll(sourceHeaderSelector),
-    // ];
-    // console.log("HeaderElements: ", headerElements);
+    const headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
 
     let currentIndex = -1;
     for (let i = 0; i < headerElements.length; i += 1) {
