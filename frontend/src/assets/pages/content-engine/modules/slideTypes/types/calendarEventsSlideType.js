@@ -28,6 +28,7 @@ export const CalendarEventsSlideType = {
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
       theme: config.theme || "light",
+      scrollSpeed: config.scrollSpeed || 5,
     };
   },
 
@@ -65,6 +66,7 @@ export const CalendarEventsSlideType = {
       config.eventHeaderFontSize,
     );
     this.setElementValue("calendar-events-theme", config.theme);
+    this.setElementValue("scroll-speed-input", config.scrollSpeed);
   },
 
   setElementValue(id, value) {
@@ -88,6 +90,7 @@ export const CalendarEventsSlideType = {
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
       theme: config.theme || "light",
+      scrollSpeed: config.scrollSpeed || 5,
     };
 
     return generateSlideUrl(
@@ -111,6 +114,10 @@ export const CalendarEventsSlideType = {
       "calendar-events-event-header-font-size",
     )?.value;
     const theme = document.getElementById("calendar-events-theme")?.value;
+    const scrollSpeed = parseInt(
+      document.getElementById("scroll-speed-input")?.value,
+      10,
+    );
 
     return {
       icsUrl,
@@ -118,6 +125,7 @@ export const CalendarEventsSlideType = {
       dayHeaderFontSize: dayHeaderFontSize || "20",
       eventHeaderFontSize: eventHeaderFontSize || "18",
       theme: theme || "light",
+      scrollSpeed: scrollSpeed || 5,
     };
   },
 
