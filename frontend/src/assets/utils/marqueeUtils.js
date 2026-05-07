@@ -98,6 +98,101 @@ export function asMarquee(container, emptyElement = null, options) {
 }
 
 /**
+ *
+ * @param {*} marqueeEl -
+ * @param {*} options
+ * @returns
+ */
+export function setupStickyHeader(marqueeEl, options = {}) {
+  if (!marqueeEl || typeof options !== "object") return;
+
+  const {
+    trackSelector = ".track",
+    sourceHeaderSelector,
+    createStickyElement,
+  } = options;
+
+  const trackEl = marqueeEl.querySelector(trackSelector);
+  if (
+    !trackEl ||
+    !sourceHeaderSelector ||
+    typeof createStickyElement !== "function"
+  ) {
+    return;
+  }
+
+  const stickyHeader = createStickyElement();
+  stickyHeader.style.display = "none";
+  marqueeEl.appendChild(stickyHeader);
+
+  let currentText = null;
+
+  let headerElements = [];
+
+  // 1. Create a function to refresh the list of headers
+  const refreshHeaderList = () => {
+    console.log("here");
+    headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
+  };
+
+  // 2. Run it once immediately
+  refreshHeaderList();
+
+  // 3. Run it whenever the window resizes
+  window.addEventListener("resize", refreshHeaderList);
+
+  const tick = () => {
+    const marqueeTop = marqueeEl.getBoundingClientRect().top;
+    const stickyHeight = stickyHeader.offsetHeight;
+    // const headerElements = [
+    //   ...trackEl.querySelectorAll(sourceHeaderSelector),
+    // ];
+    // console.log("HeaderElements: ", headerElements);
+
+    let currentIndex = -1;
+    for (let i = 0; i < headerElements.length; i += 1) {
+      if (headerElements[i].getBoundingClientRect().top <= marqueeTop) {
+        currentIndex = i;
+      }
+    }
+
+    const currentEl = currentIndex >= 0 ? headerElements[currentIndex] : null;
+    const nextEl =
+      currentIndex + 1 < headerElements.length
+        ? headerElements[currentIndex + 1]
+        : null;
+
+    if (currentEl) {
+      const newText = currentEl.textContent;
+      if (newText !== currentText) {
+        currentText = newText;
+        stickyHeader.textContent = newText;
+        stickyHeader.style.display = "";
+      }
+
+      if (nextEl) {
+        const distanceFromTop = nextEl.getBoundingClientRect().top - marqueeTop;
+        if (distanceFromTop < stickyHeight) {
+          stickyHeader.style.transform = `translateY(${distanceFromTop - stickyHeight}px)`;
+        } else {
+          stickyHeader.style.transform = "";
+        }
+      } else {
+        stickyHeader.style.transform = "";
+      }
+    } else {
+      stickyHeader.style.display = "none";
+      stickyHeader.style.transform = "";
+      currentText = null;
+    }
+
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
+}
+
+/**
  * @description
  * When the marquee is active, the animation is playing, then this helper function makes it appear seamless.
  * By duplicating the contents of the original container it will create the effect of a inifinite scrolling animation

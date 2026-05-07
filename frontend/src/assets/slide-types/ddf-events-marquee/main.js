@@ -7,7 +7,7 @@ import {
   shouldUseApiKeyInSlideTypeIframe,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
-import { asMarquee } from "../../utils/marqueeUtils";
+import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 
 /**
  * @typedef {Object} DomCtx
@@ -227,7 +227,11 @@ function initDomCtx() {
   });
 
   if (dateMap.size > 1) {
-    setupStickyDateHeader();
+    setupStickyHeader(domCtx.marqueeEl, {
+      trackSelector: ".track",
+      sourceHeaderSelector: ".events-date:not(.events-date--sticky)",
+      createStickyElement: createStickyEl,
+    });
   } else {
     attachDateToTop([...dateMap.keys()][0]);
   }
@@ -259,65 +263,6 @@ function attachDateToTop(dateText) {
   domCtx.trackEl
     .querySelectorAll(".events-date")
     .forEach((el) => (el.style.visibility = "hidden"));
-}
-
-function setupStickyDateHeader() {
-  const marqueeEl = domCtx.marqueeEl;
-  const trackEl = domCtx.trackEl;
-
-  const stickyEl = createStickyEl();
-  stickyEl.style.display = "none";
-  marqueeEl.appendChild(stickyEl);
-
-  let currentText = null;
-
-  const tick = () => {
-    const marqueeTop = marqueeEl.getBoundingClientRect().top;
-    const stickyHeight = stickyEl.offsetHeight;
-    const dateEls = [
-      ...trackEl.querySelectorAll(".events-date:not(.events-date--sticky)"),
-    ];
-
-    let currentIndex = -1;
-    for (let i = 0; i < dateEls.length; i++) {
-      if (dateEls[i].getBoundingClientRect().top <= marqueeTop) {
-        currentIndex = i;
-      }
-    }
-
-    const currentEl = currentIndex >= 0 ? dateEls[currentIndex] : null;
-    const nextEl =
-      currentIndex + 1 < dateEls.length ? dateEls[currentIndex + 1] : null;
-
-    if (currentEl) {
-      const newText = currentEl.textContent;
-      if (newText !== currentText) {
-        currentText = newText;
-        stickyEl.textContent = newText;
-        stickyEl.style.display = "";
-      }
-
-      // Push sticky upward as the next date header slides into its position
-      if (nextEl) {
-        const distanceFromTop = nextEl.getBoundingClientRect().top - marqueeTop;
-        if (distanceFromTop < stickyHeight) {
-          stickyEl.style.transform = `translateY(${distanceFromTop - stickyHeight}px)`;
-        } else {
-          stickyEl.style.transform = "";
-        }
-      } else {
-        stickyEl.style.transform = "";
-      }
-    } else {
-      stickyEl.style.display = "none";
-      stickyEl.style.transform = "";
-      currentText = null;
-    }
-
-    requestAnimationFrame(tick);
-  };
-
-  requestAnimationFrame(tick);
 }
 
 /**

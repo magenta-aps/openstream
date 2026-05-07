@@ -4,6 +4,7 @@
 import "./style.scss";
 import { queryParams } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
+import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 
 /**
  * @typedef {Object} ICSEvent
@@ -15,6 +16,7 @@ import { BASE_URL } from "../../utils/constants";
  */
 
 const config = {
+  mode: queryParams.mode,
   icsUrl: queryParams.icsUrl || "",
   maxDays: Math.max(1, Math.min(365, parseInt(queryParams.maxDays, 10) || 7)),
   dayHeaderFontSize: queryParams.dayHeaderFontSize || "20",
@@ -329,6 +331,35 @@ function renderEvents(events) {
       placeholder.style.fontSize = `${config.eventHeaderFontSize}px`;
       container.appendChild(placeholder);
     }
+  }
+
+  const { update } = asMarquee(list, null, {
+    direction: "up",
+    speed: config.scrollSpeed,
+  });
+
+  if (config.maxDays > 1) {
+    const marqueeEl = document.querySelector(".marquee");
+    if (marqueeEl) {
+      setupStickyHeader(marqueeEl, {
+        trackSelector: ".track",
+        sourceHeaderSelector:
+          ".calendar-event-day-header:not(.calendar-event-day-header--sticky)",
+        createStickyElement: () => {
+          const stickyHeader = document.createElement("div");
+          stickyHeader.className =
+            "calendar-event-day-header calendar-event-day-header--sticky";
+          stickyHeader.style.fontSize = `${config.dayHeaderFontSize}px`;
+          return stickyHeader;
+        },
+      });
+    }
+  }
+
+  if (config.mode === "edit") {
+    window.addEventListener("resize", () => {
+      update();
+    });
   }
 }
 
