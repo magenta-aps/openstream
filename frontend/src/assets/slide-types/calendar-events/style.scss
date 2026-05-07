@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
 @use "../../scss/colors" as *;
+@use "../../scss/marquee";
 
 /* Root variables for the marquee */
 // Default is light theme
@@ -21,26 +22,9 @@
   --text-color: #{$white};
 }
 
-.calendar-events-widget {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 1em;
+body {
   background-color: var(--bg-color);
   color: var(--text-color);
-}
-
-.calendar-events-list {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  flex: 1;
-}
-
-.calendar-event-day {
-  display: flex;
-  flex-direction: column;
 }
 
 .calendar-event-day-header {
@@ -48,6 +32,15 @@
   color: var(--text-color);
   padding: 0.3rem 0.5rem;
   background-color: var(--day-bg-color);
+}
+
+.calendar-event-day-header--sticky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .calendar-event-day-events {

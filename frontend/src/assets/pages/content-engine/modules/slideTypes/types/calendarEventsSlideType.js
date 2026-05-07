@@ -12,6 +12,7 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { queryParams } from "../../../../../utils/utils.js";
 
 export const CalendarEventsSlideType = {
   name: "Calendar Events",
@@ -85,6 +86,7 @@ export const CalendarEventsSlideType = {
 
   async generateSlide(config) {
     const params = {
+      mode: queryParams.mode,
       icsUrl: config.icsUrl || "",
       maxDays: config.maxDays || 7,
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
