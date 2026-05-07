@@ -398,8 +398,6 @@ async function fetchAndRender() {
         if (!e.dtstart) return false;
         // Event must start within the N-day window
         if (e.dtstart >= endDate) return false;
-        // Event must not have finished (either no end time or end time in the future)
-        if (e.dtend && e.dtend <= now) return false;
         return true;
       })
       .sort((a, b) => a.dtstart - b.dtstart);
