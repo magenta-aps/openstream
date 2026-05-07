@@ -28,6 +28,10 @@ const config = {
   ),
 };
 
+let teardownStickyHeader = null;
+let destroyMarquee = null;
+let lastIcsRaw = null;
+
 //*** ICS parsing ***//
 
 /**
@@ -150,6 +154,10 @@ function parseICS(raw) {
  * @param {ICSEvent[]} events
  */
 function renderEvents(events) {
+  // Teardown and destroy old marquee and sticky header if previously build
+  teardownStickyHeader?.();
+  destroyMarquee?.();
+
   // Set theme on html element based on the chosen theme
   document.documentElement.setAttribute("data-bs-theme", config.theme);
 
@@ -333,15 +341,16 @@ function renderEvents(events) {
     }
   }
 
-  const { update } = asMarquee(list, null, {
+  const { update, destroy } = asMarquee(list, null, {
     direction: "up",
     speed: config.scrollSpeed,
   });
+  destroyMarquee = destroy;
 
   if (config.maxDays > 1) {
     const marqueeEl = document.querySelector(".marquee");
     if (marqueeEl) {
-      setupStickyHeader(marqueeEl, {
+      teardownStickyHeader = setupStickyHeader(marqueeEl, {
         trackSelector: ".track",
         sourceHeaderSelector:
           ".calendar-event-day-header:not(.calendar-event-day-header--sticky)",
@@ -401,6 +410,10 @@ async function fetchAndRender() {
         return true;
       })
       .sort((a, b) => a.dtstart - b.dtstart);
+
+    // Check if data has changed since last time and only render if so
+    if (raw === lastIcsRaw) return;
+    lastIcsRaw = raw;
 
     renderEvents(events);
   } catch (err) {

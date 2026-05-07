@@ -17,12 +17,18 @@ const speeds = {
 
 /**
  * @description
- * Takes a given container and wraps it in a marquee structure
- * @param {HTMLElement} container - container to wrap in marquee, retaining it's children
- * @param {HTMLElement} emptyElement - an empty element to create some distance between each iteration of the animation
- * @param {Object} options - options for how the marquee should behave
- * @param {"up" | "down"} options.direction - how fast the marquee should go
- * @param {number} options.speed - how fast the marquee should go from range 1-10, if outside range defaults to 5
+ * Wraps a container element in a marquee structure and starts a scrolling animation if the
+ * content is taller than the available space. The original container is removed from the DOM
+ * and replaced by the marquee wrapper in the same position.
+ *
+ * @param {HTMLElement} container - The element to wrap. Its children become the marquee content.
+ * @param {HTMLElement | null} emptyElement - An optional spacer element inserted between loop iterations. Pass `null` to omit.
+ * @param {Object} options
+ * @param {"up" | "down"} options.direction - The scroll direction.
+ * @param {number} options.speed - Scroll speed in the range 1–10. Values outside this range default to 5.
+ * @returns {{ update: function(): void, destroy: function(): void }}
+ *   - `update`: Recalculates scroll distance and switches between animated and static mode. Call on resize.
+ *   - `destroy`: Removes the marquee wrapper and restores the original container to the DOM. Call before re-rendering.
  */
 export function asMarquee(container, emptyElement = null, options) {
   const { direction, speed: speedPrimitive } = options;
@@ -94,14 +100,22 @@ export function asMarquee(container, emptyElement = null, options) {
   // initial update to discover which state the marquee should be in
   update();
 
-  return { update };
+  const destroy = () => {
+    marqueeEl.before(container);
+    marqueeEl.remove();
+  };
+
+  return { update, destroy };
 }
 
 /**
- *
- * @param {*} marqueeEl -
- * @param {*} options
- * @returns
+ * @description Attaches a sticky header to a marquee element.
+ * @param {HTMLElement} marqueeEl - The marquee wrapper element to attach the sticky header to.
+ * @param {Object} [options={}]
+ * @param {string} [options.trackSelector=".track"] - CSS selector for the scrolling track element inside `marqueeEl`.
+ * @param {string} options.sourceHeaderSelector - CSS selector for the header elements inside the track to observe.
+ * @param {function(): HTMLElement} options.createStickyElement - Factory function that creates and returns the sticky header DOM element.
+ * @returns {function(): void} A teardown function that cancels the animation loop and disconnects the mutation observer. Call it when the marquee is destroyed.
  */
 export function setupStickyHeader(marqueeEl, options = {}) {
   if (!marqueeEl || typeof options !== "object") return;
@@ -126,11 +140,18 @@ export function setupStickyHeader(marqueeEl, options = {}) {
   marqueeEl.appendChild(stickyHeader);
 
   let currentText = null;
+  let headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
+  let rafId; // requestAnimationFrame id
+
+  // Creates observer to watch for when trackEl is rebuilt — Refresh headerElements to avoid causing the sticky header to get stuck
+  const observer = new MutationObserver(() => {
+    headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
+  });
+  observer.observe(trackEl, { childList: true });
 
   const tick = () => {
     const marqueeTop = marqueeEl.getBoundingClientRect().top;
     const stickyHeight = stickyHeader.offsetHeight;
-    const headerElements = [...trackEl.querySelectorAll(sourceHeaderSelector)];
 
     let currentIndex = -1;
     for (let i = 0; i < headerElements.length; i += 1) {
@@ -144,7 +165,6 @@ export function setupStickyHeader(marqueeEl, options = {}) {
       currentIndex + 1 < headerElements.length
         ? headerElements[currentIndex + 1]
         : null;
-
     if (currentEl) {
       const newText = currentEl.textContent;
       if (newText !== currentText) {
@@ -169,10 +189,15 @@ export function setupStickyHeader(marqueeEl, options = {}) {
       currentText = null;
     }
 
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   };
 
-  requestAnimationFrame(tick);
+  rafId = requestAnimationFrame(tick);
+
+  return () => {
+    cancelAnimationFrame(rafId);
+    observer.disconnect();
+  };
 }
 
 /**
