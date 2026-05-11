@@ -285,11 +285,17 @@ class RecurringScheduledContentAPIView(APIView):
 
 
 class EmergencySlideshowAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [HasAPIKeyOrIsAuthenticated]
 
-    def _user_can_access_groups(self, user, groups):
+    def _user_can_access_groups(self, request, groups):
+        if hasattr(request, "api_key_obj"):
+            api_key_branch_id = request.api_key_obj.branch_id
+            for group in groups:
+                if group.branch_id and group.branch_id != api_key_branch_id:
+                    return False
+            return True
         for group in groups:
-            if group.branch and not user_can_access_branch(user, group.branch):
+            if group.branch and not user_can_access_branch(request.user, group.branch):
                 return False
         return True
 
@@ -301,7 +307,7 @@ class EmergencySlideshowAPIView(APIView):
         if pk is not None:
             emergency = get_object_or_404(EmergencySlideshow, pk=pk)
             groups = list(emergency.display_website_groups.all())
-            if not self._user_can_access_groups(request.user, groups):
+            if not self._user_can_access_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             serializer = EmergencySlideshowSerializer(emergency)
             return Response(serializer.data)
@@ -339,7 +345,7 @@ class EmergencySlideshowAPIView(APIView):
         if groups.count() != len(requested_set):
             return Response({"detail": "Unknown display website group."}, status=404)
 
-        if not self._user_can_access_groups(request.user, groups):
+        if not self._user_can_access_groups(request, groups):
             return Response({"detail": "Not allowed."}, status=403)
 
         emergencies = EmergencySlideshow.objects.filter(
@@ -352,7 +358,7 @@ class EmergencySlideshowAPIView(APIView):
         serializer = EmergencySlideshowSerializer(data=request.data)
         if serializer.is_valid():
             groups = list(serializer.validated_data["display_website_groups"])
-            if not self._user_can_access_groups(request.user, groups):
+            if not self._user_can_access_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             if not self._groups_share_branch(groups):
                 return Response(
@@ -372,7 +378,7 @@ class EmergencySlideshowAPIView(APIView):
     def patch(self, request, pk):
         emergency = get_object_or_404(EmergencySlideshow, pk=pk)
         existing_groups = list(emergency.display_website_groups.all())
-        if not self._user_can_access_groups(request.user, existing_groups):
+        if not self._user_can_access_groups(request, existing_groups):
             return Response({"detail": "Not allowed."}, status=403)
 
         serializer = EmergencySlideshowSerializer(
@@ -383,7 +389,7 @@ class EmergencySlideshowAPIView(APIView):
                 "display_website_groups", existing_groups
             )
             groups = list(groups)
-            if not self._user_can_access_groups(request.user, groups):
+            if not self._user_can_access_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             if not self._groups_share_branch(groups):
                 return Response(
@@ -400,7 +406,7 @@ class EmergencySlideshowAPIView(APIView):
     def delete(self, request, pk):
         emergency = get_object_or_404(EmergencySlideshow, pk=pk)
         groups = list(emergency.display_website_groups.all())
-        if not self._user_can_access_groups(request.user, groups):
+        if not self._user_can_access_groups(request, groups):
             return Response({"detail": "Not allowed."}, status=403)
         emergency.delete()
         return Response(status=204)
