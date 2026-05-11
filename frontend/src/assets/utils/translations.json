@@ -7732,5 +7732,41 @@
     "sv": "Mörk",
     "de": "Dunkel",
     "no": "Mørk"
+  },
+  "(API key not available)": {
+    "da": "(API-nøgle ikke tilgængelig)",
+    "sv": "(API-nyckel inte tillgänglig)",
+    "de": "(API-Schlüssel nicht verfügbar)",
+    "no": "(API-nøkkel ikke tilgjengelig)"
+  },
+  "API": {
+    "da": "API",
+    "sv": "API",
+    "de": "API",
+    "no": "API"
+  },
+  "API Instructions": {
+    "da": "API-instruktioner",
+    "sv": "API-instruktioner",
+    "de": "API-Anweisungen",
+    "no": "API-instruksjoner"
+  },
+  "Branch API key": {
+    "da": "Afdelings-API-nøgle",
+    "sv": "Avdelnings-API-nyckel",
+    "de": "Zweig-API-Schlüssel",
+    "no": "Avdelings-API-nøkkel"
+  },
+  "External integration": {
+    "da": "Ekstern integration",
+    "sv": "Extern integration",
+    "de": "Externe Integration",
+    "no": "Ekstern integrasjon"
+  },
+  "Use these commands to activate or deactivate this emergency slideshow from an external system such as an alarm system.": {
+    "da": "Brug disse kommandoer til at aktivere eller deaktivere dette nødslideshow fra et eksternt system såsom et alarmsystem.",
+    "sv": "Använd dessa kommandon för att aktivera eller avaktivera detta nödslideshow från ett externt system som ett larmsystem.",
+    "de": "Verwenden Sie diese Befehle, um diese Notfall-Diashow von einem externen System wie einem Alarmsystem zu aktivieren oder zu deaktivieren.",
+    "no": "Bruk disse kommandoene for å aktivere eller deaktivere dette nødslideshowet fra et eksternt system som for eksempel et alarmsystem."
   }
 }
