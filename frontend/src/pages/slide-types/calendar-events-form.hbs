@@ -83,5 +83,17 @@
             </div>
             <div class="form-text">{% trans "Higher values = faster scrolling. Adjust to taste." %}</div>
         </div>
+
+        <!-- Layout behavior (scroll/marquee or static) -->
+        <div class="mb-4">
+            <label for="layout-behavior" class="form-label">{% trans "Layout" %}:</label>
+            <select id="layout-behavior" class="form-select border-gray">
+                <option value="scroll">{% trans "Scrolling list" %}</option>
+                <option value="static">{% trans "Static list" %}</option>
+            </select>
+            <div class="form-text">
+                {% trans "Show events in a scrolling or static list. If static is selected, only the number of events that there is room for in the element will be visible." %}
+            </div>
+        </div>
     </div>
 </div>

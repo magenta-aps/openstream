@@ -7881,5 +7881,29 @@
     "sv": "Textstorlek för händelse:",
     "de": "Schriftgröße des Ereignisses:",
     "no": "Skriftstørrelse for hendelse:"
+  },
+  "Layout": {
+    "da": "Layout",
+    "sv": "Layout",
+    "de": "Layout",
+    "no": "Layout"
+  },
+  "Scrolling list": {
+    "da": "Rullende liste",
+    "sv": "Rullande lista",
+    "de": "Scrollende Liste",
+    "no": "Rulleliste"
+  },
+  "Static list": {
+    "da": "Statisk liste",
+    "sv": "Statisk lista",
+    "de": "Statische Liste",
+    "no": "Statisk liste"
+  },
+  "Show events in a scrolling or static list. If static is selected, only the number of events that there is room for in the element will be visible.": {
+    "da": "Vis begivenheder i en rullende eller statisk liste. Hvis statisk er valgt, vises kun det antal begivenheder, der er plads til i elementet.",
+    "sv": "Visa händelser i en rullande eller statisk lista. Om statisk är vald visas bara det antal händelser som det finns plats för i elementet.",
+    "de": "Zeige Ereignisse in einer scrollenden oder statischen Liste. Wenn Statisch ausgewählt ist, werden nur so viele Ereignisse angezeigt, wie in das Element passen.",
+    "no": "Vis hendelser i en rulleliste eller en statisk liste. Hvis statisk er valgt, vises bare det antallet hendelser som det er plass til i elementet."
   }
 }
