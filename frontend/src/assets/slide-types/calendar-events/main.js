@@ -26,6 +26,7 @@ const config = {
     1,
     Math.min(10, parseInt(queryParams.scrollSpeed, 10) || 5),
   ),
+  layout: queryParams.layout || "scroll",
 };
 
 let teardownStickyHeader = null;
@@ -341,34 +342,60 @@ function renderEvents(events) {
     }
   }
 
-  const { update, destroy } = asMarquee(list, null, {
-    direction: "up",
-    speed: config.scrollSpeed,
-  });
-  destroyMarquee = destroy;
+  // Setup marquee scrolling if enabled in config
+  if (config.layout === "scroll") {
+    const { update, destroy } = asMarquee(list, null, {
+      direction: "up",
+      speed: config.scrollSpeed,
+    });
+    destroyMarquee = destroy;
 
-  if (config.maxDays > 1) {
-    const marqueeEl = document.querySelector(".marquee");
-    if (marqueeEl) {
-      teardownStickyHeader = setupStickyHeader(marqueeEl, {
-        trackSelector: ".track",
-        sourceHeaderSelector:
-          ".calendar-event-day-header:not(.calendar-event-day-header--sticky)",
-        createStickyElement: () => {
-          const stickyHeader = document.createElement("div");
-          stickyHeader.className =
-            "calendar-event-day-header calendar-event-day-header--sticky";
-          stickyHeader.style.fontSize = `${config.dayHeaderFontSize}px`;
-          return stickyHeader;
-        },
+    if (config.maxDays > 1) {
+      const marqueeEl = document.querySelector(".marquee");
+      if (marqueeEl) {
+        teardownStickyHeader = setupStickyHeader(marqueeEl, {
+          trackSelector: ".track",
+          sourceHeaderSelector:
+            ".calendar-event-day-header:not(.calendar-event-day-header--sticky)",
+          createStickyElement: () => {
+            const stickyHeader = document.createElement("div");
+            stickyHeader.className =
+              "calendar-event-day-header calendar-event-day-header--sticky";
+            stickyHeader.style.fontSize = `${config.dayHeaderFontSize}px`;
+            return stickyHeader;
+          },
+        });
+      }
+    }
+
+    if (config.mode === "edit") {
+      window.addEventListener("resize", () => {
+        update();
       });
     }
-  }
+  } else {
+    const fadeElement = document.createElement("div");
+    list.appendChild(fadeElement);
 
-  if (config.mode === "edit") {
-    window.addEventListener("resize", () => {
-      update();
-    });
+    const manageFade = () => {
+      const elementHeight = list.clientHeight;
+      const bodyHeight = document.body.clientHeight;
+      const diff = bodyHeight - elementHeight;
+
+      if (diff < 0) {
+        fadeElement.classList.add("static-layout");
+      } else {
+        fadeElement.classList.remove("static-layout");
+      }
+    };
+
+    manageFade();
+
+    if (config.mode === "edit") {
+      window.addEventListener("resize", () => {
+        manageFade();
+      });
+    }
   }
 }
 
