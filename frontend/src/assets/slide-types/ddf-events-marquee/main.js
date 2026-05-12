@@ -98,6 +98,9 @@ const ctx = {
   theme: queryParams.theme || "dark",
 };
 
+let teardownStickyHeader = null;
+let destroyMarquee = null;
+
 /**
  * @returns {DomCtx}
  */
@@ -145,6 +148,10 @@ function initDomCtx() {
 }
 
 (async function init() {
+  // Teardown and destroy old marquee and sticky header if previously build
+  teardownStickyHeader?.();
+  destroyMarquee?.();
+
   // Set theme on html element based on the chosen theme
   document.documentElement.setAttribute("data-bs-theme", ctx.theme);
 
@@ -221,13 +228,14 @@ function initDomCtx() {
     domCtx.eventContainer.appendChild(eventElement);
   });
 
-  const { update } = asMarquee(domCtx.eventContainer, emptyElement, {
+  const { update, destroy } = asMarquee(domCtx.eventContainer, emptyElement, {
     direction: "up",
     speed: ctx.scrollSpeed,
   });
+  destroyMarquee = destroy;
 
   if (dateMap.size > 1) {
-    setupStickyHeader(domCtx.marqueeEl, {
+    teardownStickyHeader = setupStickyHeader(domCtx.marqueeEl, {
       trackSelector: ".track",
       sourceHeaderSelector: ".events-date:not(.events-date--sticky)",
       createStickyElement: createStickyEl,
