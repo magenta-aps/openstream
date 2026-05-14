@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../utils/constants";
+import { BASE_URL, POLLING_URL } from "../../utils/constants";
 import { translateHTML, gettext } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
 
@@ -209,8 +206,7 @@ async function initializeScreen() {
 
 function initLiveReload() {
   console.log("Initializing live reload via SSE");
-  // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = new EventSource(POLLING_URL);
 
   // Check connection status
   eventSource.onopen = () => {

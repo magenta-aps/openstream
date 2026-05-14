@@ -23,7 +23,9 @@ const injectContext = (html, context) => {
     const payload = {
         orgName: context.orgName ?? null,
         subOrg: context.subOrg ?? null,
-        branch: context.branch ?? null
+        branch: context.branch ?? null,
+        baseUrl: process.env.BASE_URL,
+        pollingUrl: process.env.POLLING_URL,
     }
 
     const scriptContent = [
@@ -128,6 +130,11 @@ const createPageLoader = (viteServer) => {
 }
 
 const start = async () => {
+    const missing = ['BASE_URL', 'POLLING_URL'].filter(key => !process.env[key])
+    if (missing.length > 0) {
+        throw new Error(`Missing required environment variables: ${missing.join(', ')}`)
+    }
+
     let viteServer
 
     app.use((req, res, next) => {

@@ -13,8 +13,7 @@ dev-environment/
 │   ├── keycloak.env       # Keycloak environment variables
 │   └── openstream.env     # Backend/Django environment variables
 └── frontend/
-    ├── frontend.env       # Frontend development environment variables
-    └── production.env     # Frontend production environment variables
+    └── frontend.env       # Frontend development environment variables
 ```
 
 ## Backend Environment (backend/)
@@ -27,47 +26,41 @@ dev-environment/
 
 ## Frontend Environment (frontend/)
 
-- **frontend.env**: Contains frontend development environment variables (DEPLOYMENT_MODE=development)
-- **production.env**: Contains frontend production environment variables (DEPLOYMENT_MODE=production)
+- **frontend.env**: Contains frontend development environment variables (`BASE_URL`, `POLLING_URL`). These are injected at runtime into `window.OPENSTREAM_CONTEXT` by the Express server — not baked into the build.
 
 ### Frontend Deployment Modes
 
 The frontend Docker service supports two targets based on the `DEPLOYMENT_MODE` environment variable:
 
 - **Development mode** (`DEPLOYMENT_MODE=development`):
-  - Uses `npm run dev` with Vite dev server
+  - Runs Express server with Vite in middleware mode
   - Enables hot reloading and live development
-  - Exposes port 5173
+  - Exposes port 4174
   - Mounts source code for live editing
 
 - **Production mode** (`DEPLOYMENT_MODE=production`):
-  - Uses `npm run build` to create optimized build
-  - Serves static files via nginx
-  - Exposes port 4173 (matches Vite preview port)
-  - Includes security headers and asset caching
+  - Serves the pre-built `dist/` via Express
+  - Exposes port 4173
 
 ## Usage
 
-### Quick Start Commands
+### Quick Start
 
 ```bash
-# Development mode (with hot reloading)
-just up-dev
+# Development mode (default)
+docker compose up --build
 
-# Production mode (optimized build with nginx)
-just up-prod
-
-# Or manually with environment variable
+# Or manually
 DEPLOYMENT_MODE=development docker compose up --build
 DEPLOYMENT_MODE=production docker compose up --build
 ```
 
 ### Frontend URLs
 
-- **Development**: http://localhost:5173 (Vite dev server)
-- **Production**: http://localhost:4173 (nginx static server)
+- **Development**: http://localhost:4174
+- **Production**: http://localhost:4173
 
-The Docker Compose file automatically uses the environment files when starting services. The backend services use the backend environment files, and the frontend uses the appropriate frontend environment file based on the deployment mode.
+The Docker Compose file automatically loads `frontend.env` for the frontend service.
 
 ## Security Note
 

@@ -30,10 +30,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../utils/constants";
+import { BASE_URL, POLLING_URL } from "../../utils/constants";
 
 // -------------------------
 // LOCALE SETUP
@@ -3989,7 +3986,7 @@ function syncDefaultToggleAndGroup() {
 function initLiveReload() {
   console.log("Initializing live reload via SSE");
   // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = new EventSource(POLLING_URL);
 
   // Check connection status
   eventSource.onopen = () => {
