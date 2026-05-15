@@ -10,6 +10,11 @@ MAKE_MIGRATIONS=${MAKE_MIGRATIONS:=false}
 MIGRATE=${MIGRATE:=true}
 LOAD_FIXTURES=${LOAD_FIXTURES:=false}
 DJANGO_ENV=${DJANGO_ENV:=production}
+CREATE_BASE_REALM=${CREATE_BASE_REALM:=false}
+BASE_REALM_NAME=${BASE_REALM_NAME:=}
+BASE_REALM_URI=${BASE_REALM_URI:=}
+BASE_REALM_ORG_ADMIN_USERNAME=${BASE_REALM_ORG_ADMIN_USERNAME:=}
+BASE_REALM_ORG_ADMIN_PASSWORD=${BASE_REALM_ORG_ADMIN_PASSWORD:=}
 CREATE_TEST_REALMS=${CREATE_TEST_REALMS:=false}
 # Hardcoded list of test realms (comma-separated). Each item must be a
 # semicolon-separated set of key/value pairs. Supported keys: `name` and `uri`.
@@ -82,6 +87,28 @@ if [ "${LOAD_FIXTURES}" = true ]; then
     ./manage.py loaddata /app/fixtures/app/data.json
   else
     echo 'No fixtures found at /app/fixtures/app/data.json'
+  fi
+fi
+
+if [ "${CREATE_BASE_REALM}" = true ]; then
+  if [ -z "${BASE_REALM_URI}" ]; then
+    echo 'CREATE_BASE_REALM=true but BASE_REALM_URI is empty - skipping'
+  else
+    if wait_for_keycloak; then
+      EXTRA_ARGS=""
+      if [ -n "${BASE_REALM_ORG_ADMIN_USERNAME}" ]; then
+        EXTRA_ARGS="${EXTRA_ARGS} --org-admin-username ${BASE_REALM_ORG_ADMIN_USERNAME}"
+      fi
+      if [ -n "${BASE_REALM_ORG_ADMIN_PASSWORD}" ]; then
+        EXTRA_ARGS="${EXTRA_ARGS} --org-admin-password ${BASE_REALM_ORG_ADMIN_PASSWORD}"
+      fi
+
+      echo "Ensuring base realm '${BASE_REALM_URI}' exists"
+      ./manage.py create_keycloak_realm "${BASE_REALM_URI}" ${EXTRA_ARGS}
+      ./manage.py create_organisation "${BASE_REALM_NAME:-${BASE_REALM_URI}}" "${BASE_REALM_URI}"
+    else
+      echo 'Skipping base realm creation because Keycloak did not become ready in time.'
+    fi
   fi
 fi
 
