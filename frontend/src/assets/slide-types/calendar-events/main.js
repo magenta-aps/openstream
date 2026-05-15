@@ -24,7 +24,7 @@ const config = {
   theme: queryParams.theme || "light",
   scrollSpeed: Math.max(
     1,
-    Math.min(10, parseInt(queryParams.scrollSpeed, 10) || 5),
+    Math.min(10, parseInt(queryParams.scrollSpeed, 10) || 4),
   ),
   layout: queryParams.layout || "scroll",
 };
