@@ -14,6 +14,7 @@ import {
   createUrl,
   selectedBranchID,
   showToast,
+  token,
   updateNavbarBranchName,
   updateNavbarUsername,
 } from "../../utils/utils";
@@ -766,8 +767,15 @@ function renderEmergencies() {
     changeButton.dataset.emergencyId = emergency.id;
     changeButton.innerHTML = `<span class="material-symbols-outlined align-middle me-1">swap_horiz</span>${gettext("Change")}`;
 
+    const apiButton = document.createElement("button");
+    apiButton.className = "btn btn-sm btn-outline-secondary";
+    apiButton.dataset.emergencyAction = "api";
+    apiButton.dataset.emergencyId = emergency.id;
+    apiButton.innerHTML = `<span class="material-symbols-outlined align-middle me-1">api</span>${gettext("API")}`;
+
     actionsWrapper.appendChild(toggleButton);
     actionsWrapper.appendChild(changeButton);
+    actionsWrapper.appendChild(apiButton);
     actionsWrapper.appendChild(deleteButton);
     actionsCell.appendChild(actionsWrapper);
 
@@ -928,6 +936,9 @@ function handleEmergencyActionClick(event) {
   if (action === "change") {
     openChangeSlideshowModal(emergencyId, actionButton);
   }
+  if (action === "api") {
+    openApiInstructionsModal(emergencyId);
+  }
 }
 
 function _buildChangeModal() {
@@ -1086,6 +1097,134 @@ async function deleteEmergency(emergencyId, button) {
   } finally {
     button?.classList.remove("disabled");
   }
+}
+
+let branchApiKey = null;
+
+async function fetchBranchApiKey() {
+  if (branchApiKey) return branchApiKey;
+  try {
+    const response = await fetch(
+      `${BASE_URL}/api/branch-api-key?branch_id=${selectedBranchID}`,
+      { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!response.ok) return null;
+    const data = await response.json();
+    branchApiKey = data.api_key || null;
+    return branchApiKey;
+  } catch {
+    return null;
+  }
+}
+
+function _buildApiInstructionsModal() {
+  const existing = document.getElementById("apiInstructionsModal");
+  if (existing) return existing;
+
+  const modalWrap = document.createElement("div");
+  modalWrap.id = "apiInstructionsModal";
+  modalWrap.className = "modal fade";
+  modalWrap.tabIndex = -1;
+  modalWrap.innerHTML = `
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <p class="text-uppercase text-muted small mb-1">${gettext("External integration")}</p>
+            <h5 class="modal-title mb-0" id="apiInstructionsTitle">${gettext("API Instructions")}</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-4">${gettext("Use these commands to activate or deactivate this emergency slideshow from an external system such as an alarm system.")}</p>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">${gettext("Activate")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="apiActivateCmd" readonly>
+              <button class="btn btn-outline-secondary" id="apiActivateCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="apiActivateCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">${gettext("Deactivate")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="apiDeactivateCmd" readonly>
+              <button class="btn btn-outline-secondary" id="apiDeactivateCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="apiDeactivateCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">${gettext("Branch API key")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="apiBranchKeyInput" readonly>
+              <button class="btn btn-outline-secondary" id="apiKeyCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="apiKeyCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${gettext("Close")}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalWrap);
+
+  function attachCopy(btnId, inputId, notifId) {
+    modalWrap
+      .querySelector(`#${btnId}`)
+      ?.addEventListener("click", async () => {
+        const el = modalWrap.querySelector(`#${inputId}`);
+        const val = el?.value || "";
+        try {
+          await navigator.clipboard.writeText(val);
+        } catch {
+          el?.select();
+          document.execCommand("copy");
+        }
+        const notif = modalWrap.querySelector(`#${notifId}`);
+        if (notif) {
+          notif.classList.remove("d-none");
+          setTimeout(() => notif.classList.add("d-none"), 2000);
+        }
+      });
+  }
+
+  attachCopy("apiActivateCopyBtn", "apiActivateCmd", "apiActivateCopied");
+  attachCopy("apiDeactivateCopyBtn", "apiDeactivateCmd", "apiDeactivateCopied");
+  attachCopy("apiKeyCopyBtn", "apiBranchKeyInput", "apiKeyCopied");
+
+  return modalWrap;
+}
+
+async function openApiInstructionsModal(emergencyId) {
+  const modalEl = _buildApiInstructionsModal();
+  const emergency = state.emergencies.find((e) => e.id === emergencyId);
+  const slideshowName =
+    emergency?.slideshow?.name || gettext("Untitled slideshow");
+
+  modalEl.querySelector("#apiInstructionsTitle").textContent =
+    `${gettext("API Instructions")} — ${slideshowName}`;
+
+  const apiKey =
+    (await fetchBranchApiKey()) || gettext("(API key not available)");
+  const activateCmd = `curl -X PATCH ${BASE_URL}/api/emergency-slideshows/${emergencyId}/ -H "X-API-KEY: ${apiKey}" -H "Content-Type: application/json" -d '{"is_active": true}'`;
+  const deactivateCmd = `curl -X PATCH ${BASE_URL}/api/emergency-slideshows/${emergencyId}/ -H "X-API-KEY: ${apiKey}" -H "Content-Type: application/json" -d '{"is_active": false}'`;
+
+  modalEl.querySelector("#apiActivateCmd").value = activateCmd;
+  modalEl.querySelector("#apiDeactivateCmd").value = deactivateCmd;
+  modalEl.querySelector("#apiBranchKeyInput").value = apiKey;
+
+  new bootstrap.Modal(modalEl).show();
 }
 
 async function deleteSlideshow(slideshowId, button) {
