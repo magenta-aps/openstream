@@ -29,7 +29,7 @@ export const CalendarEventsSlideType = {
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
       theme: config.theme || "light",
-      scrollSpeed: config.scrollSpeed || 5,
+      scrollSpeed: config.scrollSpeed || 4,
       layout: config.layout || "scroll",
     };
   },
@@ -94,7 +94,7 @@ export const CalendarEventsSlideType = {
       dayHeaderFontSize: config.dayHeaderFontSize || "20",
       eventHeaderFontSize: config.eventHeaderFontSize || "18",
       theme: config.theme || "light",
-      scrollSpeed: config.scrollSpeed || 5,
+      scrollSpeed: config.scrollSpeed || 4,
       layout: config.layout || "scroll",
     };
 
@@ -120,7 +120,7 @@ export const CalendarEventsSlideType = {
       eventHeaderFontSize:
         get("calendar-events-event-header-font-size") || "18",
       theme: get("calendar-events-theme") || "light",
-      scrollSpeed: scrollSpeed || 5,
+      scrollSpeed: scrollSpeed || 4,
       layout: get("layout-behavior") || "scroll",
     };
   },
