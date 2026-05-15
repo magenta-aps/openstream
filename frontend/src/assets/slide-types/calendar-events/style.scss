@@ -7,7 +7,6 @@
 /* Root variables for the marquee */
 // Default is light theme
 :root {
-  --bg-color: #{$white};
   --day-bg-color: #{$light-gray};
   --event-bg-color: #{$white};
   --even-event-bg-color: #{rgba($lighter-gray, 0.6)};
@@ -15,15 +14,13 @@
 }
 
 [data-bs-theme="dark"] {
-  --bg-color: #{$darkest-gray};
-  --day-bg-color: #{rgba($darker-gray, 0.4)};
-  --event-bg-color: #{$darkest-gray};
+  --day-bg-color: #{$black};
+  --event-bg-color: #{rgba($darker-gray, 0.4)};
   --even-event-bg-color: #{rgba($darker-gray, 0.2)};
   --text-color: #{$white};
 }
 
 body {
-  background-color: var(--bg-color);
   color: var(--text-color);
 }
 
@@ -46,12 +43,11 @@ body {
 .calendar-event-day-events {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
 }
 
 .calendar-event-item {
   background-color: var(--event-bg-color);
-  padding: 1rem 0 1rem 0.5rem;
+  padding: 1.5rem 0 1.5rem 0.5rem;
   display: flex;
   align-items: center;
 
@@ -77,14 +73,8 @@ body {
   opacity: 0.85;
   margin-left: 0.5rem;
 
-  > :first-child {
-    flex: 2;
-  }
-  > :last-child {
+  > * {
     flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   span {
