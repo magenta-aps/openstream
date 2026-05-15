@@ -104,15 +104,18 @@ class UserRepresentation(BaseModel):
 
 
 class KeycloakBaseClient:
-    def __init__(self, host: str, port: str, realm: str, client_id: str):
+    def __init__(
+        self, host: str, port: str, realm: str, client_id: str, scheme: str = None
+    ):
         self.host = host
         self.port = port
         self.realm = realm
         self.client_id = client_id
+        self.scheme = scheme or ("http" if port else "https")
 
     def url(self):
         return "{schema}://{host}{port}".format(
-            schema="http" if self.port is not None else "https",
+            schema=self.scheme,
             host=self.host,
             port=f":{self.port}" if self.port else "",
             realm=self.realm,
@@ -123,8 +126,12 @@ class KeycloakBaseClient:
 
 
 class KeycloakClient(KeycloakBaseClient):
-    def __init__(self, host: str, port: str, realm: str, client_id: str):
-        super().__init__(host=host, port=port, realm=realm, client_id=client_id)
+    def __init__(
+        self, host: str, port: str, realm: str, client_id: str, scheme: str = None
+    ):
+        super().__init__(
+            host=host, port=port, realm=realm, client_id=client_id, scheme=scheme
+        )
 
     def authenticate(self, username: str, password: str) -> TokenResponse:
         resp = requests.post(
@@ -579,6 +586,7 @@ def kc_client_from_settings(realm: str) -> KeycloakClient:
         port=settings.KEYCLOAK_PORT,
         realm=realm,
         client_id=settings.KEYCLOAK_CLIENT_ID,
+        scheme=settings.KEYCLOAK_SCHEME,
     )
 
 

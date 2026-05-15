@@ -29,7 +29,6 @@ from osauth.keycloak import (
 )
 from osauth.serializers import SignOutResponseSerializer, TokenResponseSerializer
 
-
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
@@ -53,6 +52,7 @@ class SignInViewAPIView(APIView):
             port=settings.KEYCLOAK_PORT,
             realm=org_realm,
             client_id=settings.KEYCLOAK_CLIENT_ID,
+            scheme=settings.KEYCLOAK_SCHEME,
         )
 
         params = {
@@ -224,6 +224,7 @@ class SignOutAPIView(APIView):
             port=settings.KEYCLOAK_PORT,
             realm=org.uri_name,
             client_id=settings.KEYCLOAK_CLIENT_ID,
+            scheme=settings.KEYCLOAK_SCHEME,
         )
 
         serializer = SignOutResponseSerializer(
