@@ -40,6 +40,16 @@ class Command(BaseCommand):
             default=_default_backend_base_url(),
             help="Backend base URL used for redirect URIs (default: env BACKEND_BASE_URL or http://localhost:8000).",
         )
+        parser.add_argument(
+            "--org-admin-username",
+            default=None,
+            help="Username for the org admin user (default: {realm}_org_admin).",
+        )
+        parser.add_argument(
+            "--org-admin-password",
+            default=None,
+            help="Password for the org admin user (default: same as username).",
+        )
 
     def handle(self, *args, **options):
         realm = options["realm"].strip()
@@ -84,7 +94,13 @@ class Command(BaseCommand):
                 backend_base_url=backend_base_url,
             )
             # Create the 3 default users
-            self._ensure_default_users(kc_admin, token, realm)
+            self._ensure_default_users(
+                kc_admin,
+                token,
+                realm,
+                org_admin_username=options.get("org_admin_username"),
+                org_admin_password=options.get("org_admin_password"),
+            )
 
         except KeycloakError as exc:
             raise CommandError(str(exc)) from exc
@@ -154,27 +170,40 @@ class Command(BaseCommand):
             kc_admin.create_realm_role(token, realm, role)
             logger.info("Role '%s' created", role["name"])
 
-    def _ensure_default_users(self, kc_admin, token, realm: str):
+    def _ensure_default_users(
+        self,
+        kc_admin,
+        token,
+        realm: str,
+        org_admin_username: str = None,
+        org_admin_password: str = None,
+    ):
         """Creates the standard set of users for a new realm."""
+        default_org_admin_username = f"{realm}_org_admin"
+        resolved_org_admin_username = org_admin_username or default_org_admin_username
+        resolved_org_admin_password = org_admin_password or resolved_org_admin_username
 
         users_to_create = [
             # 1. Org Admin
             {
-                "suffix": "org_admin",
+                "username": resolved_org_admin_username,
+                "password": resolved_org_admin_password,
                 "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_ADMIN,
                 "first_name": "Organisation",
                 "last_name": "Admin",
             },
             # 2. Employee (Org User)
             {
-                "suffix": "employee",
+                "username": f"{realm}_employee",
+                "password": f"{realm}_employee",
                 "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
                 "first_name": "Organisation",
                 "last_name": "Employee",
             },
             # 3. Suborg Admin (Org User role per request)
             {
-                "suffix": "suborg_admin",
+                "username": f"{realm}_suborg_admin",
+                "password": f"{realm}_suborg_admin",
                 "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
                 "first_name": "Sub-Organisation",
                 "last_name": "Admin",
@@ -182,15 +211,12 @@ class Command(BaseCommand):
         ]
 
         for user_conf in users_to_create:
-            username = f"{realm}_{user_conf['suffix']}"
-            password = username  # Password same as username
-
             self._create_and_assign_user(
                 kc_admin,
                 token,
                 realm,
-                username=username,
-                password=password,
+                username=user_conf["username"],
+                password=user_conf["password"],
                 role_name=user_conf["role"],
                 first_name=user_conf["first_name"],
                 last_name=user_conf["last_name"],
