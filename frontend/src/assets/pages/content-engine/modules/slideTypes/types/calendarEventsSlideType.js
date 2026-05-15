@@ -78,12 +78,41 @@ export const CalendarEventsSlideType = {
   },
 
   setupFormEventListeners() {
-    // No specific event listeners needed for this slide type
-    // but keeping the structure for consistency
+    const layoutSelect = document.getElementById("layout-behavior");
+    const scrollSpeedContainer = document.getElementById(
+      "scroll-speed-container",
+    );
+    if (!layoutSelect || !scrollSpeedContainer) return;
+
+    this._controller?.abort();
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+
+    const toggleScrollSpeed = () => {
+      scrollSpeedContainer.style.display =
+        layoutSelect.value === "static" ? "none" : "";
+    };
+
+    toggleScrollSpeed();
+    layoutSelect.addEventListener("change", toggleScrollSpeed, { signal });
+
+    const scrollSpeedInput = document.getElementById("scroll-speed-input");
+    const scrollSpeedDisplay = document.getElementById("scroll-speed-display");
+    if (scrollSpeedInput && scrollSpeedDisplay) {
+      scrollSpeedDisplay.textContent = scrollSpeedInput.value;
+      scrollSpeedInput.addEventListener(
+        "input",
+        () => {
+          scrollSpeedDisplay.textContent = scrollSpeedInput.value;
+        },
+        { signal },
+      );
+    }
   },
 
   cleanupFormEventListeners() {
-    // No cleanup needed for this slide type
+    this._controller?.abort();
+    this._controller = null;
   },
 
   async generateSlide(config) {
