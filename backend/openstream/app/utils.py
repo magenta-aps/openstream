@@ -12,7 +12,6 @@ from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.utils import timezone
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -112,7 +112,6 @@ from app.views.users import (
     UserLanguagePreferenceView,
 )
 
-
 urlpatterns = [
     ###############################################################################
     # Admin & developer tooling
