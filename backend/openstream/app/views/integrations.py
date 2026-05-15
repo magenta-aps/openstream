@@ -814,7 +814,7 @@ class KMDLocationsAPIView(APIView, TokenOrAPIKeyMixin):
         return Response(kmd_location_names)
 
 
-ICS_CACHE_TTL = 900  # 15 minutes
+ICS_CACHE_TTL = 900  # 15 minutes TTL
 
 
 class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
@@ -844,6 +844,7 @@ class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
         if error:
             return Response(error, status=status.HTTP_502_BAD_GATEWAY)
 
+        # Compute hash of the content to detect changes
         new_hash = hashlib.sha256(ics_content.encode()).hexdigest()
         last_hash = cache.get(hash_cache_key)
         updated = last_hash is None or new_hash != last_hash
