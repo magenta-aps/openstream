@@ -335,7 +335,7 @@ function renderEvents(events) {
     const container = dayContainers[dateKey];
     if (container.children.length === 0) {
       const placeholder = document.createElement("div");
-      placeholder.className = "calendar-events-empty";
+      placeholder.className = "calendar-event-item";
       placeholder.textContent = "Ingen begivenheder";
       placeholder.style.fontSize = `${config.eventHeaderFontSize}px`;
       container.appendChild(placeholder);
@@ -422,7 +422,7 @@ async function fetchAndRender() {
     const data = await response.json();
     const raw = data.ics_content || "";
 
-    // Parse and filter events to only include events within the N-day window
+    // Parse and filter events to only include events within the maxDays window
     const now = new Date();
     const today = new Date(now);
     today.setHours(0, 0, 0, 0);
@@ -432,7 +432,7 @@ async function fetchAndRender() {
     const events = parseICS(raw)
       .filter((e) => {
         if (!e.dtstart) return false;
-        // Event must start within the N-day window
+        // Exclude events that start after the maxDays window
         if (e.dtstart >= endDate) return false;
         return true;
       })

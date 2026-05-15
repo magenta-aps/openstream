@@ -15,7 +15,7 @@ import {
 import { queryParams } from "../../../../../utils/utils.js";
 
 export const CalendarEventsSlideType = {
-  name: "Calendar Events",
+  name: gettext("Calendar Events (ICS)"),
   description: "Display upcoming events from an ICS calendar feed",
   categoryId: 1, // API & RSS
 
@@ -106,33 +106,22 @@ export const CalendarEventsSlideType = {
   },
 
   extractFormData() {
-    const icsUrl =
-      document.getElementById("calendar-events-ics-url")?.value?.trim() || "";
-    const maxDaysRaw = document.getElementById(
-      "calendar-events-max-days",
-    )?.value;
-    const maxDays = parseInt(maxDaysRaw, 10);
-    const dayHeaderFontSize = document.getElementById(
-      "calendar-events-day-header-font-size",
-    )?.value;
-    const eventHeaderFontSize = document.getElementById(
-      "calendar-events-event-header-font-size",
-    )?.value;
-    const theme = document.getElementById("calendar-events-theme")?.value;
-    const scrollSpeed = parseInt(
-      document.getElementById("scroll-speed-input")?.value,
-      10,
-    );
-    const layout = document.getElementById("layout-behavior")?.value;
+    const get = (id) => document.getElementById(id)?.value;
+    const maxDays = parseInt(get("calendar-events-max-days"), 10);
+    const scrollSpeed = parseInt(get("scroll-speed-input"), 10);
 
     return {
-      icsUrl,
-      maxDays: Number.isFinite(maxDays) && maxDays > 0 ? maxDays : 7,
-      dayHeaderFontSize: dayHeaderFontSize || "20",
-      eventHeaderFontSize: eventHeaderFontSize || "18",
-      theme: theme || "light",
+      icsUrl: get("calendar-events-ics-url")?.trim() || "",
+      maxDays:
+        Number.isFinite(maxDays) && maxDays >= 1 && maxDays <= 365
+          ? maxDays
+          : 7,
+      dayHeaderFontSize: get("calendar-events-day-header-font-size") || "20",
+      eventHeaderFontSize:
+        get("calendar-events-event-header-font-size") || "18",
+      theme: get("calendar-events-theme") || "light",
       scrollSpeed: scrollSpeed || 5,
-      layout: layout || "scroll",
+      layout: get("layout-behavior") || "scroll",
     };
   },
 
