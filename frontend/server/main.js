@@ -26,6 +26,7 @@ const injectContext = (html, context) => {
         branch: context.branch ?? null,
         baseUrl: process.env.BASE_URL,
         pollingUrl: process.env.POLLING_URL,
+        hidePages: process.env.HIDE_PAGES ? process.env.HIDE_PAGES.split(',').map(p => p.trim()).filter(Boolean) : [],
     }
 
     const scriptContent = [

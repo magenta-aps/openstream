@@ -850,15 +850,10 @@ export function initOrgUrlRouting() {
     )
       return;
 
-    const linksToHideInProd = ["/emergency-slideshows", "/template-store"];
-    // Hide specific links in production environment only
-    if (window.location.hostname === "openstream.dk") {
-      if (
-        linksToHideInProd.some((hiddenPath) => a.pathname.includes(hiddenPath))
-      ) {
-        a.classList.add("d-none");
-        return;
-      }
+    const hidePages = window.OPENSTREAM_CONTEXT?.hidePages ?? [];
+    if (hidePages.length > 0 && hidePages.some((p) => a.pathname.includes(p))) {
+      a.classList.add("d-none");
+      return;
     }
 
     const path = a.pathname;
