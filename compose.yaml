@@ -38,6 +38,7 @@ services:
       - ./backend/openstream/osauth:/app/osauth:Z
       - ./backend/locale:/app/locale:Z
       - ./dev-environment/backend/fixtures:/app/fixtures:Z
+      - ./dev-environment/backend/realms.json:/app/realms.json:ro,Z
     depends_on:
       - db
 
