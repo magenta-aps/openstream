@@ -8,18 +8,22 @@
 // Default is dark theme
 :root {
   --bg-color: #{$darkest-gray};
-  --text-color: #{$white};
-  --location-text-color: #{$neutral-blue-light};
+  --event-primary-text-color: #{$white};
+  --location-text-color: #a2badc;
   --price-color: #{$secondary-accent};
   --time-color: #{$warning-yellow};
+  --date-header-bg: #{$secondary-hover};
+  --border-color: #{$white};
 }
 
 [data-bs-theme="light"] {
-  --bg-color: #{$lighter-gray};
-  --text-color: #{$black};
-  --location-text-color: #{$darkest-gray};
+  --bg-color: #{$white};
+  --event-primary-text-color: #04042f;
+  --location-text-color: #607794;
   --price-color: #{$secondary-tab};
-  --time-color: #{$orange};
+  --time-color: #936b00;
+  --date-header-bg: #ddddf0;
+  --border-color: #d8d8d8;
 }
 
 html,
@@ -27,8 +31,6 @@ body {
   height: 100%;
   margin: 0;
   background-color: var(--bg-color);
-  display: flex;
-  flex-direction: column;
 }
 
 * {
@@ -37,17 +39,17 @@ body {
 
 /* === 2. The Fixed-Size Header === */
 #header {
-  font-size: 1.5rem;
-  font-weight: bold;
+  background-color: #04042f;
   color: $white;
-  background-color: rgb(4 4 47);
-  padding: 1rem 2rem;
+  font-size: 18px;
+  font-weight: 700;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-shrink: 0; /* This tells the header NOT to shrink */
-  z-index: 2;
   position: relative;
+  z-index: 1;
+  padding: 1.5rem 1rem;
+  border-bottom: 2px solid var(--border-color);
 }
 
 .location-name-container {
@@ -64,7 +66,7 @@ body {
 .no-events {
   font-size: 20px;
   font-weight: normal;
-  color: var(--text-color);
+  color: var(--event-primary-text-color);
   margin: 1rem;
 }
 
@@ -74,12 +76,9 @@ body {
 }
 
 .event-entry {
-  color: var(--text-color);
   background: var(--bg-color);
-  padding: 1.5rem;
-  box-shadow: 0 0 10px rgba($black, 0.05);
-  flex-shrink: 0;
-  border-bottom: 2px solid var(--text-color);
+  padding: 1.5rem 1rem;
+  border-bottom: 2px solid var(--border-color);
   width: 100vw;
 }
 
@@ -99,25 +98,19 @@ body {
 }
 
 .events-date {
-  background-color: $secondary-hover;
-  color: $white;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  padding-left: 20px;
-  font-size: 20px;
+  background-color: var(--date-header-bg);
+  color: var(--event-primary-text-color);
+  font-weight: 600;
+  padding: 0.25rem 1rem;
+  margin-bottom: 0;
+  font-size: 16px;
 }
 
-.time-container {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  min-width: 100px;
-
-  .time {
-    font-size: 22px;
-    font-weight: bold;
-    color: var(--time-color);
-  }
+.time-container .time {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--time-color);
+  margin: 0;
 }
 
 .event-info {
@@ -127,18 +120,13 @@ body {
   gap: 0.5rem;
 
   .event-title {
-    font-size: 1.6rem;
+    font-size: 16px;
     font-weight: bold;
-    color: var(--text-color);
-    margin-bottom: 0.5rem;
+    color: var(--event-primary-text-color);
   }
 
   .event-location {
-    font-size: 1.2rem;
+    font-size: 14px;
     color: var(--location-text-color);
-
-    .price {
-      color: var(--price-color);
-    }
   }
 }
