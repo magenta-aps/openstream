@@ -10,6 +10,8 @@ import {
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils";
 
+const skipSeparator = "__OS_SEPARATOR__";
+
 /**
  * @typedef {Object} DomCtx
  * @property {HTMLSelectElement} DomCtx.municipalitySelectEl
@@ -173,6 +175,7 @@ function initDomCtx() {
  * @property {string} CurrentData.days
  * @property {string} CurrentData.dateHeaderFontSize
  * @property {string} CurrentData.listElementFontSize
+ * @property {string} CurrentData.skipped_category_title
  */
 
 /**
@@ -202,6 +205,7 @@ export const DDFOpeningHoursSlideType = {
     days: null,
     dateHeaderFontSize: null,
     listElementFontSize: null,
+    skipped_category_title: null,
   },
   name: gettext("DDF Opening Hours"),
   description: "Display opening hours from the Danish Digital Library",
@@ -235,6 +239,7 @@ export const DDFOpeningHoursSlideType = {
    * @property {string} FormConfig.days
    * @property {string} FormConfig.dateHeaderFontSize
    * @property {string} FormConfig.listElementFontSize
+   * @property {string} FormConfig.skipped_category_title
    */
 
   /**
@@ -250,6 +255,7 @@ export const DDFOpeningHoursSlideType = {
       days: Number(this._currentData.days) <= 0 ? "1" : this._currentData.days,
       dateHeaderFontSize: this._currentData.dateHeaderFontSize,
       listElementFontSize: this._currentData.listElementFontSize,
+      skipped_category_title: this._currentData.skipped_category_title || "",
     };
   },
 
@@ -311,6 +317,8 @@ export const DDFOpeningHoursSlideType = {
     const listElementFontSizeEl = this._domCtx.listElementFontSizeEl;
     this._currentData.listElementFontSize = listElementFontSizeEl.value;
 
+    this.ensureSkippedCategoryInput("");
+
     if (existingConfig) {
       this.useExistingConfig(existingConfig);
     }
@@ -347,6 +355,10 @@ export const DDFOpeningHoursSlideType = {
     this._currentData.listElementFontSize = existingConfig.listElementFontSize;
     this._domCtx.listElementFontSizeEl.value =
       existingConfig.listElementFontSize;
+
+    this.ensureSkippedCategoryInput(
+      existingConfig.skipped_category_title || "",
+    );
   },
 
   /**
@@ -382,6 +394,7 @@ export const DDFOpeningHoursSlideType = {
       (event) => this.onListElementFontSizeChange(event),
       { signal },
     );
+    this._setupSkippedCategoryListeners(signal);
   },
 
   /**
@@ -553,7 +566,133 @@ export const DDFOpeningHoursSlideType = {
     this.setListElementFontSize(target.value);
   },
 
+  /**
+   * @param {AbortSignal} signal
+   */
+  _setupSkippedCategoryListeners(signal) {
+    const addBtn = document.getElementById("add-skipped-category-btn");
+    const textField = document.getElementById(
+      "skipped-category-title-input-field",
+    );
+    const hiddenInput = document.getElementById("skipped-category-title-input");
+    const list = document.getElementById("skipped-category-title-list");
+
+    if (!addBtn || !textField || !hiddenInput) return;
+
+    const addHandler = () => {
+      const val = textField.value.trim();
+      if (!val) return;
+
+      const items = this._parseSkippedCategories(hiddenInput.value);
+      if (!items.includes(val)) {
+        items.push(val);
+        const joined = items.join(skipSeparator);
+        hiddenInput.value = joined;
+        this._currentData.skipped_category_title = joined;
+        textField.value = "";
+        this._renderSkippedCategoryList();
+      }
+    };
+
+    addBtn.addEventListener("click", addHandler, { signal });
+    textField.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addHandler();
+        }
+      },
+      { signal },
+    );
+
+    if (list) {
+      list.addEventListener(
+        "click",
+        (e) => {
+          if (!e.target.classList.contains("remove-skipped-category")) return;
+          const item = e.target.closest(".skipped-category-item");
+          if (!item) return;
+
+          const items = this._parseSkippedCategories(hiddenInput.value).filter(
+            (i) => i !== item.dataset.value,
+          );
+          const joined = items.join(skipSeparator);
+          hiddenInput.value = joined;
+          this._currentData.skipped_category_title = joined;
+          this._renderSkippedCategoryList();
+        },
+        { signal },
+      );
+    }
+  },
+
+  // Skipped categories
+
+  _renderSkippedCategoryList() {
+    const hiddenInput = document.getElementById("skipped-category-title-input");
+    const list = document.getElementById("skipped-category-title-list");
+    if (!hiddenInput || !list) return;
+
+    const items = this._parseSkippedCategories(hiddenInput.value);
+    list.innerHTML = items
+      .map(
+        (item) => `
+          <div class="d-flex align-items-center mb-1 skipped-category-item" data-value="${item}">
+            <span class="badge bg-secondary py-2">${item}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-category" aria-label="Remove">&minus;</button>
+          </div>
+        `,
+      )
+      .join("");
+  },
+
+  /**
+   * Ensures that the skipped category input and list are rendered, and if they already exist updates the value
+   * @param {string} value - separator-joined list of category titles to skip
+   */
+  ensureSkippedCategoryInput(value) {
+    const container = document.getElementById("skipped-category-container");
+    const existingHidden = document.getElementById(
+      "skipped-category-title-input",
+    );
+
+    if (existingHidden) {
+      existingHidden.value = value || "";
+      this._currentData.skipped_category_title = value || "";
+      this._renderSkippedCategoryList();
+      return;
+    }
+
+    if (!container) return;
+
+    this._currentData.skipped_category_title = value || "";
+    container.innerHTML = `
+      <label class="form-label" for="skipped-category-title-input-field">${gettext("Hidden opening hours categories")}</label>
+      <div class="col-12">
+        <div class="d-flex gap-2 mb-2">
+          <input type="text" class="form-control" id="skipped-category-title-input-field" placeholder="${gettext("Add category name, press + to add")}">
+          <button type="button" id="add-skipped-category-btn" class="btn btn-primary">+</button>
+        </div>
+        <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Opening hours with these exact category names will be hidden from the display.")}</div>
+        <div id="skipped-category-title-list" class="d-flex gap-2 flex-wrap"></div>
+        <input type="hidden" id="skipped-category-title-input" value="${value || ""}">
+      </div>
+    `;
+
+    this._renderSkippedCategoryList();
+  },
+
   // Util functions
+
+  /**
+   * @description
+   * Helper function for parsing the skipped category input into an array of category titles
+   * @param {string} value
+   */
+  _parseSkippedCategories(value) {
+    return (value || "").split(skipSeparator).filter(Boolean);
+  },
 
   /**
    * @description

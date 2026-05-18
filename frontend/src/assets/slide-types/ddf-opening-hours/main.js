@@ -11,6 +11,7 @@ import { queryParams } from "../../utils/utils";
  * @property {string} days
  * @property {string} dateHeaderFontSize
  * @property {string} listElementFontSize
+ * @property {string} skipped_category_title
  */
 
 /** @type {Context} */
@@ -20,7 +21,12 @@ const ctx = {
   days: queryParams.days,
   dateHeaderFontSize: queryParams.dateHeaderFontSize,
   listElementFontSize: queryParams.listElementFontSize,
+  skipped_category_title: queryParams.skipped_category_title || "",
 };
+
+const skippedCategoryTitles = ctx.skipped_category_title
+  ? ctx.skipped_category_title.split("__OS_SEPARATOR__").filter(Boolean)
+  : [];
 
 /**
  * @typedef {Object} DomCtx
@@ -100,25 +106,29 @@ const domCtx = initDomCtx();
     dateWrapperEl.appendChild(dividerEl);
 
     const openingHoursWrapper = document.createElement("div");
-    openingHours.forEach((openingHourCategory) => {
-      const openingHourContainerEl = document.createElement("div");
+    openingHours
+      .filter(
+        (category) => !skippedCategoryTitles.includes(category.categoryTitle),
+      )
+      .forEach((openingHourCategory) => {
+        const openingHourContainerEl = document.createElement("div");
 
-      openingHourContainerEl.classList.add("opening-hour-container");
+        openingHourContainerEl.classList.add("opening-hour-container");
 
-      const openingHourNameEl = document.createElement("span");
-      openingHourNameEl.classList.add("opening-hour-name");
-      openingHourNameEl.style.fontSize = `${ctx.listElementFontSize}px`;
-      openingHourNameEl.textContent = openingHourCategory.categoryTitle;
+        const openingHourNameEl = document.createElement("span");
+        openingHourNameEl.classList.add("opening-hour-name");
+        openingHourNameEl.style.fontSize = `${ctx.listElementFontSize}px`;
+        openingHourNameEl.textContent = openingHourCategory.categoryTitle;
 
-      const openingHourFromToEl = document.createElement("span");
-      openingHourFromToEl.style.fontSize = `${ctx.listElementFontSize}px`;
-      openingHourFromToEl.textContent = `${openingHourCategory.startTime}-${openingHourCategory.endTime}`;
+        const openingHourFromToEl = document.createElement("span");
+        openingHourFromToEl.style.fontSize = `${ctx.listElementFontSize}px`;
+        openingHourFromToEl.textContent = `${openingHourCategory.startTime}-${openingHourCategory.endTime}`;
 
-      openingHourContainerEl.appendChild(openingHourNameEl);
-      openingHourContainerEl.appendChild(openingHourFromToEl);
+        openingHourContainerEl.appendChild(openingHourNameEl);
+        openingHourContainerEl.appendChild(openingHourFromToEl);
 
-      openingHoursWrapper.appendChild(openingHourContainerEl);
-    });
+        openingHoursWrapper.appendChild(openingHourContainerEl);
+      });
 
     dateWrapperEl.appendChild(openingHoursWrapper);
     openingHoursListEl.appendChild(dateWrapperEl);
