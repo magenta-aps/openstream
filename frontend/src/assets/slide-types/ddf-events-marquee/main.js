@@ -463,7 +463,10 @@ function createEvent(apiEvent) {
     day: "2-digit",
     month: "2-digit",
     year: "2-digit",
-  }).format(dateInstance);
+  })
+    .format(dateInstance)
+    .replace(/\./g, "-")
+    .toUpperCase();
   const time = new Intl.DateTimeFormat("da-dk", {
     hour: "2-digit",
     minute: "2-digit",
@@ -518,7 +521,7 @@ function createEventElement(event) {
   eventElement.innerHTML = `
     <div class="event-details">
       <div class="time-container">
-        <p class="time">kl. ${event.dateTime.time}</p>
+        <p class="time">${event.dateTime.time}</p>
       </div>
 
       <div class="event-info">
