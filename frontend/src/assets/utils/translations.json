@@ -7948,5 +7948,23 @@
     "sv": "Fel vid flytt av ett eller flera skärmar",
     "de": "Fehler beim Verschieben eines oder mehrerer Displays",
     "no": "Feil ved flytting av en eller flere skjermer"
+  },
+  "Add category name, press + to add": {
+    "da": "Tilføj kategorinavn, tryk + for at tilføje",
+    "sv": "Lägg till kategorinamn, tryck + för att lägga till",
+    "de": "Kategorienamen hinzufügen, + drücken zum Hinzufügen",
+    "no": "Legg til kategorinavn, trykk + for å legge til"
+  },
+  "Hidden opening hours categories": {
+    "da": "Skjulte åbningstider kategorier",
+    "sv": "Dolda öppettider kategorier",
+    "de": "Ausgeblendete Öffnungszeiten Kategorien",
+    "no": "Skjulte åpningstider kategorier"
+  },
+  "Opening hours with these exact category names will be hidden from the display.": {
+    "da": "Åbningstider med disse nøjagtige kategorinavne vil blive skjult fra visningen.",
+    "sv": "Öppettider med dessa exakta kategorinamn kommer att döljas från visningen.",
+    "de": "Öffnungszeiten mit diesen genauen Kategorienamen werden in der Anzeige ausgeblendet.",
+    "no": "Åpningstider med disse nøyaktige kategorinavnene vil bli skjult fra visningen."
   }
 }
