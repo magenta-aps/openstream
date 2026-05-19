@@ -89,7 +89,8 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
                     instance_id=self.instance.pk if self.instance else None,
                 )
             except ValidationError as exc:
-                raise serializers.ValidationError(exc.message) from exc
+                error_data = getattr(exc, "message_dict", exc)
+                raise serializers.ValidationError(error_data) from exc
 
         return data
 
@@ -177,7 +178,8 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
                     instance_id=self.instance.pk if self.instance else None,
                 )
             except ValidationError as exc:
-                raise serializers.ValidationError(exc.message) from exc
+                error_data = getattr(exc, "message_dict", exc)
+                raise serializers.ValidationError(error_data) from exc
 
         return data
 

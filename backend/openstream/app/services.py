@@ -66,18 +66,22 @@ def validate_scheduled_content(
         if conflicting_scheduled.exists():
             conflict = conflicting_scheduled.first()
             content_name = conflict.slideshow or conflict.playlist
-            raise ValidationError(
-                f"Cannot schedule an override as other content is already present: '{content_name}'."
-            )
+            error = {
+                "message": "Cannot schedule an override as other content is already present:",
+                "conflict": str(content_name),
+            }
+            raise ValidationError(error)
     else:
         # We are not an override, so we only conflict with existing overrides
         overrides = conflicting_scheduled.filter(combine_with_default=False)
         if overrides.exists():
             conflict = overrides.first()
             content_name = conflict.slideshow or conflict.playlist
-            raise ValidationError(
-                f"Cannot schedule content as an override is already present: '{content_name}'."
-            )
+            error = {
+                "message": "Cannot schedule content as an override is already present:",
+                "conflict": str(content_name),
+            }
+            raise ValidationError(error)
 
     # 2. Check against RecurringScheduledContent
     # We need to find recurring events that are active during [start_time, end_time]
@@ -129,13 +133,16 @@ def validate_scheduled_content(
                 )
                 # Adjust message based on who is the override
                 if not combine_with_default:
-                    raise ValidationError(
-                        f"Cannot schedule an override as other recurring content is already present: '{content_name}'."
-                    )
+                    error = {
+                        "message": "Cannot schedule an override as other recurring content is already present:",
+                        "conflict": str(content_name),
+                    }
                 else:
-                    raise ValidationError(
-                        f"Cannot schedule content as a recurring override is already present: '{content_name}'."
-                    )
+                    error = {
+                        "message": "Cannot schedule content as a recurring override is already present:",
+                        "conflict": str(content_name),
+                    }
+                raise ValidationError(error)
 
         current_date += timedelta(days=1)
 
@@ -179,18 +186,22 @@ def validate_recurring_content(
         if conflicting_recurring.exists():
             conflict = conflicting_recurring.first()
             content_name = conflict.slideshow or conflict.playlist
-            raise ValidationError(
-                f"Cannot schedule an override as other recurring content is already present: '{content_name}'."
-            )
+            error = {
+                "message": "Cannot schedule an override as other recurring content is already present:",
+                "conflict": str(content_name),
+            }
+            raise ValidationError(error)
     else:
         # We are not an override, conflict only with recurring OVERRIDES
         overrides = conflicting_recurring.filter(combine_with_default=False)
         if overrides.exists():
             conflict = overrides.first()
             content_name = conflict.slideshow or conflict.playlist
-            raise ValidationError(
-                f"Cannot schedule content as a recurring override is already present: '{content_name}'."
-            )
+            error = {
+                "message": "Cannot schedule content as a recurring override is already present:",
+                "conflict": str(content_name),
+            }
+            raise ValidationError(error)
 
     # 2. Check against ScheduledContent
     # Optimization: Fetch all potentially conflicting ScheduledContent in one query
@@ -266,13 +277,18 @@ def validate_recurring_content(
             if _check_overlap(sc.start_time, sc.end_time, r_start, r_end):
                 content_name = sc.slideshow or sc.playlist
                 if not combine_with_default:
-                    raise ValidationError(
-                        f"Cannot schedule an override as other content is present: '{content_name}' on {current_occurrence}."
-                    )
+                    error = {
+                        "message": "Cannot schedule an override as other content is present:",
+                        "conflict": str(content_name),
+                        "current_occurrence": current_occurrence,
+                    }
                 else:
-                    raise ValidationError(
-                        f"Cannot schedule content as an override is present: '{content_name}' on {current_occurrence}."
-                    )
+                    error = {
+                        "message": "Cannot schedule content as an override is present:",
+                        "conflict": str(content_name),
+                        "current_occurrence": current_occurrence,
+                    }
+                raise ValidationError(error)
 
             current_occurrence += timedelta(days=7)
 
