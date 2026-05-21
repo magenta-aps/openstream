@@ -126,11 +126,6 @@ def validate_scheduled_content(
 
             if _check_overlap(start_time, end_time, r_start, r_end):
                 content_name = recurring.slideshow or recurring.playlist
-                msg = (
-                    f"Cannot schedule content as a recurring override is already present: '{content_name}'."
-                    if recurring.combine_with_default is False
-                    else f"Cannot schedule an override as other recurring content is already present: '{content_name}'."
-                )
                 # Adjust message based on who is the override
                 if not combine_with_default:
                     error = {
