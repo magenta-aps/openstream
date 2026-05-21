@@ -203,8 +203,17 @@ function setAspectRatioSelectValue(selectElement, ratioValue) {
   populateAspectRatioSelect(element, options),
 );
 
-function translateBackendMessage(msg) {
-  const known = {
+/**
+ * Creates a user-friendly error message based on the backend error response.
+ * @param {*} errorData - The error response data
+ * @param {*} fallback - Fallback message to use if the error message from the backend is not recognized or missing.
+ * @return {string} - The user-friendly error message to display
+ */
+function createErrorMessage(
+  errorData,
+  fallback = gettext("An error occurred during scheduling"),
+) {
+  const knownMessages = {
     "Cannot schedule an override as other recurring content is already present":
       gettext(
         "Cannot schedule an override as other recurring content is already present",
@@ -220,7 +229,18 @@ function translateBackendMessage(msg) {
       "Cannot schedule content as an override is present",
     ),
   };
-  return known[msg] ?? msg;
+
+  let message = fallback + ":";
+  if (errorData["message"] && errorData["message"][0] in knownMessages) {
+    message = knownMessages[errorData["message"][0]] + ":";
+  }
+
+  const conflict = errorData["conflict"] ? errorData["conflict"][0] : "";
+
+  const currentOccurrenceInfo = errorData["current_occurrence"]
+    ? `${gettext("on")} ${errorData["current_occurrence"][0]}`
+    : "";
+  return `${message} "${conflict}" ${currentOccurrenceInfo}`;
 }
 
 function showConfirmModal(message, onConfirm) {
@@ -3111,11 +3131,10 @@ async function saveScheduledContent() {
       console.error("Failed to add scheduled content");
       const data = await res.json();
 
-      const message = data["message"]
-        ? translateBackendMessage(data["message"][0])
-        : gettext("Failed to add scheduled content.");
-      const conflict = data["conflict"] ? data["conflict"][0] : "";
-      const errorMessage = `${message} "${conflict}"`;
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to add scheduled content"),
+      );
       showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
@@ -3328,13 +3347,12 @@ async function updateScheduledContent() {
       editScheduledModal.hide();
     } else {
       console.error("Failed to update scheduled content");
-      const errorMsg = await res.json();
+      const data = await res.json();
 
-      const message = errorMsg["message"]
-        ? translateBackendMessage(errorMsg["message"][0])
-        : gettext("Failed to update recurring scheduled content.");
-      const conflict = errorMsg["conflict"] ? errorMsg["conflict"][0] : "";
-      const errorMessage = `${message} "${conflict}"`;
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to update recurring scheduled content"),
+      );
       showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
@@ -3525,14 +3543,10 @@ async function saveRecurringScheduledContent() {
       console.error("Failed to add recurring scheduled content");
       const data = await res.json();
 
-      const message = data["message"]
-        ? translateBackendMessage(data["message"][0])
-        : gettext("Failed to add recurring scheduled content.");
-      const conflict = data["conflict"] ? data["conflict"][0] : "";
-      const currentOccurrenceInfo = data["current_occurrence"]
-        ? `${gettext("on")} ${data["current_occurrence"][0]}`
-        : "";
-      const errorMessage = `${message} "${conflict}" ${currentOccurrenceInfo}`;
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to add recurring scheduled content"),
+      );
       showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
@@ -3721,16 +3735,12 @@ async function updateRecurringScheduledContent() {
       );
     } else {
       console.error("Failed to update recurring scheduled content");
-      const errorMsg = await res.json();
+      const data = await res.json();
 
-      const message = errorMsg["message"]
-        ? translateBackendMessage(errorMsg["message"][0])
-        : gettext("Failed to update recurring scheduled content.");
-      const conflict = errorMsg["conflict"] ? errorMsg["conflict"][0] : "";
-      const currentOccurrenceInfo = errorMsg["current_occurrence"]
-        ? `${gettext("on")} ${errorMsg["current_occurrence"][0]}`
-        : "";
-      const errorMessage = `${message} "${conflict}" ${currentOccurrenceInfo}`;
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to update recurring scheduled content"),
+      );
       showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
