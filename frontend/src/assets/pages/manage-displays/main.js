@@ -205,25 +205,19 @@ function setAspectRatioSelectValue(selectElement, ratioValue) {
 
 function translateBackendMessage(msg) {
   const known = {
-    "Cannot schedule an override as other content is already present:": gettext(
-      "Cannot schedule an override as other content is already present:",
-    ),
-    "Cannot schedule content as an override is already present:": gettext(
-      "Cannot schedule content as an override is already present:",
-    ),
-    "Cannot schedule an override as other recurring content is already present:":
+    "Cannot schedule an override as other recurring content is already present":
       gettext(
-        "Cannot schedule an override as other recurring content is already present:",
+        "Cannot schedule an override as other recurring content is already present",
       ),
-    "Cannot schedule content as a recurring override is already present:":
+    "Cannot schedule content as a recurring override is already present":
       gettext(
-        "Cannot schedule content as a recurring override is already present:",
+        "Cannot schedule content as a recurring override is already present",
       ),
-    "Cannot schedule an override as other content is present:": gettext(
-      "Cannot schedule an override as other content is present:",
+    "Cannot schedule an override as other content is present": gettext(
+      "Cannot schedule an override as other content is present",
     ),
-    "Cannot schedule content as an override is present:": gettext(
-      "Cannot schedule content as an override is present:",
+    "Cannot schedule content as an override is present": gettext(
+      "Cannot schedule content as an override is present",
     ),
   };
   return known[msg] ?? msg;
