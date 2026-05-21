@@ -7769,41 +7769,29 @@
     "de": "Verwenden Sie diese Befehle, um diese Notfall-Diashow von einem externen System wie einem Alarmsystem zu aktivieren oder zu deaktivieren.",
     "no": "Bruk disse kommandoene for å aktivere eller deaktivere dette nødslideshowet fra et eksternt system som for eksempel et alarmsystem."
   },
-  "Cannot schedule an override as other content is already present:": {
-    "da": "Der kan ikke planlægges en tilsidesættelse, da andet indhold allerede er til stede:",
-    "sv": "Kan inte schemalägga en överstyrning eftersom annat innehåll redan är tillgängligt:",
-    "de": "Eine Überschreibung kann nicht geplant werden, da bereits anderer Inhalt vorhanden ist:",
-    "no": "Kan ikke planlegge en overstyring da annet innhold allerede er til stede:"
+  "Cannot schedule an override as other content is present": {
+    "da": "Der kan ikke planlægges en tilsidesættelse, da der allerede er indhold til stede",
+    "sv": "Kan inte schemalägga en överstyrning eftersom annat innehåll är tillgängligt",
+    "de": "Eine Überschreibung kann nicht geplant werden, da anderer Inhalt vorhanden ist",
+    "no": "Kan ikke planlegge en overstyring da annet innhold er til stede"
   },
-  "Cannot schedule an override as other content is present:": {
-    "da": "Der kan ikke planlægges en tilsidesættelse, da der allerede er indhold til stede:",
-    "sv": "Kan inte schemalägga en överstyrning eftersom annat innehåll är tillgängligt:",
-    "de": "Eine Überschreibung kann nicht geplant werden, da anderer Inhalt vorhanden ist:",
-    "no": "Kan ikke planlegge en overstyring da annet innhold er til stede:"
+  "Cannot schedule an override as other recurring content is already present": {
+    "da": "Der kan ikke planlægges en tilsidesættelse, da andet tilbagevendende indhold allerede er til stede",
+    "sv": "Kan inte schemalägga en överstyrning eftersom annat återkommande innehåll redan är tillgängligt",
+    "de": "Eine Überschreibung kann nicht geplant werden, da bereits anderer wiederkehrender Inhalt vorhanden ist",
+    "no": "Kan ikke planlegge en overstyring da annet tilbakevendende innhold allerede er til stede"
   },
-  "Cannot schedule an override as other recurring content is already present:": {
-    "da": "Der kan ikke planlægges en tilsidesættelse, da andet tilbagevendende indhold allerede er til stede:",
-    "sv": "Kan inte schemalägga en överstyrning eftersom annat återkommande innehåll redan är tillgängligt:",
-    "de": "Eine Überschreibung kann nicht geplant werden, da bereits anderer wiederkehrender Inhalt vorhanden ist:",
-    "no": "Kan ikke planlegge en overstyring da annet tilbakevendende innhold allerede er til stede:"
+  "Cannot schedule content as a recurring override is already present": {
+    "da": "Der kan ikke planlægges indhold, da en tilbagevendende tilsidesættelse allerede er til stede",
+    "sv": "Kan inte schemalägga innehåll eftersom en återkommande överstyrning redan är tillgänglig",
+    "de": "Inhalt kann nicht geplant werden, da bereits eine wiederkehrende Überschreibung vorhanden ist",
+    "no": "Kan ikke planlegge innhold da en tilbakevendende overstyring allerede er til stede"
   },
-  "Cannot schedule content as a recurring override is already present:": {
-    "da": "Der kan ikke planlægges indhold, da en tilbagevendende tilsidesættelse allerede er til stede:",
-    "sv": "Kan inte schemalägga innehåll eftersom en återkommande överstyrning redan är tillgänglig:",
-    "de": "Inhalt kann nicht geplant werden, da bereits eine wiederkehrende Überschreibung vorhanden ist:",
-    "no": "Kan ikke planlegge innhold da en tilbakevendende overstyring allerede er til stede:"
-  },
-  "Cannot schedule content as an override is already present:": {
-    "da": "Der kan ikke planlægges indhold, da en tilsidesættelse allerede er til stede:",
-    "sv": "Kan inte schemalägga innehåll eftersom en överstyrning redan är tillgänglig:",
-    "de": "Inhalt kann nicht geplant werden, da bereits eine Überschreibung vorhanden ist:",
-    "no": "Kan ikke planlegge innhold da en overstyring allerede er til stede:"
-  },
-  "Cannot schedule content as an override is present:": {
-    "da": "Der kan ikke planlægges indhold, da der er en tilsidesættelse til stede:",
-    "sv": "Kan inte schemalägga innehåll eftersom en överstyrning är tillgänglig:",
-    "de": "Inhalt kann nicht geplant werden, da eine Überschreibung vorhanden ist:",
-    "no": "Kan ikke planlegge innhold da en overstyring er til stede:"
+  "Cannot schedule content as an override is present": {
+    "da": "Der kan ikke planlægges indhold, da der er en tilsidesættelse til stede",
+    "sv": "Kan inte schemalägga innehåll eftersom en överstyrning är tillgänglig",
+    "de": "Inhalt kann nicht geplant werden, da eine Überschreibung vorhanden ist",
+    "no": "Kan ikke planlegge innhold da en overstyring er til stede"
   },
   "Failed to add recurring scheduled content.": {
     "da": "Det lykkedes ikke at tilføje tilbagevendende planlagt indhold.",
