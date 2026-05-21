@@ -7793,23 +7793,29 @@
     "de": "Inhalt kann nicht geplant werden, da eine Überschreibung vorhanden ist",
     "no": "Kan ikke planlegge innhold da en overstyring er til stede"
   },
-  "Failed to add recurring scheduled content.": {
-    "da": "Det lykkedes ikke at tilføje tilbagevendende planlagt indhold.",
-    "sv": "Det gick inte att lägga till återkommande schemalagt innehåll.",
-    "de": "Fehler beim Hinzufügen von wiederkehrendem geplantem Inhalt.",
-    "no": "Kunne ikke legge til tilbakevendende planlagt innhold."
+  "Failed to add recurring scheduled content": {
+    "da": "Det lykkedes ikke at tilføje tilbagevendende planlagt indhold",
+    "sv": "Det gick inte att lägga till återkommande schemalagt innehåll",
+    "de": "Fehler beim Hinzufügen von wiederkehrendem geplantem Inhalt",
+    "no": "Kunne ikke legge til tilbakevendende planlagt innhold"
   },
-  "Failed to add scheduled content.": {
-    "da": "Det lykkedes ikke at tilføje planlagt indhold.",
-    "sv": "Det gick inte att lägga till schemalagt innehåll.",
-    "de": "Fehler beim Hinzufügen von geplantem Inhalt.",
-    "no": "Kunne ikke legge til planlagt innhold."
+  "Failed to add scheduled content": {
+    "da": "Det lykkedes ikke at tilføje planlagt indhold",
+    "sv": "Det gick inte att lägga till schemalagt innehåll",
+    "de": "Fehler beim Hinzufügen von geplantem Inhalt",
+    "no": "Kunne ikke legge til planlagt innhold"
   },
-  "Failed to update recurring scheduled content.": {
-    "da": "Det lykkedes ikke at opdatere tilbagevendende planlagt indhold.",
-    "sv": "Det gick inte att uppdatera återkommande schemalagt innehåll.",
-    "de": "Fehler beim Aktualisieren von wiederkehrendem geplantem Inhalt.",
-    "no": "Kunne ikke oppdatere tilbakevendende planlagt innhold."
+  "Failed to update recurring scheduled content": {
+    "da": "Det lykkedes ikke at opdatere tilbagevendende planlagt indhold",
+    "sv": "Det gick inte att uppdatera återkommande schemalagt innehåll",
+    "de": "Fehler beim Aktualisieren von wiederkehrendem geplantem Inhalt",
+    "no": "Kunne ikke oppdatere tilbakevendende planlagt innhold"
+  },
+  "An error occurred during scheduling": {
+    "da": "Der opstod en fejl under planlægning",
+    "sv": "Ett fel uppstod vid schemaläggning",
+    "de": "Ein Fehler ist während der Planung aufgetreten",
+    "no": "En feil oppstod under planlegging"
   },
   "on": {
     "da": "den",
