@@ -31,7 +31,7 @@ const config = {
 
 let teardownStickyHeader = null;
 let destroyMarquee = null;
-let lastIcsRaw = null;
+let firstRender = true;
 
 //*** ICS parsing ***//
 
@@ -439,10 +439,14 @@ async function fetchAndRender() {
       .sort((a, b) => a.dtstart - b.dtstart);
 
     // Check if data has changed since last time and only render if so
-    if (raw === lastIcsRaw) return;
-    lastIcsRaw = raw;
+    const isUpdated = typeof data.updated === "boolean" ? data.updated : true;
+    if (isUpdated === false && firstRender === false) {
+      console.log("ICS data has not changed since last fetch, skipping render");
+      return;
+    }
 
     renderEvents(events);
+    firstRender = false;
   } catch (err) {
     console.error("Error loading calendar events:", err);
     renderEvents([]);
