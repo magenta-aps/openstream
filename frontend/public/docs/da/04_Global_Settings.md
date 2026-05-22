@@ -36,7 +36,7 @@ Sektionen **Brugerdefinerede Skrifttyper** viser alle uploadede skrifttyper. Try
 Under **Tekstboks værktøjslinjeindstillinger** bestemmer du, hvilke formateringsknapper brugerne ser i teksteditoren. Slå fed, kursiv eller understregning til og fra, så værktøjslinjen matcher organisationens skrifttyper.
 - Hvis jeres organisation bruger skrifttyper med prædefinerede indstillinger, såsom kursiv eller fed tekst, bør fed tekst og kursiv slås fra.
 
-**Bemærk** - Undgå helst at navngive skrifttyper med tal og specialtegn. De vil oftest virke, men visse tegn såsom ! eller : kan godt forvirre browseren og fortolke skrifttypen som en CSS regel ved en fejl.
+**Bemærk** - Undgå helst at navngive skrifttyper med tal og specialtegn. De vil oftest virke, men visse tegn såsom '!' eller ':' kan godt forvirre browseren og fortolke skrifttypen som en CSS regel ved en fejl.
 
 ### Brugerdefinerede Farver
 I **Brugerdefinerede Farver** sektionen håndteres organisationens farver. Klik på **Tilføj Farve** for at tilføje en ny farve. Farver kan enten defineres ved at indtaste en HEX kode, eller ved at bruge browserens farvevælger.

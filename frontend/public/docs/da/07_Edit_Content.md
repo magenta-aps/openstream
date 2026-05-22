@@ -22,7 +22,7 @@ Tiden sættes i sekunder og er som standardindstilling sat til 5 sekunder.
 Det er muligt at have slides i et slideshow, som kun skal vises på bestemte tidspunkter. Dette kan eksempelvis være et slide, der kun skal vises på en specifik dato eller på bestemte dage og tidspunkter i løbet af en uge.  
 For at indstille dette, skal du klikke på slidets kalender-ikon ved overblikket over slides til venstre på siden:  
 ![Avanceret slide planlægning](/docs/docs_images/da/edit_content_slide_planning_da.png)  
-Herefter åbnet et modal vindue sig, hvori det er muligt at aktivere dato planlægning og vælge mellem en engangs aktivering eller en tilbagevende ugentlig aktivering. Indstil aktivering af slidet som ønsket og tryk derefter på "Gem Ændringer" for at gemme indstillingen. Herefter vil slidet kun blive vist som en del af slideshowet, når den er aktiv.
+Herefter åbner et modal vindue sig, hvori det er muligt at aktivere dato planlægning og vælge mellem en engangs aktivering eller en tilbagevende ugentlig aktivering. Indstil aktivering af slidet som ønsket og tryk derefter på "Gem Ændringer" for at gemme indstillingen. Herefter vil slidet kun blive vist som en del af slideshowet, når den er aktiv.
 
 ### Interaktiv 
 Interaktiv tilstand er til visning af indhold på interaktive skærme (også kaldet touchskærme). Altså skærme, der gør det muligt for brugere at klikke på dens indhold og styre visningen. Det kan eksempelvis være ved informationsskærme i det offentlige rum, hvor der ved brug af elementer, fungerende som knapper, kan klikkes fra et slide til et andet. Her skifter slides altså ikke af sig selv, men ved klik på link-indstillet elementer på slidet.  
@@ -77,7 +77,7 @@ Ved klik på ikonet for et element med dynamisk indhold dukker et modal vindue o
 
 Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vores nyhedsticker, der kan indstilles til at vise klokken, nyheder fra DR, samt vejret fra en ønsket lokation:  
 
-![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png) 
+![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)
 
 ### Integreret Webside element
 Ved globus ikonet kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside.
@@ -175,6 +175,34 @@ Indstilling til at sætte polstring på elementet. Dette tilføjer en polstring 
 Indstilling til at spejle elementet horisontalt eller vertikalt. Dette spejlvender elementer i den ønskede retning.
 
 ## Elementindstillinger panel
+Det tredje og sidste panel er Elementindstillinger (vist med et tandhjulsikon). Dette panel giver dig præcis kontrol over et elements placering, adfærd og grundlæggende egenskaber. Du skal markere et element for at få adgang til elementindstillingerne, som vist nedenfor:
+![Settings panel](/docs/docs_images/en/edit_content_element_settings_panel_en.png)
+I elementindstillingspanelet kan du se alle de tilgængelige muligheder for elementets indstillinger.
+
+**OBS:** Elementet skal være markeret, før dets indstillinger kan ses og ændres i panelet.
+
+### Position & Størrelse
+Her kan du manuelt indtaste værdier for elementets X- og Y-position (koordinater på slidet)samt dets bredde og højde. Dette er egnet til præcis justering, hvor musen ikke er nøjagtig nok.
+
+### Lås Position & Størrelse
+Ved at markere denne tjekboks forhindrer du, at elementet flyttes eller ændres i størrelse ved en fejl. Dette er ideelt til færdige designs, der ikke skal rykkes på.
+
+### Bloker Markering
+Ved at markere denne tjekboks kan elementet ikke længere vælges direkte på slidet. Dette er praktisk for baggrundselementer, så de ikke kommer i vejen, når du arbejder med andre elementer.
+
+### Altid Øverst
+Ved at markere denne tjekboks tvinger du elementet til at forblive over alle andre elementer på slidet. Som nævnt tidligere kan kun andre elementer med denne indstilling slået til ligge ovenpå det.
+
+### Bloker Redigering af Elementindstillinger
+Denne funktion bruges ofte i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger.
+
+### Skift Element Type
+Her kan du ændre elementets type (f.eks. fra et billede til en boks) ved hjælp af en dropdown-menu. Alle mulighederne for dropdown-menuen er vist nedenfor:
+![Settings panel](/docs/docs_images/en/edit_content_change_element_type_en.png)
+
+### Slet Element
+'Slet element'-knappen fjerner elementet permanent fra slidet.
+
 <!-- - Rykning af et element / ændring af størrelse 
 - Element låsning muligheder, pin af element mm. (opdater link til element indstillinger ved skabelon docs) -->
 

@@ -28,7 +28,7 @@ These two elements can be changed to become any element. This is done by clickin
 ![Pladsholder element muligheder](/docs/docs_images/en/placeholder_options_templates_en.png)  
 
 ### Block editing of an element's settings
-It is possible to lock the settings of an element when creating a template. This prevents users of the template from changing the settings. When this setting is enabled, the settings menu becomes inaccessible to users of the template. This can make sense to enable if it should not be possible for users to change, delete or move the element.  
+It is possible to lock the settings of an element when creating a template. This prevents users of the template from changing the settings. When this setting is enabled, the settings menu becomes inaccessible to users of the template. This makes sense to enable if it should not be possible for users to change, delete or move the element.  
 ![Block editing of settings](/docs/docs_images/en/blocking_settings_templates_en.png)  
 Read more about the other types of element settings in the "Edit content" chapter under [Element settings](#07_Edit_Content).  
 
