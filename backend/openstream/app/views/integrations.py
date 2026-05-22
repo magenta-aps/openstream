@@ -847,10 +847,12 @@ class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
         # Compute hash of the content to detect changes
         new_hash = hashlib.sha256(ics_content.encode()).hexdigest()
         last_hash = cache.get(hash_cache_key)
-        updated = last_hash is None or new_hash != last_hash
+        is_updated = last_hash is None or new_hash != last_hash
 
         cache.set(content_cache_key, ics_content, ICS_CACHE_TTL)
         # Store the hash indefinitely (no TTL) so we can detect changes across restarts
         cache.set(hash_cache_key, new_hash)
 
-        return Response({"ics_content": ics_content, "updated": updated})
+        return Response(
+            {"ics_content": ics_content, "updated": is_updated, "cached": False}
+        )
