@@ -29,7 +29,7 @@ You can search for content by name, mode *(slideshow or interactive)*, aspect ra
 ![Edit existing content](/docs/docs_images/en/edit_existing_content_en.png)
 
 #### Edit metadata
-To change metadata (eg name, category or tags) click the pencil icon next to the field you want to edit. The changes are saved when you confirm the edit.
+To change metadata (e.g. name, category or tags) click the pencil icon next to the field you want to edit. The changes are saved when you confirm the edit.
 
 #### Open content
 Click "Open" under Actions to open the content in the editor. The editor is explained in the section [Edit Content.](#07_Edit_Content)
