@@ -69,40 +69,39 @@ function addVideoElementToSlide(videoId) {
   }
 }
 
+const VIDEO_OBJECT_FIT = {
+  scaled: "contain",
+  stretch: "fill",
+  crop: "cover",
+  original: "none",
+};
+
 function initVideoInlineControls() {
-  document.querySelectorAll(".video-h-align-btn").forEach((btn) => {
+  document.querySelectorAll(".video-align-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type !== "video") return;
       pushCurrentSlideState();
-      const value = btn.dataset.value;
-      const parts = (
-        window.selectedElementForUpdate.element.objectPosition ||
-        "center center"
-      ).split(" ");
-      parts[0] = value;
-      window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
+      const pos = `${btn.dataset.h} ${btn.dataset.v}`;
+      window.selectedElementForUpdate.element.objectPosition = pos;
       const video =
         window.selectedElementForUpdate.container.querySelector("video");
-      if (video) video.style.objectPosition = parts.join(" ");
+      if (video) video.style.objectPosition = pos;
       updateVideoAlignmentButtons();
     });
   });
 
-  document.querySelectorAll(".video-v-align-btn").forEach((btn) => {
+  document.querySelectorAll(".video-size-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type !== "video") return;
       pushCurrentSlideState();
       const value = btn.dataset.value;
-      const parts = (
-        window.selectedElementForUpdate.element.objectPosition ||
-        "center center"
-      ).split(" ");
-      parts[1] = value;
-      window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
+      window.selectedElementForUpdate.element.sizingMode = value;
       const video =
         window.selectedElementForUpdate.container.querySelector("video");
-      if (video) video.style.objectPosition = parts.join(" ");
-      updateVideoAlignmentButtons();
+      if (video) {
+        video.style.objectFit = VIDEO_OBJECT_FIT[value] ?? "contain";
+      }
+      updateVideoSizingButtons();
     });
   });
 }
@@ -112,18 +111,25 @@ function updateVideoAlignmentButtons() {
     window.selectedElementForUpdate?.element?.objectPosition || "center center";
   const [hAlign, vAlign] = pos.split(" ");
 
-  document.querySelectorAll(".video-h-align-btn").forEach((btn) => {
-    btn.classList.toggle("btn-primary", btn.dataset.value === hAlign);
-    btn.classList.toggle("btn-outline-secondary", btn.dataset.value !== hAlign);
+  document.querySelectorAll(".video-align-btn").forEach((btn) => {
+    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
   });
-  document.querySelectorAll(".video-v-align-btn").forEach((btn) => {
-    btn.classList.toggle("btn-primary", btn.dataset.value === vAlign);
-    btn.classList.toggle("btn-outline-secondary", btn.dataset.value !== vAlign);
+}
+
+function updateVideoSizingButtons() {
+  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
+  document.querySelectorAll(".video-size-btn").forEach((btn) => {
+    const active = btn.dataset.value === mode;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
   });
 }
 
 export function setupVideoAlignmentState() {
   updateVideoAlignmentButtons();
+  updateVideoSizingButtons();
 }
 
 export function initVideoElement() {
@@ -178,7 +184,10 @@ export function _renderVideo(el, container) {
   const video = document.createElement("video");
   video.style.width = "100%";
   video.style.height = "100%";
-  video.style.objectFit = "contain";
+  if (!el.sizingMode) {
+    el.sizingMode = "scaled";
+  }
+  video.style.objectFit = VIDEO_OBJECT_FIT[el.sizingMode] ?? "contain";
   video.style.objectPosition = el.objectPosition || "center center";
   if (!el.objectPosition) {
     el.objectPosition = "center center";

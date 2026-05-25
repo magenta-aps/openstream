@@ -13,6 +13,13 @@ import {
 import { setupQRCodeToolbar } from "../elements/qrcodeElement.js";
 import { setupMaskToolbar } from "../elements/maskElement.js";
 
+function updateTypeHeader(icon, label) {
+  const iconEl = document.getElementById("element-type-header-icon");
+  const labelEl = document.getElementById("element-type-header-label");
+  if (iconEl) iconEl.textContent = icon;
+  if (labelEl) labelEl.textContent = label;
+}
+
 // Helper function to safely access toolbar-general
 function setToolbarGeneralVisibility(visibility) {
   const toolbarGeneral = document.querySelector(".toolbar-general");
@@ -288,6 +295,7 @@ export function hideElementToolbars() {
     toolbar.classList.remove("d-flex");
     toolbar.classList.add("d-none");
   });
+  updateTypeHeader("category", gettext("Type"));
   setToolbarGeneralVisibility("hidden");
   document.querySelectorAll(".slide-element").forEach((element) => {
     element.style.outline = "none";
@@ -504,11 +512,13 @@ export function selectElement(
       .querySelector(".image-toolbar")
       ?.classList.replace("d-none", "d-flex");
     setupImageToolbarState();
+    updateTypeHeader("image", gettext("Image"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "textbox") {
     hideElementToolbars();
+    updateTypeHeader("text_fields", gettext("Text"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     // Create gradient wrapper instead of applying border image directly
@@ -519,6 +529,7 @@ export function selectElement(
     const tiptapToolbar = document.querySelector(".tiptap-toolbar");
     tiptapToolbar?.classList.replace("d-none", "d-flex");
     tiptapToolbar?.classList.remove("disabled");
+    updateTypeHeader("text_fields", gettext("Text"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -530,6 +541,7 @@ export function selectElement(
       ?.classList.replace("d-none", "d-flex");
     setupMuteButtons();
     setupVideoAlignmentState();
+    updateTypeHeader("videocam", gettext("Video"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -546,6 +558,7 @@ export function selectElement(
         ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
         : gettext("Change Dynamic Content");
     }
+    updateTypeHeader("dynamic_feed", gettext("Dynamic Content"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -559,6 +572,7 @@ export function selectElement(
     document
       .querySelector(".website-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("language", gettext("Website"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -601,7 +615,6 @@ export function selectElement(
       console.warn("Non-fatal: failed to set up element toolbar:", err);
     }
   } else if (dataObj.type === "shape") {
-    // NEW: Handle shape element type
     hideElementToolbars();
     const shapeToolbar = document.querySelector(".shape-element-toolbar");
     if (shapeToolbar) {
@@ -680,6 +693,7 @@ export function selectElement(
           }
         });
     }
+    updateTypeHeader("interests", gettext("Shape"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -688,54 +702,55 @@ export function selectElement(
     document
       .querySelector(".mask-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("comedy_mask", gettext("Mask"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
     setupMaskToolbar();
   } else if (dataObj.type === "box") {
-    // Box: simple generic element, show box toolbar
     hideElementToolbars();
     document
       .querySelector(".box-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("crop_din", gettext("Box"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "html") {
-    // HTML Element handling
     hideElementToolbars();
     document
       .querySelector(".html-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("code", gettext("HTML"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
+    document.dispatchEvent(
+      new CustomEvent("html-element-selected", { detail: dataObj }),
+    );
   } else if (dataObj.type === "table") {
-    // Table Element handling
     hideElementToolbars();
     const tableToolbar = document.getElementById("table-toolbar");
     if (tableToolbar) {
       tableToolbar.style.display = "flex";
       tableToolbar.classList.remove("d-none");
       tableToolbar.classList.add("d-flex");
-
-      // Setup the table toolbar with current values
       setupTableToolbar();
     }
+    updateTypeHeader("table", gettext("Table"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "placeholder") {
-    // Placeholder Element handling
     hideElementToolbars();
     document
       .querySelector(".placeholder-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("crop_free", gettext("Placeholder"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "qrcode") {
-    // QR Code Element handling
     hideElementToolbars();
     document
       .querySelector(".qrcode-toolbar")
@@ -764,6 +779,7 @@ export function selectElement(
       console.warn("Non-fatal: failed to set up QR code toolbar:", err);
     }
 
+    updateTypeHeader("qr_code", gettext("QR Code"));
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   }

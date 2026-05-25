@@ -1,8 +1,6 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 <div class="{{class}} element-type-toolbar d-none w-100 flex-wrap gap-2 align-items-center py-1" {{#if id}} id="{{id}}"
-    {{/if}}>
-    <span
-        class="element-toolbar-name d-inline-flex align-items-center justify-content-center ms-1 material-symbols-outlined">{{title}}</span>
+    {{/if}} data-element-icon="{{title}}">
     {{> @partial-block}}
 </div>

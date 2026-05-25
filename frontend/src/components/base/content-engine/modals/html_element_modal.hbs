@@ -7,28 +7,14 @@
     {{/inline}}
 
     {{#*inline "body"}}
-        <div class="p-0 d-flex flex-column h-100">
-            <!-- Top: Code Editors (50%) -->
-            <div class="d-flex flex-grow-0 h-50 border-bottom position-relative">
-                <!-- HTML Editor -->
-                <div id="html-editor" class="d-flex flex-column flex-fill border-end p-2">
-                    {{> base/form/label for="htmlElementHtmlCode" text="HTML" class="fw-bold mb-2"}}
-                    <div id="htmlElementHtmlCode" class="monaco-editor-container form-control flex-fill rounded-0">
-                    </div>
-                </div>
-                <!-- CSS Editor -->
-                <div id="css-editor" class="d-flex flex-column flex-fill border-end p-2">
-                    {{> base/form/label for="htmlElementCssCode" text="CSS" class="fw-bold mb-2"}}
-                    <div id="htmlElementCssCode" class="monaco-editor-container form-control flex-fill rounded-0"></div>
-                </div>
-                <!-- JS Editor -->
-                <div id="js-editor" class="d-flex flex-column flex-fill p-2">
-                    {{> base/form/label for="htmlElementJsCode" text="JavaScript" class="fw-bold mb-2"}}
-                    <div id="htmlElementJsCode" class="monaco-editor-container form-control flex-fill rounded-0"></div>
-                </div>
+        <div class="p-0 d-flex h-100 gap-0">
+            <!-- Left: Code Editor -->
+            <div class="d-flex flex-column w-50 border-end p-2">
+                {{> base/form/label for="htmlElementCode" text="HTML" class="fw-bold mb-2"}}
+                <div id="htmlElementCode" class="monaco-editor-container form-control flex-fill rounded-0"></div>
             </div>
-            <!-- Bottom: Preview (50%) -->
-            <div class="d-flex flex-column flex-grow-0 h-50">
+            <!-- Right: Preview -->
+            <div class="d-flex flex-column w-50">
                 <div class="p-2 d-flex justify-content-between align-items-center border-bottom">
                     {{> base/form/label for="htmlElementPreview" text="Preview" class="fw-bold mb-0"}}
                     {{> base/buttons/icon-button type='button' id='updatePreviewBtn' variant='outline-primary' size='sm' text='Update Preview' icon='refresh'}}

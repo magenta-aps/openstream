@@ -42,8 +42,9 @@ function initTableEventListeners() {
       addTableElementToSlide();
     });
 
-  // Initialize color panel toggle
-  initTableColorToggle();
+  // Initialize the grid picker and styling panels
+  initTableGridSelector();
+  renderTableStylingPanels();
 
   // Debounced rows/cols listeners
   let rowsDebounceTimer;
@@ -1204,11 +1205,9 @@ export function setupTableToolbar() {
   if (borderThicknessInput)
     borderThicknessInput.value = element.borderThickness || 1;
 
-  // Keep color panel in sync if it's open
-  const colorPanel = document.getElementById("table-color-panel");
-  if (colorPanel && !colorPanel.classList.contains("d-none")) {
-    renderTableColorPanel();
-  }
+  // Keep styling panels in sync with the live element data
+  renderTableStylingPanels();
+  updateTableGridSelectorState();
 }
 
 /**
@@ -1273,181 +1272,238 @@ function populateTableFontDropdowns() {
   });
 }
 
-function initTableColorToggle() {
-  const toggleBtn = document.getElementById("table-color-toggle-btn");
-  const colorPanel = document.getElementById("table-color-panel");
-  if (!toggleBtn || !colorPanel) return;
+const TABLE_GRID_ROWS = 8;
+const TABLE_GRID_COLS = 8;
 
-  toggleBtn.addEventListener("click", () => {
-    const isHidden = colorPanel.classList.contains("d-none");
-    colorPanel.classList.toggle("d-none", !isHidden);
-    const chevron = toggleBtn.querySelector(".table-color-chevron");
-    if (chevron) chevron.textContent = isHidden ? "expand_less" : "expand_more";
-    if (isHidden) renderTableColorPanel();
+function initTableGridSelector() {
+  const container = document.getElementById("table-grid-selector");
+  if (!container || container.dataset.osInitialized === "1") return;
+  container.dataset.osInitialized = "1";
+  container.innerHTML = "";
+  container.style.gridTemplateColumns = `repeat(${TABLE_GRID_COLS}, 1fr)`;
+
+  for (let r = 0; r < TABLE_GRID_ROWS; r++) {
+    for (let c = 0; c < TABLE_GRID_COLS; c++) {
+      const cell = document.createElement("div");
+      cell.className = "table-grid-cell";
+      cell.dataset.row = String(r + 1);
+      cell.dataset.col = String(c + 1);
+      cell.addEventListener("mouseenter", () => {
+        highlightGridCells(r + 1, c + 1);
+        updateGridLabel(r + 1, c + 1);
+      });
+      cell.addEventListener("click", () => {
+        applyTableGridSize(r + 1, c + 1);
+      });
+      container.appendChild(cell);
+    }
+  }
+
+  container.addEventListener("mouseleave", () => {
+    updateTableGridSelectorState();
+  });
+
+  updateTableGridSelectorState();
+}
+
+function highlightGridCells(rows, cols) {
+  const container = document.getElementById("table-grid-selector");
+  if (!container) return;
+  container.querySelectorAll(".table-grid-cell").forEach((cell) => {
+    const r = parseInt(cell.dataset.row, 10);
+    const c = parseInt(cell.dataset.col, 10);
+    cell.classList.toggle("active", r <= rows && c <= cols);
   });
 }
 
-function renderTableColorPanel() {
-  const panel = document.getElementById("table-color-panel");
+function updateGridLabel(rows, cols) {
+  const label = document.getElementById("table-grid-label");
+  if (label) label.textContent = `${rows} × ${cols}`;
+}
+
+function updateTableGridSelectorState() {
+  const rowsInput = document.getElementById("table-rows");
+  const colsInput = document.getElementById("table-cols");
+  const rows = parseInt(rowsInput?.value || "3", 10);
+  const cols = parseInt(colsInput?.value || "3", 10);
+  highlightGridCells(rows, cols);
+  updateGridLabel(rows, cols);
+}
+
+function applyTableGridSize(rows, cols) {
+  const rowsInput = document.getElementById("table-rows");
+  const colsInput = document.getElementById("table-cols");
+  if (!rowsInput || !colsInput) return;
+  pushCurrentSlideState();
+  rowsInput.value = String(rows);
+  colsInput.value = String(cols);
+  rowsInput.dispatchEvent(new Event("input", { bubbles: true }));
+  colsInput.dispatchEvent(new Event("input", { bubbles: true }));
+  updateTableGridSelectorState();
+}
+
+function createTableColorRow(titleText, colorInputId, currentColor) {
+  const row = document.createElement("div");
+  row.className = "d-flex align-items-center gap-2";
+
+  const label = document.createElement("span");
+  label.className = "small text-muted flex-shrink-0";
+  label.style.minWidth = "5rem";
+  label.textContent = titleText;
+
+  const swatch = document.createElement("div");
+  swatch.style.width = "1.5rem";
+  swatch.style.height = "1.5rem";
+  swatch.style.backgroundColor = currentColor;
+  swatch.style.border = "1px solid #dee2e6";
+  swatch.style.borderRadius = "3px";
+  swatch.style.cursor = "pointer";
+  swatch.style.flexShrink = "0";
+
+  const colorText = document.createElement("span");
+  colorText.className = "small text-muted";
+  colorText.textContent = currentColor.toUpperCase();
+
+  swatch.addEventListener("click", () => {
+    showColorPalette(
+      swatch,
+      (selectedColor) => {
+        if (selectedColor) {
+          pushCurrentSlideState();
+          document.getElementById(colorInputId).value = selectedColor;
+          swatch.style.backgroundColor = selectedColor;
+          colorText.textContent = selectedColor.toUpperCase();
+          updateTableColorsLive();
+        }
+      },
+      { zIndex: 10001 },
+    );
+  });
+
+  row.appendChild(label);
+  row.appendChild(swatch);
+  row.appendChild(colorText);
+  return row;
+}
+
+function createTableCheckboxRow(titleText, checkboxId) {
+  const row = document.createElement("div");
+  row.className = "d-flex align-items-center gap-2";
+
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.className = "form-check-input";
+  cb.id = "panel-" + checkboxId;
+  cb.checked = document.getElementById(checkboxId)?.checked || false;
+
+  const lbl = document.createElement("label");
+  lbl.className = "form-check-label small";
+  lbl.setAttribute("for", "panel-" + checkboxId);
+  lbl.textContent = titleText;
+
+  cb.addEventListener("change", () => {
+    pushCurrentSlideState();
+    const hidden = document.getElementById(checkboxId);
+    if (hidden) hidden.checked = cb.checked;
+    updateTableColorsLive();
+  });
+
+  row.appendChild(cb);
+  row.appendChild(lbl);
+  return row;
+}
+
+function renderTableHeaderStylingPanel() {
+  const panel = document.getElementById("table-header-styling-panel");
   if (!panel) return;
-
   panel.innerHTML = "";
-  panel.className = "w-100 d-flex flex-column gap-2 pt-2";
-
-  const createColorRow = (titleText, colorInputId, currentColor) => {
-    const row = document.createElement("div");
-    row.className = "d-flex align-items-center gap-2";
-
-    const label = document.createElement("span");
-    label.className = "small text-muted flex-shrink-0";
-    label.style.minWidth = "6rem";
-    label.textContent = titleText;
-
-    const swatch = document.createElement("div");
-    swatch.style.width = "1.5rem";
-    swatch.style.height = "1.5rem";
-    swatch.style.backgroundColor = currentColor;
-    swatch.style.border = "1px solid #dee2e6";
-    swatch.style.borderRadius = "3px";
-    swatch.style.cursor = "pointer";
-    swatch.style.flexShrink = "0";
-
-    const colorText = document.createElement("span");
-    colorText.className = "small text-muted";
-    colorText.textContent = currentColor.toUpperCase();
-
-    const showPicker = () => {
-      showColorPalette(
-        swatch,
-        (selectedColor) => {
-          if (selectedColor) {
-            pushCurrentSlideState();
-            document.getElementById(colorInputId).value = selectedColor;
-            swatch.style.backgroundColor = selectedColor;
-            colorText.textContent = selectedColor.toUpperCase();
-            updateTableColorsLive();
-          }
-        },
-        { zIndex: 10001 },
-      );
-    };
-
-    swatch.addEventListener("click", showPicker);
-    row.appendChild(label);
-    row.appendChild(swatch);
-    row.appendChild(colorText);
-    return row;
-  };
-
-  const createCheckboxRow = (titleText, checkboxId) => {
-    const row = document.createElement("div");
-    row.className = "d-flex align-items-center gap-2";
-
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.className = "form-check-input";
-    cb.id = "panel-" + checkboxId;
-    cb.checked = document.getElementById(checkboxId)?.checked || false;
-
-    const lbl = document.createElement("label");
-    lbl.className = "form-check-label small";
-    lbl.setAttribute("for", "panel-" + checkboxId);
-    lbl.textContent = titleText;
-
-    cb.addEventListener("change", () => {
-      pushCurrentSlideState();
-      const hidden = document.getElementById(checkboxId);
-      if (hidden) hidden.checked = cb.checked;
-      updateTableColorsLive();
-    });
-
-    row.appendChild(cb);
-    row.appendChild(lbl);
-    return row;
-  };
+  panel.className = "w-100 d-flex flex-column gap-1";
 
   panel.appendChild(
-    createCheckboxRow(gettext("Background"), "table-use-bg-color"),
+    createTableCheckboxRow(gettext("Background"), "table-use-header-bg-color"),
   );
   panel.appendChild(
-    createColorRow(
+    createTableColorRow(
+      gettext("Bg color"),
+      "table-header-bg-color",
+      document.getElementById("table-header-bg-color")?.value || "#f8f9fa",
+    ),
+  );
+  panel.appendChild(
+    createTableColorRow(
+      gettext("Font color"),
+      "table-header-font-color",
+      document.getElementById("table-header-font-color")?.value || "#212529",
+    ),
+  );
+}
+
+function renderTableRowStylingPanel() {
+  const panel = document.getElementById("table-row-styling-panel");
+  if (!panel) return;
+  panel.innerHTML = "";
+  panel.className = "w-100 d-flex flex-column gap-1";
+
+  panel.appendChild(
+    createTableCheckboxRow(gettext("Background"), "table-use-bg-color"),
+  );
+  panel.appendChild(
+    createTableColorRow(
       gettext("Bg color"),
       "table-bg-color",
-      document.getElementById("table-bg-color").value,
+      document.getElementById("table-bg-color")?.value || "#ffffff",
     ),
   );
   panel.appendChild(
-    createColorRow(
+    createTableColorRow(
       gettext("Font color"),
       "table-font-color",
-      document.getElementById("table-font-color").value,
+      document.getElementById("table-font-color")?.value || "#000000",
     ),
   );
 
-  const sep1 = document.createElement("hr");
-  sep1.className = "my-1";
-  panel.appendChild(sep1);
-
   panel.appendChild(
-    createCheckboxRow(gettext("Header colors"), "table-use-header-bg-color"),
+    createTableCheckboxRow(gettext("Striped rows"), "table-striped"),
   );
   panel.appendChild(
-    createColorRow(
-      gettext("Header bg"),
-      "table-header-bg-color",
-      document.getElementById("table-header-bg-color").value,
-    ),
-  );
-  panel.appendChild(
-    createColorRow(
-      gettext("Header font"),
-      "table-header-font-color",
-      document.getElementById("table-header-font-color").value,
-    ),
-  );
-
-  const sep2 = document.createElement("hr");
-  sep2.className = "my-1";
-  panel.appendChild(sep2);
-
-  panel.appendChild(
-    createCheckboxRow(gettext("Striped rows"), "table-striped"),
-  );
-  panel.appendChild(
-    createColorRow(
+    createTableColorRow(
       gettext("Striped bg"),
       "table-striped-bg-color",
-      document.getElementById("table-striped-bg-color").value,
+      document.getElementById("table-striped-bg-color")?.value || "#f8f9fa",
     ),
   );
   panel.appendChild(
-    createColorRow(
+    createTableColorRow(
       gettext("Striped font"),
       "table-striped-font-color",
-      document.getElementById("table-striped-font-color").value,
+      document.getElementById("table-striped-font-color")?.value || "#000000",
     ),
   );
+}
 
-  const sep3 = document.createElement("hr");
-  sep3.className = "my-1";
-  panel.appendChild(sep3);
+function renderTableBorderStylingPanel() {
+  const panel = document.getElementById("table-border-styling-panel");
+  if (!panel) return;
+  panel.innerHTML = "";
+  panel.className = "w-100 d-flex flex-column gap-1";
 
-  panel.appendChild(createCheckboxRow(gettext("Bordered"), "table-bordered"));
   panel.appendChild(
-    createColorRow(
-      gettext("Border color"),
+    createTableCheckboxRow(gettext("Bordered"), "table-bordered"),
+  );
+  panel.appendChild(
+    createTableColorRow(
+      gettext("Color"),
       "table-border-color",
       document.getElementById("table-border-color")?.value || "#dee2e6",
     ),
   );
 
-  // Border thickness row
   const thicknessRow = document.createElement("div");
   thicknessRow.className = "d-flex align-items-center gap-2";
   const thicknessLbl = document.createElement("span");
   thicknessLbl.className = "small text-muted flex-shrink-0";
-  thicknessLbl.style.minWidth = "6rem";
-  thicknessLbl.textContent = gettext("Border px");
+  thicknessLbl.style.minWidth = "5rem";
+  thicknessLbl.textContent = gettext("Thickness");
   const thicknessInput = document.createElement("input");
   thicknessInput.type = "number";
   thicknessInput.min = "1";
@@ -1466,4 +1522,10 @@ function renderTableColorPanel() {
   thicknessRow.appendChild(thicknessLbl);
   thicknessRow.appendChild(thicknessInput);
   panel.appendChild(thicknessRow);
+}
+
+function renderTableStylingPanels() {
+  renderTableHeaderStylingPanel();
+  renderTableRowStylingPanel();
+  renderTableBorderStylingPanel();
 }

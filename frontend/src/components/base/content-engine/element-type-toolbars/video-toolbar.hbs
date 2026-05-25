@@ -1,36 +1,74 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="video-toolbar" title="videocam" }}
-    {{> base/content-engine/element-type-toolbars/buttons/change-btn id="change-video-btn" text='Change'}}
-    <span class="ms-1">{% trans "Volume" %}</span>
-    <div class="d-flex align-items-center gap-2">
-        {{> base/form/radio name="videoVolume" id="video-volume-up" value="false" icon="volume_up" autocomplete="off" ariaLabel="Volume up"}}
-        {{> base/form/radio name="videoVolume" id="video-volume-off" value="true" icon="volume_off" autocomplete="off" ariaLabel="Volume off"}}
-    </div>
-    <div class="d-flex align-items-center gap-1 w-100">
-        <span class="small text-muted flex-shrink-0">{% trans "H" %}</span>
-        <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-secondary video-h-align-btn" data-value="left"
-                title="{% trans 'Left' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">arrow_back</span></button>
-            <button type="button" class="btn btn-outline-secondary video-h-align-btn" data-value="center"
-                title="{% trans 'Center' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">filter_tilt_shift</span></button>
-            <button type="button" class="btn btn-outline-secondary video-h-align-btn" data-value="right"
-                title="{% trans 'Right' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">arrow_forward</span></button>
+    <div class="d-flex flex-column gap-2 w-100">
+        <button type="button" id="change-video-btn"
+            class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
+            <i class="material-symbols-outlined" style="font-size:1rem">videocam</i>
+            {% trans "Change Video" %}
+        </button>
+        <div class="d-flex flex-column align-items-center gap-1 w-100">
+            <small class="text-muted">{% trans "Volume" %}</small>
+            <div class="d-flex align-items-center gap-2">
+                {{> base/form/radio name="videoVolume" id="video-volume-up" value="false" icon="volume_up"
+                autocomplete="off" ariaLabel="Volume up"}}
+                {{> base/form/radio name="videoVolume" id="video-volume-off" value="true" icon="volume_off"
+                autocomplete="off" ariaLabel="Volume off"}}
+            </div>
         </div>
-        <span class="small text-muted flex-shrink-0 ms-1">{% trans "V" %}</span>
-        <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-secondary video-v-align-btn" data-value="top"
-                title="{% trans 'Top' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">arrow_upward</span></button>
-            <button type="button" class="btn btn-outline-secondary video-v-align-btn" data-value="center"
-                title="{% trans 'Middle' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">filter_tilt_shift</span></button>
-            <button type="button" class="btn btn-outline-secondary video-v-align-btn" data-value="bottom"
-                title="{% trans 'Bottom' %}"><span class="material-symbols-outlined"
-                    style="font-size:1rem">arrow_downward</span></button>
+        <div class="d-flex flex-column align-items-center gap-1 w-100">
+            <small class="text-muted">{% trans "Position" %}</small>
+            <div class="position-align-grid">
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
+                    data-v="top" title="{% trans 'Top Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north_west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
+                    data-v="top" title="{% trans 'Top' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
+                    data-v="top" title="{% trans 'Top Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north_east</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
+                    data-v="center" title="{% trans 'Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
+                    data-v="center" title="{% trans 'Center' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">adjust</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
+                    data-v="center" title="{% trans 'Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">east</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
+                    data-v="bottom" title="{% trans 'Bottom Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south_west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
+                    data-v="bottom" title="{% trans 'Bottom' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
+                    data-v="bottom" title="{% trans 'Bottom Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south_east</span>
+                </button>
+            </div>
+        </div>
+        <div class="d-flex flex-column align-items-center gap-1 w-100">
+            <small class="text-muted">{% trans "Sizing" %}</small>
+            <div class="btn-group btn-group-sm w-100">
+                <button type="button" class="btn btn-outline-secondary video-size-btn"
+                    data-value="scaled">{% trans "Scale" %}</button>
+                <button type="button" class="btn btn-outline-secondary video-size-btn"
+                    data-value="stretch">{% trans "Stretch" %}</button>
+                <button type="button" class="btn btn-outline-secondary video-size-btn"
+                    data-value="crop">{% trans "Crop" %}</button>
+                <button type="button" class="btn btn-outline-secondary video-size-btn"
+                    data-value="original">{% trans "Original" %}</button>
+            </div>
         </div>
     </div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}
