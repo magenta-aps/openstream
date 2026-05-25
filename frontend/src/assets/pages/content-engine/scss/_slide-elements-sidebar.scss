@@ -3,8 +3,27 @@
 
 @use "../../../scss/colors" as *;
 
-.slide-right-sidebar:not(.element-settings-sidebar) {
+.slide-right-sidebar:not(.element-edit-sidebar) {
   width: 11rem !important;
+}
+
+.element-edit-sidebar {
+  width: 20rem;
+
+  .sidebar-section {
+    overflow-y: auto;
+  }
+
+  #element-style-panel,
+  #element-settings-panel {
+    overflow: visible;
+    flex: unset;
+    min-height: unset;
+  }
+
+  .element-type-toolbar {
+    height: auto;
+  }
 }
 
 /* Icon shown in the title row */

@@ -24,36 +24,53 @@
         </div>
     </div>
 
-    <!-- Right sidebar: element styling -->
-    <div class="slide-right-sidebar element-styling-sidebar collapsed" aria-hidden="true">
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element styling sidebar"
-            title="{% trans 'Toggle element styling sidebar' %}">
+    <!-- Right sidebar: unified element panel (type controls + styling + settings) -->
+    <div class="slide-right-sidebar element-edit-sidebar collapsed" aria-hidden="true">
+        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element sidebar"
+            title="{% trans 'Toggle element sidebar' %}">
             <span class="collapse-icon">&gt;&gt;</span>
         </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">brush</span>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">tune</span>
         <div class="sidebar-section p-2">
             <h6 class="mb-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">brush</span>
-                {% trans "Element Styling" %}
+                <span class="material-symbols-outlined sidebar-title-icon">tune</span>
+                {% trans "Element" %}
             </h6>
-            <div id="element-style-panel" class="small">
+
+            <!-- Element type-specific controls -->
+            <div id="element-type-toolbar-panel">
+                {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
+                {{> base/content-engine/element-type-toolbars/image-toolbar }}
+                {{> base/content-engine/element-type-toolbars/shape-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/mask-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/tiptap-toolbar }}
+                {{> base/content-engine/element-type-toolbars/embed-website-toolbar }}
+                {{> base/content-engine/element-type-toolbars/table-toolbar }}
+                {{> base/content-engine/element-type-toolbars/html-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/placeholder-toolbar }}
+                {{> base/content-engine/element-type-toolbars/video-toolbar }}
+                {{> base/content-engine/element-type-toolbars/box-element-toolbar }}
+                {{> base/content-engine/element-type-toolbars/qrcode-toolbar }}
+            </div>
+
+            <hr class="element-panel-divider my-2">
+
+            <!-- Styling section -->
+            <div class="element-panel-section-header d-flex align-items-center gap-1 mb-1">
+                <span class="material-symbols-outlined" style="font-size:1rem">brush</span>
+                <small class="fw-semibold text-uppercase text-muted">{% trans "Styling" %}</small>
+            </div>
+            <div id="element-style-panel" class="small mb-2">
                 <!-- styling inserted by JS -->
             </div>
-        </div>
-    </div>
 
-    <!-- Right sidebar: element settings (rightmost) -->
-    <div class="slide-right-sidebar element-settings-sidebar collapsed" aria-hidden="true">
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element settings sidebar"
-            title="{% trans 'Toggle element settings sidebar' %}">
-            <span class="collapse-icon">&gt;&gt;</span>
-        </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">settings</span>
-        <div class="sidebar-section p-2">
-            <h6 class="mb-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">settings</span>
-                {% trans "Element Settings" %}
-            </h6>
+            <hr class="element-panel-divider my-2">
+
+            <!-- Settings section -->
+            <div class="element-panel-section-header d-flex align-items-center gap-1 mb-1">
+                <span class="material-symbols-outlined" style="font-size:1rem">settings</span>
+                <small class="fw-semibold text-uppercase text-muted">{% trans "Settings" %}</small>
+            </div>
             <div id="element-settings-panel" class="small">
                 <!-- settings inserted by JS -->
             </div>

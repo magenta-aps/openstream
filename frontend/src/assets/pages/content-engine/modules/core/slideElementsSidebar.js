@@ -1600,7 +1600,7 @@ function renderElementSettingsSidebar() {
 }
 
 function attachElementSettingsSidebarToggleHandler() {
-  const sidebar = document.querySelector(".element-settings-sidebar");
+  const sidebar = document.querySelector(".element-edit-sidebar");
   if (!sidebar) return;
   const btn = sidebar.querySelector(".sidebar-collapse-btn");
   if (!btn || btn.__osSettingsToggleAttached) return;
