@@ -617,42 +617,23 @@ function createZoomControls(rightSection) {
     user-select: none;
   `;
 
-  // Zoom slider container (initially hidden, positioned first)
+  // Zoom input container (initially hidden, positioned first)
   const zoomSliderContainer = document.createElement("div");
   zoomSliderContainer.className = "zoom-slider-container";
-  zoomSliderContainer.style.cssText = `
-    display: none;
-    align-items: center;
-    gap: 6px;
-    color: var(--bs-darkest-gray);
-    font-size: 11px;
-    min-width: 120px;
-  `;
+  zoomSliderContainer.style.display = "none";
+  zoomSliderContainer.classList.add("align-items-center", "gap-1");
 
   const zoomSlider = document.createElement("input");
-  zoomSlider.type = "range";
+  zoomSlider.type = "number";
   zoomSlider.min = "25";
   zoomSlider.max = "400";
   zoomSlider.value = "100";
-  zoomSlider.style.cssText = `
-    width: 70px;
-    height: 4px;
-    background: var(--bs-dark-gray);
-    outline: none;
-    border-radius: 2px;
-    cursor: pointer;
-  `;
+  zoomSlider.className = "form-control form-control-sm text-center";
+  zoomSlider.style.width = "60px";
 
   const zoomLabel = document.createElement("span");
-  zoomLabel.textContent = "100%";
-  zoomLabel.style.cssText = `
-    min-width: 35px;
-    text-align: center;
-    font-weight: 500;
-    color: var(--bs-darkest-gray);
-    padding: 2px 6px;
-    border-radius: 3px;
-  `;
+  zoomLabel.textContent = "%";
+  zoomLabel.className = "text-muted";
 
   // Zoom mode toggle buttons
   /** @type {(zoomMode: "fit" | "zoom", display: string, fn: (element: HTMLElement), notify: {mode: "fit" | "zoom",level: number })} */
@@ -698,26 +679,24 @@ function createZoomControls(rightSection) {
     true,
   );
 
-  zoomSlider.addEventListener("input", (e) => {
-    currentZoomLevel = parseInt(e.target.value);
-    zoomLabel.textContent = currentZoomLevel + "%";
+  const applyZoomInput = () => {
+    const parsed = parseInt(zoomSlider.value);
+    if (!Number.isFinite(parsed)) return;
+    currentZoomLevel = Math.max(25, Math.min(400, parsed));
+    zoomSlider.value = currentZoomLevel.toString();
     if (currentZoomMode === "zoom") {
       notifyZoomChange("zoom", currentZoomLevel);
     }
-  });
+  };
 
-  // Add mouse wheel support for the zoom slider
+  zoomSlider.addEventListener("change", applyZoomInput);
+
   zoomSlider.addEventListener("wheel", (e) => {
-    e.preventDefault(); // Prevent page scrolling
-
-    const step = 10; // 10% increments
-    const delta = e.deltaY > 0 ? -step : step; // Invert for natural scrolling
-    const newValue = Math.max(25, Math.min(400, currentZoomLevel + delta));
-
-    currentZoomLevel = newValue;
-    zoomSlider.value = newValue.toString();
-    zoomLabel.textContent = newValue + "%";
-
+    e.preventDefault();
+    const step = 10;
+    const delta = e.deltaY > 0 ? -step : step;
+    currentZoomLevel = Math.max(25, Math.min(400, currentZoomLevel + delta));
+    zoomSlider.value = currentZoomLevel.toString();
     if (currentZoomMode === "zoom") {
       notifyZoomChange("zoom", currentZoomLevel);
     }
@@ -758,8 +737,9 @@ export function setZoom(mode, level = 100) {
       ".zoom-mode-btn:first-child",
     );
     const fitBtn = statusBarElement.querySelector(".zoom-mode-btn:last-child");
-    const slider = statusBarElement.querySelector('input[type="range"]');
-    const label = statusBarElement.querySelector(".zoom-slider-container span");
+    const slider = statusBarElement.querySelector(
+      '.zoom-slider-container input[type="number"]',
+    );
     const sliderContainer = statusBarElement.querySelector(
       ".zoom-slider-container",
     );
@@ -828,9 +808,6 @@ export function setZoom(mode, level = 100) {
       }
       if (slider) {
         slider.value = level.toString();
-      }
-      if (label) {
-        label.textContent = level + "%";
       }
     }
   }
