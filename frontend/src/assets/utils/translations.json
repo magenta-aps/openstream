@@ -827,66 +827,6 @@
     "de": "Hintergrund",
     "no": "Bakgrunn"
   },
-  "Add Elements": {
-    "da": "Tilføj Elementer",
-    "sv": "Lägg till element",
-    "de": "Elemente hinzufügen",
-    "no": "Legg til elementer"
-  },
-  " Add Image": {
-    "da": " Tilføj Billede",
-    "sv": " Lägg till bild",
-    "de": " Bild hinzufügen",
-    "no": " Legg til bilde"
-  },
-  " Add Textbox": {
-    "da": " Tilføj Tekstboks",
-    "sv": " Lägg till textruta",
-    "de": " Textfeld hinzufügen",
-    "no": " Legg til tekstboks"
-  },
-  " Add Video": {
-    "da": " Tilføj Video",
-    "sv": " Lägg till video",
-    "de": " Video hinzufügen",
-    "no": " Legg til video"
-  },
-  " Add Dynamic Content, like Widgets or API Integrations": {
-    "da": " Tilføj Dynamisk Indhold, som Widgets eller API Integrationer",
-    "sv": " Lägg till dynamiskt innehåll, som widgetar eller API-integrationer",
-    "de": " Dynamischen Inhalt hinzufügen, wie Widgets oder API-Integrationen",
-    "no": " Legg til dynamisk innhold, som widgets eller API-integrasjoner"
-  },
-  " Embed Website into Slide. WARNING: Only works in Electron.": {
-    "da": " Indlejr Website i Slide. ADVARSEL: Virker kun i Electron.",
-    "sv": " Bädda in webbplats i Slide. VARNING: Fungerar bara i Electron.",
-    "de": " Website in Folie einbetten. WARNUNG: Funktioniert nur in Electron.",
-    "no": " Integrer nettside i slide. ADVARSEL: Fungerer bare i Electron."
-  },
-  " Add Shape": {
-    "da": " Tilføj Form",
-    "sv": " Lägg till form",
-    "de": " Form hinzufügen",
-    "no": " Legg til form"
-  },
-  " Add HTML Element To Slide": {
-    "da": " Tilføj HTML Element Til Slide",
-    "sv": " Lägg till HTML-element till Slide",
-    "de": " HTML-Element zur Folie hinzufügen",
-    "no": " Legg til HTML-element i slide"
-  },
-  " Add Table": {
-    "da": " Tilføj Tabel",
-    "sv": " Lägg till tabell",
-    "de": " Tabelle hinzufügen",
-    "no": " Legg til tabell"
-  },
-  " Add Placeholder for Template Structure": {
-    "da": " Tilføj Pladsholder for Skabelon Struktur",
-    "sv": " Lägg till platshållare för mallstruktur",
-    "de": " Platzhalter für Vorlagenstruktur hinzufügen",
-    "no": " Legg til plassholder for malstruktur"
-  },
   "Background Color": {
     "da": "Baggrundsfarve",
     "sv": "Bakgrundsfärg",
@@ -3917,12 +3857,6 @@
     "de": "Elementtyp auswählen",
     "no": "Velg elementtype"
   },
-  "Failed to convert placeholder to element type": {
-    "da": "Kunne ikke konvertere pladsholder til element type",
-    "sv": "Det gick inte att konvertera platshållaren till elementtyp",
-    "de": "Platzhalter konnte nicht in Elementtyp konvertiert werden",
-    "no": "Kunne ikke konvertere plassholder til elementtype"
-  },
   "Please select an image element first!": {
     "da": "Vælg et billede element først!",
     "sv": "Välj ett bildelement först!",
@@ -4877,12 +4811,6 @@
     "de": "Ebenen",
     "no": "Lag"
   },
-  " Add Box": {
-    "da": " Tilføj Boks",
-    "sv": " Lägg till ruta",
-    "de": " Box hinzufügen",
-    "no": " Legg til boks"
-  },
   "Border Radius": {
     "da": " Kant Radius",
     "sv": "Ramradie",
@@ -4990,12 +4918,6 @@
     "sv": "Ultra",
     "de": "Ultra",
     "no": "Ultra"
-  },
-  "Add QR Code": {
-    "da": "Tilføj QR kode",
-    "sv": "Lägg till QR-kod",
-    "de": "QR-Code hinzufügen",
-    "no": "Legg til QR-kode"
   },
   "Aspect ratio": {
     "da": "Størrelsesforhold",
@@ -5657,24 +5579,6 @@
     "de": "Store",
     "no": "Store"
   },
-  "Play content": {
-    "da": "Afspil indhold",
-    "sv": "Spela innehåll",
-    "de": "Inhalt abspielen",
-    "no": "Spill innhold"
-  },
-  "Last autosave": {
-    "da": "Sidste autogem",
-    "sv": "Senaste autosparning",
-    "de": "Letztes automatisches Speichern",
-    "no": "Siste autolagring"
-  },
-  "Undo/Redo": {
-    "da": "Fortryd/Gendan",
-    "sv": "Ångra/Gör om",
-    "de": "Rückgängig/Wiederholen",
-    "no": "Angre/Gjør om"
-  },
   "Change Image": {
     "da": "Skift billede",
     "sv": "Byt bild",
@@ -5758,12 +5662,6 @@
     "sv": "Namn och varaktighet",
     "de": "Name und Dauer",
     "no": "Navn og varighet"
-  },
-  " Add Mask": {
-    "da": " Tilføj maske",
-    "sv": " Lägg till mask",
-    "de": " Maske hinzufügen",
-    "no": " Legg til maske"
   },
   "Search by name, category or tags": {
     "da": "Søg efter navn, kategori eller tags",
@@ -7666,5 +7564,23 @@
     "sv": "V",
     "de": "V",
     "no": "V"
+  },
+  " Add Element": {
+    "da": " Tilføj element",
+    "sv": " Lägg till element",
+    "de": " Element hinzufügen",
+    "no": " Legg til element"
+  },
+  "Add Element": {
+    "da": "Tilføj element",
+    "sv": "Lägg till element",
+    "de": "Element hinzufügen",
+    "no": "Legg til element"
+  },
+  "Failed to select element type": {
+    "da": "Kunne ikke vælge elementtype",
+    "sv": "Det gick inte att välja elementtyp",
+    "de": "Elementtyp konnte nicht ausgewählt werden",
+    "no": "Kunne ikke velge elementtype"
   }
 }

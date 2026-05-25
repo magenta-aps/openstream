@@ -13,6 +13,7 @@ import {
   initCollapseLeftSidebarBtn,
   initOrgUrlRouting,
 } from "../../utils/utils.js";
+import { initAddElementMenu } from "./modules/core/addElementMenu.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
 import { initContextMenu } from "./modules/core/contextMenu.js";
 import { initDeleteElement } from "./modules/core/deleteElement.js";
@@ -121,6 +122,7 @@ const initCommonEditorFeatures = () => {
   initLockElement();
   initPlaceholderElement();
   initQRCodeElement();
+  initAddElementMenu();
 };
 
 const disableAspectRatioControls = () => {

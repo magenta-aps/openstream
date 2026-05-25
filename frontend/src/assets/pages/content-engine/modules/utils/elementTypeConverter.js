@@ -335,7 +335,11 @@ export function getAvailableElementTypes() {
     { type: "box", name: "Box", icon: "crop_din" },
     { type: "html", name: "HTML Element", icon: "code" },
     { type: "embed-website", name: "Embed Website", icon: "language" },
-    { type: "dynamic-element", name: "Dynamic Content", icon: "dynamic_feed" },
+    {
+      type: "dynamic-element",
+      name: "Integrations & Widgets",
+      icon: "extension",
+    },
     { type: "qrcode", name: "QR Code", icon: "qr_code" },
     // Note: placeholder is not included here as it should only be available for creation, not conversion
   ];

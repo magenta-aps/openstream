@@ -275,11 +275,17 @@ function applySidebarCollapsedState(container, collapsed) {
   }
 }
 
+function getElementFallbackName(elData) {
+  if (elData.type === "tiptap-textbox") return gettext("Textbox");
+  if (elData.type === "iframe" && elData.isDynamic && elData.integrationName) {
+    return elData.integrationName;
+  }
+  return elData.type;
+}
+
 function createElementRow(elData, state) {
   const summary = elementSummary(elData);
-  const displayName =
-    elData.name ||
-    (summary.type === "tiptap-textbox" ? gettext("Textbox") : summary.type);
+  const displayName = elData.name || getElementFallbackName(elData);
   const rank = state.rankMap[elData.id] || "-";
   const elementType =
     elData.type === "iframe" && elData.isDynamic
@@ -442,7 +448,7 @@ function setupInlineNameEditing({ input, elData, state }) {
 
   const commit = () => {
     const newName = input.value.trim();
-    elData.name = newName || elData.type;
+    elData.name = newName || getElementFallbackName(elData);
     state.rerender();
   };
 
@@ -451,7 +457,7 @@ function setupInlineNameEditing({ input, elData, state }) {
       event.preventDefault();
       input.blur();
     } else if (event.key === "Escape") {
-      input.value = elData.name || elData.type;
+      input.value = elData.name || getElementFallbackName(elData);
       input.blur();
     }
   });
