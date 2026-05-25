@@ -7606,5 +7606,11 @@
     "sv": "Webbplats",
     "de": "Website",
     "no": "Nettsted"
+  },
+  "Failed to rename slideshow: ": {
+    "da": "Det lykkedes ikke at omdøbe slideshow: ",
+    "sv": "Det gick inte att byta namn på bildspel: ",
+    "de": "Umbenennen der Diashow fehlgeschlagen: ",
+    "no": "Kunne ikke gi nytt navn til lysbildeshow: "
   }
 }
