@@ -3401,18 +3401,6 @@
     "de": "Filter",
     "no": "Filtre"
   },
-  "HTML Element Editor": {
-    "da": "HTML Element Editor",
-    "sv": "HTML-elementredigerare",
-    "de": "HTML-Element-Editor",
-    "no": "HTML-elementredigerer"
-  },
-  "Update Preview": {
-    "da": "Opdater Forhåndsvisning",
-    "sv": "Uppdatera förhandsgranskning",
-    "de": "Vorschau aktualisieren",
-    "no": "Oppdater forhåndsvisning"
-  },
   "Embed Website": {
     "da": "Indlejr Website",
     "sv": "Bädda in webbplats",
@@ -3610,12 +3598,6 @@
     "sv": "Original",
     "de": "Original",
     "no": "Original"
-  },
-  "Edit HTML": {
-    "da": "Rediger HTML",
-    "sv": "Redigera HTML",
-    "de": "HTML bearbeiten",
-    "no": "Rediger HTML"
   },
   "Change Dynamic Content": {
     "da": "Skift Dynamisk Indhold",
@@ -4709,18 +4691,6 @@
     "de": "HTML",
     "no": "HTML"
   },
-  "CSS": {
-    "da": "CSS",
-    "sv": "CSS",
-    "de": "CSS",
-    "no": "CSS"
-  },
-  "JavaScript": {
-    "da": "JavaScript",
-    "sv": "JavaScript",
-    "de": "JavaScript",
-    "no": "JavaScript"
-  },
   "Prevent moving or resizing this element": {
     "da": "Forhindrer flytning eller ændring af størrelse på dette element",
     "sv": "Förhindra att detta element flyttas eller ändrar storlek",
@@ -5578,12 +5548,6 @@
     "sv": "Byt bild",
     "de": "Bild ändern",
     "no": "Bytt bilde"
-  },
-  "Open Editor": {
-    "da": "Åbn editor",
-    "sv": "Öppna redigerare",
-    "de": "Editor öffnen",
-    "no": "Åpne redigering"
   },
   "Loading": {
     "da": "Indlæser",
@@ -7655,71 +7619,17 @@
     "de": "Hintergrundfarbe",
     "no": "Bakgrunnsfarge"
   },
-  "Border color": {
-    "da": "Kantfarve",
-    "sv": "Kantfärg",
-    "de": "Rahmenfarbe",
-    "no": "Kantfarge"
-  },
-  "Border px": {
-    "da": "Kant px",
-    "sv": "Kant px",
-    "de": "Rahmen px",
-    "no": "Kant px"
-  },
   "Bordered": {
     "da": "Med ramme",
     "sv": "Med ram",
     "de": "Umrandet",
     "no": "Med ramme"
   },
-  "Cols": {
-    "da": "Kol.",
-    "sv": "Kol.",
-    "de": "Sp.",
-    "no": "Kol."
-  },
   "Font color": {
     "da": "Skriftfarve",
     "sv": "Teckenfärg",
     "de": "Schriftfarbe",
     "no": "Skriftfarge"
-  },
-  "H": {
-    "da": "H",
-    "sv": "H",
-    "de": "H",
-    "no": "H"
-  },
-  "Header bg": {
-    "da": "Overskrift baggrund",
-    "sv": "Rubrik bakgrund",
-    "de": "Kopfzeile Hintergrund",
-    "no": "Overskrift bakgrunn"
-  },
-  "Header colors": {
-    "da": "Overskriftsfarver",
-    "sv": "Rubrikfärger",
-    "de": "Kopfzeilenfarben",
-    "no": "Overskriftsfarger"
-  },
-  "Header font": {
-    "da": "Overskriftsskrift",
-    "sv": "Rubrikstil",
-    "de": "Kopfzeilenschrift",
-    "no": "Overskriftsskrift"
-  },
-  "Middle": {
-    "da": "Midten",
-    "sv": "Mitten",
-    "de": "Mitte",
-    "no": "Midten"
-  },
-  "R": {
-    "da": "R",
-    "sv": "R",
-    "de": "R",
-    "no": "R"
   },
   "Rows": {
     "da": "Rækker",
@@ -7757,12 +7667,6 @@
     "de": "Elementleiste ein-/ausblenden",
     "no": "Vis/skjul elementpanel"
   },
-  "V": {
-    "da": "V",
-    "sv": "V",
-    "de": "V",
-    "no": "V"
-  },
   " Add Element": {
     "da": " Tilføj element",
     "sv": " Lägg till element",
@@ -7780,5 +7684,125 @@
     "sv": "Det gick inte att välja elementtyp",
     "de": "Elementtyp konnte nicht ausgewählt werden",
     "no": "Kunne ikke velge elementtype"
+  },
+  "Box": {
+    "da": "Boks",
+    "sv": "Ruta",
+    "de": "Box",
+    "no": "Boks"
+  },
+  "Cell size": {
+    "da": "Cellestørrelse",
+    "sv": "Cellstorlek",
+    "de": "Zellgröße",
+    "no": "Cellestørrelse"
+  },
+  "Change Fill Color": {
+    "da": "Skift fyldfarve",
+    "sv": "Ändra fyllningsfärg",
+    "de": "Füllfarbe ändern",
+    "no": "Endre fyllfarve"
+  },
+  "Change Outline Color": {
+    "da": "Skift konturfarve",
+    "sv": "Ändra konturfärg",
+    "de": "Rahmenfarbe ändern",
+    "no": "Endre konturfarve"
+  },
+  "Change Video": {
+    "da": "Skift video",
+    "sv": "Ändra video",
+    "de": "Video ändern",
+    "no": "Endre video"
+  },
+  "Crop": {
+    "da": "Beskær",
+    "sv": "Beskär",
+    "de": "Zuschneiden",
+    "no": "Beskjær"
+  },
+  "Dynamic Content": {
+    "da": "Dynamisk indhold",
+    "sv": "Dynamiskt innehåll",
+    "de": "Dynamischer Inhalt",
+    "no": "Dynamisk innhold"
+  },
+  "Font family": {
+    "da": "Skrifttype",
+    "sv": "Teckenfamilj",
+    "de": "Schriftfamilie",
+    "no": "Skrifttype"
+  },
+  "Font size": {
+    "da": "Skriftstørrelse",
+    "sv": "Teckenstorlek",
+    "de": "Schriftgröße",
+    "no": "Skriftstørrelse"
+  },
+  "Image Editor": {
+    "da": "Billedredigering",
+    "sv": "Bildredigerare",
+    "de": "Bildbearbeitung",
+    "no": "Bilderedigeringsprogram"
+  },
+  "Placeholder": {
+    "da": "Pladsholder",
+    "sv": "Platshållare",
+    "de": "Platzhalter",
+    "no": "Plassholder"
+  },
+  "QR Code": {
+    "da": "QR-kode",
+    "sv": "QR-kod",
+    "de": "QR-Code",
+    "no": "QR-kode"
+  },
+  "Shape": {
+    "da": "Form",
+    "sv": "Form",
+    "de": "Form",
+    "no": "Form"
+  },
+  "Shape size scale": {
+    "da": "Formstørrelse skala",
+    "sv": "Formstorlek skala",
+    "de": "Formgröße Skalierung",
+    "no": "Formstørrelse skala"
+  },
+  "Shape size stretch": {
+    "da": "Formstørrelse stræk",
+    "sv": "Formstorlek sträck",
+    "de": "Formgröße Streckung",
+    "no": "Formstørrelse strekk"
+  },
+  "Structure": {
+    "da": "Struktur",
+    "sv": "Struktur",
+    "de": "Struktur",
+    "no": "Struktur"
+  },
+  "Table": {
+    "da": "Tabel",
+    "sv": "Tabell",
+    "de": "Tabelle",
+    "no": "Tabell"
+  },
+  "Text": {
+    "da": "Tekst",
+    "sv": "Text",
+    "de": "Text",
+    "no": "Tekst"
+  },
+  "Toggle Outline Visibility": {
+    "da": "Skift kontursynlighed",
+    "sv": "Växla kontursynlighet",
+    "de": "Rahmensichtbarkeit umschalten",
+    "no": "Bytt kontursynlighet"
+  },
+  "Website": {
+    "da": "Hjemmeside",
+    "sv": "Webbplats",
+    "de": "Website",
+    "no": "Nettsted"
   }
 }

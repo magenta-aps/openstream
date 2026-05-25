@@ -154,38 +154,15 @@ function initImageEventListeners() {
 }
 
 function initImageInlineControls() {
-  document.querySelectorAll(".image-h-align-btn").forEach((btn) => {
+  document.querySelectorAll(".image-align-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.selectedElementForUpdate?.element?.type !== "image") return;
       pushCurrentSlideState();
-      const value = btn.dataset.value;
-      const parts = (
-        window.selectedElementForUpdate.element.objectPosition ||
-        "center center"
-      ).split(" ");
-      parts[0] = value;
-      window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
+      const pos = `${btn.dataset.h} ${btn.dataset.v}`;
+      window.selectedElementForUpdate.element.objectPosition = pos;
       const img =
         window.selectedElementForUpdate.container.querySelector("img");
-      if (img) img.style.objectPosition = parts.join(" ");
-      updateImageAlignmentButtons();
-    });
-  });
-
-  document.querySelectorAll(".image-v-align-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (window.selectedElementForUpdate?.element?.type !== "image") return;
-      pushCurrentSlideState();
-      const value = btn.dataset.value;
-      const parts = (
-        window.selectedElementForUpdate.element.objectPosition ||
-        "center center"
-      ).split(" ");
-      parts[1] = value;
-      window.selectedElementForUpdate.element.objectPosition = parts.join(" ");
-      const img =
-        window.selectedElementForUpdate.container.querySelector("img");
-      if (img) img.style.objectPosition = parts.join(" ");
+      if (img) img.style.objectPosition = pos;
       updateImageAlignmentButtons();
     });
   });
@@ -199,12 +176,13 @@ function initImageInlineControls() {
       const img =
         window.selectedElementForUpdate.container.querySelector("img");
       if (img) {
-        img.style.objectFit =
-          value === "scaled"
-            ? "contain"
-            : value === "stretch"
-              ? "fill"
-              : "none";
+        const objectFitMap = {
+          scaled: "contain",
+          stretch: "fill",
+          crop: "cover",
+          original: "none",
+        };
+        img.style.objectFit = objectFitMap[value] ?? "none";
       }
       updateImageSizingButtons();
     });
@@ -216,13 +194,10 @@ function updateImageAlignmentButtons() {
     window.selectedElementForUpdate?.element?.objectPosition || "center center";
   const [hAlign, vAlign] = pos.split(" ");
 
-  document.querySelectorAll(".image-h-align-btn").forEach((btn) => {
-    btn.classList.toggle("btn-primary", btn.dataset.value === hAlign);
-    btn.classList.toggle("btn-outline-secondary", btn.dataset.value !== hAlign);
-  });
-  document.querySelectorAll(".image-v-align-btn").forEach((btn) => {
-    btn.classList.toggle("btn-primary", btn.dataset.value === vAlign);
-    btn.classList.toggle("btn-outline-secondary", btn.dataset.value !== vAlign);
+  document.querySelectorAll(".image-align-btn").forEach((btn) => {
+    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
   });
 }
 
@@ -240,17 +215,16 @@ export function _renderImage(el, container) {
   img.style.width = "100%";
   img.style.height = "100%";
 
-  // Use 'contain' for 'scaled', 'fill' for 'stretch', 'none' for 'original'
-  img.style.objectFit =
-    el.sizingMode === "scaled"
-      ? "contain"
-      : el.sizingMode === "stretch"
-        ? "fill"
-        : "none";
   if (!el.sizingMode) {
     el.sizingMode = "scaled"; // Default if missing
-    img.style.objectFit = "contain";
   }
+  const objectFitMap = {
+    scaled: "contain",
+    stretch: "fill",
+    crop: "cover",
+    original: "none",
+  };
+  img.style.objectFit = objectFitMap[el.sizingMode] ?? "contain";
 
   img.style.objectPosition = el.objectPosition || "center center";
   if (!el.objectPosition) {

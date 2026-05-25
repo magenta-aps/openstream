@@ -42,8 +42,10 @@
                 class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
                 type="button" data-bs-toggle="collapse" data-bs-target="#element-type-section" aria-expanded="true"
                 aria-controls="element-type-section">
-                <span class="material-symbols-outlined" style="font-size:1rem">category</span>
-                <small class="fw-semibold text-uppercase text-muted flex-grow-1 text-start">{% trans "Type" %}</small>
+                <span class="material-symbols-outlined" style="font-size:1rem"
+                    id="element-type-header-icon">category</span>
+                <small class="fw-semibold text-uppercase text-muted flex-grow-1 text-start"
+                    id="element-type-header-label">{% trans "Type" %}</small>
                 <span class="material-symbols-outlined section-toggle-icon" style="font-size:1rem">expand_more</span>
             </button>
             <div class="collapse show" id="element-type-section">
