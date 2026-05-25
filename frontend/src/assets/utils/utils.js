@@ -830,11 +830,9 @@ export function initCollapseLeftSidebarBtn() {
         goBackBtn?.classList.toggle("d-none");
       }
 
-      if (collapseBtn.innerHTML.includes("chevron_left")) {
-        collapseBtn.innerHTML = `<span class="material-symbols-outlined">chevron_right</span>`;
-      } else {
-        collapseBtn.innerHTML = `<span class="material-symbols-outlined">chevron_left</span>`;
-      }
+      collapseBtn.textContent = sidebar.classList.contains("collapsed")
+        ? "chevron_right"
+        : "chevron_left";
     });
   }
 }

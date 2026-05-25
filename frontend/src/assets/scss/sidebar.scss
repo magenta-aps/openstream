@@ -2,7 +2,7 @@
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
 #sidebar {
-  flex: 0 0 16rem;
+  flex: 0 0 15rem;
   height: 100%;
   background-color: $secondary-accent;
   border-right: 1px solid $dark-gray;
@@ -10,19 +10,17 @@
 
 #sidebar.collapsed {
   flex: 0 0 30px !important;
+  padding: 0 !important;
 }
 
-#sidebar.collapsed #collapse-left-sidebar-btn {
-  left: 8px;
+#sidebar.collapsed .sidebar-title-row {
+  justify-content: center !important;
+  padding: 0.5rem 0;
 }
 
 #collapse-left-sidebar-btn {
   cursor: pointer;
-  position: absolute;
-  left: 14.5rem;
-  background: $darkest-gray;
-  color: $white;
-  top: 50vh;
-  z-index: 99;
-  opacity: 0.8;
+  flex-shrink: 0;
+  font-weight: 700;
+  color: $darker-gray;
 }

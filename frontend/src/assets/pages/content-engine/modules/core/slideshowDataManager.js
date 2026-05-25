@@ -56,6 +56,7 @@ export async function fetchSlideshow(slideshowId) {
       document.querySelector("#contentEngineTitle").innerHTML = autoHyphenate(
         data.name,
       );
+      initEditableSlideshowTitle();
 
       // Set preview dimensions if they exist in the data (regardless of slides)
       if (data.preview_height && data.preview_width) {
@@ -293,6 +294,84 @@ async function saveSlideshow(slideshowId) {
 
   const updated = await resp.json();
   return updated;
+}
+
+function initEditableSlideshowTitle() {
+  const titleEl = document.querySelector("#contentEngineTitle");
+  if (!titleEl || titleEl._editableAttached) return;
+  titleEl._editableAttached = true;
+  titleEl.classList.add("slideshow-title-editable");
+
+  titleEl.addEventListener("click", () => {
+    if (!activeSlideshowId || titleEl.querySelector("input")) return;
+
+    const currentText = titleEl.textContent.trim();
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = currentText;
+    input.className = "form-control form-control-sm slideshow-title-input";
+
+    titleEl.innerHTML = "";
+    titleEl.appendChild(input);
+    input.focus();
+    input.select();
+
+    let committed = false;
+
+    const commit = async () => {
+      if (committed) return;
+      committed = true;
+      const newName = input.value.trim();
+      if (!newName || newName === currentText) {
+        titleEl.innerHTML = autoHyphenate(currentText);
+        return;
+      }
+      titleEl.innerHTML = autoHyphenate(newName);
+      try {
+        await renameSlideshowViaApi(activeSlideshowId, newName);
+      } catch (err) {
+        titleEl.innerHTML = autoHyphenate(currentText);
+        showToast(
+          gettext("Failed to rename slideshow: ") + err.message,
+          "Error",
+        );
+      }
+    };
+
+    const cancel = () => {
+      if (committed) return;
+      committed = true;
+      titleEl.innerHTML = autoHyphenate(currentText);
+    };
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commit();
+      } else if (e.key === "Escape") {
+        cancel();
+      }
+    });
+
+    input.addEventListener("blur", commit);
+  });
+}
+
+async function renameSlideshowViaApi(slideshowId, newName) {
+  const url = `${BASE_URL}/api/manage_content/${slideshowId}/?branch_id=${selectedBranchID}`;
+  const resp = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name: newName }),
+  });
+  if (!resp.ok) {
+    const errTxt = await resp.text();
+    throw new Error(`${resp.status}: ${errTxt}`);
+  }
+  return resp.json();
 }
 
 export function showSavingStatus(state = "idle", details = {}) {

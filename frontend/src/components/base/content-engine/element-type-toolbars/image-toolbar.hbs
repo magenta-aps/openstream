@@ -53,18 +53,12 @@
                 </button>
             </div>
         </div>
-        <div class="d-flex flex-column align-items-center gap-1 w-100">
+        <div class="d-flex flex-column gap-1 w-100">
             <small class="text-muted">{% trans "Sizing" %}</small>
-            <div class="btn-group btn-group-sm w-100">
-                <button type="button" class="btn btn-outline-secondary image-size-btn"
-                    data-value="scaled">{% trans "Scale" %}</button>
-                <button type="button" class="btn btn-outline-secondary image-size-btn"
-                    data-value="stretch">{% trans "Stretch" %}</button>
-                <button type="button" class="btn btn-outline-secondary image-size-btn"
-                    data-value="crop">{% trans "Crop" %}</button>
-                <button type="button" class="btn btn-outline-secondary image-size-btn"
-                    data-value="original">{% trans "Original" %}</button>
-            </div>
+            {{> base/form/radio name="imageSizing" id="image-size-scaled" value="scaled" text="Scale" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-crop" value="crop" text="Crop" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-original" value="original" text="Original" autocomplete="off"}}
         </div>
     </div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}
