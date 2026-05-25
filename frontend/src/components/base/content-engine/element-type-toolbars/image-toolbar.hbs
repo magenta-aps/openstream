@@ -3,24 +3,38 @@
 {{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="image-toolbar" title="image" }}
     {{> base/content-engine/element-type-toolbars/buttons/change-btn id="change-image" text='Change Image'}}
     {{> base/buttons/icon-button type="button" id="open-image-editor" size="sm" variant="tertiary" class="mx-2" text='Open Editor'}}
-    <div class="vr m-2"></div>
-    <div class="d-flex align-items-center gap-2 w-100">
-        {{> base/content-engine/element-type-toolbars/buttons/option-btn id="image-alignment-btn" icon="align_horizontal_left" tooltip="{% trans 'Image Alignment' %}" text="Alignment"}}
-        {{> base/content-engine/element-type-toolbars/buttons/option-btn id="image-sizing-btn" icon="photo_size_select_large" tooltip="{% trans 'Image Sizing' %}" text="Sizing"}}
+    <div class="d-flex align-items-center gap-1 w-100">
+        <span class="small text-muted flex-shrink-0">{% trans "H" %}</span>
+        <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary image-h-align-btn" data-value="left"
+                title="{% trans 'Left' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">arrow_back</span></button>
+            <button type="button" class="btn btn-outline-secondary image-h-align-btn" data-value="center"
+                title="{% trans 'Center' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">filter_tilt_shift</span></button>
+            <button type="button" class="btn btn-outline-secondary image-h-align-btn" data-value="right"
+                title="{% trans 'Right' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">arrow_forward</span></button>
+        </div>
+        <span class="small text-muted flex-shrink-0 ms-1">{% trans "V" %}</span>
+        <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary image-v-align-btn" data-value="top"
+                title="{% trans 'Top' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">arrow_upward</span></button>
+            <button type="button" class="btn btn-outline-secondary image-v-align-btn" data-value="center"
+                title="{% trans 'Middle' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">filter_tilt_shift</span></button>
+            <button type="button" class="btn btn-outline-secondary image-v-align-btn" data-value="bottom"
+                title="{% trans 'Bottom' %}"><span class="material-symbols-outlined"
+                    style="font-size:1rem">arrow_downward</span></button>
+        </div>
     </div>
-    <!-- Hidden form elements moved into popovers -->
-    <div style="display: none;">
-        <!-- Horizontal align radios -->
-        {{> base/form/radio name="imageHAlign" id="image-ha-left" value="left" icon="arrow_back" autocomplete="off" ariaLabel="Image horizontal align left"}}
-        {{> base/form/radio name="imageHAlign" id="image-ha-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image horizontal align center"}}
-        {{> base/form/radio name="imageHAlign" id="image-ha-up" value="right" icon="arrow_forward" autocomplete="off" ariaLabel="Image horizontal align right"}}
-        <!-- Vertical align radios -->
-        {{> base/form/radio name="imageVAlign" id="image-va-top" value="top" icon="arrow_upward" autocomplete="off" ariaLabel="Image vertical align top"}}
-        {{> base/form/radio name="imageVAlign" id="image-va-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image vertical align center"}}
-        {{> base/form/radio name="imageVAlign" id="image-va-bottom" value="bottom" icon="arrow_downward" autocomplete="off" ariaLabel="Image vertical align bottom"}}
-        <!-- Sizing radios -->
-        {{> base/form/radio name="imageSize" id="image-size-scale" value="scaled" text="Scale" autocomplete="off" ariaLabel="Image size scaled"}}
-        {{> base/form/radio name="imageSize" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Image size stretch"}}
-        {{> base/form/radio name="imageSize" id="image-size-original" value="original" text="Original" autocomplete="off" ariaLabel="Image size original"}}
+    <div class="btn-group btn-group-sm w-100">
+        <button type="button" class="btn btn-outline-secondary image-size-btn"
+            data-value="scaled">{% trans "Scale" %}</button>
+        <button type="button" class="btn btn-outline-secondary image-size-btn"
+            data-value="stretch">{% trans "Stretch" %}</button>
+        <button type="button" class="btn btn-outline-secondary image-size-btn"
+            data-value="original">{% trans "Original" %}</button>
     </div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}

@@ -54,37 +54,6 @@ export function initMediaAlignment() {
   });
 }
 
-export function setupMediaAlignmentRadioButtons() {
-  let hAlignBtns = null;
-  let vAlignBtns = null;
-
-  if (window.selectedElementForUpdate.element.type === "video") {
-    hAlignBtns = document.querySelectorAll('input[name="videoHAlign"]');
-    vAlignBtns = document.querySelectorAll('input[name="videoVAlign"]');
-  } else if (window.selectedElementForUpdate.element.type === "image") {
-    hAlignBtns = document.querySelectorAll('input[name="imageHAlign"]');
-    vAlignBtns = document.querySelectorAll('input[name="imageVAlign"]');
-  }
-
-  const currentAlign =
-    window.selectedElementForUpdate.element.objectPosition || "center center";
-  const parts = currentAlign.split(" ");
-  const currentHAlign = parts[0];
-  const currentVAlign = parts[1];
-
-  if (hAlignBtns) {
-    hAlignBtns.forEach((radio) => {
-      radio.checked = radio.value === currentHAlign;
-    });
-  }
-
-  if (vAlignBtns) {
-    vAlignBtns.forEach((radio) => {
-      radio.checked = radio.value === currentVAlign;
-    });
-  }
-}
-
 export function setupMuteButtons() {
   let volumeBtns = null;
 

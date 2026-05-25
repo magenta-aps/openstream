@@ -3635,36 +3635,6 @@
     "de": "Lautstärke",
     "no": "Lydstyrke"
   },
-  "Horizontal Align": {
-    "da": "Horisontal Juster",
-    "sv": "Horisontell justering",
-    "de": "Horizontale Ausrichtung",
-    "no": "Vannrett justering"
-  },
-  "Vertical Align": {
-    "da": "Vertikal Juster",
-    "sv": "Vertikal justering",
-    "de": "Vertikale Ausrichtung",
-    "no": "Loddrett justering"
-  },
-  "Structure": {
-    "da": "Struktur",
-    "sv": "Struktur",
-    "de": "Struktur",
-    "no": "Struktur"
-  },
-  "Typography": {
-    "da": "Typografi",
-    "sv": "Typografi",
-    "de": "Typografie",
-    "no": "Typografi"
-  },
-  "Table Colors": {
-    "da": "Tabel Farver",
-    "sv": "Tabellfärger",
-    "de": "Tabellenfarben",
-    "no": "Tabellfarger"
-  },
   "Colors": {
     "da": "Farver",
     "sv": "Färger",
@@ -3922,132 +3892,6 @@
     "sv": "Ogiltiga tabelldimensioner. Rader: 1–20, Kolumner: 1–10",
     "de": "Ungültige Tabellenabmessungen. Zeilen: 1-20, Spalten: 1-10",
     "no": "Ugyldige tabelldimensjoner. Rader: 1-20, Kolonner: 1-10"
-  },
-  "Structure & Layout": {
-    "da": "Struktur & Layout",
-    "sv": "Struktur & layout",
-    "de": "Struktur & Layout",
-    "no": "Struktur og layout"
-  },
-  "Number of Rows:": {
-    "da": "Antal Rækker:",
-    "sv": "Antal rader:",
-    "de": "Anzahl der Zeilen:",
-    "no": "Antall rader:"
-  },
-  "Number of Columns:": {
-    "da": "Antal Kolonner:",
-    "sv": "Antal kolumner:",
-    "de": "Anzahl der Spalten:",
-    "no": "Antall kolonner:"
-  },
-  "Cell Sizing:": {
-    "da": "Celle Størrelse:",
-    "sv": "Cellstorlek:",
-    "de": "Zellengröße:",
-    "no": "Cellestørrelse:"
-  },
-  "Header Font Size:": {
-    "da": "Header Skrifttype Størrelse:",
-    "sv": "Rubrikens teckenstorlek:",
-    "de": "Kopfzeilen-Schriftgröße:",
-    "no": "Overskriftsskriftstørrelse:"
-  },
-  "Header Font Family:": {
-    "da": "Header Skrifttype Familie:",
-    "sv": "Rubrikens teckensnittsfamilj:",
-    "de": "Kopfzeilen-Schriftfamilie:",
-    "no": "Overskriftsskriftfamilie:"
-  },
-  "Row Font Size:": {
-    "da": "Række Skrifttype Størrelse:",
-    "sv": "Radens teckenstorlek:",
-    "de": "Zeilen-Schriftgröße:",
-    "no": "Radskriftstørrelse:"
-  },
-  "Row Font Family:": {
-    "da": "Række Skrifttype Familie:",
-    "sv": "Radens teckensnittsfamilj:",
-    "de": "Zeilen-Schriftfamilie:",
-    "no": "Radskriftfamilie:"
-  },
-  "Transparent": {
-    "da": "Gennemsigtig",
-    "sv": "Transparent",
-    "de": "Transparent",
-    "no": "Gjennomsiktig"
-  },
-  "Choose Color": {
-    "da": "Vælg Farve",
-    "sv": "Välj färg",
-    "de": "Farbe auswählen",
-    "no": "Velg farge"
-  },
-  "Selecting": {
-    "da": "Vælger",
-    "sv": "Väljer",
-    "de": "Auswählen",
-    "no": "Velger"
-  },
-  "Font Color": {
-    "da": "Skrifttype Farve",
-    "sv": "Teckenfärg",
-    "de": "Schriftfarbe",
-    "no": "Skriftfarge"
-  },
-  "Header Background": {
-    "da": "Header Baggrund",
-    "sv": "Rubrikbakgrund",
-    "de": "Kopfzeilen-Hintergrund",
-    "no": "Overskriftsbakgrunn"
-  },
-  "Header Font": {
-    "da": "Header Skrifttype",
-    "sv": "Rubrikteckensnitt",
-    "de": "Kopfzeilen-Schriftart",
-    "no": "Overskriftsskrifttype"
-  },
-  "Header Colors": {
-    "da": "Header Farver",
-    "sv": "Rubrikfärger",
-    "de": "Kopfzeilen-Farben",
-    "no": "Overskriftsfarger"
-  },
-  "Striped Background": {
-    "da": "Stribet Baggrund",
-    "sv": "Randig bakgrund",
-    "de": "Gestreifter Hintergrund",
-    "no": "Stripet bakgrunn"
-  },
-  "Striped Font": {
-    "da": "Stribet Skrifttype",
-    "sv": "Randig text",
-    "de": "Gestreifte Schriftart",
-    "no": "Stripet skrifttype"
-  },
-  "Striped Rows": {
-    "da": "Stribede Rækker",
-    "sv": "Randiga rader",
-    "de": "Gestreifte Zeilen",
-    "no": "Stripede rader"
-  },
-  "Border Color": {
-    "da": "Kant Farve",
-    "sv": "Ramfärg",
-    "de": "Rahmenfarbe",
-    "no": "Kantfarge"
-  },
-  "Border Thickness": {
-    "da": "Kant Tykkelse",
-    "sv": "Ramtjocklek",
-    "de": "Rahmenstärke",
-    "no": "Kanttykkelse"
-  },
-  "Bordered Table": {
-    "da": "Kantet Tabel",
-    "sv": "Tabell med ram",
-    "de": "Tabelle mit Rahmen",
-    "no": "Tabell med kant"
   },
   "Change Shape": {
     "da": "Skift Form",
@@ -4978,12 +4822,6 @@
     "sv": "Ta bort element",
     "de": "Element löschen",
     "no": "Slett element"
-  },
-  "Element Settings": {
-    "da": "Elementindstillinger",
-    "sv": "Elementinställningar",
-    "de": "Elementeinstellungen",
-    "no": "Elementinnstillinger"
   },
   "Position & Size": {
     "da": "Position & Størrelse",
@@ -6137,12 +5975,6 @@
     "de": "Wird hinzugefügt…",
     "no": "Legger til…"
   },
-  "Alignment": {
-    "da": "Justering",
-    "sv": "Justering",
-    "de": "Ausrichtung",
-    "no": "Justering"
-  },
   "All selected groups must belong to the same branch.": {
     "da": "Alle valgte grupper skal tilhøre den samme afdeling.",
     "sv": "Alla valda grupper måste tillhöra samma avdelning.",
@@ -6262,12 +6094,6 @@
     "sv": "Element",
     "de": "Element",
     "no": "Element"
-  },
-  "Element Styling": {
-    "da": "Element-styling",
-    "sv": "Elementstyling",
-    "de": "Element-Styling",
-    "no": "Elementstyling"
   },
   "Emergency Slideshows": {
     "da": "Nødslideshows",
@@ -6406,18 +6232,6 @@
     "sv": "Horisontell",
     "de": "Horizontal",
     "no": "Horisontal"
-  },
-  "Image Alignment": {
-    "da": "Billedjustering",
-    "sv": "Bildjustering",
-    "de": "Bildausrichtung",
-    "no": "Bildjustering"
-  },
-  "Image Sizing": {
-    "da": "Billedstørrelse",
-    "sv": "Bildstorlek",
-    "de": "Bildgröße",
-    "no": "Bildestørrelse"
   },
   "Image editor is not available.": {
     "da": "Billedredaktøren er ikke tilgængelig.",
@@ -6899,12 +6713,6 @@
     "de": "Vertikal",
     "no": "Vertikal"
   },
-  "Video Alignment": {
-    "da": "Videojustering",
-    "sv": "Videojustering",
-    "de": "Videoausrichtung",
-    "no": "Videojustering"
-  },
   "We could not load the template store.": {
     "da": "Vi kunne ikke indlæse skabelonbutikken.",
     "sv": "Vi kunde inte ladda mallbutiken.",
@@ -7036,18 +6844,6 @@
     "sv": "Startdatum & tid",
     "de": "Startdatum & Uhrzeit",
     "no": "Startdato og -tid"
-  },
-  "Table Structure & Layout": {
-    "da": "Tabelstruktur & Layout",
-    "sv": "Tabellstruktur & layout",
-    "de": "Tabellenstruktur & Layout",
-    "no": "Tabellstruktur og oppsett"
-  },
-  "Typography & Fonts": {
-    "da": "Typografi & Skrifttyper",
-    "sv": "Typografi & teckensnitt",
-    "de": "Typografie & Schriftarten",
-    "no": "Typografi og skriftsnitt"
   },
   "Underline Text": {
     "da": "Understreg tekst",
@@ -7655,18 +7451,6 @@
     "de": "Seitenleiste anzeigen/ausblenden",
     "no": "Vis/skjul sidepanel"
   },
-  "Toggle element settings sidebar": {
-    "da": "Vis/skjul elementindstillinger sidepanel",
-    "sv": "Visa/dölj elementinställningar sidopanel",
-    "de": "Einblenden/Ausblenden Elementeinstellungen Seitenleiste",
-    "no": "Vis/skjul elementinnstillinger sidepanel"
-  },
-  "Toggle element styling sidebar": {
-    "da": "Slå elementstyling sidepanel til/fra",
-    "sv": "Växla sidopanel för elementstyling",
-    "de": "Element-Styling-Seitenleiste umschalten",
-    "no": "Slå av/på sidepanel for elementstyling"
-  },
   "No elements": {
     "da": "Ingen elementer",
     "sv": "Inga element",
@@ -7966,5 +7750,119 @@
     "sv": "Öppettider med dessa exakta kategorinamn kommer att döljas från visningen.",
     "de": "Öffnungszeiten mit diesen genauen Kategorienamen werden in der Anzeige ausgeblendet.",
     "no": "Åpningstider med disse nøyaktige kategorinavnene vil bli skjult fra visningen."
+  },
+  "Bg color": {
+    "da": "Baggrundsfarve",
+    "sv": "Bakgrundsfärg",
+    "de": "Hintergrundfarbe",
+    "no": "Bakgrunnsfarge"
+  },
+  "Border color": {
+    "da": "Kantfarve",
+    "sv": "Kantfärg",
+    "de": "Rahmenfarbe",
+    "no": "Kantfarge"
+  },
+  "Border px": {
+    "da": "Kant px",
+    "sv": "Kant px",
+    "de": "Rahmen px",
+    "no": "Kant px"
+  },
+  "Bordered": {
+    "da": "Med ramme",
+    "sv": "Med ram",
+    "de": "Umrandet",
+    "no": "Med ramme"
+  },
+  "Cols": {
+    "da": "Kol.",
+    "sv": "Kol.",
+    "de": "Sp.",
+    "no": "Kol."
+  },
+  "Font color": {
+    "da": "Skriftfarve",
+    "sv": "Teckenfärg",
+    "de": "Schriftfarbe",
+    "no": "Skriftfarge"
+  },
+  "H": {
+    "da": "H",
+    "sv": "H",
+    "de": "H",
+    "no": "H"
+  },
+  "Header bg": {
+    "da": "Overskrift baggrund",
+    "sv": "Rubrik bakgrund",
+    "de": "Kopfzeile Hintergrund",
+    "no": "Overskrift bakgrunn"
+  },
+  "Header colors": {
+    "da": "Overskriftsfarver",
+    "sv": "Rubrikfärger",
+    "de": "Kopfzeilenfarben",
+    "no": "Overskriftsfarger"
+  },
+  "Header font": {
+    "da": "Overskriftsskrift",
+    "sv": "Rubrikstil",
+    "de": "Kopfzeilenschrift",
+    "no": "Overskriftsskrift"
+  },
+  "Middle": {
+    "da": "Midten",
+    "sv": "Mitten",
+    "de": "Mitte",
+    "no": "Midten"
+  },
+  "R": {
+    "da": "R",
+    "sv": "R",
+    "de": "R",
+    "no": "R"
+  },
+  "Rows": {
+    "da": "Rækker",
+    "sv": "Rader",
+    "de": "Zeilen",
+    "no": "Rader"
+  },
+  "Striped bg": {
+    "da": "Stribet baggrund",
+    "sv": "Randig bakgrund",
+    "de": "Gestreifter Hintergrund",
+    "no": "Stripet bakgrunn"
+  },
+  "Striped font": {
+    "da": "Stribet skrift",
+    "sv": "Randig text",
+    "de": "Gestreifte Schrift",
+    "no": "Stripet skrift"
+  },
+  "Striped rows": {
+    "da": "Stribede rækker",
+    "sv": "Randiga rader",
+    "de": "Gestreifte Zeilen",
+    "no": "Stripede rader"
+  },
+  "Styling": {
+    "da": "Stil",
+    "sv": "Stil",
+    "de": "Stil",
+    "no": "Stil"
+  },
+  "Toggle element sidebar": {
+    "da": "Vis/skjul elementpanel",
+    "sv": "Visa/dölj elementpanel",
+    "de": "Elementleiste ein-/ausblenden",
+    "no": "Vis/skjul elementpanel"
+  },
+  "V": {
+    "da": "V",
+    "sv": "V",
+    "de": "V",
+    "no": "V"
   }
 }
