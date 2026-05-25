@@ -2,11 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
-import {
-  setupMediaAlignmentRadioButtons,
-  setupMuteButtons,
-} from "../utils/mediaElementUtils.js";
-import { setupImageSizeMode } from "../elements/imageElement.js";
+import { setupMuteButtons } from "../utils/mediaElementUtils.js";
+import { setupImageToolbarState } from "../elements/imageElement.js";
+import { setupVideoAlignmentState } from "../elements/videoElement.js";
 import { setupTableToolbar } from "../elements/tableElement.js";
 import {
   finalizeEditorForElement,
@@ -501,12 +499,11 @@ export function selectElement(
 
   // ### Show relevant toolbars
   if (dataObj.type === "image") {
-    setupMediaAlignmentRadioButtons();
-    setupImageSizeMode();
     hideElementToolbars();
     document
       .querySelector(".image-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    setupImageToolbarState();
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -527,12 +524,12 @@ export function selectElement(
     createGradientWrapper(el);
     updateTiptapToolbarState();
   } else if (dataObj.type === "video") {
-    setupMuteButtons();
-    setupMediaAlignmentRadioButtons();
     hideElementToolbars();
     document
       .querySelector(".video-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    setupMuteButtons();
+    setupVideoAlignmentState();
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);

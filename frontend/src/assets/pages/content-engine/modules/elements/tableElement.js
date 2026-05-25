@@ -42,8 +42,27 @@ function initTableEventListeners() {
       addTableElementToSlide();
     });
 
-  // Initialize popover buttons
-  initTablePopoverButtons();
+  // Initialize color panel toggle
+  initTableColorToggle();
+
+  // Debounced rows/cols listeners
+  let rowsDebounceTimer;
+  const rowsInput = document.getElementById("table-rows");
+  if (rowsInput) {
+    rowsInput.addEventListener("input", () => {
+      clearTimeout(rowsDebounceTimer);
+      rowsDebounceTimer = setTimeout(() => updateTableStructure(), 750);
+    });
+  }
+
+  let colsDebounceTimer;
+  const colsInput = document.getElementById("table-cols");
+  if (colsInput) {
+    colsInput.addEventListener("input", () => {
+      clearTimeout(colsDebounceTimer);
+      colsDebounceTimer = setTimeout(() => updateTableStructure(), 750);
+    });
+  }
 
   // Table style controls
   const tableStyleSelect = document.getElementById("table-style");
@@ -1184,6 +1203,12 @@ export function setupTableToolbar() {
     borderColorInput.value = element.borderColor || "#dee2e6";
   if (borderThicknessInput)
     borderThicknessInput.value = element.borderThickness || 1;
+
+  // Keep color panel in sync if it's open
+  const colorPanel = document.getElementById("table-color-panel");
+  if (colorPanel && !colorPanel.classList.contains("d-none")) {
+    renderTableColorPanel();
+  }
 }
 
 /**
@@ -1248,431 +1273,57 @@ function populateTableFontDropdowns() {
   });
 }
 
-/**
- * Initialize table popover buttons
- */
-function initTablePopoverButtons() {
-  // Structure & Layout popover button
-  const structureBtn = document.getElementById("table-structure-btn");
-  if (structureBtn) {
-    structureBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showTableStructurePopover(structureBtn);
-    });
-  }
+function initTableColorToggle() {
+  const toggleBtn = document.getElementById("table-color-toggle-btn");
+  const colorPanel = document.getElementById("table-color-panel");
+  if (!toggleBtn || !colorPanel) return;
 
-  // Typography popover button
-  const typographyBtn = document.getElementById("table-typography-btn");
-  if (typographyBtn) {
-    typographyBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showTableTypographyPopover(typographyBtn);
-    });
-  }
-
-  // Color popover button
-  const colorBtn = document.getElementById("table-color-btn");
-  if (colorBtn) {
-    colorBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showTableColorPopover(colorBtn);
-    });
-  }
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = colorPanel.classList.contains("d-none");
+    colorPanel.classList.toggle("d-none", !isHidden);
+    const chevron = toggleBtn.querySelector(".table-color-chevron");
+    if (chevron) chevron.textContent = isHidden ? "expand_less" : "expand_more";
+    if (isHidden) renderTableColorPanel();
+  });
 }
 
-/**
- * Show table structure popover
- */
-function showTableStructurePopover(button) {
-  // Remove any existing popovers
-  document.querySelectorAll(".table-popover").forEach((p) => p.remove());
+function renderTableColorPanel() {
+  const panel = document.getElementById("table-color-panel");
+  if (!panel) return;
 
-  const popover = document.createElement("div");
-  popover.className = "table-popover popover";
-  popover.style.position = "absolute";
-  popover.style.zIndex = "10000";
-  popover.style.minWidth = "250px";
-  popover.style.padding = "15px";
+  panel.innerHTML = "";
+  panel.className = "w-100 d-flex flex-column gap-2 pt-2";
 
-  // Header
-  const header = document.createElement("h6");
-  header.textContent = gettext("Structure & Layout");
-  header.style.marginBottom = "15px";
-  header.style.borderBottom = "1px solid #dee2e6";
-  header.style.paddingBottom = "8px";
-  popover.appendChild(header);
+  const createColorRow = (titleText, colorInputId, currentColor) => {
+    const row = document.createElement("div");
+    row.className = "d-flex align-items-center gap-2";
 
-  // Rows control
-  const rowsDiv = document.createElement("div");
-  rowsDiv.className = "mb-3";
-  const rowsLabel = document.createElement("label");
-  rowsLabel.textContent = gettext("Number of Rows:");
-  rowsLabel.className = "form-label small fw-bold";
-  const rowsInput = document.createElement("input");
-  rowsInput.type = "number";
-  rowsInput.min = "1";
-  rowsInput.max = "20";
-  rowsInput.className = "form-control form-control-sm";
-  rowsInput.value = document.getElementById("table-rows").value;
-
-  let rowsDebounceTimer;
-
-  rowsInput.addEventListener("input", () => {
-    clearTimeout(rowsDebounceTimer);
-    rowsDebounceTimer = setTimeout(() => {
-      document.getElementById("table-rows").value = rowsInput.value;
-      updateTableStructure();
-    }, 750);
-  });
-
-  rowsDiv.appendChild(rowsLabel);
-  rowsDiv.appendChild(rowsInput);
-  popover.appendChild(rowsDiv);
-
-  // Columns control
-  const colsDiv = document.createElement("div");
-  colsDiv.className = "mb-3";
-  const colsLabel = document.createElement("label");
-  colsLabel.textContent = gettext("Number of Columns:");
-  colsLabel.className = "form-label small fw-bold";
-  const colsInput = document.createElement("input");
-  colsInput.type = "number";
-  colsInput.min = "1";
-  colsInput.max = "10";
-  colsInput.className = "form-control form-control-sm";
-  colsInput.value = document.getElementById("table-cols").value;
-
-  let colDebounceTimer;
-
-  colsInput.addEventListener("input", () => {
-    clearTimeout(colDebounceTimer);
-    colDebounceTimer = setTimeout(() => {
-      document.getElementById("table-cols").value = colsInput.value;
-      updateTableStructure();
-    }, 750);
-  });
-
-  colsDiv.appendChild(colsLabel);
-  colsDiv.appendChild(colsInput);
-  popover.appendChild(colsDiv);
-
-  // Cell sizing control
-  const sizingDiv = document.createElement("div");
-  sizingDiv.className = "mb-3";
-  const sizingLabel = document.createElement("label");
-  sizingLabel.textContent = gettext("Cell Sizing:");
-  sizingLabel.className = "form-label small fw-bold";
-  const sizingSelect = document.createElement("select");
-  sizingSelect.className = "form-select form-select-sm";
-
-  // Copy options from hidden select
-  const originalSizingSelect = document.getElementById("table-sizing");
-  sizingSelect.innerHTML = originalSizingSelect.innerHTML;
-  sizingSelect.value = originalSizingSelect.value;
-
-  sizingSelect.addEventListener("change", () => {
-    pushCurrentSlideState();
-    originalSizingSelect.value = sizingSelect.value;
-    updateTableSizingLive();
-  });
-
-  sizingDiv.appendChild(sizingLabel);
-  sizingDiv.appendChild(sizingSelect);
-  popover.appendChild(sizingDiv);
-
-  // Position and show popover
-  positionPopover(button, popover);
-  document.body.appendChild(popover);
-}
-
-/**
- * Show table typography popover
- */
-function showTableTypographyPopover(button) {
-  // Remove any existing popovers
-  document.querySelectorAll(".table-popover").forEach((p) => p.remove());
-
-  const popover = document.createElement("div");
-  popover.className = "table-popover popover";
-  popover.style.position = "absolute";
-  popover.style.zIndex = "10000";
-  popover.style.minWidth = "280px";
-  popover.style.padding = "15px";
-
-  // Header
-  const header = document.createElement("h6");
-  header.textContent = gettext("Typography");
-  header.style.marginBottom = "15px";
-  header.style.borderBottom = "1px solid #dee2e6";
-  header.style.paddingBottom = "8px";
-  popover.appendChild(header);
-
-  // Header font size
-  const headerFontSizeDiv = document.createElement("div");
-  headerFontSizeDiv.className = "mb-3";
-  const headerFontSizeLabel = document.createElement("label");
-  headerFontSizeLabel.textContent = gettext("Header Font Size:");
-  headerFontSizeLabel.className = "form-label small fw-bold";
-  const headerFontSizeSelect = document.createElement("select");
-  headerFontSizeSelect.className = "form-select form-select-sm";
-
-  // Copy options from hidden select
-  const originalHeaderSizeSelect = document.getElementById(
-    "table-header-font-size",
-  );
-  headerFontSizeSelect.innerHTML = originalHeaderSizeSelect.innerHTML;
-  headerFontSizeSelect.value = originalHeaderSizeSelect.value;
-
-  headerFontSizeSelect.addEventListener("change", () => {
-    pushCurrentSlideState();
-    originalHeaderSizeSelect.value = headerFontSizeSelect.value;
-    updateTableFontSizeLive();
-  });
-
-  headerFontSizeDiv.appendChild(headerFontSizeLabel);
-  headerFontSizeDiv.appendChild(headerFontSizeSelect);
-  popover.appendChild(headerFontSizeDiv);
-
-  // Header font family
-  const headerFontFamilyDiv = document.createElement("div");
-  headerFontFamilyDiv.className = "mb-3";
-  const headerFontFamilyLabel = document.createElement("label");
-  headerFontFamilyLabel.textContent = gettext("Header Font Family:");
-  headerFontFamilyLabel.className = "form-label small fw-bold";
-  const headerFontFamilySelect = document.createElement("select");
-  headerFontFamilySelect.className = "form-select form-select-sm";
-
-  // Copy options from hidden select
-  const originalHeaderFamilySelect = document.getElementById(
-    "table-header-font-family",
-  );
-  headerFontFamilySelect.innerHTML = originalHeaderFamilySelect.innerHTML;
-  headerFontFamilySelect.value = originalHeaderFamilySelect.value;
-
-  headerFontFamilySelect.addEventListener("change", () => {
-    originalHeaderFamilySelect.value = headerFontFamilySelect.value;
-    updateTableFontFamilyLive();
-  });
-
-  headerFontFamilyDiv.appendChild(headerFontFamilyLabel);
-  headerFontFamilyDiv.appendChild(headerFontFamilySelect);
-  popover.appendChild(headerFontFamilyDiv);
-
-  // Row font size
-  const rowFontSizeDiv = document.createElement("div");
-  rowFontSizeDiv.className = "mb-3";
-  const rowFontSizeLabel = document.createElement("label");
-  rowFontSizeLabel.textContent = gettext("Row Font Size:");
-  rowFontSizeLabel.className = "form-label small fw-bold";
-  const rowFontSizeSelect = document.createElement("select");
-  rowFontSizeSelect.className = "form-select form-select-sm";
-
-  // Copy options from hidden select
-  const originalRowSizeSelect = document.getElementById("table-row-font-size");
-  rowFontSizeSelect.innerHTML = originalRowSizeSelect.innerHTML;
-  rowFontSizeSelect.value = originalRowSizeSelect.value;
-
-  rowFontSizeSelect.addEventListener("change", () => {
-    pushCurrentSlideState();
-    originalRowSizeSelect.value = rowFontSizeSelect.value;
-    updateTableFontSizeLive();
-  });
-
-  rowFontSizeDiv.appendChild(rowFontSizeLabel);
-  rowFontSizeDiv.appendChild(rowFontSizeSelect);
-  popover.appendChild(rowFontSizeDiv);
-
-  // Row font family
-  const rowFontFamilyDiv = document.createElement("div");
-  rowFontFamilyDiv.className = "mb-3";
-  const rowFontFamilyLabel = document.createElement("label");
-  rowFontFamilyLabel.textContent = gettext("Row Font Family:");
-  rowFontFamilyLabel.className = "form-label small fw-bold";
-  const rowFontFamilySelect = document.createElement("select");
-  rowFontFamilySelect.className = "form-select form-select-sm";
-
-  // Copy options from hidden select
-  const originalRowFamilySelect = document.getElementById(
-    "table-row-font-family",
-  );
-  rowFontFamilySelect.innerHTML = originalRowFamilySelect.innerHTML;
-  rowFontFamilySelect.value = originalRowFamilySelect.value;
-
-  rowFontFamilySelect.addEventListener("change", () => {
-    originalRowFamilySelect.value = rowFontFamilySelect.value;
-    updateTableFontFamilyLive();
-  });
-
-  rowFontFamilyDiv.appendChild(rowFontFamilyLabel);
-  rowFontFamilyDiv.appendChild(rowFontFamilySelect);
-  popover.appendChild(rowFontFamilyDiv);
-
-  // Position and show popover
-  positionPopover(button, popover);
-  document.body.appendChild(popover);
-}
-
-/**
- * Show table color popover
- */
-function showTableColorPopover(button) {
-  // Remove any existing popovers
-  document.querySelectorAll(".table-popover").forEach((p) => p.remove());
-  const previewContainerHeight =
-    document.querySelector(".preview-container").offsetHeight + "px";
-  const popover = document.createElement("div");
-  popover.className = "table-popover popover";
-  popover.style.position = "absolute";
-  popover.style.zIndex = "10000";
-  popover.style.minWidth = "550px";
-  popover.style.maxWidth = "600px";
-  popover.style.padding = "15px";
-  popover.style.maxHeight = previewContainerHeight;
-  popover.style.overflowY = "auto";
-
-  // Header
-  const header = document.createElement("h6");
-  header.textContent = gettext("Table Colors");
-  header.style.marginBottom = "15px";
-  header.style.borderBottom = "1px solid #dee2e6";
-  header.style.paddingBottom = "8px";
-  popover.appendChild(header);
-
-  // Helper function to create a simple color picker
-  const createSimpleColorSection = (
-    titleText,
-    colorInputId,
-    transparentCheckboxId,
-    currentColor,
-  ) => {
-    const colorDiv = document.createElement("div");
-    colorDiv.className = "mb-3";
-
-    const headerDiv = document.createElement("div");
-    headerDiv.className =
-      "d-flex align-items-center justify-content-between mb-2";
-
-    const label = document.createElement("label");
-    label.className = "form-label small fw-bold mb-0";
+    const label = document.createElement("span");
+    label.className = "small text-muted flex-shrink-0";
+    label.style.minWidth = "6rem";
     label.textContent = titleText;
 
-    // Add transparent checkbox directly next to the label if provided
-    if (transparentCheckboxId) {
-      const transparentDiv = document.createElement("div");
-      transparentDiv.className = "form-check";
+    const swatch = document.createElement("div");
+    swatch.style.width = "1.5rem";
+    swatch.style.height = "1.5rem";
+    swatch.style.backgroundColor = currentColor;
+    swatch.style.border = "1px solid #dee2e6";
+    swatch.style.borderRadius = "3px";
+    swatch.style.cursor = "pointer";
+    swatch.style.flexShrink = "0";
 
-      const transparentCheckbox = document.createElement("input");
-      transparentCheckbox.type = "checkbox";
-      transparentCheckbox.className = "form-check-input";
-      transparentCheckbox.id = "popover-" + transparentCheckboxId;
-      transparentCheckbox.checked =
-        document.getElementById(transparentCheckboxId)?.checked || false;
-
-      const transparentLabel = document.createElement("label");
-      transparentLabel.className = "form-check-label text-muted small";
-      transparentLabel.setAttribute("for", "popover-" + transparentCheckboxId);
-      transparentLabel.textContent = gettext("Transparent");
-
-      transparentCheckbox.addEventListener("change", () => {
-        pushCurrentSlideState();
-        if (document.getElementById(transparentCheckboxId)) {
-          document.getElementById(transparentCheckboxId).checked =
-            transparentCheckbox.checked;
-        }
-        updateTableColorsLive();
-      });
-
-      transparentDiv.appendChild(transparentCheckbox);
-      transparentDiv.appendChild(transparentLabel);
-
-      headerDiv.appendChild(label);
-      headerDiv.appendChild(transparentDiv);
-    } else {
-      headerDiv.appendChild(label);
-    }
-
-    // Color picker section
-    const colorPickerDiv = document.createElement("div");
-    colorPickerDiv.className = "d-flex align-items-center gap-2";
-
-    const colorDisplay = document.createElement("div");
-    colorDisplay.style.width = "40px";
-    colorDisplay.style.height = "40px";
-    colorDisplay.style.backgroundColor = currentColor;
-    colorDisplay.style.border = "2px solid #dee2e6";
-    colorDisplay.style.borderRadius = "4px";
-    colorDisplay.style.cursor = "pointer";
-
-    const colorButton = document.createElement("button");
-    colorButton.type = "button";
-    colorButton.className = "btn btn-outline-secondary btn-sm";
-    colorButton.textContent = gettext("Choose Color");
-
-    // Current color text
     const colorText = document.createElement("span");
-    colorText.className = "text-muted small";
+    colorText.className = "small text-muted";
     colorText.textContent = currentColor.toUpperCase();
 
-    colorPickerDiv.appendChild(colorDisplay);
-    colorPickerDiv.appendChild(colorButton);
-    colorPickerDiv.appendChild(colorText);
-
-    colorDiv.appendChild(headerDiv);
-    colorDiv.appendChild(colorPickerDiv);
-
-    const showColorPicker = () => {
-      // Reset all other color buttons first
-      popover.querySelectorAll("button").forEach((btn) => {
-        if (
-          btn.textContent.includes(gettext("Selecting")) ||
-          btn.textContent.includes("Selecting")
-        ) {
-          btn.style.backgroundColor = "";
-          btn.style.color = "";
-          btn.style.boxShadow = "";
-          btn.style.border = "";
-          btn.textContent = gettext("Choose Color");
-          const arrow = btn.querySelector(".selection-arrow");
-          if (arrow) arrow.remove();
-        }
-      });
-
-      // Add visual indicator to the current button
-      colorButton.style.backgroundColor = "#000000";
-      colorButton.style.color = "#ffffff";
-      colorButton.style.border = "2px solid #007bff";
-      colorButton.style.boxShadow = "0 0 0 3px rgba(0, 123, 255, 0.25)";
-      colorButton.innerHTML = `${gettext("Selecting")} <span class="selection-arrow">→</span>`;
-
-      // Position the color palette
-      const paletteButton = {
-        getBoundingClientRect: () => {
-          const popoverRect = popover.getBoundingClientRect();
-          return {
-            top: popoverRect.top,
-            bottom: popoverRect.bottom,
-            left: popoverRect.right,
-            right: popoverRect.right,
-            width: 0,
-            height: popoverRect.height,
-          };
-        },
-      };
-
+    const showPicker = () => {
       showColorPalette(
-        paletteButton,
+        swatch,
         (selectedColor) => {
-          // Reset visual indicator
-          colorButton.style.backgroundColor = "";
-          colorButton.style.color = "";
-          colorButton.style.boxShadow = "";
-          colorButton.style.border = "";
-          colorButton.textContent = gettext("Choose Color");
-
           if (selectedColor) {
             pushCurrentSlideState();
             document.getElementById(colorInputId).value = selectedColor;
-            colorDisplay.style.backgroundColor = selectedColor;
+            swatch.style.backgroundColor = selectedColor;
             colorText.textContent = selectedColor.toUpperCase();
             updateTableColorsLive();
           }
@@ -1681,286 +1332,138 @@ function showTableColorPopover(button) {
       );
     };
 
-    colorButton.addEventListener("click", showColorPicker);
-    colorDisplay.addEventListener("click", showColorPicker);
-
-    return colorDiv;
+    swatch.addEventListener("click", showPicker);
+    row.appendChild(label);
+    row.appendChild(swatch);
+    row.appendChild(colorText);
+    return row;
   };
 
-  // Helper function to create conditional section (striped/bordered)
-  const createConditionalSection = (titleText, enableCheckboxId, controls) => {
-    const sectionDiv = document.createElement("div");
-    sectionDiv.className = "mb-3";
+  const createCheckboxRow = (titleText, checkboxId) => {
+    const row = document.createElement("div");
+    row.className = "d-flex align-items-center gap-2";
 
-    // Section header with checkbox
-    const headerDiv = document.createElement("div");
-    headerDiv.className = "d-flex align-items-center mb-2";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.className = "form-check-input";
+    cb.id = "panel-" + checkboxId;
+    cb.checked = document.getElementById(checkboxId)?.checked || false;
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "form-check-input me-2";
-    checkbox.id = "popover-" + enableCheckboxId;
-    checkbox.checked = document.getElementById(enableCheckboxId).checked;
+    const lbl = document.createElement("label");
+    lbl.className = "form-check-label small";
+    lbl.setAttribute("for", "panel-" + checkboxId);
+    lbl.textContent = titleText;
 
-    const label = document.createElement("label");
-    label.className = "form-check-label fw-bold";
-    label.setAttribute("for", "popover-" + enableCheckboxId);
-    label.textContent = titleText;
-
-    headerDiv.appendChild(checkbox);
-    headerDiv.appendChild(label);
-
-    // Controls container
-    const controlsDiv = document.createElement("div");
-    controlsDiv.style.marginLeft = "20px";
-    controlsDiv.style.opacity = checkbox.checked ? "1" : "0.4";
-    controlsDiv.style.pointerEvents = checkbox.checked ? "auto" : "none";
-
-    // Add controls
-    controls.forEach((control) => controlsDiv.appendChild(control));
-
-    // Checkbox event listener
-    checkbox.addEventListener("change", () => {
+    cb.addEventListener("change", () => {
       pushCurrentSlideState();
-      document.getElementById(enableCheckboxId).checked = checkbox.checked;
-      controlsDiv.style.opacity = checkbox.checked ? "1" : "0.4";
-      controlsDiv.style.pointerEvents = checkbox.checked ? "auto" : "none";
+      const hidden = document.getElementById(checkboxId);
+      if (hidden) hidden.checked = cb.checked;
       updateTableColorsLive();
     });
 
-    sectionDiv.appendChild(headerDiv);
-    sectionDiv.appendChild(controlsDiv);
-    return sectionDiv;
+    row.appendChild(cb);
+    row.appendChild(lbl);
+    return row;
   };
 
-  // Background color section (conditional like other sections)
-  const bgColorControl = createSimpleColorSection(
-    gettext("Background Color"),
-    "table-bg-color",
-    null,
-    document.getElementById("table-bg-color").value,
+  panel.appendChild(
+    createCheckboxRow(gettext("Background"), "table-use-bg-color"),
+  );
+  panel.appendChild(
+    createColorRow(
+      gettext("Bg color"),
+      "table-bg-color",
+      document.getElementById("table-bg-color").value,
+    ),
+  );
+  panel.appendChild(
+    createColorRow(
+      gettext("Font color"),
+      "table-font-color",
+      document.getElementById("table-font-color").value,
+    ),
   );
 
-  const bgColorSection = createConditionalSection(
-    gettext("Background"),
-    "table-use-bg-color",
-    [bgColorControl],
+  const sep1 = document.createElement("hr");
+  sep1.className = "my-1";
+  panel.appendChild(sep1);
+
+  panel.appendChild(
+    createCheckboxRow(gettext("Header colors"), "table-use-header-bg-color"),
   );
-  popover.appendChild(bgColorSection);
-
-  // Add section separator
-  const separator1 = document.createElement("hr");
-  separator1.style.margin = "15px 0";
-
-  popover.appendChild(separator1);
-
-  // Font color section (always enabled, with indented color picker)
-  const fontColorSection = createSimpleColorSection(
-    gettext("Font Color"),
-    "table-font-color",
-    null,
-    document.getElementById("table-font-color").value,
+  panel.appendChild(
+    createColorRow(
+      gettext("Header bg"),
+      "table-header-bg-color",
+      document.getElementById("table-header-bg-color").value,
+    ),
   );
-  fontColorSection.className = "mb-3";
-
-  // Only indent the color picker part, not the title
-  const colorPickerDiv = fontColorSection.querySelector(
-    ".d-flex.align-items-center.gap-2",
+  panel.appendChild(
+    createColorRow(
+      gettext("Header font"),
+      "table-header-font-color",
+      document.getElementById("table-header-font-color").value,
+    ),
   );
-  if (colorPickerDiv) {
-    colorPickerDiv.style.marginLeft = "20px";
-  }
 
-  popover.appendChild(fontColorSection);
+  const sep2 = document.createElement("hr");
+  sep2.className = "my-1";
+  panel.appendChild(sep2);
 
-  // Add section separator
-  const separator2 = document.createElement("hr");
-  separator2.style.margin = "15px 0";
-  popover.appendChild(separator2);
-
-  // Header colors section
-  const headerColorsContainer = document.createElement("div");
-  headerColorsContainer.className = "d-flex gap-3";
-  headerColorsContainer.style.flexWrap = "wrap";
-
-  const headerBgControl = createSimpleColorSection(
-    gettext("Header Background"),
-    "table-header-bg-color",
-    null,
-    document.getElementById("table-header-bg-color").value,
+  panel.appendChild(
+    createCheckboxRow(gettext("Striped rows"), "table-striped"),
   );
-  headerBgControl.style.flex = "1";
-  headerBgControl.style.minWidth = "220px";
-
-  const headerFontControl = createSimpleColorSection(
-    gettext("Header Font"),
-    "table-header-font-color",
-    null,
-    document.getElementById("table-header-font-color").value,
+  panel.appendChild(
+    createColorRow(
+      gettext("Striped bg"),
+      "table-striped-bg-color",
+      document.getElementById("table-striped-bg-color").value,
+    ),
   );
-  headerFontControl.style.flex = "1";
-  headerFontControl.style.minWidth = "220px";
-
-  headerColorsContainer.appendChild(headerBgControl);
-  headerColorsContainer.appendChild(headerFontControl);
-
-  // Header color section (conditional)
-  const headerColorSection = createConditionalSection(
-    gettext("Header Colors"),
-    "table-use-header-bg-color",
-    [headerColorsContainer],
+  panel.appendChild(
+    createColorRow(
+      gettext("Striped font"),
+      "table-striped-font-color",
+      document.getElementById("table-striped-font-color").value,
+    ),
   );
-  popover.appendChild(headerColorSection);
 
-  // Add section separator
-  const separator3 = document.createElement("hr");
-  separator3.style.margin = "15px 0";
-  popover.appendChild(separator3);
+  const sep3 = document.createElement("hr");
+  sep3.className = "my-1";
+  panel.appendChild(sep3);
 
-  // Create a container for the conditional sections
-  const mainSectionsContainer = document.createElement("div");
-  mainSectionsContainer.className = "d-flex flex-column gap-2";
-
-  // Create striped controls in a two-column layout
-  const stripedColorsContainer = document.createElement("div");
-  stripedColorsContainer.className = "d-flex gap-3";
-  stripedColorsContainer.style.flexWrap = "wrap";
-
-  const stripedBgControl = createSimpleColorSection(
-    gettext("Striped Background"),
-    "table-striped-bg-color",
-    null, // No transparent option - disabled striping is effectively transparent
-    document.getElementById("table-striped-bg-color").value,
+  panel.appendChild(createCheckboxRow(gettext("Bordered"), "table-bordered"));
+  panel.appendChild(
+    createColorRow(
+      gettext("Border color"),
+      "table-border-color",
+      document.getElementById("table-border-color")?.value || "#dee2e6",
+    ),
   );
-  stripedBgControl.style.flex = "1";
-  stripedBgControl.style.minWidth = "220px";
 
-  const stripedFontControl = createSimpleColorSection(
-    gettext("Striped Font"),
-    "table-striped-font-color",
-    null,
-    document.getElementById("table-striped-font-color").value,
-  );
-  stripedFontControl.style.flex = "1";
-  stripedFontControl.style.minWidth = "220px";
-
-  stripedColorsContainer.appendChild(stripedBgControl);
-  stripedColorsContainer.appendChild(stripedFontControl);
-
-  // Striped section
-  const stripedSection = createConditionalSection(
-    gettext("Striped Rows"),
-    "table-striped",
-    [stripedColorsContainer],
-  );
-  mainSectionsContainer.appendChild(stripedSection);
-
-  // Add section separator
-  const separator4 = document.createElement("hr");
-  separator4.style.margin = "15px 0";
-  mainSectionsContainer.appendChild(separator4);
-
-  // Create border controls in a two-column layout
-  const borderControlsContainer = document.createElement("div");
-  borderControlsContainer.className = "d-flex gap-3";
-  borderControlsContainer.style.flexWrap = "wrap";
-
-  const borderColorControl = createSimpleColorSection(
-    gettext("Border Color"),
-    "table-border-color",
-    null,
-    document.getElementById("table-border-color")?.value || "#dee2e6",
-  );
-  borderColorControl.style.flex = "1";
-  borderColorControl.style.minWidth = "220px";
-
-  // Border thickness control
-  const thicknessDiv = document.createElement("div");
-  thicknessDiv.className = "mb-3";
-  thicknessDiv.style.flex = "1";
-  thicknessDiv.style.minWidth = "220px";
-
-  const thicknessLabel = document.createElement("label");
-  thicknessLabel.className = "form-label small fw-bold mb-0";
-  thicknessLabel.textContent = gettext("Border Thickness");
-  thicknessLabel.style.marginBottom = "8px";
-  thicknessLabel.style.display = "block";
-
-  const thicknessControlDiv = document.createElement("div");
-  thicknessControlDiv.className = "d-flex align-items-center gap-2";
-  thicknessControlDiv.style.marginTop = "8px";
-
+  // Border thickness row
+  const thicknessRow = document.createElement("div");
+  thicknessRow.className = "d-flex align-items-center gap-2";
+  const thicknessLbl = document.createElement("span");
+  thicknessLbl.className = "small text-muted flex-shrink-0";
+  thicknessLbl.style.minWidth = "6rem";
+  thicknessLbl.textContent = gettext("Border px");
   const thicknessInput = document.createElement("input");
   thicknessInput.type = "number";
   thicknessInput.min = "1";
   thicknessInput.max = "5";
   thicknessInput.className = "form-control form-control-sm";
-  thicknessInput.style.width = "80px";
+  thicknessInput.style.width = "4rem";
   thicknessInput.value =
     document.getElementById("table-border-thickness")?.value || 1;
-
-  const thicknessLabel2 = document.createElement("span");
-  thicknessLabel2.className = "text-muted small";
-  thicknessLabel2.textContent = "px";
-
   thicknessInput.addEventListener("input", () => {
-    const hiddenInput = document.getElementById("table-border-thickness");
-    if (hiddenInput) {
-      hiddenInput.value = thicknessInput.value;
+    const hidden = document.getElementById("table-border-thickness");
+    if (hidden) {
+      hidden.value = thicknessInput.value;
       updateTableColorsLive();
     }
   });
-
-  thicknessControlDiv.appendChild(thicknessInput);
-  thicknessControlDiv.appendChild(thicknessLabel2);
-  thicknessDiv.appendChild(thicknessLabel);
-  thicknessDiv.appendChild(thicknessControlDiv);
-
-  borderControlsContainer.appendChild(borderColorControl);
-  borderControlsContainer.appendChild(thicknessDiv);
-
-  // Bordered section
-  const borderedSection = createConditionalSection(
-    gettext("Bordered Table"),
-    "table-bordered",
-    [borderControlsContainer],
-  );
-  mainSectionsContainer.appendChild(borderedSection);
-
-  // Add the main sections container to the popover
-  popover.appendChild(mainSectionsContainer);
-
-  // Position and show popover
-  positionPopover(button, popover);
-  document.body.appendChild(popover);
-}
-
-/**
- * Position popover relative to button
- */
-function positionPopover(button, popover) {
-  const rect = button.getBoundingClientRect();
-  const popoverWidth = 600; // approximate max width for wider popover
-
-  // Position below button by default
-  let top = rect.bottom + 5;
-  let left = rect.left;
-
-  // Adjust if popover would go off right edge
-  if (left + popoverWidth > window.innerWidth) {
-    left = window.innerWidth - popoverWidth - 10;
-  }
-
-  popover.style.top = top + "px";
-  popover.style.left = left + "px";
-
-  // Close popup when clicking outside
-  setTimeout(() => {
-    document.addEventListener("click", function closePopover(e) {
-      if (!popover.contains(e.target)) {
-        popover.remove();
-        document.removeEventListener("click", closePopover);
-      }
-    });
-  }, 10);
+  thicknessRow.appendChild(thicknessLbl);
+  thicknessRow.appendChild(thicknessInput);
+  panel.appendChild(thicknessRow);
 }
