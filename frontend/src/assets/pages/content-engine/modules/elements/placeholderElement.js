@@ -49,7 +49,7 @@ function addPlaceholderToSlide() {
   selectElement(newElDom, newPlaceholder);
 }
 
-function createElementTypeModal(element) {
+export function createElementTypeModal({ onSelect, types }) {
   // Remove any existing modal
   document
     .querySelectorAll(".element-type-modal")
@@ -75,6 +75,7 @@ function createElementTypeModal(element) {
     background: white;
     border-radius: 8px;
     padding: 24px;
+    max-width: min(90vw, 720px);
     max-height: 80vh;
     overflow-y: auto;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -92,12 +93,14 @@ function createElementTypeModal(element) {
   const grid = document.createElement("div");
   grid.style.cssText = `
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 16px;
     margin-bottom: 20px;
     margin-top: 20px;
   `;
 
-  const availableTypes = getAvailableElementTypes();
+  const availableTypes = types || getAvailableElementTypes();
 
   availableTypes.forEach((typeInfo) => {
     const typeButton = document.createElement("button");
@@ -107,6 +110,7 @@ function createElementTypeModal(element) {
       align-items: center;
       gap: 8px;
       padding: 20px 12px;
+      width: 110px;
       border: 2px solid #cccccc;
       border-radius: 8px;
       background: white;
@@ -147,15 +151,11 @@ function createElementTypeModal(element) {
 
     typeButton.addEventListener("click", () => {
       try {
-        // Convert the placeholder to the selected element type
-        replaceElementWithType(element, typeInfo.type);
+        onSelect(typeInfo);
         modal.remove();
       } catch (error) {
-        console.error("Error converting placeholder to element type:", error);
-        showToast(
-          gettext("Failed to convert placeholder to element type"),
-          "Error",
-        );
+        console.error("Error selecting element type:", error);
+        showToast(gettext("Failed to select element type"), "Error");
         modal.remove();
       }
     });
@@ -228,7 +228,11 @@ export function initPlaceholderElement() {
         store.selectedElementData &&
         store.selectedElementData.type === "placeholder"
       ) {
-        createElementTypeModal(store.selectedElementData);
+        const placeholder = store.selectedElementData;
+        createElementTypeModal({
+          onSelect: (typeInfo) =>
+            replaceElementWithType(placeholder, typeInfo.type),
+        });
       }
     });
   }
@@ -276,7 +280,9 @@ export function _renderPlaceholder(el, container) {
 
   selectButton.addEventListener("click", (e) => {
     e.stopPropagation();
-    createElementTypeModal(el);
+    createElementTypeModal({
+      onSelect: (typeInfo) => replaceElementWithType(el, typeInfo.type),
+    });
   });
 
   placeholderWrapper.appendChild(selectButton);

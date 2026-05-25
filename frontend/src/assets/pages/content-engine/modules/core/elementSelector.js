@@ -538,6 +538,14 @@ export function selectElement(
     document
       .querySelector(".dynamic-content-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    const changeDynamicBtn = document.getElementById(
+      "change-dynamic-content-btn",
+    );
+    if (changeDynamicBtn) {
+      changeDynamicBtn.textContent = dataObj.integrationName
+        ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
+        : gettext("Change Dynamic Content");
+    }
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);

@@ -520,7 +520,7 @@ body {
 .top-options-container {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .top-option {
@@ -1905,8 +1905,28 @@ span {
   white-space: pre-wrap;
 }
 
-.dropdown-menu.tiptap-font-size-dropdown-menu.shadow.show {
-  left: -3.4rem !important;
+.element-panel-section-header {
+  cursor: pointer;
+
+  & .section-toggle-icon {
+    transition: transform 0.2s ease;
+  }
+
+  &[aria-expanded="false"] .section-toggle-icon {
+    transform: rotate(-90deg);
+  }
+}
+
+.tiptap-font-size-controls .dropdown {
+  anchor-name: --tiptap-font-size-anchor;
+}
+
+.dropdown-menu.tiptap-font-size-dropdown-menu {
+  position: fixed;
+  position-anchor: --tiptap-font-size-anchor;
+  top: anchor(bottom);
+  left: anchor(left);
+  margin: 0.25rem 0 0;
 }
 
 .slide-element *::-webkit-scrollbar {
