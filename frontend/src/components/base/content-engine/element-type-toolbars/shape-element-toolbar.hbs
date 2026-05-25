@@ -1,28 +1,50 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-
 {{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="shape-element-toolbar" title="interests" }}
-    {{!-- Toolbar static structure: JS will find elements by data attributes and populate dynamic parts (shape list, color pickers, radios) --}}
-    {{!-- Container partial prints the toolbar title; do not duplicate it here --}}
-    {{> base/content-engine/element-type-toolbars/buttons/change-btn id="shape-change-btn" text='Change Shape'}}
-
-    <span class="ms-1">{{> base/form/label text='Fill'}}</span>
-    <div class="d-flex align-items-center gap-2 rounded">
-        {{> base/buttons/icon-button id="shape-fill-btn" class="btn btn-sm" title='Change Fill Color' icon="format_color_fill"}}
+    <div class="d-flex flex-column gap-2 w-100">
+        <button type="button" id="shape-change-btn"
+            class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
+            <i class="material-symbols-outlined" style="font-size:1rem">interests</i>
+            {% trans "Change Shape" %}
+        </button>
+        <div class="d-flex flex-column gap-1 w-100">
+            <small class="text-muted text-center">{% trans "Colors" %}</small>
+            <div class="d-flex align-items-center gap-2 w-100">
+                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{% trans "Fill" %}</span>
+                <button type="button" id="shape-fill-btn"
+                    class="btn btn-sm btn-outline-secondary shape-color-btn flex-grow-1 d-flex align-items-center justify-content-center"
+                    title="{% trans 'Change Fill Color' %}">
+                    <i class="material-symbols-outlined" style="font-size:1rem">format_color_fill</i>
+                </button>
+            </div>
+            <div class="d-flex align-items-center gap-2 w-100">
+                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{% trans "Outline" %}</span>
+                <button type="button" id="shape-outline-toggle-btn"
+                    class="btn btn-sm btn-outline-secondary flex-shrink-0 d-flex align-items-center justify-content-center"
+                    title="{% trans 'Toggle Outline Visibility' %}">
+                    <i class="material-symbols-outlined" style="font-size:1rem">visibility</i>
+                </button>
+                <button type="button" id="shape-outline-btn"
+                    class="btn btn-sm btn-outline-secondary shape-color-btn flex-grow-1 d-flex align-items-center justify-content-center"
+                    title="{% trans 'Change Outline Color' %}">
+                    <i class="material-symbols-outlined" style="font-size:1rem">border_color</i>
+                </button>
+            </div>
+        </div>
+        <div class="d-flex flex-column align-items-center gap-1 w-100">
+            <small class="text-muted">{% trans "Sizing" %}</small>
+            <div class="btn-group btn-group-sm w-100">
+                <input type="radio" class="btn-check" name="shapeSize" id="shape-size-scale" value="scale"
+                    autocomplete="off">
+                <label for="shape-size-scale" class="btn btn-outline-secondary"
+                    aria-label="{% trans 'Shape size scale' %}">{% trans "Scale" %}</label>
+                <input type="radio" class="btn-check" name="shapeSize" id="shape-size-stretch" value="stretch"
+                    autocomplete="off">
+                <label for="shape-size-stretch" class="btn btn-outline-secondary"
+                    aria-label="{% trans 'Shape size stretch' %}">{% trans "Stretch" %}</label>
+            </div>
+        </div>
     </div>
-
-    <span class="ms-1">{{> base/form/label text='Outline'}}</span>
-    <div class="d-flex align-items-center gap-2 rounded">
-        {{> base/buttons/icon-button id="shape-outline-toggle-btn" class="btn btn-sm" title='Toggle Outline Visibility' icon="visibility"}}
-        {{> base/buttons/icon-button id="shape-outline-btn" class="btn btn-sm" title='Change Outline Color' icon="border_color"}}
-    </div>
-
-    <span class="ms-1">{{> base/form/label text='Sizing'}}</span>
-    <div class="d-flex align-items-center gap-2 rounded">
-        {{> base/form/radio name="shapeSize" id="shape-size-scale" value="scale" text="Scale" autocomplete="off" ariaLabel="Shape size scale"}}
-        {{> base/form/radio name="shapeSize" id="shape-size-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Shape size stretch"}}
-    </div>
-
     {{!-- Hidden container used by JS to render the popover content (not visible in DOM by default) --}}
     <div style="display:none;" data-shape-popover-content></div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}
