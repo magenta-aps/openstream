@@ -90,11 +90,11 @@ function initVideoInlineControls() {
     });
   });
 
-  document.querySelectorAll(".video-size-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
+  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
       if (window.selectedElementForUpdate?.element?.type !== "video") return;
       pushCurrentSlideState();
-      const value = btn.dataset.value;
+      const value = radio.value;
       window.selectedElementForUpdate.element.sizingMode = value;
       const video =
         window.selectedElementForUpdate.container.querySelector("video");
@@ -120,10 +120,8 @@ function updateVideoAlignmentButtons() {
 
 function updateVideoSizingButtons() {
   const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll(".video-size-btn").forEach((btn) => {
-    const active = btn.dataset.value === mode;
-    btn.classList.toggle("btn-primary", active);
-    btn.classList.toggle("btn-outline-secondary", !active);
+  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
+    radio.checked = radio.value === mode;
   });
 }
 

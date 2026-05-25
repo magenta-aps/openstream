@@ -1089,9 +1089,13 @@ span {
   background-color: $secondary-accent-hover;
 }
 
+#contentEngineTitle {
+  margin-bottom: 0;
+}
+
 /* Right sidebar (10rem) that sits to the right of the slide preview */
 .slide-right-sidebar {
-  width: 16.5rem;
+  width: 15rem;
 
   /* fixed width requirement */
   height: 100%;
@@ -1430,21 +1434,20 @@ span {
   /* allow flex shrink */
 }
 
-/* Preview column: stacks preview-container and the status bar vertically
-   so the status bar is part of normal flow instead of absolutely positioned */
+/* Preview column: stacks top-menu, preview-container, and status bar vertically */
 .preview-column {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-
-  /* take remaining horizontal space in .slide-canvas */
   min-width: 0;
+  min-height: 0;
 }
 
-/* Make preview-container take remaining vertical space inside the column
-   and allow the status bar to occupy its own 32px height below it */
+/* preview-container fills all remaining space after top-menu and status bar */
 .preview-column > .preview-container {
-  height: calc(100% - 32px);
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
   width: 100%;
   min-width: 0;
 }

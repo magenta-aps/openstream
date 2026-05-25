@@ -167,11 +167,11 @@ function initImageInlineControls() {
     });
   });
 
-  document.querySelectorAll(".image-size-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
+  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
       if (window.selectedElementForUpdate?.element?.type !== "image") return;
       pushCurrentSlideState();
-      const value = btn.dataset.value;
+      const value = radio.value;
       window.selectedElementForUpdate.element.sizingMode = value;
       const img =
         window.selectedElementForUpdate.container.querySelector("img");
@@ -203,9 +203,8 @@ function updateImageAlignmentButtons() {
 
 function updateImageSizingButtons() {
   const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll(".image-size-btn").forEach((btn) => {
-    btn.classList.toggle("btn-primary", btn.dataset.value === mode);
-    btn.classList.toggle("btn-outline-secondary", btn.dataset.value !== mode);
+  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
+    radio.checked = radio.value === mode;
   });
 }
 
