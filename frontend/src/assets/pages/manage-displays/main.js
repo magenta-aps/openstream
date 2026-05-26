@@ -676,6 +676,17 @@ function openEditDisplayModal(groupId, displayId) {
       editDisplayGroupSelectEl.appendChild(opt);
     });
 
+    const syncGroupOptions = (currentAspectRatio) => {
+      const resolved = currentAspectRatio || DEFAULT_ASPECT_RATIO;
+      for (const opt of editDisplayGroupSelectEl.options) {
+        if (!opt.value) continue;
+        const g = groupsData.find((grp) => String(grp.id) === opt.value);
+        opt.disabled = !!(g?.aspect_ratio && g.aspect_ratio !== resolved);
+      }
+    };
+
+    syncGroupOptions(display.aspect_ratio);
+
     if (groupId === "inactive" || groupId === null || groupId === undefined) {
       editDisplayGroupSelectEl.value = "";
     } else {
@@ -710,6 +721,12 @@ function openEditDisplayModal(groupId, displayId) {
         }
       }
     };
+
+    if (editDisplayAspectRatioEl) {
+      editDisplayAspectRatioEl.onchange = () => {
+        syncGroupOptions(editDisplayAspectRatioEl.value);
+      };
+    }
   }
 
   // Build URL dynamically using current domain
