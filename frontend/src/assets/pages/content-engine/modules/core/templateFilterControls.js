@@ -353,20 +353,13 @@ function renderFilterPanel() {
 
   filterPanel.innerHTML = `
     <div class="template-filter-panel__wrapper">
+      <div id="templateFilterPanelSearchContainer">
+        <input type="search" class="form-control rounded-pill" id="templateFilterSearch" placeholder="${searchLabel}">
+
+        <span id="templateFilterSearchIcon" class="material-symbols-outlined">search</span>
+      </div>
+
       <div id="templateFilterPanelFilterContainer">
-        <div id="templateFilterPanelSearchContainer">
-          <input type="search" class="form-control rounded-pill" id="templateFilterSearch" placeholder="${searchLabel}">
-
-          <span id="templateFilterSearchIcon" class="material-symbols-outlined">search</span>
-        </div>
-      </div>
-
-      <div id="templateFilterChips" class="template-filter-panel__chips-container template-filter-panel__row">
-      </div>
-
-      <div class="template-filter-panel__row-between align-items-center">
-        <p id="templateFilterPanelSlideCount"></p>
-
         <div class="dropdown" id="templateFilterSort" data-selected-value="${NAME_SORT_KEY}:asc">
           <button class="btn btn-sm text-black dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="material-symbols-outlined">sort</i>
@@ -387,6 +380,11 @@ function renderFilterPanel() {
           </ul>
         </div>
       </div>
+
+      <div id="templateFilterChips" class="template-filter-panel__chips-container template-filter-panel__row">
+      </div>
+
+      <p class="p-1" id="templateFilterPanelSlideCount"></p>
     </div>
   `;
 
@@ -422,7 +420,8 @@ function renderFilterPanel() {
   const searchFilterContainer = filterPanel.querySelector(
     "#templateFilterPanelFilterContainer",
   );
-  searchFilterContainer.appendChild(popover.trigger);
+  const sortEl = searchFilterContainer.querySelector("#templateFilterSort");
+  searchFilterContainer.insertBefore(popover.trigger, sortEl);
   searchFilterContainer.appendChild(popover.popover);
 
   const popoverContent = filterPanel?.querySelector(
