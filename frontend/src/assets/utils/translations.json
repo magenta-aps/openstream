@@ -7810,5 +7810,11 @@
     "sv": "Det gick inte att byta namn på bildspel: ",
     "de": "Umbenennen der Diashow fehlgeschlagen: ",
     "no": "Kunne ikke gi nytt navn til lysbildeshow: "
+  },
+  "Pop out editor": {
+    "da": "Pop ud-editor",
+    "sv": "Frigör redigeraren",
+    "de": "Editor ausklappen",
+    "no": "Pop ut editor"
   }
 }
