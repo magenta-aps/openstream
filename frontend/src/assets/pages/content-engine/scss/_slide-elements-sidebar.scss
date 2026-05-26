@@ -43,6 +43,12 @@
   }
 }
 
+.expand-collapse-all-btn {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+}
+
 .element-row {
   &:last-child {
     border-bottom: none !important;
