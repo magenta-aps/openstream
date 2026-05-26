@@ -1160,7 +1160,8 @@ function initSidebarResize() {
   const sidebar = document.getElementById("sidebar");
   if (!sidebar) return;
 
-  const minWidth = sidebar.offsetWidth;
+  const minWidth = Math.max(sidebar.offsetWidth, 380);
+  sidebar.style.flexBasis = `${minWidth}px`;
   sidebar.style.setProperty("--sidebar-width", `${minWidth}px`);
 
   const handle = document.createElement("div");
