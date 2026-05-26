@@ -67,6 +67,9 @@ let apiKey = null;
 let selectedDisplayIds = new Set();
 let lastClickedDisplayInfo = null;
 
+// Tracks which group IDs are currently collapsed, so state survives refreshData
+const collapsedGroupIds = new Set();
+
 // Drag tracking
 let globalIsDragging = false;
 let currentlyDraggingDisplayId = null;
@@ -913,30 +916,10 @@ function attachCollapsedGroupDropHandlers(
     return !el || el.style.display === "none";
   };
 
-  groupDiv.addEventListener("dragenter", () => {
-    if (!globalIsDragging) return;
-    if (!isCollapsed()) return;
-    if (dragOverGroupEl !== groupDiv) {
-      clearDragOverTimer();
-      dragOverGroupEl = groupDiv;
-      groupDiv.classList.add("drag-over-target");
-      dragOverTimer = setTimeout(() => {
-        const el = getDisplaysEl();
-        if (el) {
-          el.style.display = "block";
-          const expandIconEl = groupDiv.querySelector(".expand-icon");
-          if (expandIconEl) expandIconEl.textContent = "expand_less";
-        }
-        groupDiv.classList.remove("drag-over-target");
-        dragOverTimer = null;
-        dragOverGroupEl = null;
-      }, 500);
-    }
-  });
-
   groupDiv.addEventListener("dragleave", (e) => {
     if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
-    if (dragOverGroupEl === groupDiv) clearDragOverTimer();
+    groupDiv.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
   });
 
   groupDiv.addEventListener("dragover", (e) => {
@@ -944,13 +927,17 @@ function attachCollapsedGroupDropHandlers(
     if (!isCollapsed()) return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (dragOverGroupEl !== groupDiv) {
+      dragOverGroupEl = groupDiv;
+      groupDiv.classList.add("drag-over-target");
+    }
   });
 
   groupDiv.addEventListener("drop", async (e) => {
     if (!isCollapsed()) return;
     e.preventDefault();
-    clearDragOverTimer();
     groupDiv.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
     if (!currentlyDraggingDisplayId || Number.isNaN(currentlyDraggingDisplayId))
       return;
     if (targetGroupId === currentlyDraggingFromGroupId) {
@@ -969,10 +956,12 @@ function attachCollapsedGroupDropHandlers(
       return;
     }
 
+    collapsedGroupIds.delete(targetGroupId);
     headerDropHandled = true;
     try {
       await batchMoveDisplays(idsToMove, targetGroupId);
     } catch (error) {
+      collapsedGroupIds.add(targetGroupId);
       headerDropHandled = false;
       console.error("Error moving display to collapsed group:", error);
       showToast(gettext("Error moving display"), "Error");
@@ -2510,7 +2499,9 @@ function renderGroups() {
 
     const displaysDiv = document.createElement("div");
     displaysDiv.classList.add("group-displays");
-    displaysDiv.style.display = "block"; // all groups expanded by default
+    const isCollapsedGroup = collapsedGroupIds.has(group.id);
+    displaysDiv.style.display = isCollapsedGroup ? "none" : "block";
+    if (isCollapsedGroup) expandIcon.textContent = "expand_more";
 
     const subtitleSpan = document.createElement("span");
     subtitleSpan.classList.add("group-default");
@@ -2681,12 +2672,15 @@ function toggleGroup(iconEl) {
   const groupEl = iconEl.closest(".group");
   const displaysEl = groupEl.querySelector(".group-displays");
   if (!displaysEl) return;
+  const groupId = Number(groupEl.dataset.groupId);
   if (displaysEl.style.display === "none" || displaysEl.style.display === "") {
     displaysEl.style.display = "block";
     iconEl.textContent = "expand_less";
+    collapsedGroupIds.delete(groupId);
   } else {
     displaysEl.style.display = "none";
     iconEl.textContent = "expand_more";
+    collapsedGroupIds.add(groupId);
   }
 }
 
