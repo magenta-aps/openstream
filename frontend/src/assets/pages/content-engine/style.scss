@@ -2844,6 +2844,7 @@ span {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  padding: 0 1rem 1rem;
 }
 
 .template-filter-panel__row {
@@ -2870,7 +2871,8 @@ span {
 
 #templateFilterPanelFilterContainer {
   display: flex;
-  column-gap: 0.5rem;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 #templateFilterPanelSearchContainer {

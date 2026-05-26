@@ -333,7 +333,7 @@ export function getAvailableElementTypes() {
     { type: "shape", name: "Shape", icon: "interests" },
     { type: "mask", name: "Mask", icon: "comedy_mask" },
     { type: "box", name: "Box", icon: "crop_din" },
-    { type: "html", name: "HTML Element", icon: "code" },
+    { type: "html", name: "HTML Element", icon: "code_xml" },
     { type: "embed-website", name: "Embed Website", icon: "language" },
     {
       type: "dynamic-element",

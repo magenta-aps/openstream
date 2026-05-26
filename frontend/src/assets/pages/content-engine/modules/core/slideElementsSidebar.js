@@ -227,7 +227,8 @@ function getElementTypeIcon(type) {
     "embed-website": "language",
     shape: "interests",
     mask: "comedy_mask",
-    "html-element": "code",
+    "html-element": "code_xml",
+    html: "code_xml",
     table: "table",
     placeholder: "crop_free",
     qrcode: "qr_code",
@@ -1257,7 +1258,7 @@ function toggleAllDetails(expand) {
 function createExpandCollapseButton() {
   const button = document.createElement("button");
   button.className =
-    "btn btn-sm btn-outline-secondary w-100 mb-2 d-flex align-items-center justify-content-center gap-1";
+    "btn btn-sm btn-outline-secondary w-100 mb-2 d-flex align-items-center justify-content-center gap-1 expand-collapse-all-btn";
   button.type = "button";
   button.dataset.role = "expand-collapse-all";
 
