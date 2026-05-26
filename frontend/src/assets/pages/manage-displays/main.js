@@ -1168,6 +1168,7 @@ function initSidebarResize() {
   sidebar.after(handle);
 
   let isResizing = false;
+  let calendarResizeTimer = null;
 
   handle.addEventListener("mousedown", (e) => {
     isResizing = true;
@@ -1178,11 +1179,14 @@ function initSidebarResize() {
 
   document.addEventListener("mousemove", (e) => {
     if (!isResizing) return;
+    const maxWidth = 700;
     const sidebarLeft = sidebar.getBoundingClientRect().left;
     const newWidth = e.clientX - sidebarLeft;
-    if (newWidth >= minWidth) {
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
       sidebar.style.flexBasis = `${newWidth}px`;
       sidebar.style.setProperty("--sidebar-width", `${newWidth}px`);
+      clearTimeout(calendarResizeTimer);
+      calendarResizeTimer = setTimeout(() => calendar?.updateSize(), 100);
     }
   });
 
