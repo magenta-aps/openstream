@@ -7,6 +7,23 @@
   width: 11rem !important;
 }
 
+.sidebar-resize-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: ew-resize;
+  background: transparent;
+  z-index: 20;
+  transition: background 0.15s;
+
+  &:hover,
+  &.dragging {
+    background: rgba($secondary, 0.35);
+  }
+}
+
 .element-edit-sidebar {
   width: 20rem;
 
@@ -24,6 +41,45 @@
   .element-type-toolbar {
     height: auto;
   }
+}
+
+.element-row {
+  &:last-child {
+    border-bottom: none !important;
+  }
+}
+
+.element-row-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.element-row-type-icon {
+  font-size: 0.6rem;
+  line-height: 1;
+  flex-shrink: 0;
+  color: #1a1a1a;
+  opacity: 0.6;
+  vertical-align: middle;
+  display: flex;
+  align-self: center;
+}
+
+.element-row-icon-btn {
+  line-height: 1;
+  color: #1a1a1a;
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.element-row-name {
+  font-size: 0.8rem;
+  min-width: 0;
+  color: #1a1a1a;
 }
 
 /* Icon shown in the title row */

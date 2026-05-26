@@ -281,8 +281,7 @@ export function updateSlideSelector() {
     const previewBox = document.createElement("div");
     previewBox.classList.add("preview-box");
     previewBox.style.border = "1px solid #303331";
-    previewBox.style.marginBottom = "5px";
-    previewBox.style.borderRadius = "5px";
+    previewBox.style.marginBottom = "4px";
 
     // Add CSS for aspect ratio display
     const styleElement = document.createElement("style");
@@ -309,7 +308,6 @@ export function updateSlideSelector() {
 
     const slideNameDiv = document.createElement("div");
     slideNameDiv.classList.add("slide-name");
-    slideNameDiv.classList.add("mb-5");
     const slideNameStrong = document.createElement("span");
     slideNameStrong.innerHTML = autoHyphenate(slide.name);
     slideNameDiv.appendChild(slideNameStrong);
