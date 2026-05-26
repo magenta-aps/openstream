@@ -295,62 +295,56 @@ function createElementRow(elData, state) {
 
   const row = document.createElement("div");
   row.className =
-    "list-group-item px-1 py-1 d-flex justify-content-between align-items-start my-1 border border-dark rounded";
+    "list-group-item px-2 py-0 d-flex flex-column border-0 border-bottom element-row";
   if (elData.isHidden === true) {
     row.classList.add("element-hidden");
   }
   row.dataset.elId = elData.id;
 
   row.innerHTML = `
-    <div class="w-100">
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-link p-0 visibility-toggle-btn" type="button" title="${gettext(
-            "Toggle visibility",
-          )}" data-role="visibility-button">
-            <span class="material-symbols-outlined">${elData.isHidden === true ? "visibility_off" : "visibility"}</span>
-          </button>
-          <div class="d-flex align-items-center gap-1" data-role="active-icons"></div>
-        </div>
-        <div class="d-flex align-items-center gap-1">
-          <span class="rank-badge" data-role="rank-badge"></span>
-        </div>
-      </div>
-      <div class="fw-bold mb-1 d-flex align-items-center gap-1">
-        <i class="material-symbols-outlined">${iconName}</i>
-        <label class="visually-hidden">${gettext("Name")}</label>
-        <input class="form-control form-control-sm p-0 m-0 border-0 bg-transparent fw-bold" type="text" aria-label="${gettext(
-          "Element name",
-        )}" data-role="name-input" />
-        <button class="btn btn-sm btn-link p-0 details-toggle-btn" type="button" title="${gettext(
-          "Toggle details",
-        )}" data-role="details-toggle">
-          <span class="material-symbols-outlined">expand_more</span>
-        </button>
-      </div>
-      <div class="element-details collapse" data-role="element-details">
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Type")}:</strong>
-          <span data-role="summary-type"></span>
-        </div>
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Size")}:</strong>
-          <span data-role="summary-size"></span>
-        </div>
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Position")}:</strong>
-          <span data-role="summary-position"></span>
-        </div>
-      </div>
-      ${
-        state.showLinkSelect
-          ? `<div class="text-muted small mb-1 link-row-inline" data-role="link-row">
-            <strong>${gettext("Link")}:</strong>
-            <select class="form-select form-select-sm" data-role="link-select"></select>
-          </div>`
-          : ""
-      }
+    <div class="d-flex align-items-center gap-1 w-100" style="min-height:1.5rem;">
+      <button class="btn btn-link p-0 visibility-toggle-btn element-row-icon-btn" type="button" title="${gettext(
+        "Toggle visibility",
+      )}" data-role="visibility-button">
+        <span class="material-symbols-outlined element-row-icon">${elData.isHidden === true ? "visibility_off" : "visibility"}</span>
+      </button>
+      <div class="d-flex align-items-center gap-1 ms-auto" data-role="active-icons"></div>
+      <span class="rank-badge text-muted" data-role="rank-badge"></span>
+      <button class="btn btn-link p-0 details-toggle-btn element-row-icon-btn" type="button" title="${gettext(
+        "Toggle details",
+      )}" data-role="details-toggle">
+        <span class="material-symbols-outlined element-row-icon">expand_more</span>
+      </button>
     </div>
+    <div class="d-flex align-items-center gap-1 ps-1 pb-1" style="min-height:1.25rem;">
+      <i class="material-symbols-outlined element-row-type-icon">${iconName}</i>
+      <label class="visually-hidden">${gettext("Name")}</label>
+      <input class="form-control form-control-sm p-0 m-0 border-0 bg-transparent fw-semibold w-100 element-row-name" type="text" aria-label="${gettext(
+        "Element name",
+      )}" data-role="name-input" />
+    </div>
+    <div class="element-details collapse" data-role="element-details">
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Type")}:</strong>
+        <span data-role="summary-type"></span>
+      </div>
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Size")}:</strong>
+        <span data-role="summary-size"></span>
+      </div>
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Position")}:</strong>
+        <span data-role="summary-position"></span>
+      </div>
+    </div>
+    ${
+      state.showLinkSelect
+        ? `<div class="text-muted small pb-1 link-row-inline" data-role="link-row">
+          <strong>${gettext("Link")}:</strong>
+          <select class="form-select form-select-sm" data-role="link-select"></select>
+        </div>`
+        : ""
+    }
   `;
 
   const iconsContainer = row.querySelector('[data-role="active-icons"]');
@@ -1633,7 +1627,70 @@ function attachElementSettingsSidebarToggleHandler() {
   });
 }
 
+const ELEMENT_EDIT_SIDEBAR_MIN_WIDTH = 240;
+const ELEMENT_EDIT_SIDEBAR_MAX_WIDTH = 450;
+const ELEMENT_EDIT_SIDEBAR_SESSION_KEY = "os-element-edit-sidebar-width";
+
+function initElementEditSidebarResize(sidebar) {
+  if (!sidebar || sidebar.__resizeInitialized) return;
+  sidebar.__resizeInitialized = true;
+
+  const savedWidth = sessionStorage.getItem(ELEMENT_EDIT_SIDEBAR_SESSION_KEY);
+  if (savedWidth) {
+    const w = parseInt(savedWidth, 10);
+    if (
+      w >= ELEMENT_EDIT_SIDEBAR_MIN_WIDTH &&
+      w <= ELEMENT_EDIT_SIDEBAR_MAX_WIDTH
+    ) {
+      sidebar.style.width = `${w}px`;
+    }
+  }
+
+  const handle = document.createElement("div");
+  handle.className = "sidebar-resize-handle";
+  sidebar.insertBefore(handle, sidebar.firstChild);
+
+  let startX = 0;
+  let startWidth = 0;
+
+  const onMouseMove = (e) => {
+    if (sidebar.classList.contains("collapsed")) return;
+    const dx = startX - e.clientX;
+    const newWidth = Math.min(
+      ELEMENT_EDIT_SIDEBAR_MAX_WIDTH,
+      Math.max(ELEMENT_EDIT_SIDEBAR_MIN_WIDTH, startWidth + dx),
+    );
+    sidebar.style.width = `${newWidth}px`;
+  };
+
+  const onMouseUp = () => {
+    handle.classList.remove("dragging");
+    document.removeEventListener("mousemove", onMouseMove);
+    document.removeEventListener("mouseup", onMouseUp);
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    const w = parseInt(sidebar.style.width, 10);
+    if (w) {
+      sessionStorage.setItem(ELEMENT_EDIT_SIDEBAR_SESSION_KEY, String(w));
+    }
+  };
+
+  handle.addEventListener("mousedown", (e) => {
+    if (sidebar.classList.contains("collapsed")) return;
+    e.preventDefault();
+    startX = e.clientX;
+    startWidth = sidebar.getBoundingClientRect().width;
+    handle.classList.add("dragging");
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "ew-resize";
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  });
+}
+
 export function initElementSettingsSidebar() {
   renderElementSettingsSidebar();
   attachElementSettingsSidebarToggleHandler();
+  const sidebar = document.querySelector(".element-edit-sidebar");
+  initElementEditSidebarResize(sidebar);
 }

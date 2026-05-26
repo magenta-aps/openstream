@@ -3,6 +3,10 @@
 <div class="d-flex h-100">
     {{#> base/sidebar/sidebar}}
 
+        {{#if showGoBackButton}}
+            {{> base/buttons/go-back-btn id="goBackBtn" href="/manage-content" title="Go Back" }}
+        {{/if}}
+
         <div class="sidebar-title-row mb-2 d-flex justify-content-between align-items-center">
             {{> base/text/page-title id=pageTitleId title=pageTitle }}
             {{#if showCollapseLeftSidebarBtn}}
@@ -13,10 +17,6 @@
         <div id="sidebar-content" class="flex-grow-1 overflow-y-auto">
             {{> sidebarContent }}
         </div>
-
-        {{#if showGoBackButton}}
-            {{> base/buttons/go-back-btn id="goBackBtn" href="/manage-content" title="Go Back" }}
-        {{/if}}
     {{/base/sidebar/sidebar}}
     <div class="flex-grow-1 bg-secondary-accent-light overflow-y-auto" id="right-content-container">
         {{> mainContent }}
