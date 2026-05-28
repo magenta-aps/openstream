@@ -4,6 +4,7 @@
 import ipaddress
 import socket
 import json
+import threading
 import logging
 import re
 from datetime import datetime, timedelta
@@ -1055,48 +1056,65 @@ _ICS_BLOCKED_PREFIXES = (
 _ICS_MAX_BYTES = 5 * 1024 * 1024  # Max 5 MB
 _ICS_BLOCKED_CONTENT_TYPES = ("text/html", "application/json", "application/javascript")
 
+# Thread-local DNS override: maps hostname → pre-validated IP for the duration of a
+# single fetch_ics_data call. This prevents DNS rebinding — the hostname is resolved
+# and validated once, then pinned so the actual HTTP request cannot re-resolve it to
+# a different (potentially internal) address.
+_dns_override = threading.local()
+_real_getaddrinfo = socket.getaddrinfo
+
+
+def _pinned_getaddrinfo(host, port, *args, **kwargs):
+    override = getattr(_dns_override, "map", None)
+    if override and host in override:
+        ip = override[host]
+        family = socket.AF_INET6 if ":" in ip else socket.AF_INET
+        return [(family, socket.SOCK_STREAM, 0, "", (ip, port or 0))]
+    return _real_getaddrinfo(host, port, *args, **kwargs)
+
+
+socket.getaddrinfo = _pinned_getaddrinfo
+
 
 def _validate_ics_url(url):
-    """Return an error string if the URL is unsafe, else None."""
+    """Return (error_string, None) if the URL is unsafe, else (None, resolved_ip)."""
     try:
         parsed = urlparse(url)
     except Exception:
-        return "Invalid URL"
+        return "Invalid URL", None
     if parsed.scheme not in _ICS_ALLOWED_SCHEMES:
-        return f"URL scheme '{parsed.scheme}' not allowed"
+        return f"URL scheme '{parsed.scheme}' not allowed", None
     host = (parsed.hostname or "").lower()
     if not host:
-        return "URL has no host"
+        return "URL has no host", None
     if host in _ICS_BLOCKED_HOSTS:
-        return "URL points to a blocked host"
+        return "URL points to a blocked host", None
     if any(host.startswith(p) for p in _ICS_BLOCKED_PREFIXES):
-        return "URL points to a private network address"
+        return "URL points to a private network address", None
     try:
-        # Resolve the hostname to check if it points to a private IP address.
-        addr_info = socket.getaddrinfo(host, None)
-        # getaddrinfo returns a list of tuples.
-        # The first element of each tuple contains the socket address info.
-
+        addr_info = _real_getaddrinfo(host, None)
         for item in addr_info:
-            # item[4][0] is the actual IP string (works for both v4 and v6)
             ip_str = item[4][0]
             addr = ipaddress.ip_address(ip_str)
-
             if not addr.is_global:
-                return f"URL resolves to a non-public address ({ip_str})"
-
+                return f"URL resolves to a non-public address ({ip_str})", None
+        resolved_ip = addr_info[0][4][0]
     except (socket.gaierror, ValueError):
-        return "URL hostname could not be resolved"
-    return None
+        return "URL hostname could not be resolved", None
+    return None, resolved_ip
 
 
 def fetch_ics_data(url):
-    err = _validate_ics_url(url)
+    err, resolved_ip = _validate_ics_url(url)
     if err:
         return None, {"error": err}
 
+    hostname = urlparse(url).hostname
+    _dns_override.map = {hostname: resolved_ip}
     try:
-        with requests.get(url, timeout=10, stream=True) as response:
+        with requests.get(
+            url, timeout=10, stream=True, allow_redirects=False
+        ) as response:
             if response.status_code != 200:
                 return None, {"error": f"HTTP error {response.status_code}"}
 
@@ -1121,3 +1139,5 @@ def fetch_ics_data(url):
         return None, {"error": f"Request error: {str(e)}"}
     except Exception as e:
         return None, {"error": f"Unexpected error: {str(e)}"}
+    finally:
+        _dns_override.map = None
