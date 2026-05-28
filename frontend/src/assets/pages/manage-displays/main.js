@@ -230,17 +230,19 @@ function createErrorMessage(
     ),
   };
 
-  let message = fallback + ":";
+  let message = fallback;
   if (errorData["message"] && errorData["message"][0] in knownMessages) {
-    message = knownMessages[errorData["message"][0]] + ":";
+    message = knownMessages[errorData["message"][0]];
   }
 
-  const conflict = errorData["conflict"] ? errorData["conflict"][0] : "";
+  const conflict = errorData["conflict"]
+    ? ": '" + errorData["conflict"][0] + "'"
+    : "";
 
   const currentOccurrenceInfo = errorData["current_occurrence"]
     ? `${gettext("on")} ${errorData["current_occurrence"][0]}`
     : "";
-  return `${message} "${conflict}" ${currentOccurrenceInfo}`;
+  return `${message} ${conflict} ${currentOccurrenceInfo}`;
 }
 
 function showConfirmModal(message, onConfirm) {
@@ -3351,7 +3353,7 @@ async function updateScheduledContent() {
 
       const errorMessage = createErrorMessage(
         data,
-        gettext("Failed to update recurring scheduled content"),
+        gettext("Failed to update scheduled content"),
       );
       showToast(errorMessage, gettext("Error"));
     }
