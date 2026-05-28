@@ -7805,6 +7805,12 @@
     "de": "Fehler beim Hinzufügen von geplantem Inhalt",
     "no": "Kunne ikke legge til planlagt innhold"
   },
+  "Failed to update scheduled content": {
+    "da": "Det lykkedes ikke at opdatere planlagt indhold",
+    "sv": "Det gick inte att uppdatera schemalagt innehåll",
+    "de": "Fehler beim Aktualisieren von geplantem Inhalt",
+    "no": "Kunne ikke oppdatere planlagt innhold"
+  },
   "Failed to update recurring scheduled content": {
     "da": "Det lykkedes ikke at opdatere tilbagevendende planlagt indhold",
     "sv": "Det gick inte att uppdatera återkommande schemalagt innehåll",
