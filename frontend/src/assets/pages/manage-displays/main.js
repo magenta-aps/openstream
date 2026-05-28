@@ -4313,6 +4313,19 @@ async function deleteRecurringScheduledContent() {
 
 function toggleExpandAll() {
   const groups = document.querySelectorAll(".group");
+
+  // If the toggle is being unchecked, collapse all groups and exit early.
+  if (document.getElementById("toggleExpand")?.checked === false) {
+    groups.forEach((group) => {
+      const displaysEl = group.querySelector(".group-displays");
+      const iconEl = group.querySelector(".expand-icon");
+      if (displaysEl) {
+        displaysEl.style.display = "none";
+        if (iconEl) iconEl.textContent = "expand_more";
+      }
+    });
+    return;
+  }
   // Determine if there is at least one collapsed group.
   let shouldExpand = false;
   groups.forEach((group) => {
