@@ -157,7 +157,7 @@ Indstilling til at sætte en radius på elementets hjørner. Størrelsen på hj�
 Indstilling til at sætte en skygge på elementet. Her skal skyggens horisontale og vertikale størrelse sættes, samt mængden af sløring og spredning. Skyggens farve kan vælges ud fra organisationens farver. 
 
 ### Roter
-Indstilling til at rotere elementet. Du kan skrive det ønskede antal grader elementet skal roteres i inputfeltet eller benytte slideren *(-180° - 180°)*.
+Indstilling til at rotere elementet. Du kan skrive det ønskede antal grader elementet skal roteres i inputfeltet eller benytte slideren *(-180° - 180°)*. Det er også muligt at rotere et element ved at benytte rotations-håndtaget i toppen af et valgt element i slidet.
 
 ### Sløring
 Indstilling til at tilføje sløring til elementet. Dette slører elementet en ønsket mængde *(mellem 0-50 px)*.
@@ -175,42 +175,70 @@ Indstilling til at sætte polstring på elementet. Dette tilføjer en polstring 
 Indstilling til at spejle elementet horisontalt eller vertikalt. Dette spejlvender elementer i den ønskede retning.
 
 ## Elementindstillinger panel
-Det tredje og sidste panel er Elementindstillinger (vist med et tandhjulsikon). Dette panel giver dig præcis kontrol over et elements placering, adfærd og grundlæggende egenskaber. Du skal markere et element for at få adgang til elementindstillingerne, som vist nedenfor:
-![Settings panel](/docs/docs_images/en/edit_content_element_settings_panel_en.png)
+Det tredje og sidste panel er Elementindstillinger (vist med et tandhjuls-ikon). Dette panel giver dig præcis kontrol over et elements placering, adfærd og grundlæggende egenskaber. Du skal markere et element for at få adgang til elementindstillingerne, som vist nedenfor:
+![Settings panel](/docs/docs_images/da/edit_content_element_settings_panel_da.png)
 I elementindstillingspanelet kan du se alle de tilgængelige muligheder for elementets indstillinger.
 
 **OBS:** Elementet skal være markeret, før dets indstillinger kan ses og ændres i panelet.
 
 ### Position & Størrelse
-Her kan du manuelt indtaste værdier for elementets X- og Y-position (koordinater på slidet)samt dets bredde og højde. Dette er egnet til præcis justering, hvor musen ikke er nøjagtig nok.
+Her kan du manuelt indtaste værdier for elementets X- og Y-position (koordinater på slidet) samt dets bredde og højde. Dette er egnet til præcis justering, hvor musen ikke er nøjagtig nok.
+
+### Fastgør Element
+Det er muligt at fastgøre et element, så den fremgår på alle slides i slideshowet. Dette kan være i tilfælde af, at der skal vises det samme element på alle slides, såsom et logo eller klokke-widget. Ved at markere denne tjekboks forbliver elementet synlig på alle slides.
+
+**OBS:** Hvis et element har denne indstilling sat til, vil det fremgå på alle slides, der bliver afspillet sammen det. Dette betyder, at hvis indholdet, hvori et element er blevet fastgjort, bliver kombineret i en afspilningsliste med andre stykke indhold, så vil elementet fremgå på alle slides i afspilningslisten. Dette gælder også hvis andet indhold bliver planlagt til at afspille kombineret med dette stykke indhold, hvor et element er fastgjort. Det kan derfor være en god ide også at give elementet "Altid Øverst"-indstillingen, så den ikke kommer til at ligge under andre elementer.
 
 ### Lås Position & Størrelse
 Ved at markere denne tjekboks forhindrer du, at elementet flyttes eller ændres i størrelse ved en fejl. Dette er ideelt til færdige designs, der ikke skal rykkes på.
 
 ### Bloker Markering
-Ved at markere denne tjekboks kan elementet ikke længere vælges direkte på slidet. Dette er praktisk for baggrundselementer, så de ikke kommer i vejen, når du arbejder med andre elementer.
+Ved at markere denne tjekboks kan elementet ikke længere vælges direkte på slidet. Dette er praktisk for baggrundselementer, så de ikke kommer i vejen, når du arbejder med andre elementer. Elementet kan dog stadig tilgåes ved at klikke på det i lag panelet.
 
 ### Altid Øverst
 Ved at markere denne tjekboks tvinger du elementet til at forblive over alle andre elementer på slidet. Som nævnt tidligere kan kun andre elementer med denne indstilling slået til ligge ovenpå det.
 
 ### Bloker Redigering af Elementindstillinger
-Denne funktion bruges ofte i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger.
+Denne funktion kan kun ses og bruges i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger. Læs mere om dette i [kapitlet om Skabeloner](#05_Templates#532-bloker-redigering-af-et-elements-indstillinger).
 
 ### Skift Element Type
-Her kan du ændre elementets type (f.eks. fra et billede til en boks) ved hjælp af en dropdown-menu. Alle mulighederne for dropdown-menuen er vist nedenfor:
-![Settings panel](/docs/docs_images/en/edit_content_change_element_type_en.png)
+Her kan du ændre elementets type (f.eks. fra et billede til en boks) ved hjælp af en dropdown-menu. Dette ændrer elements type, men alle dens indstillinger og styling er stadig sat. Alle mulighederne for dropdown-menuen er vist nedenfor:
+![Settings panel](/docs/docs_images/da/edit_content_change_element_type_da.png)
 
 ### Slet Element
-'Slet element'-knappen fjerner elementet permanent fra slidet.
-
-<!-- - Rykning af et element / ændring af størrelse 
-- Element låsning muligheder, pin af element mm. (opdater link til element indstillinger ved skabelon docs) -->
+'Slet Element'-knappen fjerner elementet fra slidet. Det er også muligt at slette et element ved at markere det og trykke på backspace-knappen på tasterturet, eller ved at højreklikke på elementet i slidet, hvorefter en menu dukker op, hvor 'Slet Element' er en mulighed.
 
 ## Slide visning
-<!-- (free-movement / snapping, fit/zoom) -->
+I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken i bunden, der kan ses her:   
+![Slide menu](/docs/docs_images/da/edit_content_slide_menu_da.png)
+
+Her kan du skifte mellem "Fri" og "Snapping" indstillingerne, der bestemmer hvordan elementerne bevæger sig i slidet, når du rykker på dem. Du kan også skifte mellem "Fit" og "Zoom" tilstand, der bestemmer visningen af slidet.
+
+### Fri bevægelse
+Fri bevægelse giver dig mulighed for at bevæge elementerne frit rundt på slidet uden nogle restriktioner eller guidning. Det betyder, at elementer kan rykkes ud over slidets kant. Det giver dig frihed til at placere elementer frit og hurtigt.
+
+### Snapping bevægelse
+Snapping bevægelse gør det nemmere for dig at placere elementer korrekt efter en ønsket struktur. Dette kan være ud fra et antal pixels eller et gitter med et bestemt antal rækker og kolonner. Klik på Snapping-knappen i bunden af slide-området for at skifte til denne bevægelse.
+
+**Tip:** Ved at markere "Vis Gitter", vil du kunne se det gitter, der er gældende. Dette gitter vil ikke være synligt på skærmene, men er kun til hjælp i redigeringsprocessen.
+
+**Pixel**   
+Pixel er valgt som standard snapping. Her kan der vælges et ønsket antal pixel, der afgør hvor stor en afstand elementerne bevæger sig. Eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke elementet 120px ad gangen.
+
+**Gitter**   
+Ved gitter er det muligt at indstille slidet til at have et ønsket antal rækker og kolonner. Det gør det muligt at opsætte et slide efter en gitter-struktur, som eksempelvis kunne være 4x6, som vist her *(første værdi er kolonner, anden værdi er rækker)*:
+![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
+
+### Fit og Zoom visning
+Slidet vises som standard i "Fit"-visning, der viser hele slidet. Dog er det muligt at vise slidet i "Zoom"-tilstand, hvor det er muligt at zoome ind eller ud. Dette vælges i nederste menu-linje længst til højre.
 
 ## Afspil indhold
+I den øverste værktøjslinje ses en magenta farvet afspilnings-knap. Denne knap gør det muligt at se slideshowet i en forhåndsvisning i fuldskærm. For at afslutte forhåndsvisningen trykker du "Afslut".
 
 ## Undo/redo
+I øverste værktøjslinje findes også undo/redo, også kaldet fortryd/gentag, knapperne. Disse knapper gør det muligt at fortryde sidste handling (Venstre pil) eller gentage sidste fortrydelse (Højre pil).
 
 ## Automatisk gem
+Ændringer i slidet bliver automatisk gemt. Dette vises også i øverste værktøjslinje, hvor tidspunktet for sidste autogem er synligt.  
+
+**OBS:** Når ændringer gemmes i et slideshow, vil de blive synlige på alle skærme, der viser det gældende stykke indhold.
