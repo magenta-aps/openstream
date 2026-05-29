@@ -161,6 +161,9 @@ class DocumentationApp {
       if (depth === 2) {
         h2Count++;
         h3Count = 0; // reset h3 when a new h2 starts
+        if (chapterOrder === 9) {
+          return `<h2>${text}</h2>`; // No numbering for changelog chapter
+        }
         return `<h2>${chapterOrder}.${h2Count}. ${text}</h2>`;
       }
       if (depth === 3) {
