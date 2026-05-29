@@ -51,8 +51,8 @@ const DOCS_CONFIG = {
       order: 8,
     },
     {
-      slug: "09_Downloads_And_Documentation",
-      title: "Downloads and Documentation",
+      slug: "09_Changelog",
+      title: "Changelog",
       order: 9,
     },
   ],
