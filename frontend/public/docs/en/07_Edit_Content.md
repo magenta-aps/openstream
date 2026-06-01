@@ -40,8 +40,8 @@ It is possible to edit the name of a slide after it has been created. This is do
 ![Edit slide name](/docs/docs_images/en/edit_content_edit_name_en.png) 
 
 ## Elements
-There are several different types of elements that can be added to a slide. The selection can be found in the top toolbar under the "Add Elements" section, where each element is represented by an icon. By hovering your mouse over the icons, you can see the name of each element:
-![Add element](/docs/docs_images/en/edit_content_add_element_en.png)
+There are several different types of elements that can be added to a slide. The selection can be found in the top toolbar under the "Add Elements". Clicking this will open a modal window, where each element is represented. By hovering your mouse over the icons, you can see the name of each element:
+![Add element window](/docs/docs_images/en/edit_content_add_element_en.png)   
 All elements will be introduced below:
 
 ### Image and Video Elements
@@ -53,37 +53,37 @@ By clicking the ellipsis (the three dots) on each image/video, the file can be p
 
 ![Add image](/docs/docs_images/en/edit_content_add_image_en.png) 
 
-**Image Toolbar**   
-When an image element is clicked on the slide within the editor, a toolbar appears below the primary toolbar. From here, the image can be replaced, and an image editor can be opened (cropping, rotation, etc.). The image settings for alignment (horizontal and vertical) and sizing (scale, stretch, or original) can also be edited via this toolbar.
+**Image Settings**   
+When an image element is clicked on the slide in the editor, its settings can be seen in the element panel on the far right. Here the image can be replaced and an **image editor** can be opened (crop, rotation, etc.). The image's **alignment settings** (horizontal and vertical) and **size** (scaled, stretched or original) can also be edited here.
 
-**Video Toolbar**   
-When a video element is clicked on the slide within the editor, a toolbar also appears below the primary toolbar. From here, the video can be replaced, and its settings for volume and alignment (horizontal and vertical) can be edited.
+**Video Settings**   
+When selecting a video element on the slide, similar settings appear in the element panel. Here the video can be swapped out and its **volume** and **alignment settings** (horizontal and vertical) settings can be edited.
 
 ### Text Box Element
-When adding a text box element, a text box appears on the slide. In this element, you can type and insert your desired text. Using the text element's toolbar, you can select the font and font color from the globally available fonts *(Read more about these in [the Section on Global Settings](#04_Global_Settings#41-fonts-and-colors))*. Font size and settings for bold, italic, or underlined text can also be configured via the toolbar.
+When adding a text box element, a text box appears on the slide. In this element you can write and insert your desired text. At the element panel, the font and font color can be selected from the globally available fonts. *(Read more about these at [Global Settings Section](#04_Global_Settings#41-fonts-and-colors))*. Font size and options for bold, italic or underlined text can also be set at the element panel.
 
 **Note:** Organization administrators can disable bold, italic, and underline text settings for the organization if the available fonts do not support them. Read more about this in [the Section on Custom Fonts](#04_Global_Settings#411-custom-fonts).
 
-Furthermore, the toolbar allows you to adjust the text alignment *(left, center, or right-aligned, as well as top, middle, or bottom)*. It is possible to highlight specific parts of the text within a text box and apply different fonts, sizes, etc., within the same box.
+Furthermore, the element panel allows you to adjust the text alignment *(left, center, or right-aligned, as well as top, middle, or bottom)*. It is possible to highlight specific parts of the text within a text box and apply different fonts, sizes, etc., within the same box.
 
 ![Text box](/docs/docs_images/en/edit_content_textbox_en.png) 
 
-### Dynamic Content Element (Integrations and Widgets)
+### Integrations and Widgets
 As a unique feature of OpenStream, you can utilize integrations and widgets in your content. This can range from automatically retrieving and displaying opening hours to fetching and showing upcoming events in the municipality. We offer a selection of existing integrations and widgets that can be made available to your organization, and we also offer the possibility of custom-building an integration tailored to your specific needs.
 
-Integrations and widgets are highly effective for displaying information with frequently changing content, such as event overviews or queue systems. They can also be used to show news feeds from DR (Danmarks Radio), local weather updates, or simply the time and current date. Elements with dynamic content are automatically updated on the screens periodically, ensuring your content always provides users with the desired information.
+Integrations and widgets can be smart to use to display information that has changing content, such as an event overview or a queue system. It can also be used to show a news overview from DR (Danmarks Radio), the weather in your local area or simply the time and today's date. Integration and widget elements are automatically updated on the screens continuously, so that your content shows users the desired information. 
 
-When you click the icon for a dynamic content element, a modal window appears with an overview of the available integrations and widgets. From here, you can open the desired content, which will bring up a form to configure the selected element. These settings can be changed at any time for an existing element on the slide.
+When selecting an integrations and widgets element, a modal window appears with an overview of the available integrations and widgets. From here it is possible to open a desired piece of content, after which a form to set the selected element appears. It is possible to change these settings at any time for an existing element on the slide.
 
 An example of a dynamic content element can be seen below. This shows our News Ticker, which can be configured to display the time, news from DR, and the weather for a chosen location:
 
 ![Newssticker](/docs/docs_images/en/edit_content_newssticker_en.png) 
 
 ### Integrated Website Element
-By clicking the globe icon, an element with an integrated website can be inserted. This element is used to display a specific website on a slide, such as your own organization's website.
+With the Integrated Website element *(the globe icon)*, an element with an integrated website can be inserted. This element is for displaying a desired website on a slide, which could for example be your own website.
 
 ### Shape Element
-It is possible to insert a shape using the shape element. This can be anything from a square, triangle, or circular element to hearts, arrows, or stars. The type of shape can be selected via the "Change Shape" button, and its outline, color, and size can be edited using the toolbar.
+It is possible to insert a form using the form element. This can be anything from a square, triangle or round element to hearts, arrows or stars. The type of shape can be selected at the "Change Shape" button, and its outline, color and size can be edited at the element panel.
 
 ### Mask Element
 With the mask element, you can select a piece of content (e.g., an image, video, or color) and then choose a mask to crop that content into. For example, this could be an image displayed in the shape of a heart, as shown in the example below:
@@ -96,28 +96,26 @@ The box element is similar to the shape element but has a fixed box shape. This 
 **Tip:** Insert a box element and stretch its size to fill the entire slide. This allows you to set a background color for the whole slide.
 
 ### HTML Element
-By clicking the "<>" icon, an HTML element can be added to the slide. This element allows you to create HTML, CSS, and JavaScript code that functions as its own independent element on the slide. Clicking the icon opens a modal window containing a live editor divided into four areas: HTML code, CSS code, JavaScript code, and finally, a live preview of your code. By clicking the "Save" button, the element's code is saved, and the element is added to the slide.
-
-**Note:** It is possible to update the preview manually by clicking the "Update Preview" button.
+The HTML element makes it possible to create HTML, CSS and JavaScript code that will act as its own element on the slide. When selecting the HTML element, the element is added to the slide, where some standard HTML is inserted. This HTML can be edited from the element panel on the right, which can be expanded by clicking the "Pop out editor" button. In this HTML code, CSS and JavaScript code can be added in its style and script tags, respectively.
 
 ![HTML element](/docs/docs_images/en/edit_content_html_en.png)
 
 ### Table Element
-The table element displays a table with a customizable number of rows and columns. This can be configured via the structure settings in the toolbar, where you can also adjust cell sizes. Additionally, you can set the font size and font type within the table, as well as your preferred colors.
+The Table element displays a table with an optional number of rows and columns. The structure setting, as well as the size of cells, can be set in the element panel. The font size and font in the table can also be set, as well as the desired colors.
 ![Table element](/docs/docs_images/en/edit_content_table_en.png)
 
 ### QR Element
-This element makes it possible to create a QR code on a slide. The URL that the QR code should link to is added via the toolbar, where the code's color combination can also be configured.
+This element allows you to create a QR code on a slide. The URL to which the QR code must link is added at the element panel, where the color combination of the code can also be set.
 
 **Note:** Please ensure that you set a foreground and background color with sufficient contrast so the code remains clear enough for users to scan.
 
 ## Layers Panel
-On the right side of the content editor, three panels are visible. The first panel is the Layers Panel:
+On the right side of the content editor two panels can be seen. The first panel is the layers panel:
 ![Layer panel](/docs/docs_images/en/edit_content_layer_panel_en.png) 
 The Layers Panel displays all the elements on the current slide. The panel can be opened and closed using the arrow icon at the top of the panel. The order of the elements is based on their position on the z-axis of the slide, this means that the top element in the list is the one positioned in the very front on the slide.
 
 ### Changing Element Names
-The name of each element is displayed in the overview, along with icons representing the element settings applied to it *(more on this in the section [Element Settings Panel](#76-element-settings-panel) below)*. It is possible to change the name of an element by clicking on its current name.
+For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
 
 **Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.
 ![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
@@ -132,12 +130,17 @@ It is possible to change an element's position on the z-axis via drag-and-drop i
 
 ![Always top](/docs/docs_images/en/edit_content_top_element_en.png) 
 
-## Element Styling Panel
-The middle panel contains the element styling options. The panel can be opened and closed using the arrow icon at the top of the panel. This is where all styling settings can be configured for an element:
-![Element styling panel](/docs/docs_images/en/edit_content_styling_panel_en.png)
-In the Element Styling Panel, you can see all the available options for styling an element. Each styling setting can be opened and closed by clicking on the name of the setting or the arrow icon.
+## Element panel - Settings and styling
+The last panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
+![Element styling panel](/docs/docs_images/en/edit_content_element_panel_en.png)
+The element panel shows all the options available to edit and style an element, as well as set its settings. Each section can be opened and closed by clicking on the small arrow icons.
 
-**Note:** The element must be selected before its styling can be viewed and modified in the panel.
+**NOTE:** The element must be selected before its settings and styling can be viewed and changed in the panel.
+
+The styling and setting sections are presented below:
+
+## Element Styling
+Under "Styling" in the element panel, you can see all the elements' styling settings (shown with a brush icon). All the available styling options are explained below:
 
 ### Background Color
 Settings to apply a background color to the element. You can choose between the organization's colors or "None," which leaves the element without a background color.
@@ -174,9 +177,9 @@ Settings to apply padding to the element. This adds space around the element and
 ### Mirror
 Settings to mirror the element horizontally or vertically. This flips the element in the desired direction.
 
-## Element Settings Panel
-The third and final panel in the content editor is Element Settings (indicated by the gear icon). This panel provides precise control over an element's placement, behavior, and basic properties. You have to select an element to access the element settings, like shown below:   
-![Settings panel](/docs/docs_images/en/edit_content_element_settings_panel_en.png)   
+## Element Settings
+Under "Settings" in the element panel you can see the element settings (shown with a gear icon). This panel gives you precise control over an element's placement, behavior, and basic properties. You must select an item to access the item settings, as shown below:   
+![Settings panel](/docs/docs_images/en/edit_content_element_settings_en.png)   
 In the element settings panel, you can see all the available options for the settings of the element.
 
 **Note:** The element must be selected before its settings can be viewed and modified in the panel.
@@ -202,8 +205,7 @@ By enabling this checkbox, you force the element to remain above all other eleme
 This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#532-block-editing-of-an-elements-settings).
 
 ### Change Element Type
-At the bottom of the panel, you can change the element's type (e.g., from an image to a box) via the dropdown menu. This changes the element's type, but all its settings and styling are still set. All the options for the dropdown menu are shown below:
-![Settings panel](/docs/docs_images/en/edit_content_change_element_type_en.png)
+With "Change element type" you can change the element's type (eg from an image to a box) using a dropdown menu. This changes the element's type, but all its settings and styling are still set.
 
 ### Delete Element   
 The 'Delete Element' button removes the element from the slide. It is also possible to delete an element by selecting it and pressing the backspace button on the keyboard, or by right-clicking on the element in the slide, after which a menu will appear where 'Delete Element' is an option.
