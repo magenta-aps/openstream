@@ -337,13 +337,15 @@ class DocumentationApp {
     this.setupSectionScrollTracking(slug);
   }
 
+  /**
+   * Builds a hierarchical structure of sections based on heading levels (h2, h3, h4) for the current chapter.
+   */
   buildSectionHierarchy(headings) {
     let h2Node = null;
     let h3Node = null;
     const root = [];
 
     Array.from(headings).forEach((heading) => {
-      console.log("heading", parseInt(heading.tagName[1]));
       const id = this.generateSectionId(heading.textContent);
       heading.id = id;
       const node = {
@@ -369,6 +371,9 @@ class DocumentationApp {
     return root;
   }
 
+  /**
+   * Renders a section node as HTML, including any child nodes.
+   */
   renderSectionNode(node) {
     const levelClass = `toc-h${node.level}`;
     const linkHTML = `<a href="#${node.id}" class="section-link ${levelClass}" data-section="${node.id}">${node.text}</a>`;
