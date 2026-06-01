@@ -13,6 +13,7 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { escapeHTML, SKIP_SEPARATOR } from "../../../../../utils/utils.js";
 
 export const KmdForeningsportalenSlideType = {
   name: gettext("KMD - Foreningsportalen"),
@@ -25,12 +26,14 @@ export const KmdForeningsportalenSlideType = {
   /** @type {AbortController | null} */
   _controller: null,
 
-  // Helper method to parse double-underscore separated strings into arrays
+  // Parse separator-delimited strings into arrays. Prefers the shared
+  // SKIP_SEPARATOR; falls back to legacy "__" for values saved before the migration.
   _parseSeparatedValues(value) {
-    return (value || "")
-      .split("__")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const raw = value || "";
+    const parts = raw.includes(SKIP_SEPARATOR)
+      ? raw.split(SKIP_SEPARATOR)
+      : raw.split("__");
+    return parts.map((s) => s.trim()).filter(Boolean);
   },
 
   async fetchLocationsData() {
@@ -125,8 +128,8 @@ export const KmdForeningsportalenSlideType = {
     list.innerHTML = items
       .map(
         (item) => `
-      <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${item}">
-        <span class="badge bg-secondary py-2">${item}</span>
+      <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${escapeHTML(item)}">
+        <span class="badge bg-secondary py-2">${escapeHTML(item)}</span>
         <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-event" aria-label="Remove">&minus;</button>
       </div>
     `,
@@ -155,7 +158,7 @@ export const KmdForeningsportalenSlideType = {
         </div>
         <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Events with these exact titles will be hidden from the display.")}</div>
         <div id="skipped-events-list" class="d-flex gap-2 flex-wrap"></div>
-        <input type="hidden" id="skipped-events-input" value="${value || ""}">
+        <input type="hidden" id="skipped-events-input" value="${escapeHTML(value || "")}">
       </div>
     `;
 
@@ -224,9 +227,9 @@ export const KmdForeningsportalenSlideType = {
         const checkboxHtml = `
           <div class="col-md-6 col-lg-4 mb-2">
             <div class="form-check">
-              <input class="form-check-input sub_loc_box" type="checkbox" value="${valueStr}" id="sub-loc-${valueStr}" ${isChecked ? "checked" : ""}>
-              <label class="form-check-label" for="sub-loc-${valueStr}">
-                ${valueStr}
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${escapeHTML(valueStr)}" id="sub-loc-${escapeHTML(valueStr)}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${escapeHTML(valueStr)}">
+                ${escapeHTML(valueStr)}
               </label>
             </div>
           </div>
@@ -241,9 +244,9 @@ export const KmdForeningsportalenSlideType = {
         const checkboxHtml = `
           <div class="col-md-6 col-lg-4 mb-2">
             <div class="form-check">
-              <input class="form-check-input sub_loc_box" type="checkbox" value="${key}" id="sub-loc-${key}" ${isChecked ? "checked" : ""}>
-              <label class="form-check-label" for="sub-loc-${key}">
-                ${label}
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${escapeHTML(key)}" id="sub-loc-${escapeHTML(key)}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${escapeHTML(key)}">
+                ${escapeHTML(label)}
               </label>
             </div>
           </div>
@@ -280,7 +283,7 @@ export const KmdForeningsportalenSlideType = {
       const items = this._parseSeparatedValues(elements.skippedField.value);
       if (!items.includes(val)) {
         items.push(val);
-        elements.skippedField.value = items.join("__");
+        elements.skippedField.value = items.join(SKIP_SEPARATOR);
         elements.skippedTextField.value = "";
         this._renderSkippedEventsList();
       }
@@ -310,7 +313,7 @@ export const KmdForeningsportalenSlideType = {
           const items = this._parseSeparatedValues(
             elements.skippedField.value,
           ).filter((i) => i !== item.dataset.value);
-          elements.skippedField.value = items.join("__");
+          elements.skippedField.value = items.join(SKIP_SEPARATOR);
           this._renderSkippedEventsList();
         },
         { signal },
@@ -370,7 +373,7 @@ export const KmdForeningsportalenSlideType = {
   async generateSlide(config) {
     const params = {
       location: config.location || "",
-      sub_locations: (config.sub_locations || []).join("__"),
+      sub_locations: (config.sub_locations || []).join(SKIP_SEPARATOR),
       // marquee mode
       continuous_scroll: "1",
       scroll_speed: config.scroll_speed || 5,

@@ -3,14 +3,16 @@
 
 import { BASE_URL } from "../../../../../utils/constants";
 import { gettext, translateHTML } from "../../../../../utils/locales";
-import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils";
+import {
+  escapeHTML,
+  shouldUseApiKeyInSlideTypeIframe,
+  SKIP_SEPARATOR,
+} from "../../../../../utils/utils";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils";
-
-const skipSeparator = "__OS_SEPARATOR__";
 
 /**
  * @typedef {Object} DomCtx
@@ -586,7 +588,7 @@ export const DDFOpeningHoursSlideType = {
       const items = this._parseSkippedCategories(hiddenInput.value);
       if (!items.includes(val)) {
         items.push(val);
-        const joined = items.join(skipSeparator);
+        const joined = items.join(SKIP_SEPARATOR);
         hiddenInput.value = joined;
         this._currentData.skipped_category_title = joined;
         textField.value = "";
@@ -617,7 +619,7 @@ export const DDFOpeningHoursSlideType = {
           const items = this._parseSkippedCategories(hiddenInput.value).filter(
             (i) => i !== item.dataset.value,
           );
-          const joined = items.join(skipSeparator);
+          const joined = items.join(SKIP_SEPARATOR);
           hiddenInput.value = joined;
           this._currentData.skipped_category_title = joined;
           this._renderSkippedCategoryList();
@@ -638,8 +640,8 @@ export const DDFOpeningHoursSlideType = {
     list.innerHTML = items
       .map(
         (item) => `
-          <div class="d-flex align-items-center mb-1 skipped-category-item" data-value="${item}">
-            <span class="badge bg-secondary py-2">${item}</span>
+          <div class="d-flex align-items-center mb-1 skipped-category-item" data-value="${escapeHTML(item)}">
+            <span class="badge bg-secondary py-2">${escapeHTML(item)}</span>
             <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-category" aria-label="Remove">&minus;</button>
           </div>
         `,
@@ -676,7 +678,7 @@ export const DDFOpeningHoursSlideType = {
         </div>
         <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Opening hours with these exact category names will be hidden from the display.")}</div>
         <div id="skipped-category-title-list" class="d-flex gap-2 flex-wrap"></div>
-        <input type="hidden" id="skipped-category-title-input" value="${value || ""}">
+        <input type="hidden" id="skipped-category-title-input" value="${escapeHTML(value || "")}">
       </div>
     `;
 
@@ -691,7 +693,7 @@ export const DDFOpeningHoursSlideType = {
    * @param {string} value
    */
   _parseSkippedCategories(value) {
-    return (value || "").split(skipSeparator).filter(Boolean);
+    return (value || "").split(SKIP_SEPARATOR).filter(Boolean);
   },
 
   /**

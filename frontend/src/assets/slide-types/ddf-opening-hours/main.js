@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import "./style.scss";
-import { queryParams } from "../../utils/utils";
+import { queryParams, SKIP_SEPARATOR } from "../../utils/utils";
 
 /**
  * @typedef {Object} Context
@@ -25,7 +25,7 @@ const ctx = {
 };
 
 const skippedCategoryTitles = ctx.skipped_category_title
-  ? ctx.skipped_category_title.split("__OS_SEPARATOR__").filter(Boolean)
+  ? ctx.skipped_category_title.split(SKIP_SEPARATOR).filter(Boolean)
   : [];
 
 /**

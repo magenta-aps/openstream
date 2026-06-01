@@ -13,8 +13,7 @@ import {
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-
-const skipSeparator = "__OS_SEPARATOR__";
+import { escapeHTML, SKIP_SEPARATOR } from "../../../../../utils/utils.js";
 
 export const WinkasSlideType = {
   name: gettext("WinKAS - Bookingoversigt"),
@@ -29,7 +28,7 @@ export const WinkasSlideType = {
 
   // Helper method to parse comma-separated strings into arrays
   _parseCommaSeparated(value) {
-    return (value || "").split(skipSeparator).filter(Boolean);
+    return (value || "").split(SKIP_SEPARATOR).filter(Boolean);
   },
 
   async fetchLocationsData() {
@@ -128,8 +127,8 @@ export const WinkasSlideType = {
       list.innerHTML = items
         .map(
           (item) => `
-            <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${item}">
-              <span class="badge bg-secondary py-2">${item}</span>
+            <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${escapeHTML(item)}">
+              <span class="badge bg-secondary py-2">${escapeHTML(item)}</span>
               <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-event" aria-label="Remove">&minus;</button>
             </div>
           `,
@@ -149,7 +148,7 @@ export const WinkasSlideType = {
 
     if (existingTitleHidden && existingBookedByHidden) {
       existingTitleHidden.value = titleValue || "";
-      existingBookedByHidden.vaue = bookedByValue || "";
+      existingBookedByHidden.value = bookedByValue || "";
       this._renderSkippedEventsList();
 
       return;
@@ -169,7 +168,7 @@ export const WinkasSlideType = {
         <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Events with these exact titles will be hidden from the display.")}</div>
 
         <div id="skipped-events-title-list" class="d-flex gap-2 flex-wrap"></div>
-        <input type="hidden" id="skipped-events-title-input" value="${titleValue || ""}">
+        <input type="hidden" id="skipped-events-title-input" value="${escapeHTML(titleValue || "")}">
       </div>
 
       <!-- skipped by "booked-by" -->
@@ -181,7 +180,7 @@ export const WinkasSlideType = {
         <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Events with these exact organizers will be hidden from the display.")}</div>
 
         <div id="skipped-events-booked-by-list" class="d-flex gap-2 flex-wrap"></div>
-        <input type="hidden" id="skipped-events-booked-by-input" value="${bookedByValue || ""}">
+        <input type="hidden" id="skipped-events-booked-by-input" value="${escapeHTML(bookedByValue || "")}">
       </div>
     `;
 
@@ -329,7 +328,7 @@ export const WinkasSlideType = {
       const items = this._parseCommaSeparated(field.value);
       if (!items.includes(val)) {
         items.push(val);
-        field.value = items.join(skipSeparator);
+        field.value = items.join(SKIP_SEPARATOR);
         textField.value = "";
         this._renderSkippedEventsList();
       }
@@ -378,7 +377,7 @@ export const WinkasSlideType = {
           const items = this._parseCommaSeparated(field.value).filter(
             (i) => i !== item.dataset.value,
           );
-          field.value = items.join(skipSeparator);
+          field.value = items.join(SKIP_SEPARATOR);
           this._renderSkippedEventsList();
         },
         { signal },
