@@ -3,26 +3,15 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
 import {
+  escapeHTML,
   queryParams,
   shouldUseApiKeyInSlideTypeIframe,
-  SKIP_SEPARATOR,
+  splitSkipValues,
+  splitSkipValuesStrict,
 } from "../../utils/utils";
 
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
-
-/**
- * Split a separator-delimited config value. Prefers the shared SKIP_SEPARATOR;
- * falls back to legacy "__" for slides saved before the migration.
- * @param {string} value
- * @returns {string[]}
- */
-function splitSkipValues(value) {
-  const raw = value || "";
-  return raw.includes(SKIP_SEPARATOR)
-    ? raw.split(SKIP_SEPARATOR)
-    : raw.split("__");
-}
 
 // Parse config from query parameters
 const config = {
@@ -32,6 +21,7 @@ const config = {
     : [],
   // Get skipped events from URL, default to empty string
   skipped_events: queryParams.skipped_events || "",
+  skipped_events_booked_by: queryParams.skipped_events_booked_by || "",
 };
 
 // Marquee options from query params
@@ -125,31 +115,48 @@ async function fetchLocationData() {
 
 /**
  * Filters the list of bookings based on the skipped_events config.
- * Performs a case-insensitive match on the booking Activity (subject).
+ * Hides bookings whose title (Activity) or organizer (CustomerName) is in the
+ * respective skip list. Matching is case-insensitive and trimmed.
  */
 function filterSkippedEvents(bookings) {
-  if (!config.skipped_events || !Array.isArray(bookings)) {
+  if (
+    (!config.skipped_events && !config.skipped_events_booked_by) ||
+    !Array.isArray(bookings)
+  ) {
     return bookings;
   }
 
-  // Split, trim, and lowercase the skipped events list
-  const skippedList = splitSkipValues(config.skipped_events)
-    .map((name) => name.trim().toLowerCase())
-    .filter((name) => name.length > 0);
+  // Split, trim, and lowercase both skip lists. Titles may carry legacy "__"
+  // data so use the fallback parser; organizers are a new field, so split
+  // strictly on SKIP_SEPARATOR.
+  const normalize = (values) =>
+    values
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name.length > 0);
+  const skippedTitles = normalize(splitSkipValues(config.skipped_events));
+  const skippedOrganizers = normalize(
+    splitSkipValuesStrict(config.skipped_events_booked_by),
+  );
 
-  if (skippedList.length === 0) {
-    return bookings;
+  let displayable = bookings;
+
+  if (skippedTitles.length > 0) {
+    displayable = displayable.filter((booking) => {
+      const subject = (booking.Activity || booking.ActivityType || "")
+        .trim()
+        .toLowerCase();
+      return !skippedTitles.includes(subject);
+    });
   }
 
-  return bookings.filter((booking) => {
-    // Check Activity/ActivityType against skipped list
-    const subject = (booking.Activity || booking.ActivityType || "")
-      .trim()
-      .toLowerCase();
+  if (skippedOrganizers.length > 0) {
+    displayable = displayable.filter((booking) => {
+      const organizer = (booking.CustomerName || "").trim().toLowerCase();
+      return !skippedOrganizers.includes(organizer);
+    });
+  }
 
-    // If subject is in the skipped list, filter it out (return false)
-    return !skippedList.includes(subject);
-  });
+  return displayable;
 }
 
 async function fetchAndDisplayBookings() {
@@ -335,9 +342,9 @@ function createKmdBookingElement(booking, fallbackLocationName = "") {
         <div class="end-time">${endTimeStr}</div>
       </div>
       <div class="booking-info">
-        <div class="booking-title">${booking.Activity || booking.ActivityType || "Aktivitet"}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
-        ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${booking.CustomerName}</div>` : ""}
+        <div class="booking-title">${escapeHTML(booking.Activity || booking.ActivityType || "Aktivitet")}</div>
+        <div class="booking-location"><strong>Lokale:</strong> ${escapeHTML(locationName || "Ikke angivet")}</div>
+        ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${escapeHTML(booking.CustomerName)}</div>` : ""}
       </div>
     </div>
   `;

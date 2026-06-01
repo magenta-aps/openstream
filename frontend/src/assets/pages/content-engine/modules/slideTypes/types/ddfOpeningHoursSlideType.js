@@ -7,6 +7,7 @@ import {
   escapeHTML,
   shouldUseApiKeyInSlideTypeIframe,
   SKIP_SEPARATOR,
+  splitSkipValuesStrict,
 } from "../../../../../utils/utils";
 import {
   generateSlideUrl,
@@ -585,7 +586,7 @@ export const DDFOpeningHoursSlideType = {
       const val = textField.value.trim();
       if (!val) return;
 
-      const items = this._parseSkippedCategories(hiddenInput.value);
+      const items = splitSkipValuesStrict(hiddenInput.value);
       if (!items.includes(val)) {
         items.push(val);
         const joined = items.join(SKIP_SEPARATOR);
@@ -616,7 +617,7 @@ export const DDFOpeningHoursSlideType = {
           const item = e.target.closest(".skipped-category-item");
           if (!item) return;
 
-          const items = this._parseSkippedCategories(hiddenInput.value).filter(
+          const items = splitSkipValuesStrict(hiddenInput.value).filter(
             (i) => i !== item.dataset.value,
           );
           const joined = items.join(SKIP_SEPARATOR);
@@ -636,7 +637,7 @@ export const DDFOpeningHoursSlideType = {
     const list = document.getElementById("skipped-category-title-list");
     if (!hiddenInput || !list) return;
 
-    const items = this._parseSkippedCategories(hiddenInput.value);
+    const items = splitSkipValuesStrict(hiddenInput.value);
     list.innerHTML = items
       .map(
         (item) => `
@@ -686,15 +687,6 @@ export const DDFOpeningHoursSlideType = {
   },
 
   // Util functions
-
-  /**
-   * @description
-   * Helper function for parsing the skipped category input into an array of category titles
-   * @param {string} value
-   */
-  _parseSkippedCategories(value) {
-    return (value || "").split(SKIP_SEPARATOR).filter(Boolean);
-  },
 
   /**
    * @description
