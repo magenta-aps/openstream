@@ -1068,8 +1068,9 @@ def _pinned_getaddrinfo(host, port, *args, **kwargs):
     override = getattr(_dns_override, "map", None)
     if override and host in override:
         ip = override[host]
-        family = socket.AF_INET6 if ":" in ip else socket.AF_INET
-        return [(family, socket.SOCK_STREAM, 0, "", (ip, port or 0))]
+        if ":" in ip:
+            return [(socket.AF_INET6, socket.SOCK_STREAM, 0, "", (ip, port or 0, 0, 0))]
+        return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", (ip, port or 0))]
     return _real_getaddrinfo(host, port, *args, **kwargs)
 
 
