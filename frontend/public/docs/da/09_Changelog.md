@@ -16,7 +16,9 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 
 - **Ny dokumentation:** Der findes nu dokumentation for slide editoren (Redigér Indhold), så det er muligt at finde informationer om alle dens funktionaliteter. Dette findes i [Kapitel 7](#07_Edit_Content).
 
-- **Forbedret oplevelse ved Administrer Skærme:** Nye funktionaliteter er blevet tilføjet til Administrer Skærme siden:
-    - Det er nu muligt at markere flere skærme ad gangen, ved at holde control knappen *(ctrl)* eller shift knappen nede samtidig med, at du klikker på de skærme, du vil vælge. Herfra er det muligt at rykke flere skærme til en anden skærmgruppe via drag-and-drop, eller slette skærmene ved at højre klikke og vælge slet.
+- **Forbedret oplevelse ved Administrer Skærme:** 
+    - Nye funktionaliteter er blevet tilføjet til Administrer Skærme siden. Det er nu muligt at markere flere skærme ad gangen, ved at holde control knappen *(ctrl)* eller shift knappen nede samtidig med, at du klikker på de skærme, du vil vælge. Herfra er det muligt at rykke flere skærme til en anden skærmgruppe via drag-and-drop, eller slette skærmene ved at højre klikke og vælge slet. 
+    - Det er også muligt at rykke en eller flere skærme til en kollapset skærmgruppe via drag-and-drop, da gruppen vil åbne sig efter du giver slip på skærmen(e).
+    - Sidepanelet til venstre, hvori alle skærme og skærmgrupper er vist, kan udvides til at fylde mere i bredden. Dette gøres ved at holde musen over den højre kant af panelet, hvorefter et dette ikon vises og musen kan holdes nede for at trække panelet breddere eller kortere.
 
 - **Diverse rettelser:** Diverse rettelser og bug-fixes er blevet indført.
