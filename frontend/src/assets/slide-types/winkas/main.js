@@ -3,8 +3,11 @@
 import "./style.scss";
 //import VanillaMarquee from 'vanilla-marquee';
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, SKIP_SEPARATOR } from "../../utils/utils";
-import { shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+  SKIP_SEPARATOR,
+} from "../../utils/utils";
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
 

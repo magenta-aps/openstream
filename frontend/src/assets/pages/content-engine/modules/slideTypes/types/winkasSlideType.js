@@ -13,7 +13,11 @@ import {
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { escapeHTML, SKIP_SEPARATOR } from "../../../../../utils/utils.js";
+import {
+  escapeHTML,
+  SKIP_SEPARATOR,
+  splitSkipValuesStrict,
+} from "../../../../../utils/utils.js";
 
 export const WinkasSlideType = {
   name: gettext("WinKAS - Bookingoversigt"),
@@ -25,11 +29,6 @@ export const WinkasSlideType = {
   _locationsData: null,
   /** @type {AbortController | null} */
   _controller: null,
-
-  // Helper method to parse comma-separated strings into arrays
-  _parseCommaSeparated(value) {
-    return (value || "").split(SKIP_SEPARATOR).filter(Boolean);
-  },
 
   async fetchLocationsData() {
     if (this._locationsData) return this._locationsData;
@@ -123,7 +122,7 @@ export const WinkasSlideType = {
       [titleList, titleHidden],
       [bookedByList, bookedByHidden],
     ].forEach(([list, hidden]) => {
-      const items = this._parseCommaSeparated(hidden.value);
+      const items = splitSkipValuesStrict(hidden.value);
       list.innerHTML = items
         .map(
           (item) => `
@@ -157,7 +156,9 @@ export const WinkasSlideType = {
     if (!container) return;
 
     container.innerHTML = `
-      <label class="form-label" for="skipped-events-input-field">${gettext("Skipped Events")}</label>
+      <div class="col-12">
+        <label class="form-label" for="skipped-events-title-input-field">${gettext("Skipped Events")}</label>
+      </div>
 
       <!-- skipped by "title" -->
       <div class="col-6 border-end border-gray">
@@ -325,7 +326,7 @@ export const WinkasSlideType = {
       const val = textField.value.trim();
       if (!val) return;
 
-      const items = this._parseCommaSeparated(field.value);
+      const items = splitSkipValuesStrict(field.value);
       if (!items.includes(val)) {
         items.push(val);
         field.value = items.join(SKIP_SEPARATOR);
@@ -374,7 +375,7 @@ export const WinkasSlideType = {
           const item = e.target.closest(".skipped-event-item");
           if (!item) return;
 
-          const items = this._parseCommaSeparated(field.value).filter(
+          const items = splitSkipValuesStrict(field.value).filter(
             (i) => i !== item.dataset.value,
           );
           field.value = items.join(SKIP_SEPARATOR);

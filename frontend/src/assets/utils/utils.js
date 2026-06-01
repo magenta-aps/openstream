@@ -240,6 +240,37 @@ export function escapeHTML(s) {
  */
 export const SKIP_SEPARATOR = "__OS_SEPARATOR__";
 
+/**
+ * Split a SKIP_SEPARATOR-delimited config value into trimmed, non-empty parts.
+ * Falls back to the legacy "__" separator for values saved before SKIP_SEPARATOR
+ * was introduced. The fallback cannot tell a separator from a literal "__" inside
+ * a single value, so use {@link splitSkipValuesStrict} for fields that never had
+ * legacy data.
+ * @param {string} value
+ * @returns {string[]}
+ */
+export function splitSkipValues(value) {
+  const raw = value || "";
+  const parts = raw.includes(SKIP_SEPARATOR)
+    ? raw.split(SKIP_SEPARATOR)
+    : raw.split("__");
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Strict split for config fields that never had legacy "__" data (e.g. the
+ * organizer / booked-by list). Splits only on SKIP_SEPARATOR, avoiding the
+ * single-value ambiguity of {@link splitSkipValues}.
+ * @param {string} value
+ * @returns {string[]}
+ */
+export function splitSkipValuesStrict(value) {
+  return (value || "")
+    .split(SKIP_SEPARATOR)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export function autoHyphenate(text) {
   if (text === undefined || text === null) {
     return "";
