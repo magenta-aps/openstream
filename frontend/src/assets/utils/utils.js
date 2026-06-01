@@ -233,6 +233,13 @@ export function escapeHTML(s) {
   return String(s).replace(/[&<>"']/g, (char) => HTML_ESCAPE_MAP[char]);
 }
 
+/**
+ * Separator used to join/split multi-value slide-type config fields (e.g. skipped
+ * category titles) in a single query-param string. Shared between the form builder
+ * and the display bundle so both stay in sync.
+ */
+export const SKIP_SEPARATOR = "__OS_SEPARATOR__";
+
 export function autoHyphenate(text) {
   if (text === undefined || text === null) {
     return "";

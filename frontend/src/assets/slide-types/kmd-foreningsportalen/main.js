@@ -5,16 +5,30 @@ import { BASE_URL } from "../../utils/constants";
 import {
   queryParams,
   shouldUseApiKeyInSlideTypeIframe,
+  SKIP_SEPARATOR,
 } from "../../utils/utils";
 
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
 
+/**
+ * Split a separator-delimited config value. Prefers the shared SKIP_SEPARATOR;
+ * falls back to legacy "__" for slides saved before the migration.
+ * @param {string} value
+ * @returns {string[]}
+ */
+function splitSkipValues(value) {
+  const raw = value || "";
+  return raw.includes(SKIP_SEPARATOR)
+    ? raw.split(SKIP_SEPARATOR)
+    : raw.split("__");
+}
+
 // Parse config from query parameters
 const config = {
   location: queryParams.location || "",
   sub_locations: queryParams.sub_locations
-    ? queryParams.sub_locations.split("__")
+    ? splitSkipValues(queryParams.sub_locations)
     : [],
   // Get skipped events from URL, default to empty string
   skipped_events: queryParams.skipped_events || "",
@@ -119,8 +133,7 @@ function filterSkippedEvents(bookings) {
   }
 
   // Split, trim, and lowercase the skipped events list
-  const skippedList = config.skipped_events
-    .split("__")
+  const skippedList = splitSkipValues(config.skipped_events)
     .map((name) => name.trim().toLowerCase())
     .filter((name) => name.length > 0);
 
