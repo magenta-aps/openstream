@@ -4634,6 +4634,7 @@ function syncDefaultToggleAndGroup() {
       group?.default_slideshow?.mode === "interactive" || false;
 
     toggle.disabled = isInteractive;
+    toggle.checked = toggle.checked && !isInteractive; // Uncheck if it becomes disabled
     if (warningContainer) {
       if (isInteractive) {
         warningContainer.innerHTML = gettext(
