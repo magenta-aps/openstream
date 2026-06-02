@@ -5465,18 +5465,6 @@
     "de": "Maske",
     "no": "Maske"
   },
-  "Mask Fit": {
-    "da": "Masketilpasning",
-    "sv": "Maskanpassning",
-    "de": "Maskenanpassung",
-    "no": "Masketilpasning"
-  },
-  "Content Fit": {
-    "da": "Indholdstilpasning",
-    "sv": "Innehållsanpassning",
-    "de": "Inhalt anpassen",
-    "no": "Innholdstilpasning"
-  },
   "Cover": {
     "da": "Dæk",
     "sv": "Täck",
@@ -7822,5 +7810,23 @@
     "sv": "Frigör redigeraren",
     "de": "Editor ausklappen",
     "no": "Pop ut editor"
+  },
+  "Fit": {
+    "da": "Tilpasning",
+    "sv": "Anpassning",
+    "de": "Anpassung",
+    "no": "Tilpasning"
+  },
+  "Select Mask": {
+    "da": "Vælg maske",
+    "sv": "Välj mask",
+    "de": "Maske auswählen",
+    "no": "Velg maske"
+  },
+  "The box element has no special settings": {
+    "da": "Boks-elementet har ingen særlige indstillinger",
+    "sv": "Box-elementet har inga särskilda inställningar",
+    "de": "Das Box-Element hat keine speziellen Einstellungen",
+    "no": "Boks-elementet har ingen spesielle innstillinger"
   }
 }
