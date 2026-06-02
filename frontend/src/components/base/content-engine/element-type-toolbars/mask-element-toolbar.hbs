@@ -10,7 +10,7 @@
                 <i class="material-symbols-outlined" style="font-size:1rem">interests</i>
                 {% trans "Select Mask" %}
             </button>
-            <div class="d-flex align-items-center gap-2 mt-1">
+            <div class="d-flex flex-column gap-1 mt-1">
                 <small class="text-muted">{% trans "Fit" %}</small>
                 {{> base/form/radio name="maskFit" id="mask-fit-contain" value="contain" text="Contain" autocomplete="off" ariaLabel="Mask fit contain" }}
                 {{> base/form/radio name="maskFit" id="mask-fit-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Mask fit stretch" }}
@@ -24,7 +24,7 @@
                 <i class="material-symbols-outlined" style="font-size:1rem">imagesmode</i>
                 {% trans "Select Content" %}
             </button>
-            <div class="d-flex align-items-center gap-2 mt-1">
+            <div class="d-flex flex-column gap-1 mt-1">
                 <small class="text-muted">{% trans "Fit" %}</small>
                 {{> base/form/radio name="maskContentFit" id="mask-content-fit-cover" value="cover" text="Cover" autocomplete="off" ariaLabel="Mask content cover" }}
                 {{> base/form/radio name="maskContentFit" id="mask-content-fit-fill" value="fill" text="Fill" autocomplete="off" ariaLabel="Mask content fill" }}
