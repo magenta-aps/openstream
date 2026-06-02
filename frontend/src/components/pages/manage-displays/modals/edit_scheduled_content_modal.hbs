@@ -6,7 +6,7 @@
 
     {{#*inline "body"}}
         <input type="hidden" id="editEventId">
-        {{> base/form/checkbox id="editCombineWithDefaultToggle" text="Combine with Default Content" small="If enabled, slides from this playlist will be added alongside the default content. If disabled, only this playlist will show." switch="true"}}
+        {{> base/form/checkbox id="editCombineWithDefaultToggle" text="Combine with Default Content" small="If enabled, slides from this playlist will be added alongside the default content. If disabled, only this playlist will show." switch="true" warningId="toggleWarningEdit"}}
         <!-- Group Selection -->
         <div class="mb-3">
             {{> base/form/label for="editScheduledGroup" text="Group"}}
