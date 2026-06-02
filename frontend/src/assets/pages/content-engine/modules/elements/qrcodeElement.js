@@ -71,16 +71,16 @@ export function setupQRCodeToolbar(element) {
     urlInput.value = element.content || "https://example.com";
   }
 
-  // initialize organization color buttons with border displaying current color
+  // initialize organization color buttons filled with the current color
   if (darkColorBtn) {
     const dark = element.qrOptions?.color?.dark || "#000000";
-    darkColorBtn.style.border = `3px solid ${dark}`;
+    darkColorBtn.style.backgroundColor = dark;
     darkColorBtn.dataset.color = dark;
   }
 
   if (lightColorBtn) {
     const light = element.qrOptions?.color?.light || "#FFFFFF";
-    lightColorBtn.style.border = `3px solid ${light}`;
+    lightColorBtn.style.backgroundColor = light;
     lightColorBtn.dataset.color = light;
   }
 
@@ -207,7 +207,7 @@ function initQRCodeEventListeners() {
             pushCurrentSlideState();
             const elementData = window.selectedElementForUpdate.element;
             elementData.qrOptions.color.dark = chosenColor;
-            darkBtn.style.border = `3px solid ${chosenColor}`;
+            darkBtn.style.backgroundColor = chosenColor;
             const container = window.selectedElementForUpdate.container;
             _renderQRCode(elementData, container);
           }
@@ -227,7 +227,7 @@ function initQRCodeEventListeners() {
             pushCurrentSlideState();
             const elementData = window.selectedElementForUpdate.element;
             elementData.qrOptions.color.light = chosenColor;
-            lightBtn.style.border = `3px solid ${chosenColor}`;
+            lightBtn.style.backgroundColor = chosenColor;
             const container = window.selectedElementForUpdate.container;
             _renderQRCode(elementData, container);
           }
