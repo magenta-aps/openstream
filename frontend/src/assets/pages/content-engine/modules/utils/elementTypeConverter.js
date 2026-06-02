@@ -326,21 +326,21 @@ export function replaceElementWithType(sourceElement, targetType) {
  */
 export function getAvailableElementTypes() {
   return [
-    { type: "tiptap-textbox", name: "Textbox", icon: "text_fields" },
-    { type: "image", name: "Image", icon: "image" },
-    { type: "video", name: "Video", icon: "videocam" },
-    { type: "table", name: "Table", icon: "table" },
-    { type: "shape", name: "Shape", icon: "interests" },
-    { type: "mask", name: "Mask", icon: "comedy_mask" },
-    { type: "box", name: "Box", icon: "crop_din" },
-    { type: "html", name: "HTML Element", icon: "code_xml" },
-    { type: "embed-website", name: "Embed Website", icon: "language" },
+    { type: "tiptap-textbox", name: gettext("Textbox"), icon: "text_fields" },
+    { type: "image", name: gettext("Image"), icon: "image" },
+    { type: "video", name: gettext("Video"), icon: "videocam" },
+    { type: "table", name: gettext("Table"), icon: "table" },
+    { type: "shape", name: gettext("Shape"), icon: "interests" },
+    { type: "mask", name: gettext("Mask"), icon: "comedy_mask" },
+    { type: "box", name: gettext("Box"), icon: "crop_din" },
+    { type: "html", name: gettext("HTML Element"), icon: "code_xml" },
+    { type: "embed-website", name: gettext("Embed Website"), icon: "language" },
     {
       type: "dynamic-element",
-      name: "Integrations & Widgets",
+      name: gettext("Integrations & Widgets"),
       icon: "extension",
     },
-    { type: "qrcode", name: "QR Code", icon: "qr_code" },
+    { type: "qrcode", name: gettext("QR Code"), icon: "qr_code" },
     // Note: placeholder is not included here as it should only be available for creation, not conversion
   ];
 }
