@@ -436,11 +436,6 @@ function attachToolbarHandlers() {
 }
 
 function addMaskElement() {
-  if (store.currentSlideIndex < 0) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
   pushCurrentSlideState();
   const newMask = createMaskElement();
   store.slides[store.currentSlideIndex].elements.push(newMask);
@@ -452,15 +447,15 @@ function addMaskElement() {
 }
 
 export function initMaskElement() {
-  const addBtn = document.querySelector('[data-type="mask"]');
-  if (addBtn) {
-    addBtn.addEventListener("click", () => {
-      window.selectedElementForUpdate = null;
-      addMaskElement();
-    });
-  }
-
   attachToolbarHandlers();
+}
+
+/**
+ * Entry point for the "Add Element" menu: add a new mask element to the slide.
+ */
+export function handleAddMask() {
+  window.selectedElementForUpdate = null;
+  addMaskElement();
 }
 
 function mapMaskFitToCss(value) {

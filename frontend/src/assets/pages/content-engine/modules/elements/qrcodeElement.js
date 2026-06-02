@@ -4,22 +4,15 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
-import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
 } from "../config/gridConfig.js";
-import { gettext } from "../../../../utils/locales.js";
 import QRCode from "qrcode";
 import { showColorPalette } from "../utils/colorUtils.js";
 
 function addQRCodeElementToSlide(url = "") {
-  if (store.currentSlideIndex === -1) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
   pushCurrentSlideState();
   const defaultSize = getDefaultElementSize("qrcode");
   const centeredPos = getCenteredPosition(
@@ -94,14 +87,14 @@ export function setupQRCodeToolbar(element) {
   }
 }
 
-function initQRCodeEventListeners() {
-  // Add QR Code button click handler
-  document
-    .querySelector('[data-type="qrcode"]')
-    ?.addEventListener("click", () => {
-      addQRCodeElementToSlide();
-    });
+/**
+ * Entry point for the "Add Element" menu: add a new QR code element to the slide.
+ */
+export function handleAddQRCode() {
+  addQRCodeElementToSlide();
+}
 
+function initQRCodeEventListeners() {
   // URL input change handler
   const urlInput = document.getElementById("qrcode-url-input");
   if (urlInput) {

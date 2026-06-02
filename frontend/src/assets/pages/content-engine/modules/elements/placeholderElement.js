@@ -4,7 +4,7 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
-import { showToast, queryParams } from "../../../../utils/utils.js";
+import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import {
   getAvailableElementTypes,
@@ -16,12 +16,7 @@ import {
 } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 
-function addPlaceholderToSlide() {
-  if (store.currentSlideIndex < 0) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
+export function addPlaceholderToSlide() {
   pushCurrentSlideState();
   const defaultSize = getDefaultElementSize("medium");
   const centeredPos = getCenteredPosition(
@@ -204,19 +199,6 @@ export function createElementTypeModal({ onSelect, types }) {
 }
 
 export function initPlaceholderElement() {
-  // Add event listener for the add placeholder button
-  const addPlaceholderBtn = document.querySelector('[data-type="placeholder"]');
-  if (addPlaceholderBtn) {
-    addPlaceholderBtn.addEventListener("click", addPlaceholderToSlide);
-
-    if (
-      queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates"
-    ) {
-      addPlaceholderBtn.classList.remove("d-none");
-    }
-  }
-
   // Add event listener for the toolbar "Change element type" button
   const changeElementTypeBtn = document.getElementById(
     "change-element-type-btn",

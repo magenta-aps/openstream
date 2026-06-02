@@ -39,7 +39,6 @@ import { addIframe, initIframe } from "./modules/elements/iframeElement.js";
 import { initImageElement } from "./modules/elements/imageElement.js";
 import { initShape } from "./modules/elements/shapeElement.js";
 import { initMaskElement } from "./modules/elements/maskElement.js";
-import { initBoxElement } from "./modules/elements/boxElement.js";
 import { initTableElement } from "./modules/elements/tableElement.js";
 import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
@@ -110,7 +109,6 @@ const initCommonEditorFeatures = () => {
   initMuteButtons();
   initShape();
   initMaskElement();
-  initBoxElement();
   initHtmlElement();
   initTableElement();
   initCollapseLeftSidebarBtn();

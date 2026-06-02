@@ -30,18 +30,14 @@ export function initTableElement() {
   );
 }
 
-function initTableEventListeners() {
-  // Add table element button
-  document
-    .querySelector('[data-type="table"]')
-    ?.addEventListener("click", () => {
-      if (store.currentSlideIndex === -1) {
-        showToast(gettext("Please select a slide first!"), "Info");
-        return;
-      }
-      addTableElementToSlide();
-    });
+/**
+ * Entry point for the "Add Element" menu: add a new table element to the slide.
+ */
+export function handleAddTable() {
+  addTableElementToSlide();
+}
 
+function initTableEventListeners() {
   // Initialize the grid picker and styling panels
   initTableGridSelector();
   renderTableStylingPanels();

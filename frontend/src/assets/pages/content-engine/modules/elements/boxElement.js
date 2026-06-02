@@ -47,17 +47,11 @@ function addBoxElement() {
  */
 export function _renderBox() {}
 
-export function initBoxElement() {
-  const btn = document.querySelector('[data-type="box"]');
-  if (btn) {
-    btn.addEventListener("click", () => {
-      if (store.currentSlideIndex === -1) {
-        // can't add without slide
-        return;
-      }
-      // Clear any pending selection-for-update
-      window.selectedElementForUpdate = null;
-      addBoxElement();
-    });
-  }
+/**
+ * Entry point for the "Add Element" menu: add a new box element to the slide.
+ */
+export function handleAddBox() {
+  // Clear any pending selection-for-update
+  window.selectedElementForUpdate = null;
+  addBoxElement();
 }

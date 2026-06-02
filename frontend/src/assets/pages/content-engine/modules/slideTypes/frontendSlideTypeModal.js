@@ -70,7 +70,7 @@ class FrontendSlideTypeModal {
         <div class="modal-dialog modal-xl">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title" id="frontendSlideTypeModalLabel">${gettext("Add Dynamic Content")}</h5>
+              <h5 class="modal-title" id="frontendSlideTypeModalLabel">${gettext("Add Integrations & Widgets")}</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -495,7 +495,7 @@ class FrontendSlideTypeModal {
       "#frontendSlideTypeModalLabel",
     );
     if (titleElement) {
-      titleElement.textContent = gettext("Add Dynamic Content");
+      titleElement.textContent = gettext("Add Integrations & Widgets");
     }
     // If a slide type was previously active, ensure it cleans up its event listeners
     // so handlers (like the Frontdesk click handler) don't persist and hijack

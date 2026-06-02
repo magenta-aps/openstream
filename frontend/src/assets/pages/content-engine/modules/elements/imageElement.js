@@ -132,25 +132,22 @@ function initImageEventListeners() {
       showToast(gettext("Please select an image element first!"), "Info");
     }
   });
+}
 
-  document
-    .querySelector('[data-type="image"]')
-    ?.addEventListener("click", () => {
-      window.selectedElementForUpdate = null;
-      if (store.currentSlideIndex === -1) {
-        showToast(gettext("Please select a slide first!"), "Info");
-        return;
-      }
-      // Pass the image-specific callback and image filters
-      displayMediaModal(
-        1,
-        addImageElementToSlide,
-        {
-          file_types: imageExtensionsList,
-        },
-        gettext("Image"),
-      );
-    });
+/**
+ * Entry point for the "Add Element" menu: open the media modal to add a new image element.
+ */
+export function handleAddImage() {
+  window.selectedElementForUpdate = null;
+  // Pass the image-specific callback and image filters
+  displayMediaModal(
+    1,
+    addImageElementToSlide,
+    {
+      file_types: imageExtensionsList,
+    },
+    gettext("Image"),
+  );
 }
 
 function initImageInlineControls() {
