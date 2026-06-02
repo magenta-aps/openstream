@@ -60,7 +60,7 @@ export function initAddElementMenu() {
     ) {
       types.push({
         type: "placeholder",
-        name: "Placeholder",
+        name: gettext("Placeholder"),
         icon: "crop_free",
       });
     }
