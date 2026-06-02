@@ -2,7 +2,7 @@
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
 <!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
-## [v. 6.16.3] - x-06-2026
+## [v. 7.0.0] - 02-06-2026
 - **New look of the slide editor:** 
     - This introduces a new, updated design of the slide editor page. A new panel has been added next to the Layers panel on the right, called Element:
     ![New panel in editor](/docs/docs_images/da/changelog_new_panel_editor_da.png)  
