@@ -264,7 +264,7 @@ function popoutHtmlEditor() {
 const _updateCanvasIframe = debounce((elementId, content) => {
   const dom = document.getElementById(`el-${elementId}`);
   dom?.querySelector("iframe")?.setAttribute("srcdoc", content);
-}, 200);
+}, 1000);
 
 /*********************************
  *  EDITOR CHANGE HANDLER        *
