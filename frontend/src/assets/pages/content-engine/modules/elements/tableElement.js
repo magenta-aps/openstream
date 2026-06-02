@@ -1344,12 +1344,16 @@ function applyTableGridSize(rows, cols) {
 
 function createTableColorRow(titleText, colorInputId, currentColor) {
   const row = document.createElement("div");
-  row.className = "d-flex align-items-center gap-2";
+  row.className = "d-flex align-items-center gap-2 justify-content-between";
 
   const label = document.createElement("span");
   label.className = "small text-muted flex-shrink-0";
   label.style.minWidth = "5rem";
   label.textContent = titleText;
+
+  const swatchWrapper = document.createElement("div");
+  swatchWrapper.className = "d-flex align-items-center justify-content-between";
+  swatchWrapper.style.minWidth = "5.3rem";
 
   const swatch = document.createElement("div");
   swatch.style.width = "1.5rem";
@@ -1380,9 +1384,11 @@ function createTableColorRow(titleText, colorInputId, currentColor) {
     );
   });
 
+  swatchWrapper.appendChild(swatch);
+  swatchWrapper.appendChild(colorText);
+
   row.appendChild(label);
-  row.appendChild(swatch);
-  row.appendChild(colorText);
+  row.appendChild(swatchWrapper);
   return row;
 }
 
