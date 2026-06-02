@@ -6353,6 +6353,12 @@
     "de": "Gemeinde auswählen, um Ereignisse voranschauen.",
     "no": "Velg en kommune for å forhåndsvise arrangementer."
   },
+  "Select an element to view its options": {
+    "da": "Vælg et element for at se dets muligheder",
+    "sv": "Välj ett element för att se dess alternativ",
+    "de": "Element auswählen, um seine Optionen anzuzeigen",
+    "no": "Velg et element for å se dets alternativer"
+  },
   "Select an element to view its settings": {
     "da": "Vælg et element for at se dets indstillinger",
     "sv": "Välj ett element för att se dess inställningar",
