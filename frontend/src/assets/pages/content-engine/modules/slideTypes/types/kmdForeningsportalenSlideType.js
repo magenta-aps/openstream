@@ -7,21 +7,29 @@
 
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
+import {
+  escapeHTML,
+  SKIP_SEPARATOR,
+  splitSkipValues,
+  splitSkipValuesStrict,
+} from "../../../../../utils/utils.js";
 
 export const KmdForeningsportalenSlideType = {
-  name: "KMD - Foreningsportalen",
+  name: gettext("KMD - Foreningsportalen"),
   description: "Display booking overview from KMD Foreningsportalen system",
   categoryId: 1,
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   _locationsData: null,
-
-  // Helper method to parse double-underscore separated strings into arrays
-  _parseSeparatedValues(value) {
-    return (value || "").split("__").map((s) => s.trim()).filter(Boolean);
-  },
+  /** @type {AbortController | null} */
+  _controller: null,
 
   async fetchLocationsData() {
     if (this._locationsData) return this._locationsData;
@@ -58,6 +66,7 @@ export const KmdForeningsportalenSlideType = {
       // Marquee-only: use infinite-marquee like WinKAS (scroll 1..10)
       scroll_speed: config.scroll_speed || 5,
       skipped_events: config.skipped_events || "",
+      skipped_events_booked_by: config.skipped_events_booked_by || "",
     };
   },
 
@@ -67,7 +76,7 @@ export const KmdForeningsportalenSlideType = {
       this.currentLocationsData = locationsData;
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/kmd-foreningsportalen-form",
         "KMD Foreningsportalen Form",
         () => {
@@ -78,7 +87,7 @@ export const KmdForeningsportalenSlideType = {
       );
     } catch (error) {
       console.error("Error generating KMD Foreningsportalen form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize KMD Foreningsportalen form: ${error.message}`,
         "KMD Foreningsportalen Form",
       );
@@ -88,7 +97,10 @@ export const KmdForeningsportalenSlideType = {
   populateFormData(config) {
     this.populateLocationOptions(config.location);
     this.updateSubLocationOptions(config.location, config.sub_locations);
-    this.ensureSkippedEventsInput(config.skipped_events); 
+    this.ensureSkippedEventsInput(
+      config.skipped_events,
+      config.skipped_events_booked_by,
+    );
 
     // Populate marquee (scroll speed) control
     const scrollSpeedInput = document.getElementById("scroll-speed");
@@ -104,28 +116,48 @@ export const KmdForeningsportalenSlideType = {
     }
   },
 
-  // Render skipped events list from hidden input value
+  // Render both skipped-events lists (by title and by organizer) from their hidden inputs
   _renderSkippedEventsList() {
-    const hidden = document.getElementById("skipped-events-input");
-    const list = document.getElementById("skipped-events-list");
-    if (!hidden || !list) return;
+    const titleHidden = document.getElementById("skipped-events-title-input");
+    const titleList = document.getElementById("skipped-events-title-list");
+    const bookedByHidden = document.getElementById(
+      "skipped-events-booked-by-input",
+    );
+    const bookedByList = document.getElementById(
+      "skipped-events-booked-by-list",
+    );
+    if (!titleHidden || !titleList || !bookedByHidden || !bookedByList) return;
 
-    const items = this._parseSeparatedValues(hidden.value);
-    
-    list.innerHTML = items.map(item => `
-      <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${item}">
-        <span class="badge bg-secondary py-2">${item}</span>
-        <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-event" aria-label="Remove">&minus;</button>
-      </div>
-    `).join('');
+    [
+      [titleList, titleHidden, splitSkipValues],
+      [bookedByList, bookedByHidden, splitSkipValuesStrict],
+    ].forEach(([list, hidden, parse]) => {
+      const items = parse(hidden.value);
+      list.innerHTML = items
+        .map(
+          (item) => `
+            <div class="d-flex align-items-center mb-1 skipped-event-item" data-value="${escapeHTML(item)}">
+              <span class="badge bg-secondary py-2">${escapeHTML(item)}</span>
+              <button type="button" class="btn btn-sm btn-outline-danger remove-skipped-event" aria-label="Remove">&minus;</button>
+            </div>
+          `,
+        )
+        .join("");
+    });
   },
 
-  ensureSkippedEventsInput(value) {
+  ensureSkippedEventsInput(titleValue, bookedByValue) {
     const container = document.getElementById("skipped-events-container");
-    const existingHidden = document.getElementById("skipped-events-input");
-    
-    if (existingHidden) {
-      existingHidden.value = value || "";
+    const existingTitleHidden = document.getElementById(
+      "skipped-events-title-input",
+    );
+    const existingBookedByHidden = document.getElementById(
+      "skipped-events-booked-by-input",
+    );
+
+    if (existingTitleHidden && existingBookedByHidden) {
+      existingTitleHidden.value = titleValue || "";
+      existingBookedByHidden.value = bookedByValue || "";
       this._renderSkippedEventsList();
       return;
     }
@@ -133,15 +165,32 @@ export const KmdForeningsportalenSlideType = {
     if (!container) return;
 
     container.innerHTML = `
-      <div class="mb-3">
-        <label class="form-label" for="skipped-events-input-field">${gettext("Skipped Events")}</label>
+      <div class="col-12">
+        <label class="form-label" for="skipped-events-title-input-field">${gettext("Skipped Events")}</label>
+      </div>
+
+      <!-- skipped by "title" -->
+      <div class="col-6 border-end border-gray">
         <div class="d-flex gap-2 mb-2">
-          <input type="text" class="form-control" id="skipped-events-input-field" placeholder="${gettext("Add event title, press + to add")}">
-          <button type="button" id="add-skipped-event-btn" class="btn btn-primary">+</button>
+          <input type="text" class="form-control" id="skipped-events-title-input-field" placeholder="${gettext("Add event title, press + to add")}">
+          <button type="button" id="add-skipped-event-title-btn" class="btn btn-primary">+</button>
         </div>
         <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Events with these exact titles will be hidden from the display.")}</div>
-        <div id="skipped-events-list" class="d-flex gap-2 flex-wrap"></div>
-        <input type="hidden" id="skipped-events-input" value="${value || ""}">
+
+        <div id="skipped-events-title-list" class="d-flex gap-2 flex-wrap"></div>
+        <input type="hidden" id="skipped-events-title-input" value="${escapeHTML(titleValue || "")}">
+      </div>
+
+      <!-- skipped by "booked-by" -->
+      <div class="col-6">
+        <div class="d-flex gap-2 mb-2">
+          <input type="text" class="form-control" id="skipped-events-booked-by-input-field" placeholder="${gettext("Add event organizer, press + to add")}">
+          <button type="button" id="add-skipped-event-booked-by-btn" class="btn btn-primary">+</button>
+        </div>
+        <div class="mb-2 bg-secondary-accent p-2 rounded text-black">${gettext("Events with these exact organizers will be hidden from the display.")}</div>
+
+        <div id="skipped-events-booked-by-list" class="d-flex gap-2 flex-wrap"></div>
+        <input type="hidden" id="skipped-events-booked-by-input" value="${escapeHTML(bookedByValue || "")}">
       </div>
     `;
 
@@ -210,9 +259,9 @@ export const KmdForeningsportalenSlideType = {
         const checkboxHtml = `
           <div class="col-md-6 col-lg-4 mb-2">
             <div class="form-check">
-              <input class="form-check-input sub_loc_box" type="checkbox" value="${valueStr}" id="sub-loc-${valueStr}" ${isChecked ? "checked" : ""}>
-              <label class="form-check-label" for="sub-loc-${valueStr}">
-                ${valueStr}
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${escapeHTML(valueStr)}" id="sub-loc-${escapeHTML(valueStr)}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${escapeHTML(valueStr)}">
+                ${escapeHTML(valueStr)}
               </label>
             </div>
           </div>
@@ -227,9 +276,9 @@ export const KmdForeningsportalenSlideType = {
         const checkboxHtml = `
           <div class="col-md-6 col-lg-4 mb-2">
             <div class="form-check">
-              <input class="form-check-input sub_loc_box" type="checkbox" value="${key}" id="sub-loc-${key}" ${isChecked ? "checked" : ""}>
-              <label class="form-check-label" for="sub-loc-${key}">
-                ${label}
+              <input class="form-check-input sub_loc_box" type="checkbox" value="${escapeHTML(key)}" id="sub-loc-${escapeHTML(key)}" ${isChecked ? "checked" : ""}>
+              <label class="form-check-label" for="sub-loc-${escapeHTML(key)}">
+                ${escapeHTML(label)}
               </label>
             </div>
           </div>
@@ -244,58 +293,108 @@ export const KmdForeningsportalenSlideType = {
     if (allSelector) allSelector.checked = false;
   },
 
-  // Helper to add event listener with cleanup tracking
-  _addListener(element, event, handler) {
-    if (!element) return;
-    element.addEventListener(event, handler);
-    this.eventListenerCleanup.push(() => element.removeEventListener(event, handler));
-  },
-
-  // Setup listeners for skipped events section
-  _setupSkippedEventsListeners() {
+  _setupSkippedEventsListeners(signal) {
     const elements = {
-      addBtn: document.getElementById("add-skipped-event-btn"),
-      skippedField: document.getElementById("skipped-events-input"),
-      skippedTextField: document.getElementById("skipped-events-input-field"),
-      skippedList: document.getElementById("skipped-events-list"),
+      addTitleBtn: document.getElementById("add-skipped-event-title-btn"),
+      addBookedByBtn: document.getElementById(
+        "add-skipped-event-booked-by-btn",
+      ),
+      skippedTitleField: document.getElementById("skipped-events-title-input"),
+      skippedBookedByField: document.getElementById(
+        "skipped-events-booked-by-input",
+      ),
+      skippedTitleTextField: document.getElementById(
+        "skipped-events-title-input-field",
+      ),
+      skippedBookedByTextField: document.getElementById(
+        "skipped-events-booked-by-input-field",
+      ),
+      skippedTitleList: document.getElementById("skipped-events-title-list"),
+      skippedBookedByList: document.getElementById(
+        "skipped-events-booked-by-list",
+      ),
     };
 
-    if (!elements.addBtn || !elements.skippedTextField || !elements.skippedField) return;
+    if (
+      !elements.addTitleBtn ||
+      !elements.addBookedByBtn ||
+      !elements.skippedTitleTextField ||
+      !elements.skippedBookedByTextField ||
+      !elements.skippedTitleField ||
+      !elements.skippedBookedByField
+    )
+      return;
 
-    const addHandler = () => {
-      const val = elements.skippedTextField.value.trim();
+    const addHandler = (textField, field, parse) => {
+      const val = textField.value.trim();
       if (!val) return;
-      
-      const items = this._parseSeparatedValues(elements.skippedField.value);
+
+      const items = parse(field.value);
       if (!items.includes(val)) {
         items.push(val);
-        elements.skippedField.value = items.join("__");
-        elements.skippedTextField.value = "";
+        field.value = items.join(SKIP_SEPARATOR);
+        textField.value = "";
         this._renderSkippedEventsList();
       }
     };
 
-    this._addListener(elements.addBtn, "click", addHandler);
-    this._addListener(elements.skippedTextField, "keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addHandler();
-      }
+    [
+      [
+        elements.skippedTitleTextField,
+        elements.skippedTitleField,
+        elements.addTitleBtn,
+        splitSkipValues,
+      ],
+      [
+        elements.skippedBookedByTextField,
+        elements.skippedBookedByField,
+        elements.addBookedByBtn,
+        splitSkipValuesStrict,
+      ],
+    ].forEach(([textField, field, addBtn, parse]) => {
+      addBtn.addEventListener(
+        "click",
+        () => addHandler(textField, field, parse),
+        { signal },
+      );
+      textField.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addHandler(textField, field, parse);
+          }
+        },
+        { signal },
+      );
     });
 
-    if (elements.skippedList) {
-      this._addListener(elements.skippedList, "click", (e) => {
-        if (!e.target.classList.contains("remove-skipped-event")) return;
-        
-        const item = e.target.closest(".skipped-event-item");
-        if (!item) return;
-        
-        const items = this._parseSeparatedValues(elements.skippedField.value)
-          .filter((i) => i !== item.dataset.value);
-        elements.skippedField.value = items.join("__");
-        this._renderSkippedEventsList();
-      });
-    }
+    [
+      [elements.skippedTitleList, elements.skippedTitleField, splitSkipValues],
+      [
+        elements.skippedBookedByList,
+        elements.skippedBookedByField,
+        splitSkipValuesStrict,
+      ],
+    ].forEach(([list, field, parse]) => {
+      if (!list) return;
+      list.addEventListener(
+        "click",
+        (e) => {
+          if (!e.target.classList.contains("remove-skipped-event")) return;
+
+          const item = e.target.closest(".skipped-event-item");
+          if (!item) return;
+
+          const items = parse(field.value).filter(
+            (i) => i !== item.dataset.value,
+          );
+          field.value = items.join(SKIP_SEPARATOR);
+          this._renderSkippedEventsList();
+        },
+        { signal },
+      );
+    });
 
     this._renderSkippedEventsList();
   },
@@ -311,65 +410,54 @@ export const KmdForeningsportalenSlideType = {
       return;
     }
 
-    // Store cleanup functions
-    this.eventListenerCleanup = [];
+    this._controller = new AbortController();
+    const { signal } = this._controller;
 
-    // Location change listener
-    const locationChangeHandler = (event) => {
-      this.updateSubLocationOptions(event.target.value);
-    };
-    locationSelect.addEventListener("change", locationChangeHandler);
-    this.eventListenerCleanup.push(() =>
-      locationSelect.removeEventListener("change", locationChangeHandler),
+    locationSelect.addEventListener(
+      "change",
+      (event) => this.updateSubLocationOptions(event.target.value),
+      { signal },
     );
 
-    // Select all toggle listener
-    if (allSelector) {
-      const allSelectorHandler = (ev) => {
-        const checkboxes = document.querySelectorAll(".sub_loc_box");
-        checkboxes.forEach((cb) => {
-          cb.checked = ev.target.checked;
-        });
-      };
-      allSelector.addEventListener("change", allSelectorHandler);
-      this.eventListenerCleanup.push(() =>
-        allSelector.removeEventListener("change", allSelectorHandler),
-      );
-    }
+    allSelector?.addEventListener(
+      "change",
+      (ev) => {
+        document
+          .querySelectorAll(".sub_loc_box")
+          .forEach((cb) => (cb.checked = ev.target.checked));
+      },
+      { signal },
+    );
 
-    // Scroll speed listener
     if (scrollSpeedInput && scrollSpeedValue) {
-      const speedHandler = (e) => {
-        scrollSpeedValue.textContent = e.target.value;
-      };
-      scrollSpeedInput.addEventListener("input", speedHandler);
-      this.eventListenerCleanup.push(() =>
-        scrollSpeedInput.removeEventListener("input", speedHandler),
+      scrollSpeedInput.addEventListener(
+        "input",
+        (e) => (scrollSpeedValue.textContent = e.target.value),
+        { signal },
       );
     }
 
-    this._setupSkippedEventsListeners();
+    this._setupSkippedEventsListeners(signal);
   },
 
   cleanupFormEventListeners() {
-    if (this.eventListenerCleanup) {
-      this.eventListenerCleanup.forEach((cleanup) => cleanup());
-      this.eventListenerCleanup = null;
-    }
+    this._controller?.abort();
+    this._controller = null;
     this.currentLocationsData = null;
   },
 
   async generateSlide(config) {
     const params = {
       location: config.location || "",
-      sub_locations: (config.sub_locations || []).join("__"),
+      sub_locations: (config.sub_locations || []).join(SKIP_SEPARATOR),
       // marquee mode
       continuous_scroll: "1",
       scroll_speed: config.scroll_speed || 5,
       skipped_events: config.skipped_events || "",
+      skipped_events_booked_by: config.skipped_events_booked_by || "",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/kmd-foreningsportalen",
       params,
       "KMD Foreningsportalen",
@@ -383,7 +471,12 @@ export const KmdForeningsportalenSlideType = {
     );
 
     const scrollSpeedInput = document.getElementById("scroll-speed");
-    const skippedEventsInput = document.getElementById("skipped-events-input");
+    const skippedTitleInput = document.getElementById(
+      "skipped-events-title-input",
+    );
+    const skippedBookedByInput = document.getElementById(
+      "skipped-events-booked-by-input",
+    );
 
     const subLocations = Array.from(subLocationCheckboxes).map(
       (checkbox) => checkbox.value,
@@ -395,7 +488,10 @@ export const KmdForeningsportalenSlideType = {
       // marquee-only mode
       continuous_scroll: true,
       scroll_speed: scrollSpeedInput ? Number(scrollSpeedInput.value) : 5,
-      skipped_events: skippedEventsInput ? skippedEventsInput.value.trim() : "",
+      skipped_events: skippedTitleInput ? skippedTitleInput.value.trim() : "",
+      skipped_events_booked_by: skippedBookedByInput
+        ? skippedBookedByInput.value.trim()
+        : "",
     };
   },
 
@@ -429,11 +525,10 @@ export const KmdForeningsportalenSlideType = {
 
   generateSlideData() {
     const config = this.extractFormData();
-    const defaults = SlideTypeUtils.getDefaultSlideSettings();
+    const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,
-      slideTypeId: 9,
       config: config,
       integrationName: "KMD - Foreningsportalen",
     };

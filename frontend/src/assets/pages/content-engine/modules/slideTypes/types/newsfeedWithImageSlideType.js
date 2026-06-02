@@ -5,15 +5,20 @@
  * Newsfeed with Image slide type definition
  ************************************************************/
 
-import { translateHTML } from "../../../../../utils/locales.js";
-import { SlideTypeUtils } from "../slideTypeRegistry.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import {
+  generateSlideUrl,
+  getDefaultSlideSettings,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+} from "../slideTypeUtils.js";
 
 export const NewsfeedWithImageSlideType = {
-  name: "Newsfeed with Image",
+  name: gettext("Newsfeed with Image"),
   description: "DR-style news carousel with optional weather and clock",
   categoryId: 3, // Newsfeed category
 
-  ...SlideTypeUtils.getDefaultSlideSettings(),
+  ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -35,7 +40,7 @@ export const NewsfeedWithImageSlideType = {
     try {
       const config = this.getDefaultConfig(existingConfig);
 
-      return await SlideTypeUtils.loadFormTemplateWithCallback(
+      return await loadFormTemplateWithCallback(
         "/slide-types/newsfeed-with-image-form",
         "Newsfeed with Image Form",
         () => {
@@ -46,7 +51,7 @@ export const NewsfeedWithImageSlideType = {
       );
     } catch (error) {
       console.error("Error generating Newsfeed with Image form:", error);
-      return SlideTypeUtils.getErrorTemplate(
+      return getErrorTemplate(
         `Could not initialize Newsfeed with Image form: ${error.message}`,
         "Newsfeed with Image Form",
       );
@@ -108,7 +113,7 @@ export const NewsfeedWithImageSlideType = {
       storyDuration: config.storyDuration || "10",
     };
 
-    return SlideTypeUtils.generateSlideUrl(
+    return generateSlideUrl(
       "/slide-types/newsfeed-with-image",
       params,
       "Newsfeed with Image",
@@ -189,7 +194,6 @@ export const NewsfeedWithImageSlideType = {
 
     return {
       backgroundColor: "transparent",
-      slideTypeId: 3,
       config: config,
       integrationName: "Newsfeed with Image",
     };

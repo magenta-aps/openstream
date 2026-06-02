@@ -4,12 +4,8 @@ import "bootstrap";
 import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
-import {initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales.js";
+import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
+import { translateHTML } from "../../utils/locales.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -47,7 +43,7 @@ const DOCS_CONFIG = {
     {
       slug: "07_Edit_Content",
       title: "Edit Content",
-      order: 7
+      order: 7,
     },
     {
       slug: "08_User_Settings",
@@ -55,8 +51,8 @@ const DOCS_CONFIG = {
       order: 8,
     },
     {
-      slug: "09_Downloads_And_Documentation",
-      title: "Downloads and Documentation",
+      slug: "09_Changelog",
+      title: "Changelog",
       order: 9,
     },
   ],
@@ -90,6 +86,9 @@ class DocumentationApp {
     // Initialize documentation functionality
     this.renderTableOfContents();
     await this.buildSearchIndex();
+    // Re-render after index is built so localizedTitles extracted from fetched
+    // chapter content are reflected in the table of contents.
+    this.renderTableOfContents();
     this.setupSearch();
     this.setupNavigation();
 
@@ -111,8 +110,7 @@ class DocumentationApp {
     const tocHTML = this.chapters
       .sort((a, b) => a.order - b.order) // Sort chapters by order number
       .map((chapter) => {
-        const displayTitle =
-          chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+        const displayTitle = chapter.localizedTitle || chapter.title;
         return `
       <div class="toc-chapter">
         <a href="#${chapter.slug}" class="chapter-link" data-chapter="${chapter.slug}">
@@ -142,7 +140,7 @@ class DocumentationApp {
   /**
    * @description Creates an instance of the Renderer class from Marked and adds section numbering to headings, based on the chapters order number
    * @param {DocumentationApp.chapters[]} chapters
-   * @param {string} slug 
+   * @param {string} slug
    * @returns New Renderer class to use when parsing the markdown content with Marked
    */
   async renderSectionNumbering(chapters, slug) {
@@ -153,7 +151,7 @@ class DocumentationApp {
     let h3Count = 0;
     let h4Count = 0;
 
-    renderer.heading = function({ tokens, depth }) {
+    renderer.heading = function ({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const chapterOrder = chapters.find((c) => c.slug === slug).order;
 
@@ -163,6 +161,9 @@ class DocumentationApp {
       if (depth === 2) {
         h2Count++;
         h3Count = 0; // reset h3 when a new h2 starts
+        if (chapterOrder === 9) {
+          return `<h2>${text}</h2>`; // No numbering for changelog chapter
+        }
         return `<h2>${chapterOrder}.${h2Count}. ${text}</h2>`;
       }
       if (depth === 3) {
@@ -172,7 +173,7 @@ class DocumentationApp {
       }
       if (depth === 4) {
         h4Count++;
-        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`
+        return `<h4>${chapterOrder}.${h2Count}.${h3Count}.${h4Count}. ${text}</h4>`;
       }
       return `<h${depth}>${text}</h${depth}>`;
     };
@@ -196,8 +197,11 @@ class DocumentationApp {
         const response = await fetch(url);
         if (response.ok) {
           const markdownContent = await response.text();
-          const renderer = await this.renderSectionNumbering(this.chapters, slug);
-          const htmlContent = marked.parse(markdownContent, {renderer});
+          const renderer = await this.renderSectionNumbering(
+            this.chapters,
+            slug,
+          );
+          const htmlContent = marked.parse(markdownContent, { renderer });
           this.loadedChapters[slug] = htmlContent;
 
           // Extract H1 from the fetched content to use as localized chapter title
@@ -211,7 +215,11 @@ class DocumentationApp {
               // Store localized title on the chapter object for later use
               const chapter = this.chapters.find((c) => c.slug === slug);
               if (chapter) {
-                chapter.localizedTitle = h1.textContent.trim();
+                const prefix = `${chapter.order}. `;
+                const rawTitle = h1.textContent.trim();
+                chapter.localizedTitle = rawTitle.startsWith(prefix)
+                  ? rawTitle.slice(prefix.length)
+                  : rawTitle;
               }
             }
           } catch (e) {
@@ -234,7 +242,6 @@ class DocumentationApp {
     if (chapterIndex === -1) return;
 
     this.currentChapterIndex = chapterIndex;
-    const chapter = this.chapters[chapterIndex];
 
     // Show loading state
     this.docContainer.innerHTML =
@@ -281,20 +288,11 @@ class DocumentationApp {
         sections.classList.remove("show");
       });
 
-    // Extract headings from the current chapter content
+    // Extract headings, assign IDs, and build accordion hierarchy
     const headings = this.docContainer.querySelectorAll("h2, h3, h4");
-    const sectionsHTML = Array.from(headings)
-      .map((heading) => {
-        const id = this.generateSectionId(heading.textContent);
-        heading.id = id; // Add ID to the heading for navigation
-        const headingStyle = "toc-" + heading.tagName.toLowerCase(); // Create classname based on heading type (h2, h3, h4)
-
-        return `
-        <a href="#${id}" class="section-link ${headingStyle}" data-section="${id}">
-          ${heading.textContent}
-        </a>
-      `;
-      })
+    const hierarchy = this.buildSectionHierarchy(headings);
+    const sectionsHTML = hierarchy
+      .map((node) => this.renderSectionNode(node))
       .join("");
 
     sectionsContainer.innerHTML = sectionsHTML;
@@ -321,8 +319,86 @@ class DocumentationApp {
       });
     });
 
+    // Add click handlers for accordion toggles
+    sectionsContainer
+      .querySelectorAll(".toc-accordion-toggle")
+      .forEach((toggle) => {
+        toggle.addEventListener("click", () => {
+          const body = toggle.closest(
+            ".toc-accordion-header",
+          ).nextElementSibling;
+          const isExpanded = toggle.getAttribute("aria-expanded") === "true";
+          toggle.setAttribute("aria-expanded", String(!isExpanded));
+          body.classList.toggle("show");
+        });
+      });
+
     // Set up scroll tracking for active sections
     this.setupSectionScrollTracking(slug);
+  }
+
+  /**
+   * Builds a hierarchical structure of sections based on heading levels (h2, h3, h4) for the current chapter.
+   */
+  buildSectionHierarchy(headings) {
+    let h2Node = null;
+    let h3Node = null;
+    const root = [];
+
+    Array.from(headings).forEach((heading) => {
+      const id = this.generateSectionId(heading.textContent);
+      heading.id = id;
+      const node = {
+        id,
+        text: heading.textContent,
+        level: parseInt(heading.tagName[1]),
+        children: [],
+      };
+
+      if (node.level === 2) {
+        h2Node = node;
+        h3Node = null;
+        root.push(node);
+      } else if (node.level === 3) {
+        h3Node = node;
+        (h2Node ? h2Node.children : root).push(node);
+      } else if (node.level === 4) {
+        const parent = h3Node || h2Node;
+        (parent ? parent.children : root).push(node);
+      }
+    });
+
+    return root;
+  }
+
+  /**
+   * Renders a section node as HTML, including any child nodes.
+   */
+  renderSectionNode(node) {
+    const levelClass = `toc-h${node.level}`;
+    const linkHTML = `<a href="#${node.id}" class="section-link ${levelClass}" data-section="${node.id}">${node.text}</a>`;
+
+    if (node.children.length === 0) {
+      return linkHTML;
+    }
+
+    const childrenHTML = node.children
+      .map((child) => this.renderSectionNode(child))
+      .join("");
+
+    return `
+      <div class="toc-accordion">
+        <div class="toc-accordion-header">
+          ${linkHTML}
+          <button class="toc-accordion-toggle" aria-expanded="false">
+            <span class="material-symbols-outlined">expand_more</span>
+          </button>
+        </div>
+        <div class="toc-accordion-body">
+          ${childrenHTML}
+        </div>
+      </div>
+    `;
   }
 
   generateSectionId(text) {
@@ -338,10 +414,7 @@ class DocumentationApp {
 
     if (nextChapterIndex < this.chapters.length) {
       const nextChapter = this.chapters[nextChapterIndex];
-      const nextTitle =
-        nextChapter.localizedTitle ||
-        gettext(nextChapter.title) ||
-        nextChapter.title;
+      const nextTitle = nextChapter.localizedTitle || nextChapter.title;
       this.nextChapterTitle.textContent = nextTitle;
       this.nextChapterBtn.style.display = "inline-flex";
 
@@ -380,8 +453,7 @@ class DocumentationApp {
       const doc = new DOMParser().parseFromString(content, "text/html");
 
       // Index the chapter title (use localized title if available)
-      const chapterTitleForIndex =
-        chapter.localizedTitle || gettext(chapter.title) || chapter.title;
+      const chapterTitleForIndex = chapter.localizedTitle || chapter.title;
       this.searchData.push({
         id: searchId++,
         chapterSlug: chapter.slug,
@@ -544,7 +616,6 @@ class DocumentationApp {
       let activeSection = null;
       const containerRect = this.docContainer.getBoundingClientRect();
       const containerTop = containerRect.top;
-      const containerHeight = containerRect.height;
 
       // Find the heading that's currently in view
       headings.forEach((heading) => {
@@ -633,10 +704,22 @@ class DocumentationApp {
     const chapterSlug = parts[0];
     const sectionId = parts[1];
 
-    // Verify chapter exists
-    if (this.chapters.find((ch) => ch.slug === chapterSlug)) {
+    if (!this.chapters.find((ch) => ch.slug === chapterSlug)) return; // Invalid chapter slug in hash, ignore
+
+    const currentSlug = this.chapters[this.currentChapterIndex]?.slug;
+
+    if (chapterSlug === currentSlug) {
+      // Already on this chapter — just scroll, don't reload (preserves accordion state)
+      if (sectionId) {
+        const targetElement = document.getElementById(sectionId);
+        if (targetElement) {
+          const elementTop = targetElement.offsetTop;
+          const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
+          this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
+        }
+      }
+    } else {
       this.loadChapter(chapterSlug).then(() => {
-        // If there's a section ID, scroll to it after chapter loads
         if (sectionId) {
           setTimeout(() => {
             const targetElement = document.getElementById(sectionId);
@@ -669,7 +752,6 @@ class DocumentationApp {
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
-  fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/documentation");
   initOrgUrlRouting();

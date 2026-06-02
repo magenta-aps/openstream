@@ -7,7 +7,6 @@ import { showToast, token } from "../../../../utils/utils.js";
 import {
   DEFAULT_ASPECT_RATIO,
   getResolutionForAspectRatio,
-  getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
 import { populateStoreFromTemplates } from "./templateDataManager.js";
 
@@ -81,7 +80,10 @@ export async function fetchAllGlobalTemplatesAndPopulateStore(
     return true;
   } catch (err) {
     console.error("Error fetching global templates:", err);
-    showToast(gettext("Failed to load global templates: ") + err.message, "Error");
+    showToast(
+      gettext("Failed to load global templates: ") + err.message,
+      "Error",
+    );
     return false;
   }
 }
@@ -148,14 +150,13 @@ export async function createGlobalTemplate(options = {}) {
   const activeSlide =
     store.currentSlideIndex > -1 ? store.slides[store.currentSlideIndex] : null;
   const inferredAspectRatio =
-    activeSlide?.aspect_ratio || store.slides[0]?.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    activeSlide?.aspect_ratio ||
+    store.slides[0]?.aspect_ratio ||
+    DEFAULT_ASPECT_RATIO;
   const aspectRatio = providedAspectRatio || inferredAspectRatio;
   const resolution = getResolutionForAspectRatio(aspectRatio);
   const previewWidth = resolution?.width || store.emulatedWidth || 1920;
   const previewHeight = resolution?.height || store.emulatedHeight || 1080;
-  const snapAmount =
-    getDefaultCellSnapForResolution(previewWidth, previewHeight) || 1;
-
   const slideData = {
     elements: [],
     redoStack: [],
@@ -189,15 +190,15 @@ export async function createGlobalTemplate(options = {}) {
     }
 
     const createdTemplate = await resp.json();
-    showToast(
-      gettext("Global template created successfully."),
-      "Success",
-    );
+    showToast(gettext("Global template created successfully."), "Success");
     await fetchAllGlobalTemplatesAndPopulateStore(createdTemplate.id);
     return createdTemplate;
   } catch (err) {
     console.error("Error creating global template:", err);
-    showToast(gettext("Failed to create global template: ") + err.message, "Error");
+    showToast(
+      gettext("Failed to create global template: ") + err.message,
+      "Error",
+    );
     throw err;
   }
 }

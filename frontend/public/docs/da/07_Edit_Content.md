@@ -1,35 +1,248 @@
 # Redigér indhold
-*Dokumentation er på vej*
-<!-- I dette kapitel vil editoren for redigering af indhold blive forklaret. Denne editor-side kan tilgåes ved at åbne et stykke indhold (slideshow eller interaktiv) fra en afdelings Indhold-side, eller ved at åbne et stykke indhold direkte fra en afdelings Dashboard-side.
+I dette kapitel vil editoren for redigering af indhold blive introduceret. Editoren er det sted i OpenStream, hvor kreativiteten kan folde sig ud og indhold bliver skabt. Der findes mange muligheder og elementer at vælge i mellem for at skabe lige det indhold, du har brug for. Alle disse muligheder bliver forklaret på denne side.
 
-Redigering af globale og underorganisations skabeloner foregår i en lignende editor, der indeholder de samme elementer og funktioner, som ved redigering af afdelings indhold. Dog indgår der i skabelons editoren nogle ekstra funktioner og elementer, og disse bliver forklaret i [Afsnittet om skabeloner](#0x-Templates).
+Editoren kan tilgåes ved at åbne et stykke indhold (slideshow eller interaktiv) fra en afdelings [Indhold-side](#06_Branch_Subpages#632-rediger-eksisterende-indhold) eller ved at åbne et stykke indhold direkte fra en afdelings [Dashboard-side.](#06_Branch_Subpages#62-dashboard)
 
-Bemærk at indhold lavet på afdelingsniveau skal bygges på nogle eksisterende skabeloner...
+Redigering af globale og underorganisations skabeloner foregår i en lignende editor, der indeholder de samme elementer og funktioner, som ved redigering af afdelings indhold. Dog findes der ekstra funktioner og elementer i skabelons editoren, som bliver forklaret i [Afsnittet om skabeloner](#05_Templates).
 
-## 7.x Slideshows
-- Duration
-- Slide planlægning
+**Bemærk:** Indhold lavet på afdelingsniveau **skal** bygges ud fra eksisterende underorganisations skabeloner. Dette bliver også beskrevet i [Afsnittet om skabeloner](#05_Templates).
 
+## Tilstand af Indhold
+Der kan laves to forskellige slags indhold - Slideshows og Interaktiv indhold. Begge former for indhold har hver deres formål, som bliver forklaret herunder.
 
-## 7.x Interaktiv
-- Page explatation
-- Element links between pages
+### Slideshow
+Slideshows er indhold, der skal vises på ikke-interaktive infoskærme. Altså skærme, der formidler information uden at reagere ved klik fra en bruger. Der kan i et slideshow oprettes ét eller flere slides, der indeholder det ønskede indhold i form af tekst, billeder og meget andet. 
 
-## 7.x Add Elements
-- Different elements
+**Slide Varighed**  
+Hvert slide kan sættes til at have en bestemt varighed, før den skifter til næste slide. Varigheden kan redigeres ved klik på slidets ur-ikon ved overblikket over slides til venstre på siden:   
+![Slides varighed](/docs/docs_images/da/edit_content_slide_duration_da.png)   
+Tiden sættes i sekunder og er som standardindstilling sat til 5 sekunder.
 
-## 7.x Integration and Widgets
-xxx
+**Avanceret Slide Planlægning**  
+Det er muligt at have slides i et slideshow, som kun skal vises på bestemte tidspunkter. Dette kan eksempelvis være et slide, der kun skal vises på en specifik dato eller på bestemte dage og tidspunkter i løbet af en uge.  
+For at indstille dette, skal du klikke på slidets kalender-ikon ved overblikket over slides til venstre på siden:  
+![Avanceret slide planlægning](/docs/docs_images/da/edit_content_slide_planning_da.png)  
+Herefter åbner et modal vindue sig, hvori det er muligt at aktivere dato planlægning og vælge mellem en engangs aktivering eller en tilbagevende ugentlig aktivering. Indstil aktivering af slidet som ønsket og tryk derefter på "Gem Ændringer" for at gemme indstillingen. Herefter vil slidet kun blive vist som en del af slideshowet, når den er aktiv.
 
-## 7.x Layers
-- Layers side panel
-- Element settings (modal / side panel)
-(opdater link til element indstillinger ved skabelon docs)
+### Interaktiv 
+Interaktiv tilstand er til visning af indhold på interaktive skærme (også kaldet touchskærme). Altså skærme, der gør det muligt for brugere at klikke på dens indhold og styre visningen. Det kan eksempelvis være ved informationsskærme i det offentlige rum, hvor der ved brug af elementer, fungerende som knapper, kan klikkes fra et slide til et andet. Her skifter slides altså ikke af sig selv, men ved klik på link-indstillet elementer på slidet.  
 
-## 7.x Play Content
-- knap
+For at konfigurere et element til at fungere som knap, der linker til et andet slide, skal du i "Lag"-sidebaren klikke på "Link"-dropdown inputtet ved elementet. Her kan det ønskede slide vælges, som elementet skal linke hen til. Nu vil klik på det gældende element skifte til det valgte slide. Link knappens placering kan ses i eksemplet herunder:  
+![Interaktiv - linke element](/docs/docs_images/da/edit_content_interactive_link_da.png) 
 
-## 7.x Canvas view
-- Free-movement
-- Snapping
-- Fit vs Zoom -->
+## Slide oprettelse
+For at tilføje et slide skal du klikke på **+ Tilføj Slide** knappen til venstre på siden. Dette åbner et modal vindue, hvori der kan vælges, hvilken underorganisations skabelon slidet skal laves ud fra. Du kan søge efter skabeloner i søgefeltet, eller filtrere efter kategori og/eller tags. Der vises et preview af skabelonen til højre i vinduet, og slidets navn og varighed kan angives i bunden af vinduet. Slidet får automatisk et præ-lavet navn og en varighed på 5 sekunder, så det er derfor ikke et krav selv at give slidet et navn.   
+**Bemærk** - Der vil kun blive vist skabeloner i samme størrelsesforhold, som der er valgt til indholdet.  
+![Tilføj slide](/docs/docs_images/da/edit_content_add_slide_da.png) 
+
+### Redigering af slide navn
+Det er muligt at redigere navnet på et slide efter oprettelsen. Dette gøres ved at klikke på det nuværende navn, hvorefter det er muligt at redigere navnet. Tryk ud af feltet eller klik på enter for at gemme det nye navn.  
+![Rediger slide navn](/docs/docs_images/da/edit_content_edit_name_da.png) 
+
+## Elementer
+Der findes flere forskellige typer af elementer, der kan tilføjes til et slide. Udvalget ses i den øverste værktøjslinje, under "Tilføj Elementer". Dette åbner et modal vindue, hvor hvert element er vist: 
+![Add element window](/docs/docs_images/da/edit_content_add_element_da.png)   
+Alle elementer vil herunder blive introduceret:   
+
+### Billede og Video elementer
+Ved tilføjelse af et billede eller video element åbner et modal vindue, hvor organisationens mediefiler kan vælges. Ved billedelementet vises billedfiler og ved videoelementet vises videofiler. Det er muligt at uploade en ny mediefil ved klik på **Upload Billede** eller **Upload Video** knappen. Mediefiler uploadet af en afdeling vil også kunne benyttes af resten af organisationen. For at få vist andre afdelingers mediefiler, kan de tilvælges ved **Uploadet af**-dropdown knappen ved filtreringsmulighederne. Som standardindstilling bliver de globale mediefiler og afdelingens egne mediefiler vist.  
+
+Det er muligt at få vist mediefilerne med mørk baggrund ved klik på måne-ikonet i toppen af modal vinduet. Dette kan gøre det nemmere at se mediefiler med lyse farver. Der kan filtreres på visningen af mediefiler ved kategorier, filtyper (PNG, SVG, MP4 mm.) og tags. Det er også muligt at søge efter en mediefils titel i søgefeltet. Hvis der findes et større antal mediefiler, vil de blive vist på flere sider. Klik til næste side ved tallene eller pilene i bunden af vinduet.  
+
+Ved klik på ellipse tegnet (de tre prikker) ved hvert billede / video, kan filen forhåndsvises i et større format. Hvis billedet / videoen er uploadet af afdelingen, vil det også kunne redigeres (navn, kategori eller tags).
+
+![Indsæt billede](/docs/docs_images/da/edit_content_add_image_da.png) 
+
+**Billede indstillinger**  
+Når der klikkes på et billedelement på slidet i editoren, kan dens indstillinger ses i element-panelet længst til højre. Her kan billedet skiftes ud og en **billede editor** kan åbnes (beskæring, rotation mm.). Billedets **indstillinger for justering** (horisontalt og vertikalt) og **størrelse** (skaler, stræk eller original) kan også redigeres her.  
+
+**Video indstillinger**  
+Ved markering af et videoelement på slidet, dukker ligende indstillinger op i element-panelet. Her kan videoen skiftes ud og dens indstillinger for **lydstyrke** og **indstillinger for justering** (horisontalt og vertikalt) kan redigeres.  
+
+### Tekstboks element
+Ved tilføjelse af et tekstboks element dukker en tekstboks op på slidet. I dette element kan du skrive og indsætte din ønsket tekst. Ved element-panelet kan der vælges skrifttype og skriftfarve ud fra de globale tilgængelige skrifttyper. *(Læs mere om disse ved [Afsnittet om Globale indstillinger](#04_Global_Settings#41-skrifttyper-og-farver))*. Skriftstørrelse og indstillinger for fed, kursiv eller understreget skrift kan også indstilles ved element-panelet.
+
+**OBS:** Det er muligt for organisations administratorer at slå fed, kursiv og understreget tekst indstillinger fra for organisationen, hvis de tilgængelige skrifttyper ikke understøtter det. Læs mere om dette ved [Afsnittet om Brugerdefinerede skriftyper](#04_Global_Settings#411-brugerdefinerede-skrifttyper). 
+
+Ved element-panelet er det desuden muligt at justere teksten placering *(Venstre, center eller højre justeret, samt top, midt eller bund)*. Det er muligt at markere dele af teksten i en tekstboks og give teksten forskellige skrifttype, størrelse mm. i samme tekstboks.
+
+![Tekstboks](/docs/docs_images/da/edit_content_textbox_da.png) 
+
+### Integrationer og widgets
+Som noget helt særligt i OpenStream er det muligt at benytte integrationer og widgets i dit indhold. Det kan være alt fra at få automatisk hentet og vist åbningstider, til at hente og vise kommende begivender i kommunen. Vi har et udvalg af eksisterende integrationer og widgets, som kan gøres tilgængelig for organisationen, og der er mulighed for at få speciellavet en integration til lige det I har brug for. 
+
+Integrationer og widgets kan være smarte at benytte til at vise informationer, der har skiftende indhold, såsom en begivenhedsoversigt eller et køsystem. Det kan også bruges til at vise en nyhedsoversigt fra DR, vejret i dit lokalområde eller blot klokken og dagens dato. Integrations og widgets elementer bliver automatisk opdateret på skærmene løbende, så dit indhold viser brugerne de ønskede informationer. 
+
+Ved valg af et integrationer og widgets element dukker et modal vindue op med en oversigt over de tilgængelige integrationer og widgets. Herfra er det muligt at åbne et ønsket stykke indhold, hvorefter en formular til at indstille det valgte elementet kommer frem. Det er muligt at ændre disse indstillinger når som helst ved et eksisterende element på slidet. 
+
+Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vores nyhedsticker, der kan indstilles til at vise klokken, nyheder fra DR, samt vejret fra en ønsket lokation:  
+
+![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)
+
+### Integreret Webside element
+Ved Integreret Webside elementet *(globus ikonet)* kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside.
+
+### Form element
+Det er muligt at indsætte en form ved brug af form elementet. Dette kan være alt fra en firkant, trekant eller rundt element til hjerter, pile eller stjerner. Typen af form kan vælges ved "Skift Form" knappen, og dens omridse, farve og størrelse kan redigeres ved element-panelet.
+
+### Maske element
+Ved maske elementet er det muligt at vælge et stykke indhold (eks. billede, video eller farve) og derefter vælge en maske, som indholdet skal beskæres til. Det kunne som eksempel være et billede, der skal vises i en hjerte form, som eksemplet herunder viser:   
+![Maske element](/docs/docs_images/da/edit_content_mask_da.png) 
+Det valgte indhold kan tilpasses til at dække eller fylde ud, og masken kan ligeledes tilpasses til at følge indholdet eller strække sig.
+
+### Boks element
+Boks elementet minder om form elementet, men har en fast form af en boks. Dette element er god til at indsætte som værende et baggrundselement bag andre elementer, hvor dens farve kan fungere som baggrundsfarve.  
+
+**Tip:** Indsæt et boks element og træk dens størrelse ud til at fylde hele slidet. Derved er det muligt at sætte en baggrundsfarve på hele slidet.
+
+### HTML element
+HTML elementet gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved valg af HTML elementet bliver elementet tilføjet til slidet, hvor noget standard HTML er sat ind. Dette HTML kan redigeres fra element-panelet til højre, som kan udvides ved klip på "Pop ud-editor" knappen. I denne HTML kode kan der tilføjes CSS og JavaScript kode i hendholdsvis dens style og script tags.
+
+![HTML element](/docs/docs_images/da/edit_content_html_da.png) 
+
+### Tabel element
+Tabel elementet viser en tabel med et valgfrit antal rækker og kolonner. Ved struktur indstillingen i element-panelet kan dette indstilles, samt størrelsen af celler. Skriftstørrelsen og skrifttypen i tabellen kan også indstilles, samt de ønsket farver.   
+![Tabel element](/docs/docs_images/da/edit_content_table_da.png) 
+
+### QR element
+Dette elementet gør det muligt at oprette en QR-kode på et slide. URL'en, som QR koden skal linke til, tilføjes ved element-panelet, hvor kodens farve kombi også kan indstilles.  
+
+**OBS:** Hver opmærksom på at sætte en forgrunds- og baggrundsfarven med en vis konstrast, så koden bliver tydelig nok for brugerne at scanne.
+
+## Lag panel
+I højre side af indholds editoren kan to paneler ses. Det første panel er lag panelet:  
+![Lag panel](/docs/docs_images/da/edit_content_layer_panel_da.png) 
+I lag panelet ses alle elementerne på det viste slide. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
+
+### Ændring af navn   
+Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere ned, [Elementindstillinger](#76-elementindstillinger))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
+
+**OBS:** Hvis et element har nedestående ikon foran sig, betyder det, at elementets indstillinger er blevet låst fra skabelonens side. Derfor kan elementets navn og indstillinger ikke ændres.  
+![Låst element](/docs/docs_images/da/edit_content_locked_element_da.png) 
+
+### Skjul element  
+Ved elementet i lag panelet kan elementet skjules, ved at trykke på øje-ikonet.
+
+### Placering af element
+Det er muligt at ændre placeringen af et element i z-aksen via drag-and-drop ved lag panelet. Hold musen nede ved det element, du ønsker at rykke på i oversigten, og hiv det op eller ned i placering. 
+
+**OBS:** Hvis et element har nedestående ikon betyder det, at elementet har "Altid Øverst" element indstillingen slået til. Det er her kun muligt at placere et andet element over dette element, hvis det andet element også har denne indstilling slået til.
+
+![Altid øverst](/docs/docs_images/da/edit_content_top_element_da.png) 
+
+## Element panel - Indstillinger og styling
+Det sidste panel indeholder element indstillinger og styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle indstillinger og styling indstillinger kan sættes for et element:  
+![Element panel](/docs/docs_images/da/edit_content_element_panel_da.png) 
+I element panelet ses alle de muligheder, der findes til at redigere og style et element, samt sætte dens indstilinger. Hver sektion kan åbnes og lukkes ved klik på de små pil-ikoner.
+
+**OBS:** Elementet skal være markeret før dens indstillinger og styling kan ses og ændres i panelet.
+
+Herunder præsenteres styling og indstilling sektionerne:
+
+## Element Styling
+Under "Stil" i element panelet ses alle elementes styling indstillinger (vist med et pensel-ikon). Herunder forklares alle de tilgængelige styling indstillinger:
+
+### Baggrundsfarve
+Indstilling til at sætte en baggrundsfarve på elementet. Her kan der vælges mellem organisations farver, samt "Ingen", der giver elementet ingen baggrundsfarve.  
+![Baggrundsfarve](/docs/docs_images/da/edit_content_styling_background_da.png)  
+
+### Gennemsigtighed
+Indstilling til at ændre på elementets baggrunds gennemsigtighed eller hele elementets gennemsigtighed. Her er det muligt at skrive den ønskede værdi (procent) i inputfeltet eller benytte slideren.
+![Gennemsigtighed](/docs/docs_images/da/edit_content_styling_transparency_da.png)  
+
+### Kant
+Indstilling til at sætte en kant på elementet. Her kan tykkelsen og farven indstilles, samt hvilke sider, der skal have en kant.
+
+### Kant Radius
+Indstilling til at sætte en radius på elementets hjørner. Størrelsen på hjørne radiussen kan skrives i inputfeltet eller vælges med en slider. Som standard får alle hjørner en radius, men dette kan ændres ved at fravælge "Alle hjørner" checkboksen og tilvælge hvilke hjørner, der skal have radiussen.
+
+### Boksskygge
+Indstilling til at sætte en skygge på elementet. Her skal skyggens horisontale og vertikale størrelse sættes, samt mængden af sløring og spredning. Skyggens farve kan vælges ud fra organisationens farver. 
+
+### Roter
+Indstilling til at rotere elementet. Du kan skrive det ønskede antal grader elementet skal roteres i inputfeltet eller benytte slideren *(-180° - 180°)*. Det er også muligt at rotere et element ved at benytte rotations-håndtaget i toppen af et valgt element i slidet.
+
+### Sløring
+Indstilling til at tilføje sløring til elementet. Dette slører elementet en ønsket mængde *(mellem 0-50 px)*.
+
+### Gråskala
+Indstilling til at ændre elementets gråskala. Dette tilføjer en gråskala til elementet, der ændrer dens udseende til sort/hvid *(alt efter procent af gråskala)*.
+
+### Skalér
+Indstilling til at skalere elementet. Dette forstørrer elementet udfra dens originale størrelse *(x 1-5)*.
+
+### Polstring
+Indstilling til at sætte polstring på elementet. Dette tilføjer en polstring rundt om elementet, og bliver sat i procent.
+
+### Spejl
+Indstilling til at spejle elementet horisontalt eller vertikalt. Dette spejlvender elementer i den ønskede retning.
+
+## Elementindstillinger
+Under "Indstillinger" i element panelet ses elementindstillingerne (vist med et tandhjuls-ikon). Dette panel giver dig præcis kontrol over et elements placering, adfærd og grundlæggende egenskaber. Du skal markere et element for at få adgang til elementindstillingerne, som vist nedenfor:
+
+![Settings panel](/docs/docs_images/da/edit_content_element_settings_da.png)
+
+I elementindstillingspanelet kan du se alle de tilgængelige muligheder for elementets indstillinger.
+
+**OBS:** Elementet skal være markeret, før dets indstillinger kan ses og ændres i panelet.
+
+### Position & Størrelse
+Her kan du manuelt indtaste værdier for elementets X- og Y-position (koordinater på slidet) samt dets bredde og højde. Dette er egnet til præcis justering, hvor musen ikke er nøjagtig nok.
+
+### Fastgør Element
+Det er muligt at fastgøre et element, så den fremgår på alle slides i slideshowet. Dette kan være i tilfælde af, at der skal vises det samme element på alle slides, såsom et logo eller klokke-widget. Ved at markere denne tjekboks forbliver elementet synlig på alle slides.
+
+**OBS:** Hvis et element har denne indstilling sat til, vil det fremgå på alle slides, der bliver afspillet sammen det. Dette betyder, at hvis indholdet, hvori et element er blevet fastgjort, bliver kombineret i en afspilningsliste med andre stykke indhold, så vil elementet fremgå på alle slides i afspilningslisten. Dette gælder også hvis andet indhold bliver planlagt til at afspille kombineret med dette stykke indhold, hvor et element er fastgjort. Det kan derfor være en god ide også at give elementet "Altid Øverst"-indstillingen, så den ikke kommer til at ligge under andre elementer.
+
+### Lås Position & Størrelse
+Ved at markere denne tjekboks forhindrer du, at elementet flyttes eller ændres i størrelse ved en fejl. Dette er ideelt til færdige designs, der ikke skal rykkes på.
+
+### Bloker Markering
+Ved at markere denne tjekboks kan elementet ikke længere vælges direkte på slidet. Dette er praktisk for baggrundselementer, så de ikke kommer i vejen, når du arbejder med andre elementer. Elementet kan dog stadig tilgåes ved at klikke på det i lag panelet.
+
+### Altid Øverst
+Ved at markere denne tjekboks tvinger du elementet til at forblive over alle andre elementer på slidet. Som nævnt tidligere kan kun andre elementer med denne indstilling slået til ligge ovenpå det.
+
+### Bloker Redigering af Elementindstillinger
+Denne funktion kan kun ses og bruges i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger. Læs mere om dette i [kapitlet om Skabeloner](#05_Templates#532-bloker-redigering-af-et-elements-indstillinger).
+
+### Skift Element Type
+Ved "Skift element type" kan du ændre elementets type (f.eks. fra et billede til en boks) ved hjælp af en dropdown-menu. Dette ændrer elements type, men alle dens indstillinger og styling er stadig sat.
+
+### Slet Element
+'Slet Element'-knappen fjerner elementet fra slidet. Det er også muligt at slette et element ved at markere det og trykke på backspace-knappen på tasterturet, eller ved at højreklikke på elementet i slidet, hvorefter en menu dukker op, hvor 'Slet Element' er en mulighed.
+
+## Slide visning
+I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken i bunden, der kan ses her:   
+![Slide menu](/docs/docs_images/da/edit_content_slide_menu_da.png)
+
+Her kan du skifte mellem "Fri" og "Snapping" indstillingerne, der bestemmer hvordan elementerne bevæger sig i slidet, når du rykker på dem. Du kan også skifte mellem "Fit" og "Zoom" tilstand, der bestemmer visningen af slidet.
+
+### Fri bevægelse
+Fri bevægelse giver dig mulighed for at bevæge elementerne frit rundt på slidet uden nogle restriktioner eller guidning. Det betyder, at elementer kan rykkes ud over slidets kant. Det giver dig frihed til at placere elementer frit og hurtigt.
+
+### Snapping bevægelse
+Snapping bevægelse gør det nemmere for dig at placere elementer korrekt efter en ønsket struktur. Dette kan være ud fra et antal pixels eller et gitter med et bestemt antal rækker og kolonner. Klik på Snapping-knappen i bunden af slide-området for at skifte til denne bevægelse.
+
+**Tip:** Ved at markere "Vis Gitter", vil du kunne se det gitter, der er gældende. Dette gitter vil ikke være synligt på skærmene, men er kun til hjælp i redigeringsprocessen.
+
+**Pixel**   
+Pixel er valgt som standard snapping. Her kan der vælges et ønsket antal pixel, der afgør hvor stor en afstand elementerne bevæger sig. Eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke elementet 120px ad gangen.
+
+**Gitter**   
+Ved gitter er det muligt at indstille slidet til at have et ønsket antal rækker og kolonner. Det gør det muligt at opsætte et slide efter en gitter-struktur, som eksempelvis kunne være 4x6, som vist her *(første værdi er kolonner, anden værdi er rækker)*:
+![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
+
+### Fit og Zoom visning
+Slidet vises som standard i "Fit"-visning, der viser hele slidet. Dog er det muligt at vise slidet i "Zoom"-tilstand, hvor det er muligt at zoome ind eller ud. Dette vælges i nederste menu-linje længst til højre.
+
+## Afspil indhold
+I den øverste værktøjslinje ses en magenta farvet afspilnings-knap. Denne knap gør det muligt at se slideshowet i en forhåndsvisning i fuldskærm. For at afslutte forhåndsvisningen trykker du "Afslut".
+
+## Undo/redo
+I øverste værktøjslinje findes også undo/redo, også kaldet fortryd/gentag, knapperne. Disse knapper gør det muligt at fortryde sidste handling (Venstre pil) eller gentage sidste fortrydelse (Højre pil).
+
+## Automatisk gem
+Ændringer i slidet bliver automatisk gemt. Dette vises også i øverste værktøjslinje, hvor tidspunktet for sidste autogem er synligt.  
+
+**OBS:** Når ændringer gemmes i et slideshow, vil de blive synlige på alle skærme, der viser det gældende stykke indhold.

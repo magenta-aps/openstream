@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, shouldUseApiKeyInSlideTypeIframe } from "../../utils/utils";
+import {
+  escapeHTML,
+  queryParams,
+  shouldUseApiKeyInSlideTypeIframe,
+  splitSkipValues,
+  splitSkipValuesStrict,
+} from "../../utils/utils";
 
 import InfiniteMarquee from "vanilla-infinite-marquee";
 import { gettext } from "../../utils/locales";
@@ -11,10 +17,11 @@ import { gettext } from "../../utils/locales";
 const config = {
   location: queryParams.location || "",
   sub_locations: queryParams.sub_locations
-    ? queryParams.sub_locations.split("__")
+    ? splitSkipValues(queryParams.sub_locations)
     : [],
   // Get skipped events from URL, default to empty string
   skipped_events: queryParams.skipped_events || "",
+  skipped_events_booked_by: queryParams.skipped_events_booked_by || "",
 };
 
 // Marquee options from query params
@@ -108,30 +115,48 @@ async function fetchLocationData() {
 
 /**
  * Filters the list of bookings based on the skipped_events config.
- * Performs a case-insensitive match on the booking Activity (subject).
+ * Hides bookings whose title (Activity) or organizer (CustomerName) is in the
+ * respective skip list. Matching is case-insensitive and trimmed.
  */
 function filterSkippedEvents(bookings) {
-  if (!config.skipped_events || !Array.isArray(bookings)) {
+  if (
+    (!config.skipped_events && !config.skipped_events_booked_by) ||
+    !Array.isArray(bookings)
+  ) {
     return bookings;
   }
 
-  // Split, trim, and lowercase the skipped events list
-  const skippedList = config.skipped_events
-    .split("__")
-    .map((name) => name.trim().toLowerCase())
-    .filter((name) => name.length > 0);
+  // Split, trim, and lowercase both skip lists. Titles may carry legacy "__"
+  // data so use the fallback parser; organizers are a new field, so split
+  // strictly on SKIP_SEPARATOR.
+  const normalize = (values) =>
+    values
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name.length > 0);
+  const skippedTitles = normalize(splitSkipValues(config.skipped_events));
+  const skippedOrganizers = normalize(
+    splitSkipValuesStrict(config.skipped_events_booked_by),
+  );
 
-  if (skippedList.length === 0) {
-    return bookings;
+  let displayable = bookings;
+
+  if (skippedTitles.length > 0) {
+    displayable = displayable.filter((booking) => {
+      const subject = (booking.Activity || booking.ActivityType || "")
+        .trim()
+        .toLowerCase();
+      return !skippedTitles.includes(subject);
+    });
   }
 
-  return bookings.filter((booking) => {
-    // Check Activity/ActivityType against skipped list
-    const subject = (booking.Activity || booking.ActivityType || "").trim().toLowerCase();
-    
-    // If subject is in the skipped list, filter it out (return false)
-    return !skippedList.includes(subject);
-  });
+  if (skippedOrganizers.length > 0) {
+    displayable = displayable.filter((booking) => {
+      const organizer = (booking.CustomerName || "").trim().toLowerCase();
+      return !skippedOrganizers.includes(organizer);
+    });
+  }
+
+  return displayable;
 }
 
 async function fetchAndDisplayBookings() {
@@ -157,7 +182,7 @@ async function fetchAndDisplayBookings() {
     }
 
     const data = await response.json();
-    
+
     // Filter data before displaying
     if (data && data.data) {
       data.data = filterSkippedEvents(data.data);
@@ -229,7 +254,7 @@ function displayBookingsInCarousel(locationBookings) {
 
   const headerHeight = document.getElementById("header").clientHeight;
 
-  if (list.clientHeight > (bookingBody.clientHeight - headerHeight)) {
+  if (list.clientHeight > bookingBody.clientHeight - headerHeight) {
     // Add one empty booking entry to the end of the list if the marquee is running.
     // This creates a visual spacer when the list loops.
     const emptyBooking = document.createElement("div");
@@ -317,92 +342,9 @@ function createKmdBookingElement(booking, fallbackLocationName = "") {
         <div class="end-time">${endTimeStr}</div>
       </div>
       <div class="booking-info">
-        <div class="booking-title">${booking.Activity || booking.ActivityType || "Aktivitet"}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
-        ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${booking.CustomerName}</div>` : ""}
-      </div>
-    </div>
-  `;
-
-  return bookingElement;
-}
-
-function parseWinKASDate(input) {
-  if (!input && input !== 0) return null;
-  if (input instanceof Date) return input;
-
-  if (typeof input === "number" && isFinite(input)) {
-    const ms = input > 1e12 ? input : input * 1000;
-    const d = new Date(ms);
-    return isFinite(d.getTime()) ? d : null;
-  }
-
-  if (typeof input === "string") {
-    const isoTry = new Date(input);
-    if (isFinite(isoTry.getTime())) return isoTry;
-
-    const m = input
-      .trim()
-      .match(/^(\d{2})-(\d{2})-(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-    if (m) {
-      const [, dd, mm, yyyy, hh, min, sec] = m;
-      const d = new Date(
-        parseInt(yyyy, 10),
-        parseInt(mm, 10) - 1,
-        parseInt(dd, 10),
-        parseInt(hh, 10),
-        parseInt(min, 10),
-        parseInt(sec || "0", 10),
-      );
-      return isFinite(d.getTime()) ? d : null;
-    }
-  }
-
-  return null;
-}
-
-function createBookingElement(booking, fallbackLocationName = "") {
-  const bookingData = booking.booking_data || booking;
-  const locationName =
-    booking.sub_location || booking.location_name || fallbackLocationName || "";
-
-  const startTime = parseWinKASDate(bookingData.start);
-  const endTime = parseWinKASDate(bookingData.stop);
-
-  const timeFormatter = new Intl.DateTimeFormat("da-DK", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-  const safeFormatTime = (d) => {
-    if (!d || !isFinite(d.getTime())) return "--:--";
-    return timeFormatter.format(d);
-  };
-
-  const startTimeStr = safeFormatTime(startTime);
-  const endTimeStr = safeFormatTime(endTime);
-
-  const now = new Date();
-  let statusClass = "upcoming";
-  if (startTime && endTime) {
-    if (now >= startTime && now <= endTime) statusClass = "ongoing";
-    else if (now > endTime) statusClass = "completed";
-  }
-
-  const bookingElement = document.createElement("div");
-  bookingElement.className = `booking-entry ${statusClass}`;
-
-  bookingElement.innerHTML = `
-    <div class="booking-details">
-      <div class="time-column">
-        <div class="start-time">${startTimeStr}</div>
-        <div class="time-divider"></div>
-        <div class="end-time">${endTimeStr}</div>
-      </div>
-      <div class="booking-info">
-        <div class="booking-title">${bookingData.subject || "Untitled Booking"}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${locationName || "Ikke angivet"}</div>
-        ${bookingData.booked_by ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${bookingData.booked_by}</div>` : ""}
+        <div class="booking-title">${escapeHTML(booking.Activity || booking.ActivityType || "Aktivitet")}</div>
+        <div class="booking-location"><strong>Lokale:</strong> ${escapeHTML(locationName || "Ikke angivet")}</div>
+        ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${escapeHTML(booking.CustomerName)}</div>` : ""}
       </div>
     </div>
   `;

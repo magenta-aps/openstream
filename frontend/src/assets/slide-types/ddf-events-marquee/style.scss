@@ -1,0 +1,132 @@
+/* SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> */
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+@use "../../scss/colors" as *;
+@use "../../scss/marquee";
+
+/* Root variables for the marquee */
+// Default is dark theme
+:root {
+  --bg-color: #{$darkest-gray};
+  --event-primary-text-color: #{$white};
+  --location-text-color: #a2badc;
+  --price-color: #{$secondary-accent};
+  --time-color: #{$warning-yellow};
+  --date-header-bg: #{$secondary-hover};
+  --border-color: #{$white};
+}
+
+[data-bs-theme="light"] {
+  --bg-color: #{$white};
+  --event-primary-text-color: #04042f;
+  --location-text-color: #607794;
+  --price-color: #{$secondary-tab};
+  --time-color: #936b00;
+  --date-header-bg: #ddddf0;
+  --border-color: #d8d8d8;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-color);
+}
+
+* {
+  font-family: Figtree, sans-serif;
+}
+
+/* === 2. The Fixed-Size Header === */
+#header {
+  background-color: #04042f;
+  color: $white;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  padding: 1.5rem 1rem;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.location-name-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5em;
+}
+
+.location-name {
+  word-break: break-word;
+  text-align: left;
+}
+
+.no-events {
+  font-size: 20px;
+  font-weight: normal;
+  color: var(--event-primary-text-color);
+  margin: 1rem;
+}
+
+.date-display {
+  text-align: right;
+  font-weight: bold;
+}
+
+.event-entry {
+  background: var(--bg-color);
+  padding: 1.5rem 1rem;
+  border-bottom: 2px solid var(--border-color);
+  width: 100vw;
+}
+
+.event-details {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.events-date--sticky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.events-date {
+  background-color: var(--date-header-bg);
+  color: var(--event-primary-text-color);
+  font-weight: 600;
+  padding: 0.25rem 1rem;
+  margin-bottom: 0;
+  font-size: 16px;
+}
+
+.time-container .time {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--time-color);
+  margin: 0;
+}
+
+.event-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  .event-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--event-primary-text-color);
+  }
+
+  .event-location {
+    font-size: 14px;
+    color: var(--location-text-color);
+  }
+}

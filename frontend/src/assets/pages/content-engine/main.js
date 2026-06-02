@@ -1,11 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import {
   queryParams,
   selectedSubOrgID,
@@ -17,7 +13,7 @@ import {
   initCollapseLeftSidebarBtn,
   initOrgUrlRouting,
 } from "../../utils/utils.js";
-import { getCurrentAspectRatio } from "./modules/core/addSlide.js";
+import { initAddElementMenu } from "./modules/core/addElementMenu.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
 import { initContextMenu } from "./modules/core/contextMenu.js";
 import { initDeleteElement } from "./modules/core/deleteElement.js";
@@ -35,18 +31,6 @@ import { initTemplateEditor } from "./modules/core/templateDataManager.js";
 import { initUndoRedo } from "./modules/core/undoRedo.js";
 import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResolution.js";
 import "./modules/core/keyboardShortcuts.js";
-import { initSelectedElementBackgroundColor } from "./modules/element_formatting/backgroundColor.js";
-import { initSelectedElementBorder } from "./modules/element_formatting/border.js";
-import { initBorderRadius } from "./modules/element_formatting/borderRadius.js";
-import { initBoxShadow } from "./modules/element_formatting/boxShadow.js";
-import { initBlur } from "./modules/element_formatting/blur.js";
-import { initGrayscale } from "./modules/element_formatting/grayscale.js";
-import { initSelectedElementOffset } from "./modules/element_formatting/offset.js";
-import { initOpacity } from "./modules/element_formatting/opacity.js";
-import { initSelectedElementPadding } from "./modules/element_formatting/padding.js";
-import { initRotate } from "./modules/element_formatting/rotate.js";
-import { initMirror } from "./modules/element_formatting/mirror.js";
-import { initSelectedElementScale } from "./modules/element_formatting/scale.js";
 import { initPersistElement } from "./modules/element_formatting/persistElement.js";
 import { initLockElement } from "./modules/element_formatting/lockElement.js";
 import { initEmbedWebsite } from "./modules/elements/embedWebsiteElement.js";
@@ -55,7 +39,6 @@ import { addIframe, initIframe } from "./modules/elements/iframeElement.js";
 import { initImageElement } from "./modules/elements/imageElement.js";
 import { initShape } from "./modules/elements/shapeElement.js";
 import { initMaskElement } from "./modules/elements/maskElement.js";
-import { initBoxElement } from "./modules/elements/boxElement.js";
 import { initTableElement } from "./modules/elements/tableElement.js";
 import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
@@ -73,15 +56,15 @@ import {
 } from "./modules/utils/mediaElementUtils.js";
 import { initSlideshowPlayer } from "./modules/core/slideshowPlayer.js";
 import { exitPlayerMode } from "./modules/core/playerMode.js";
-import { store } from "./modules/core/slideStore.js";
-import {
-  fetchAndInitializeFonts,
-  waitForFontsReady,
-} from "./modules/utils/fontUtils.js";
+import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
-import initSlideElementsSidebar from "./modules/core/slideElementsSidebar.js";
+import {
+  initSlideElementsSidebar,
+  initElementSettingsSidebar,
+} from "./modules/core/slideElementsSidebar.js";
+import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
 import { initTemplateFilterControls } from "./modules/core/templateFilterControls.js";
 import { initGlobalTemplateEditor } from "./modules/core/globalTemplateDataManager.js";
@@ -92,12 +75,8 @@ import {
 import * as bootstrap from "bootstrap";
 import { openCreateSuborgTemplateModal } from "./modules/modals/suborgTemplatesModal.js";
 
-
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
-(async () => {
-  await fetchUserLangugage();
-  translateHTML();
-})();
+translateHTML();
 
 let activeNavLink = "";
 
@@ -122,27 +101,14 @@ const initCommonEditorFeatures = () => {
   initImageEditorModal();
   initVideoElement();
   initEmbedWebsite();
-  initSelectedElementBackgroundColor();
-  initSelectedElementBorder();
-  initBorderRadius();
-  initOpacity();
-  initBoxShadow();
-  initBlur();
-  initGrayscale();
-  initRotate();
-  initMirror();
   initDuplicateElement();
   initVirtualPreviewResolution();
-  initSelectedElementPadding();
-  initSelectedElementOffset();
-  initSelectedElementScale();
   initContextMenu();
   initIframe();
   initMediaAlignment();
   initMuteButtons();
   initShape();
   initMaskElement();
-  initBoxElement();
   initHtmlElement();
   initTableElement();
   initCollapseLeftSidebarBtn();
@@ -154,6 +120,7 @@ const initCommonEditorFeatures = () => {
   initLockElement();
   initPlaceholderElement();
   initQRCodeElement();
+  initAddElementMenu();
 };
 
 const disableAspectRatioControls = () => {
@@ -237,6 +204,8 @@ if (queryParams.mode === "edit") {
     initAddSlide();
     // init slide elements sidebar UI
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
+    initElementStyleSidebar();
     initCommonEditorFeatures();
   }
 }
@@ -261,14 +230,11 @@ if (queryParams.mode === "template_editor") {
     console.warn("exitPlayerMode failed or no player state:", e);
   }
 
-  let initSuccessful = false;
+  let initSuccessful;
 
   if (isGlobalTemplateScope) {
     const result = await initGlobalTemplateEditor().catch((err) => {
-      console.error(
-        gettext("Error initializing global template editor:"),
-        err,
-      );
+      console.error(gettext("Error initializing global template editor:"), err);
       return false;
     });
     initSuccessful = Boolean(result);
@@ -302,6 +268,8 @@ if (queryParams.mode === "template_editor") {
     initCommonEditorFeatures();
     // init slide elements sidebar UI
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
+    initElementStyleSidebar();
     initTemplateFilterControls();
     const playBtn = document.getElementById("playBtn");
     if (playBtn) {
@@ -313,14 +281,13 @@ if (queryParams.mode === "template_editor") {
     if (addSlideBtn) {
       addSlideBtn.style.display = "none";
     }
-    const elementLinkDropdown = document.getElementById("elementLinkDropdown");
-    if (elementLinkDropdown) {
-      elementLinkDropdown.style.display = "none";
-    }
 
     const sectionButtons = document.querySelector(".section-buttons");
     if (isGlobalTemplateScope) {
-      if (sectionButtons && !sectionButtons.querySelector("#addGlobalTemplateBtn")) {
+      if (
+        sectionButtons &&
+        !sectionButtons.querySelector("#addGlobalTemplateBtn")
+      ) {
         const wrapper = document.createElement("div");
         const addGlobalTemplateBtn = document.createElement("button");
         addGlobalTemplateBtn.className = "btn btn-primary";
@@ -422,6 +389,8 @@ if (queryParams.mode === "suborg_templates") {
     // Then initialize common editor features
     initCommonEditorFeatures();
     initSlideElementsSidebar();
+    initElementSettingsSidebar();
+    initElementStyleSidebar();
     initTemplateFilterControls();
 
     // Hide unnecessary buttons
@@ -434,10 +403,6 @@ if (queryParams.mode === "suborg_templates") {
     if (addSlideBtn) {
       addSlideBtn.style.display = "none";
     }
-    const elementLinkDropdown = document.getElementById("elementLinkDropdown");
-    if (elementLinkDropdown) {
-      elementLinkDropdown.style.display = "none";
-    }
 
     // Add "Create Template from Global" button
     const addTemplateBtn = document.createElement("div");
@@ -446,7 +411,7 @@ if (queryParams.mode === "suborg_templates") {
     )}</button>`;
 
     addTemplateBtn.addEventListener("click", () => {
-        openCreateSuborgTemplateModal(suborgId);
+      openCreateSuborgTemplateModal(suborgId);
     });
 
     const sectionButtons = document.querySelector(".section-buttons");
@@ -524,11 +489,6 @@ function generalInit() {
   }, 2000);
   makeActiveInNav(activeNavLink);
   initOrgUrlRouting();
-}
-
-const signOutBtn = document.getElementById("signOutBtn");
-if (signOutBtn) {
-  signOutBtn.addEventListener("click", signOut);
 }
 
 initSignOutButton();

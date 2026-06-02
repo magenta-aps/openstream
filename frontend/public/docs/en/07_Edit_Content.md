@@ -1,34 +1,246 @@
 # Edit Content
-*Documentation is in progress*
-<!-- I dette kapitel vil editoren for redigering af indhold blive forklaret. Denne editor-side kan tilgåes ved at åbne et stykke indhold (slideshow eller interaktiv) fra en afdelings Indhold-side, eller ved at åbne et stykke indhold direkte fra en afdelings Dashboard-side.
+In this chapter, you will find an introduction to the editor and all of its components. The editor is where you can be creative and where content is created. There are lots of possibilities within the editor, for you to create the content, you specifically need. All of these possibilities will be presented and explained on this page.
 
-Redigering af globale og underorganisations skabeloner foregår i en lignende editor, der indeholder de samme elementer og funktioner, som ved redigering af afdelings indhold. Dog indgår der i skabelons editoren nogle ekstra funktioner og elementer, og disse bliver forklaret i [Afsnittet om skabeloner](#0x-Templates).
+The editor is accesible either by opening a piece of content (slideshow or interactive) from a branch [Content site](#06_Branch_Subpages#632-edit-existing-content) or by opening a piece of the content directly from a branch [Dashboard site](#06_Branch_Subpages#62-dashboard).
 
-Bemærk at indhold lavet på afdelingsniveau skal bygges på nogle eksisterende skabeloner...
+Editing global and sub-organization templates takes place in a similar editor, which contains the same elements and functions as those used when editing branch content. However, the template editor includes additional features and elements, which are explained in the [section regarding templates](#05_Templates).
 
-## 7.x Slideshows
-- Duration
-- Slide planlægning
+**Note:** Content created at the branch level **must** be built based on existing sub-organization templates. This is also described in the [section regarding templates](#05_Templates).
 
+## State of Content
+Two different types of content can be created - Slideshows and Interactive Content. Both forms of content serve their own specific purposes, which are explained below.
 
-## 7.x Interaktiv
-- Page explatation
-- Element links between pages
+### Slideshow
+Slideshows are content intended for display on non-interactive information screens, which is screens that convey information without reacting to user clicks. Within a slideshow, you can create one or more slides containing the desired content in the form of text, images, and much more.
 
-## 7.x Add Elements
-- Different elements
+**Slide duration**   
+Each slide can be set to a specific duration before it transitions to the next. The duration can be edited by clicking the slide's clock icon in the slide overview located on the left side of the page:   
+![Slide duration](/docs/docs_images/en/edit_content_slide_duration_en.png)   
+The duration is set in seconds and is set to 5 seconds by default.
 
-## 7.x Integration and Widgets
-xxx
+**Advanced Slide Scheduling**   
+It is possible to have slides within a slideshow that should only be displayed at specific times. For example, this could be a slide that only appears on a specific date or on certain days and times during the week. To configure this, click the slide's calendar icon in the slide overview on the left side of the page:   
+![Advanced slide scheduling](/docs/docs_images/en/edit_content_slide_planning_en.png)   
+A modal window will then open, where you can enable date scheduling and choose between a one-time activation or a recurring weekly activation. Configure the slide activation as desired and then click "Save Changes" to save the setting. Once configured, the slide will only appear as part of the slideshow when it is active.
 
-## 7.x Layers
-- Layers side panel
-- Element settings (modal / side panel)
+### Interactive
+Interactive content is for displaying content on interactive screens (also known as touchscreens). These are screens that allow users to click on the content and control the display. For example, this could be information screens in public spaces where elements, functioning as buttonsm allow users to click from one slide to another. In this mode slides do not change automatically, instead they transition when link-configured elements on the slide are clicked.
 
-## 7.x Play Content
-- knap
+To configure an element to function as a button that links to another slide, go to the "Layers" sidebar and click the "Link" dropdown input for that element. Here, you can select the specific slide you want the element to link to. Once set, clicking that element will switch the view to the chosen slide. The location of the link button can be seen in the example below:
+![Interactive - link element](/docs/docs_images/en/edit_content_interactive_link_en.png)
 
-## 7.x Canvas view
-- Free-movement
-- Snapping
-- Fit vs Zoom -->
+## Slide Creation
+To add a slide, click the **+ Add Page / + Add Slide** button on the left side of the page. This opens a modal window where you can select which sub-organization template the slide should be based on. You can search for templates in the search field or filter by category and/or tags. A preview of the template is displayed on the right side of the window, and the slide's name and duration can be specified at the bottom. The slide is automatically given a pre-made name and a duration of 5 seconds, so providing a custom name is not a requirement.
+
+**Note:** Only templates with the same aspect ratio as the one selected for the content will be displayed.   
+![Add slide](/docs/docs_images/en/edit_content_add_slide_en.png) 
+
+### Editing Slide Names
+It is possible to edit the name of a slide after it has been created. This is done by clicking the current name, which enables editing. Click outside the field or press Enter to save the new name.
+![Edit slide name](/docs/docs_images/en/edit_content_edit_name_en.png) 
+
+## Elements
+There are several different types of elements that can be added to a slide. The selection can be found in the top toolbar under the "Add Elements". Clicking this will open a modal window, where each element is represented. By hovering your mouse over the icons, you can see the name of each element:
+![Add element window](/docs/docs_images/en/edit_content_add_element_en.png)   
+All elements will be introduced below:
+
+### Image and Video Elements
+When adding an image or video element, a modal window opens where the organization's media files can be selected. The image element displays image files, while the video element displays video files. It is possible to upload a new media file by clicking the **Upload Image** or **Upload Video** button. Media files uploaded by a branch can also be used by the rest of the organization. To view media files from other branches, they can be selected via the **Uploaded by** dropdown menu in the filtering options. By default, global media files and the branch's own media files are shown.
+
+You can view the media files with a dark background by clicking the **moon icon** at the top of the modal window. This can make it easier to see media files with light colors. Media files can be filtered by category, file type (PNG, SVG, MP4, etc.), and tags. It is also possible to search for a media file's title in the search field. If there are a large number of media files, they will be displayed across multiple pages. Navigate to the next page using the numbers or arrows at the bottom of the window.
+
+By clicking the ellipsis (the three dots) on each image/video, the file can be previewed in a larger format. If the image/video was uploaded by the branch, it can also be edited (name, category, or tags).
+
+![Add image](/docs/docs_images/en/edit_content_add_image_en.png) 
+
+**Image Settings**   
+When an image element is clicked on the slide in the editor, its settings can be seen in the element panel on the far right. Here the image can be replaced and an **image editor** can be opened (crop, rotation, etc.). The image's **alignment settings** (horizontal and vertical) and **size** (scaled, stretched or original) can also be edited here.
+
+**Video Settings**   
+When selecting a video element on the slide, similar settings appear in the element panel. Here the video can be swapped out and its **volume** and **alignment settings** (horizontal and vertical) settings can be edited.
+
+### Text Box Element
+When adding a text box element, a text box appears on the slide. In this element you can write and insert your desired text. At the element panel, the font and font color can be selected from the globally available fonts. *(Read more about these at [Global Settings Section](#04_Global_Settings#41-fonts-and-colors))*. Font size and options for bold, italic or underlined text can also be set at the element panel.
+
+**Note:** Organization administrators can disable bold, italic, and underline text settings for the organization if the available fonts do not support them. Read more about this in [the Section on Custom Fonts](#04_Global_Settings#411-custom-fonts).
+
+Furthermore, the element panel allows you to adjust the text alignment *(left, center, or right-aligned, as well as top, middle, or bottom)*. It is possible to highlight specific parts of the text within a text box and apply different fonts, sizes, etc., within the same box.
+
+![Text box](/docs/docs_images/en/edit_content_textbox_en.png) 
+
+### Integrations and Widgets
+As a unique feature of OpenStream, you can utilize integrations and widgets in your content. This can range from automatically retrieving and displaying opening hours to fetching and showing upcoming events in the municipality. We offer a selection of existing integrations and widgets that can be made available to your organization, and we also offer the possibility of custom-building an integration tailored to your specific needs.
+
+Integrations and widgets can be smart to use to display information that has changing content, such as an event overview or a queue system. It can also be used to show a news overview from DR (Danmarks Radio), the weather in your local area or simply the time and today's date. Integration and widget elements are automatically updated on the screens continuously, so that your content shows users the desired information. 
+
+When selecting an integrations and widgets element, a modal window appears with an overview of the available integrations and widgets. From here it is possible to open a desired piece of content, after which a form to set the selected element appears. It is possible to change these settings at any time for an existing element on the slide.
+
+An example of a dynamic content element can be seen below. This shows our News Ticker, which can be configured to display the time, news from DR, and the weather for a chosen location:
+
+![Newssticker](/docs/docs_images/en/edit_content_newssticker_en.png) 
+
+### Integrated Website Element
+With the Integrated Website element *(the globe icon)*, an element with an integrated website can be inserted. This element is for displaying a desired website on a slide, which could for example be your own website.
+
+### Shape Element
+It is possible to insert a form using the form element. This can be anything from a square, triangle or round element to hearts, arrows or stars. The type of shape can be selected at the "Change Shape" button, and its outline, color and size can be edited at the element panel.
+
+### Mask Element
+With the mask element, you can select a piece of content (e.g., an image, video, or color) and then choose a mask to crop that content into. For example, this could be an image displayed in the shape of a heart, as shown in the example below:
+![Mask element](/docs/docs_images/en/edit_content_mask_en.png)
+The selected content can be adjusted to cover or fill the area, and the mask can similarly be adjusted to follow the content or stretch to fit.
+
+### Box Element
+The box element is similar to the shape element but has a fixed box shape. This element is ideal for use as a background element behind other elements, where its color can serve as a backdrop.
+
+**Tip:** Insert a box element and stretch its size to fill the entire slide. This allows you to set a background color for the whole slide.
+
+### HTML Element
+The HTML element makes it possible to create HTML, CSS and JavaScript code that will act as its own element on the slide. When selecting the HTML element, the element is added to the slide, where some standard HTML is inserted. This HTML can be edited from the element panel on the right, which can be expanded by clicking the "Pop out editor" button. In this HTML code, CSS and JavaScript code can be added in its style and script tags, respectively.
+
+![HTML element](/docs/docs_images/en/edit_content_html_en.png)
+
+### Table Element
+The Table element displays a table with an optional number of rows and columns. The structure setting, as well as the size of cells, can be set in the element panel. The font size and font in the table can also be set, as well as the desired colors.
+![Table element](/docs/docs_images/en/edit_content_table_en.png)
+
+### QR Element
+This element allows you to create a QR code on a slide. The URL to which the QR code must link is added at the element panel, where the color combination of the code can also be set.
+
+**Note:** Please ensure that you set a foreground and background color with sufficient contrast so the code remains clear enough for users to scan.
+
+## Layers Panel
+On the right side of the content editor two panels can be seen. The first panel is the layers panel:
+![Layer panel](/docs/docs_images/en/edit_content_layer_panel_en.png) 
+The Layers Panel displays all the elements on the current slide. The panel can be opened and closed using the arrow icon at the top of the panel. The order of the elements is based on their position on the z-axis of the slide, this means that the top element in the list is the one positioned in the very front on the slide.
+
+### Changing Element Names
+For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
+
+**Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.
+![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
+
+### Hide Element
+By the element in the layers panel, you can hide the element by clicking the eye icon.
+
+### Element Placement
+It is possible to change an element's position on the z-axis via drag-and-drop in the layers panel. Hold the mouse button down on the element you wish to move in the overview and drag it up or down in the order.
+
+**Note:** If an element features the icon shown below, it means the "Always on Top" setting is enabled for that element. In this case, another element can only be placed above it if that element also has this setting enabled.
+
+![Always top](/docs/docs_images/en/edit_content_top_element_en.png) 
+
+## Element panel - Settings and styling
+The last panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
+![Element styling panel](/docs/docs_images/en/edit_content_element_panel_en.png)
+The element panel shows all the options available to edit and style an element, as well as set its settings. Each section can be opened and closed by clicking on the small arrow icons.
+
+**NOTE:** The element must be selected before its settings and styling can be viewed and changed in the panel.
+
+The styling and setting sections are presented below:
+
+## Element Styling
+Under "Styling" in the element panel, you can see all the elements' styling settings (shown with a brush icon). All the available styling options are explained below:
+
+### Background Color
+Settings to apply a background color to the element. You can choose between the organization's colors or "None," which leaves the element without a background color.
+![Background color](/docs/docs_images/en/edit_content_styling_background_en.png)
+
+### Opacity
+Settings to change the opacity of the element's background or the opacity of the entire element. Here, it is possible to enter the desired value (percentage) in the input field or use the slider.
+![Opacity](/docs/docs_images/en/edit_content_styling_transparency_en.png)
+
+### Border
+Settings to apply a border to the element. Here, you can adjust the thickness and color, as well as specify which sides should have a border.
+
+### Border Radius
+Settings to apply a radius to the element's corners. The size of the corner radius can be entered in the input field or adjusted using a slider. By default, all corners receive a radius, but this can be changed by deselecting the "All corners" checkbox and selecting specifically which corners should have the radius applied.
+
+### Box Shadow
+Settings to apply a shadow to the element. Here, the shadow's horizontal and vertical size must be set, along with the amount of blur and spread. The color of the shadow can be selected from the organization's colors.
+
+### Rotate
+Settings to rotate the element. You can enter the desired number of degrees for the rotation in the input field or use the slider *(-180° to 180°)*. It is also possible to rotate an element by using the rotate-handle at the top of the element in the slide, when selected.
+
+### Blur
+Settings to add a blur effect to the element. This blurs the element by a desired amount *(between 0-50 px)*.
+
+### Grayscale
+Settings to adjust the element's grayscale. This applies a grayscale effect to the element, changing its appearance to black and white *(depending on the grayscale percentage)*.
+
+### Scale
+Settings to scale the element. This enlarges the element based on its original size *(x 1-5)*.
+
+### Padding
+Settings to apply padding to the element. This adds space around the element and is set as a percentage.
+
+### Mirror
+Settings to mirror the element horizontally or vertically. This flips the element in the desired direction.
+
+## Element Settings
+Under "Settings" in the element panel you can see the element settings (shown with a gear icon). This panel gives you precise control over an element's placement, behavior, and basic properties. You must select an item to access the item settings, as shown below:   
+![Settings panel](/docs/docs_images/en/edit_content_element_settings_en.png)   
+In the element settings panel, you can see all the available options for the settings of the element.
+
+**Note:** The element must be selected before its settings can be viewed and modified in the panel.
+
+### Position & Size
+Here you can manually enter values for the element's X and Y position (coordinates on the slide) as well as its Width and Height. This is useful for precise adjustments where the mouse is not accurate enough.
+
+### Pin Element
+It is possible to pin an element so that it appears on all slides in the slideshow. This could be in case the same element needs to appear on all slides, such as a logo or clock widget. By checking this checkbox, the element remains visible on all slides.
+
+**Note:** If an element has this option set, it will appear on all slides played along side it. This means that if the content in which an element has been pinned is combined in a playlist with other pieces of content, then the element will appear on all slides in the playlist. This also applies if other content is scheduled to play combined with this piece of content where an element is pinned. It may therefore be a good idea to also give the element the "Always On Top" setting, so that it does not end up being behind other elements.
+
+### Lock Position & Size
+By enabling this checkbox, you prevent the element from being moved or resized by mistake. This is ideal for finished designs that should remain fixed.
+
+### Block Selection
+By checking this checkbox, the element can no longer be selected directly on the slide. This is handy for background elements so they don't get in the way when you're working with other elements. However, the element can still be accessed by clicking on it in the Layers panel.
+
+### Always on top
+By enabling this checkbox, you force the element to remain above all other elements on the slide. As mentioned previously, only other elements with this setting enabled can be placed on top of it.
+
+### Block Editing of Element Settings
+This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#532-block-editing-of-an-elements-settings).
+
+### Change Element Type
+With "Change element type" you can change the element's type (eg from an image to a box) using a dropdown menu. This changes the element's type, but all its settings and styling are still set.
+
+### Delete Element   
+The 'Delete Element' button removes the element from the slide. It is also possible to delete an element by selecting it and pressing the backspace button on the keyboard, or by right-clicking on the element in the slide, after which a menu will appear where 'Delete Element' is an option.
+
+## Slide view   
+In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom, which can be seen here:   
+![Slide menu](/docs/docs_images/en/edit_content_slide_menu_en.png)   
+
+Here you can switch between the "Free" and "Snapping" settings, which determine how the elements move in the slide when you move them. You can also switch between "Fit" and "Zoom" mode, which determines the display of the slide.
+
+### Free movement
+Free movement allows you to move the elements freely around the slide without any restrictions or guidance. This means that elements can be moved beyond the edge of the slide. It gives you the freedom to place elements freely and quickly.
+
+### Snapping motion
+Snapping motion makes it easier for you to place elements correctly according to a desired structure. This can be based on a number of pixels or a grid with a certain number of rows and columns. Click the Snapping button at the bottom of the slide area to switch to this motion.
+
+**Tip:** By checking "Show Grid" you will be able to see the grid that is active. This grid will not be visible on the screens, but is only to aid in the editing process.
+
+**Pixels**   
+Pixel is selected as the default snapping. Here, a desired number of pixels can be selected, which determines how far the elements move. For example, the value 20 will move an element 20px at a time, and 120 will move the element 120px at a time.
+
+**Grid**   
+With grids, it is possible to set the slide to have a desired number of rows and columns. It makes it possible to set up a slide according to a grid structure, which could for example be 4x6, as shown here *(first value is columns, second value is rows)*:   
+![Gitter movement](/docs/docs_images/en/edit_content_grid_en.png)  
+
+### Fit and Zoom view
+By default, the slide is displayed in "Fit" view, which shows the entire slide. However, it is possible to show the slide in "Zoom" mode, where it is possible to zoom in or out. This is selected in the bottom menu bar on the far right.
+
+## Play content
+In the top toolbar, a magenta colored play button is visible. This button allows you to view the slideshow in a full-screen preview. To exit the preview, press "Exit".
+
+## Undo/redo
+The top toolbar also contains the undo/redo buttons. These buttons allow you to undo the last action (Left arrow) or redo the last undo (Right arrow).
+
+## Automatic save
+Changes to the slide are automatically saved. This is also shown in the top toolbar, where the time of the last autosave is visible.  
+
+**Note:** When changes are saved to a slideshow, they will be visible on all screens showing the current piece of content.

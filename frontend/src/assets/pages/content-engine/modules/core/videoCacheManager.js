@@ -220,7 +220,10 @@ class VideoCacheManager {
       });
       videoElement.src = cachedUrl;
     } catch (error) {
-      console.warn(`Failed to upgrade video ${videoId} to cached version`, error);
+      console.warn(
+        `Failed to upgrade video ${videoId} to cached version`,
+        error,
+      );
     }
   }
 

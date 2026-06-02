@@ -30,7 +30,9 @@ function toggleElementLock() {
         gettext("This element's settings are enforced by the template."),
         "Info",
       );
-    } catch (err) {}
+    } catch (err) {
+      console.warn("Failed to show toast:", err);
+    }
     return;
   }
 
@@ -52,9 +54,7 @@ function toggleElementLock() {
       ? store.selectedElement._resizeHandles
       : store.selectedElement._resizeHandle
         ? [store.selectedElement._resizeHandle]
-        : Array.from(
-            store.selectedElement.querySelectorAll(".resize-handle"),
-          );
+        : Array.from(store.selectedElement.querySelectorAll(".resize-handle"));
     resizeHandles.forEach((handle) => {
       handle.style.display = nowLocked ? "none" : "block";
     });
@@ -83,60 +83,6 @@ function updateLockButtonState(button, isLocked) {
         "Lock element to prevent movement and resizing when template is used",
       ),
     );
-  }
-}
-
-function addLockIndicator(element) {
-  // Remove existing indicator if present
-  removeLockIndicator(element);
-
-  const lockIndicator = document.createElement("div");
-  lockIndicator.classList.add("lock-indicator", "element-indicator");
-  lockIndicator.innerHTML = '<i class="material-symbols-outlined">lock</i>';
-  // Position lock to the right by default; if a persistent (pin) indicator
-  // exists we shift it left so it sits to the left of the pin.
-  // Prefer placing inside the indicators wrapper for consistent layout
-  try {
-    // Only show lock indicators in editor/template modes (not during playback)
-    if (queryParams.mode !== "edit" && queryParams.mode !== "template_editor") {
-      return;
-    }
-
-    // Respect per-slide override if present, otherwise use global flag
-    const slide =
-      store && Array.isArray(store.slides)
-        ? store.slides[store.currentSlideIndex]
-        : null;
-    const show =
-      slide && typeof slide.showElementIndicators !== "undefined"
-        ? slide.showElementIndicators
-        : typeof window !== "undefined" &&
-            window.store &&
-            typeof window.store.showElementIndicators !== "undefined"
-          ? window.store.showElementIndicators
-          : true;
-    const wrapper = element.querySelector(".element-indicators-wrapper");
-    if (wrapper) {
-      // rely on CSS for visuals; only adjust wrapper visibility from here
-      wrapper.appendChild(lockIndicator);
-      if (!show) wrapper.style.visibility = "hidden";
-    } else {
-      // Fallback: position absolutely but still use class-based visuals
-      lockIndicator.style.position = "absolute";
-      lockIndicator.style.top = "8px";
-      lockIndicator.style.right = "8px";
-      element.appendChild(lockIndicator);
-    }
-  } catch (err) {
-    // On any error, append as fallback
-    element.appendChild(lockIndicator);
-  }
-}
-
-function removeLockIndicator(element) {
-  const existingIndicator = element.querySelector(".lock-indicator");
-  if (existingIndicator) {
-    existingIndicator.remove();
   }
 }
 

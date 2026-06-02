@@ -14,12 +14,17 @@
             {{> base/form/input type="text" id="editDisplayName"}}
             {{> base/form/invalid-feedback id="editDisplayNameFeedback" text="Please enter a valid display name"}}
         </div>
+        <div class="mb-3">
+            {{> base/form/label for="editDisplayGroup" text="Group"}}
+            <select class="form-select" id="editDisplayGroup">
+            </select>
+        </div>
         <!-- Aspect Ratio Selection -->
         <div class="mb-3">
             {{> base/form/label for="editDisplayAspectRatio" text="Aspect Ratio"}}
             {{#> base/form/dropdown id="editDisplayAspectRatio" class="js-aspect-ratio-select" required=true}}
                 {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
             <div class="form-text text-muted" id="editDisplayAspectRatioNotice" hidden>
                 {% trans "Move the display to Inactive Displays to change the aspect ratio." %}
             </div>

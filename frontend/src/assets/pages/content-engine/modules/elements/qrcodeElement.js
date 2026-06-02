@@ -4,22 +4,21 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
-import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
-import { gettext } from "../../../../utils/locales.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import QRCode from "qrcode";
 import { showColorPalette } from "../utils/colorUtils.js";
 
 function addQRCodeElementToSlide(url = "") {
-  if (store.currentSlideIndex === -1) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('qrcode');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("qrcode");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newQRCode = {
     id: store.elementIdCounter++,
@@ -65,16 +64,16 @@ export function setupQRCodeToolbar(element) {
     urlInput.value = element.content || "https://example.com";
   }
 
-  // initialize organization color buttons with border displaying current color
+  // initialize organization color buttons filled with the current color
   if (darkColorBtn) {
     const dark = element.qrOptions?.color?.dark || "#000000";
-    darkColorBtn.style.border = `3px solid ${dark}`;
+    darkColorBtn.style.backgroundColor = dark;
     darkColorBtn.dataset.color = dark;
   }
 
   if (lightColorBtn) {
     const light = element.qrOptions?.color?.light || "#FFFFFF";
-    lightColorBtn.style.border = `3px solid ${light}`;
+    lightColorBtn.style.backgroundColor = light;
     lightColorBtn.dataset.color = light;
   }
 
@@ -88,14 +87,14 @@ export function setupQRCodeToolbar(element) {
   }
 }
 
-function initQRCodeEventListeners() {
-  // Add QR Code button click handler
-  document
-    .querySelector('[data-type="qrcode"]')
-    ?.addEventListener("click", () => {
-      addQRCodeElementToSlide();
-    });
+/**
+ * Entry point for the "Add Element" menu: add a new QR code element to the slide.
+ */
+export function handleAddQRCode() {
+  addQRCodeElementToSlide();
+}
 
+function initQRCodeEventListeners() {
   // URL input change handler
   const urlInput = document.getElementById("qrcode-url-input");
   if (urlInput) {
@@ -201,7 +200,7 @@ function initQRCodeEventListeners() {
             pushCurrentSlideState();
             const elementData = window.selectedElementForUpdate.element;
             elementData.qrOptions.color.dark = chosenColor;
-            darkBtn.style.border = `3px solid ${chosenColor}`;
+            darkBtn.style.backgroundColor = chosenColor;
             const container = window.selectedElementForUpdate.container;
             _renderQRCode(elementData, container);
           }
@@ -221,7 +220,7 @@ function initQRCodeEventListeners() {
             pushCurrentSlideState();
             const elementData = window.selectedElementForUpdate.element;
             elementData.qrOptions.color.light = chosenColor;
-            lightBtn.style.border = `3px solid ${chosenColor}`;
+            lightBtn.style.backgroundColor = chosenColor;
             const container = window.selectedElementForUpdate.container;
             _renderQRCode(elementData, container);
           }

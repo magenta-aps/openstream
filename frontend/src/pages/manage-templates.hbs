@@ -14,11 +14,7 @@
             {{/inline}}
             <!-- Main Content -->
             {{#*inline "mainContent"}}
-                <!-- Flex container for top-menu and canvas -->
                 {{#> base/content-engine/top-menu-and-canvas-container }}
-                    <!-- Top Menu -->
-                    {{> base/content-engine/top-menu }}
-                    <!-- Slide Canvas -->
                     {{> base/content-engine/slide-canvas }}
                 {{/base/content-engine/top-menu-and-canvas-container}}
             {{/inline}}
@@ -27,7 +23,6 @@
     <!-- Modals -->
     {{> base/content-engine/modals/background_image_options_modal }}
     {{> base/content-engine/modals/embed_website_modal }}
-    {{> base/content-engine/modals/html_element_modal }}
     {{> base/content-engine/modals/media_list_modal }}
     {{> base/content-engine/modals/media_submit_modal id="uploadMediaModal" overlayID="mediaSubmitOverlay" cancelBtnTargetId="mediaListModal" hasFileUpload=true }}
     {{> base/content-engine/modals/media_submit_modal id="editMediaModal" cancelBtnTargetId="mediaListModal" hasFileUpload=false }}

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import { fetchUserLangugage, translateHTML } from "../../utils/locales";
+import { translateHTML } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -41,7 +41,6 @@ import {
 
 // On page load
 document.addEventListener("DOMContentLoaded", async function () {
-  await fetchUserLangugage();
   translateHTML();
   makeActiveInNav("/manage-media-files");
   initOrgUrlRouting();
@@ -273,7 +272,7 @@ function renderMediaGrid(mediaFiles) {
     mediaBox.className = "media-box";
 
     // Conditional rendering for image vs video preview
-    let previewHTML = "";
+    let previewHTML;
     if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
       previewHTML = `
         <div class="preview-container checkerboard-bg">

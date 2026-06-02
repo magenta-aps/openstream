@@ -54,11 +54,9 @@ Indtast navnet på indholdet i tekstfeltet "Navn".
 ##### Vælg tilstand
 Vælg mellem to tilstande: "Slideshow" og "Interaktiv". Tilstanden vælges i en dropdown og kan ikke ændres efter oprettelse.
 
-**Slideshow:** I denne tilstand bygger du et slideshow med slides, hvor du indsætter indhold, vælger rækkefølge og angiver visningstid for hver slide. 
-<!-- To do - Tilføj denne linje, når afsnittet eksisterer: "Se afsnittet om slideshow for detaljer." -->
+**Slideshow:** I denne tilstand bygger du et slideshow med slides, hvor du indsætter indhold, vælger rækkefølge og angiver visningstid for hver slide. Læs mere om slideshow tilstanden ved [Rediger Indhold afsnittet.](#07_Edit_Content#711-slideshow)
 
-**Interaktiv:** I denne tilstand opretter du interaktive sider, fx til touchskærme. Elementer kan konfigureres som knapper, der navigerer mellem sider.
-<!-- To do - Tilføj denne linje, når afsnittet eksisterer: "Se afsnittet om interaktivt indhold for detaljer." -->
+**Interaktiv:** I denne tilstand opretter du interaktive sider, fx til touchskærme. Elementer kan konfigureres som knapper, der navigerer mellem sider. Læs mere om interaktiv tilstanden ved [Rediger Indhold afsnittet.](#07_Edit_Content#712-interaktiv)
 
 ##### Størrelsesforhold (Aspect ratio)
 Vælg det billedformat, indholdet skal vises i (fx 16:9 til bredformat eller 9:16 til højformat). Indhold skal oprettes med henblik på hvilket størrelsesforhold den skærm / de skærme, som skal vise indholdet har.

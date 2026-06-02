@@ -10,10 +10,6 @@
   z-index: 1050;
 }
 
-#logo-link {
-  padding: 0.6rem 0; /* To ensure the height of the nav doesn't jump */
-}
-
 .openstream-logo {
   height: 1.5rem;
 }
@@ -56,4 +52,29 @@
 
 .dropdown-item .material-symbols-outlined {
   font-size: 1.1rem;
+}
+
+/* Trigger the hamburger at 1400px instead of Bootstrap's xl (1200px).
+   Between 1200px and 1400px, force the collapsed/hamburger layout. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .navbar-expand-xl {
+    flex-wrap: wrap;
+
+    .navbar-toggler {
+      display: block;
+    }
+
+    .navbar-collapse {
+      display: none !important;
+      flex-basis: 100%;
+
+      &.show {
+        display: block !important;
+      }
+    }
+
+    .navbar-nav {
+      flex-direction: column;
+    }
+  }
 }

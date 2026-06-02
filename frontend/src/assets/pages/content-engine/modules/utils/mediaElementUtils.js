@@ -3,7 +3,7 @@
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 
-export function alignMediaElement(hAlign, vAlign) {
+function alignMediaElement(hAlign, vAlign) {
   let mediaEl = null;
   const dataObj = store.selectedElementData;
   if (window.selectedElementForUpdate.element.type === "video")
@@ -40,12 +40,6 @@ export function alignMediaElement(hAlign, vAlign) {
 export function initMediaAlignment() {
   const imgHRadioBtns = document.querySelectorAll('input[name="imageHAlign"]');
   const imgVRadioBtns = document.querySelectorAll('input[name="imageVAlign"]');
-  const videoHRadioBtns = document.querySelectorAll(
-    'input[name="videoHAlign"]',
-  );
-  const videoVRadioBtns = document.querySelectorAll(
-    'input[name="videoVAlign"]',
-  );
 
   imgHRadioBtns.forEach((radio) => {
     radio.addEventListener("change", (event) => {
@@ -58,55 +52,12 @@ export function initMediaAlignment() {
       alignMediaElement(null, event.target.value); // Pass null for hAlign
     });
   });
-
-  videoHRadioBtns.forEach((radio) => {
-    radio.addEventListener("change", (event) => {
-      alignMediaElement(event.target.value, null); // Pass null for vAlign
-    });
-  });
-
-  videoVRadioBtns.forEach((radio) => {
-    radio.addEventListener("change", (event) => {
-      alignMediaElement(null, event.target.value); // Pass null for hAlign
-    });
-  });
-}
-
-export function setupMediaAlignmentRadioButtons() {
-  let hAlignBtns = null;
-  let vAlignBtns = null;
-
-  if (window.selectedElementForUpdate.element.type === "video") {
-    hAlignBtns = document.querySelectorAll('input[name="videoHAlign"]');
-    vAlignBtns = document.querySelectorAll('input[name="videoVAlign"]');
-  } else if (window.selectedElementForUpdate.element.type === "image") {
-    hAlignBtns = document.querySelectorAll('input[name="imageHAlign"]');
-    vAlignBtns = document.querySelectorAll('input[name="imageVAlign"]');
-  }
-
-  const currentAlign =
-    window.selectedElementForUpdate.element.objectPosition || "center center";
-  const parts = currentAlign.split(" ");
-  const currentHAlign = parts[0];
-  const currentVAlign = parts[1];
-
-  if (hAlignBtns) {
-    hAlignBtns.forEach((radio) => {
-      radio.checked = radio.value === currentHAlign;
-    });
-  }
-
-  if (vAlignBtns) {
-    vAlignBtns.forEach((radio) => {
-      radio.checked = radio.value === currentVAlign;
-    });
-  }
 }
 
 export function setupMuteButtons() {
   let volumeBtns = null;
 
-   if (window.selectedElementForUpdate.element.type === "video") {
+  if (window.selectedElementForUpdate.element.type === "video") {
     volumeBtns = document.querySelectorAll('input[name="videoVolume"]');
   }
 
@@ -144,7 +95,6 @@ export function initMuteButtons() {
       console.warn("Failed to update media muted state in DOM:", e);
     }
   }
-
 
   videoVolumeButtons.forEach((radio) => {
     radio.addEventListener("change", (event) => {

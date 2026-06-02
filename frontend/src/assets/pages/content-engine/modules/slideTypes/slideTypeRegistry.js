@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * slideTypeRegistry.js
@@ -6,6 +6,7 @@
  ************************************************************/
 
 import { BASE_URL } from "../../../../utils/constants.js";
+import { gettext } from "../../../../utils/locales.js";
 import {
   token,
   queryParams,
@@ -61,196 +62,58 @@ try {
   console.error("Error fetching slide types:", error);
 }
 
-// Base utility functions for slide types
-export const SlideTypeUtils = {
-  // Helper to load Handlebars form templates
-  async loadFormTemplate(templatePath, errorContext = "Form") {
-    try {
-      const templateResponse = await fetch(templatePath);
-
-      if (!templateResponse.ok) {
-        throw new Error(
-          `Failed to fetch form template: ${templateResponse.statusText}`,
-        );
-      }
-
-      return await templateResponse.text();
-    } catch (error) {
-      console.error(`Error loading ${errorContext} template:`, error);
-      return this.getErrorTemplate(
-        `Could not load ${errorContext.toLowerCase()} template: ${error.message}`,
-        errorContext,
-      );
-    }
-  },
-
-  // Helper to load template and setup form population with a callback
-  async loadFormTemplateWithCallback(
-    templatePath,
-    errorContext,
-    populateCallback,
-    delay = 100,
-  ) {
-    try {
-      const formHtml = await this.loadFormTemplate(templatePath, errorContext);
-
-      // Schedule the population callback to run after DOM is ready
-      if (populateCallback && typeof populateCallback === "function") {
-        setTimeout(populateCallback, delay);
-      }
-
-      return formHtml;
-    } catch (error) {
-      console.error(`Error setting up ${errorContext}:`, error);
-      return this.getErrorTemplate(
-        `Could not setup ${errorContext.toLowerCase()}: ${error.message}`,
-        errorContext,
-      );
-    }
-  },
-
-  // Centralized error template
-  getErrorTemplate(errorMessage, slideTypeName = "Slide") {
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8">
-          <title>${slideTypeName} - Error</title>
-          <style>
-            body {
-              font-family: Arial, sans-serif;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              height: 100vh;
-              margin: 0;
-              background-color: #f8f9fa;
-            }
-            .error-container {
-              text-align: center;
-              padding: 2rem;
-              background: white;
-              border-radius: 8px;
-              box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-              max-width: 400px;
-            }
-            .error-title {
-              color: #dc3545;
-              margin-bottom: 1rem;
-            }
-            .error-message {
-              color: #6c757d;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="error-container">
-            <h2 class="error-title">Template Loading Error</h2>
-            <p class="error-message">${errorMessage}</p>
-          </div>
-        </body>
-      </html>
-    `;
-  },
-
-  // Generate slide URL with error fallback
-  generateSlideUrl(templatePath, params = {}, slideTypeName = "Slide") {
-    try {
-      const urlParams = new URLSearchParams(params);
-
-      const templateUrl = `${templatePath}?${urlParams.toString()}`;
-
-      return templateUrl;
-    } catch (error) {
-      console.error(`Error generating ${slideTypeName} slide URL:`, error);
-      return `data:text/html,${encodeURIComponent(this.getErrorTemplate(error.message, slideTypeName))}`;
-    }
-  },
-
-  // Common form validation helper
-  validateRequired(fields, fieldLabels) {
-    for (const [fieldName, value] of Object.entries(fields)) {
-      if (!value || value.toString().trim() === "") {
-        const label = fieldLabels[fieldName] || fieldName;
-        alert(`Please provide a ${label}.`);
-        return false;
-      }
-    }
-    return true;
-  },
-
-  // Helper to set up event listeners with cleanup
-  setupEventListener(elementId, event, handler, context) {
-    const element = document.getElementById(elementId);
-    if (!element) {
-      console.warn(`Element with ID '${elementId}' not found`);
-      return null;
-    }
-
-    // Store bound handler for cleanup
-    const boundHandler = handler.bind(context);
-    element.addEventListener(event, boundHandler);
-
-    return {
-      element,
-      handler: boundHandler,
-      cleanup: () => element.removeEventListener(event, boundHandler),
-    };
-  },
-
-  // Common defaults for slide types
-  getDefaultSlideSettings() {
-    return {
-      gridWidth: 150,
-      gridHeight: 150,
-      gridX: 25,
-      gridY: 25,
-      backgroundColor: "transparent",
-    };
-  },
-};
-
 class SlideTypeRegistry {
   constructor() {
     this.slideTypes = new Map();
     this.categories = new Map();
     this.initialized = false;
+    this._initPromise = null;
   }
 
   async initialize() {
     if (this.initialized) return;
+    if (!this._initPromise) {
+      this._initPromise = this._doInitialize();
+    }
+    return this._initPromise;
+  }
 
-    // Define categories
-    this.registerCategory(1, {
-      name: "API & RSS",
-      materialIcon: "event",
-    });
+  async _doInitialize() {
+    try {
+      // Define categories
+      this.registerCategory(1, {
+        name: gettext("API & RSS"),
+        materialIcon: "event",
+      });
 
-    this.registerCategory(2, {
-      name: "Video",
-      materialIcon: "movie",
-    });
+      this.registerCategory(2, {
+        name: gettext("Video"),
+        materialIcon: "movie",
+      });
 
-    this.registerCategory(3, {
-      name: "Newsfeed",
-      materialIcon: "article",
-    });
+      this.registerCategory(3, {
+        name: gettext("Newsfeed"),
+        materialIcon: "article",
+      });
 
-    this.registerCategory(4, {
-      name: "Widgets",
-      materialIcon: "widgets",
-    });
+      this.registerCategory(4, {
+        name: gettext("Widgets"),
+        materialIcon: "widgets",
+      });
 
-    this.registerCategory(5, {
-      name: "DR News Feed",
-      materialIcon: "news",
-    });
+      this.registerCategory(5, {
+        name: gettext("DR News Feed"),
+        materialIcon: "news",
+      });
 
-    // Load slide types
-    await this.loadSlideTypes();
+      // Load slide types
+      await this.loadSlideTypes();
 
-    this.initialized = true;
+      this.initialized = true;
+    } catch (err) {
+      this._initPromise = null;
+      throw err;
+    }
   }
 
   registerCategory(id, categoryData) {
@@ -334,17 +197,6 @@ class SlideTypeRegistry {
     return slideType.generateSlideData();
   }
 
-  // Cleanup method for slide types that need it
-  cleanupSlideType(slideTypeId) {
-    const slideType = this.slideTypes.get(slideTypeId);
-    if (
-      slideType &&
-      typeof slideType.cleanupFormEventListeners === "function"
-    ) {
-      slideType.cleanupFormEventListeners();
-    }
-  }
-
   async loadSlideTypes() {
     // Import and register slide types from their own files
     await this.loadSlideTypesFromFiles();
@@ -352,24 +204,28 @@ class SlideTypeRegistry {
 
   async loadSlideTypesFromFiles() {
     try {
-      // Import DDB Events API slide type
-      const { DdbEventsApiSlideType } =
-        await import("./types/ddbEventsApiSlideType.js");
-      this.registerSlideType(1, DdbEventsApiSlideType);
+      // Import DDF Events API slide type
+      const { DDFEventsApiSlideType } = await import(
+        "./types/ddfEventsApiSlideType.js"
+      );
+      this.registerSlideType(1, DDFEventsApiSlideType);
 
       // Import Newsfeed with Image slide type
-      const { NewsfeedWithImageSlideType } =
-        await import("./types/newsfeedWithImageSlideType.js");
+      const { NewsfeedWithImageSlideType } = await import(
+        "./types/newsfeedWithImageSlideType.js"
+      );
       this.registerSlideType(3, NewsfeedWithImageSlideType);
 
       // Import Dreambroker slide type
-      const { DreambrokerSlideType } =
-        await import("./types/dreambrokerSlideType.js");
+      const { DreambrokerSlideType } = await import(
+        "./types/dreambrokerSlideType.js"
+      );
       this.registerSlideType(4, DreambrokerSlideType);
 
       // Import Newsticker slide type
-      const { NewstickerSlideType } =
-        await import("./types/newstickerSlideType.js");
+      const { NewstickerSlideType } = await import(
+        "./types/newstickerSlideType.js"
+      );
       this.registerSlideType(5, NewstickerSlideType);
 
       // Import Clock slide type
@@ -377,8 +233,9 @@ class SlideTypeRegistry {
       this.registerSlideType(7, ClockSlideType);
 
       // Import DR Streams slide type
-      const { DrStreamsSlideType } =
-        await import("./types/drStreamsSlideType.js");
+      const { DrStreamsSlideType } = await import(
+        "./types/drStreamsSlideType.js"
+      );
       this.registerSlideType(8, DrStreamsSlideType);
 
       // Import WinKAS slide type
@@ -386,28 +243,43 @@ class SlideTypeRegistry {
       this.registerSlideType(11, WinkasSlideType);
 
       // Import KMD Foreningsportalen slide type
-      const { KmdForeningsportalenSlideType } =
-        await import("./types/kmdForeningsportalenSlideType.js");
+      const { KmdForeningsportalenSlideType } = await import(
+        "./types/kmdForeningsportalenSlideType.js"
+      );
       this.registerSlideType(9, KmdForeningsportalenSlideType);
 
       // Import Speed Admin slide type
-      const { SpeedAdminSlideType } =
-        await import("./types/speedAdminSlideType.js");
+      const { SpeedAdminSlideType } = await import(
+        "./types/speedAdminSlideType.js"
+      );
       this.registerSlideType(6, SpeedAdminSlideType);
 
       // Import Frontdesk LTK Borgerservice slide type
-      const { FrontdeskLtkBorgerserviceSlideType } =
-        await import("./types/frontdeskLtkBorgerserviceSlideType.js");
+      const { FrontdeskLtkBorgerserviceSlideType } = await import(
+        "./types/frontdeskLtkBorgerserviceSlideType.js"
+      );
       this.registerSlideType(10, FrontdeskLtkBorgerserviceSlideType);
 
       // Import date slide type
       const { DateSlideType } = await import("./types/dateSlideType.js");
       this.registerSlideType(12, DateSlideType);
 
-      // Import DDB opening hours slide type
-      const { DDBOpeningHoursSlideType: DdbOpeningHoursSlideType } =
-        await import("./types/ddbOpeningHoursSlideType.js");
-      this.registerSlideType(13, DdbOpeningHoursSlideType);
+      // Import DDF opening hours slide type
+      const { DDFOpeningHoursSlideType: DDFOpeningHoursSlideType } =
+        await import("./types/ddfOpeningHoursSlideType.js");
+      this.registerSlideType(13, DDFOpeningHoursSlideType);
+
+      // Import DDF rolling slide type
+      const { DDFEventsRolling: DDFEventsMarquee } = await import(
+        "./types/ddfEventsMarqueeSlideType.js"
+      );
+      this.registerSlideType(14, DDFEventsMarquee);
+
+      // Import Calendar Events slide type
+      const { CalendarEventsSlideType } = await import(
+        "./types/calendarEventsSlideType.js"
+      );
+      this.registerSlideType(15, CalendarEventsSlideType);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }

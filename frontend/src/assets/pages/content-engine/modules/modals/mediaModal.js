@@ -43,13 +43,9 @@ const extensionSelectEl = document.querySelector("#extension-select-wrapper");
 const tagInput = document.querySelector("#submitMediaTagsInput");
 const imageGrid = document.getElementById("imageGrid");
 
-export { bsMediaListModal };
-
-/** @type {string} */
-let globalBranchID = null;
 const currentMediaTags = new Set();
 const currentFilterTags = new Set();
-export let currentlyEditingMedia = null;
+let currentlyEditingMedia = null;
 let categories = [];
 let associatedBranches = [];
 let currentPage = 1;
@@ -124,7 +120,7 @@ let selectedFilesArray = [];
  * @param {(modal: MediaModal) => void} [onOpen] - runs when the modal is opened
  * @returns {MediaModal | null}
  */
-export function createMediaModal(modalID, formID, onOpen) {
+function createMediaModal(modalID, formID, onOpen) {
   const modal = document.getElementById(modalID);
   if (!modal) {
     console.error(`Could not find media modal with id: ${formID}`);
@@ -369,7 +365,7 @@ export async function displayMediaModal(
         mediaBox.className = "image-box d-flex flex-column";
 
         // Conditional rendering for image vs video preview
-        let previewHTML = "";
+        let previewHTML;
         if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
           previewHTML = `
             <video loop muted playsinline>
@@ -392,7 +388,7 @@ export async function displayMediaModal(
         infoDiv.appendChild(titleP);
 
         // Create and add edit button conditionally
-        let actionButtonHTML = "";
+        let actionButtonHTML;
         if (file.is_owned_by_branch) {
           // Show edit and preview actions btns
           actionButtonHTML = `<div class="dropdown">
@@ -857,7 +853,7 @@ export async function handleUploadSubmit(
     msg: gettext("Media successfully uploaded"),
   };
   if (rejectedUploadsAmount > 0) {
-    console.log(rejectedUploads)
+    console.log(rejectedUploads);
     status.msg =
       rejectedUploads[0].reason["message"] ||
       `${gettext("Failed to upload files")}: ${rejectedUploadsAmount}`;
@@ -1508,16 +1504,6 @@ function getFilters() {
   }
 
   return filters;
-}
-
-function extractExtensionFromFile(fileString, returnPrefix = false) {
-  const lastDotIndex = fileString.lastIndexOf(".");
-  if (lastDotIndex === -1) return returnPrefix ? fileString : ""; // Handle files without extension
-  if (returnPrefix) {
-    return fileString.substring(0, lastDotIndex);
-  } else {
-    return fileString.substring(lastDotIndex);
-  }
 }
 
 // =========== EVENT LISTENERS SETUP ==============

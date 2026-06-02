@@ -5,7 +5,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import { getDefaultElementSize } from "../config/gridConfig.js";
 import {
   token,
   selectedBranchID,
@@ -16,181 +16,174 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
 
-const embedWebsiteOption = document.querySelector(
-  '[data-type="embed-website"]',
-);
+/**
+ * Entry point for the "Add Element" menu: open the embed-website modal
+ * to add a new embedded website element.
+ */
+export async function handleAddEmbedWebsite() {
+  // IMPORTANT: Clear any existing update state when opening modal for NEW element creation
+  window.selectedElementForUpdate = null;
 
-if (embedWebsiteOption) {
-  embedWebsiteOption.addEventListener("click", async () => {
-    if (store.currentSlideIndex === -1) {
-      showToast(gettext("Please select a slide first!"), "Info");
-      return;
-    }
+  // Clear the input field for new element creation
+  const urlInput = document.getElementById("embedWebsiteUrl");
+  if (urlInput) {
+    urlInput.value = "";
+  }
 
-    // IMPORTANT: Clear any existing update state when opening modal for NEW element creation
-    window.selectedElementForUpdate = null;
+  // Make sure branchWebsites is defined
+  window.branchWebsites = [];
 
-    // Clear the input field for new element creation
-    const urlInput = document.getElementById("embedWebsiteUrl");
-    if (urlInput) {
-      urlInput.value = "";
-    }
-
-    // Make sure branchWebsites is defined
-    window.branchWebsites = [];
-
-    async function fetchBranchWebsites() {
-      const response = await fetch(
-        `${BASE_URL}/api/branch-url-items?branch_id=${selectedBranchID}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+  async function fetchBranchWebsites() {
+    const response = await fetch(
+      `${BASE_URL}/api/branch-url-items?branch_id=${selectedBranchID}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
+      },
+    );
+    if (!response.ok) {
+      const errTxt = await response.text();
+      throw new Error(`Failed. Status: ${response.status}: ${errTxt}`);
+    }
+
+    const data = await response.json();
+    window.branchWebsites = data; // Store for existence checks
+
+    // Container for the list title & items
+    const websiteListContainer = document.createElement("div");
+
+    // Create a Bootstrap list group
+    const listGroup = document.createElement("ul");
+    listGroup.classList.add("list-group");
+    websiteListContainer.appendChild(listGroup);
+
+    data.forEach((urlObj) => {
+      const listItem = document.createElement("li");
+      listItem.classList.add(
+        "list-group-item",
+        "d-flex",
+        "justify-content-between",
+        "align-items-center",
       );
-      if (!response.ok) {
-        const errTxt = await response.text();
-        throw new Error(`Failed. Status: ${response.status}: ${errTxt}`);
-      }
 
-      const data = await response.json();
-      window.branchWebsites = data; // Store for existence checks
+      // Left section: embed-on-click
+      const linkBtn = document.createElement("button");
+      linkBtn.classList.add("btn", "btn-link", "p-0", "text-start");
+      linkBtn.textContent = urlObj.url;
+      linkBtn.addEventListener("click", () => {
+        // Embed and close modal
+        addEmbedWebsiteElementToSlide(urlObj.url);
+        const modalEl = document.getElementById("embedWebsiteModal");
+        bootstrap.Modal.getInstance(modalEl).hide();
+      });
 
-      // Container for the list title & items
-      const websiteListContainer = document.createElement("div");
+      // Delete button
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = gettext("Delete");
+      deleteBtn.classList.add("btn", "btn-danger", "btn-sm");
 
-      // Create a Bootstrap list group
-      const listGroup = document.createElement("ul");
-      listGroup.classList.add("list-group");
-      websiteListContainer.appendChild(listGroup);
-
-      data.forEach((urlObj) => {
-        const listItem = document.createElement("li");
-        listItem.classList.add(
-          "list-group-item",
-          "d-flex",
-          "justify-content-between",
-          "align-items-center",
-        );
-
-        // Left section: embed-on-click
-        const linkBtn = document.createElement("button");
-        linkBtn.classList.add("btn", "btn-link", "p-0", "text-start");
-        linkBtn.textContent = urlObj.url;
-        linkBtn.addEventListener("click", () => {
-          // Embed and close modal
-          addEmbedWebsiteElementToSlide(urlObj.url);
-          const modalEl = document.getElementById("embedWebsiteModal");
-          bootstrap.Modal.getInstance(modalEl).hide();
-        });
-
-        // Delete button
-        const deleteBtn = document.createElement("button");
-        deleteBtn.textContent = gettext("Delete");
-        deleteBtn.classList.add("btn", "btn-danger", "btn-sm");
-
-        // Inline confirmation container, hidden by default
-        const confirmContainer = document.createElement("div");
-        confirmContainer.classList.add("d-none", "ms-2");
-        confirmContainer.innerHTML = `
+      // Inline confirmation container, hidden by default
+      const confirmContainer = document.createElement("div");
+      confirmContainer.classList.add("d-none", "ms-2");
+      confirmContainer.innerHTML = `
       <span class="me-2">${gettext("Are you sure you want to remove the website from the list?")}</span>
       <button class="btn btn-outline-danger btn-sm me-2">${gettext("Yes")}</button>
       <button class="btn btn-outline-secondary btn-sm">${gettext("No")}</button>
     `;
 
-        // We’ll use these references for clarity:
-        const yesBtn = confirmContainer.querySelector(".btn-outline-danger");
-        const noBtn = confirmContainer.querySelector(".btn-outline-secondary");
+      // We’ll use these references for clarity:
+      const yesBtn = confirmContainer.querySelector(".btn-outline-danger");
+      const noBtn = confirmContainer.querySelector(".btn-outline-secondary");
 
-        // Clicking 'Delete' toggles the confirmation
-        deleteBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          confirmContainer.classList.toggle("d-none");
-          deleteBtn.classList.toggle("d-none");
-        });
-
-        // If user clicks 'No', simply hide the confirmation
-        noBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          deleteBtn.classList.toggle("d-none");
-          confirmContainer.classList.toggle("d-none");
-        });
-
-        // If user clicks 'Yes', we perform the DELETE call
-        yesBtn.addEventListener("click", async (e) => {
-          e.stopPropagation();
-          try {
-            const deleteRes = await fetch(
-              `${BASE_URL}/api/branch-url-items/${urlObj.id}/?branch_id=${selectedBranchID}`,
-              {
-                method: "DELETE",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${token}`,
-                },
-              },
-            );
-
-            if (!deleteRes.ok) {
-              const errTxt = await deleteRes.text();
-              throw new Error(
-                `Failed to delete. Status: ${deleteRes.status}: ${errTxt}`,
-              );
-            }
-
-            // Remove from DOM
-            listItem.remove();
-            // Remove from in-memory array
-            window.branchWebsites = window.branchWebsites.filter(
-              (item) => item.id !== urlObj.id,
-            );
-          } catch (err) {
-            console.error(err);
-            showToast(err.message, "Error");
-          }
-        });
-
-        // Put it all together
-        // A container for the link + delete button + optional confirmation
-        const contentWrapper = document.createElement("div");
-        contentWrapper.classList.add(
-          "d-flex",
-          "align-items-center",
-          "w-100",
-          "justify-content-between",
-        );
-
-        const leftCol = document.createElement("div");
-        leftCol.appendChild(linkBtn);
-
-        const rightCol = document.createElement("div");
-        rightCol.classList.add("d-flex", "align-items-center");
-        rightCol.appendChild(deleteBtn);
-        rightCol.appendChild(confirmContainer);
-
-        contentWrapper.appendChild(leftCol);
-        contentWrapper.appendChild(rightCol);
-
-        listItem.appendChild(contentWrapper);
-        listGroup.appendChild(listItem);
+      // Clicking 'Delete' toggles the confirmation
+      deleteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        confirmContainer.classList.toggle("d-none");
+        deleteBtn.classList.toggle("d-none");
       });
 
-      // Clear old content & insert new
-      const selectorEl = document.querySelector("#websiteSelector");
-      selectorEl.innerHTML = "";
-      selectorEl.appendChild(websiteListContainer);
-    }
+      // If user clicks 'No', simply hide the confirmation
+      noBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteBtn.classList.toggle("d-none");
+        confirmContainer.classList.toggle("d-none");
+      });
 
-    await fetchBranchWebsites();
+      // If user clicks 'Yes', we perform the DELETE call
+      yesBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          const deleteRes = await fetch(
+            `${BASE_URL}/api/branch-url-items/${urlObj.id}/?branch_id=${selectedBranchID}`,
+            {
+              method: "DELETE",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+            },
+          );
 
-    // Show the modal
-    const embedWebsiteModal = new bootstrap.Modal(
-      document.getElementById("embedWebsiteModal"),
-    );
-    embedWebsiteModal.show();
-  });
+          if (!deleteRes.ok) {
+            const errTxt = await deleteRes.text();
+            throw new Error(
+              `Failed to delete. Status: ${deleteRes.status}: ${errTxt}`,
+            );
+          }
+
+          // Remove from DOM
+          listItem.remove();
+          // Remove from in-memory array
+          window.branchWebsites = window.branchWebsites.filter(
+            (item) => item.id !== urlObj.id,
+          );
+        } catch (err) {
+          console.error(err);
+          showToast(err.message, "Error");
+        }
+      });
+
+      // Put it all together
+      // A container for the link + delete button + optional confirmation
+      const contentWrapper = document.createElement("div");
+      contentWrapper.classList.add(
+        "d-flex",
+        "align-items-center",
+        "w-100",
+        "justify-content-between",
+      );
+
+      const leftCol = document.createElement("div");
+      leftCol.appendChild(linkBtn);
+
+      const rightCol = document.createElement("div");
+      rightCol.classList.add("d-flex", "align-items-center");
+      rightCol.appendChild(deleteBtn);
+      rightCol.appendChild(confirmContainer);
+
+      contentWrapper.appendChild(leftCol);
+      contentWrapper.appendChild(rightCol);
+
+      listItem.appendChild(contentWrapper);
+      listGroup.appendChild(listItem);
+    });
+
+    // Clear old content & insert new
+    const selectorEl = document.querySelector("#websiteSelector");
+    selectorEl.innerHTML = "";
+    selectorEl.appendChild(websiteListContainer);
+  }
+
+  await fetchBranchWebsites();
+
+  // Show the modal
+  const embedWebsiteModal = new bootstrap.Modal(
+    document.getElementById("embedWebsiteModal"),
+  );
+  embedWebsiteModal.show();
 }
 
 function addEmbedWebsiteElementToSlide(url) {
@@ -201,7 +194,7 @@ function addEmbedWebsiteElementToSlide(url) {
   }
 
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('embedWebsite');
+  const defaultSize = getDefaultElementSize("embedWebsite");
   const newEmbedWebsite = {
     id: store.elementIdCounter++,
     type: "embed-website",
@@ -303,7 +296,7 @@ function updateExistingEmbedWebsiteElement(url) {
         try {
           if (shouldMute) webviewEl.setAttribute("muted", "");
           else webviewEl.removeAttribute("muted");
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -408,6 +401,7 @@ export function initEmbedWebsite() {
   });
 
   // "Save/Embed" button - ALWAYS creates a NEW element
+  const embedWebsiteUrlError = document.getElementById("embedWebsiteUrlError");
   const saveBtn = document.getElementById("saveEmbedWebsiteBtn");
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {
@@ -453,7 +447,7 @@ export function initEmbedWebsite() {
     try {
       new URL(string);
       return true;
-    } catch (err) {
+    } catch {
       return false;
     }
   }

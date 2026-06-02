@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 // Template grid - flexible width based on aspect ratios
 [data-template-grid] {
@@ -18,10 +18,12 @@
 
 // Template cards - dimensions based on image aspect ratio
 .template-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
-  
+
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
@@ -35,33 +37,33 @@
     object-fit: contain;
     background-color: var(--bs-light);
     display: block;
-    
+
     // Dimensions based on aspect ratio
     &[data-aspect="16:9"] {
       width: 480px;
       height: 270px;
     }
-    
+
     &[data-aspect="9:16"] {
       width: 270px;
       height: 480px;
     }
-    
+
     &[data-aspect="4:3"] {
       width: 400px;
       height: 300px;
     }
-    
+
     &[data-aspect="3:4"] {
       width: 340px;
       height: 453px;
     }
-    
+
     &[data-aspect="1:1"] {
       width: 380px;
       height: 380px;
     }
-    
+
     // Default fallback
     width: 400px;
     height: 300px;
@@ -70,20 +72,19 @@
   .card-title {
     overflow-x: hidden;
     text-overflow: ellipsis;
-}
-
-// Styling for a disabled aspect filter button
-[data-template-aspect-filter] {
-  .btn--disabled-aspect,
-  .btn:disabled {
-    opacity: 0.6;
-    pointer-events: none;
-    cursor: not-allowed;
   }
-}
+
+  // Styling for a disabled aspect filter button
+  [data-template-aspect-filter] {
+    .btn--disabled-aspect,
+    .btn:disabled {
+      opacity: 0.6;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+  }
 
   .card-body {
-    
     // Dimensions based on aspect ratio
     // Allow matching when the attribute is set on the element itself
     &[data-aspect="16:9"],
@@ -124,7 +125,7 @@
 // Skeleton loading - simplified using placeholder utilities
 .template-card--skeleton {
   pointer-events: none;
-  
+
   .placeholder {
     animation: shimmer 1.4s ease infinite;
   }
