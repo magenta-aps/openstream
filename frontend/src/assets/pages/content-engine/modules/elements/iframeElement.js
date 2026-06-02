@@ -121,15 +121,17 @@ export function _renderIframe(el, container) {
     .catch((err) => console.error("Failed to generate slide URL:", err));
 }
 
-export function initIframe() {
-  document
-    .querySelector('[data-type="dynamic-element"]')
-    .addEventListener("click", () => {
-      window.selectedElementForUpdate = null;
-      // Use frontend modal instead of API-based modal
-      showFrontendSlideTypeModal();
-    });
+/**
+ * Entry point for the "Add Element" menu: open the Integrations & Widgets modal
+ * to add a new dynamic element.
+ */
+export function handleAddDynamicElement() {
+  window.selectedElementForUpdate = null;
+  // Use frontend modal instead of API-based modal
+  showFrontendSlideTypeModal();
+}
 
+export function initIframe() {
   document
     .getElementById("change-dynamic-content-btn")
     .addEventListener("click", () => {

@@ -2717,11 +2717,11 @@
     "de": "Foliennamen eingeben",
     "no": "Skriv slide-navn"
   },
-  "Add Dynamic Content": {
-    "da": "Tilføj Dynamisk Indhold",
-    "sv": "Lägg till dynamiskt innehåll",
-    "de": "Dynamischen Inhalt hinzufügen",
-    "no": "Legg til dynamisk innhold"
+  "Add Integrations & Widgets": {
+    "da": "Tilføj Integrationer & Widgets",
+    "sv": "Lägg till integrationer & widgets",
+    "de": "Integrationen & Widgets hinzufügen",
+    "no": "Legg til integrasjoner & widgets"
   },
   "Choose a municipality:": {
     "da": "Vælg en kommune:",
@@ -3599,11 +3599,11 @@
     "de": "Original",
     "no": "Original"
   },
-  "Change Dynamic Content": {
-    "da": "Skift Dynamisk Indhold",
-    "sv": "Ändra dynamiskt innehåll",
-    "de": "Dynamischen Inhalt ändern",
-    "no": "Bytt dynamisk innhold"
+  "Change Integrations & Widgets": {
+    "da": "Skift Integrationer & Widgets",
+    "sv": "Ändra integrationer & widgets",
+    "de": "Integrationen & Widgets ändern",
+    "no": "Bytt integrasjoner & widgets"
   },
   "Please select a slide first!": {
     "da": "Vælg en slide først!",
@@ -7715,11 +7715,11 @@
     "de": "Zuschneiden",
     "no": "Beskjær"
   },
-  "Dynamic Content": {
-    "da": "Dynamisk indhold",
-    "sv": "Dynamiskt innehåll",
-    "de": "Dynamischer Inhalt",
-    "no": "Dynamisk innhold"
+  "Integrations & Widgets": {
+    "da": "Integrationer & Widgets",
+    "sv": "Integrationer & widgets",
+    "de": "Integrationen & Widgets",
+    "no": "Integrasjoner & widgets"
   },
   "Font family": {
     "da": "Skrifttype",

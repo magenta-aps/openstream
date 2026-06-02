@@ -13,7 +13,7 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
-import { showToast, queryParams } from "../../../../utils/utils.js";
+import { queryParams } from "../../../../utils/utils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import {
   getAvailableFonts,
@@ -1171,12 +1171,7 @@ export function finalizeEditorForElement(elementId) {
   }
 }
 
-function addTiptapTextboxToSlide() {
-  if (store.currentSlideIndex < 0) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
+export function addTiptapTextboxToSlide() {
   pushCurrentSlideState();
   const defaultFontSizeKey = DEFAULT_FONT_SIZE_KEY;
   const defaultFontFamily = getDefaultFont();
@@ -1225,9 +1220,6 @@ export function initTiptapTextbox() {
     "content-engine:active-slide-changed",
     populateFontDropdown,
   );
-
-  const addBtn = document.querySelector('[data-type="tiptap-textbox"]');
-  addBtn?.addEventListener("click", addTiptapTextboxToSlide);
 
   fontFamilySelect?.addEventListener("change", handleFontFamilyChange);
   fontSizeDecreaseBtn?.addEventListener("click", handleFontSizeDecreaseClick);

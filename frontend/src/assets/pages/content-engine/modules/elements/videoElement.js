@@ -14,6 +14,8 @@ import {
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 const videoExtensionsList = ["mp4", "webm", "gif"];
+// Filters for the unified media modal when picking a video
+const videoFilters = { file_types: videoExtensionsList };
 
 function addVideoElementToSlide(videoId) {
   if (
@@ -133,9 +135,6 @@ export function setupVideoAlignmentState() {
 export function initVideoElement() {
   initVideoInlineControls();
 
-  // Define initial filters for video types
-  const videoFilters = { file_types: videoExtensionsList }; // Use local list
-
   // Update 'Change Video' button to use the unified modal
   const changeVideoBtn = document.getElementById("change-video-btn");
   if (changeVideoBtn) {
@@ -156,26 +155,16 @@ export function initVideoElement() {
       }
     });
   }
+}
 
-  // Update 'Add Video' top option to use the unified modal
-  const videoOption = document.querySelector('[data-type="video"]');
-  if (videoOption) {
-    videoOption.addEventListener("click", () => {
-      window.selectedElementForUpdate = null; // Ensure we are adding a new element
+/**
+ * Entry point for the "Add Element" menu: open the media modal to add a new video element.
+ */
+export function handleAddVideo() {
+  window.selectedElementForUpdate = null; // Ensure we are adding a new element
 
-      if (store.currentSlideIndex === -1) {
-        showToast(gettext("Please select a slide first!"), "Error");
-        return;
-      }
-      // Call the unified modal, passing the video-specific callback and filters
-      displayMediaModal(
-        1,
-        addVideoElementToSlide,
-        videoFilters,
-        gettext("Video"),
-      );
-    });
-  }
+  // Call the unified modal, passing the video-specific callback and filters
+  displayMediaModal(1, addVideoElementToSlide, videoFilters, gettext("Video"));
 }
 
 export function _renderVideo(el, container) {

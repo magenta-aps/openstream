@@ -188,9 +188,9 @@ export function getShapeSVG(
 /**
  * Adds a new shape element to the current slide.
  * Defaults to a right-arrow with preset properties.
+ * Also the entry point for the "Add Element" menu.
  */
-function addShapeElement() {
-  if (store.currentSlideIndex < 0) return;
+export function addShapeElement() {
   pushCurrentSlideState();
 
   const defaultFill = "#000000";
@@ -259,11 +259,6 @@ export function _renderShape(el, container) {
  * Initializes the shape element functionality, including setting up the toolbar and the popover.
  */
 export function initShape() {
-  // Hook up the "Add Shape" button.
-  const shapeTopOption = document.querySelector('[data-type="shapes"]');
-  if (shapeTopOption) {
-    shapeTopOption.addEventListener("click", addShapeElement);
-  }
   // Setup the shape toolbar by wiring the existing HBS structure.
   const shapeToolbar = document.querySelector(".shape-element-toolbar");
   if (shapeToolbar) {

@@ -423,41 +423,38 @@ function initHtmlElement() {
   });
 
   setupPopoutObserver();
+}
 
-  const option = document.querySelector('[data-type="html-element"]');
-  option?.addEventListener("click", () => {
-    if (store.currentSlideIndex === -1) {
-      showToast("Please select a slide first!", "Info");
-      return;
-    }
+/**
+ * Entry point for the "Add Element" menu: add a new HTML element to the slide.
+ */
+function handleAddHtml() {
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
+  const newElement = {
+    id: store.elementIdCounter++,
+    type: "html",
+    content: DEFAULT_CONTENT,
+    gridX: defaultSize.x ?? centeredPos.x,
+    gridY: defaultSize.y ?? centeredPos.y,
+    gridWidth: defaultSize.width,
+    gridHeight: defaultSize.height,
+    zIndex: getNewZIndex(),
+    originSlideIndex: store.currentSlideIndex,
+    isLocked: false,
+    isHidden: false,
+  };
 
-    const defaultSize = getDefaultElementSize("medium");
-    const centeredPos = getCenteredPosition(
-      defaultSize.width,
-      defaultSize.height,
-    );
-    const newElement = {
-      id: store.elementIdCounter++,
-      type: "html",
-      content: DEFAULT_CONTENT,
-      gridX: defaultSize.x ?? centeredPos.x,
-      gridY: defaultSize.y ?? centeredPos.y,
-      gridWidth: defaultSize.width,
-      gridHeight: defaultSize.height,
-      zIndex: getNewZIndex(),
-      originSlideIndex: store.currentSlideIndex,
-      isLocked: false,
-      isHidden: false,
-    };
+  pushCurrentSlideState();
+  store.slides[store.currentSlideIndex].elements.push(newElement);
+  loadSlide(store.slides[store.currentSlideIndex]);
 
-    pushCurrentSlideState();
-    store.slides[store.currentSlideIndex].elements.push(newElement);
-    loadSlide(store.slides[store.currentSlideIndex]);
-
-    const newDom = document.getElementById(`el-${newElement.id}`);
-    if (newDom) selectElement(newDom, newElement);
-    _undoPushed = true; // state already pushed above
-  });
+  const newDom = document.getElementById(`el-${newElement.id}`);
+  if (newDom) selectElement(newDom, newElement);
+  _undoPushed = true; // state already pushed above
 }
 
 /*********************************
@@ -471,4 +468,4 @@ document.addEventListener("DOMContentLoaded", () => {
 /*********************************
  *  PUBLIC EXPORTS               *
  *********************************/
-export { _renderHtmlElement, initHtmlElement };
+export { _renderHtmlElement, initHtmlElement, handleAddHtml };

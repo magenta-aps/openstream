@@ -223,7 +223,7 @@ function getElementTypeIcon(type) {
     image: "image",
     "tiptap-textbox": "text_fields",
     video: "videocam",
-    "dynamic-element": "dynamic_feed",
+    "dynamic-element": "extension",
     "embed-website": "language",
     shape: "interests",
     mask: "comedy_mask",

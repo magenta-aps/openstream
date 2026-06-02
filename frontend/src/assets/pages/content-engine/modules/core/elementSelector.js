@@ -558,9 +558,9 @@ export function selectElement(
     if (changeDynamicBtn) {
       changeDynamicBtn.textContent = dataObj.integrationName
         ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
-        : gettext("Change Dynamic Content");
+        : gettext("Change Integrations & Widgets");
     }
-    updateTypeHeader("dynamic_feed", gettext("Dynamic Content"));
+    updateTypeHeader("extension", gettext("Integrations & Widgets"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
