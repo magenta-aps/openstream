@@ -22,4 +22,6 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
     - Sidepanelet til venstre, hvori alle skærme og skærmgrupper er vist, kan udvides til at fylde mere i bredden. Dette gøres ved at holde musen over den højre kant af panelet, hvorefter dette ikon vises og musen kan holdes nede for at trække panelet breddere eller kortere:
     ![Manage displays feature](/docs/docs_images/da/changelog_manage_display_sidepanel_da.png)
 
+- **Skjul arrangører eller åbningstider:** Ved **KMD integrationen** er det nu muligt at skjule begivenheder baseret på deres arrangører, på samme måde som det i forvejen er muligt at skjule ud fra begivenhedens titel. Derudover er det ved **DDF Åbningstider** også blevet muligt at skjule bestemte åbningstider ud fra deres navn.
+
 - **Diverse rettelser:** Diverse rettelser og bug-fixes er blevet indført.

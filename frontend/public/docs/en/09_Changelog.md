@@ -22,4 +22,6 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
     - The side panel on the left, in which all screens and screen groups are shown, can be expanded to take up more width. This is done by hovering the mouse over the right edge of the panel, then this icon will appear and the mouse can be held down to drag the panel wider or shorter:
     ![Manage displays feature](/docs/docs_images/da/changelog_manage_display_sidepanel_da.png)
 
+- **Hide organizers or opening hours:** With the **KMD integration** it is now possible to hide events based on their organizers, in the same way as it is already possible to hide based on the event title. In addition, at **DDF Opening Hours** it has also become possible to hide specific opening times based on their name.
+
 - **Various fixes:** Various corrections and bug fixes have been introduced.
