@@ -52,6 +52,8 @@
                 <span class="material-symbols-outlined section-toggle-icon" style="font-size:1rem">expand_more</span>
             </button>
             <div class="collapse show" id="element-type-section">
+                <div id="element-type-empty-state" class="text-muted small py-2">
+                    {% trans "Select an element to view its options" %}</div>
                 <div id="element-type-toolbar-panel">
                     {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
                     {{> base/content-engine/element-type-toolbars/image-toolbar }}

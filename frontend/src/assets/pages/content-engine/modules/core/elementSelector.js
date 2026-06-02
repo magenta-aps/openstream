@@ -18,6 +18,8 @@ function updateTypeHeader(icon, label) {
   const labelEl = document.getElementById("element-type-header-label");
   if (iconEl) iconEl.textContent = icon;
   if (labelEl) labelEl.textContent = label;
+  const emptyState = document.getElementById("element-type-empty-state");
+  if (emptyState) emptyState.classList.toggle("d-none", icon !== "category");
 }
 
 // Helper function to safely access toolbar-general
