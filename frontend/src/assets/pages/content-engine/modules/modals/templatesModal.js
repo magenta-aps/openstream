@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "../core/slideStore.js";
-import { fetchUnifiedTemplates } from "../core/addSlide.js";
+import { fetchUnifiedTemplates } from "./unifiedTemplateBrowser.js";
 
 import {
   parentOrgID,
@@ -9,6 +9,7 @@ import {
   token,
   queryParams,
   genericFetch,
+  getSelectedTagIds,
 } from "../../../../utils/utils.js";
 import { fetchAllOrgTemplatesAndPopulateStore } from "../core/templateDataManager.js"; // Removed initTemplateEditor
 import { loadSlide, scaleAllSlides } from "../core/renderSlide.js";
@@ -20,10 +21,9 @@ import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
 import {
   DEFAULT_ASPECT_RATIO,
-  DISPLAYABLE_ASPECT_RATIOS,
   ORIENTATION,
   getAspectRatioDefinition,
-  getAspectRatiosByOrientation,
+  getAspectRatiosForOrientation,
   getResolutionForAspectRatio,
   getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
@@ -70,22 +70,6 @@ if (saveAsTemplateForm) {
   saveAsTemplateForm.addEventListener("submit", (e) => {
     e.preventDefault();
   });
-}
-
-function getTemplateAspectRatiosForOrientation(orientation) {
-  if (orientation === ORIENTATION.LANDSCAPE) {
-    return getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
-  }
-
-  if (orientation === ORIENTATION.PORTRAIT) {
-    return getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
-  }
-
-  if (orientation === ORIENTATION.SQUARE) {
-    return getAspectRatiosByOrientation(ORIENTATION.SQUARE);
-  }
-
-  return DISPLAYABLE_ASPECT_RATIOS;
 }
 
 function createTemplateAspectRatioOption(container, ratio) {
@@ -290,7 +274,7 @@ function renderTemplateAspectRatioOptions() {
 
   templateAspectRatioContainers.forEach((container) => {
     const orientation = container.getAttribute("data-orientation");
-    const ratios = getTemplateAspectRatiosForOrientation(orientation);
+    const ratios = getAspectRatiosForOrientation(orientation);
 
     container.innerHTML = "";
 
@@ -620,15 +604,7 @@ if (confirmBtn) {
 
     const name = templateNameField.value.trim();
     const categoryId = templateCategorySelect.value;
-    const tag_ids = [];
-    const tagCheckboxes = document.querySelectorAll(
-      ".dropdownCheckboxesContainer input[type='checkbox']",
-    );
-    tagCheckboxes.forEach((cb) => {
-      if (cb.checked) {
-        tag_ids.push(parseInt(cb.dataset.valueId, 10));
-      }
-    });
+    const tag_ids = getSelectedTagIds();
 
     const canEditAspectRatio = !isAspectRatioLocked();
     const contextSlideIndex =

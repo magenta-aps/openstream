@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
+import { queryParams } from "../../utils/utils";
 import {
-  queryParams,
-  shouldUseApiKeyInSlideTypeIframe,
-} from "../../utils/utils";
+  buildSlideTypeAuthHeaders,
+  parseSelectedEventIds,
+} from "../shared/slideTypeCommon.js";
+import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
 import QRCode from "qrcode";
 
 // Parse config from query parameters
@@ -34,15 +36,7 @@ const parsedCategories = (() => {
   return fallback ? [fallback.trim()] : [];
 })();
 
-const parsedEventIds = (() => {
-  const source = queryParams.eventIds || queryParams.event_ids;
-  if (!source) return [];
-
-  return source
-    .split(",")
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-})();
+const parsedEventIds = parseSelectedEventIds();
 
 const selectionMode =
   (queryParams.selectionMode || "").toLowerCase() === "manual"
@@ -77,274 +71,22 @@ document
 
 const baseUrl = queryParams.baseUrl || BASE_URL;
 
-// Authentication setup
-const token = localStorage.getItem("accessToken");
-const apiKey = localStorage.getItem("apiKey");
-
-const headers = { "Content-Type": "application/json" };
-if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
-  headers["X-API-KEY"] = apiKey;
-} else if (token) {
-  headers["Authorization"] = `Bearer ${token}`;
-}
+const headers = buildSlideTypeAuthHeaders();
 
 // Fetch events based on config
 async function fetchEvents() {
-  try {
-    if (
-      config.selectionMode === "manual" &&
-      config.selectedEventIds.length === 0
-    ) {
-      displayEventsInCarousel([]);
-      return;
-    }
-
-    const params = new URLSearchParams();
-    if (config.kommune) params.set("kommune", config.kommune);
-    if (config.days !== undefined && config.days !== null) {
-      params.set("days", config.days);
-    }
-
-    if (config.libraries.length > 0) {
-      const normalizedLibraries = config.libraries
-        .map((library) => library.toLowerCase().trim())
-        .filter((library) => library.length > 0);
-      const libraryList = normalizedLibraries.join(",");
-      params.set("libraries", libraryList);
-      // Retain backward compatibility with earlier API versions.
-      params.set("branches", libraryList);
-      if (normalizedLibraries.length > 0) {
-        params.set("library", normalizedLibraries[0]);
-      }
-    } else if (config.library) {
-      const normalizedLibrary = config.library.toLowerCase().trim();
-      params.set("library", normalizedLibrary);
-      params.set("branches", normalizedLibrary);
-    }
-
-    // In automatic mode, apply category filtering
-    // In manual mode, don't filter by categories - show all selected events
-    if (config.selectionMode !== "manual") {
-      if (config.categories.length > 0) {
-        const normalizedCategories = config.categories
-          .map((category) => category.toLowerCase().trim())
-          .filter((category) => category.length > 0);
-        if (normalizedCategories.length > 0) {
-          const categoryList = normalizedCategories.join(",");
-          params.set("categories", categoryList);
-          params.set("category", normalizedCategories[0]);
-        }
-      } else if (config.category) {
-        params.set("category", config.category.toLowerCase().trim());
-      }
-    }
-
-    if (config.selectionMode === "manual") {
-      params.set("selectionMode", "manual");
-      if (config.selectedEventIds.length > 0) {
-        params.set("eventIds", config.selectedEventIds.join(","));
-      }
-    }
-
-    const response = await fetch(
-      `${baseUrl}/api/ddf/events?${params.toString()}`,
-      { method: "GET", headers },
-    );
-
-    if (!response.ok) {
-      console.error(
-        "Failed to fetch events:",
-        response.status,
-        response.statusText,
-      );
-      return;
-    }
-
-    const data = await response.json();
-    let events = Array.isArray(data) ? [...data] : [];
-
-    // In automatic mode, filter events by price if needed
-    // In manual mode, show all selected events regardless of price filters
-    if (
-      config.selectionMode !== "manual" &&
-      (!config.showFreeEvents || !config.showPaidEvents)
-    ) {
-      events = events.filter((event) => {
-        const isFree = isEventFree(event);
-        return (
-          (config.showFreeEvents && isFree) ||
-          (config.showPaidEvents && !isFree)
-        );
-      });
-    }
-
-    if (
-      config.selectionMode === "manual" &&
-      config.selectedEventIds.length > 0
-    ) {
-      const orderLookup = new Map();
-      config.selectedEventIds.forEach((id, index) => {
-        const normalized = normalizeEventId(id);
-        if (normalized) orderLookup.set(normalized, index);
-      });
-
-      events = events
-        .filter((event) => {
-          const normalizedId = normalizeEventId(getPrimaryEventId(event));
-          return orderLookup.has(normalizedId);
-        })
-        .sort((a, b) => {
-          const aId = normalizeEventId(getPrimaryEventId(a));
-          const bId = normalizeEventId(getPrimaryEventId(b));
-          const aOrder = orderLookup.has(aId)
-            ? orderLookup.get(aId)
-            : Number.MAX_SAFE_INTEGER;
-          const bOrder = orderLookup.has(bId)
-            ? orderLookup.get(bId)
-            : Number.MAX_SAFE_INTEGER;
-          return aOrder - bOrder;
-        });
-    }
-
-    displayEventsInCarousel(events);
-  } catch (error) {
-    console.error("Error fetching events:", error);
-  }
-}
-
-function normalizeEventId(value) {
-  if (value === null || value === undefined) return "";
-  const text = String(value).trim();
-  return text ? text.toLowerCase() : "";
-}
-
-function normalizePriceValue(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-
-  let str = String(value).trim();
-  if (!str) return null;
-
-  const lower = str.toLowerCase();
-  const freeKeywords = [
-    "gratis",
-    "free",
-    "fri entre",
-    "fri entr\u00e9",
-    "fri adgang",
-  ];
-
-  if (freeKeywords.some((keyword) => lower.includes(keyword))) {
-    return 0;
-  }
-
-  str = lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
-  if (!str) return null;
-
-  const commaCount = (str.match(/,/g) || []).length;
-  const dotCount = (str.match(/\./g) || []).length;
-
-  if (commaCount > 0 && dotCount > 0) {
-    if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
-      str = str.replace(/\./g, "");
-    } else {
-      str = str.replace(/,/g, "");
-    }
-  }
-
-  if (commaCount === 1 && dotCount === 0) {
-    str = str.replace(/,/g, ".");
-  } else if (commaCount > 1 && dotCount === 0) {
-    str = str.replace(/,/g, "");
-  }
-
-  if (dotCount > 1 && commaCount === 0) {
-    str = str.replace(/\./g, "");
-  }
-
-  const parsed = Number(str);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function isEventFree(event) {
-  if (!event || !Array.isArray(event.ticket_categories)) return true;
-
-  // Check if all ticket categories have price value of 0
-  return event.ticket_categories.every((category) => {
-    const price = normalizePriceValue(category?.price?.value);
-    return price === null || price === 0;
-  });
-}
-
-function getEventPrice(event) {
   if (
-    !event ||
-    !Array.isArray(event.ticket_categories) ||
-    event.ticket_categories.length === 0
+    config.selectionMode === "manual" &&
+    config.selectedEventIds.length === 0
   ) {
-    return "Gratis";
+    displayEventsInCarousel([]);
+    return;
   }
 
-  // Get the minimum price from all ticket categories
-  const prices = event.ticket_categories
-    .map((category) => normalizePriceValue(category?.price?.value))
-    .filter((price) => price !== null);
+  const events = await fetchDdfEvents({ baseUrl, headers, ...config });
+  if (!events) return;
 
-  if (prices.length === 0 || prices.every((price) => price === 0)) {
-    return "Gratis";
-  }
-
-  const minPrice = Math.min(...prices);
-  const currency = event.ticket_categories[0]?.price?.currency || "DKK";
-  const formattedPrice = Number.isFinite(minPrice)
-    ? minPrice.toLocaleString("da-DK", {
-        minimumFractionDigits: minPrice % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2,
-      })
-    : "0";
-
-  return `${formattedPrice} ${currency}`;
-}
-
-function getEventIdCandidates(event) {
-  const candidates = [];
-  if (!event || typeof event !== "object") return candidates;
-
-  const keys = [
-    "id",
-    "event_id",
-    "eventId",
-    "record_id",
-    "recordId",
-    "uuid",
-    "slug",
-  ];
-
-  keys.forEach((key) => {
-    const value = event[key];
-    if (value === null || value === undefined) return;
-    const text = String(value).trim();
-    if (text) candidates.push(text);
-  });
-
-  if (typeof event?.url === "string") {
-    const text = event.url.trim();
-    if (text) candidates.push(text);
-  }
-
-  if (event?.title && event?.date_time?.start) {
-    const text = `${event.title}|${event.date_time.start}`.trim();
-    if (text) candidates.push(text);
-  }
-
-  return candidates;
-}
-
-function getPrimaryEventId(event) {
-  const candidates = getEventIdCandidates(event);
-  return candidates.length > 0 ? candidates[0] : "";
+  displayEventsInCarousel(events);
 }
 
 function displayEventsInCarousel(events) {

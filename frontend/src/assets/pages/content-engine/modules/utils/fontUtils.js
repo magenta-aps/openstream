@@ -837,3 +837,20 @@ if (typeof window !== "undefined") {
     });
   };
 }
+
+/**
+ * Find the largest font-size (in px) used in an HTML string.
+ * Falls back to `fallbackSizePx` when no font-size is found.
+ */
+export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
+  let max = 0;
+  for (const m of matches) {
+    const val = parseFloat(m[1]);
+    if (val > max) max = val;
+  }
+  if (max === 0 && fallbackSizePx > 0) {
+    max = fallbackSizePx;
+  }
+  return max;
+}

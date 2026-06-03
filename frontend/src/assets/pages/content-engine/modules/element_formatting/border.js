@@ -1,7 +1,16 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 
-function applyBorderToElement(element, thickness, color, sides) {
+export function applyBorderToElement(element, thickness, color, sides) {
+  if (!thickness) {
+    element.style.border = "";
+    element.style.borderTop = "";
+    element.style.borderRight = "";
+    element.style.borderBottom = "";
+    element.style.borderLeft = "";
+    return;
+  }
+
   const borderValue = `${thickness}px solid ${color}`;
 
   // Clear any existing shorthand border

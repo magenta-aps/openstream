@@ -1,9 +1,15 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import Sortable from "sortablejs";
-import { store } from "./slideStore.js";
+import { store, syncIdCountersFromSlides } from "./slideStore.js";
 import { loadSlide } from "./renderSlide.js";
-import { getCurrentAspectRatio } from "./addSlide.js";
+import { setResolutionFromAspectRatio } from "./resolutionController.js";
+import { isSlideActive } from "./slideActivation.js";
+import {
+  createContextMenuContainer,
+  appendContextMenuOptions,
+  showContextMenu,
+} from "./contextMenuUtils.js";
 import * as bootstrap from "bootstrap";
 import {
   hideElementToolbars,
@@ -28,7 +34,6 @@ import {
   initTemplateEditor,
 } from "./templateDataManager.js"; // Removed fetchAllOrgTemplatesAndPopulateStore, added initTemplateEditor
 import { gettext } from "../../../../utils/locales.js";
-import { getResolutionForAspectRatio } from "../../../../utils/availableAspectRatios.js";
 import {
   applyTemplateFilters,
   hasActiveTemplateFilters,
@@ -38,78 +43,11 @@ import {
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
-/**
- * Set the resolution based on aspect ratio and update resolution modal
- */
-function setResolutionFromAspectRatio(aspectRatio) {
-  const { width, height } = getResolutionForAspectRatio(aspectRatio);
-  store.emulatedWidth = width;
-  store.emulatedHeight = height;
-
-  // Update resolution modal to show the correct active option
-  updateResolutionModalSelection(width, height);
-
-  // Update the aspect ratio display in the UI
-  updateAspectRatioDisplay();
-
-  // Trigger zoom adjustment to fit the new aspect ratio
-  setTimeout(async () => {
-    const { scaleAllSlides } = await import("./renderSlide.js");
-    const { updateAllSlidesZoom } = await import("../utils/zoomController.js");
-    scaleAllSlides();
-    updateAllSlidesZoom();
-  }, 50);
-}
-
-/**
- * Update the resolution modal to show the correct active selection
- */
-function updateResolutionModalSelection(width, height) {
-  const options = document.querySelectorAll(".resolution-option");
-  options.forEach((option) => {
-    const optionWidth = parseInt(option.getAttribute("data-width"), 10);
-    const optionHeight = parseInt(option.getAttribute("data-height"), 10);
-
-    if (optionWidth === width && optionHeight === height) {
-      option.classList.add("active");
-    } else {
-      option.classList.remove("active");
-    }
-  });
-}
-
-/**
- * Update the aspect ratio display in the UI
- */
-function updateAspectRatioDisplay() {
-  const currentAspectRatio = getCurrentAspectRatio();
-  const aspectRatioElement = document.getElementById("aspect-ratio");
-  const aspectRatioValueElement = document.getElementById("aspect-ratio-value");
-
-  if (aspectRatioElement) {
-    aspectRatioElement.innerText = currentAspectRatio;
-  }
-  if (aspectRatioValueElement) {
-    aspectRatioValueElement.innerText = currentAspectRatio;
-  }
-}
-
 // Add function to create slide context menu
 function createSlideContextMenu(e, slideIndex) {
   e.preventDefault();
 
-  const menu = document.createElement("div");
-  menu.className = "custom-context-menu";
-  menu.style.position = "absolute";
-  menu.style.top = e.clientY + "px";
-  menu.style.left = e.clientX + "px";
-  menu.style.backgroundColor = "#fff";
-  menu.style.border = "1px solid #ccc";
-  menu.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
-  menu.style.zIndex = "10000";
-  menu.style.padding = "5px";
-  menu.style.minWidth = "120px";
-  menu.style.borderRadius = "4px";
+  const menu = createContextMenuContainer(e, { borderRadius: "4px" });
 
   // Different labels based on editor mode
   const isTemplateEditor =
@@ -146,47 +84,8 @@ function createSlideContextMenu(e, slideIndex) {
     },
   ];
 
-  options.forEach((opt) => {
-    const item = document.createElement("div");
-    item.style.padding = "8px 12px";
-    item.style.cursor = "pointer";
-    item.style.display = "flex";
-    item.style.alignItems = "center";
-    item.style.gap = "8px";
-
-    const icon = document.createElement("i");
-    icon.className = "material-symbols-outlined";
-    icon.style.fontSize = "16px";
-    icon.textContent = opt.icon;
-
-    const text = document.createElement("span");
-    text.textContent = opt.label;
-
-    item.appendChild(icon);
-    item.appendChild(text);
-
-    item.addEventListener("mouseenter", () => {
-      item.style.backgroundColor = "#f8f9fa";
-    });
-    item.addEventListener("mouseleave", () => {
-      item.style.backgroundColor = "#fff";
-    });
-    item.addEventListener("click", opt.action);
-    menu.appendChild(item);
-  });
-
-  document.body.appendChild(menu);
-
-  setTimeout(() => {
-    function removeMenu(ev) {
-      if (!menu.contains(ev.target)) {
-        menu.remove();
-        document.removeEventListener("click", removeMenu);
-      }
-    }
-
-    document.addEventListener("click", removeMenu);
-  }, 0);
+  appendContextMenuOptions(menu, options, { hoverColor: "#f8f9fa" });
+  showContextMenu(menu, () => menu.remove());
 }
 
 export function updateSlideSelector() {
@@ -214,52 +113,12 @@ export function updateSlideSelector() {
     slideItem.classList.add("slide-item");
     slideItem.dataset.index = storeIndex;
 
-    let isActive = true;
     let generalIndicatorClass; // For the button
     if (slide.activationEnabled) {
       generalIndicatorClass = "btn-success"; // Base color when feature is ON
 
       // Use the exact same logic as the slideshow player
-      const now = new Date();
-      const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-      const currentTime =
-        now.getHours().toString().padStart(2, "0") +
-        ":" +
-        now.getMinutes().toString().padStart(2, "0");
-      const currentDateString = now.toISOString().split("T")[0];
-
-      if (slide.recurringActivation && slide.recurringActivation.enabled) {
-        // Check recurring activation
-        const recurring = slide.recurringActivation;
-        isActive = false; // Default to inactive for recurring
-
-        // Check if any intervals match the current day and time
-        if (recurring.intervals && recurring.intervals.length > 0) {
-          for (const interval of recurring.intervals) {
-            if (
-              interval.day === currentDay &&
-              currentTime >= interval.startTime &&
-              currentTime <= interval.endTime
-            ) {
-              isActive = true;
-              break;
-            }
-          }
-        }
-      } else {
-        // Check one-time activation (existing logic)
-        if (slide.activationDate && currentDateString < slide.activationDate) {
-          isActive = false;
-        }
-        if (
-          slide.deactivationDate &&
-          currentDateString > slide.deactivationDate
-        ) {
-          isActive = false;
-        }
-      }
-
-      if (!isActive) {
+      if (!isSlideActive(slide)) {
         slideItem.classList.add("inactive-slide"); // Add class for styling inactive slides
         generalIndicatorClass = "btn-secondary"; // Grey out button if inactive NOW
       }
@@ -866,28 +725,7 @@ function duplicateSlide(slideIndex) {
   const newSlide = JSON.parse(JSON.stringify(originalSlide));
 
   // Ensure slide and element ID counters are up-to-date
-  let maxSlideId = 0;
-  store.slides.forEach((s) => {
-    if (s.id > maxSlideId) {
-      maxSlideId = s.id;
-    }
-  });
-  store.slideIdCounter = Math.max(store.slideIdCounter || 1, maxSlideId + 1);
-
-  let maxElementId = 0;
-  store.slides.forEach((s) => {
-    if (s.elements && Array.isArray(s.elements)) {
-      s.elements.forEach((element) => {
-        if (element.id > maxElementId) {
-          maxElementId = element.id;
-        }
-      });
-    }
-  });
-  store.elementIdCounter = Math.max(
-    store.elementIdCounter || 1,
-    maxElementId + 1,
-  );
+  syncIdCountersFromSlides();
 
   newSlide.id = store.slideIdCounter++;
   newSlide.name = gettext("Copy of ") + originalSlide.name;

@@ -57,6 +57,27 @@ export function derivePollingServiceFromHostname() {
   } else return `http://${window.location.hostname}:3000/events`;
 }
 
+/**
+ * Create an EventSource against the polling service with connection logging
+ * wired up. Callers attach their own "custom-event" listeners.
+ */
+export function createLiveReloadEventSource() {
+  console.log("Initializing live reload via SSE");
+  const eventSource = new EventSource(derivePollingServiceFromHostname());
+
+  // Check connection status
+  eventSource.onopen = () => {
+    console.log("[sse] connection established at", new Date().toISOString());
+  };
+
+  // Handle errors (like server going down)
+  eventSource.onerror = (err) => {
+    console.error("[sse] error", err);
+  };
+
+  return eventSource;
+}
+
 export const BASE_URL =
   //import.meta.env.VITE_BASE_URL ||
   deriveBaseFromHostname() || "http://localhost:8000";

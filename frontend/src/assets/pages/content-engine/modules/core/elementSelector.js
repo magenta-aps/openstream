@@ -3,15 +3,10 @@
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
 import { setupMuteButtons } from "../utils/mediaElementUtils.js";
-import { setupImageToolbarState } from "../elements/imageElement.js";
-import { setupVideoAlignmentState } from "../elements/videoElement.js";
-import { setupTableToolbar } from "../elements/tableElement.js";
 import {
-  finalizeEditorForElement,
-  updateTiptapToolbarState,
-} from "../elements/tiptapTextbox.js";
-import { setupQRCodeToolbar } from "../elements/qrcodeElement.js";
-import { setupMaskToolbar } from "../elements/maskElement.js";
+  getElementToolbarSetup,
+  getElementEditorFinalizer,
+} from "../elements/elementRendererRegistry.js";
 
 function updateTypeHeader(icon, label) {
   const iconEl = document.getElementById("element-type-header-icon");
@@ -305,7 +300,13 @@ export function hideElementToolbars() {
     removeGradientWrapper(element);
   });
 
-  // Clear table cell edit indicators from all tables
+  clearTableCellEditIndicators();
+}
+
+/**
+ * Clear table cell edit indicators from all tables
+ */
+function clearTableCellEditIndicators() {
   document.querySelectorAll("table").forEach((table) => {
     const allCells = table.querySelectorAll("th, td");
     allCells.forEach((cell) => {
@@ -313,6 +314,24 @@ export function hideElementToolbars() {
       cell.contentEditable = "false";
     });
   });
+}
+
+/**
+ * Reset highlight borders on the element toolbar buttons and clear table
+ * cell edit indicators (used when an element is deleted/deselected).
+ */
+export function resetElementToolbarIndicators() {
+  const elementBgColorBtn = document.querySelector(
+    '#selected-element-toolbar button[title="Background Color"]',
+  );
+  if (elementBgColorBtn) elementBgColorBtn.style.border = "";
+
+  const borderBtn = document.querySelector(
+    '#selected-element-toolbar button[title="Border"]',
+  );
+  if (borderBtn) borderBtn.style.border = "";
+
+  clearTableCellEditIndicators();
 }
 
 // --- Attach one listener to the dropdown so we only do it once.
@@ -353,7 +372,9 @@ export function selectElement(
     previousSelectedElement === el;
 
   if (hadTiptapSelected && !shouldSkipTiptapFinalize) {
-    finalizeEditorForElement(previousSelectedData.id);
+    getElementEditorFinalizer(previousSelectedData.type)?.(
+      previousSelectedData.id,
+    );
   }
 
   // Respect selection-block flag to make elements unselectable from canvas/sidebar,
@@ -513,7 +534,7 @@ export function selectElement(
     document
       .querySelector(".image-toolbar")
       ?.classList.replace("d-none", "d-flex");
-    setupImageToolbarState();
+    getElementToolbarSetup(dataObj.type)?.(dataObj);
     updateTypeHeader("image", gettext("Image"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
@@ -535,14 +556,14 @@ export function selectElement(
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-    updateTiptapToolbarState();
+    getElementToolbarSetup(dataObj.type)?.(dataObj);
   } else if (dataObj.type === "video") {
     hideElementToolbars();
     document
       .querySelector(".video-toolbar")
       ?.classList.replace("d-none", "d-flex");
     setupMuteButtons();
-    setupVideoAlignmentState();
+    getElementToolbarSetup(dataObj.type)?.(dataObj);
     updateTypeHeader("videocam", gettext("Video"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
@@ -708,7 +729,7 @@ export function selectElement(
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-    setupMaskToolbar();
+    getElementToolbarSetup(dataObj.type)?.(dataObj);
   } else if (dataObj.type === "box") {
     hideElementToolbars();
     document
@@ -737,7 +758,7 @@ export function selectElement(
       tableToolbar.style.display = "flex";
       tableToolbar.classList.remove("d-none");
       tableToolbar.classList.add("d-flex");
-      setupTableToolbar();
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
     }
     updateTypeHeader("table", gettext("Table"));
     setToolbarGeneralVisibility("visible");
@@ -776,7 +797,7 @@ export function selectElement(
 
     // Also update the visible toolbar controls (button borders, dataset) via the element-specific setup
     try {
-      setupQRCodeToolbar(dataObj);
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
     } catch (err) {
       console.warn("Non-fatal: failed to set up QR code toolbar:", err);
     }

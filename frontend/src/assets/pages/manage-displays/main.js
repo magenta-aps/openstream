@@ -30,10 +30,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../utils/constants";
+import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 
 // -------------------------
 // LOCALE SETUP
@@ -1364,6 +1361,206 @@ function combineGroupsAndDisplays() {
   );
 }
 
+/**
+ * Create the expand/collapse icon used in group headers.
+ */
+function createGroupExpandIcon() {
+  const expandIcon = document.createElement("span");
+  expandIcon.classList.add("expand-icon", "material-symbols-outlined");
+  expandIcon.textContent = "expand_less";
+  expandIcon.style.cursor = "pointer";
+  expandIcon.onclick = (e) => {
+    // Prevent the header click from firing again
+    e.stopPropagation();
+    toggleGroup(expandIcon);
+  };
+  return expandIcon;
+}
+
+/**
+ * Create a display row (drag handle, tv icon, name, aspect ratio badge, edit
+ * icon) with selection and context menu wiring. `groupId` is the id of the
+ * group the display belongs to, or "inactive" for ungrouped displays.
+ */
+function createDisplayItem(display, groupId) {
+  const displayDiv = document.createElement("div");
+  displayDiv.classList.add("display-item");
+  displayDiv.setAttribute("data-display-id", display.id);
+
+  const dragIndicator = document.createElement("span");
+  dragIndicator.classList.add("material-symbols-outlined", "me-2");
+  dragIndicator.textContent = "drag_indicator";
+  dragIndicator.style.color = "var(--gray)";
+  displayDiv.appendChild(dragIndicator);
+
+  const tvIcon = document.createElement("span");
+  tvIcon.classList.add("material-symbols-outlined", "me-2");
+  tvIcon.textContent = "tv";
+  tvIcon.style.color = "var(--dark-gray)";
+  displayDiv.appendChild(tvIcon);
+
+  const displayTitle = document.createElement("span");
+  displayTitle.classList.add("text-truncate");
+  displayTitle.textContent = display.name;
+  displayTitle.title = display.name;
+  displayDiv.appendChild(displayTitle);
+
+  const displayAspectRatioBadge = document.createElement("span");
+  displayAspectRatioBadge.classList.add("badge", "bg-info", "ms-2");
+  displayAspectRatioBadge.style.fontSize = "0.6rem";
+  displayAspectRatioBadge.textContent =
+    display.aspect_ratio || DEFAULT_ASPECT_RATIO;
+  displayDiv.appendChild(displayAspectRatioBadge);
+
+  const displayEditIcon = document.createElement("span");
+  displayEditIcon.classList.add("material-symbols-outlined", "edit-icon-btn");
+  displayEditIcon.textContent = "edit";
+  displayEditIcon.onclick = (e) => {
+    e.stopPropagation();
+    openEditDisplayModal(groupId, display.id);
+  };
+  displayDiv.appendChild(displayEditIcon);
+
+  displayDiv.addEventListener("click", (e) => {
+    toggleDisplaySelection(
+      display.id,
+      groupId,
+      e.ctrlKey || e.metaKey,
+      e.shiftKey,
+    );
+  });
+  displayDiv.addEventListener("contextmenu", (e) => {
+    if (!selectedDisplayIds.has(display.id)) {
+      selectedDisplayIds.clear();
+      selectedDisplayIds.add(display.id);
+      lastClickedDisplayInfo = { displayId: display.id, groupId };
+      updateDisplaySelectionVisuals();
+    }
+    showContextMenu(e);
+  });
+
+  return displayDiv;
+}
+
+/**
+ * Populate a group <select> with the current groups. Optionally prepends a
+ * disabled "Select Group" placeholder and appends each group's aspect ratio
+ * to its label.
+ */
+function populateGroupSelect(
+  selectEl,
+  { includePlaceholder = false, includeAspectRatio = false } = {},
+) {
+  selectEl.innerHTML = "";
+
+  if (includePlaceholder) {
+    const placeholderOpt = document.createElement("option");
+    placeholderOpt.value = "";
+    placeholderOpt.textContent = gettext("Select Group");
+    placeholderOpt.disabled = true;
+    placeholderOpt.selected = true;
+    selectEl.appendChild(placeholderOpt);
+  }
+
+  groupsData.forEach((g) => {
+    const opt = document.createElement("option");
+    opt.value = g.id;
+    opt.textContent =
+      includeAspectRatio && g.aspect_ratio
+        ? `${g.name} (${g.aspect_ratio})`
+        : g.name;
+    selectEl.appendChild(opt);
+  });
+}
+
+/**
+ * Show the slideshow or playlist container of a scheduled-content form
+ * depending on the selected content type.
+ */
+function setScheduledContentContainers(
+  slideshowContainerId,
+  playlistContainerId,
+  contentType,
+) {
+  const isSlideshow = contentType === "slideshow";
+  document.getElementById(slideshowContainerId).style.display = isSlideshow
+    ? "block"
+    : "none";
+  document.getElementById(playlistContainerId).style.display = isSlideshow
+    ? "none"
+    : "block";
+}
+
+/**
+ * Read the selected slideshow/playlist from a scheduled-content form and set
+ * it on the payload. Alerts and returns false when nothing is selected.
+ * `clearOther` also nulls out the non-selected content field (for PATCHes).
+ */
+function applyContentSelectionToPayload(
+  payload,
+  contentType,
+  slideshowSelectId,
+  playlistSelectId,
+  { clearOther = false } = {},
+) {
+  if (contentType === "slideshow") {
+    const slideshowId = document.getElementById(slideshowSelectId).value;
+    if (!slideshowId) {
+      alert(gettext("Select Content."));
+      return false;
+    }
+    payload.slideshow_id = parseInt(slideshowId);
+    if (clearOther) payload.playlist_id = null;
+  } else {
+    const playlistId = document.getElementById(playlistSelectId).value;
+    if (!playlistId) {
+      alert(gettext("Please select a playlist."));
+      return false;
+    }
+    payload.playlist_id = parseInt(playlistId);
+    if (clearOther) payload.slideshow_id = null;
+  }
+  return true;
+}
+
+/**
+ * Submit a scheduled-content create/update request, refresh the calendar and
+ * hide the modal on success, and surface API errors as toasts.
+ */
+async function submitScheduledContentRequest(
+  url,
+  method,
+  payload,
+  { modal, failureMessage, successMessage } = {},
+) {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      await refreshCalendarEvents();
+      modal.hide();
+      if (successMessage) {
+        showToast(successMessage, gettext("Success"));
+      }
+    } else {
+      console.error(failureMessage);
+      const data = await res.json();
+
+      const errorMessage = createErrorMessage(data, failureMessage);
+      showToast(errorMessage, gettext("Error"));
+    }
+  } catch (error) {
+    console.error(`${failureMessage}:`, error);
+    showToast(error, gettext("Error"));
+  }
+}
+
 function renderUngroupedDisplays() {
   const groupsContainer = document.getElementById("groupsContainer");
   if (!groupsContainer) return;
@@ -1395,14 +1592,7 @@ function renderUngroupedDisplays() {
   const rightDiv = document.createElement("div");
   rightDiv.classList.add("d-flex", "align-items-center");
 
-  const expandIcon = document.createElement("span");
-  expandIcon.classList.add("expand-icon", "material-symbols-outlined");
-  expandIcon.textContent = "expand_less";
-  expandIcon.style.cursor = "pointer";
-  expandIcon.onclick = (e) => {
-    e.stopPropagation();
-    toggleGroup(expandIcon);
-  };
+  const expandIcon = createGroupExpandIcon();
   rightDiv.appendChild(expandIcon);
 
   headerDiv.appendChild(rightDiv);
@@ -1429,69 +1619,7 @@ function renderUngroupedDisplays() {
     ungroupedDisplaysDiv.appendChild(emptyState);
   } else {
     ungroupedDisplays.forEach((display) => {
-      const displayDiv = document.createElement("div");
-      displayDiv.classList.add("display-item");
-      displayDiv.setAttribute("data-display-id", display.id);
-
-      const dragIndicator = document.createElement("span");
-      dragIndicator.classList.add("material-symbols-outlined", "me-2");
-      dragIndicator.textContent = "drag_indicator";
-      dragIndicator.style.color = "var(--gray)";
-      displayDiv.appendChild(dragIndicator);
-
-      const tvIcon = document.createElement("span");
-      tvIcon.classList.add("material-symbols-outlined", "me-2");
-      tvIcon.textContent = "tv";
-      tvIcon.style.color = "var(--dark-gray)";
-      displayDiv.appendChild(tvIcon);
-
-      const displayTitle = document.createElement("span");
-      displayTitle.classList.add("text-truncate");
-      displayTitle.textContent = display.name;
-      displayTitle.title = display.name;
-      displayDiv.appendChild(displayTitle);
-
-      const displayAspectRatioBadge = document.createElement("span");
-      displayAspectRatioBadge.classList.add("badge", "bg-info", "ms-2");
-      displayAspectRatioBadge.style.fontSize = "0.6rem";
-      displayAspectRatioBadge.textContent =
-        display.aspect_ratio || DEFAULT_ASPECT_RATIO;
-      displayDiv.appendChild(displayAspectRatioBadge);
-
-      const displayEditIcon = document.createElement("span");
-      displayEditIcon.classList.add(
-        "material-symbols-outlined",
-        "edit-icon-btn",
-      );
-      displayEditIcon.textContent = "edit";
-      displayEditIcon.onclick = (e) => {
-        e.stopPropagation();
-        openEditDisplayModal("inactive", display.id);
-      };
-      displayDiv.appendChild(displayEditIcon);
-
-      displayDiv.addEventListener("click", (e) => {
-        toggleDisplaySelection(
-          display.id,
-          "inactive",
-          e.ctrlKey || e.metaKey,
-          e.shiftKey,
-        );
-      });
-      displayDiv.addEventListener("contextmenu", (e) => {
-        if (!selectedDisplayIds.has(display.id)) {
-          selectedDisplayIds.clear();
-          selectedDisplayIds.add(display.id);
-          lastClickedDisplayInfo = {
-            displayId: display.id,
-            groupId: "inactive",
-          };
-          updateDisplaySelectionVisuals();
-        }
-        showContextMenu(e);
-      });
-
-      ungroupedDisplaysDiv.appendChild(displayDiv);
+      ungroupedDisplaysDiv.appendChild(createDisplayItem(display, "inactive"));
     });
   }
 
@@ -2043,32 +2171,52 @@ function copyRegistrationUrl() {
   }
 }
 
-function refreshScheduledContentDropdowns() {
-  const groupId = document.getElementById("scheduledGroup")?.value;
-  const slideshowSelect = document.getElementById("scheduledSlideshowSelect");
-  const playlistSelect = document.getElementById("scheduledPlaylistSelect");
+/**
+ * Refresh the slideshow/playlist dropdowns (and aspect-ratio indicators,
+ * when present) for a scheduled-content modal. All four modals use the same
+ * element ID scheme: `${prefix}Group`, `${prefix}SlideshowSelect`,
+ * `${prefix}ContentType`, etc. The edit modals have no aspect-ratio
+ * indicator elements, so those updates are skipped via the null checks.
+ */
+function refreshContentDropdownsByPrefix(prefix) {
+  const groupId = document.getElementById(`${prefix}Group`)?.value;
+  const slideshowSelect = document.getElementById(`${prefix}SlideshowSelect`);
+  const playlistSelect = document.getElementById(`${prefix}PlaylistSelect`);
 
   // Group aspect ratio indicator
   const groupAspectRatioIndicator = document.getElementById(
-    "scheduledGroupAspectRatio",
+    `${prefix}GroupAspectRatio`,
   );
   const groupAspectRatioValue = document.getElementById(
-    "scheduledGroupAspectRatioValue",
+    `${prefix}GroupAspectRatioValue`,
   );
 
   // Content aspect ratio indicators
   const slideshowAspectRatioIndicator = document.getElementById(
-    "scheduledSlideshowAspectRatio",
+    `${prefix}SlideshowAspectRatio`,
   );
   const slideshowAspectRatioValue = document.getElementById(
-    "scheduledSlideshowAspectRatioValue",
+    `${prefix}SlideshowAspectRatioValue`,
   );
   const playlistAspectRatioIndicator = document.getElementById(
-    "scheduledPlaylistAspectRatio",
+    `${prefix}PlaylistAspectRatio`,
   );
   const playlistAspectRatioValue = document.getElementById(
-    "scheduledPlaylistAspectRatioValue",
+    `${prefix}PlaylistAspectRatioValue`,
   );
+
+  const hideIndicator = (indicator) => {
+    if (indicator) indicator.style.display = "none";
+  };
+  const showIndicator = (indicator, valueElement, value) => {
+    if (!indicator) return;
+    if (value) {
+      if (valueElement) valueElement.textContent = value;
+      indicator.style.display = "block";
+    } else {
+      indicator.style.display = "none";
+    }
+  };
 
   if (!groupId || groupId === "") {
     // Disable content dropdowns if no group selected
@@ -2078,9 +2226,9 @@ function refreshScheduledContentDropdowns() {
     playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
 
     // Hide aspect ratio indicators
-    groupAspectRatioIndicator.style.display = "none";
-    slideshowAspectRatioIndicator.style.display = "none";
-    playlistAspectRatioIndicator.style.display = "none";
+    hideIndicator(groupAspectRatioIndicator);
+    hideIndicator(slideshowAspectRatioIndicator);
+    hideIndicator(playlistAspectRatioIndicator);
     return;
   }
 
@@ -2092,229 +2240,55 @@ function refreshScheduledContentDropdowns() {
   const aspectRatio = group ? group.aspect_ratio : null;
 
   // Show group aspect ratio
-  if (aspectRatio) {
-    groupAspectRatioValue.textContent = aspectRatio;
-    groupAspectRatioIndicator.style.display = "block";
-  } else {
-    groupAspectRatioIndicator.style.display = "none";
-  }
+  showIndicator(groupAspectRatioIndicator, groupAspectRatioValue, aspectRatio);
 
   const contentType = document.querySelector(
-    'input[name="scheduledContentType"]:checked',
+    `input[name="${prefix}ContentType"]:checked`,
   )?.value;
 
   if (contentType === "slideshow") {
     populateSlideshowsDropdown(
-      "scheduledSlideshowSelect",
+      `${prefix}SlideshowSelect`,
       null,
       gettext("Select a slideshow"),
       aspectRatio,
     );
-    if (aspectRatio) {
-      slideshowAspectRatioValue.textContent = aspectRatio;
-      slideshowAspectRatioIndicator.style.display = "block";
-    } else {
-      slideshowAspectRatioIndicator.style.display = "none";
-    }
-    playlistAspectRatioIndicator.style.display = "none";
+    showIndicator(
+      slideshowAspectRatioIndicator,
+      slideshowAspectRatioValue,
+      aspectRatio,
+    );
+    hideIndicator(playlistAspectRatioIndicator);
   } else if (contentType === "playlist") {
     populateSlideshowPlaylistDropdown(
-      "scheduledPlaylistSelect",
+      `${prefix}PlaylistSelect`,
       null,
       gettext("Select a slideshow playlist"),
       aspectRatio,
     );
-    if (aspectRatio) {
-      playlistAspectRatioValue.textContent = aspectRatio;
-      playlistAspectRatioIndicator.style.display = "block";
-    } else {
-      playlistAspectRatioIndicator.style.display = "none";
-    }
-    slideshowAspectRatioIndicator.style.display = "none";
+    showIndicator(
+      playlistAspectRatioIndicator,
+      playlistAspectRatioValue,
+      aspectRatio,
+    );
+    hideIndicator(slideshowAspectRatioIndicator);
   }
+}
+
+function refreshScheduledContentDropdowns() {
+  refreshContentDropdownsByPrefix("scheduled");
 }
 
 function refreshEditScheduledContentDropdowns() {
-  const groupId = document.getElementById("editScheduledGroup")?.value;
-  const slideshowSelect = document.getElementById(
-    "editScheduledSlideshowSelect",
-  );
-  const playlistSelect = document.getElementById("editScheduledPlaylistSelect");
-
-  if (!groupId || groupId === "") {
-    // Disable content dropdowns if no group selected
-    slideshowSelect.disabled = true;
-    playlistSelect.disabled = true;
-    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    return;
-  }
-
-  // Enable content dropdowns
-  slideshowSelect.disabled = false;
-  playlistSelect.disabled = false;
-
-  const group = groupsData.find((g) => g.id == groupId);
-  const aspectRatio = group ? group.aspect_ratio : null;
-  const contentType = document.querySelector(
-    'input[name="editScheduledContentType"]:checked',
-  )?.value;
-
-  if (contentType === "slideshow") {
-    populateSlideshowsDropdown(
-      "editScheduledSlideshowSelect",
-      null,
-      gettext("Select a slideshow"),
-      aspectRatio,
-    );
-  } else if (contentType === "playlist") {
-    populateSlideshowPlaylistDropdown(
-      "editScheduledPlaylistSelect",
-      null,
-      gettext("Select a slideshow playlist"),
-      aspectRatio,
-    );
-  }
+  refreshContentDropdownsByPrefix("editScheduled");
 }
 
 function refreshRecurringScheduledContentDropdowns() {
-  const groupId = document.getElementById("recurringScheduledGroup")?.value;
-  const slideshowSelect = document.getElementById(
-    "recurringScheduledSlideshowSelect",
-  );
-  const playlistSelect = document.getElementById(
-    "recurringScheduledPlaylistSelect",
-  );
-
-  // Group aspect ratio indicator
-  const groupAspectRatioIndicator = document.getElementById(
-    "recurringScheduledGroupAspectRatio",
-  );
-  const groupAspectRatioValue = document.getElementById(
-    "recurringScheduledGroupAspectRatioValue",
-  );
-
-  // Content aspect ratio indicators
-  const slideshowAspectRatioIndicator = document.getElementById(
-    "recurringScheduledSlideshowAspectRatio",
-  );
-  const slideshowAspectRatioValue = document.getElementById(
-    "recurringScheduledSlideshowAspectRatioValue",
-  );
-  const playlistAspectRatioIndicator = document.getElementById(
-    "recurringScheduledPlaylistAspectRatio",
-  );
-  const playlistAspectRatioValue = document.getElementById(
-    "recurringScheduledPlaylistAspectRatioValue",
-  );
-
-  if (!groupId || groupId === "") {
-    // Disable content dropdowns if no group selected
-    slideshowSelect.disabled = true;
-    playlistSelect.disabled = true;
-    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-
-    // Hide aspect ratio indicators
-    groupAspectRatioIndicator.style.display = "none";
-    slideshowAspectRatioIndicator.style.display = "none";
-    playlistAspectRatioIndicator.style.display = "none";
-    return;
-  }
-
-  // Enable content dropdowns
-  slideshowSelect.disabled = false;
-  playlistSelect.disabled = false;
-
-  const group = groupsData.find((g) => g.id == groupId);
-  const aspectRatio = group ? group.aspect_ratio : null;
-
-  // Show group aspect ratio
-  if (aspectRatio) {
-    groupAspectRatioValue.textContent = aspectRatio;
-    groupAspectRatioIndicator.style.display = "block";
-  } else {
-    groupAspectRatioIndicator.style.display = "none";
-  }
-
-  const contentType = document.querySelector(
-    'input[name="recurringScheduledContentType"]:checked',
-  )?.value;
-
-  if (contentType === "slideshow") {
-    populateSlideshowsDropdown(
-      "recurringScheduledSlideshowSelect",
-      null,
-      gettext("Select a slideshow"),
-      aspectRatio,
-    );
-    if (aspectRatio) {
-      slideshowAspectRatioValue.textContent = aspectRatio;
-      slideshowAspectRatioIndicator.style.display = "block";
-    } else {
-      slideshowAspectRatioIndicator.style.display = "none";
-    }
-    playlistAspectRatioIndicator.style.display = "none";
-  } else if (contentType === "playlist") {
-    populateSlideshowPlaylistDropdown(
-      "recurringScheduledPlaylistSelect",
-      null,
-      gettext("Select a slideshow playlist"),
-      aspectRatio,
-    );
-    if (aspectRatio) {
-      playlistAspectRatioValue.textContent = aspectRatio;
-      playlistAspectRatioIndicator.style.display = "block";
-    } else {
-      playlistAspectRatioIndicator.style.display = "none";
-    }
-    slideshowAspectRatioIndicator.style.display = "none";
-  }
+  refreshContentDropdownsByPrefix("recurringScheduled");
 }
 
 function refreshEditRecurringScheduledContentDropdowns() {
-  const groupId = document.getElementById("editRecurringScheduledGroup")?.value;
-  const slideshowSelect = document.getElementById(
-    "editRecurringScheduledSlideshowSelect",
-  );
-  const playlistSelect = document.getElementById(
-    "editRecurringScheduledPlaylistSelect",
-  );
-
-  if (!groupId || groupId === "") {
-    // Disable content dropdowns if no group selected
-    slideshowSelect.disabled = true;
-    playlistSelect.disabled = true;
-    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    return;
-  }
-
-  // Enable content dropdowns
-  slideshowSelect.disabled = false;
-  playlistSelect.disabled = false;
-
-  const group = groupsData.find((g) => g.id == groupId);
-  const aspectRatio = group ? group.aspect_ratio : null;
-  const contentType = document.querySelector(
-    'input[name="editRecurringScheduledContentType"]:checked',
-  )?.value;
-
-  if (contentType === "slideshow") {
-    populateSlideshowsDropdown(
-      "editRecurringScheduledSlideshowSelect",
-      null,
-      gettext("Select a slideshow"),
-      aspectRatio,
-    );
-  } else if (contentType === "playlist") {
-    populateSlideshowPlaylistDropdown(
-      "editRecurringScheduledPlaylistSelect",
-      null,
-      gettext("Select a slideshow playlist"),
-      aspectRatio,
-    );
-  }
+  refreshContentDropdownsByPrefix("editRecurringScheduled");
 }
 
 function populateDropdown(
@@ -2487,18 +2461,7 @@ function renderGroups() {
     const rightDiv = document.createElement("div");
     rightDiv.classList.add("d-flex", "align-items-center");
 
-    const expandIcon = document.createElement("span");
-    expandIcon.classList.add("expand-icon", "material-symbols-outlined");
-    expandIcon.textContent = "expand_less";
-    // Make sure the expand icon also shows the pointer cursor
-    expandIcon.style.cursor = "pointer";
-
-    // We still keep an explicit click on the icon itself:
-    expandIcon.onclick = (e) => {
-      // Prevent the header click from firing again
-      e.stopPropagation();
-      toggleGroup(expandIcon);
-    };
+    const expandIcon = createGroupExpandIcon();
     rightDiv.appendChild(expandIcon);
 
     headerDiv.appendChild(leftDiv);
@@ -2536,67 +2499,7 @@ function renderGroups() {
     displaysDiv.appendChild(subtitleSpan);
 
     group.displays.forEach((display) => {
-      const displayDiv = document.createElement("div");
-      displayDiv.classList.add("display-item");
-      displayDiv.setAttribute("data-display-id", display.id);
-
-      const dragIndicator = document.createElement("span");
-      dragIndicator.classList.add("material-symbols-outlined", "me-2");
-      dragIndicator.textContent = "drag_indicator";
-      dragIndicator.style.color = "var(--gray)";
-      displayDiv.appendChild(dragIndicator);
-
-      const tvIcon = document.createElement("span");
-      tvIcon.classList.add("material-symbols-outlined", "me-2");
-      tvIcon.textContent = "tv";
-      tvIcon.style.color = "var(--dark-gray)";
-      displayDiv.appendChild(tvIcon);
-
-      const displayTitle = document.createElement("span");
-      displayTitle.classList.add("text-truncate");
-      displayTitle.textContent = display.name;
-      displayTitle.title = display.name;
-      displayDiv.appendChild(displayTitle);
-
-      // Add aspect ratio badge for display
-      const displayAspectRatioBadge = document.createElement("span");
-      displayAspectRatioBadge.classList.add("badge", "bg-info", "ms-2");
-      displayAspectRatioBadge.style.fontSize = "0.6rem";
-      displayAspectRatioBadge.textContent =
-        display.aspect_ratio || DEFAULT_ASPECT_RATIO;
-      displayDiv.appendChild(displayAspectRatioBadge);
-
-      const displayEditIcon = document.createElement("span");
-      displayEditIcon.classList.add(
-        "material-symbols-outlined",
-        "edit-icon-btn",
-      );
-      displayEditIcon.textContent = "edit";
-      displayEditIcon.onclick = (e) => {
-        e.stopPropagation();
-        openEditDisplayModal(group.id, display.id);
-      };
-      displayDiv.appendChild(displayEditIcon);
-
-      displayDiv.addEventListener("click", (e) => {
-        toggleDisplaySelection(
-          display.id,
-          group.id,
-          e.ctrlKey || e.metaKey,
-          e.shiftKey,
-        );
-      });
-      displayDiv.addEventListener("contextmenu", (e) => {
-        if (!selectedDisplayIds.has(display.id)) {
-          selectedDisplayIds.clear();
-          selectedDisplayIds.add(display.id);
-          lastClickedDisplayInfo = { displayId: display.id, groupId: group.id };
-          updateDisplaySelectionVisuals();
-        }
-        showContextMenu(e);
-      });
-
-      displaysDiv.appendChild(displayDiv);
+      displaysDiv.appendChild(createDisplayItem(display, group.id));
     });
 
     groupDiv.appendChild(displaysDiv);
@@ -2966,18 +2869,7 @@ async function initCalendar() {
       );
 
       // Add click handlers to dropdown items
-      dropdownMenu.addEventListener("click", function (e) {
-        if (e.target.closest(".dropdown-item")) {
-          e.preventDefault();
-          const selectedView = e.target
-            .closest(".dropdown-item")
-            .getAttribute("data-view");
-
-          if (selectedView !== currentView) {
-            toggleView();
-          }
-        }
-      });
+      dropdownMenu.addEventListener("click", handleViewDropdownClick);
     }
 
     // Initialize list view container
@@ -2987,47 +2879,70 @@ async function initCalendar() {
   }
 }
 
+/**
+ * Toggle the view when a view-selector dropdown item is clicked.
+ */
+function handleViewDropdownClick(e) {
+  if (e.target.closest(".dropdown-item")) {
+    e.preventDefault();
+    const selectedView = e.target
+      .closest(".dropdown-item")
+      .getAttribute("data-view");
+
+    if (selectedView !== currentView) {
+      toggleView();
+    }
+  }
+}
+
+function viewSelectorButtonHTML() {
+  return currentView === "calendar"
+    ? `
+        <span class="material-symbols-outlined">calendar_month</span>
+        ${gettext("Calendar View")}
+        <span class="material-symbols-outlined ms-1">expand_more</span>
+      `
+    : `
+        <span class="material-symbols-outlined">view_list</span>
+        ${gettext("List View")}
+        <span class="material-symbols-outlined ms-1">expand_more</span>
+      `;
+}
+
+/**
+ * Mark the dropdown item matching the current view as active (with a check
+ * icon) and clear the others.
+ */
+function updateViewDropdownItems(items) {
+  items.forEach((item) => {
+    const itemView = item.getAttribute("data-view");
+    const checkIcon = item.querySelector(".float-end");
+
+    if (itemView === currentView) {
+      item.classList.add("active");
+      if (!checkIcon) {
+        const check = document.createElement("span");
+        check.className = "material-symbols-outlined float-end";
+        check.textContent = "check";
+        item.appendChild(check);
+      }
+    } else {
+      item.classList.remove("active");
+      if (checkIcon) {
+        checkIcon.remove();
+      }
+    }
+  });
+}
+
 function updateViewSelectorDropdown() {
   // Update calendar view dropdown
   const viewSelectorBtn = document.querySelector("#viewSelectorDropdown");
   const dropdownItems = document.querySelectorAll("[data-view]");
 
   if (viewSelectorBtn && dropdownItems.length > 0) {
-    // Update button text and icon
-    if (currentView === "calendar") {
-      viewSelectorBtn.innerHTML = `
-        <span class="material-symbols-outlined">calendar_month</span>
-        ${gettext("Calendar View")}
-        <span class="material-symbols-outlined ms-1">expand_more</span>
-      `;
-    } else {
-      viewSelectorBtn.innerHTML = `
-        <span class="material-symbols-outlined">view_list</span>
-        ${gettext("List View")}
-        <span class="material-symbols-outlined ms-1">expand_more</span>
-      `;
-    }
-
-    // Update dropdown item states
-    dropdownItems.forEach((item) => {
-      const itemView = item.getAttribute("data-view");
-      const checkIcon = item.querySelector(".float-end");
-
-      if (itemView === currentView) {
-        item.classList.add("active");
-        if (!checkIcon) {
-          const check = document.createElement("span");
-          check.className = "material-symbols-outlined float-end";
-          check.textContent = "check";
-          item.appendChild(check);
-        }
-      } else {
-        item.classList.remove("active");
-        if (checkIcon) {
-          checkIcon.remove();
-        }
-      }
-    });
+    viewSelectorBtn.innerHTML = viewSelectorButtonHTML();
+    updateViewDropdownItems(dropdownItems);
   }
 
   // Update list view dropdown
@@ -3039,40 +2954,8 @@ function updateViewSelectorDropdown() {
   );
 
   if (listViewSelectorBtn) {
-    if (currentView === "calendar") {
-      listViewSelectorBtn.innerHTML = `
-        <span class="material-symbols-outlined">calendar_month</span>
-        ${gettext("Calendar View")}
-        <span class="material-symbols-outlined ms-1">expand_more</span>
-      `;
-    } else {
-      listViewSelectorBtn.innerHTML = `
-        <span class="material-symbols-outlined">view_list</span>
-        ${gettext("List View")}
-        <span class="material-symbols-outlined ms-1">expand_more</span>
-      `;
-    }
-
-    // Update list dropdown item states
-    listDropdownItems.forEach((item) => {
-      const itemView = item.getAttribute("data-view");
-      const checkIcon = item.querySelector(".float-end");
-
-      if (itemView === currentView) {
-        item.classList.add("active");
-        if (!checkIcon) {
-          const check = document.createElement("span");
-          check.className = "material-symbols-outlined float-end";
-          check.textContent = "check";
-          item.appendChild(check);
-        }
-      } else {
-        item.classList.remove("active");
-        if (checkIcon) {
-          checkIcon.remove();
-        }
-      }
-    });
+    listViewSelectorBtn.innerHTML = viewSelectorButtonHTML();
+    updateViewDropdownItems(listDropdownItems);
   }
 }
 
@@ -3185,18 +3068,7 @@ function initListView() {
   // Add event listener for the list view selector dropdown
   const listViewDropdown = listContainer.querySelector(".dropdown-menu");
   if (listViewDropdown) {
-    listViewDropdown.addEventListener("click", function (e) {
-      if (e.target.closest(".dropdown-item")) {
-        e.preventDefault();
-        const selectedView = e.target
-          .closest(".dropdown-item")
-          .getAttribute("data-view");
-
-        if (selectedView !== currentView) {
-          toggleView();
-        }
-      }
-    });
+    listViewDropdown.addEventListener("click", handleViewDropdownClick);
   }
 }
 
@@ -3628,52 +3500,26 @@ async function saveScheduledContent() {
     description: description,
     combine_with_default: combineToggleCreate.checked,
   };
-  if (scheduledType === "slideshow") {
-    const slideshowId = document.getElementById(
+  if (
+    !applyContentSelectionToPayload(
+      payload,
+      scheduledType,
       "scheduledSlideshowSelect",
-    ).value;
-    if (!slideshowId) {
-      alert(gettext("Select Content."));
-      return;
-    }
-    payload.slideshow_id = parseInt(slideshowId);
-  } else {
-    const playlistId = document.getElementById("scheduledPlaylistSelect").value;
-    if (!playlistId) {
-      alert(gettext("Please select a playlist."));
-      return;
-    }
-    payload.playlist_id = parseInt(playlistId);
+      "scheduledPlaylistSelect",
+    )
+  ) {
+    return;
   }
-  try {
-    const res = await fetch(
-      `${BASE_URL}/api/scheduled-contents/?branch_id=${selectedBranchID}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      },
-    );
-    if (res.ok) {
-      await refreshCalendarEvents();
-      addScheduledModal.hide();
-    } else {
-      console.error("Failed to add scheduled content");
-      const data = await res.json();
 
-      const errorMessage = createErrorMessage(
-        data,
-        gettext("Failed to add scheduled content"),
-      );
-      showToast(errorMessage, gettext("Error"));
-    }
-  } catch (error) {
-    console.error("Error adding scheduled content:", error);
-    showToast(error, gettext("Error"));
-  }
+  await submitScheduledContentRequest(
+    `${BASE_URL}/api/scheduled-contents/?branch_id=${selectedBranchID}`,
+    "POST",
+    payload,
+    {
+      modal: addScheduledModal,
+      failureMessage: gettext("Failed to add scheduled content"),
+    },
+  );
 }
 
 function openAddScheduledModal(startStr = "", endStr = "") {
@@ -3681,39 +3527,20 @@ function openAddScheduledModal(startStr = "", endStr = "") {
   setMinimumDatesForInputs();
 
   // Populate the group dropdown with placeholder.
-  const groupSelect = document.getElementById("scheduledGroup");
-  groupSelect.innerHTML = "";
-
-  // Add placeholder option
-  let placeholderOpt = document.createElement("option");
-  placeholderOpt.value = "";
-  placeholderOpt.textContent = gettext("Select Group");
-  placeholderOpt.disabled = true;
-  placeholderOpt.selected = true;
-  groupSelect.appendChild(placeholderOpt);
-
-  groupsData.forEach((g) => {
-    let opt = document.createElement("option");
-    opt.value = g.id;
-    opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
-    groupSelect.appendChild(opt);
+  populateGroupSelect(document.getElementById("scheduledGroup"), {
+    includePlaceholder: true,
+    includeAspectRatio: true,
   });
 
   // Determine which content type is selected by default.
   const scheduledType = document.querySelector(
     'input[name="scheduledContentType"]:checked',
   ).value;
-  if (scheduledType === "slideshow") {
-    document.getElementById("scheduledSlideshowContainer").style.display =
-      "block";
-    document.getElementById("scheduledPlaylistContainer").style.display =
-      "none";
-  } else {
-    document.getElementById("scheduledSlideshowContainer").style.display =
-      "none";
-    document.getElementById("scheduledPlaylistContainer").style.display =
-      "block";
-  }
+  setScheduledContentContainers(
+    "scheduledSlideshowContainer",
+    "scheduledPlaylistContainer",
+    scheduledType,
+  );
 
   // Initialize content dropdowns as disabled (they will be enabled when group is selected)
   refreshScheduledContentDropdowns();
@@ -3762,13 +3589,7 @@ function openEditScheduledModal(eventId) {
 
   // Populate group select dropdown
   const select = document.getElementById("editScheduledGroup");
-  select.innerHTML = "";
-  groupsData.forEach((g) => {
-    let opt = document.createElement("option");
-    opt.value = g.id;
-    opt.textContent = g.name;
-    select.appendChild(opt);
-  });
+  populateGroupSelect(select);
   select.value = event.display_website_group;
 
   // Determine scheduled content type based on event data.
@@ -3841,56 +3662,27 @@ async function updateScheduledContent() {
     combine_with_default: combineToggleEdit.checked,
   };
 
-  if (scheduledType === "slideshow") {
-    const slideshowId = document.getElementById(
+  if (
+    !applyContentSelectionToPayload(
+      payload,
+      scheduledType,
       "editScheduledSlideshowSelect",
-    ).value;
-    if (!slideshowId) {
-      alert(gettext("Select Content"));
-      return;
-    }
-    payload.slideshow_id = parseInt(slideshowId);
-    payload.playlist_id = null;
-  } else {
-    const playlistId = document.getElementById(
       "editScheduledPlaylistSelect",
-    ).value;
-    if (!playlistId) {
-      alert(gettext("Please select a playlist."));
-      return;
-    }
-    payload.playlist_id = parseInt(playlistId);
-    payload.slideshow_id = null;
+      { clearOther: true },
+    )
+  ) {
+    return;
   }
 
-  try {
-    const res = await fetch(
-      `${BASE_URL}/api/scheduled-contents/${eventId}/?branch_id=${selectedBranchID}`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      },
-    );
-    if (res.ok) {
-      await refreshCalendarEvents();
-      editScheduledModal.hide();
-    } else {
-      console.error("Failed to update scheduled content");
-      const data = await res.json();
-
-      const errorMessage = createErrorMessage(
-        data,
-        gettext("Failed to update scheduled content"),
-      );
-      showToast(errorMessage, gettext("Error"));
-    }
-  } catch (error) {
-    console.error("Error updating scheduled content:", error);
-  }
+  await submitScheduledContentRequest(
+    `${BASE_URL}/api/scheduled-contents/${eventId}/?branch_id=${selectedBranchID}`,
+    "PATCH",
+    payload,
+    {
+      modal: editScheduledModal,
+      failureMessage: gettext("Failed to update scheduled content"),
+    },
+  );
 }
 
 async function deleteScheduledContent() {
@@ -3924,43 +3716,20 @@ function openAddRecurringScheduledModal() {
   setMinimumDatesForInputs();
 
   // Populate the group dropdown with placeholder.
-  const groupSelect = document.getElementById("recurringScheduledGroup");
-  groupSelect.innerHTML = "";
-
-  // Add placeholder option
-  let placeholderOpt = document.createElement("option");
-  placeholderOpt.value = "";
-  placeholderOpt.textContent = gettext("Select Group");
-  placeholderOpt.disabled = true;
-  placeholderOpt.selected = true;
-  groupSelect.appendChild(placeholderOpt);
-
-  groupsData.forEach((g) => {
-    let opt = document.createElement("option");
-    opt.value = g.id;
-    opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
-    groupSelect.appendChild(opt);
+  populateGroupSelect(document.getElementById("recurringScheduledGroup"), {
+    includePlaceholder: true,
+    includeAspectRatio: true,
   });
 
   // Determine which content type is selected by default.
   const recurringType = document.querySelector(
     'input[name="recurringScheduledContentType"]:checked',
   ).value;
-  if (recurringType === "slideshow") {
-    document.getElementById(
-      "recurringScheduledSlideshowContainer",
-    ).style.display = "block";
-    document.getElementById(
-      "recurringScheduledPlaylistContainer",
-    ).style.display = "none";
-  } else {
-    document.getElementById(
-      "recurringScheduledSlideshowContainer",
-    ).style.display = "none";
-    document.getElementById(
-      "recurringScheduledPlaylistContainer",
-    ).style.display = "block";
-  }
+  setScheduledContentContainers(
+    "recurringScheduledSlideshowContainer",
+    "recurringScheduledPlaylistContainer",
+    recurringType,
+  );
 
   // Initialize content dropdowns as disabled (they will be enabled when group is selected)
   refreshRecurringScheduledContentDropdowns();
@@ -4033,59 +3802,27 @@ async function saveRecurringScheduledContent() {
     payload.active_until = activeUntil;
   }
 
-  if (recurringType === "slideshow") {
-    const slideshowId = document.getElementById(
+  if (
+    !applyContentSelectionToPayload(
+      payload,
+      recurringType,
       "recurringScheduledSlideshowSelect",
-    ).value;
-    if (!slideshowId) {
-      alert(gettext("Select Content."));
-      return;
-    }
-    payload.slideshow_id = parseInt(slideshowId);
-  } else {
-    const playlistId = document.getElementById(
       "recurringScheduledPlaylistSelect",
-    ).value;
-    if (!playlistId) {
-      alert(gettext("Please select a playlist."));
-      return;
-    }
-    payload.playlist_id = parseInt(playlistId);
+    )
+  ) {
+    return;
   }
 
-  try {
-    const res = await fetch(
-      `${BASE_URL}/api/recurring-scheduled-contents/?branch_id=${selectedBranchID}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      },
-    );
-    if (res.ok) {
-      await refreshCalendarEvents();
-      addRecurringScheduledModal.hide();
-      showToast(
-        gettext("Recurring event created successfully!"),
-        gettext("Success"),
-      );
-    } else {
-      console.error("Failed to add recurring scheduled content");
-      const data = await res.json();
-
-      const errorMessage = createErrorMessage(
-        data,
-        gettext("Failed to add recurring scheduled content"),
-      );
-      showToast(errorMessage, gettext("Error"));
-    }
-  } catch (error) {
-    console.error("Error adding recurring scheduled content:", error);
-    showToast(error, gettext("Error"));
-  }
+  await submitScheduledContentRequest(
+    `${BASE_URL}/api/recurring-scheduled-contents/?branch_id=${selectedBranchID}`,
+    "POST",
+    payload,
+    {
+      modal: addRecurringScheduledModal,
+      failureMessage: gettext("Failed to add recurring scheduled content"),
+      successMessage: gettext("Recurring event created successfully!"),
+    },
+  );
 }
 
 function openEditRecurringScheduledModal(recurringId) {
@@ -4101,13 +3838,7 @@ function openEditRecurringScheduledModal(recurringId) {
 
   // Populate group select dropdown
   const select = document.getElementById("editRecurringScheduledGroup");
-  select.innerHTML = "";
-  groupsData.forEach((g) => {
-    let opt = document.createElement("option");
-    opt.value = g.id;
-    opt.textContent = g.name;
-    select.appendChild(opt);
-  });
+  populateGroupSelect(select);
   select.value = recurring.display_website_group;
 
   // Set weekday and time values
@@ -4225,60 +3956,28 @@ async function updateRecurringScheduledContent() {
     payload.active_until = activeUntil;
   }
 
-  if (recurringType === "slideshow") {
-    const slideshowId = document.getElementById(
+  if (
+    !applyContentSelectionToPayload(
+      payload,
+      recurringType,
       "editRecurringScheduledSlideshowSelect",
-    ).value;
-    if (!slideshowId) {
-      alert(gettext("Select Content"));
-      return;
-    }
-    payload.slideshow_id = parseInt(slideshowId);
-    payload.playlist_id = null;
-  } else {
-    const playlistId = document.getElementById(
       "editRecurringScheduledPlaylistSelect",
-    ).value;
-    if (!playlistId) {
-      alert(gettext("Please select a playlist."));
-      return;
-    }
-    payload.playlist_id = parseInt(playlistId);
-    payload.slideshow_id = null;
+      { clearOther: true },
+    )
+  ) {
+    return;
   }
 
-  try {
-    const res = await fetch(
-      `${BASE_URL}/api/recurring-scheduled-contents/${recurringId}/?branch_id=${selectedBranchID}`,
-      {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      },
-    );
-    if (res.ok) {
-      await refreshCalendarEvents();
-      editRecurringScheduledModal.hide();
-      showToast(
-        gettext("Recurring event updated successfully!"),
-        gettext("Success"),
-      );
-    } else {
-      console.error("Failed to update recurring scheduled content");
-      const data = await res.json();
-
-      const errorMessage = createErrorMessage(
-        data,
-        gettext("Failed to update recurring scheduled content"),
-      );
-      showToast(errorMessage, gettext("Error"));
-    }
-  } catch (error) {
-    console.error("Error updating recurring scheduled content:", error);
-  }
+  await submitScheduledContentRequest(
+    `${BASE_URL}/api/recurring-scheduled-contents/${recurringId}/?branch_id=${selectedBranchID}`,
+    "PATCH",
+    payload,
+    {
+      modal: editRecurringScheduledModal,
+      failureMessage: gettext("Failed to update recurring scheduled content"),
+      successMessage: gettext("Recurring event updated successfully!"),
+    },
+  );
 }
 
 async function deleteRecurringScheduledContent() {
@@ -4592,16 +4291,9 @@ function syncDefaultToggleAndGroup() {
 }
 
 function initLiveReload() {
-  console.log("Initializing live reload via SSE");
-  // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = createLiveReloadEventSource();
 
-  // Check connection status
-  eventSource.onopen = () => {
-    console.log("[sse] connection established at", new Date().toISOString());
-  };
-
-  // 2. Listen for the "custom-event" sent by channel.broadcast()
+  // Listen for the "custom-event" sent by channel.broadcast()
   eventSource.addEventListener("custom-event", async (event) => {
     const data = JSON.parse(event.data);
 
@@ -4638,11 +4330,6 @@ function initLiveReload() {
       await refreshCalendarEvents();
     }
   });
-
-  // Handle errors (like server going down)
-  eventSource.onerror = (err) => {
-    console.error("[sse] error", err);
-  };
 }
 
 // Init

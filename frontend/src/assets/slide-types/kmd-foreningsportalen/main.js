@@ -3,15 +3,17 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
 import {
-  escapeHTML,
   queryParams,
-  shouldUseApiKeyInSlideTypeIframe,
   splitSkipValues,
   splitSkipValuesStrict,
 } from "../../utils/utils";
-
-import InfiniteMarquee from "vanilla-infinite-marquee";
-import { gettext } from "../../utils/locales";
+import {
+  buildSlideTypeAuthHeaders,
+  createBookingEntryElement,
+  fetchAndRenderBookings,
+  createLocationDataFetcher,
+  initBookingListSlide,
+} from "../shared/bookingListSlide.js";
 
 // Parse config from query parameters
 const config = {
@@ -27,91 +29,15 @@ const config = {
 // Marquee options from query params
 const scrollSpeed = Number(queryParams.scroll_speed) || 5;
 
-const speeds = {
-  1: 20,
-  2: 40,
-  3: 60,
-  4: 80,
-  5: 100,
-  6: 120,
-  7: 140,
-  8: 160,
-  9: 180,
-  10: 200,
-};
-
 const baseUrl = queryParams.baseUrl || BASE_URL;
 
-// Authentication setup
-const token = localStorage.getItem("accessToken");
-const apiKey = localStorage.getItem("apiKey");
+const headers = buildSlideTypeAuthHeaders();
 
-const headers = { "Content-Type": "application/json" };
-if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
-  headers["X-API-KEY"] = apiKey;
-} else if (token) {
-  headers["Authorization"] = `Bearer ${token}`;
-}
-
-let locationData = {};
-
-// Fetch location data and bookings
-async function initializeSlide() {
-  try {
-    updateDateHeader();
-    await fetchLocationData();
-    await fetchAndDisplayBookings();
-  } catch (error) {
-    console.error("Error initializing slide:", error);
-    displayError("Failed to load booking data");
-  }
-}
-
-function updateDateHeader() {
-  const header = document.querySelector("#formatted-date-header");
-  if (!header) return;
-
-  const currentDate = new Date();
-  const dayNames = [
-    "SØNDAG",
-    "MANDAG",
-    "TIRSDAG",
-    "ONSDAG",
-    "TORSDAG",
-    "FREDAG",
-    "LØRDAG",
-  ];
-
-  const day = String(currentDate.getDate()).padStart(2, "0");
-  const month = String(currentDate.getMonth() + 1).padStart(2, "0");
-  const year = String(currentDate.getFullYear()).slice(-2);
-  const formattedDate = `${dayNames[currentDate.getDay()]} ${day}-${month}-${year}`;
-
-  header.textContent = formattedDate;
-}
-
-async function fetchLocationData() {
-  try {
-    const response = await fetch(`${baseUrl}/api/kmd/locations`, {
-      method: "GET",
-      headers,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch location data: ${response.statusText}`);
-    }
-
-    locationData = await response.json();
-
-    const locationTitle = document.getElementById("location-title");
-    if (locationTitle && locationData[config.location]) {
-      locationTitle.textContent = locationData[config.location].location_name;
-    }
-  } catch (error) {
-    console.error("Error fetching location data:", error);
-    throw error;
-  }
-}
+const fetchLocationData = createLocationDataFetcher({
+  url: `${baseUrl}/api/kmd/locations`,
+  headers,
+  locationKey: config.location,
+});
 
 /**
  * Filters the list of bookings based on the skipped_events config.
@@ -160,129 +86,24 @@ function filterSkippedEvents(bookings) {
 }
 
 async function fetchAndDisplayBookings() {
-  try {
+  await fetchAndRenderBookings({
     // KMD backend expects a POST to /api/kmd/ with JSON body { location, sub_locations }
-    const response = await fetch(`${baseUrl}/api/kmd/`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        location: config.location,
-        sub_locations: config.sub_locations,
+    doFetch: () =>
+      fetch(`${baseUrl}/api/kmd/`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          location: config.location,
+          sub_locations: config.sub_locations,
+        }),
       }),
-    });
-
-    if (!response.ok) {
-      console.error(
-        "Failed to fetch bookings:",
-        response.status,
-        response.statusText,
-      );
-      displayError("Failed to fetch booking data");
-      return;
-    }
-
-    const data = await response.json();
-
-    // Filter data before displaying
-    if (data && data.data) {
-      data.data = filterSkippedEvents(data.data);
-    }
-
     // KMD returns shape like { loc_name: "Facility X", data: [...], is_sub_loc: bool }
-    displayBookingsInCarousel(data);
-  } catch (error) {
-    console.error("Error fetching bookings:", error);
-    displayError("Error loading bookings");
-  }
-}
-function displayBookingsInCarousel(locationBookings) {
-  const locationTitle = document.getElementById("location-title");
-  const bookingBody = document.getElementById("booking-body");
-
-  if (!bookingBody) return;
-
-  // KMD returns loc_name and data
-  const locName =
-    locationBookings &&
-    (locationBookings.loc_name || locationBookings.location_name);
-  const bookings =
-    locationBookings && locationBookings.data ? locationBookings.data : [];
-
-  if (locationTitle && locName) {
-    locationTitle.textContent = locName;
-  }
-
-  bookingBody.innerHTML = "";
-
-  if (!bookings || bookings.length === 0) {
-    // Show a single mock booking entry that reads "No events"
-    bookingBody.innerHTML = `
-      <div class="booking-list">
-        <div class="booking-entry no-events">
-          <div class="booking-details">
-            <div class="time-column">
-              <div class="start-time">&nbsp;</div>
-              <div class="time-divider" style="visibility: hidden;"></div>
-              <div class="end-time">&nbsp;</div>
-            </div>
-            <div class="booking-info">
-              <div class="booking-title">${gettext("No events")}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  const list = document.createElement("div");
-  list.className = "booking-list";
-
-  bookings.forEach((booking) => {
-    const bookingDiv = createKmdBookingElement(booking, locName);
-    list.appendChild(bookingDiv);
+    getBookings: (data) => data?.data,
+    getLocationName: (data) => data?.loc_name || data?.location_name,
+    filterBookings: filterSkippedEvents,
+    createElement: createKmdBookingElement,
+    scrollSpeed,
   });
-
-  bookingBody.appendChild(list);
-
-  // calculate pxPrSec before style.height is set to 100%, so scrollHeight is based on the number of bookings so we can set a proper speed. If we set the style.height first,
-  // scrollHeight will be equal to the container height and speed will be way off.
-
-  const pxPrSec = (bookingBody.scrollHeight / speeds[scrollSpeed]) * 1000;
-
-  bookingBody.style.height = "100%";
-
-  const headerHeight = document.getElementById("header").clientHeight;
-
-  if (list.clientHeight > bookingBody.clientHeight - headerHeight) {
-    // Add one empty booking entry to the end of the list if the marquee is running.
-    // This creates a visual spacer when the list loops.
-    const emptyBooking = document.createElement("div");
-    emptyBooking.className = "booking-entry empty-booking-spacer";
-
-    // Add minimal structure to mimic a real booking's height/padding
-    emptyBooking.innerHTML = `
-      <div class="booking-details">
-        <div class="time-column">
-          <div class="start-time">&nbsp;</div>
-          <div class="time-divider" style="visibility: hidden;"></div>
-          <div class="end-time">&nbsp;</div>
-        </div>
-        <div class="booking-info">
-          <div class="booking-title">&nbsp;</div>
-          <div class="booking-location">&nbsp;</div>
-        </div>
-      </div>
-    `;
-    list.appendChild(emptyBooking);
-
-    new InfiniteMarquee({
-      element: "#booking-body",
-      speed: pxPrSec,
-      direction: "top",
-      duplicate: 0, // Set to 0 because we handle content duplication or just scrolling loop
-    });
-  }
 }
 
 // KMD time strings are like "HH:MM" (FomKlo/TomKlo). Parse them as today with given time.
@@ -306,67 +127,13 @@ function createKmdBookingElement(booking, fallbackLocationName = "") {
     fallbackLocationName ||
     "";
 
-  const startTime = parseKmdTime(
-    booking.FomKlo || booking.Fom || booking.FomKlo,
-  );
-  const endTime = parseKmdTime(booking.TomKlo || booking.Tom || booking.TomKlo);
-
-  const timeFormatter = new Intl.DateTimeFormat("da-DK", {
-    hour: "2-digit",
-    minute: "2-digit",
+  return createBookingEntryElement({
+    startTime: parseKmdTime(booking.FomKlo || booking.Fom),
+    endTime: parseKmdTime(booking.TomKlo || booking.Tom),
+    title: booking.Activity || booking.ActivityType || "Aktivitet",
+    locationName,
+    organizer: booking.CustomerName,
   });
-
-  const safeFormatTime = (d) => {
-    if (!d || !isFinite(d.getTime())) return "--:--";
-    return timeFormatter.format(d);
-  };
-
-  const startTimeStr = safeFormatTime(startTime);
-  const endTimeStr = safeFormatTime(endTime);
-
-  const now = new Date();
-  let statusClass = "upcoming";
-  if (startTime && endTime) {
-    if (now >= startTime && now <= endTime) statusClass = "ongoing";
-    else if (now > endTime) statusClass = "completed";
-  }
-
-  const bookingElement = document.createElement("div");
-  bookingElement.className = `booking-entry ${statusClass}`;
-
-  bookingElement.innerHTML = `
-    <div class="booking-details">
-      <div class="time-column">
-        <div class="start-time">${startTimeStr}</div>
-        <div class="time-divider"></div>
-        <div class="end-time">${endTimeStr}</div>
-      </div>
-      <div class="booking-info">
-        <div class="booking-title">${escapeHTML(booking.Activity || booking.ActivityType || "Aktivitet")}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${escapeHTML(locationName || "Ikke angivet")}</div>
-        ${booking.CustomerName ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${escapeHTML(booking.CustomerName)}</div>` : ""}
-      </div>
-    </div>
-  `;
-
-  return bookingElement;
 }
 
-function displayError(message) {
-  const bookingBody = document.getElementById("booking-body");
-  if (!bookingBody) return;
-
-  bookingBody.innerHTML = `
-    <div class="booking-list">
-      <div class="error-message">
-        <span class="material-symbols-outlined">error</span>
-        <h3>Error</h3>
-        <p>${message}</p>
-      </div>
-    </div>
-  `;
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-  initializeSlide();
-});
+initBookingListSlide({ fetchLocationData, fetchAndDisplayBookings });

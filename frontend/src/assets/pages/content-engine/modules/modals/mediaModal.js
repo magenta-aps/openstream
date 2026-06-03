@@ -80,6 +80,60 @@ const validExtensions = [
 
 const videoExtensionsList = ["mp4", "webm", "gif"];
 
+/**
+ * Render a media file preview (video or image) into the given container.
+ */
+export function renderMediaPreviewContent(container, media) {
+  if (videoExtensionsList.includes(media["file_type"]?.toLowerCase())) {
+    container.innerHTML = `
+      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
+        <source src="${media["file_url"]}" type="video/${media["file_type"]?.toLowerCase()}">
+        ${gettext("Your browser does not support the video tag.")}
+      </video>`;
+  } else {
+    container.innerHTML = `
+      <img src="${media["file_url"]}" alt="${media["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
+  }
+}
+
+/**
+ * Wire up the checkerboard background pattern toggle buttons so they switch
+ * the pattern on the media grid and the preview container in sync.
+ */
+export function initPatternToggleButtons(grid, previewContainer) {
+  const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
+  const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
+
+  const patternConfigs = [
+    {
+      btns: lightPatternBtns,
+      add: "checkerboard-light",
+      remove: "checkerboard-dark",
+    },
+    {
+      btns: darkPatternBtns,
+      add: "checkerboard-dark",
+      remove: "checkerboard-light",
+    },
+  ];
+
+  patternConfigs.forEach(({ btns, add, remove }) => {
+    btns?.forEach((btn) => {
+      btn.addEventListener("change", () => {
+        if (btn.checked) {
+          grid?.classList.remove(remove);
+          grid?.classList.add(add);
+          previewContainer?.classList.remove(remove);
+          previewContainer?.classList.add(add);
+
+          // Keep every button of the same pattern checked
+          btns.forEach((b) => (b.checked = true));
+        }
+      });
+    });
+  });
+}
+
 const tagSearch = debounce(updateTagSearchSuggestions, 300);
 const updateFilteringDebounce = debounce(() => {
   if (currentOnSelectCallback) {
@@ -1024,20 +1078,7 @@ async function deleteMediaClicked(mediaModal) {
 }
 
 function openPreviewMediaModal() {
-  if (
-    videoExtensionsList.includes(
-      currentlyEditingMedia["file_type"]?.toLowerCase(),
-    )
-  ) {
-    previewContainer.innerHTML = `
-      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
-        <source src="${currentlyEditingMedia["file_url"]}" type="video/${currentlyEditingMedia["file_type"]?.toLowerCase()}">
-        ${gettext("Your browser does not support the video tag.")}
-      </video>`;
-  } else {
-    previewContainer.innerHTML = `
-      <img src="${currentlyEditingMedia["file_url"]}" alt="${currentlyEditingMedia["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
-  }
+  renderMediaPreviewContent(previewContainer, currentlyEditingMedia);
 
   if (bsMediaListModal) {
     bsMediaListModal.hide();
@@ -1548,36 +1589,7 @@ function initEventListeners() {
     });
 
     // Background Pattern on Media preview (in mediaGrid and media_preview_modal) Toggle Buttons
-    const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
-    const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
-
-    lightPatternBtns?.forEach((btn) => {
-      btn.addEventListener("change", () => {
-        if (btn.checked) {
-          imageGrid?.classList.remove("checkerboard-dark");
-          imageGrid?.classList.add("checkerboard-light");
-          previewContainer?.classList.remove("checkerboard-dark");
-          previewContainer?.classList.add("checkerboard-light");
-
-          // Make every lightPattern button be checked
-          lightPatternBtns.forEach((b) => (b.checked = true));
-        }
-      });
-    });
-
-    darkPatternBtns?.forEach((btn) => {
-      btn.addEventListener("change", () => {
-        if (btn.checked) {
-          imageGrid?.classList.remove("checkerboard-light");
-          imageGrid?.classList.add("checkerboard-dark");
-          previewContainer?.classList.remove("checkerboard-light");
-          previewContainer?.classList.add("checkerboard-dark");
-
-          // Make every darkPattern button be checked
-          darkPatternBtns.forEach((b) => (b.checked = true));
-        }
-      });
-    });
+    initPatternToggleButtons(imageGrid, previewContainer);
 
     // Filter Collapse Toggle
     const collapseEl = document.getElementById("filterCollapse");
@@ -1609,7 +1621,7 @@ function initEventListeners() {
 
     tagMappings.forEach((tagMapping) => {
       if (tagMapping.inputField) {
-        tagMapping.inputField.addEventListener("input", (e) => {
+        const handleTagSuggestionSearch = (e) => {
           // Get the DOM element instead of using the string ID
           const containerElement = document.getElementById(
             tagMapping.containerId,
@@ -1630,25 +1642,16 @@ function initEventListeners() {
               `Tag suggestion container #${tagMapping.containerId} not found`,
             );
           }
-        });
-        tagMapping.inputField.addEventListener("focusin", (e) => {
-          // Get the DOM element instead of using the string ID
-          const containerElement = document.getElementById(
-            tagMapping.containerId,
-          );
-          if (containerElement) {
-            tagSearch(
-              e.target.value,
-              containerElement,
-              tagMapping.inputField,
-              () => {
-                addTagToMediaList(tagInput.value);
-                tagInput.focus();
-                tagInput.select();
-              },
-            );
-          }
-        });
+        };
+
+        tagMapping.inputField.addEventListener(
+          "input",
+          handleTagSuggestionSearch,
+        );
+        tagMapping.inputField.addEventListener(
+          "focusin",
+          handleTagSuggestionSearch,
+        );
         tagMapping.inputField.addEventListener("focusout", (_e) => {
           // Delay hiding suggestions to allow click event on suggestion item
           setTimeout(() => {

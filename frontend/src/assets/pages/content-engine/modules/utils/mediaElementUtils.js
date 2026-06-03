@@ -54,6 +54,37 @@ export function initMediaAlignment() {
   });
 }
 
+/**
+ * Highlight the alignment button matching the selected element's
+ * objectPosition. Shared by image and video toolbars (different button
+ * selectors, identical behaviour).
+ * @param {string} buttonSelector - CSS selector for the alignment buttons
+ */
+export function updateMediaAlignmentButtons(buttonSelector) {
+  const pos =
+    window.selectedElementForUpdate?.element?.objectPosition || "center center";
+  const [hAlign, vAlign] = pos.split(" ");
+
+  document.querySelectorAll(buttonSelector).forEach((btn) => {
+    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
+  });
+}
+
+/**
+ * Check the sizing radio that matches the selected element's sizingMode.
+ * Shared by image and video toolbars (different radio names, identical
+ * behaviour).
+ * @param {string} radioName - The name attribute of the sizing radio inputs
+ */
+export function updateMediaSizingButtons(radioName) {
+  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
+  document.querySelectorAll(`input[name="${radioName}"]`).forEach((radio) => {
+    radio.checked = radio.value === mode;
+  });
+}
+
 export function setupMuteButtons() {
   let volumeBtns = null;
 

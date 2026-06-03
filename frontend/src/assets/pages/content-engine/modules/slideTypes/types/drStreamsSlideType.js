@@ -9,6 +9,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
+  getElementValue,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
@@ -90,8 +91,6 @@ export const DrStreamsSlideType = {
   },
 
   extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-
     const channelUrl = getElementValue("choose-channel");
     const muteCheckbox = document.getElementById("mute-toggle");
 

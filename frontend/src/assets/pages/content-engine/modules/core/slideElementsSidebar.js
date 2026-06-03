@@ -16,6 +16,11 @@ import {
 } from "../utils/elementTypeConverter.js";
 import Sortable from "sortablejs";
 import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
+import {
+  beginRenderLifecycle,
+  registerListener,
+  attachSidebarToggleHandler as attachCollapsibleSidebarToggle,
+} from "./sidebarUtils.js";
 
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
@@ -141,25 +146,31 @@ function applyTemplateLockStyling(row, elData) {
   }
 }
 
-function collectSidebarElements() {
-  const currentSlide = store.slides?.[store.currentSlideIndex];
+/**
+ * Build a map of the slide's own elements plus every persistent element from
+ * the other slides, keyed by element id.
+ */
+function buildElementsMap(slide) {
   const elementsMap = new Map();
 
-  if (currentSlide?.elements) {
-    currentSlide.elements.forEach((el) => {
-      elementsMap.set(el.id, el);
-    });
-  }
+  (slide?.elements || []).forEach((el) => {
+    elementsMap.set(el.id, el);
+  });
 
-  (store.slides || []).forEach((slide) => {
-    (slide.elements || []).forEach((el) => {
+  (store.slides || []).forEach((s) => {
+    (s.elements || []).forEach((el) => {
       if (el.isPersistent) {
         elementsMap.set(el.id, el);
       }
     });
   });
 
-  return Array.from(elementsMap.values());
+  return elementsMap;
+}
+
+function collectSidebarElements() {
+  const currentSlide = store.slides?.[store.currentSlideIndex];
+  return Array.from(buildElementsMap(currentSlide).values());
 }
 
 function sortElementsForSidebar(elements) {
@@ -540,6 +551,22 @@ function setupPositionSizeInputs({
   );
 }
 
+/**
+ * Sync a visibility toggle button's icon, styling and tooltip with the
+ * element's hidden state.
+ */
+function applyVisibilityButtonState(button, elData) {
+  const isHidden = elData.isHidden === true;
+
+  const icon = button.querySelector(".material-symbols-outlined");
+  if (icon) {
+    icon.textContent = isHidden ? "visibility_off" : "visibility";
+  }
+
+  button.classList.toggle("element-hidden", isHidden);
+  button.title = isHidden ? gettext("Show element") : gettext("Hide element");
+}
+
 function setupVisibilityToggle({ button, elData, state }) {
   if (!button) return;
 
@@ -550,11 +577,7 @@ function setupVisibilityToggle({ button, elData, state }) {
     if (
       !guardSettingsChange(elData, () => {
         // Revert the visual state if change is blocked
-        const icon = button.querySelector(".material-symbols-outlined");
-        if (icon) {
-          icon.textContent =
-            elData.isHidden === true ? "visibility_off" : "visibility";
-        }
+        applyVisibilityButtonState(button, elData);
       })
     ) {
       return;
@@ -563,33 +586,13 @@ function setupVisibilityToggle({ button, elData, state }) {
     // Toggle visibility state (handle undefined as false)
     elData.isHidden = !(elData.isHidden === true);
 
-    // Update button icon and styling
-    const icon = button.querySelector(".material-symbols-outlined");
-    if (icon) {
-      icon.textContent = elData.isHidden ? "visibility_off" : "visibility";
-    }
-
-    // Update button styling
-    if (elData.isHidden === true) {
-      button.classList.add("element-hidden");
-    } else {
-      button.classList.remove("element-hidden");
-    }
-
-    // Update button tooltip
-    button.title =
-      elData.isHidden === true
-        ? gettext("Show element")
-        : gettext("Hide element");
+    // Update button icon, styling and tooltip
+    applyVisibilityButtonState(button, elData);
 
     // Update row styling
     const row = button.closest(".list-group-item");
     if (row) {
-      if (elData.isHidden === true) {
-        row.classList.add("element-hidden");
-      } else {
-        row.classList.remove("element-hidden");
-      }
+      row.classList.toggle("element-hidden", elData.isHidden === true);
     }
 
     // Update the DOM element's visibility
@@ -604,26 +607,15 @@ function setupVisibilityToggle({ button, elData, state }) {
   });
 
   // Set initial state
-  const icon = button.querySelector(".material-symbols-outlined");
-  if (icon) {
-    icon.textContent =
-      elData.isHidden === true ? "visibility_off" : "visibility";
-  }
-
-  // Set initial button styling
-  if (elData.isHidden === true) {
-    button.classList.add("element-hidden");
-  } else {
-    button.classList.remove("element-hidden");
-  }
-
-  button.title =
-    elData.isHidden === true
-      ? gettext("Show element")
-      : gettext("Hide element");
+  applyVisibilityButtonState(button, elData);
 }
 
-function setupPinToggle({ checkbox, elData, state }) {
+/**
+ * Shared wiring for the sidebar's guarded checkbox toggles: stop event
+ * propagation, push undo state, revert the checkbox if the settings change is
+ * blocked, then apply the change and rerender.
+ */
+function setupGuardedCheckboxToggle({ checkbox, elData, state, prop, apply }) {
   if (!checkbox) return;
 
   registerListener(checkbox, "click", stopEventPropagation);
@@ -633,18 +625,30 @@ function setupPinToggle({ checkbox, elData, state }) {
 
     if (
       !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isPersistent;
+        checkbox.checked = !!elData[prop];
       })
     ) {
       return;
     }
 
-    elData.isPersistent = checkbox.checked;
+    apply(checkbox.checked);
     safeUpdateSlideElement(elData);
     state.rerender();
   });
 
-  checkbox.checked = !!elData.isPersistent;
+  checkbox.checked = !!elData[prop];
+}
+
+function setupPinToggle({ checkbox, elData, state }) {
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isPersistent",
+    apply: (checked) => {
+      elData.isPersistent = checked;
+    },
+  });
 }
 
 function setupLockToggle({ checkbox, elData, state }) {
@@ -661,91 +665,54 @@ function setupLockToggle({ checkbox, elData, state }) {
     );
   };
 
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isLocked;
-      })
-    ) {
-      return;
-    }
-
-    elData.isLocked = checkbox.checked;
-    setPositionSizeDisabled(elData.isLocked);
-    safeUpdateSlideElement(elData);
-    state.rerender();
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isLocked",
+    apply: (checked) => {
+      elData.isLocked = checked;
+      setPositionSizeDisabled(elData.isLocked);
+    },
   });
-
-  checkbox.checked = !!elData.isLocked;
 }
 
 function setupBlockSelectToggle({ checkbox, elData, state }) {
-  if (!checkbox) return;
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isSelectionBlocked",
+    apply: (shouldBlock) => {
+      elData.isSelectionBlocked = shouldBlock;
 
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isSelectionBlocked;
-      })
-    ) {
-      return;
-    }
-
-    const shouldBlock = checkbox.checked;
-    elData.isSelectionBlocked = shouldBlock;
-
-    if (
-      shouldBlock &&
-      store.selectedElementData &&
-      store.selectedElementData.id === elData.id
-    ) {
-      window.selectedElementForUpdate = null;
-      store.selectedElement = null;
-      store.selectedElementData = null;
-      document
-        .querySelectorAll(".gradient-border-wrapper")
-        .forEach((node) => node.remove());
-    }
-
-    safeUpdateSlideElement(elData);
-    state.rerender();
+      if (
+        shouldBlock &&
+        store.selectedElementData &&
+        store.selectedElementData.id === elData.id
+      ) {
+        window.selectedElementForUpdate = null;
+        store.selectedElement = null;
+        store.selectedElementData = null;
+        document
+          .querySelectorAll(".gradient-border-wrapper")
+          .forEach((node) => node.remove());
+      }
+    },
   });
-
-  checkbox.checked = !!elData.isSelectionBlocked;
 }
 
 function setupAlwaysOnTopToggle({ checkbox, elData, state }) {
-  if (!checkbox) return;
-
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isAlwaysOnTop;
-      })
-    ) {
-      return;
-    }
-
-    const shouldBeAlwaysOnTop = checkbox.checked;
-    elData.isAlwaysOnTop = shouldBeAlwaysOnTop;
-    adjustAlwaysOnTopZIndex(elData, state.elements, shouldBeAlwaysOnTop);
-    safeUpdateSlideElement(elData);
-    state.rerender();
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isAlwaysOnTop",
+    apply: (shouldBeAlwaysOnTop) => {
+      elData.isAlwaysOnTop = shouldBeAlwaysOnTop;
+      adjustAlwaysOnTopZIndex(elData, state.elements, shouldBeAlwaysOnTop);
+    },
   });
-
-  checkbox.checked = !!elData.isAlwaysOnTop;
 }
 
 function recalculateAlwaysOnTopZIndices(elements) {
@@ -1075,60 +1042,8 @@ function hidePopover(popover, state) {
   }
 }
 
-/**
- * Runs all queued popover cleanup functions and clears the queue, then
- * resets the cleanup registry. Prevents duplicate listeners from accumulating
- * when the sidebar re-renders on a polling interval.
- */
-function beginRenderLifecycle() {
-  if (Array.isArray(window.__popoverCleanupFunctions)) {
-    window.__popoverCleanupFunctions.forEach((fn) => {
-      try {
-        fn();
-      } catch (err) {
-        console.warn("Popover cleanup error:", err);
-      }
-    });
-  }
-  window.__popoverCleanupFunctions = [];
-}
-
-/**
- * Registers a cleanup function to be executed when the next render lifecycle begins.
- * Cleanup functions are stored in a global queue and called by `beginRenderLifecycle()`.
- *
- * @param {Function} fn - The cleanup function to register.
- */
-function registerCleanup(fn) {
-  window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
-  window.__popoverCleanupFunctions.push(fn);
-}
-
-function registerListener(target, eventName, handler, options) {
-  if (!target) return;
-  target.addEventListener(eventName, handler, options);
-  registerCleanup(() => {
-    try {
-      target.removeEventListener(eventName, handler, options);
-    } catch (err) {
-      console.warn("Failed to remove event listener:", err);
-    }
-  });
-}
-
 function buildElementsMapForSortable(state) {
-  const map = new Map();
-  if (state.slide?.elements) {
-    state.slide.elements.forEach((el) => map.set(el.id, el));
-  }
-  (store.slides || []).forEach((slide) => {
-    (slide.elements || []).forEach((el) => {
-      if (el.isPersistent) {
-        map.set(el.id, el);
-      }
-    });
-  });
-  return map;
+  return buildElementsMap(state.slide);
 }
 
 function initSortable(container, state) {
@@ -1600,34 +1515,6 @@ function renderElementSettingsSidebar() {
   });
 }
 
-function attachElementSettingsSidebarToggleHandler() {
-  const sidebar = document.querySelector(".element-edit-sidebar");
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (!btn || btn.__osSettingsToggleAttached) return;
-  btn.__osSettingsToggleAttached = true;
-
-  const initIcon = (icon, collapsed) => {
-    if (!icon) return;
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-  };
-
-  initIcon(
-    btn.querySelector(".collapse-icon"),
-    sidebar.classList.contains("collapsed"),
-  );
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    initIcon(btn.querySelector(".collapse-icon"), collapsed);
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  });
-}
-
 const ELEMENT_EDIT_SIDEBAR_MIN_WIDTH = 240;
 const ELEMENT_EDIT_SIDEBAR_MAX_WIDTH = 450;
 const ELEMENT_EDIT_SIDEBAR_SESSION_KEY = "os-element-edit-sidebar-width";
@@ -1691,7 +1578,7 @@ function initElementEditSidebarResize(sidebar) {
 
 export function initElementSettingsSidebar() {
   renderElementSettingsSidebar();
-  attachElementSettingsSidebarToggleHandler();
+  attachCollapsibleSidebarToggle(".element-edit-sidebar");
   const sidebar = document.querySelector(".element-edit-sidebar");
   initElementEditSidebarResize(sidebar);
 }

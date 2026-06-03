@@ -33,9 +33,11 @@ import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResol
 import "./modules/core/keyboardShortcuts.js";
 import { initPersistElement } from "./modules/element_formatting/persistElement.js";
 import { initLockElement } from "./modules/element_formatting/lockElement.js";
+import "./modules/elements/registerElementRenderers.js";
 import { initEmbedWebsite } from "./modules/elements/embedWebsiteElement.js";
 import { initHtmlElement } from "./modules/elements/htmlElement.js";
-import { addIframe, initIframe } from "./modules/elements/iframeElement.js";
+import { addIframe } from "./modules/elements/iframeElement.js";
+import { initIframe } from "./modules/slideTypes/frontendSlideTypeModal.js";
 import { initImageElement } from "./modules/elements/imageElement.js";
 import { initShape } from "./modules/elements/shapeElement.js";
 import { initMaskElement } from "./modules/elements/maskElement.js";
@@ -121,6 +123,28 @@ const initCommonEditorFeatures = () => {
   initPlaceholderElement();
   initQRCodeElement();
   initAddElementMenu();
+};
+
+// Initialize the editor sidebars/controls used by the template editors and
+// hide the play / add-slide buttons that don't apply in those modes.
+const initTemplateEditorChrome = () => {
+  initCommonEditorFeatures();
+  // init slide elements sidebar UI
+  initSlideElementsSidebar();
+  initElementSettingsSidebar();
+  initElementStyleSidebar();
+  initTemplateFilterControls();
+
+  const playBtn = document.getElementById("playBtn");
+  if (playBtn) {
+    playBtn.style.display = "none";
+    playBtn.className = "d-none";
+  }
+
+  const addSlideBtn = document.getElementById("addSlideBtn");
+  if (addSlideBtn) {
+    addSlideBtn.style.display = "none";
+  }
 };
 
 const disableAspectRatioControls = () => {
@@ -265,22 +289,7 @@ if (queryParams.mode === "template_editor") {
   }
 
   if (initSuccessful) {
-    initCommonEditorFeatures();
-    // init slide elements sidebar UI
-    initSlideElementsSidebar();
-    initElementSettingsSidebar();
-    initElementStyleSidebar();
-    initTemplateFilterControls();
-    const playBtn = document.getElementById("playBtn");
-    if (playBtn) {
-      playBtn.style.display = "none";
-      playBtn.className = "d-none";
-    }
-
-    const addSlideBtn = document.getElementById("addSlideBtn");
-    if (addSlideBtn) {
-      addSlideBtn.style.display = "none";
-    }
+    initTemplateEditorChrome();
 
     const sectionButtons = document.querySelector(".section-buttons");
     if (isGlobalTemplateScope) {
@@ -386,23 +395,8 @@ if (queryParams.mode === "suborg_templates") {
       console.error(gettext("Error initializing suborg template editor:"), err),
     );
 
-    // Then initialize common editor features
-    initCommonEditorFeatures();
-    initSlideElementsSidebar();
-    initElementSettingsSidebar();
-    initElementStyleSidebar();
-    initTemplateFilterControls();
-
-    // Hide unnecessary buttons
-    const playBtn = document.getElementById("playBtn");
-    if (playBtn) {
-      playBtn.style.display = "none";
-      playBtn.className = "d-none";
-    }
-    const addSlideBtn = document.getElementById("addSlideBtn");
-    if (addSlideBtn) {
-      addSlideBtn.style.display = "none";
-    }
+    // Then initialize common editor features and hide unnecessary buttons
+    initTemplateEditorChrome();
 
     // Add "Create Template from Global" button
     const addTemplateBtn = document.createElement("div");

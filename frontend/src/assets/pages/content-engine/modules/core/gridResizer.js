@@ -6,6 +6,32 @@ import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
 import { getDragSnapSteps } from "../config/gridConfig.js";
 
+/**
+ * Convert a pointer event into grid coordinates relative to the element's
+ * parent, accounting for the current preview scale.
+ */
+function getPointerGridPosition(e, el) {
+  const containerRect = el.parentElement.getBoundingClientRect();
+
+  const mouseX = Math.floor(
+    (e.clientX - containerRect.left) / store.currentScale,
+  );
+  const mouseY = Math.floor(
+    (e.clientY - containerRect.top) / store.currentScale,
+  );
+  return { mouseX, mouseY };
+}
+
+/**
+ * Persist the element's current inline geometry back onto its data object.
+ */
+function commitGridGeometry(el, dataObj) {
+  dataObj.gridX = parseInt(el.style.left) || 0;
+  dataObj.gridY = parseInt(el.style.top) || 0;
+  dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
+  dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+}
+
 export function makeDraggable(el, dataObj) {
   let initialOffsetX, initialOffsetY;
   let startX, startY;
@@ -23,14 +49,7 @@ export function makeDraggable(el, dataObj) {
     e.preventDefault();
     startX = e.clientX;
     startY = e.clientY;
-    const containerRect = el.parentElement.getBoundingClientRect();
-
-    const mouseX = Math.floor(
-      (e.clientX - containerRect.left) / store.currentScale,
-    );
-    const mouseY = Math.floor(
-      (e.clientY - containerRect.top) / store.currentScale,
-    );
+    const { mouseX, mouseY } = getPointerGridPosition(e, el);
     const currentLeft = parseInt(el.style.left) || 0;
     const currentTop = parseInt(el.style.top) || 0;
     initialOffsetX = mouseX - currentLeft;
@@ -51,14 +70,7 @@ export function makeDraggable(el, dataObj) {
         hasDragged = true;
       }
     }
-    const containerRect = el.parentElement.getBoundingClientRect();
-
-    const mouseX = Math.floor(
-      (e.clientX - containerRect.left) / store.currentScale,
-    );
-    const mouseY = Math.floor(
-      (e.clientY - containerRect.top) / store.currentScale,
-    );
+    const { mouseX, mouseY } = getPointerGridPosition(e, el);
     let newX = mouseX - initialOffsetX;
     let newY = mouseY - initialOffsetY;
 
@@ -121,10 +133,7 @@ export function makeDraggable(el, dataObj) {
     }
 
     if (hasDragged) {
-      dataObj.gridX = parseInt(el.style.left) || 0;
-      dataObj.gridY = parseInt(el.style.top) || 0;
-      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
-      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+      commitGridGeometry(el, dataObj);
 
       requestAnimationFrame(() => {
         if (document.body.contains(el)) {
@@ -338,10 +347,7 @@ export function makeResizable(el, dataObj, options = {}) {
     document.removeEventListener("mouseup", stopResize);
 
     if (hasResized) {
-      dataObj.gridX = parseInt(el.style.left) || 0;
-      dataObj.gridY = parseInt(el.style.top) || 0;
-      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
-      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+      commitGridGeometry(el, dataObj);
     }
 
     if (el._updateResizerPosition) {

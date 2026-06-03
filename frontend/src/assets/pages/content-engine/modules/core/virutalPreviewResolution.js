@@ -3,31 +3,18 @@
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { queryParams } from "../../../../utils/utils.js";
-import { fetchUnifiedTemplates, getCurrentAspectRatio } from "./addSlide.js";
+import { fetchUnifiedTemplates } from "../modals/unifiedTemplateBrowser.js";
+import {
+  getCurrentAspectRatio,
+  updateResolutionModalSelection,
+} from "./resolutionController.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
 import * as bootstrap from "bootstrap";
 import {
-  DISPLAYABLE_ASPECT_RATIOS,
-  ORIENTATION,
-  getAspectRatiosByOrientation,
+  getAspectRatiosForOrientation,
+  setResolutionOptionDataAttributes,
 } from "../../../../utils/availableAspectRatios.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
-
-function getAspectRatiosForOrientation(orientation) {
-  if (orientation === ORIENTATION.LANDSCAPE) {
-    return getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
-  }
-
-  if (orientation === ORIENTATION.PORTRAIT) {
-    return getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
-  }
-
-  if (orientation === ORIENTATION.SQUARE) {
-    return getAspectRatiosByOrientation(ORIENTATION.SQUARE);
-  }
-
-  return DISPLAYABLE_ASPECT_RATIOS;
-}
 
 function renderResolutionOptions() {
   const containers = document.querySelectorAll(".js-resolution-options");
@@ -42,25 +29,7 @@ function renderResolutionOptions() {
       const option = document.createElement("div");
       option.className =
         "resolution-option d-flex justify-content-center align-items-center border bg-light fw-bold fs-5";
-      option.setAttribute("data-width", ratio.width);
-      option.setAttribute("data-height", ratio.height);
-      option.setAttribute("data-ratio", ratio.value);
-      option.setAttribute(
-        "data-small-preview-width",
-        ratio.smallMenuPreviewWidth,
-      );
-      option.setAttribute(
-        "data-small-preview-height",
-        ratio.smallMenuPreviewHeight,
-      );
-      option.setAttribute(
-        "data-medium-preview-width",
-        ratio.mediumMenuPreviewWidth,
-      );
-      option.setAttribute(
-        "data-medium-preview-height",
-        ratio.mediumMenuPreviewHeight,
-      );
+      setResolutionOptionDataAttributes(option, ratio);
       option.title = ratio.label;
 
       if (
@@ -177,20 +146,7 @@ export function initVirtualPreviewResolution() {
  * Update the resolution modal to reflect current emulated dimensions
  */
 function updateResolutionModalToCurrentState() {
-  const options = document.querySelectorAll(".resolution-option");
-  options.forEach((option) => {
-    const optionWidth = parseInt(option.getAttribute("data-width"), 10);
-    const optionHeight = parseInt(option.getAttribute("data-height"), 10);
-
-    if (
-      optionWidth === store.emulatedWidth &&
-      optionHeight === store.emulatedHeight
-    ) {
-      option.classList.add("active");
-    } else {
-      option.classList.remove("active");
-    }
-  });
+  updateResolutionModalSelection(store.emulatedWidth, store.emulatedHeight);
 }
 
 export async function updateResolution(selectedResolution) {

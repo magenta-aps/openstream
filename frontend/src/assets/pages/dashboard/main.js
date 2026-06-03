@@ -18,6 +18,100 @@ import {
   createUrl,
 } from "../../utils/utils.js";
 
+/**
+ * Build the shared scaffold for a calendar-entry style card row.
+ * Creates the article, left column, title wrapper, location icon and title
+ * span, wires the icon + title into the wrapper, and returns the pieces so
+ * callers can set the title content and optionally insert extra elements
+ * before the wrapper is attached.
+ * @returns {{article: HTMLElement, left: HTMLElement, titleWrapper: HTMLElement, loc: HTMLElement, title: HTMLElement}}
+ */
+function createCalendarEntryScaffold() {
+  const article = document.createElement("article");
+  article.className = "dashboard-card-row calendar-entry";
+
+  const left = document.createElement("div");
+  left.className = "calendar-entry-left-col";
+
+  const titleWrapper = document.createElement("div");
+  titleWrapper.className = "d-flex align-items-center gap-1";
+
+  const loc = document.createElement("span");
+  loc.className = "material-symbols-outlined icon-16 text-darkest-gray";
+  loc.setAttribute("aria-hidden", "true");
+  loc.textContent = "location_on";
+
+  const title = document.createElement("span");
+  title.className = "dashboard-body-text strong-text";
+
+  titleWrapper.appendChild(loc);
+  titleWrapper.appendChild(title);
+
+  return { article, left, titleWrapper, loc, title };
+}
+
+/**
+ * Build the time row for a calendar-entry card, showing an event icon
+ * followed by the supplied (already formatted) timestamp text.
+ * @param {string} timeText - The pre-formatted time string to display.
+ * @returns {HTMLElement}
+ */
+function createCalendarEntryTime(timeText) {
+  const time = document.createElement("div");
+  time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${timeText}</span>`;
+  return time;
+}
+
+/**
+ * Render the empty-state placeholder row used by the dashboard cards.
+ * @param {HTMLElement} container - Target container to append the row to.
+ * @param {string} message - The (already translated) message to display.
+ */
+function appendEmptyCardRow(container, message) {
+  const el = document.createElement("div");
+  el.className = "dashboard-card-row";
+  el.textContent = message;
+  container.appendChild(el);
+}
+
+/**
+ * Build a "latest edited content" row (slideshow or playlist) showing the
+ * item name, its last-edited timestamp and an "Open" button. The button's
+ * click handler is supplied by the caller so navigation can differ per type.
+ * @param {{name: string, last_edited?: string}} it - The content item.
+ * @param {() => void} onOpen - Click handler for the Open button.
+ * @returns {HTMLElement}
+ */
+function createLatestContentRow(it, onOpen) {
+  const row = document.createElement("div");
+  row.className = "dashboard-card-row w-100 border-bottom";
+
+  const details = document.createElement("div");
+  details.className = "dashboard-card-row-details";
+
+  const span = document.createElement("span");
+  span.className = "dashboard-body-text";
+  const title = document.createElement("span");
+  title.className = "dashboard-item-title";
+  title.textContent = it.name;
+  const time = document.createElement("span");
+  time.className = "dashboard-item-time";
+  time.innerHTML = `<span class="material-symbols-outlined me-1 icon-16" aria-hidden="true">restore</span> ${it.last_edited ? new Date(it.last_edited).toLocaleString() : ""}`;
+
+  span.appendChild(title);
+  span.appendChild(time);
+  details.appendChild(span);
+
+  const btn = document.createElement("button");
+  btn.className = "btn btn-sm dashboard-btn-outline";
+  btn.textContent = gettext("Open");
+  btn.addEventListener("click", onOpen);
+
+  details.appendChild(btn);
+  row.appendChild(details);
+  return row;
+}
+
 // Fetch branch-level active content and render into the "Afspilles nu" column
 let nowPlayingState = {
   page: 1,
@@ -73,30 +167,13 @@ function renderNowPlaying(items) {
   if (!container) return;
   container.innerHTML = "";
   if (!items || items.length === 0) {
-    const el = document.createElement("div");
-    el.className = "dashboard-card-row";
-    el.textContent = gettext("No active displays right now.");
-    container.appendChild(el);
+    appendEmptyCardRow(container, gettext("No active displays right now."));
     return;
   }
 
   items.forEach((item) => {
-    const article = document.createElement("article");
-    article.className = "dashboard-card-row calendar-entry";
-
-    const left = document.createElement("div");
-    left.className = "calendar-entry-left-col";
-
-    const titleWrapper = document.createElement("div");
-    titleWrapper.className = "d-flex align-items-center gap-1";
-
-    const loc = document.createElement("span");
-    loc.className = "material-symbols-outlined icon-16 text-darkest-gray";
-    loc.setAttribute("aria-hidden", "true");
-    loc.textContent = "location_on";
-
-    const title = document.createElement("span");
-    title.className = "dashboard-body-text strong-text";
+    const { article, left, titleWrapper, title } =
+      createCalendarEntryScaffold();
     let name = "";
     if (item.slideshow && item.slideshow.name) name = item.slideshow.name;
     else if (
@@ -114,14 +191,8 @@ function renderNowPlaying(items) {
     const groupName = item.display_website_group || gettext("All screens");
     title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
 
-    titleWrapper.appendChild(loc);
-    titleWrapper.appendChild(title);
-
     left.appendChild(titleWrapper);
-
-    const time = document.createElement("div");
-    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
-    left.appendChild(time);
+    left.appendChild(createCalendarEntryTime(new Date().toLocaleString()));
 
     article.appendChild(left);
     container.appendChild(article);
@@ -134,32 +205,15 @@ function renderNowPlayingGrouped(groups) {
   if (!container) return;
   container.innerHTML = "";
   if (!groups || groups.length === 0) {
-    const el = document.createElement("div");
-    el.className = "dashboard-card-row";
-    el.textContent = gettext("No active displays right now.");
-    container.appendChild(el);
+    appendEmptyCardRow(container, gettext("No active displays right now."));
     return;
   }
 
   groups.forEach((group) => {
     const items = group.items || [];
     // We'll show the first item's title then a '+N' badge if more exist
-    const article = document.createElement("article");
-    article.className = "dashboard-card-row calendar-entry";
-
-    const left = document.createElement("div");
-    left.className = "calendar-entry-left-col";
-
-    const titleWrapper = document.createElement("div");
-    titleWrapper.className = "d-flex align-items-center gap-1";
-
-    const loc = document.createElement("span");
-    loc.className = "material-symbols-outlined icon-16 text-darkest-gray";
-    loc.setAttribute("aria-hidden", "true");
-    loc.textContent = "location_on";
-
-    const title = document.createElement("span");
-    title.className = "dashboard-body-text strong-text";
+    const { article, left, titleWrapper, title } =
+      createCalendarEntryScaffold();
     const first = items[0];
     let name = "";
     if (first) {
@@ -172,9 +226,6 @@ function renderNowPlayingGrouped(groups) {
 
     const groupName = group.display_website_group || gettext("All screens");
     title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
-
-    titleWrapper.appendChild(loc);
-    titleWrapper.appendChild(title);
 
     if (items.length > 1) {
       const moreBtn = document.createElement("button");
@@ -284,10 +335,7 @@ function renderNowPlayingGrouped(groups) {
     }
 
     left.appendChild(titleWrapper);
-
-    const time = document.createElement("div");
-    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${new Date().toLocaleString()}</span>`;
-    left.appendChild(time);
+    left.appendChild(createCalendarEntryTime(new Date().toLocaleString()));
 
     article.appendChild(left);
     container.appendChild(article);
@@ -355,44 +403,16 @@ function renderLatestSlideshows(items) {
   if (!container) return;
   container.innerHTML = "";
   if (!items || items.length === 0) {
-    const el = document.createElement("div");
-    el.className = "dashboard-card-row";
-    el.textContent = gettext("No recently edited content.");
-    container.appendChild(el);
+    appendEmptyCardRow(container, gettext("No recently edited content."));
     return;
   }
 
   items.forEach((it) => {
-    const row = document.createElement("div");
-    row.className = "dashboard-card-row w-100 border-bottom";
-
-    const details = document.createElement("div");
-    details.className = "dashboard-card-row-details";
-
-    const span = document.createElement("span");
-    span.className = "dashboard-body-text";
-    const title = document.createElement("span");
-    title.className = "dashboard-item-title";
-    title.textContent = it.name;
-    const time = document.createElement("span");
-    time.className = "dashboard-item-time";
-    time.innerHTML = `<span class="material-symbols-outlined me-1 icon-16" aria-hidden="true">restore</span> ${it.last_edited ? new Date(it.last_edited).toLocaleString() : ""}`;
-
-    span.appendChild(title);
-    span.appendChild(time);
-    details.appendChild(span);
-
-    const btn = document.createElement("button");
-    btn.className = "btn btn-sm dashboard-btn-outline";
-    btn.textContent = gettext("Open");
-    btn.addEventListener("click", () => {
+    const row = createLatestContentRow(it, () => {
       // Open manage content page for this slideshow
       localStorage.setItem("selectedSlideshowID", it.id);
       window.location.href = `/${parentOrgID}/suborg/${selectedSubOrgID}/branch/${selectedBranchID}/edit-content?id=${it.id}&mode=edit`;
     });
-
-    details.appendChild(btn);
-    row.appendChild(details);
     container.appendChild(row);
   });
 }
@@ -405,42 +425,14 @@ function renderLatestPlaylists(items) {
   if (!container) return;
   container.innerHTML = "";
   if (!items || items.length === 0) {
-    const el = document.createElement("div");
-    el.className = "dashboard-card-row";
-    el.textContent = gettext("No recently edited playlists.");
-    container.appendChild(el);
+    appendEmptyCardRow(container, gettext("No recently edited playlists."));
     return;
   }
 
   items.forEach((it) => {
-    const row = document.createElement("div");
-    row.className = "dashboard-card-row w-100 border-bottom";
-
-    const details = document.createElement("div");
-    details.className = "dashboard-card-row-details";
-
-    const span = document.createElement("span");
-    span.className = "dashboard-body-text";
-    const title = document.createElement("span");
-    title.className = "dashboard-item-title";
-    title.textContent = it.name;
-    const time = document.createElement("span");
-    time.className = "dashboard-item-time";
-    time.innerHTML = `<span class="material-symbols-outlined me-1 icon-16" aria-hidden="true">restore</span> ${it.last_edited ? new Date(it.last_edited).toLocaleString() : ""}`;
-
-    span.appendChild(title);
-    span.appendChild(time);
-    details.appendChild(span);
-
-    const btn = document.createElement("button");
-    btn.className = "btn btn-sm dashboard-btn-outline";
-    btn.textContent = gettext("Open");
-    btn.addEventListener("click", () => {
+    const row = createLatestContentRow(it, () => {
       window.location.href = `/${parentOrgID}/suborg/${selectedSubOrgID}/branch/${selectedBranchID}/slideshow-playlists?playlist_id=${it.id}`;
     });
-
-    details.appendChild(btn);
-    row.appendChild(details);
     container.appendChild(row);
   });
 }
@@ -491,42 +483,20 @@ function renderUpcoming(items) {
   if (!container) return;
   container.innerHTML = "";
   if (!items || items.length === 0) {
-    const el = document.createElement("div");
-    el.className = "dashboard-card-row";
-    el.textContent = gettext("No scheduled displays found.");
-    container.appendChild(el);
+    appendEmptyCardRow(container, gettext("No scheduled displays found."));
     return;
   }
 
   items.forEach((it) => {
-    const article = document.createElement("article");
-    article.className = "dashboard-card-row calendar-entry";
-
-    const left = document.createElement("div");
-    left.className = "calendar-entry-left-col";
-
-    const titleWrapper = document.createElement("div");
-    titleWrapper.className = "d-flex align-items-center gap-1";
-
-    const loc = document.createElement("span");
-    loc.className = "material-symbols-outlined icon-16 text-darkest-gray";
-    loc.setAttribute("aria-hidden", "true");
-    loc.textContent = "location_on";
-
-    const title = document.createElement("span");
-    title.className = "dashboard-body-text strong-text";
+    const { article, left, titleWrapper, title } =
+      createCalendarEntryScaffold();
     const group = it.group || gettext("All screens");
     const name =
       it.content?.name || it.content?.title || gettext("Unknown content");
     title.innerHTML = `<span class="text-darkest-gray">${group}:</span> ${name}`;
 
-    titleWrapper.appendChild(loc);
-    titleWrapper.appendChild(title);
     left.appendChild(titleWrapper);
-
-    const time = document.createElement("div");
-    time.innerHTML = `<span class="dashboard-body-text text-darkest-gray small-text"><span class="material-symbols-outlined icon-16 me-1" aria-hidden="true">event</span>${formatShortDate(it.start_time)}</span>`;
-    left.appendChild(time);
+    left.appendChild(createCalendarEntryTime(formatShortDate(it.start_time)));
 
     const right = document.createElement("div");
     right.className = "calendar-entry-right-action";

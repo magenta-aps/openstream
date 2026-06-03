@@ -2,16 +2,70 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { BASE_URL } from "../../../../../utils/constants.js";
-import { gettext } from "../../../../../utils/locales.js";
+import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
-import { validateRequired } from "../slideTypeUtils.js";
+import {
+  getDefaultSlideSettings,
+  getElementChecked,
+  getElementValue,
+  getErrorTemplate,
+  loadFormTemplateWithCallback,
+  validateRequired,
+} from "../slideTypeUtils.js";
+import {
+  normalizeEventId,
+  normalizePriceValue,
+  isEventFree,
+  getEventPrice,
+  getEventIdCandidates,
+} from "../../../../../utils/ddfEventUtils.js";
+
+/**
+ * Comparator that orders event metadata objects chronologically by their
+ * `start` value. Entries without a parseable start sort to the epoch.
+ *
+ * @param {{ start?: string }} a
+ * @param {{ start?: string }} b
+ * @returns {number}
+ */
+function compareEventsByStart(a, b) {
+  const dateA = a?.start ? new Date(a.start) : new Date(0);
+  const dateB = b?.start ? new Date(b.start) : new Date(0);
+  return dateA - dateB;
+}
+
+/**
+ * Build the authorization headers used by the DDF backend requests.
+ *
+ * Prefers an API key when the slide type iframe should use one, otherwise
+ * falls back to the stored access token (and finally any stored API key).
+ *
+ * @returns {Record<string, string>} Header map (without Content-Type).
+ */
+export function buildDdfAuthHeaders() {
+  const headers = {};
+  const useApiKey = shouldUseApiKeyInSlideTypeIframe();
+  const apiKey = localStorage.getItem("apiKey");
+  const token = localStorage.getItem("accessToken");
+
+  if (useApiKey && apiKey) {
+    headers["X-API-KEY"] = apiKey;
+  } else if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  } else if (apiKey) {
+    headers["X-API-KEY"] = apiKey;
+  }
+
+  return headers;
+}
 
 /**
  * Shared mixin for DDF Events slide types.
  *
  * Spread this into a slide type object and override only what differs
  * (getDefaultConfig, generateForm, populateFormData, setupFormEventListeners,
- * extractFormData, generateSlide, generateSlideData, renderPreviewEvents).
+ * extractFormData, generateSlide, generateSlideData,
+ * _attachManualSelectionControls).
  *
  * Data shape contract: currentLibrariesData is the kommuner dict
  * { "MunicipalityName": { libraries: [{name}], categories: [] }, ... }
@@ -31,20 +85,7 @@ export const DDFEventsSharedMixin = {
   latestLookupContext: null,
 
   buildAuthHeaders() {
-    const headers = {};
-    const useApiKey = shouldUseApiKeyInSlideTypeIframe();
-    const apiKey = localStorage.getItem("apiKey");
-    const token = localStorage.getItem("accessToken");
-
-    if (useApiKey && apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    } else if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    } else if (apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    }
-
-    return headers;
+    return buildDdfAuthHeaders();
   },
 
   async fetchLibrariesData() {
@@ -192,91 +233,18 @@ export const DDFEventsSharedMixin = {
   },
 
   normalizePriceValue(value) {
-    if (value === null || value === undefined) return null;
-    if (typeof value === "number") {
-      return Number.isFinite(value) ? value : null;
-    }
-
-    let str = String(value).trim();
-    if (!str) return null;
-
-    const lower = str.toLowerCase();
-    const freeKeywords = [
-      "gratis",
-      "free",
-      "fri entre",
-      "fri entré",
-      "fri adgang",
-    ];
-
-    if (freeKeywords.some((keyword) => lower.includes(keyword))) {
-      return 0;
-    }
-
-    str = lower.replace(/[ \s]+/g, "").replace(/[^0-9.,-]/g, "");
-    if (!str) return null;
-
-    const commaCount = (str.match(/,/g) || []).length;
-    const dotCount = (str.match(/\./g) || []).length;
-
-    if (commaCount > 0 && dotCount > 0) {
-      if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
-        str = str.replace(/\./g, "");
-      } else {
-        str = str.replace(/,/g, "");
-      }
-    }
-
-    if (commaCount === 1 && dotCount === 0) {
-      str = str.replace(/,/g, ".");
-    } else if (commaCount > 1 && dotCount === 0) {
-      str = str.replace(/,/g, "");
-    }
-
-    if (dotCount > 1 && commaCount === 0) {
-      str = str.replace(/\./g, "");
-    }
-
-    const parsed = Number(str);
-    return Number.isFinite(parsed) ? parsed : null;
+    return normalizePriceValue(value);
   },
 
   isEventFree(event) {
-    if (!event || !Array.isArray(event.ticket_categories)) return true;
-
-    return event.ticket_categories.every((category) => {
-      const price = this.normalizePriceValue(category?.price?.value);
-      return price === null || price === 0;
-    });
+    return isEventFree(event);
   },
 
   getEventPrice(event) {
-    if (
-      !event ||
-      !Array.isArray(event.ticket_categories) ||
-      event.ticket_categories.length === 0
-    ) {
-      return gettext("Free");
-    }
-
-    const prices = event.ticket_categories
-      .map((category) => this.normalizePriceValue(category?.price?.value))
-      .filter((price) => price !== null);
-
-    if (prices.length === 0 || prices.every((price) => price === 0)) {
-      return gettext("Free");
-    }
-
-    const minPrice = Math.min(...prices);
-    const currency = event.ticket_categories[0]?.price?.currency || "DKK";
-    const formattedPrice = Number.isFinite(minPrice)
-      ? minPrice.toLocaleString("da-DK", {
-          minimumFractionDigits: minPrice % 1 === 0 ? 0 : 2,
-          maximumFractionDigits: 2,
-        })
-      : gettext("Free");
-
-    return `${formattedPrice} ${String(currency).toLowerCase()}`;
+    return getEventPrice(event, {
+      freeLabel: gettext("Free"),
+      lowercaseCurrency: true,
+    });
   },
 
   libraryHasSelectedEvents(libraryName) {
@@ -408,11 +376,7 @@ export const DDFEventsSharedMixin = {
 
     emptyState.classList.add("d-none");
 
-    const sortedSelections = selections.sort((a, b) => {
-      const dateA = a?.start ? new Date(a.start) : new Date(0);
-      const dateB = b?.start ? new Date(b.start) : new Date(0);
-      return dateA - dateB;
-    });
+    const sortedSelections = selections.sort(compareEventsByStart);
 
     sortedSelections.forEach((meta) => {
       const item = document.createElement("li");
@@ -513,11 +477,44 @@ export const DDFEventsSharedMixin = {
     this.refreshLibraryCheckboxStates();
   },
 
-  updateLibraryOptions(selectedMunicipality, selectedLibraries = []) {
-    const container = document.getElementById("libraryCheckboxContainer");
-    const placeholder = document.getElementById("libraryCheckboxPlaceholder");
-    const grid = document.getElementById("libraryCheckboxGrid");
-    const selectAllId = "librarySelectAll";
+  /**
+   * Render a grid of checkbox options (libraries or categories) for the
+   * selected municipality. Handles the shared container lookup, placeholder
+   * messaging, "select all" control state and per-item checkbox creation;
+   * callers supply the option-specific ids, messages, data source and
+   * optional per-item / completion hooks.
+   *
+   * @param {Object} options
+   * @param {string} options.idPrefix Element id prefix ("library" / "category").
+   * @param {string} options.selectAllId Id of the "select all" control.
+   * @param {string} options.checkboxIdPrefix Prefix for generated checkbox ids.
+   * @param {string} options.selectedMunicipality Currently selected municipality.
+   * @param {Array|string} options.selectedValues Pre-selected option values.
+   * @param {(data: Object|null) => Array} options.getItems Extract item names
+   *   from the municipality data.
+   * @param {string} options.selectPrompt Placeholder when no municipality is set.
+   * @param {string} options.emptyMessage Placeholder when no items are available.
+   * @param {(ctx: {input: HTMLInputElement, label: HTMLLabelElement, name: string}) => void} [options.decorateItem]
+   *   Optional hook to mutate the input/label for a single item.
+   * @param {() => void} [options.onComplete] Optional hook run after rendering.
+   */
+  _renderCheckboxOptions({
+    idPrefix,
+    selectAllId,
+    checkboxIdPrefix,
+    selectedMunicipality,
+    selectedValues,
+    getItems,
+    selectPrompt,
+    emptyMessage,
+    decorateItem,
+    onComplete,
+  }) {
+    const container = document.getElementById(`${idPrefix}CheckboxContainer`);
+    const placeholder = document.getElementById(
+      `${idPrefix}CheckboxPlaceholder`,
+    );
+    const grid = document.getElementById(`${idPrefix}CheckboxGrid`);
 
     if (!container || !placeholder || !grid) {
       this.setSelectAllControlState(selectAllId, {
@@ -541,14 +538,14 @@ export const DDFEventsSharedMixin = {
       disabled: true,
     });
 
-    const normalizedSelections = Array.isArray(selectedLibraries)
-      ? selectedLibraries.map((library) => String(library).toLowerCase().trim())
-      : selectedLibraries
-        ? [String(selectedLibraries).toLowerCase().trim()]
+    const normalizedSelections = Array.isArray(selectedValues)
+      ? selectedValues.map((value) => String(value).toLowerCase().trim())
+      : selectedValues
+        ? [String(selectedValues).toLowerCase().trim()]
         : [];
 
     if (!selectedMunicipality) {
-      setPlaceholder(gettext("Select a municipality to load libraries."));
+      setPlaceholder(selectPrompt);
       return;
     }
 
@@ -557,13 +554,10 @@ export const DDFEventsSharedMixin = {
       this.currentLibrariesData[selectedMunicipality]
         ? this.currentLibrariesData[selectedMunicipality]
         : null;
-    const libraries =
-      municipalityData?.libraries?.map((library) => library.name) || [];
+    const items = getItems(municipalityData);
 
-    if (!Array.isArray(libraries) || libraries.length === 0) {
-      setPlaceholder(
-        gettext("No libraries are available for the selected municipality."),
-      );
+    if (!Array.isArray(items) || items.length === 0) {
+      setPlaceholder(emptyMessage);
       return;
     }
 
@@ -575,11 +569,11 @@ export const DDFEventsSharedMixin = {
       disabled: false,
     });
 
-    libraries.forEach((libraryName, index) => {
-      if (typeof libraryName !== "string") return;
+    items.forEach((name, index) => {
+      if (typeof name !== "string") return;
 
-      const normalizedValue = libraryName.toLowerCase().trim();
-      const checkboxId = `library-checkbox-${
+      const normalizedValue = name.toLowerCase().trim();
+      const checkboxId = `${checkboxIdPrefix}-${
         normalizedValue.replace(/[^a-z0-9]+/g, "-") || index
       }`;
 
@@ -591,126 +585,15 @@ export const DDFEventsSharedMixin = {
       input.className = "form-check-input";
       input.id = checkboxId;
       input.value = normalizedValue;
-      input.dataset.label = libraryName;
-      input.checked = normalizedSelections.includes(normalizedValue);
-
-      const hasSelectedEvents = this.libraryHasSelectedEvents(libraryName);
-      const shouldDisable = hasSelectedEvents && input.checked;
-      input.disabled = shouldDisable;
-      input.title = shouldDisable
-        ? gettext("Cannot deselect - library contains selected events")
-        : "";
-
-      const label = document.createElement("label");
-      label.className = `form-check-label${shouldDisable ? " text-muted" : ""}`;
-      label.setAttribute("for", checkboxId);
-      label.textContent = libraryName;
-
-      if (shouldDisable) {
-        const helpText = document.createElement("small");
-        helpText.className = "d-block text-muted";
-        helpText.textContent = gettext("Has selected events");
-        label.appendChild(helpText);
-      }
-
-      const wrapper = document.createElement("div");
-      wrapper.className = "form-check";
-      wrapper.appendChild(input);
-      wrapper.appendChild(label);
-      column.appendChild(wrapper);
-      grid.appendChild(column);
-    });
-
-    this.syncLibrarySelectAllState();
-    this.refreshLibraryCheckboxStates();
-  },
-
-  updateCategoryOptions(selectedMunicipality, selectedCategories = []) {
-    const container = document.getElementById("categoryCheckboxContainer");
-    const placeholder = document.getElementById("categoryCheckboxPlaceholder");
-    const grid = document.getElementById("categoryCheckboxGrid");
-    const selectAllId = "categorySelectAll";
-
-    if (!container || !placeholder || !grid) {
-      this.setSelectAllControlState(selectAllId, {
-        checked: false,
-        indeterminate: false,
-        disabled: true,
-      });
-      return;
-    }
-
-    const setPlaceholder = (message) => {
-      placeholder.textContent = message;
-      placeholder.classList.toggle("d-none", !message);
-    };
-
-    grid.innerHTML = "";
-
-    this.setSelectAllControlState(selectAllId, {
-      checked: false,
-      indeterminate: false,
-      disabled: true,
-    });
-
-    const normalizedSelections = Array.isArray(selectedCategories)
-      ? selectedCategories.map((category) =>
-          String(category).toLowerCase().trim(),
-        )
-      : selectedCategories
-        ? [String(selectedCategories).toLowerCase().trim()]
-        : [];
-
-    if (!selectedMunicipality) {
-      setPlaceholder(gettext("Select a municipality to load categories."));
-      return;
-    }
-
-    const municipalityData =
-      this.currentLibrariesData &&
-      this.currentLibrariesData[selectedMunicipality]
-        ? this.currentLibrariesData[selectedMunicipality]
-        : null;
-    const categories = municipalityData?.categories || [];
-
-    if (!Array.isArray(categories) || categories.length === 0) {
-      setPlaceholder(
-        gettext("No categories are available for the selected municipality."),
-      );
-      return;
-    }
-
-    setPlaceholder("");
-
-    this.setSelectAllControlState(selectAllId, {
-      checked: false,
-      indeterminate: false,
-      disabled: false,
-    });
-
-    categories.forEach((categoryName, index) => {
-      if (typeof categoryName !== "string") return;
-
-      const normalizedValue = categoryName.toLowerCase().trim();
-      const checkboxId = `category-checkbox-${
-        normalizedValue.replace(/[^a-z0-9]+/g, "-") || index
-      }`;
-
-      const column = document.createElement("div");
-      column.className = "col mb-2";
-
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "form-check-input";
-      input.id = checkboxId;
-      input.value = normalizedValue;
-      input.dataset.label = categoryName;
+      input.dataset.label = name;
       input.checked = normalizedSelections.includes(normalizedValue);
 
       const label = document.createElement("label");
       label.className = "form-check-label";
       label.setAttribute("for", checkboxId);
-      label.textContent = categoryName;
+      label.textContent = name;
+
+      if (decorateItem) decorateItem({ input, label, name });
 
       const wrapper = document.createElement("div");
       wrapper.className = "form-check";
@@ -720,7 +603,61 @@ export const DDFEventsSharedMixin = {
       grid.appendChild(column);
     });
 
-    this.syncCategorySelectAllState();
+    if (onComplete) onComplete();
+  },
+
+  updateLibraryOptions(selectedMunicipality, selectedLibraries = []) {
+    this._renderCheckboxOptions({
+      idPrefix: "library",
+      selectAllId: "librarySelectAll",
+      checkboxIdPrefix: "library-checkbox",
+      selectedMunicipality,
+      selectedValues: selectedLibraries,
+      getItems: (municipalityData) =>
+        municipalityData?.libraries?.map((library) => library.name) || [],
+      selectPrompt: gettext("Select a municipality to load libraries."),
+      emptyMessage: gettext(
+        "No libraries are available for the selected municipality.",
+      ),
+      decorateItem: ({ input, label, name }) => {
+        const hasSelectedEvents = this.libraryHasSelectedEvents(name);
+        const shouldDisable = hasSelectedEvents && input.checked;
+        input.disabled = shouldDisable;
+        input.title = shouldDisable
+          ? gettext("Cannot deselect - library contains selected events")
+          : "";
+
+        if (shouldDisable) {
+          label.className = "form-check-label text-muted";
+          const helpText = document.createElement("small");
+          helpText.className = "d-block text-muted";
+          helpText.textContent = gettext("Has selected events");
+          label.appendChild(helpText);
+        }
+      },
+      onComplete: () => {
+        this.syncLibrarySelectAllState();
+        this.refreshLibraryCheckboxStates();
+      },
+    });
+  },
+
+  updateCategoryOptions(selectedMunicipality, selectedCategories = []) {
+    this._renderCheckboxOptions({
+      idPrefix: "category",
+      selectAllId: "categorySelectAll",
+      checkboxIdPrefix: "category-checkbox",
+      selectedMunicipality,
+      selectedValues: selectedCategories,
+      getItems: (municipalityData) => municipalityData?.categories || [],
+      selectPrompt: gettext("Select a municipality to load categories."),
+      emptyMessage: gettext(
+        "No categories are available for the selected municipality.",
+      ),
+      onComplete: () => {
+        this.syncCategorySelectAllState();
+      },
+    });
   },
 
   setSelectAllControlState(selectAllId, options = {}) {
@@ -1179,45 +1116,11 @@ export const DDFEventsSharedMixin = {
   },
 
   normalizeEventId(value) {
-    if (value === null || value === undefined) return "";
-    const text = String(value).trim();
-    return text ? text.toLowerCase() : "";
+    return normalizeEventId(value);
   },
 
   getEventIdCandidates(event) {
-    const candidates = [];
-    if (!event || typeof event !== "object") return candidates;
-
-    const keys = [
-      "id",
-      "event_id",
-      "eventId",
-      "record_id",
-      "recordId",
-      "uuid",
-      "slug",
-    ];
-
-    keys.forEach((key) => {
-      const value = event[key];
-      if (value === null || value === undefined) return;
-      const text = String(value).trim();
-      if (text) candidates.push(text);
-    });
-
-    if (typeof event?.url === "string") {
-      const text = event.url.trim();
-      if (text) candidates.push(text);
-    }
-
-    const title = event?.title;
-    const start = event?.date_time?.start;
-    if (title && start) {
-      const text = `${title}|${start}`.trim();
-      if (text) candidates.push(text);
-    }
-
-    return candidates;
+    return getEventIdCandidates(event);
   },
 
   getEventPrimaryId(event) {
@@ -1293,9 +1196,6 @@ export const DDFEventsSharedMixin = {
   },
 
   _extractCommonFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
     const selectionMode = this.getSelectionMode();
 
     const selectedLibraries = Array.from(
@@ -1319,11 +1219,7 @@ export const DDFEventsSharedMixin = {
     const selectedEventIds =
       this.manualSelectedEvents instanceof Map
         ? Array.from(this.manualSelectedEvents.values())
-            .sort((a, b) => {
-              const dateA = a?.start ? new Date(a.start) : new Date(0);
-              const dateB = b?.start ? new Date(b.start) : new Date(0);
-              return dateA - dateB;
-            })
+            .sort(compareEventsByStart)
             .map((meta) => meta?.id)
             .filter((id) => typeof id === "string" && id.trim().length > 0)
         : [];
@@ -1586,5 +1482,376 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
+
+  /**
+   * Shared generateForm implementation. Types provide their template path,
+   * form title and label used in error messages/logging.
+   */
+  async _generateDdfForm(existingConfig, { templatePath, formTitle, label }) {
+    try {
+      const librariesData = await this.fetchLibrariesData();
+      this.currentLibrariesData = librariesData;
+      const config = this.getDefaultConfig(existingConfig);
+      this.initializeManualSelection(config);
+
+      return await loadFormTemplateWithCallback(templatePath, formTitle, () => {
+        translateHTML();
+        this.populateFormData(config);
+        this.setupFormEventListeners();
+        this.schedulePreviewRefresh(0);
+      });
+    } catch (error) {
+      console.error(`Error generating ${label} form:`, error);
+      return getErrorTemplate(
+        `Could not initialize ${label} form: ${error.message}`,
+        `${label} Form`,
+      );
+    }
+  },
+
+  /**
+   * Common head of populateFormData: municipality/library/category options
+   * and the number-of-days input.
+   */
+  _populateCommonFormData(config) {
+    this.populateMunicipalityOptions(config.kommune);
+    this.updateLibraryOptions(config.kommune, config.libraries);
+    this.updateCategoryOptions(config.kommune, config.categories);
+    this.syncLibrarySelectAllState();
+    this.syncCategorySelectAllState();
+
+    this.setElementValue("nrOfDaysInput", config.days);
+  },
+
+  /**
+   * Common tail of populateFormData: selection-mode radio, search input and
+   * dependent UI state.
+   */
+  _populateSelectionModeControls(selectionMode) {
+    const modeRadio = document.querySelector(
+      `input[name="ddfEventsMode"][value="${selectionMode}"]`,
+    );
+    if (modeRadio) modeRadio.checked = true;
+
+    const searchInput = document.getElementById("eventSearchInput");
+    if (searchInput) searchInput.value = this.manualSearchTerm || "";
+
+    this.updateModeVisibility(selectionMode);
+    this.renderSelectedEventsSummary();
+    this.refreshLibraryCheckboxStates();
+  },
+
+  /**
+   * Common head of setupFormEventListeners: looks up the shared form
+   * elements (retrying until the template is in the DOM), resets the abort
+   * controller and attaches the common listeners. Returns the abort signal,
+   * or null when the elements are not ready yet (a retry was scheduled).
+   */
+  _initFormEventListeners() {
+    const kommuneSelect = document.getElementById("kommuneSelect");
+    const libraryContainer = document.getElementById(
+      "libraryCheckboxContainer",
+    );
+    const categoryContainer = document.getElementById(
+      "categoryCheckboxContainer",
+    );
+    const previewList = document.getElementById("eventPreviewList");
+
+    if (
+      !kommuneSelect ||
+      !libraryContainer ||
+      !categoryContainer ||
+      !previewList
+    ) {
+      setTimeout(() => this.setupFormEventListeners(), 100);
+      return null;
+    }
+
+    this._controller?.abort();
+    this._controller = new AbortController();
+    const { signal } = this._controller;
+
+    this._attachCommonListeners({
+      signal,
+      kommuneSelect,
+      libraryContainer,
+      categoryContainer,
+      previewList,
+    });
+
+    return signal;
+  },
+
+  /**
+   * Shared tail of getDefaultConfig: price visibility, free/paid filters
+   * and manual selection defaults.
+   */
+  _getCommonConfigDefaults(config) {
+    return {
+      showPrice: config.showPrice === true || config.showPrice === "true",
+      showFreeEvents:
+        config.showFreeEvents === false || config.showFreeEvents === "false"
+          ? false
+          : true,
+      showPaidEvents:
+        config.showPaidEvents === false || config.showPaidEvents === "false"
+          ? false
+          : true,
+      selectionMode: config.selectionMode === "manual" ? "manual" : "automatic",
+      selectedEventIds: Array.isArray(config.selectedEventIds)
+        ? config.selectedEventIds
+        : [],
+    };
+  },
+
+  /**
+   * Append the manual-selection checkbox (in its form-check wrapper) and
+   * the flex-grow content target to `parent`. Returns the content target.
+   */
+  _appendManualSelectionLayout(parent, checkbox) {
+    const checkboxWrapper = document.createElement("div");
+    checkboxWrapper.className = "form-check mt-1 me-2";
+    checkboxWrapper.appendChild(checkbox);
+    parent.appendChild(checkboxWrapper);
+
+    const contentTarget = document.createElement("div");
+    contentTarget.className = "flex-grow-1";
+    parent.appendChild(contentTarget);
+
+    return contentTarget;
+  },
+
+  /**
+   * Shared generateSlideData implementation; types provide the integration
+   * name shown in the editor.
+   */
+  _buildCommonSlideData(integrationName) {
+    const config = this.extractFormData();
+    const defaults = getDefaultSlideSettings();
+
+    return {
+      backgroundColor: defaults.backgroundColor,
+      config: {
+        ...config,
+        libraries: Array.isArray(config.libraries) ? config.libraries : [],
+        categories: Array.isArray(config.categories) ? config.categories : [],
+      },
+      integrationName,
+    };
+  },
+
+  /**
+   * Filter config.selectedEventIds down to valid, non-empty string IDs.
+   */
+  _getValidSelectedEventIds(config) {
+    return Array.isArray(config.selectedEventIds)
+      ? config.selectedEventIds.filter(
+          (id) => typeof id === "string" && id.trim().length > 0,
+        )
+      : [];
+  },
+
+  /**
+   * Build the slide URL params shared by all DDF Events slide types.
+   */
+  _buildCommonSlideParams(config, selectionMode) {
+    return {
+      kommune: config.kommune || "",
+      days: selectionMode === "manual" ? "0" : config.days || "7",
+      showPrice: config.showPrice ? "true" : "false",
+      showFreeEvents:
+        config.showFreeEvents === false || config.showFreeEvents === "false"
+          ? "false"
+          : "true",
+      showPaidEvents:
+        config.showPaidEvents === false || config.showPaidEvents === "false"
+          ? "false"
+          : "true",
+      selectionMode,
+    };
+  },
+
+  // Whether the event preview list shows event subtitles
+  _previewShowsSubtitle: false,
+
+  renderPreviewEvents(
+    events,
+    { kommune, selectedLibraries, selectedCategories, selectionMode } = {},
+  ) {
+    const elements = this.ensurePreviewElements();
+    if (!elements) return;
+
+    const { status, list } = elements;
+    list.innerHTML = "";
+
+    const mode = selectionMode === "manual" ? "manual" : "automatic";
+
+    if (!Array.isArray(events) || events.length === 0) {
+      status.textContent =
+        mode === "manual"
+          ? gettext(
+              "No events match the current filters. Adjust the filters or search to find events to select.",
+            )
+          : gettext("No events match the current filters.");
+
+      if (mode === "manual") {
+        if (this.latestFetchedEvents instanceof Map) {
+          this.latestFetchedEvents.clear();
+        }
+        this.renderSelectedEventsSummary();
+      }
+      return;
+    }
+
+    status.textContent = `${events.length} ${gettext("results")}`;
+
+    const selectedLibrarySet = new Set(
+      (selectedLibraries || []).map((library) =>
+        String(library).toLowerCase().trim(),
+      ),
+    );
+    const selectedCategorySet = new Set(
+      (selectedCategories || []).map((category) =>
+        String(category).toLowerCase().trim(),
+      ),
+    );
+    const libraryLookup = this.getLibraryLookup(kommune);
+    const categoryLookup = this.getCategoryLookup(kommune);
+
+    this.latestLookupContext = { kommune, libraryLookup, categoryLookup };
+
+    if (this.latestFetchedEvents instanceof Map) {
+      this.latestFetchedEvents.clear();
+    } else {
+      this.latestFetchedEvents = new Map();
+    }
+
+    events.forEach((event, index) => {
+      const item = document.createElement("li");
+      item.className = "list-group-item py-2";
+
+      const rawId = this.getEventPrimaryId(event);
+      const normalizedId = this.normalizeEventId(rawId);
+
+      let contentTarget = item;
+
+      if (mode === "manual") {
+        const checkboxId = `manual-event-${index}`;
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "form-check-input";
+        checkbox.id = checkboxId;
+        checkbox.value = rawId || "";
+        if (normalizedId) {
+          checkbox.dataset.normalizedId = normalizedId;
+        } else {
+          checkbox.disabled = true;
+        }
+
+        const isSelected =
+          normalizedId &&
+          this.manualSelectedEvents instanceof Map &&
+          this.manualSelectedEvents.has(normalizedId);
+
+        checkbox.checked = Boolean(isSelected);
+
+        contentTarget = this._attachManualSelectionControls(
+          item,
+          checkbox,
+          checkboxId,
+        );
+
+        if (isSelected) {
+          item.classList.add("active");
+        }
+      }
+
+      const title = document.createElement("strong");
+      title.textContent = event?.title || gettext("Untitled event");
+      contentTarget.appendChild(title);
+
+      const metaParts = [];
+      const startDate = this.formatDateTime(event?.date_time?.start);
+      if (startDate) metaParts.push(startDate);
+
+      const libraryMatches = this.getEventLibraryMatches(
+        event,
+        selectedLibrarySet,
+        libraryLookup,
+      );
+
+      if (libraryMatches.length > 0) {
+        metaParts.push(libraryMatches.join(", "));
+      } else {
+        const fallbackLocation =
+          event?.address?.location ||
+          event?.address?.street ||
+          event?.location ||
+          event?.venue_name ||
+          "";
+        if (fallbackLocation) metaParts.push(fallbackLocation);
+      }
+
+      const categoryMatches = this.getEventCategoryMatches(
+        event,
+        selectedCategorySet,
+        categoryLookup,
+      );
+      if (categoryMatches.length > 0) {
+        metaParts.push(
+          `${gettext("Categories")}: ${categoryMatches.join(", ")}`,
+        );
+      }
+
+      const eventPrice = this.getEventPrice(event);
+      if (eventPrice) metaParts.push(eventPrice);
+
+      if (metaParts.length > 0) {
+        const meta = document.createElement("div");
+        meta.className = "small text-muted";
+        meta.textContent = metaParts.join(" | ");
+        contentTarget.appendChild(meta);
+      }
+
+      if (this._previewShowsSubtitle && event?.subtitle) {
+        const subtitle = document.createElement("div");
+        subtitle.className = "small text-muted";
+        subtitle.textContent = event.subtitle;
+        contentTarget.appendChild(subtitle);
+      }
+
+      if (mode === "manual" && !normalizedId) {
+        const warning = document.createElement("div");
+        warning.className = "small text-muted";
+        warning.textContent = gettext(
+          "This event cannot be selected because it is missing an identifier.",
+        );
+        contentTarget.appendChild(warning);
+      }
+
+      if (normalizedId) {
+        this.latestFetchedEvents.set(normalizedId, { id: rawId, event });
+
+        if (
+          mode === "manual" &&
+          this.manualSelectedEvents instanceof Map &&
+          this.manualSelectedEvents.has(normalizedId)
+        ) {
+          const meta = this.buildEventMeta(
+            event,
+            rawId,
+            this.latestLookupContext,
+          );
+          this.manualSelectedEvents.set(normalizedId, meta);
+        }
+      }
+
+      list.appendChild(item);
+    });
+
+    if (mode === "manual") {
+      this.renderSelectedEventsSummary();
+    }
   },
 };

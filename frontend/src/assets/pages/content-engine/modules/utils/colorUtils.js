@@ -6,6 +6,7 @@ import {
   genericFetch,
   showToast,
   parentOrgID,
+  comparePositionThenName,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -61,14 +62,7 @@ async function fetchCustomColors() {
         }))
         .filter((color) => Boolean(color.hexValue));
 
-      customColors.sort((a, b) => {
-        const posA =
-          typeof a.position === "number" ? a.position : Number.MAX_SAFE_INTEGER;
-        const posB =
-          typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
-        if (posA !== posB) return posA - posB;
-        return a.name.localeCompare(b.name);
-      });
+      customColors.sort(comparePositionThenName);
 
       // Combine default colors with custom colors
       baseColors = [...defaultColors, ...customColors];

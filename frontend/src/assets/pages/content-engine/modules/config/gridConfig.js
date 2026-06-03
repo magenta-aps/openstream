@@ -109,12 +109,14 @@ export function getCommonDivisors(columns, rows) {
   return Array.from(divisors).sort((a, b) => a - b);
 }
 
-export function getDefaultSnapSettings(
+/**
+ * Calculate the default snap amount: the valid common divisor of the grid
+ * dimensions closest to 20 (falling back to 1 when there are no divisors).
+ */
+export function getDefaultSnapAmount(
   columns = GRID_CONFIG.COLUMNS,
   rows = GRID_CONFIG.ROWS,
-  overrides = {},
 ) {
-  // Calculate default snap amount (closest valid divisor to 20)
   const targetDefault = 20;
   const divisors = getCommonDivisors(columns, rows);
   let defaultSnap = 1;
@@ -126,6 +128,17 @@ export function getDefaultSnapSettings(
         : prev;
     });
   }
+
+  return defaultSnap;
+}
+
+export function getDefaultSnapSettings(
+  columns = GRID_CONFIG.COLUMNS,
+  rows = GRID_CONFIG.ROWS,
+  overrides = {},
+) {
+  // Calculate default snap amount (closest valid divisor to 20)
+  const defaultSnap = getDefaultSnapAmount(columns, rows);
 
   return {
     unit: "cells",

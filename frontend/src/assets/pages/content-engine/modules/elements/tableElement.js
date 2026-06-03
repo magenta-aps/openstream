@@ -37,6 +37,75 @@ export function handleAddTable() {
   addTableElementToSlide();
 }
 
+/**
+ * Look up all the table color/border toolbar controls in one place.
+ */
+function getTableColorControls() {
+  return {
+    bgColorInput: document.getElementById("table-bg-color"),
+    fontColorInput: document.getElementById("table-font-color"),
+    useBgColorCheckbox: document.getElementById("table-use-bg-color"),
+    headerBgColorInput: document.getElementById("table-header-bg-color"),
+    headerFontColorInput: document.getElementById("table-header-font-color"),
+    useHeaderBgColorCheckbox: document.getElementById(
+      "table-use-header-bg-color",
+    ),
+    stripedCheckbox: document.getElementById("table-striped"),
+    stripedBgColorInput: document.getElementById("table-striped-bg-color"),
+    stripedFontColorInput: document.getElementById("table-striped-font-color"),
+    borderedCheckbox: document.getElementById("table-bordered"),
+    borderColorInput: document.getElementById("table-border-color"),
+    borderThicknessInput: document.getElementById("table-border-thickness"),
+    useCustomStripedFontCheckbox: document.getElementById(
+      "table-use-custom-striped-font",
+    ),
+  };
+}
+
+/**
+ * Create a styled header cell for a table element.
+ */
+function createTableHeaderCell(cellText, element, isInteractivePlayback) {
+  const th = document.createElement("th");
+  th.textContent = cellText;
+  th.style.padding = "8px";
+  th.style.fontSize = `${element.headerFontSize || 2.3}rem`;
+  th.style.fontFamily = `'${element.headerFontFamily || getDefaultFont()}'`;
+
+  // Apply header colors with higher specificity
+  if (element.useHeaderBgColor) {
+    th.style.setProperty(
+      "background-color",
+      element.headerBgColor || "#f8f9fa",
+      "important",
+    );
+  }
+  th.style.setProperty(
+    "color",
+    element.headerFontColor || "#212529",
+    "important",
+  );
+
+  // Setup edit mode functionality
+  setupTableCellEditMode(th, element, isInteractivePlayback);
+  return th;
+}
+
+/**
+ * Create a styled body cell for a table element.
+ */
+function createTableBodyCell(cellText, element, isInteractivePlayback) {
+  const td = document.createElement("td");
+  td.textContent = cellText;
+  td.style.padding = "8px";
+  td.style.fontSize = `${element.rowFontSize || 1.7}rem`;
+  td.style.fontFamily = `'${element.rowFontFamily || getDefaultFont()}'`;
+
+  // Setup edit mode functionality
+  setupTableCellEditMode(td, element, isInteractivePlayback);
+  return td;
+}
+
 function initTableEventListeners() {
   // Initialize the grid picker and styling panels
   initTableGridSelector();
@@ -129,141 +198,59 @@ function initTableEventListeners() {
   }
 
   // Color controls
-  const bgColorInput = document.getElementById("table-bg-color");
-  const fontColorInput = document.getElementById("table-font-color");
-  const useBgColorCheckbox = document.getElementById("table-use-bg-color");
-  const headerBgColorInput = document.getElementById("table-header-bg-color");
-  const headerFontColorInput = document.getElementById(
-    "table-header-font-color",
+  const {
+    bgColorInput,
+    fontColorInput,
+    useBgColorCheckbox,
+    headerBgColorInput,
+    headerFontColorInput,
+    useHeaderBgColorCheckbox,
+    stripedBgColorInput,
+    stripedFontColorInput,
+    borderColorInput,
+    borderThicknessInput,
+    useCustomStripedFontCheckbox,
+  } = getTableColorControls();
+
+  // Live updates while dragging color pickers / typing values
+  [
+    bgColorInput,
+    fontColorInput,
+    headerBgColorInput,
+    headerFontColorInput,
+    stripedBgColorInput,
+    stripedFontColorInput,
+    borderColorInput,
+    borderThicknessInput,
+  ].forEach((control) =>
+    control?.addEventListener("input", updateTableColorsLive),
   );
-  const useHeaderBgColorCheckbox = document.getElementById(
-    "table-use-header-bg-color",
+
+  [
+    useBgColorCheckbox,
+    useHeaderBgColorCheckbox,
+    useCustomStripedFontCheckbox,
+  ].forEach((control) =>
+    control?.addEventListener("change", updateTableColorsLive),
   );
-  const stripedBgColorInput = document.getElementById("table-striped-bg-color");
-  const stripedFontColorInput = document.getElementById(
-    "table-striped-font-color",
-  );
-  const borderColorInput = document.getElementById("table-border-color");
-  const borderThicknessInput = document.getElementById(
-    "table-border-thickness",
-  );
-  const useCustomStripedFontCheckbox = document.getElementById(
-    "table-use-custom-striped-font",
-  );
-
-  if (bgColorInput) {
-    bgColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (fontColorInput) {
-    fontColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (useBgColorCheckbox) {
-    useBgColorCheckbox.addEventListener("change", updateTableColorsLive);
-  }
-
-  if (headerBgColorInput) {
-    headerBgColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (headerFontColorInput) {
-    headerFontColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (useHeaderBgColorCheckbox) {
-    useHeaderBgColorCheckbox.addEventListener("change", updateTableColorsLive);
-  }
-
-  if (stripedBgColorInput) {
-    stripedBgColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (stripedFontColorInput) {
-    stripedFontColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (borderColorInput) {
-    borderColorInput.addEventListener("input", updateTableColorsLive);
-  }
-
-  if (borderThicknessInput) {
-    borderThicknessInput.addEventListener("input", updateTableColorsLive);
-  }
 
   // Add event listeners to save state when changes are finalized
-  if (bgColorInput) {
-    bgColorInput.addEventListener("change", () => pushCurrentSlideState());
-  }
-
-  if (fontColorInput) {
-    fontColorInput.addEventListener("change", () => pushCurrentSlideState());
-  }
-
-  if (useBgColorCheckbox) {
-    useBgColorCheckbox.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (headerBgColorInput) {
-    headerBgColorInput.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (headerFontColorInput) {
-    headerFontColorInput.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (useHeaderBgColorCheckbox) {
-    useHeaderBgColorCheckbox.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (stripedBgColorInput) {
-    stripedBgColorInput.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (stripedFontColorInput) {
-    stripedFontColorInput.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (borderColorInput) {
-    borderColorInput.addEventListener("change", () => pushCurrentSlideState());
-  }
-
-  if (borderThicknessInput) {
-    borderThicknessInput.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (tableStripedCheckbox) {
-    tableStripedCheckbox.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (tableBorderedCheckbox) {
-    tableBorderedCheckbox.addEventListener("change", () =>
-      pushCurrentSlideState(),
-    );
-  }
-
-  if (useCustomStripedFontCheckbox) {
-    useCustomStripedFontCheckbox.addEventListener(
-      "change",
-      updateTableColorsLive,
-    );
-  }
+  [
+    bgColorInput,
+    fontColorInput,
+    useBgColorCheckbox,
+    headerBgColorInput,
+    headerFontColorInput,
+    useHeaderBgColorCheckbox,
+    stripedBgColorInput,
+    stripedFontColorInput,
+    borderColorInput,
+    borderThicknessInput,
+    tableStripedCheckbox,
+    tableBorderedCheckbox,
+  ].forEach((control) =>
+    control?.addEventListener("change", () => pushCurrentSlideState()),
+  );
 }
 
 function addTableElementToSlide() {
@@ -408,30 +395,8 @@ function updateTableStructureDOM(element) {
       headerRow.style.height = `${100 / data.length}%`;
     }
     data[0].forEach((cellText) => {
-      const th = document.createElement("th");
-      th.textContent = cellText;
-      th.style.padding = "8px";
-      th.style.fontSize = `${element.headerFontSize || 2.3}rem`;
-      th.style.fontFamily = `'${element.headerFontFamily || getDefaultFont()}'`;
-
-      // Apply header colors with higher specificity
-      if (element.useHeaderBgColor) {
-        th.style.setProperty(
-          "background-color",
-          element.headerBgColor || "#f8f9fa",
-          "important",
-        );
-      }
-      th.style.setProperty(
-        "color",
-        element.headerFontColor || "#212529",
-        "important",
-      );
-
-      // Setup edit mode functionality for new header cells
-      setupTableCellEditMode(th, element, false); // false = not in playback mode
-
-      headerRow.appendChild(th);
+      // false = not in playback mode
+      headerRow.appendChild(createTableHeaderCell(cellText, element, false));
     });
     thead.appendChild(headerRow);
 
@@ -457,16 +422,8 @@ function updateTableStructureDOM(element) {
       row.style.height = `${100 / data.length}%`;
     }
     data[i].forEach((cellText) => {
-      const td = document.createElement("td");
-      td.textContent = cellText;
-      td.style.padding = "8px";
-      td.style.fontSize = `${element.rowFontSize || 1.7}rem`;
-      td.style.fontFamily = `'${element.rowFontFamily || getDefaultFont()}'`;
-
-      // Setup edit mode functionality for new body cells
-      setupTableCellEditMode(td, element, false); // false = not in playback mode
-
-      row.appendChild(td);
+      // false = not in playback mode
+      row.appendChild(createTableBodyCell(cellText, element, false));
     });
     tbody.appendChild(row);
   }
@@ -595,26 +552,20 @@ function updateTableColorsLive() {
     return;
   }
 
-  const bgColorInput = document.getElementById("table-bg-color");
-  const fontColorInput = document.getElementById("table-font-color");
-  const useBgColorCheckbox = document.getElementById("table-use-bg-color");
-  const headerBgColorInput = document.getElementById("table-header-bg-color");
-  const headerFontColorInput = document.getElementById(
-    "table-header-font-color",
-  );
-  const useHeaderBgColorCheckbox = document.getElementById(
-    "table-use-header-bg-color",
-  );
-  const stripedCheckbox = document.getElementById("table-striped");
-  const stripedBgColorInput = document.getElementById("table-striped-bg-color");
-  const stripedFontColorInput = document.getElementById(
-    "table-striped-font-color",
-  );
-  const borderedCheckbox = document.getElementById("table-bordered");
-  const borderColorInput = document.getElementById("table-border-color");
-  const borderThicknessInput = document.getElementById(
-    "table-border-thickness",
-  );
+  const {
+    bgColorInput,
+    fontColorInput,
+    useBgColorCheckbox,
+    headerBgColorInput,
+    headerFontColorInput,
+    useHeaderBgColorCheckbox,
+    stripedCheckbox,
+    stripedBgColorInput,
+    stripedFontColorInput,
+    borderedCheckbox,
+    borderColorInput,
+    borderThicknessInput,
+  } = getTableColorControls();
 
   // Update element without pushing state (live update)
   const element = window.selectedElementForUpdate.element;
@@ -1019,30 +970,9 @@ export function _renderTable(el, container, isInteractivePlayback) {
       headerRow.style.height = `${100 / data.length}%`;
     }
     data[0].forEach((cellText) => {
-      const th = document.createElement("th");
-      th.textContent = cellText;
-      th.style.padding = "8px";
-      th.style.fontSize = `${el.headerFontSize || 2.3}rem`;
-      th.style.fontFamily = `'${el.headerFontFamily || getDefaultFont()}'`;
-
-      // Apply header colors with higher specificity
-      if (el.useHeaderBgColor) {
-        th.style.setProperty(
-          "background-color",
-          el.headerBgColor || "#f8f9fa",
-          "important",
-        );
-      }
-      th.style.setProperty(
-        "color",
-        el.headerFontColor || "#212529",
-        "important",
+      headerRow.appendChild(
+        createTableHeaderCell(cellText, el, isInteractivePlayback),
       );
-
-      // Setup edit mode functionality
-      setupTableCellEditMode(th, el, isInteractivePlayback);
-
-      headerRow.appendChild(th);
     });
     thead.appendChild(headerRow);
   }
@@ -1054,16 +984,7 @@ export function _renderTable(el, container, isInteractivePlayback) {
       row.style.height = `${100 / data.length}%`;
     }
     data[i].forEach((cellText) => {
-      const td = document.createElement("td");
-      td.textContent = cellText;
-      td.style.padding = "8px";
-      td.style.fontSize = `${el.rowFontSize || 1.7}rem`;
-      td.style.fontFamily = `'${el.rowFontFamily || getDefaultFont()}'`;
-
-      // Setup edit mode functionality
-      setupTableCellEditMode(td, el, isInteractivePlayback);
-
-      row.appendChild(td);
+      row.appendChild(createTableBodyCell(cellText, el, isInteractivePlayback));
     });
     tbody.appendChild(row);
   }
@@ -1153,24 +1074,18 @@ export function setupTableToolbar() {
       element.bordered !== undefined ? element.bordered : true;
 
   // Set color controls
-  const bgColorInput = document.getElementById("table-bg-color");
-  const fontColorInput = document.getElementById("table-font-color");
-  const useBgColorCheckbox = document.getElementById("table-use-bg-color");
-  const headerBgColorInput = document.getElementById("table-header-bg-color");
-  const headerFontColorInput = document.getElementById(
-    "table-header-font-color",
-  );
-  const useHeaderBgColorCheckbox = document.getElementById(
-    "table-use-header-bg-color",
-  );
-  const stripedBgColorInput = document.getElementById("table-striped-bg-color");
-  const stripedFontColorInput = document.getElementById(
-    "table-striped-font-color",
-  );
-  const borderColorInput = document.getElementById("table-border-color");
-  const borderThicknessInput = document.getElementById(
-    "table-border-thickness",
-  );
+  const {
+    bgColorInput,
+    fontColorInput,
+    useBgColorCheckbox,
+    headerBgColorInput,
+    headerFontColorInput,
+    useHeaderBgColorCheckbox,
+    stripedBgColorInput,
+    stripedFontColorInput,
+    borderColorInput,
+    borderThicknessInput,
+  } = getTableColorControls();
 
   if (bgColorInput) bgColorInput.value = element.tableBgColor || "#ffffff";
   if (fontColorInput) fontColorInput.value = element.fontColor || "#212529";
@@ -1178,13 +1093,6 @@ export function setupTableToolbar() {
     useBgColorCheckbox.checked =
       element.useBgColor !== undefined ? element.useBgColor : true;
 
-  if (headerBgColorInput)
-    headerBgColorInput.value = element.headerBgColor || "#f8f9fa";
-  if (headerFontColorInput)
-    headerFontColorInput.value = element.headerFontColor || "#212529";
-  if (useHeaderBgColorCheckbox)
-    useHeaderBgColorCheckbox.checked =
-      element.useHeaderBgColor !== undefined ? element.useHeaderBgColor : true;
   if (headerBgColorInput)
     headerBgColorInput.value = element.headerBgColor || "#f8f9fa";
   if (headerFontColorInput)
