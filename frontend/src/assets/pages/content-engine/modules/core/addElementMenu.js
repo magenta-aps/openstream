@@ -17,7 +17,7 @@ import { handleAddMask } from "../elements/maskElement.js";
 import { handleAddBox } from "../elements/boxElement.js";
 import { handleAddHtml } from "../elements/htmlElement.js";
 import { handleAddEmbedWebsite } from "../elements/embedWebsiteElement.js";
-import { handleAddDynamicElement } from "../elements/iframeElement.js";
+import { handleAddDynamicElement } from "../slideTypes/frontendSlideTypeModal.js";
 import { handleAddQRCode } from "../elements/qrcodeElement.js";
 
 // Maps the element types from getAvailableElementTypes() to the add-handler

@@ -4,6 +4,12 @@ import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { showColorPalette, hexToRGBA } from "../utils/colorUtils.js";
 import { gettext } from "../../../../utils/locales.js";
+import {
+  registerListener,
+  attachSidebarToggleHandler,
+} from "./sidebarUtils.js";
+import { applyBorderToElement } from "../element_formatting/border.js";
+import { applyBorderRadiusToElement } from "../element_formatting/borderRadius.js";
 
 // Track which element was last rendered so we can force a rebuild on element change.
 let _lastRenderedElementId = null;
@@ -22,27 +28,6 @@ const _sectionCollapsed = {
   padding: true,
   mirror: true,
 };
-
-// ─── Shared cleanup helpers ───────────────────────────────────────────────────
-// Shares the same global array as slideElementsSidebar so beginRenderLifecycle
-// cleans up our listeners too, and we re-register them every cycle.
-
-function registerCleanup(fn) {
-  window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
-  window.__popoverCleanupFunctions.push(fn);
-}
-
-function registerListener(target, eventName, handler, options) {
-  if (!target) return;
-  target.addEventListener(eventName, handler, options);
-  registerCleanup(() => {
-    try {
-      target.removeEventListener(eventName, handler, options);
-    } catch (err) {
-      console.warn("Failed to remove event listener:", err);
-    }
-  });
-}
 
 // ─── Apply helpers ────────────────────────────────────────────────────────────
 
@@ -64,38 +49,6 @@ function applyFilter(el, property, value) {
   const cleaned = prev.replace(regex, "").trim();
   const newFilter = value ? `${cleaned} ${value}`.trim() : cleaned;
   el.style.setProperty("filter", newFilter, "important");
-}
-
-function applyBorderToElement(element, thickness, color, sides) {
-  if (!thickness) {
-    element.style.border = "";
-    element.style.borderTop = "";
-    element.style.borderRight = "";
-    element.style.borderBottom = "";
-    element.style.borderLeft = "";
-    return;
-  }
-  const borderValue = `${thickness}px solid ${color}`;
-  element.style.border = "";
-  element.style.borderTop = sides.top ? borderValue : "";
-  element.style.borderRight = sides.right ? borderValue : "";
-  element.style.borderBottom = sides.bottom ? borderValue : "";
-  element.style.borderLeft = sides.left ? borderValue : "";
-}
-
-function applyBorderRadiusToElement(element, radius, corners) {
-  if (corners.all) {
-    element.style.borderRadius = `${radius}px`;
-  } else {
-    element.style.borderTopLeftRadius = corners.topLeft ? `${radius}px` : "0";
-    element.style.borderTopRightRadius = corners.topRight ? `${radius}px` : "0";
-    element.style.borderBottomRightRadius = corners.bottomRight
-      ? `${radius}px`
-      : "0";
-    element.style.borderBottomLeftRadius = corners.bottomLeft
-      ? `${radius}px`
-      : "0";
-  }
 }
 
 function applyBoxShadow(element, data) {
@@ -393,6 +346,22 @@ function attachStyleListeners(panel) {
   const el = () => store.selectedElement;
   const data = () => store.selectedElementData;
 
+  // Apply a background-opacity value to the selected element/data.
+  const applyBgOpacity = (val) => {
+    if (!data() || !el()) return;
+    data().backgroundOpacity = val;
+    if (data().backgroundColor) {
+      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
+    }
+  };
+
+  // Apply a scale value to the selected element/data.
+  const applyScale = (val) => {
+    if (!data() || !el()) return;
+    data().scale = val.toString();
+    el().style.scale = val.toString();
+  };
+
   // ── Background Color ──────────────────────────────────────────────────────
   const bgSwatch = panel.querySelector('[data-role="bg-color-swatch"]');
   const bgColorText = panel.querySelector('[data-role="bg-color-text"]');
@@ -440,11 +409,7 @@ function attachStyleListeners(panel) {
   registerListener(bgOpacitySlider, "input", () => {
     const val = parseFloat(bgOpacitySlider.value);
     if (bgOpacityVal) bgOpacityVal.value = Math.round(val * 100);
-    if (!data() || !el()) return;
-    data().backgroundOpacity = val;
-    if (data().backgroundColor) {
-      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
-    }
+    applyBgOpacity(val);
   });
   registerListener(bgOpacityVal, "focus", safePush);
   registerListener(bgOpacityVal, "input", () => {
@@ -454,11 +419,7 @@ function attachStyleListeners(panel) {
     const val = pct / 100;
     bgOpacitySlider.value = val;
     bgOpacityVal.value = pct;
-    if (!data() || !el()) return;
-    data().backgroundOpacity = val;
-    if (data().backgroundColor) {
-      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
-    }
+    applyBgOpacity(val);
   });
 
   registerListener(elOpacitySlider, "pointerdown", safePush);
@@ -784,9 +745,7 @@ function attachStyleListeners(panel) {
   registerListener(scaleSlider, "input", () => {
     const val = parseFloat(scaleSlider.value);
     if (scaleValEl) scaleValEl.value = val.toFixed(1);
-    if (!data() || !el()) return;
-    data().scale = val.toString();
-    el().style.scale = val.toString();
+    applyScale(val);
   });
   registerListener(scaleValEl, "focus", safePush);
   registerListener(scaleValEl, "input", () => {
@@ -795,9 +754,7 @@ function attachStyleListeners(panel) {
     val = Math.min(5, Math.max(1, val));
     scaleSlider.value = val;
     scaleValEl.value = val.toFixed(1);
-    if (!data() || !el()) return;
-    data().scale = val.toString();
-    el().style.scale = val.toString();
+    applyScale(val);
   });
 
   // ── Padding ───────────────────────────────────────────────────────────────
@@ -888,37 +845,7 @@ export function renderElementStyleSidebar() {
   attachStyleListeners(panel);
 }
 
-// ─── Sidebar collapse toggle ──────────────────────────────────────────────────
-
-function attachElementStyleSidebarToggleHandler() {
-  const sidebar = document.querySelector(".element-styling-sidebar");
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (!btn || btn.__osStyleToggleAttached) return;
-  btn.__osStyleToggleAttached = true;
-
-  const initIcon = (icon, collapsed) => {
-    if (!icon) return;
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-  };
-
-  initIcon(
-    btn.querySelector(".collapse-icon"),
-    sidebar.classList.contains("collapsed"),
-  );
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    initIcon(btn.querySelector(".collapse-icon"), collapsed);
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  });
-}
-
 export function initElementStyleSidebar() {
   renderElementStyleSidebar();
-  attachElementStyleSidebarToggleHandler();
+  attachSidebarToggleHandler(".element-styling-sidebar");
 }

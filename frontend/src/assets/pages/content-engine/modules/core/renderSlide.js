@@ -22,21 +22,8 @@ import { _renderMirror } from "../element_formatting/mirror.js";
 import { _renderScale } from "../element_formatting/scale.js";
 import { _renderBlur } from "../element_formatting/blur.js";
 import { _renderGrayscale } from "../element_formatting/grayscale.js";
-import { _renderEmbedWebsite } from "../elements/embedWebsiteElement.js";
-import { _renderHtmlElement } from "../elements/htmlElement.js";
-import { _renderIframe } from "../elements/iframeElement.js";
-import { _renderImage } from "../elements/imageElement.js";
-import { _renderQRCode } from "../elements/qrcodeElement.js";
-import { _renderShape } from "../elements/shapeElement.js";
-import { _renderMask } from "../elements/maskElement.js";
-import { _renderBox } from "../elements/boxElement.js";
-import { _renderTable } from "../elements/tableElement.js";
-import {
-  _renderTiptapTextbox,
-  getMaxFontSizeFromHtml,
-} from "../elements/tiptapTextbox.js";
-import { _renderVideo } from "../elements/videoElement.js";
-import { _renderPlaceholder } from "../elements/placeholderElement.js";
+import { getElementRenderer } from "../elements/elementRendererRegistry.js";
+import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
 import {
   hideElementToolbars,
   selectElement,
@@ -51,6 +38,8 @@ import { addLockIndicatorsToElements } from "../element_formatting/lockElement.j
 import {
   updateAllSlidesZoom,
   getCurrentZoomInfo,
+  computeFitScale,
+  applyFitDimensions,
 } from "../utils/zoomController.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
@@ -60,6 +49,33 @@ import {
 import { updateSnapControlsUI } from "../utils/statusBar.js";
 
 let backgroundFetchSequence = 0;
+
+/**
+ * Build request headers with the appropriate authentication, preferring an
+ * API key and falling back to the bearer token.
+ */
+function buildAuthHeaders(apiKey) {
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) {
+    headers["X-API-KEY"] = apiKey;
+  } else if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  } else {
+    throw new Error(gettext("No API Key or Authorization token found."));
+  }
+  return headers;
+}
+
+/**
+ * Apply the current emulated dimensions and grid visibility class to a grid
+ * container element.
+ */
+function applyGridContainerDimensions(gridContainer) {
+  gridContainer.style.width = store.emulatedWidth + "px";
+  gridContainer.style.height = store.emulatedHeight + "px";
+  if (store.showGrid) gridContainer.classList.add("show-grid");
+  else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
+}
 
 export function loadSlide(
   slide,
@@ -175,14 +191,7 @@ export function loadSlide(
   if (slide.backgroundImage) {
     const apiKey = queryParams.apiKey;
 
-    const headers = { "Content-Type": "application/json" };
-    if (apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    } else if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    } else {
-      throw new Error(gettext("No API Key or Authorization token found."));
-    }
+    const headers = buildAuthHeaders(apiKey);
 
     const backgroundFetchController = new AbortController();
     const backgroundRequestId = `${++backgroundFetchSequence}`;
@@ -274,10 +283,7 @@ export function loadSlide(
     }
 
     // ALWAYS set grid dimensions after finding/creating/clearing
-    gridContainer.style.width = store.emulatedWidth + "px";
-    gridContainer.style.height = store.emulatedHeight + "px";
-    if (store.showGrid) gridContainer.classList.add("show-grid");
-    else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
+    applyGridContainerDimensions(gridContainer);
 
     // Attach listeners only when creating/clearing the grid
     gridContainer.addEventListener("click", (event) => {
@@ -298,10 +304,7 @@ export function loadSlide(
     zoomWrapper.appendChild(gridContainer); // Append early
 
     // ALWAYS set grid dimensions after finding/creating
-    gridContainer.style.width = store.emulatedWidth + "px";
-    gridContainer.style.height = store.emulatedHeight + "px";
-    if (store.showGrid) gridContainer.classList.add("show-grid");
-    else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
+    applyGridContainerDimensions(gridContainer);
 
     // Add listeners here too
     gridContainer.addEventListener("click", () => {
@@ -316,10 +319,7 @@ export function loadSlide(
     });
   } else {
     // If gridContainer exists and it's the same slide, still update its dimensions and grid class
-    gridContainer.style.width = store.emulatedWidth + "px";
-    gridContainer.style.height = store.emulatedHeight + "px";
-    if (store.showGrid) gridContainer.classList.add("show-grid");
-    else gridContainer.classList.remove("show-grid");
+    applyGridContainerDimensions(gridContainer);
   }
 
   // Render elements - _renderSlideElement handles checking if element already exists
@@ -440,15 +440,7 @@ export function scaleSlide(previewContainer) {
 
   if (zoomInfo.mode === "fit") {
     // Original fit-to-window behavior
-    const padding = queryParams.mode === "slideshow-player" ? 0 : 8;
-    const containerRect = previewContainer.getBoundingClientRect();
-    const containerWidth = containerRect.width;
-    const containerHeight = containerRect.height;
-    const scale = Math.min(
-      (containerWidth - padding * 2) / store.emulatedWidth,
-      (containerHeight - padding * 2) / store.emulatedHeight,
-    );
-    store.currentScale = scale;
+    const scale = computeFitScale(previewContainer);
 
     const previewSlide = previewContainer.querySelector(".preview-slide");
     if (previewSlide) {
@@ -470,18 +462,11 @@ export function scaleAllSlides() {
 
   previewContainers.forEach((container) => {
     const previewSlide = container.querySelector(".preview-slide");
-    // Update zoomWrapper and gridContainer dimensions here as well,
-    // because scaleAllSlides might be called independently after resolution change
-    const zoomWrapper = previewSlide?.querySelector(".zoom-wrapper");
-    const gridContainer = zoomWrapper?.querySelector(".grid-container");
 
-    if (zoomWrapper) {
-      zoomWrapper.style.width = `${store.emulatedWidth}px`;
-      zoomWrapper.style.height = `${store.emulatedHeight}px`;
-    }
-    if (gridContainer) {
-      gridContainer.style.width = `${store.emulatedWidth}px`;
-      gridContainer.style.height = `${store.emulatedHeight}px`;
+    if (previewSlide) {
+      // Update zoomWrapper and gridContainer dimensions here as well,
+      // because scaleAllSlides might be called independently after resolution change
+      applyFitDimensions(previewSlide);
     }
 
     if (previewSlide) {
@@ -546,14 +531,7 @@ async function _startSlideshowPlayer() {
 
   await (async function fetchActiveContent() {
     try {
-      const headers = { "Content-Type": "application/json" };
-      if (apiKey) {
-        headers["X-API-KEY"] = apiKey;
-      } else if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      } else {
-        throw new Error(gettext("No API Key or Authorization token found."));
-      }
+      const headers = buildAuthHeaders(apiKey);
 
       const response = await fetch(
         `${BASE_URL}/api/display-website/get-active-content?id=${queryParams.displayWebsiteId}`,
@@ -1048,30 +1026,9 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
     }
   }
 
-  if (el.type === "tiptap-textbox") {
-    _renderTiptapTextbox(el, container, isInteractivePlayback);
-  } else if (el.type === "embed-website") {
-    _renderEmbedWebsite(el, container);
-  } else if (el.type === "image") {
-    _renderImage(el, container);
-  } else if (el.type === "iframe") {
-    _renderIframe(el, container);
-  } else if (el.type === "video") {
-    _renderVideo(el, container);
-  } else if (el.type === "shape") {
-    _renderShape(el, container);
-  } else if (el.type === "mask") {
-    _renderMask(el, container);
-  } else if (el.type === "box") {
-    _renderBox(el, container);
-  } else if (el.type === "html") {
-    _renderHtmlElement(el, container);
-  } else if (el.type === "table") {
-    _renderTable(el, container);
-  } else if (el.type === "placeholder") {
-    _renderPlaceholder(el, container);
-  } else if (el.type === "qrcode") {
-    _renderQRCode(el, container);
+  const renderElement = getElementRenderer(el.type);
+  if (renderElement) {
+    renderElement(el, container, isInteractivePlayback);
   }
 
   gridContainer.appendChild(container);

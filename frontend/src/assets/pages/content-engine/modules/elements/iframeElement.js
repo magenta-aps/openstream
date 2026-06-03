@@ -8,7 +8,6 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { showFrontendSlideTypeModal } from "../slideTypes/frontendSlideTypeModal.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
@@ -119,32 +118,4 @@ export function _renderIframe(el, container) {
     .then(() => slideTypeRegistry.generateSlide(el.slideTypeId, el.config))
     .then((url) => (iframe.src = url))
     .catch((err) => console.error("Failed to generate slide URL:", err));
-}
-
-/**
- * Entry point for the "Add Element" menu: open the Integrations & Widgets modal
- * to add a new dynamic element.
- */
-export function handleAddDynamicElement() {
-  window.selectedElementForUpdate = null;
-  // Use frontend modal instead of API-based modal
-  showFrontendSlideTypeModal();
-}
-
-export function initIframe() {
-  document
-    .getElementById("change-dynamic-content-btn")
-    .addEventListener("click", () => {
-      store.dynamicContentUpdateMode = true;
-      window.selectedElementForUpdate = store.selectedElement; // Set this for addIframe
-      const elementToUpdate = store.selectedElementData;
-
-      // Pass the element to the frontend modal function to load its settings
-      if (elementToUpdate?.isDynamic && elementToUpdate?.slideTypeId) {
-        showFrontendSlideTypeModal(elementToUpdate);
-      } else {
-        // Fallback for older elements or if data is missing
-        showFrontendSlideTypeModal();
-      }
-    });
 }

@@ -36,6 +36,80 @@ function filterVisibleBranches(branches) {
   return branches.filter((branch) => !branch.name.includes("suborg_templates"));
 }
 
+// Mark an input invalid and show an inline error message, creating the
+// invalid-feedback element next to the input if it does not already exist.
+function setInlineValidationError(inputId, errorId, message) {
+  const input = document.getElementById(inputId);
+  input.classList.add("is-invalid");
+  let err = document.getElementById(errorId);
+  if (!err) {
+    err = document.createElement("div");
+    err.id = errorId;
+    err.className = "invalid-feedback d-block";
+    input.parentElement.appendChild(err);
+  }
+  err.textContent = message;
+}
+
+// Returns the suborgs belonging to the current organisation (or all suborgs
+// when no organisation is selected).
+function getSubOrgsForCurrentOrg() {
+  const currentOrgId = parentOrgID;
+  return currentOrgId
+    ? subOrgsData.filter((s) =>
+        organisationMatches(
+          s.organisation,
+          s.organisation_uri_name,
+          s.organisation_name,
+          currentOrgId,
+        ),
+      )
+    : subOrgsData;
+}
+
+// Shows/hides the branch select in the manage-membership UI based on whether
+// the selected role is "employee", populating it when shown.
+function syncManageBranchSelectVisibility() {
+  const roleVal = document.getElementById("suborgRoleManage").value;
+  const branchSelectManage = document.getElementById("branchSelectManage");
+  if (roleVal === "employee") {
+    branchSelectManage.style.display = "block";
+    populateBranchSelectManage();
+  } else {
+    branchSelectManage.style.display = "none";
+  }
+}
+
+// Reads and trims the create-user form fields.
+function readCreateUserFormFields() {
+  return {
+    role: document.getElementById("userRoleSelect").value,
+    username: document.getElementById("newUserUsername").value.trim(),
+    email: document.getElementById("userEmailInput").value.trim(),
+    password: document.getElementById("userPasswordInput").value.trim(),
+    firstName: document.getElementById("userFirstNameInput").value.trim(),
+    lastName: document.getElementById("userLastNameInput").value.trim(),
+    language: document.getElementById("userLanguageSelect").value,
+  };
+}
+
+// Creates a clickable user list item that selects the user when clicked.
+function createUserListItem(u) {
+  const item = document.createElement("button");
+  item.className = "list-group-item list-group-item-action";
+  item.textContent = u.username;
+  item.addEventListener("click", () => {
+    currentSelectedUserId = u.id;
+    displayUserDetails(u);
+    const items = document.querySelectorAll(
+      "#userListContainer button.list-group-item-action",
+    );
+    items.forEach((btn) => btn.classList.remove("active"));
+    item.classList.add("active");
+  });
+  return item;
+}
+
 function normaliseOrgIdentifier(identifier) {
   if (identifier === null || identifier === undefined) {
     return { numeric: null, text: null };
@@ -187,33 +261,21 @@ async function onSubmitAddSuborg() {
   }
   // Prevent creating reserved suborg name
   if (String(suborgName).toLowerCase() === "global_templates") {
-    const input = document.getElementById("suborgNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("suborgNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "suborgNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "The name 'global_templates' is reserved and cannot be used.",
+    setInlineValidationError(
+      "suborgNameInput",
+      "suborgNameError",
+      gettext("The name 'global_templates' is reserved and cannot be used."),
     );
     return;
   }
   // Client-side duplicate-name validation within the same organisation
   if (isDuplicateSuborgName(orgId, suborgName)) {
-    const input = document.getElementById("suborgNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("suborgNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "suborgNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "A suborganisation with this name already exists in this organisation.",
+    setInlineValidationError(
+      "suborgNameInput",
+      "suborgNameError",
+      gettext(
+        "A suborganisation with this name already exists in this organisation.",
+      ),
     );
     return;
   }
@@ -292,33 +354,21 @@ async function onSubmitAddBranch() {
   }
   // Prevent creating reserved branch name
   if (String(branchName).toLowerCase() === "global_templates") {
-    const input = document.getElementById("branchNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("branchNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "branchNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "The name 'global_templates' is reserved and cannot be used.",
+    setInlineValidationError(
+      "branchNameInput",
+      "branchNameError",
+      gettext("The name 'global_templates' is reserved and cannot be used."),
     );
     return;
   }
   // Client-side duplicate branch validation within the same suborganisation
   if (isDuplicateBranchName(suborgId, branchName)) {
-    const input = document.getElementById("branchNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("branchNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "branchNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "A branch with this name already exists in this suborganisation.",
+    setInlineValidationError(
+      "branchNameInput",
+      "branchNameError",
+      gettext(
+        "A branch with this name already exists in this suborganisation.",
+      ),
     );
     return;
   }
@@ -411,17 +461,7 @@ function showAddUserModal() {
   )} --</option>`;
 
   // Filter subOrgsData to only show suborgs from the current organization
-  const currentOrgId = parentOrgID;
-  const filteredSubOrgs = currentOrgId
-    ? subOrgsData.filter((s) =>
-        organisationMatches(
-          s.organisation,
-          s.organisation_uri_name,
-          s.organisation_name,
-          currentOrgId,
-        ),
-      )
-    : subOrgsData;
+  const filteredSubOrgs = getSubOrgsForCurrentOrg();
 
   filteredSubOrgs.forEach((s) => {
     // Don't allow selecting "Global" suborganizations
@@ -540,19 +580,7 @@ async function fetchOrgUsers(orgId) {
       header.textContent = gettext("Organisation Admins");
       container.appendChild(header);
       orgAdmins.forEach((u) => {
-        const item = document.createElement("button");
-        item.className = "list-group-item list-group-item-action";
-        item.textContent = u.username;
-        item.addEventListener("click", () => {
-          currentSelectedUserId = u.id;
-          displayUserDetails(u);
-          const items = document.querySelectorAll(
-            "#userListContainer button.list-group-item-action",
-          );
-          items.forEach((btn) => btn.classList.remove("active"));
-          item.classList.add("active");
-        });
-        container.appendChild(item);
+        container.appendChild(createUserListItem(u));
       });
     }
 
@@ -565,19 +593,7 @@ async function fetchOrgUsers(orgId) {
     }
 
     normalUsers.forEach((u) => {
-      const item = document.createElement("button");
-      item.className = "list-group-item list-group-item-action";
-      item.textContent = u.username;
-      item.addEventListener("click", () => {
-        currentSelectedUserId = u.id;
-        displayUserDetails(u);
-        const items = document.querySelectorAll(
-          "#userListContainer button.list-group-item-action",
-        );
-        items.forEach((btn) => btn.classList.remove("active"));
-        item.classList.add("active");
-      });
-      container.appendChild(item);
+      container.appendChild(createUserListItem(u));
     });
   } catch (err) {
     console.error("Error fetching org users:", err);
@@ -596,14 +612,7 @@ function displayUserDetails(userObj) {
   } else {
     addSuborgMembershipContainer.style.display = "block";
     // Initialize branch dropdown based on current role
-    const roleVal = document.getElementById("suborgRoleManage").value;
-    const branchSelectManage = document.getElementById("branchSelectManage");
-    if (roleVal === "employee") {
-      branchSelectManage.style.display = "block";
-      populateBranchSelectManage();
-    } else {
-      branchSelectManage.style.display = "none";
-    }
+    syncManageBranchSelectVisibility();
   }
   const deleteUserBtn = document.getElementById("deleteUserBtn");
   if (isActingUserOrgAdmin && String(userObj.id) !== String(myUserId)) {
@@ -712,17 +721,7 @@ cancel
     )} --</option>`;
 
     // Filter subOrgsData to only show suborgs from the current organization
-    const currentOrgId = parentOrgID;
-    const filteredSubOrgs = currentOrgId
-      ? subOrgsData.filter((s) =>
-          organisationMatches(
-            s.organisation,
-            s.organisation_uri_name,
-            s.organisation_name,
-            currentOrgId,
-          ),
-        )
-      : subOrgsData;
+    const filteredSubOrgs = getSubOrgsForCurrentOrg();
 
     filteredSubOrgs.forEach((s) => {
       // Allow the suborg if the user has no membership at all
@@ -1346,17 +1345,12 @@ async function onSubmitEditSuborg() {
   // Client-side duplicate-name validation (allow same name if it's the suborg being edited)
   const orgId = parentOrgID;
   if (isDuplicateSuborgName(orgId, suborgName, suborgId)) {
-    const input = document.getElementById("editSuborgNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("editSuborgNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "editSuborgNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "A suborganisation with this name already exists in this organisation.",
+    setInlineValidationError(
+      "editSuborgNameInput",
+      "editSuborgNameError",
+      gettext(
+        "A suborganisation with this name already exists in this organisation.",
+      ),
     );
     return;
   }
@@ -1509,17 +1503,12 @@ async function onSubmitEditBranch() {
     parentSuborgId &&
     isDuplicateBranchName(parentSuborgId, branchName, branchId)
   ) {
-    const input = document.getElementById("editBranchNameInput");
-    input.classList.add("is-invalid");
-    let err = document.getElementById("editBranchNameError");
-    if (!err) {
-      err = document.createElement("div");
-      err.id = "editBranchNameError";
-      err.className = "invalid-feedback d-block";
-      input.parentElement.appendChild(err);
-    }
-    err.textContent = gettext(
-      "A branch with this name already exists in this suborganisation.",
+    setInlineValidationError(
+      "editBranchNameInput",
+      "editBranchNameError",
+      gettext(
+        "A branch with this name already exists in this suborganisation.",
+      ),
     );
     return;
   }
@@ -1584,13 +1573,8 @@ function populateBranchSelect(suborgId) {
 }
 
 function validateCreateUserForm() {
-  const role = document.getElementById("userRoleSelect").value;
-  const username = document.getElementById("newUserUsername").value.trim();
-  const email = document.getElementById("userEmailInput").value.trim();
-  const password = document.getElementById("userPasswordInput").value.trim();
-  const firstName = document.getElementById("userFirstNameInput").value.trim();
-  const lastName = document.getElementById("userLastNameInput").value.trim();
-  const language = document.getElementById("userLanguageSelect").value;
+  const { role, username, email, password, firstName, lastName, language } =
+    readCreateUserFormFields();
 
   let isValid = true;
 
@@ -1635,13 +1619,8 @@ async function onSubmitAddNewUser() {
     return;
   }
 
-  const role = document.getElementById("userRoleSelect").value;
-  const username = document.getElementById("newUserUsername").value.trim();
-  const email = document.getElementById("userEmailInput").value.trim();
-  const password = document.getElementById("userPasswordInput").value.trim();
-  const firstName = document.getElementById("userFirstNameInput").value.trim();
-  const lastName = document.getElementById("userLastNameInput").value.trim();
-  const language = document.getElementById("userLanguageSelect").value;
+  const { role, username, email, password, firstName, lastName, language } =
+    readCreateUserFormFields();
   const orgId = parentOrgID;
 
   if (!orgId) {
@@ -1754,16 +1733,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       fetchUserMemberships(currentSelectedUserId);
     });
 
-  document.getElementById("suborgRoleManage").addEventListener("change", () => {
-    const roleVal = document.getElementById("suborgRoleManage").value;
-    const branchSelectManage = document.getElementById("branchSelectManage");
-    if (roleVal === "employee") {
-      branchSelectManage.style.display = "block";
-      populateBranchSelectManage();
-    } else {
-      branchSelectManage.style.display = "none";
-    }
-  });
+  document
+    .getElementById("suborgRoleManage")
+    .addEventListener("change", syncManageBranchSelectVisibility);
 
   document
     .getElementById("suborgSelectManage")

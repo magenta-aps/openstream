@@ -5,7 +5,6 @@
  * Speed Admin School Schedule slide type definition
  ************************************************************/
 
-import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
@@ -13,6 +12,7 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { fetchSlideTypeJson } from "../slideTypeEditorCommon.js";
 
 export const SpeedAdminSlideType = {
   name: gettext("Speed Admin"),
@@ -27,20 +27,10 @@ export const SpeedAdminSlideType = {
     if (this._schoolsData) return this._schoolsData;
 
     try {
-      const token = localStorage.getItem("accessToken");
-      const response = await fetch(`${BASE_URL}/api/speedadmin/schools`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch schools data: ${response.statusText}`);
-      }
-
-      this._schoolsData = await response.json();
+      this._schoolsData = await fetchSlideTypeJson(
+        "/api/speedadmin/schools",
+        "schools data",
+      );
       return this._schoolsData;
     } catch (error) {
       console.error("Error fetching schools data:", error);

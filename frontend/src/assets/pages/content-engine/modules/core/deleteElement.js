@@ -4,7 +4,11 @@ import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { queryParams } from "../../../../utils/utils.js";
-import { hideResizeHandles, removeGradientWrapper } from "./elementSelector.js";
+import {
+  hideResizeHandles,
+  removeGradientWrapper,
+  resetElementToolbarIndicators,
+} from "./elementSelector.js";
 
 let deleteLock = false;
 
@@ -109,24 +113,7 @@ export function initDeleteElement() {
           .querySelectorAll(".element-type-toolbar")
           .forEach((toolbar) => toolbar.classList.replace("d-flex", "d-none"));
 
-        const elementBgColorBtn = document.querySelector(
-          '#selected-element-toolbar button[title="Background Color"]',
-        );
-        if (elementBgColorBtn) elementBgColorBtn.style.border = "";
-
-        const borderBtn = document.querySelector(
-          '#selected-element-toolbar button[title="Border"]',
-        );
-        if (borderBtn) borderBtn.style.border = "";
-
-        // Clear table cell edit indicators from all tables
-        document.querySelectorAll("table").forEach((table) => {
-          const allCells = table.querySelectorAll("th, td");
-          allCells.forEach((cell) => {
-            cell.style.outline = "";
-            cell.contentEditable = "false";
-          });
-        });
+        resetElementToolbarIndicators();
       }
     }
   });

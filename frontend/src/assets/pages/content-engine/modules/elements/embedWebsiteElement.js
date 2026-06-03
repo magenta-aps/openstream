@@ -186,6 +186,28 @@ export async function handleAddEmbedWebsite() {
   embedWebsiteModal.show();
 }
 
+/**
+ * Read a URL from the given input, validate it is non-empty and prefix it with
+ * "https://" when no protocol is present. Shows a warning toast and returns
+ * null when the input is empty.
+ * @param {string} inputId - The id of the input element to read
+ * @returns {string|null} The normalized URL, or null when empty
+ */
+function readAndNormalizeUrl(inputId) {
+  let url = document.getElementById(inputId).value.trim();
+  if (!url) {
+    showToast(gettext("Please enter a URL."), "Warning");
+    return null;
+  }
+
+  // Add https:// if no protocol is specified
+  if (!url.match(/^https?:\/\//i)) {
+    url = "https://" + url;
+  }
+
+  return url;
+}
+
 function addEmbedWebsiteElementToSlide(url) {
   // This function should ONLY create new elements
   if (store.currentSlideIndex === -1) {
@@ -405,15 +427,9 @@ export function initEmbedWebsite() {
   const saveBtn = document.getElementById("saveEmbedWebsiteBtn");
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {
-      let url = document.getElementById("embedWebsiteUrl").value.trim();
+      const url = readAndNormalizeUrl("embedWebsiteUrl");
       if (!url) {
-        showToast(gettext("Please enter a URL."), "Warning");
         return;
-      }
-
-      // Add https:// if no protocol is specified
-      if (!url.match(/^https?:\/\//i)) {
-        url = "https://" + url;
       }
 
       // If URL is not in branchWebsites, add it to the list
@@ -456,15 +472,9 @@ export function initEmbedWebsite() {
   const updateBtn = document.getElementById("update-change-website-btn");
   if (updateBtn) {
     updateBtn.addEventListener("click", async () => {
-      let url = document.getElementById("change-website-input").value.trim();
+      const url = readAndNormalizeUrl("change-website-input");
       if (!url) {
-        showToast(gettext("Please enter a URL."), "Warning");
         return;
-      }
-
-      // Add https:// if no protocol is specified
-      if (!url.match(/^https?:\/\//i)) {
-        url = "https://" + url;
       }
 
       // Check if we have a selected element for update

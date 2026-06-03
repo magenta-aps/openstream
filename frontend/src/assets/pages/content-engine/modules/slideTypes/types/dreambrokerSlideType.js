@@ -9,9 +9,12 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
+  getElementChecked,
+  getElementValue,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { elementValueSetters } from "../slideTypeEditorCommon.js";
 
 export const DreambrokerSlideType = {
   name: gettext("Dreambroker"),
@@ -19,6 +22,7 @@ export const DreambrokerSlideType = {
   categoryId: 2, // Video category
 
   ...getDefaultSlideSettings(),
+  ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -56,18 +60,6 @@ export const DreambrokerSlideType = {
 
     // Set mute checkbox
     this.setElementChecked("mute-checkbox", config.muted);
-  },
-
-  setElementValue(selector, value) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
-  },
-
-  setElementChecked(selector, checked) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.checked = checked;
   },
 
   /**
@@ -118,10 +110,6 @@ export const DreambrokerSlideType = {
   },
 
   extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
-
     return {
       userInputUrl: getElementValue("dreambroker-video-url"),
       muted: getElementChecked("mute-checkbox"),

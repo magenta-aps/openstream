@@ -105,6 +105,14 @@ export function generateSlideUrl(
   }
 }
 
+export function getElementValue(id) {
+  return document.getElementById(id)?.value || "";
+}
+
+export function getElementChecked(id) {
+  return document.getElementById(id)?.checked || false;
+}
+
 export function validateRequired(fields, fieldLabels) {
   for (const [fieldName, value] of Object.entries(fields)) {
     if (!value || value.toString().trim() === "") {

@@ -10,6 +10,7 @@ import {
   GRID_CONFIG,
   onGridDimensionsChange,
   getCommonDivisors,
+  getDefaultSnapAmount,
   updateSnapStepCSS,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
@@ -411,16 +412,7 @@ function getCurrentSnapSettings() {
   const rows = GRID_CONFIG.ROWS;
 
   // Calculate default snap amount (closest valid divisor to 20)
-  const targetDefault = 20;
-  const divisors = getCommonDivisors(columns, rows);
-  let defaultSnap = 1;
-  if (divisors.length > 0) {
-    defaultSnap = divisors.reduce((prev, curr) => {
-      return Math.abs(curr - targetDefault) < Math.abs(prev - targetDefault)
-        ? curr
-        : prev;
-    });
-  }
+  const defaultSnap = getDefaultSnapAmount(columns, rows);
 
   const defaults = { unit: "cells", amount: defaultSnap, snapEnabled: true };
   const signature = getGridSignature(columns, rows);

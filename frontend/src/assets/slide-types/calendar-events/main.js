@@ -75,6 +75,21 @@ function mapServerEvent(e) {
 //*** Rendering ***//
 
 /**
+ * Formats a Date as a Danish "HH:MM" time string, returning "" when the date
+ * is missing.
+ * @param {Date | null | undefined} date
+ * @returns {string}
+ */
+function formatEventTime(date) {
+  return date
+    ? date.toLocaleTimeString("da-DK", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+}
+
+/**
  * Renders the list of events into the list container, grouped by day
  * @param {ICSEvent[]} events
  */
@@ -180,16 +195,8 @@ function renderEvents(events) {
         timeDisplay = "Hele dagen";
       } else if (!isMultiDay) {
         // Single-day timed event
-        const startTime = event.dtstart.toLocaleTimeString("da-DK", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-        const endTime = event.dtend
-          ? event.dtend.toLocaleTimeString("da-DK", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : "";
+        const startTime = formatEventTime(event.dtstart);
+        const endTime = formatEventTime(event.dtend);
         timeDisplay = endTime ? `${startTime} - ${endTime}` : startTime;
       } else {
         // Multi-day event
@@ -208,16 +215,8 @@ function renderEvents(events) {
         if (event.dtstartAllDay) {
           timeDisplay = `<span>${startDay}</span> - <span>${endDay}</span>`;
         } else {
-          const startTime = event.dtstart.toLocaleTimeString("da-DK", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          const endTime = event.dtend
-            ? event.dtend.toLocaleTimeString("da-DK", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "";
+          const startTime = formatEventTime(event.dtstart);
+          const endTime = formatEventTime(event.dtend);
 
           timeDisplay = endTime
             ? `<span>${startDay} kl. ${startTime}</span> - <span>${endDay} kl. ${endTime}</span>`

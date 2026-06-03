@@ -1,6 +1,11 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import { showToast, genericFetch, parentOrgID } from "../../../../utils/utils";
+import {
+  showToast,
+  genericFetch,
+  parentOrgID,
+  comparePositionThenName,
+} from "../../../../utils/utils";
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { BASE_URL } from "../../../../utils/constants";
@@ -11,6 +16,10 @@ import {
   updateTextFormattingSettings,
   TEXT_FORMATTING_FEATURES,
 } from "../../../../utils/textFormattingSettings.js";
+import {
+  buildReorderUpdates,
+  applyReorderUpdates,
+} from "../shared/sortingUtils.js";
 
 // Global variables
 let fonts = [];
@@ -111,14 +120,7 @@ async function loadFonts() {
 }
 
 function sortFontsInPlace() {
-  fonts.sort((a, b) => {
-    const posA =
-      typeof a.position === "number" ? a.position : Number.MAX_SAFE_INTEGER;
-    const posB =
-      typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
-    if (posA !== posB) return posA - posB;
-    return a.name.localeCompare(b.name);
-  });
+  fonts.sort(comparePositionThenName);
 }
 
 function destroyFontsSortable() {
@@ -142,11 +144,7 @@ function initFontsSortable() {
 }
 
 async function handleFontsReorder() {
-  const rows = Array.from(fontsTableBody.querySelectorAll("tr"));
-  const updates = rows.map((row, index) => ({
-    id: row.dataset.id,
-    position: index + 1,
-  }));
+  const updates = buildReorderUpdates(fontsTableBody);
 
   try {
     await Promise.all(
@@ -159,17 +157,7 @@ async function handleFontsReorder() {
       ),
     );
 
-    const fontsById = new Map(
-      fonts.map((font) => [String(font.id), { ...font }]),
-    );
-    fonts = updates
-      .map(({ id, position }) => {
-        const font = fontsById.get(String(id));
-        if (!font) return null;
-        font.position = position;
-        return font;
-      })
-      .filter(Boolean);
+    fonts = applyReorderUpdates(fonts, updates);
 
     sortFontsInPlace();
     renderFonts();
