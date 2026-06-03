@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../utils/constants";
+import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 import { translateHTML, gettext } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
 
@@ -208,16 +205,9 @@ async function initializeScreen() {
 }
 
 function initLiveReload() {
-  console.log("Initializing live reload via SSE");
-  // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = createLiveReloadEventSource();
 
-  // Check connection status
-  eventSource.onopen = () => {
-    console.log("[sse] connection established at", new Date().toISOString());
-  };
-
-  // 2. Listen for the "custom-event" sent by channel.broadcast()
+  // Listen for the "custom-event" sent by channel.broadcast()
   eventSource.addEventListener("custom-event", (event) => {
     const data = JSON.parse(event.data);
 
@@ -229,11 +219,6 @@ function initLiveReload() {
       checkForGroupAssignment(screenId);
     }
   });
-
-  // Handle errors (like server going down)
-  eventSource.onerror = (err) => {
-    console.error("[sse] error", err);
-  };
 }
 
 // Start the initialization process when the page loads

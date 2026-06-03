@@ -55,6 +55,32 @@ export const store = {
   resolveSlideshowExit: null,
 };
 
+/**
+ * Ensure slide and element ID counters are ahead of every existing ID
+ * to prevent conflicts when new slides/elements are created.
+ */
+export function syncIdCountersFromSlides() {
+  let maxSlideId = 0;
+  let maxElementId = 0;
+  store.slides.forEach((slide) => {
+    if (slide.id > maxSlideId) {
+      maxSlideId = slide.id;
+    }
+    if (slide.elements && Array.isArray(slide.elements)) {
+      slide.elements.forEach((element) => {
+        if (element.id > maxElementId) {
+          maxElementId = element.id;
+        }
+      });
+    }
+  });
+  store.slideIdCounter = Math.max(store.slideIdCounter || 1, maxSlideId + 1);
+  store.elementIdCounter = Math.max(
+    store.elementIdCounter || 1,
+    maxElementId + 1,
+  );
+}
+
 definePersistedProperty(store, "slides");
 definePersistedProperty(store, "emulatedWidth");
 definePersistedProperty(store, "emulatedHeight");

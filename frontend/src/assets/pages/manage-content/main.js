@@ -19,6 +19,7 @@ import {
   setupDeleteConfirmation,
   initOrgUrlRouting,
   createUrl,
+  getSelectedTagIds,
 } from "../../utils/utils";
 
 updateNavbarUsername();
@@ -34,6 +35,7 @@ import {
   findAspectRatioValueByDimensions,
   getAspectRatiosByOrientation,
   getResolutionForAspectRatio,
+  setResolutionOptionDataAttributes,
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 
@@ -390,25 +392,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const option = document.createElement("div");
         option.className =
           "create-resolution-option d-flex justify-content-center align-items-center border border-gray rounded-1 bg-white fs-6";
-        option.setAttribute("data-width", ratio.width);
-        option.setAttribute("data-height", ratio.height);
-        option.setAttribute("data-ratio", ratio.value);
-        option.setAttribute(
-          "data-small-preview-width",
-          ratio.smallMenuPreviewWidth,
-        );
-        option.setAttribute(
-          "data-small-preview-height",
-          ratio.smallMenuPreviewHeight,
-        );
-        option.setAttribute(
-          "data-medium-preview-width",
-          ratio.mediumMenuPreviewWidth,
-        );
-        option.setAttribute(
-          "data-medium-preview-height",
-          ratio.mediumMenuPreviewHeight,
-        );
+        setResolutionOptionDataAttributes(option, ratio);
         option.style.width = `${ratio.smallMenuPreviewWidth}px`;
         option.style.height = `${ratio.smallMenuPreviewHeight}px`;
         option.title = ratio.label;
@@ -494,15 +478,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const categoryValue = createSlideshowCategory.value;
     const category_id = categoryValue ? parseInt(categoryValue, 10) : null;
 
-    const tag_ids = [];
-    const tagCheckboxes = document.querySelectorAll(
-      ".dropdownCheckboxesContainer input[type='checkbox']",
-    );
-    tagCheckboxes.forEach((cb) => {
-      if (cb.checked) {
-        tag_ids.push(parseInt(cb.dataset.valueId, 10));
-      }
-    });
+    const tag_ids = getSelectedTagIds();
 
     if (!name) {
       showToast(gettext("Please provide a slideshow name."), "Info");

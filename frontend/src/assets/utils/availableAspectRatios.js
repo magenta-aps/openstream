@@ -230,8 +230,44 @@ export function findAspectRatioValueByDimensions(width, height) {
   return `${reducedWidth}:${reducedHeight}`;
 }
 
+/**
+ * Apply the standard resolution `data-*` attributes (dimensions, ratio value
+ * and menu preview sizes) from an aspect ratio definition onto an option
+ * element.
+ */
+export function setResolutionOptionDataAttributes(option, ratio) {
+  option.setAttribute("data-width", ratio.width);
+  option.setAttribute("data-height", ratio.height);
+  option.setAttribute("data-ratio", ratio.value);
+  option.setAttribute("data-small-preview-width", ratio.smallMenuPreviewWidth);
+  option.setAttribute(
+    "data-small-preview-height",
+    ratio.smallMenuPreviewHeight,
+  );
+  option.setAttribute(
+    "data-medium-preview-width",
+    ratio.mediumMenuPreviewWidth,
+  );
+  option.setAttribute(
+    "data-medium-preview-height",
+    ratio.mediumMenuPreviewHeight,
+  );
+}
+
 export function getAspectRatiosByOrientation(orientation) {
   return DISPLAYABLE_ASPECT_RATIOS.filter(
     (ratio) => ratio.orientation === orientation,
   );
+}
+
+/**
+ * Get the displayable aspect ratios for a known orientation, or all
+ * displayable ratios when the orientation is missing/unknown.
+ */
+export function getAspectRatiosForOrientation(orientation) {
+  if (Object.values(ORIENTATION).includes(orientation)) {
+    return getAspectRatiosByOrientation(orientation);
+  }
+
+  return DISPLAYABLE_ASPECT_RATIOS;
 }

@@ -20,6 +20,7 @@ import {
   getDefaultFont,
   getDefaultFonts,
   getFontDisplayLabel,
+  getMaxFontSizeFromHtml,
 } from "../utils/fontUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getNewZIndex } from "../utils/domUtils.js";
@@ -494,19 +495,6 @@ function populateFontDropdown() {
       fontSizeDropdownMenu.appendChild(li);
     });
   }
-}
-
-export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
-  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
-  let max = 0;
-  for (const m of matches) {
-    const val = parseFloat(m[1]);
-    if (val > max) max = val;
-  }
-  if (max === 0 && fallbackSizePx > 0) {
-    max = fallbackSizePx;
-  }
-  return max;
 }
 
 function applyGlyphOverflowPadding(wrapper, html, elementData) {

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import { queryParams } from "../../utils/utils";
+import { queryParams, formatClockTime } from "../../utils/utils";
 
 // Parse config from query parameters
 const config = {
@@ -17,17 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function updateClock() {
     if (!clockElement) return;
-
-    const now = new Date();
-    let hours = now.getHours();
-    let minutes = now.getMinutes();
-    let seconds = now.getSeconds();
-
-    hours = hours < 10 ? "0" + hours : hours;
-    minutes = minutes < 10 ? "0" + minutes : minutes;
-    seconds = seconds < 10 ? "0" + seconds : seconds;
-
-    clockElement.textContent = `${hours}:${minutes}:${seconds}`;
+    clockElement.textContent = formatClockTime();
   }
 
   function fitClock() {

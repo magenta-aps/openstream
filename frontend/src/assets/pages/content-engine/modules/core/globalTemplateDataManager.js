@@ -9,6 +9,7 @@ import {
   getResolutionForAspectRatio,
 } from "../../../../utils/availableAspectRatios.js";
 import { populateStoreFromTemplates } from "./templateDataManager.js";
+import { registerTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 
 function buildAuthHeaders() {
   const headers = { "Content-Type": "application/json" };
@@ -50,7 +51,13 @@ async function ensureGlobalTemplatePermissions() {
   }
 }
 
-export async function fetchAllGlobalTemplatesAndPopulateStore(
+// Allow templateDataManager.js to refresh the global template list after
+// duplicate/delete without importing this module (avoids a circular import).
+registerTemplateRefreshHandler("global", (templateIdToPreserve) =>
+  fetchAllGlobalTemplatesAndPopulateStore(templateIdToPreserve),
+);
+
+async function fetchAllGlobalTemplatesAndPopulateStore(
   templateIdToPreserve = null,
 ) {
   try {

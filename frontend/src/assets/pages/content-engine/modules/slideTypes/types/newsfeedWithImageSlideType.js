@@ -9,9 +9,12 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
+  getElementChecked,
+  getElementValue,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { elementValueSetters } from "../slideTypeEditorCommon.js";
 
 export const NewsfeedWithImageSlideType = {
   name: gettext("Newsfeed with Image"),
@@ -19,6 +22,7 @@ export const NewsfeedWithImageSlideType = {
   categoryId: 3, // Newsfeed category
 
   ...getDefaultSlideSettings(),
+  ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
     const config = existingConfig || {};
@@ -78,18 +82,6 @@ export const NewsfeedWithImageSlideType = {
     this.setElementValue("story-duration", config.storyDuration);
   },
 
-  setElementValue(selector, value) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
-  },
-
-  setElementChecked(selector, checked) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.checked = checked;
-  },
-
   setupFormEventListeners() {
     // No specific event listeners needed for this slide type
     // but keeping the structure for consistency
@@ -121,10 +113,6 @@ export const NewsfeedWithImageSlideType = {
   },
 
   extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
-
     return {
       textColor: getElementValue("text-color") || "#ffffff",
       backgroundColor: getElementValue("background-color") || "#000000",

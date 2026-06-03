@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
-  getErrorTemplate,
-  loadFormTemplateWithCallback,
+  getElementChecked,
+  getElementValue,
 } from "../slideTypeUtils.js";
 import { queryParams } from "../../../../../utils/utils.js";
 import { DDFEventsSharedMixin } from "./ddfEventsShared.js";
@@ -37,58 +37,23 @@ export const DDFEventsRolling = {
       scrollSpeed: config.scrollSpeed || "",
       showLocation: config.showLocation !== false,
       showSubLocation: config.showSubLocation !== false,
-      showPrice: config.showPrice === true || config.showPrice === "true",
-      showFreeEvents:
-        config.showFreeEvents === false || config.showFreeEvents === "false"
-          ? false
-          : true,
-      showPaidEvents:
-        config.showPaidEvents === false || config.showPaidEvents === "false"
-          ? false
-          : true,
-      selectionMode: config.selectionMode === "manual" ? "manual" : "automatic",
-      selectedEventIds: Array.isArray(config.selectedEventIds)
-        ? config.selectedEventIds
-        : [],
+      ...this._getCommonConfigDefaults(config),
       theme: config.theme || "dark",
     };
   },
 
   async generateForm(existingConfig = null) {
-    try {
-      const librariesData = await this.fetchLibrariesData();
-      this.currentLibrariesData = librariesData;
-      const config = this.getDefaultConfig(existingConfig);
-      this.initializeManualSelection(config);
-
-      return await loadFormTemplateWithCallback(
-        "/slide-types/ddf-events-marquee-form",
-        "DDF Events Marquee Form",
-        () => {
-          translateHTML();
-          this.populateFormData(config);
-          this.setupFormEventListeners();
-          this.schedulePreviewRefresh(0);
-        },
-      );
-    } catch (error) {
-      console.error("Error generating DDF Events Rolling form:", error);
-      return getErrorTemplate(
-        `Could not initialize DDF Events Rolling form: ${error.message}`,
-        "DDF Events Rolling Form",
-      );
-    }
+    return this._generateDdfForm(existingConfig, {
+      templatePath: "/slide-types/ddf-events-marquee-form",
+      formTitle: "DDF Events Marquee Form",
+      label: "DDF Events Rolling",
+    });
   },
 
   populateFormData(config) {
     const selectionMode = config.selectionMode || "automatic";
-    this.populateMunicipalityOptions(config.kommune);
-    this.updateLibraryOptions(config.kommune, config.libraries);
-    this.updateCategoryOptions(config.kommune, config.categories);
-    this.syncLibrarySelectAllState();
-    this.syncCategorySelectAllState();
+    this._populateCommonFormData(config);
 
-    this.setElementValue("nrOfDaysInput", config.days);
     this.setElementValue("scroll-speed-input", config.scrollSpeed);
 
     const scrollSpeedDisplayEl = document.getElementById(
@@ -133,17 +98,7 @@ export const DDFEventsRolling = {
       }
     }
 
-    const modeRadio = document.querySelector(
-      `input[name="ddfEventsMode"][value="${selectionMode}"]`,
-    );
-    if (modeRadio) modeRadio.checked = true;
-
-    const searchInput = document.getElementById("eventSearchInput");
-    if (searchInput) searchInput.value = this.manualSearchTerm || "";
-
-    this.updateModeVisibility(selectionMode);
-    this.renderSelectedEventsSummary();
-    this.refreshLibraryCheckboxStates();
+    this._populateSelectionModeControls(selectionMode);
   },
 
   syncContentSelectAllState() {
@@ -154,36 +109,8 @@ export const DDFEventsRolling = {
   },
 
   setupFormEventListeners() {
-    const kommuneSelect = document.getElementById("kommuneSelect");
-    const libraryContainer = document.getElementById(
-      "libraryCheckboxContainer",
-    );
-    const categoryContainer = document.getElementById(
-      "categoryCheckboxContainer",
-    );
-    const previewList = document.getElementById("eventPreviewList");
-
-    if (
-      !kommuneSelect ||
-      !libraryContainer ||
-      !categoryContainer ||
-      !previewList
-    ) {
-      setTimeout(() => this.setupFormEventListeners(), 100);
-      return;
-    }
-
-    this._controller?.abort();
-    this._controller = new AbortController();
-    const { signal } = this._controller;
-
-    this._attachCommonListeners({
-      signal,
-      kommuneSelect,
-      libraryContainer,
-      categoryContainer,
-      previewList,
-    });
+    const signal = this._initFormEventListeners();
+    if (!signal) return;
 
     document.getElementById("content-checkbox-container")?.addEventListener(
       "change",
@@ -245,18 +172,15 @@ export const DDFEventsRolling = {
   },
 
   extractFormData() {
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
-
     const common = this._extractCommonFormData();
 
     return {
       ...common,
-      scrollSpeed: document.getElementById("scroll-speed-input")?.value || "",
+      scrollSpeed: getElementValue("scroll-speed-input"),
       showLocation: getElementChecked("location"),
       showSubLocation: getElementChecked("subLocation"),
       showPrice: getElementChecked("price"),
-      theme: document.getElementById("themeSelect")?.value || "dark",
+      theme: getElementValue("themeSelect") || "dark",
     };
   },
 
@@ -268,29 +192,14 @@ export const DDFEventsRolling = {
 
     const selectionMode =
       config.selectionMode === "manual" ? "manual" : "automatic";
-    const selectedEventIds = Array.isArray(config.selectedEventIds)
-      ? config.selectedEventIds.filter(
-          (id) => typeof id === "string" && id.trim().length > 0,
-        )
-      : [];
+    const selectedEventIds = this._getValidSelectedEventIds(config);
 
     const params = {
+      ...this._buildCommonSlideParams(config, selectionMode),
       mode: queryParams.mode,
-      kommune: config.kommune || "",
-      days: selectionMode === "manual" ? "0" : config.days || "7",
       scrollSpeed: config.scrollSpeed || "",
       showLocation: config.showLocation === false ? "false" : "true",
       showSubLocation: config.showSubLocation === false ? "false" : "true",
-      showPrice: config.showPrice ? "true" : "false",
-      showFreeEvents:
-        config.showFreeEvents === false || config.showFreeEvents === "false"
-          ? "false"
-          : "true",
-      showPaidEvents:
-        config.showPaidEvents === false || config.showPaidEvents === "false"
-          ? "false"
-          : "true",
-      selectionMode,
       theme: config.theme || "dark",
     };
 
@@ -313,202 +222,23 @@ export const DDFEventsRolling = {
     );
   },
 
-  renderPreviewEvents(
-    events,
-    { kommune, selectedLibraries, selectedCategories, selectionMode } = {},
-  ) {
-    const elements = this.ensurePreviewElements();
-    if (!elements) return;
+  // Attach the manual-selection checkbox wrapped in a clickable label
+  _attachManualSelectionControls(item, checkbox, checkboxId) {
+    item.classList.add("list-group-item-action");
 
-    const { status, list } = elements;
-    list.innerHTML = "";
+    const label = document.createElement("label");
+    label.htmlFor = checkboxId;
+    label.className = "d-flex align-items-start gap-2 w-100 mb-0";
 
-    const mode = selectionMode === "manual" ? "manual" : "automatic";
+    const contentTarget = this._appendManualSelectionLayout(label, checkbox);
+    item.appendChild(label);
 
-    if (!Array.isArray(events) || events.length === 0) {
-      status.textContent =
-        mode === "manual"
-          ? gettext(
-              "No events match the current filters. Adjust the filters or search to find events to select.",
-            )
-          : gettext("No events match the current filters.");
-
-      if (mode === "manual") {
-        if (this.latestFetchedEvents instanceof Map) {
-          this.latestFetchedEvents.clear();
-        }
-        this.renderSelectedEventsSummary();
-      }
-      return;
-    }
-
-    status.textContent = `${events.length} ${gettext("results")}`;
-
-    const selectedLibrarySet = new Set(
-      (selectedLibraries || []).map((library) =>
-        String(library).toLowerCase().trim(),
-      ),
-    );
-    const selectedCategorySet = new Set(
-      (selectedCategories || []).map((category) =>
-        String(category).toLowerCase().trim(),
-      ),
-    );
-    const libraryLookup = this.getLibraryLookup(kommune);
-    const categoryLookup = this.getCategoryLookup(kommune);
-
-    this.latestLookupContext = { kommune, libraryLookup, categoryLookup };
-
-    if (this.latestFetchedEvents instanceof Map) {
-      this.latestFetchedEvents.clear();
-    } else {
-      this.latestFetchedEvents = new Map();
-    }
-
-    events.forEach((event, index) => {
-      const item = document.createElement("li");
-      item.className = "list-group-item py-2";
-
-      const rawId = this.getEventPrimaryId(event);
-      const normalizedId = this.normalizeEventId(rawId);
-
-      let contentTarget = item;
-
-      if (mode === "manual") {
-        item.classList.add("list-group-item-action");
-
-        const checkboxId = `manual-event-${index}`;
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "form-check-input";
-        checkbox.id = checkboxId;
-        checkbox.value = rawId || "";
-        if (normalizedId) {
-          checkbox.dataset.normalizedId = normalizedId;
-        } else {
-          checkbox.disabled = true;
-        }
-
-        const isSelected =
-          normalizedId &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId);
-
-        checkbox.checked = Boolean(isSelected);
-
-        const label = document.createElement("label");
-        label.htmlFor = checkboxId;
-        label.className = "d-flex align-items-start gap-2 w-100 mb-0";
-
-        const checkboxWrapper = document.createElement("div");
-        checkboxWrapper.className = "form-check mt-1 me-2";
-        checkboxWrapper.appendChild(checkbox);
-        label.appendChild(checkboxWrapper);
-
-        contentTarget = document.createElement("div");
-        contentTarget.className = "flex-grow-1";
-        label.appendChild(contentTarget);
-
-        item.appendChild(label);
-
-        if (isSelected) {
-          item.classList.add("active");
-        }
-      }
-
-      const title = document.createElement("strong");
-      title.textContent = event?.title || gettext("Untitled event");
-      contentTarget.appendChild(title);
-
-      const metaParts = [];
-      const startDate = this.formatDateTime(event?.date_time?.start);
-      if (startDate) metaParts.push(startDate);
-
-      const libraryMatches = this.getEventLibraryMatches(
-        event,
-        selectedLibrarySet,
-        libraryLookup,
-      );
-
-      if (libraryMatches.length > 0) {
-        metaParts.push(libraryMatches.join(", "));
-      } else {
-        const fallbackLocation =
-          event?.address?.location ||
-          event?.address?.street ||
-          event?.location ||
-          event?.venue_name ||
-          "";
-        if (fallbackLocation) metaParts.push(fallbackLocation);
-      }
-
-      const categoryMatches = this.getEventCategoryMatches(
-        event,
-        selectedCategorySet,
-        categoryLookup,
-      );
-      if (categoryMatches.length > 0) {
-        metaParts.push(
-          `${gettext("Categories")}: ${categoryMatches.join(", ")}`,
-        );
-      }
-
-      const eventPrice = this.getEventPrice(event);
-      if (eventPrice) metaParts.push(eventPrice);
-
-      if (metaParts.length > 0) {
-        const meta = document.createElement("div");
-        meta.className = "small text-muted";
-        meta.textContent = metaParts.join(" | ");
-        contentTarget.appendChild(meta);
-      }
-
-      if (mode === "manual" && !normalizedId) {
-        const warning = document.createElement("div");
-        warning.className = "small text-muted";
-        warning.textContent = gettext(
-          "This event cannot be selected because it is missing an identifier.",
-        );
-        contentTarget.appendChild(warning);
-      }
-
-      if (normalizedId) {
-        this.latestFetchedEvents.set(normalizedId, { id: rawId, event });
-
-        if (
-          mode === "manual" &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId)
-        ) {
-          const meta = this.buildEventMeta(
-            event,
-            rawId,
-            this.latestLookupContext,
-          );
-          this.manualSelectedEvents.set(normalizedId, meta);
-        }
-      }
-
-      list.appendChild(item);
-    });
-
-    if (mode === "manual") {
-      this.renderSelectedEventsSummary();
-    }
+    return contentTarget;
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-    const defaults = getDefaultSlideSettings();
-
-    return {
-      backgroundColor: defaults.backgroundColor,
-      config: {
-        ...config,
-        libraries: Array.isArray(config.libraries) ? config.libraries : [],
-        categories: Array.isArray(config.categories) ? config.categories : [],
-      },
-      integrationName: "Det Digitale Folkebibliotek Events API (Rolling)",
-    };
+    return this._buildCommonSlideData(
+      "Det Digitale Folkebibliotek Events API (Rolling)",
+    );
   },
 };

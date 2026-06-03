@@ -5,14 +5,19 @@
  * News Ticker slide type definition
  ************************************************************/
 
-import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
+  getElementChecked,
+  getElementValue,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import {
+  elementValueSetters,
+  fetchSlideTypeJson,
+} from "../slideTypeEditorCommon.js";
 
 export const NewstickerSlideType = {
   name: gettext("Newsticker"),
@@ -20,6 +25,7 @@ export const NewstickerSlideType = {
   categoryId: 3, // Newsfeed category
 
   ...getDefaultSlideSettings(),
+  ...elementValueSetters,
 
   _weatherLocations: null,
 
@@ -27,22 +33,10 @@ export const NewstickerSlideType = {
     if (this._weatherLocations) return this._weatherLocations;
 
     try {
-      const token = localStorage.getItem("accessToken");
-      const response = await fetch(`${BASE_URL}/api/rss/weather/locations/`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch weather locations: ${response.statusText}`,
-        );
-      }
-
-      const data = await response.json();
+      const data = await fetchSlideTypeJson(
+        "/api/rss/weather/locations/",
+        "weather locations",
+      );
       this._weatherLocations = data.locations || [];
       return this._weatherLocations;
     } catch (error) {
@@ -116,18 +110,6 @@ export const NewstickerSlideType = {
     });
   },
 
-  setElementValue(selector, value) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
-  },
-
-  setElementChecked(selector, checked) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.checked = checked;
-  },
-
   setupFormEventListeners() {
     // No specific event listeners needed for this slide type
     // but keeping the structure for consistency
@@ -152,10 +134,6 @@ export const NewstickerSlideType = {
   },
 
   extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-    const getElementChecked = (id) =>
-      document.getElementById(id)?.checked || false;
-
     return {
       showNews: getElementChecked("showNews-input"),
       showClock: getElementChecked("showClock-input"),

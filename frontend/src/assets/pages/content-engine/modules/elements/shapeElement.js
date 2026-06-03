@@ -258,6 +258,24 @@ export function _renderShape(el, container) {
 /**
  * Initializes the shape element functionality, including setting up the toolbar and the popover.
  */
+// Re-render the currently selected shape's SVG from its element data
+function refreshSelectedShapeSVG(elementData) {
+  const elementDom = window.selectedElementForUpdate.container;
+  const svgContainer = elementDom.querySelector(".shape-svg-container");
+  if (svgContainer) {
+    svgContainer.innerHTML = getShapeSVG(
+      elementData.shape,
+      elementData.fill,
+      elementData.stroke,
+      elementData.fitMode,
+      elementData.alignment,
+      elementData.strokeWidth,
+      true, // nonScalingStroke
+      elementData.useOutline,
+    );
+  }
+}
+
 export function initShape() {
   // Setup the shape toolbar by wiring the existing HBS structure.
   const shapeToolbar = document.querySelector(".shape-element-toolbar");
@@ -344,20 +362,7 @@ export function initShape() {
         const elementData = window.selectedElementForUpdate.element;
         const shapeType = clicked.dataset.shapeType;
         elementData.shape = shapeType;
-        const elementDom = window.selectedElementForUpdate.container;
-        const svgContainer = elementDom.querySelector(".shape-svg-container");
-        if (svgContainer) {
-          svgContainer.innerHTML = getShapeSVG(
-            elementData.shape,
-            elementData.fill,
-            elementData.stroke,
-            elementData.fitMode,
-            elementData.alignment,
-            elementData.strokeWidth,
-            true, // nonScalingStroke
-            elementData.useOutline,
-          );
-        }
+        refreshSelectedShapeSVG(elementData);
         const popover = bootstrap.Popover.getInstance(shapeTypePopoverBtn);
         if (popover) {
           popover.hide();
@@ -384,22 +389,7 @@ export function initShape() {
               const elementData = window.selectedElementForUpdate.element;
               elementData.fill = chosenColor;
               fillBtn.style.border = `3px solid ${chosenColor}`;
-              const elementDom = window.selectedElementForUpdate.container;
-              const svgContainer = elementDom.querySelector(
-                ".shape-svg-container",
-              );
-              if (svgContainer) {
-                svgContainer.innerHTML = getShapeSVG(
-                  elementData.shape,
-                  elementData.fill,
-                  elementData.stroke,
-                  elementData.fitMode,
-                  elementData.alignment,
-                  elementData.strokeWidth,
-                  true, // nonScalingStroke
-                  elementData.useOutline,
-                );
-              }
+              refreshSelectedShapeSVG(elementData);
             }
           });
         }
@@ -425,22 +415,7 @@ export function initShape() {
               const elementData = window.selectedElementForUpdate.element;
               elementData.stroke = chosenColor;
               outlineBtn.style.border = `3px solid ${chosenColor}`;
-              const elementDom = window.selectedElementForUpdate.container;
-              const svgContainer = elementDom.querySelector(
-                ".shape-svg-container",
-              );
-              if (svgContainer) {
-                svgContainer.innerHTML = getShapeSVG(
-                  elementData.shape,
-                  elementData.fill,
-                  elementData.stroke,
-                  elementData.fitMode,
-                  elementData.alignment,
-                  elementData.strokeWidth,
-                  true, // nonScalingStroke
-                  elementData.useOutline,
-                );
-              }
+              refreshSelectedShapeSVG(elementData);
             }
           });
         }
@@ -491,20 +466,7 @@ export function initShape() {
           syncOutlineToggleIcon(elementData.useOutline);
 
           // Update the shape rendering
-          const elementDom = window.selectedElementForUpdate.container;
-          const svgContainer = elementDom.querySelector(".shape-svg-container");
-          if (svgContainer) {
-            svgContainer.innerHTML = getShapeSVG(
-              elementData.shape,
-              elementData.fill,
-              elementData.stroke,
-              elementData.fitMode,
-              elementData.alignment,
-              elementData.strokeWidth,
-              true, // nonScalingStroke
-              elementData.useOutline,
-            );
-          }
+          refreshSelectedShapeSVG(elementData);
         }
       });
     }
@@ -544,20 +506,7 @@ export function initShape() {
           pushCurrentSlideState();
           const elementData = window.selectedElementForUpdate.element;
           elementData.fitMode = "scale";
-          const elementDom = window.selectedElementForUpdate.container;
-          const svgContainer = elementDom.querySelector(".shape-svg-container");
-          if (svgContainer) {
-            svgContainer.innerHTML = getShapeSVG(
-              elementData.shape,
-              elementData.fill,
-              elementData.stroke,
-              elementData.fitMode,
-              elementData.alignment,
-              elementData.strokeWidth,
-              true, // nonScalingStroke
-              elementData.useOutline,
-            );
-          }
+          refreshSelectedShapeSVG(elementData);
           scaleLabel.classList.add("active");
           stretchLabel.classList.remove("active");
         }
@@ -572,20 +521,7 @@ export function initShape() {
           pushCurrentSlideState();
           const elementData = window.selectedElementForUpdate.element;
           elementData.fitMode = "stretch";
-          const elementDom = window.selectedElementForUpdate.container;
-          const svgContainer = elementDom.querySelector(".shape-svg-container");
-          if (svgContainer) {
-            svgContainer.innerHTML = getShapeSVG(
-              elementData.shape,
-              elementData.fill,
-              elementData.stroke,
-              elementData.fitMode,
-              elementData.alignment,
-              elementData.strokeWidth,
-              true, // nonScalingStroke
-              elementData.useOutline,
-            );
-          }
+          refreshSelectedShapeSVG(elementData);
           stretchLabel.classList.add("active");
           scaleLabel.classList.remove("active");
         }

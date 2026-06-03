@@ -577,18 +577,7 @@ class DocumentationApp {
               // Update URL to include both chapter and section
               window.location.hash = `${chapterSlug}#${sectionId}`;
 
-              setTimeout(() => {
-                const targetElement = document.getElementById(sectionId);
-                if (targetElement) {
-                  // Scroll with some space above the heading
-                  const elementTop = targetElement.offsetTop;
-                  const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-                  this.docContainer.scrollTo({
-                    top: scrollTop,
-                    behavior: "smooth",
-                  });
-                }
-              }, 100);
+              setTimeout(() => this.scrollToSection(sectionId), 100);
             } else {
               // Just chapter navigation
               window.location.hash = chapterSlug;
@@ -711,29 +700,25 @@ class DocumentationApp {
     if (chapterSlug === currentSlug) {
       // Already on this chapter — just scroll, don't reload (preserves accordion state)
       if (sectionId) {
-        const targetElement = document.getElementById(sectionId);
-        if (targetElement) {
-          const elementTop = targetElement.offsetTop;
-          const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-          this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
-        }
+        this.scrollToSection(sectionId);
       }
     } else {
       this.loadChapter(chapterSlug).then(() => {
         if (sectionId) {
-          setTimeout(() => {
-            const targetElement = document.getElementById(sectionId);
-            if (targetElement) {
-              const elementTop = targetElement.offsetTop;
-              const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-              this.docContainer.scrollTo({
-                top: scrollTop,
-                behavior: "smooth",
-              });
-            }
-          }, 100);
+          setTimeout(() => this.scrollToSection(sectionId), 100);
         }
       });
+    }
+  }
+
+  // Smoothly scrolls the doc container to the given section heading,
+  // leaving SECTION_SCROLL_OFFSET of space above it.
+  scrollToSection(sectionId) {
+    const targetElement = document.getElementById(sectionId);
+    if (targetElement) {
+      const elementTop = targetElement.offsetTop;
+      const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
+      this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
     }
   }
 

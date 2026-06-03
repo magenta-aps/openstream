@@ -5,7 +5,6 @@
  * Frontdesk LTK Borgerservice queue display slide type definition
  ************************************************************/
 
-import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
@@ -13,6 +12,7 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
+import { fetchSlideTypeJson } from "../slideTypeEditorCommon.js";
 import * as bootstrap from "bootstrap";
 
 export const FrontdeskLtkBorgerserviceSlideType = {
@@ -30,23 +30,10 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     if (this._apiKey) return this._apiKey;
 
     try {
-      const token = localStorage.getItem("accessToken");
-      const response = await fetch(
-        `${BASE_URL}/api/frontdesk_ltk_borgerservice_api_key`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
+      const data = await fetchSlideTypeJson(
+        "/api/frontdesk_ltk_borgerservice_api_key",
+        "API key",
       );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch API key: ${response.statusText}`);
-      }
-
-      const data = await response.json();
       this._apiKey = data.apiKey;
       return this._apiKey;
     } catch (error) {
