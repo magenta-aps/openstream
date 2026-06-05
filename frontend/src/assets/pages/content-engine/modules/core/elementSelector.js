@@ -352,59 +352,84 @@ if (linkDropdown) {
   });
 }
 
-export function selectElement(
+/**
+ * Finalize the previously selected tiptap editor unless the user is merely
+ * re-selecting the same textbox while it still holds an active text selection
+ * (in which case we keep their selection intact).
+ *
+ * @returns {boolean} Whether the tiptap finalize was deliberately skipped.
+ */
+function finalizePreviousTiptapSelection(
   el,
   dataObj,
-  { ignoreSelectionBlock = false } = {},
+  previousElement,
+  previousData,
 ) {
-  const previousSelectedElement = store.selectedElement;
-  const previousSelectedData = store.selectedElementData;
-  const hadTiptapSelected = previousSelectedData?.type === "tiptap-textbox";
+  if (previousData?.type !== "tiptap-textbox") return false;
+
   const selection = window.getSelection();
   const hasActiveTextSelection =
     !!selection && !selection.isCollapsed && selection.toString().length > 0;
-  const isReselectingSameTiptap =
-    hadTiptapSelected && previousSelectedData?.id === dataObj?.id;
+  const isReselectingSameTiptap = previousData?.id === dataObj?.id;
   const shouldSkipTiptapFinalize =
-    hadTiptapSelected &&
-    hasActiveTextSelection &&
-    isReselectingSameTiptap &&
-    previousSelectedElement === el;
+    hasActiveTextSelection && isReselectingSameTiptap && previousElement === el;
 
-  if (hadTiptapSelected && !shouldSkipTiptapFinalize) {
-    getElementEditorFinalizer(previousSelectedData.type)?.(
-      previousSelectedData.id,
-    );
+  if (!shouldSkipTiptapFinalize) {
+    getElementEditorFinalizer(previousData.type)?.(previousData.id);
   }
 
-  // Respect selection-block flag to make elements unselectable from canvas/sidebar,
-  // but allow selection from the layers panel (ignoreSelectionBlock = true).
-  if (!ignoreSelectionBlock && dataObj && dataObj.isSelectionBlocked) {
-    try {
-      showToast(gettext("Selection is blocked for this element"), "Info");
-    } catch (err) {
-      console.warn("Failed to show toast:", err);
-    }
-    return;
+  return shouldSkipTiptapFinalize;
+}
+
+/**
+ * Respect the selection-block flag to make elements unselectable from the
+ * canvas/sidebar, but allow selection from the layers panel
+ * (ignoreSelectionBlock = true). Shows a toast when blocking.
+ *
+ * @returns {boolean} Whether selection should be aborted.
+ */
+function isSelectionBlocked(dataObj, ignoreSelectionBlock) {
+  if (ignoreSelectionBlock || !dataObj || !dataObj.isSelectionBlocked) {
+    return false;
   }
+
+  try {
+    showToast(gettext("Selection is blocked for this element"), "Info");
+  } catch (err) {
+    console.warn("Failed to show toast:", err);
+  }
+  return true;
+}
+
+/** Toggle visibility of the lock-element button for the selected element. */
+function updateLockElementButtonVisibility(dataObj) {
   const lockElementBtn = document.getElementById("lock-element-btn");
-  if (lockElementBtn) {
-    if (!dataObj.isLocked && queryParams.mode !== "template_editor") {
-      lockElementBtn.classList.add("d-none");
-    } else {
-      lockElementBtn.classList.remove("d-none");
-    }
-  }
+  if (!lockElementBtn) return;
 
-  // Exit edit mode for contentEditable elements only if selecting a different element
+  if (!dataObj.isLocked && queryParams.mode !== "template_editor") {
+    lockElementBtn.classList.add("d-none");
+  } else {
+    lockElementBtn.classList.remove("d-none");
+  }
+}
+
+/**
+ * Exit edit mode for any contentEditable elements other than the one being
+ * selected, preserving the active tiptap selection when finalize was skipped.
+ */
+function exitOtherContentEditables(
+  el,
+  previousElement,
+  shouldSkipTiptapFinalize,
+) {
   const activeEditableElements = document.querySelectorAll(
     '[contenteditable="true"]',
   );
   activeEditableElements.forEach((editableEl) => {
     if (
       shouldSkipTiptapFinalize &&
-      previousSelectedElement &&
-      previousSelectedElement.contains(editableEl)
+      previousElement &&
+      previousElement.contains(editableEl)
     ) {
       return;
     }
@@ -414,6 +439,58 @@ export function selectElement(
       editableEl.contentEditable = false;
     }
   });
+}
+
+/** Reveal the resizer/drag overlays for the selected element, unless locked. */
+function showSelectionOverlays(el, dataObj) {
+  const resizeHandles = Array.isArray(el._resizeHandles)
+    ? el._resizeHandles
+    : el._resizeHandle
+      ? [el._resizeHandle]
+      : Array.from(el.querySelectorAll(".resize-handle"));
+  const dragIndicator = el._dragIndicator;
+  const hasInteractiveOverlays = resizeHandles.length || dragIndicator;
+  if (!hasInteractiveOverlays) return;
+
+  if (el._updateResizerPosition) {
+    el._updateResizerPosition();
+  }
+
+  const shouldShowControls = !isElementLocked(dataObj);
+  resizeHandles.forEach((handle) => {
+    handle.style.display = shouldShowControls ? "block" : "none";
+  });
+  if (dragIndicator) {
+    dragIndicator.style.display = shouldShowControls ? "flex" : "none";
+  }
+}
+
+export function selectElement(
+  el,
+  dataObj,
+  { ignoreSelectionBlock = false } = {},
+) {
+  const previousSelectedElement = store.selectedElement;
+  const previousSelectedData = store.selectedElementData;
+
+  const shouldSkipTiptapFinalize = finalizePreviousTiptapSelection(
+    el,
+    dataObj,
+    previousSelectedElement,
+    previousSelectedData,
+  );
+
+  if (isSelectionBlocked(dataObj, ignoreSelectionBlock)) {
+    return;
+  }
+
+  updateLockElementButtonVisibility(dataObj);
+
+  exitOtherContentEditables(
+    el,
+    previousSelectedElement,
+    shouldSkipTiptapFinalize,
+  );
 
   hideResizeHandles();
   // Make these globally accessible
@@ -427,28 +504,7 @@ export function selectElement(
   // Update lock button state for the selected element
   updateLockButtonForSelectedElement();
 
-  // Show resizer, etc...
-  const resizeHandles = Array.isArray(el._resizeHandles)
-    ? el._resizeHandles
-    : el._resizeHandle
-      ? [el._resizeHandle]
-      : Array.from(el.querySelectorAll(".resize-handle"));
-  const dragIndicator = el._dragIndicator;
-  const hasInteractiveOverlays = resizeHandles.length || dragIndicator;
-
-  if (hasInteractiveOverlays) {
-    if (el._updateResizerPosition) {
-      el._updateResizerPosition();
-    }
-
-    const shouldShowControls = !isElementLocked(dataObj);
-    resizeHandles.forEach((handle) => {
-      handle.style.display = shouldShowControls ? "block" : "none";
-    });
-    if (dragIndicator) {
-      dragIndicator.style.display = shouldShowControls ? "flex" : "none";
-    }
-  }
+  showSelectionOverlays(el, dataObj);
 
   // Reflect the selected element's current formatting on the toolbar buttons.
   applyFormattingButtonBorders(el, dataObj);
@@ -463,164 +519,160 @@ export function selectElement(
   populateLinkDropdown(dataObj);
 }
 
+/** Reveal a toolbar by toggling its Bootstrap d-none/d-flex classes. */
+function revealToolbar(selector) {
+  document.querySelector(selector)?.classList.replace("d-none", "d-flex");
+}
+
+/** Apply the standard selection outline and gradient wrapper to an element. */
+function applySelectionOutline(el) {
+  el.style.outline = "3px dashed blue";
+  createGradientWrapper(el);
+}
+
+/**
+ * Per-type toolbar handlers. Each entry supplies the type-header icon/label and
+ * an optional `setup(el, dataObj)` for revealing the type-specific toolbar and
+ * wiring any extras. The shared sequence (hide toolbars, make general toolbar
+ * visible, set header, apply outline) lives in showElementToolbarForType.
+ */
+const ELEMENT_TOOLBAR_HANDLERS = {
+  image: {
+    icon: "image",
+    label: () => gettext("Image"),
+    setup: (el, dataObj) => {
+      revealToolbar(".image-toolbar");
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
+  textbox: {
+    icon: "text_fields",
+    label: () => gettext("Text"),
+  },
+  "tiptap-textbox": {
+    icon: "text_fields",
+    label: () => gettext("Text"),
+    setup: (el, dataObj) => {
+      const tiptapToolbar = document.querySelector(".tiptap-toolbar");
+      tiptapToolbar?.classList.replace("d-none", "d-flex");
+      tiptapToolbar?.classList.remove("disabled");
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
+  video: {
+    icon: "videocam",
+    label: () => gettext("Video"),
+    setup: (el, dataObj) => {
+      revealToolbar(".video-toolbar");
+      setupMuteButtons();
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
+  iframe: {
+    icon: "extension",
+    label: () => gettext("Integrations & Widgets"),
+    setup: (el, dataObj) => {
+      revealToolbar(".dynamic-content-toolbar");
+      const changeDynamicBtn = document.getElementById(
+        "change-dynamic-content-btn",
+      );
+      if (changeDynamicBtn) {
+        changeDynamicBtn.textContent = dataObj.integrationName
+          ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
+          : gettext("Change Integrations & Widgets");
+      }
+    },
+  },
+  "embed-website": {
+    icon: "language",
+    label: () => gettext("Website"),
+    setup: (el, dataObj) => {
+      const changeWebsiteInput = document.getElementById(
+        "change-website-input",
+      );
+      if (changeWebsiteInput) {
+        changeWebsiteInput.value = dataObj.url || "";
+      }
+      revealToolbar(".website-toolbar");
+      applyEmbedWebsiteAudioState(el, dataObj);
+    },
+  },
+  shape: {
+    icon: "interests",
+    label: () => gettext("Shape"),
+    setup: (el, dataObj) => {
+      const shapeToolbar = document.querySelector(".shape-element-toolbar");
+      if (shapeToolbar) {
+        shapeToolbar.classList.replace("d-none", "d-flex");
+        setupShapeToolbar(shapeToolbar, dataObj);
+      }
+    },
+  },
+  mask: {
+    icon: "comedy_mask",
+    label: () => gettext("Mask"),
+    setup: (el, dataObj) => {
+      revealToolbar(".mask-element-toolbar");
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
+  box: {
+    icon: "crop_din",
+    label: () => gettext("Box"),
+    setup: () => revealToolbar(".box-element-toolbar"),
+  },
+  html: {
+    icon: "code",
+    label: () => gettext("HTML"),
+    setup: (el, dataObj) => {
+      revealToolbar(".html-element-toolbar");
+      document.dispatchEvent(
+        new CustomEvent("html-element-selected", { detail: dataObj }),
+      );
+    },
+  },
+  table: {
+    icon: "table",
+    label: () => gettext("Table"),
+    setup: (el, dataObj) => {
+      const tableToolbar = document.getElementById("table-toolbar");
+      if (tableToolbar) {
+        tableToolbar.style.display = "flex";
+        tableToolbar.classList.remove("d-none");
+        tableToolbar.classList.add("d-flex");
+        getElementToolbarSetup(dataObj.type)?.(dataObj);
+      }
+    },
+  },
+  placeholder: {
+    icon: "crop_free",
+    label: () => gettext("Placeholder"),
+    setup: () => revealToolbar(".placeholder-toolbar"),
+  },
+  qrcode: {
+    icon: "qr_code",
+    label: () => gettext("QR Code"),
+    setup: (el, dataObj) => {
+      revealToolbar(".qrcode-toolbar");
+      populateQrcodeToolbar(dataObj);
+    },
+  },
+};
+
 /**
  * Show and populate the toolbar that matches the selected element's type, and
- * apply the standard selection outline / gradient wrapper. Each branch mirrors
- * the others: hide all toolbars, reveal the type-specific one, set the type
- * header, then mark the element as selected.
+ * apply the standard selection outline / gradient wrapper. Type-specific
+ * behavior is declared in ELEMENT_TOOLBAR_HANDLERS.
  */
 function showElementToolbarForType(el, dataObj) {
-  if (dataObj.type === "image") {
-    hideElementToolbars();
-    document
-      .querySelector(".image-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    getElementToolbarSetup(dataObj.type)?.(dataObj);
-    updateTypeHeader("image", gettext("Image"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "textbox") {
-    hideElementToolbars();
-    updateTypeHeader("text_fields", gettext("Text"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    // Create gradient wrapper instead of applying border image directly
-    createGradientWrapper(el);
-    // Update mode radio buttons based on element's state
-  } else if (dataObj.type === "tiptap-textbox") {
-    hideElementToolbars();
-    const tiptapToolbar = document.querySelector(".tiptap-toolbar");
-    tiptapToolbar?.classList.replace("d-none", "d-flex");
-    tiptapToolbar?.classList.remove("disabled");
-    updateTypeHeader("text_fields", gettext("Text"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-    getElementToolbarSetup(dataObj.type)?.(dataObj);
-  } else if (dataObj.type === "video") {
-    hideElementToolbars();
-    document
-      .querySelector(".video-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    setupMuteButtons();
-    getElementToolbarSetup(dataObj.type)?.(dataObj);
-    updateTypeHeader("videocam", gettext("Video"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "iframe") {
-    hideElementToolbars();
-    document
-      .querySelector(".dynamic-content-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    const changeDynamicBtn = document.getElementById(
-      "change-dynamic-content-btn",
-    );
-    if (changeDynamicBtn) {
-      changeDynamicBtn.textContent = dataObj.integrationName
-        ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
-        : gettext("Change Integrations & Widgets");
-    }
-    updateTypeHeader("extension", gettext("Integrations & Widgets"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "embed-website") {
-    const changeWebsiteInput = document.getElementById("change-website-input");
-    if (changeWebsiteInput) {
-      changeWebsiteInput.value = dataObj.url || "";
-    }
+  const handler = ELEMENT_TOOLBAR_HANDLERS[dataObj.type];
+  if (!handler) return;
 
-    hideElementToolbars();
-    document
-      .querySelector(".website-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    updateTypeHeader("language", gettext("Website"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-    applyEmbedWebsiteAudioState(el, dataObj);
-  } else if (dataObj.type === "shape") {
-    hideElementToolbars();
-    const shapeToolbar = document.querySelector(".shape-element-toolbar");
-    if (shapeToolbar) {
-      shapeToolbar.classList.replace("d-none", "d-flex");
-
-      setupShapeToolbar(shapeToolbar, dataObj);
-    }
-    updateTypeHeader("interests", gettext("Shape"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "mask") {
-    hideElementToolbars();
-    document
-      .querySelector(".mask-element-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    updateTypeHeader("comedy_mask", gettext("Mask"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-    getElementToolbarSetup(dataObj.type)?.(dataObj);
-  } else if (dataObj.type === "box") {
-    hideElementToolbars();
-    document
-      .querySelector(".box-element-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    updateTypeHeader("crop_din", gettext("Box"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "html") {
-    hideElementToolbars();
-    document
-      .querySelector(".html-element-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    updateTypeHeader("code", gettext("HTML"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-    document.dispatchEvent(
-      new CustomEvent("html-element-selected", { detail: dataObj }),
-    );
-  } else if (dataObj.type === "table") {
-    hideElementToolbars();
-    const tableToolbar = document.getElementById("table-toolbar");
-    if (tableToolbar) {
-      tableToolbar.style.display = "flex";
-      tableToolbar.classList.remove("d-none");
-      tableToolbar.classList.add("d-flex");
-      getElementToolbarSetup(dataObj.type)?.(dataObj);
-    }
-    updateTypeHeader("table", gettext("Table"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "placeholder") {
-    hideElementToolbars();
-    document
-      .querySelector(".placeholder-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    updateTypeHeader("crop_free", gettext("Placeholder"));
-    setToolbarGeneralVisibility("visible");
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  } else if (dataObj.type === "qrcode") {
-    hideElementToolbars();
-    document
-      .querySelector(".qrcode-toolbar")
-      ?.classList.replace("d-none", "d-flex");
-    setToolbarGeneralVisibility("visible");
-
-    populateQrcodeToolbar(dataObj);
-
-    updateTypeHeader("qr_code", gettext("QR Code"));
-    el.style.outline = "3px dashed blue";
-    createGradientWrapper(el);
-  }
-
-  // Add more element-type conditions if needed...
+  hideElementToolbars();
+  setToolbarGeneralVisibility("visible");
+  updateTypeHeader(handler.icon, handler.label());
+  handler.setup?.(el, dataObj);
+  applySelectionOutline(el);
 }
 
 /**

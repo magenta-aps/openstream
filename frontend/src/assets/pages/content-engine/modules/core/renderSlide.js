@@ -297,6 +297,145 @@ export function initSlideshowPlayerMode() {
   _startSlideshowPlayer();
 }
 
+// Build the slideshow-player metadata object stored for live updates.
+function buildSlideshowPlayerMetadata(data) {
+  return {
+    slideshow_ids: data.slideshow_ids,
+    slideshow_playlist_ids: data.slideshow_playlist_ids,
+    scheduled_content_ids: data.scheduled_content_ids,
+    recurring_scheduled_content_ids: data.recurring_scheduled_content_ids,
+    display_website_group_id: data.display_website_group_id,
+    branch_id: data.branch_id,
+    suborg_id: data.suborg_id,
+    org_id: data.org_id,
+  };
+}
+
+// On a "no display group" error, redirect to the connect-screen carrying the
+// current query params forward.
+function redirectToConnectScreen() {
+  window.location.href =
+    `/connect-screen?apiKey=${queryParams.apiKey}` +
+    (queryParams.hostname ? `&hostname=${queryParams.hostname}` : "") +
+    (queryParams.uid ? `&uid=${queryParams.uid}` : "") +
+    (queryParams.displayWebsiteId
+      ? `&displayWebsiteId=${queryParams.displayWebsiteId}`
+      : "");
+}
+
+// Flatten the slides from active content into a single ordered array. For a
+// playlist, each slideshow is concatenated and its internal goToSlideIndex
+// references are re-based onto the combined list.
+function collectActiveContentSlides(data) {
+  const allSlides = [];
+
+  if (data.items) {
+    let slideIndexOffset = 0;
+    for (const item of data.items) {
+      const slides = item.slideshow?.slideshow_data?.slides;
+      if (!Array.isArray(slides)) continue;
+
+      const slidesFromOneSlideshow = JSON.parse(JSON.stringify(slides));
+      slidesFromOneSlideshow.forEach((slide) => {
+        if (!Array.isArray(slide.elements)) return;
+        slide.elements.forEach((element) => {
+          if (typeof element.goToSlideIndex === "number") {
+            element.goToSlideIndex += slideIndexOffset;
+          }
+        });
+      });
+      allSlides.push(...slidesFromOneSlideshow);
+      slideIndexOffset = allSlides.length;
+    }
+  } else if (data.slideshow_data && data.slideshow_data.slides) {
+    allSlides.push(...data.slideshow_data.slides);
+  }
+
+  return allSlides;
+}
+
+// Ensure slide and element IDs are unique and stamp each element with its
+// originating slide index. Mutates the slides in place.
+function sanitizeCollectedSlides(allSlides) {
+  const slideIdSet = new Set();
+  const elementIdSet = new Set();
+  let maxSlideId = 0;
+  let maxElementId = 0;
+
+  allSlides.forEach((slide) => {
+    if (slide.id > maxSlideId) maxSlideId = slide.id;
+    if (slide.elements) {
+      slide.elements.forEach((element) => {
+        if (element.id > maxElementId) maxElementId = element.id;
+      });
+    }
+  });
+
+  let slideIdCounter = maxSlideId + 1;
+  let elementIdCounter = maxElementId + 1;
+
+  allSlides.forEach((slide, index) => {
+    if (slideIdSet.has(slide.id)) {
+      slide.id = slideIdCounter++;
+    }
+    slideIdSet.add(slide.id);
+
+    if (slide.elements) {
+      slide.elements.forEach((element) => {
+        if (elementIdSet.has(element.id)) {
+          element.id = elementIdCounter++;
+        }
+        elementIdSet.add(element.id);
+        element.originSlideIndex = index;
+      });
+    }
+  });
+}
+
+// Fetch the active content for this display website, populate the slide store,
+// and stash live-update metadata. Redirects to the connect-screen when no
+// display group is associated.
+async function fetchActiveContent(apiKey) {
+  try {
+    const headers = buildAuthHeaders(apiKey);
+
+    const response = await fetch(
+      `${BASE_URL}/api/display-website/get-active-content?id=${queryParams.displayWebsiteId}`,
+      { method: "GET", headers },
+    );
+    if (!response.ok) {
+      console.error("Failed to fetch data", response.status);
+      const errorData = await response.json();
+      if (errorData.detail === "No display_website_group found.") {
+        redirectToConnectScreen();
+      }
+      return;
+    }
+
+    const data = await response.json();
+
+    // Metadata used for live updating set in the store for easy access.
+    store.slideshowPlayerMetaData = buildSlideshowPlayerMetadata(data);
+
+    if (data.items && data.items.length > 0) {
+      const firstSlideshow = data.items[0].slideshow;
+      store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
+      store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
+      store.slideshowMode = firstSlideshow.mode;
+    } else if (data.slideshow_data) {
+      store.slideshowMode = data.slideshow_data.mode;
+    }
+
+    const allSlides = collectActiveContentSlides(data);
+    sanitizeCollectedSlides(allSlides);
+
+    store.slides.length = 0;
+    store.slides.push(...allSlides);
+  } catch (err) {
+    console.error("Fetch error:", err);
+  }
+}
+
 async function _startSlideshowPlayer() {
   const apiKey = queryParams.apiKey;
 
@@ -319,133 +458,7 @@ async function _startSlideshowPlayer() {
   // Extra buffer for font processing
   await new Promise((resolve) => setTimeout(resolve, 500));
 
-  await (async function fetchActiveContent() {
-    try {
-      const headers = buildAuthHeaders(apiKey);
-
-      const response = await fetch(
-        `${BASE_URL}/api/display-website/get-active-content?id=${queryParams.displayWebsiteId}`,
-        {
-          method: "GET",
-          headers,
-        },
-      );
-      if (!response.ok) {
-        console.error("Failed to fetch data", response.status);
-        const data = await response.json();
-        if (data.detail === "No display_website_group found.") {
-          window.location.href =
-            `/connect-screen?apiKey=${queryParams.apiKey}` +
-            (queryParams.hostname ? `&hostname=${queryParams.hostname}` : "") +
-            (queryParams.uid ? `&uid=${queryParams.uid}` : "") +
-            (queryParams.displayWebsiteId
-              ? `&displayWebsiteId=${queryParams.displayWebsiteId}`
-              : "");
-        }
-        return;
-      }
-
-      const data = await response.json();
-
-      // Metadata used for live updating set in the window for easy access in open-screen.hbs
-      store.slideshowPlayerMetaData = {
-        slideshow_ids: data.slideshow_ids,
-        slideshow_playlist_ids: data.slideshow_playlist_ids,
-        scheduled_content_ids: data.scheduled_content_ids,
-        recurring_scheduled_content_ids: data.recurring_scheduled_content_ids,
-        display_website_group_id: data.display_website_group_id,
-        branch_id: data.branch_id,
-        suborg_id: data.suborg_id,
-        org_id: data.org_id,
-      };
-
-      if (data.items && data.items.length > 0) {
-        const firstSlideshow = data.items[0].slideshow;
-
-        store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
-        store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
-        store.slideshowMode = firstSlideshow.mode;
-      } else if (data.slideshow_data) {
-        store.slideshowMode = data.slideshow_data.mode;
-      }
-
-      const allSlides = [];
-      if (data.items) {
-        // Playlist
-        let slideIndexOffset = 0;
-        for (const item of data.items) {
-          if (
-            item.slideshow &&
-            item.slideshow.slideshow_data &&
-            Array.isArray(item.slideshow.slideshow_data.slides)
-          ) {
-            const slidesFromOneSlideshow = JSON.parse(
-              JSON.stringify(item.slideshow.slideshow_data.slides),
-            );
-
-            slidesFromOneSlideshow.forEach((slide) => {
-              if (slide.elements && Array.isArray(slide.elements)) {
-                slide.elements.forEach((element) => {
-                  if (typeof element.goToSlideIndex === "number") {
-                    element.goToSlideIndex += slideIndexOffset;
-                  }
-                });
-              }
-            });
-            allSlides.push(...slidesFromOneSlideshow);
-            slideIndexOffset = allSlides.length;
-          }
-        }
-      } else {
-        // Single slideshow
-        if (data.slideshow_data && data.slideshow_data.slides) {
-          allSlides.push(...data.slideshow_data.slides);
-        }
-      }
-
-      // Sanitize all slides to ensure unique IDs and correct indices
-      const slideIdSet = new Set();
-      const elementIdSet = new Set();
-      let maxSlideId = 0;
-      let maxElementId = 0;
-
-      allSlides.forEach((slide) => {
-        if (slide.id > maxSlideId) maxSlideId = slide.id;
-        if (slide.elements) {
-          slide.elements.forEach((element) => {
-            if (element.id > maxElementId) maxElementId = element.id;
-          });
-        }
-      });
-
-      let slideIdCounter = maxSlideId + 1;
-      let elementIdCounter = maxElementId + 1;
-
-      allSlides.forEach((slide, index) => {
-        // Sanitize slide ID
-        if (slideIdSet.has(slide.id)) {
-          slide.id = slideIdCounter++;
-        }
-        slideIdSet.add(slide.id);
-
-        // Sanitize element IDs and update originSlideIndex
-        if (slide.elements) {
-          slide.elements.forEach((element) => {
-            if (elementIdSet.has(element.id)) {
-              element.id = elementIdCounter++;
-            }
-            elementIdSet.add(element.id);
-            element.originSlideIndex = index;
-          });
-        }
-      });
-
-      store.slides.length = 0;
-      store.slides.push(...allSlides);
-    } catch (err) {
-      console.error("Fetch error:", err);
-    }
-  })();
+  await fetchActiveContent(apiKey);
 
   // Start SSE listener before entering potentially long-running playback loops
   initLiveReload();
@@ -478,6 +491,55 @@ async function _startSlideshowPlayer() {
 let sseConnection = null;
 let sseReconnectTimeout = null;
 
+// Decide whether an incoming live-reload SSE event targets the content
+// currently shown on this display. Pure predicate — the listener performs the
+// reload when this returns true.
+function shouldReloadForLiveEvent(data, metadata) {
+  const includesId = (collection, candidate) =>
+    Array.isArray(collection) &&
+    collection.some((id) => String(id) === String(candidate));
+
+  const matchesCurrentDisplayGroup = (candidateGroupId) =>
+    candidateGroupId &&
+    String(candidateGroupId) === String(metadata.display_website_group_id);
+
+  switch (data.model) {
+    case "Slideshow":
+      return includesId(metadata.slideshow_ids, data.id);
+    case "SlideshowPlaylist":
+      return includesId(metadata.slideshow_playlist_ids, data.id);
+    case "ScheduledContent":
+      // Match by id, or by group to handle newly added content.
+      return (
+        includesId(metadata.scheduled_content_ids, data.id) ||
+        matchesCurrentDisplayGroup(data.displayWebsiteGroupId)
+      );
+    case "RecurringScheduledContent":
+      // Match by id, or by group to handle newly added content.
+      return (
+        includesId(metadata.recurring_scheduled_content_ids, data.id) ||
+        matchesCurrentDisplayGroup(data.displayWebsiteGroupId)
+      );
+    case "DisplayWebsiteGroup":
+      return String(data.id) === String(metadata.display_website_group_id);
+    case "DisplayWebsite": {
+      const urlParams = new URLSearchParams(window.location.search);
+      return String(data.id) === String(urlParams.get("displayWebsiteId"));
+    }
+    case "EmergencySlideshow": {
+      const currentGroupId = metadata.display_website_group_id;
+      const targetedGroupIds = Array.isArray(data.groupIds)
+        ? data.groupIds
+        : [];
+      return Boolean(
+        currentGroupId && includesId(targetedGroupIds, currentGroupId),
+      );
+    }
+    default:
+      return false;
+  }
+}
+
 function initLiveReload() {
   if (sseConnection) {
     sseConnection.close();
@@ -501,72 +563,8 @@ function initLiveReload() {
     const data = JSON.parse(event.data);
     const metadata = store.slideshowPlayerMetaData || {};
 
-    const includesId = (collection, candidate) =>
-      Array.isArray(collection) &&
-      collection.some((id) => String(id) === String(candidate));
-
-    if (data.model == "Slideshow") {
-      // Check if data.id is in slideshow_ids
-      if (includesId(metadata.slideshow_ids, data.id)) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "SlideshowPlaylist") {
-      // Check if data.id is in slideshow_playlist_ids
-      if (includesId(metadata.slideshow_playlist_ids, data.id)) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "ScheduledContent") {
-      // Check if data.id is in scheduled_content_ids, or if the group matches (handles newly added content)
-      if (
-        includesId(metadata.scheduled_content_ids, data.id) ||
-        (data.displayWebsiteGroupId &&
-          String(data.displayWebsiteGroupId) ===
-            String(metadata.display_website_group_id))
-      ) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "RecurringScheduledContent") {
-      // Check if data.id is in recurring_scheduled_content_ids, or if the group matches (handles newly added content)
-      if (
-        includesId(metadata.recurring_scheduled_content_ids, data.id) ||
-        (data.displayWebsiteGroupId &&
-          String(data.displayWebsiteGroupId) ===
-            String(metadata.display_website_group_id))
-      ) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "DisplayWebsiteGroup") {
-      // Check if data.id matches display_website_group_id
-      if (String(data.id) === String(metadata.display_website_group_id)) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "DisplayWebsite") {
-      const queryString = window.location.search;
-      const urlParams = new URLSearchParams(queryString);
-
-      const displayWebsiteId = urlParams.get("displayWebsiteId");
-
-      // Check if data.id matches displayWebsiteId
-      if (String(data.id) === String(displayWebsiteId)) {
-        window.location.reload();
-      }
-    }
-    if (data.model == "EmergencySlideshow") {
-      const currentGroupId = metadata.display_website_group_id;
-      const targetedGroupIds = Array.isArray(data.groupIds)
-        ? data.groupIds
-        : [];
-      const matchesDisplayGroup =
-        currentGroupId && includesId(targetedGroupIds, currentGroupId);
-
-      if (matchesDisplayGroup) {
-        window.location.reload();
-      }
+    if (shouldReloadForLiveEvent(data, metadata)) {
+      window.location.reload();
     }
   });
 
