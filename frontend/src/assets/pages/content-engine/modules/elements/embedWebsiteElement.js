@@ -241,6 +241,95 @@ function addEmbedWebsiteElementToSlide(url) {
   );
 }
 
+/**
+ * The editor-mode placeholder shown inside the webview (real embedding only
+ * happens in the native desktop app). Shared by the renderer and live updates.
+ */
+function buildEmbedWebsitePlaceholderHtml(url) {
+  return `
+    <div id="electron-placeholder" class="d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary" style="border-width: 10px !important;">
+        <!-- Faint background icon -->
+        <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">
+          language
+        </span>
+        <!-- Foreground message -->
+        <div class="bg-dark p-4 rounded shadow-lg">
+          <p class="fs-3 m-0">
+  ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
+</p> <p class="fs-2 fw-bold m-0">${url.split("?")[0]}</p>
+
+     <p class="fs-3 m-0"><br>
+  ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
+</p>
+        </div>
+  </div>
+  `;
+}
+
+/** Mute/unmute a webview based on the element's preference (always muted in editor). */
+function applyWebviewMuteState(webviewEl, element) {
+  const webMuted = typeof element.muted !== "undefined" ? element.muted : true;
+  const shouldMute = queryParams.mode === "edit" || webMuted;
+  if (typeof webviewEl.setAudioMuted === "function") {
+    try {
+      webviewEl.setAudioMuted(shouldMute);
+    } catch (e) {
+      console.warn("setAudioMuted failed:", e);
+    }
+  } else {
+    // fallback: set muted attribute
+    try {
+      if (shouldMute) webviewEl.setAttribute("muted", "");
+      else webviewEl.removeAttribute("muted");
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/** Point the existing webview at the new URL, refresh its placeholder and mute state. */
+function updateEmbedWebviewContent(containerEl, url, element) {
+  const webviewEl = containerEl.querySelector("webview");
+  if (!webviewEl) return;
+
+  try {
+    webviewEl.src = url;
+  } catch (e) {
+    // setting src might throw in some environments, but continue
+    console.error("Failed to set webview src:", e);
+  }
+
+  // Update the placeholder text inside the webview (used in editor mode)
+  try {
+    webviewEl.innerHTML = buildEmbedWebsitePlaceholderHtml(url);
+  } catch (e) {
+    // Some environments disallow writing innerHTML to the webview — ignore silently
+    console.warn("Could not update webview innerHTML:", e);
+  }
+
+  applyWebviewMuteState(webviewEl, element);
+}
+
+/** Re-select the updated element (to refresh the toolbar) and sync the URL input. */
+function reselectEmbedWebsiteElement(elementId, url) {
+  const updatedElement = document.getElementById("el-" + elementId);
+  if (!updatedElement) return;
+
+  // Find the updated element data from the store
+  const updatedElementData = store.slides[
+    store.currentSlideIndex
+  ].elements.find((el) => el.id === elementId);
+  if (!updatedElementData) return;
+
+  selectElement(updatedElement, updatedElementData);
+
+  // Manually update the toolbar input to show the new URL
+  const toolbarInput = document.getElementById("change-website-input");
+  if (toolbarInput) {
+    toolbarInput.value = url;
+  }
+}
+
 function updateExistingEmbedWebsiteElement(url) {
   // This function should ONLY update existing elements
   if (
@@ -266,82 +355,15 @@ function updateExistingEmbedWebsiteElement(url) {
   // Try to update the DOM directly so the change is visible immediately
   const containerEl = document.getElementById("el-" + elementId);
   if (containerEl) {
-    // Update any existing webview inside the element
-    const webviewEl = containerEl.querySelector("webview");
-    if (webviewEl) {
-      try {
-        webviewEl.src = url;
-      } catch (e) {
-        // setting src might throw in some environments, but continue
-        console.error("Failed to set webview src:", e);
-      }
-
-      // Update the placeholder text inside the webview (used in editor mode)
-      try {
-        webviewEl.innerHTML = `
-    <div id="electron-placeholder" class="d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary" style="border-width: 10px !important;">
-        <!-- Faint background icon -->
-        <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">
-          language
-        </span>
-        <!-- Foreground message -->
-        <div class="bg-dark p-4 rounded shadow-lg">
-          <p class="fs-3 m-0">
-  ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
-</p> <p class="fs-2 fw-bold m-0">${url.split("?")[0]}</p>
-
-     <p class="fs-3 m-0"><br>
-  ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
-        </div>
-  </div>
-  `;
-      } catch (e) {
-        // Some environments disallow writing innerHTML to the webview — ignore silently
-        console.warn("Could not update webview innerHTML:", e);
-      }
-
-      // Update mute state if possible
-      const webMuted =
-        typeof window.selectedElementForUpdate.element.muted !== "undefined"
-          ? window.selectedElementForUpdate.element.muted
-          : true;
-      const shouldMute = queryParams.mode === "edit" || webMuted;
-      if (typeof webviewEl.setAudioMuted === "function") {
-        try {
-          webviewEl.setAudioMuted(shouldMute);
-        } catch (e) {
-          console.warn("setAudioMuted failed:", e);
-        }
-      } else {
-        // fallback: set muted attribute
-        try {
-          if (shouldMute) webviewEl.setAttribute("muted", "");
-          else webviewEl.removeAttribute("muted");
-        } catch {
-          // ignore
-        }
-      }
-    }
+    updateEmbedWebviewContent(
+      containerEl,
+      url,
+      window.selectedElementForUpdate.element,
+    );
   }
 
   // Re-select the element to maintain selection and update toolbar
-  const updatedElement = document.getElementById("el-" + elementId);
-  if (updatedElement) {
-    // Find the updated element data from the store
-    const updatedElementData = store.slides[
-      store.currentSlideIndex
-    ].elements.find((el) => el.id === elementId);
-    if (updatedElementData) {
-      selectElement(updatedElement, updatedElementData);
-
-      // Manually update the toolbar input to show the new URL
-      const toolbarInput = document.getElementById("change-website-input");
-      if (toolbarInput) {
-        toolbarInput.value = url;
-      }
-    }
-  }
+  reselectEmbedWebsiteElement(elementId, url);
 }
 
 async function addWebsiteToList(url) {
@@ -371,24 +393,7 @@ export function _renderEmbedWebsite(el, container) {
   webviewEl.style.height = "100%";
   webviewEl.style.border = "none";
   webviewEl.style.pointerEvents = "none";
-  webviewEl.innerHTML = `
-    <div id="electron-placeholder" class="d-flex justify-content-center align-items-center w-100 h-100 text-white text-center position-relative bg-dark border border-secondary" style="border-width: 10px !important;">
-        <!-- Faint background icon -->
-        <span class="material-symbols-outlined position-absolute top-50 start-50 translate-middle text-primary" style="font-size: 30rem; opacity: 0.15; pointer-events: none;">
-          language
-        </span>
-        <!-- Foreground message -->
-        <div class="bg-dark p-4 rounded shadow-lg">
-          <p class="fs-3 m-0">
-  ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
-</p> <p class="fs-2 fw-bold m-0">${el.url.split("?")[0]}</p>
-
-     <p class="fs-3 m-0"><br>
-  ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
-</p> 
-        </div>
-  </div>
-  `;
+  webviewEl.innerHTML = buildEmbedWebsitePlaceholderHtml(el.url);
 
   // Use el.muted if provided, otherwise default to true.
   const webMuted = typeof el.muted !== "undefined" ? el.muted : true;
