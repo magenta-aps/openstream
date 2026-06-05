@@ -1308,20 +1308,8 @@ export function initSlideElementsSidebar() {
 
 // --- Element Settings Sidebar ---
 
-function buildSettingsPanelHtml(elData) {
-  const allowPinToggle = isEditMode();
-  const showTemplateLockSetting =
-    isTemplateEditorMode() || isSuborgTemplatesMode();
-
-  const templateLockDescription =
-    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
-      ? gettext(
-          "This element's settings are locked by the parent global template and cannot be unlocked",
-        )
-      : gettext(
-          "Prevent users from modifying this element's position, size, and other settings when using this template",
-        );
-
+/** Build the read-out position/size inputs section (disabled when the element is locked). */
+function buildPositionSizeSectionHtml(elData) {
   const hasGridPosition = typeof elData.gridX !== "undefined";
   const posX = hasGridPosition ? (elData.gridX ?? 0) : (elData.x ?? 0);
   const posY = hasGridPosition ? (elData.gridY ?? 0) : (elData.y ?? 0);
@@ -1333,6 +1321,7 @@ function buildSettingsPanelHtml(elData) {
     typeof elData.gridHeight !== "undefined"
       ? (elData.gridHeight ?? 0)
       : (elData.height ?? 0);
+  const disabled = elData.isLocked ? "disabled" : "";
 
   return `
     <div class="setting-item mb-3">
@@ -1340,79 +1329,60 @@ function buildSettingsPanelHtml(elData) {
       <div class="row g-2">
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("X Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Y Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Width")}</label>
-          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Height")}</label>
-          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${disabled} />
         </div>
       </div>
-    </div>
-    <hr class="my-3">
-    ${
-      allowPinToggle
-        ? `
+    </div>`;
+}
+
+/** Build one checkbox setting row (pin / lock / block-select / always-on-top). */
+function buildCheckboxSettingHtml({
+  checked,
+  dataRole,
+  id,
+  icon,
+  label,
+  description,
+}) {
+  return `
     <div class="setting-item mb-3">
       <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isPersistent ? "checked" : ""} data-role="pin-checkbox" id="pin-checkbox">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${checked ? "checked" : ""} data-role="${dataRole}" id="${id}">
         <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="pin-checkbox">
-            <span class="material-symbols-outlined small-icon">push_pin</span>
-            ${gettext("Pin element")}
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="${id}">
+            <span class="material-symbols-outlined small-icon">${icon}</span>
+            ${label}
           </label>
-          <div class="text-muted small">${gettext("Element appears on all slides")}</div>
+          <div class="text-muted small">${description}</div>
         </div>
       </div>
-    </div>`
-        : ""
-    }
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isLocked ? "checked" : ""} data-role="lock-checkbox" id="lock-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="lock-checkbox">
-            <span class="material-symbols-outlined small-icon">lock</span>
-            ${gettext("Lock position & size")}
-          </label>
-          <div class="text-muted small">${gettext("Prevent moving or resizing this element")}</div>
-        </div>
-      </div>
-    </div>
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isSelectionBlocked ? "checked" : ""} data-role="block-select-checkbox" id="block-select-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="block-select-checkbox">
-            <span class="material-symbols-outlined small-icon">block</span>
-            ${gettext("Block selection")}
-          </label>
-          <div class="text-muted small">${gettext("Element cannot be selected on the canvas")}</div>
-        </div>
-      </div>
-    </div>
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isAlwaysOnTop ? "checked" : ""} data-role="always-on-top-checkbox" id="always-on-top-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="always-on-top-checkbox">
-            <span class="material-symbols-outlined small-icon">vertical_align_top</span>
-            ${gettext("Always on top")}
-          </label>
-          <div class="text-muted small">${gettext("Element stays above all other elements")}</div>
-        </div>
-      </div>
-    </div>
-    ${
-      showTemplateLockSetting
-        ? `
+    </div>`;
+}
+
+/** Build the template-editor "block editing of element settings" switch. */
+function buildTemplateLockSettingHtml(elData) {
+  const templateLockDescription =
+    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
+      ? gettext(
+          "This element's settings are locked by the parent global template and cannot be unlocked",
+        )
+      : gettext(
+          "Prevent users from modifying this element's position, size, and other settings when using this template",
+        );
+
+  return `
     <hr class="my-3">
     <div class="setting-item template-lock-setting">
       <div class="d-flex align-items-start">
@@ -1425,9 +1395,58 @@ function buildSettingsPanelHtml(elData) {
           <div class="text-muted small mt-1">${templateLockDescription}</div>
         </div>
       </div>
-    </div>`
-        : ""
-    }
+    </div>`;
+}
+
+function buildSettingsPanelHtml(elData) {
+  const allowPinToggle = isEditMode();
+  const showTemplateLockSetting =
+    isTemplateEditorMode() || isSuborgTemplatesMode();
+
+  const pinHtml = allowPinToggle
+    ? buildCheckboxSettingHtml({
+        checked: elData.isPersistent,
+        dataRole: "pin-checkbox",
+        id: "pin-checkbox",
+        icon: "push_pin",
+        label: gettext("Pin element"),
+        description: gettext("Element appears on all slides"),
+      })
+    : "";
+
+  const templateLockHtml = showTemplateLockSetting
+    ? buildTemplateLockSettingHtml(elData)
+    : "";
+
+  return `
+    ${buildPositionSizeSectionHtml(elData)}
+    <hr class="my-3">
+    ${pinHtml}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isLocked,
+      dataRole: "lock-checkbox",
+      id: "lock-checkbox",
+      icon: "lock",
+      label: gettext("Lock position & size"),
+      description: gettext("Prevent moving or resizing this element"),
+    })}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isSelectionBlocked,
+      dataRole: "block-select-checkbox",
+      id: "block-select-checkbox",
+      icon: "block",
+      label: gettext("Block selection"),
+      description: gettext("Element cannot be selected on the canvas"),
+    })}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isAlwaysOnTop,
+      dataRole: "always-on-top-checkbox",
+      id: "always-on-top-checkbox",
+      icon: "vertical_align_top",
+      label: gettext("Always on top"),
+      description: gettext("Element stays above all other elements"),
+    })}
+    ${templateLockHtml}
     <hr class="my-3">
     <div class="setting-item mb-3">
       <label class="form-label fw-semibold">${gettext("Change element type")}</label>

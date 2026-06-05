@@ -225,6 +225,110 @@ export function makeResizable(el, dataObj, options = {}) {
     document.addEventListener("mouseup", stopResize);
   }
 
+  // Resize by the pointer delta along the active edge(s) and clamp to the
+  // canvas. `snapping` enables the keep-inside-canvas clamps.
+  function computeRawResize(deltaX, deltaY, snapping, minHeight) {
+    let newLeft = startLeft;
+    let newTop = startTop;
+    let newWidth = startWidth;
+    let newHeight = startHeight;
+
+    if (activeDirection.includes("e")) {
+      newWidth = Math.max(1, startWidth + deltaX);
+      if (snapping && newLeft + newWidth > store.emulatedWidth) {
+        newWidth = store.emulatedWidth - newLeft;
+      }
+    }
+
+    if (activeDirection.includes("s")) {
+      newHeight = Math.max(minHeight, startHeight + deltaY);
+      if (snapping && newTop + newHeight > store.emulatedHeight) {
+        newHeight = store.emulatedHeight - newTop;
+      }
+    }
+
+    if (activeDirection.includes("w")) {
+      newLeft = snapping
+        ? Math.max(0, Math.min(startLeft + deltaX, startRight - 1))
+        : Math.min(startLeft + deltaX, startRight - 1);
+      newWidth = startRight - newLeft;
+    }
+
+    if (activeDirection.includes("n")) {
+      newTop = snapping
+        ? Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight))
+        : Math.min(startTop + deltaY, startBottom - minHeight);
+      newHeight = startBottom - newTop;
+    }
+
+    if (snapping) {
+      newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
+      newHeight = Math.max(
+        minHeight,
+        Math.min(newHeight, store.emulatedHeight),
+      );
+      if (newLeft + newWidth > store.emulatedWidth)
+        newLeft = store.emulatedWidth - newWidth;
+      if (newTop + newHeight > store.emulatedHeight)
+        newTop = store.emulatedHeight - newHeight;
+    } else {
+      newWidth = Math.max(1, newWidth);
+      newHeight = Math.max(minHeight, newHeight);
+    }
+
+    return { newLeft, newTop, newWidth, newHeight };
+  }
+
+  // Round the resized geometry to whole grid steps when grid snapping is on,
+  // anchoring to the opposite edge for west/north resizes.
+  function applySnapStepResize(geom, snapX, snapY) {
+    let { newLeft, newTop, newWidth, newHeight } = geom;
+
+    const adjustWidth = snapX > 1 && activeDirection.match(/[ew]/);
+    const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
+
+    if (adjustWidth) {
+      const snappedWidth = Math.max(
+        snapX,
+        Math.round(newWidth / snapX) * snapX,
+      );
+      if (activeDirection.includes("w")) {
+        newWidth = Math.min(snappedWidth, store.emulatedWidth);
+        newLeft = Math.max(0, startRight - newWidth);
+      } else {
+        newWidth = Math.min(snappedWidth, store.emulatedWidth - newLeft);
+      }
+    }
+
+    if (adjustHeight) {
+      const snappedHeight = Math.max(
+        snapY,
+        Math.round(newHeight / snapY) * snapY,
+      );
+      if (activeDirection.includes("n")) {
+        newHeight = Math.min(snappedHeight, store.emulatedHeight);
+        newTop = Math.max(0, startBottom - newHeight);
+      } else {
+        newHeight = Math.min(snappedHeight, store.emulatedHeight - newTop);
+      }
+    }
+
+    return { newLeft, newTop, newWidth, newHeight };
+  }
+
+  // Compute the element's new geometry for the given pointer delta.
+  function computeResizedGeometry(deltaX, deltaY) {
+    const { x: snapX, y: snapY } = getDragSnapSteps();
+    const snapping = snapX > 1 || snapY > 1;
+
+    // If the element defines a getMinHeight function, use it; otherwise default to 1
+    const minHeight =
+      typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+
+    const rawGeom = computeRawResize(deltaX, deltaY, snapping, minHeight);
+    return applySnapStepResize(rawGeom, snapX, snapY);
+  }
+
   function resizeElement(e) {
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
@@ -233,89 +337,10 @@ export function makeResizable(el, dataObj, options = {}) {
       const deltaX = Math.trunc((e.clientX - startX) / store.currentScale);
       const deltaY = Math.trunc((e.clientY - startY) / store.currentScale);
 
-      let newLeft = startLeft;
-      let newTop = startTop;
-      let newWidth = startWidth;
-      let newHeight = startHeight;
-
-      const { x: snapX, y: snapY } = getDragSnapSteps();
-      const snapping = snapX > 1 || snapY > 1;
-
-      if (activeDirection.includes("e")) {
-        newWidth = Math.max(1, startWidth + deltaX);
-        if (snapping && newLeft + newWidth > store.emulatedWidth) {
-          newWidth = store.emulatedWidth - newLeft;
-        }
-      }
-
-      // If the element defines a getMinHeight function, use it; otherwise default to 1
-      const minHeight =
-        typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
-
-      if (activeDirection.includes("s")) {
-        newHeight = Math.max(minHeight, startHeight + deltaY);
-        if (snapping && newTop + newHeight > store.emulatedHeight) {
-          newHeight = store.emulatedHeight - newTop;
-        }
-      }
-
-      if (activeDirection.includes("w")) {
-        newLeft = snapping
-          ? Math.max(0, Math.min(startLeft + deltaX, startRight - 1))
-          : Math.min(startLeft + deltaX, startRight - 1);
-        newWidth = startRight - newLeft;
-      }
-
-      if (activeDirection.includes("n")) {
-        newTop = snapping
-          ? Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight))
-          : Math.min(startTop + deltaY, startBottom - minHeight);
-        newHeight = startBottom - newTop;
-      }
-
-      if (snapping) {
-        newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
-        newHeight = Math.max(
-          minHeight,
-          Math.min(newHeight, store.emulatedHeight),
-        );
-        if (newLeft + newWidth > store.emulatedWidth)
-          newLeft = store.emulatedWidth - newWidth;
-        if (newTop + newHeight > store.emulatedHeight)
-          newTop = store.emulatedHeight - newHeight;
-      } else {
-        newWidth = Math.max(1, newWidth);
-        newHeight = Math.max(minHeight, newHeight);
-      }
-
-      const adjustWidth = snapX > 1 && activeDirection.match(/[ew]/);
-      const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
-
-      if (adjustWidth) {
-        const snappedWidth = Math.max(
-          snapX,
-          Math.round(newWidth / snapX) * snapX,
-        );
-        if (activeDirection.includes("w")) {
-          newWidth = Math.min(snappedWidth, store.emulatedWidth);
-          newLeft = Math.max(0, startRight - newWidth);
-        } else {
-          newWidth = Math.min(snappedWidth, store.emulatedWidth - newLeft);
-        }
-      }
-
-      if (adjustHeight) {
-        const snappedHeight = Math.max(
-          snapY,
-          Math.round(newHeight / snapY) * snapY,
-        );
-        if (activeDirection.includes("n")) {
-          newHeight = Math.min(snappedHeight, store.emulatedHeight);
-          newTop = Math.max(0, startBottom - newHeight);
-        } else {
-          newHeight = Math.min(snappedHeight, store.emulatedHeight - newTop);
-        }
-      }
+      const { newLeft, newTop, newWidth, newHeight } = computeResizedGeometry(
+        deltaX,
+        deltaY,
+      );
 
       const didChange =
         newLeft !== getCurrentLeft() ||
