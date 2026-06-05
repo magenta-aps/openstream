@@ -241,6 +241,116 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
   }
 }
 
+/**
+ * Strip all frontend-only keys from a slide object copy so it is safe to
+ * send to the backend, and purge element-level frontend properties in place.
+ */
+async function buildSlideDataForSave(slideObject) {
+  const FRONTEND_ONLY_KEYS = [
+    "templateId",
+    "templateOriginalName",
+    "preview_width",
+    "preview_height",
+    "categoryId",
+    "tagIds",
+    "aspect_ratio",
+    "isSuborgTemplate",
+    "isGlobalTemplate",
+    "organisationId",
+    "suborganisationId",
+    "parentTemplate",
+  ];
+
+  let slideData = { ...slideObject };
+  FRONTEND_ONLY_KEYS.forEach((key) => delete slideData[key]);
+
+  if (Array.isArray(slideData.elements)) {
+    slideData.elements.forEach((element) => delete element.lockedFromParent);
+  }
+
+  if (SPECIAL_SAVE_ENABLED) {
+    slideData = await resolveSingleSlideForSpecialSave(slideData);
+  }
+
+  return slideData;
+}
+
+/**
+ * Resolve the template context flags (global vs suborg vs org), the effective
+ * organisation ID, and the PATCH endpoint for the given slide object.
+ */
+function resolveTemplateSaveTarget(slideObject, templateId) {
+  const isSuborgTemplate = slideObject.isSuborgTemplate === true;
+  const isGlobalTemplateContext =
+    store.globalTemplateContext === true ||
+    slideObject.isGlobalTemplate === true;
+
+  let orgId = null;
+  if (!isGlobalTemplateContext) {
+    orgId =
+      isSuborgTemplate && slideObject.organisationId
+        ? slideObject.organisationId
+        : parentOrgID;
+  }
+
+  let apiEndpoint;
+  if (isGlobalTemplateContext) {
+    apiEndpoint = `${BASE_URL}/api/global-templates/${templateId}/`;
+  } else if (isSuborgTemplate) {
+    apiEndpoint = `${BASE_URL}/api/suborg-templates/${templateId}/`;
+  } else {
+    apiEndpoint = `${BASE_URL}/api/slide-templates/${templateId}/`;
+  }
+
+  return { isGlobalTemplateContext, orgId, apiEndpoint };
+}
+
+/**
+ * Build the PATCH payload from context and slide data, then apply the server
+ * response back onto the in-memory slide object.
+ */
+function buildSavePayload(
+  slideObject,
+  slideDataToSave,
+  isGlobalTemplateContext,
+  orgId,
+) {
+  const payload = {
+    name: slideObject.name,
+    slide_data: slideDataToSave,
+    preview_width: store.emulatedWidth,
+    preview_height: store.emulatedHeight,
+    aspect_ratio: slideObject.aspect_ratio || DEFAULT_ASPECT_RATIO,
+  };
+
+  if (!isGlobalTemplateContext) {
+    payload.organisation_id = orgId;
+  } else {
+    payload.thumbnail_url = slideObject.thumbnail_url || null;
+  }
+
+  return payload;
+}
+
+/**
+ * Apply the fields returned by the server back onto the in-memory slide object.
+ */
+function applyServerResponseToSlide(
+  slideObject,
+  serverTemplate,
+  isGlobalTemplateContext,
+) {
+  slideObject.templateOriginalName = serverTemplate.name;
+  slideObject.preview_width = serverTemplate.preview_width;
+  slideObject.preview_height = serverTemplate.preview_height;
+  slideObject.aspect_ratio =
+    serverTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO;
+
+  if (isGlobalTemplateContext) {
+    slideObject.thumbnail_url = serverTemplate.thumbnail_url || null;
+  }
+}
+
 async function saveCurrentTemplateData() {
   if (
     store.currentSlideIndex === -1 ||
@@ -265,66 +375,15 @@ async function saveCurrentTemplateData() {
     return Promise.reject("Missing templateId");
   }
 
-  let slideDataToSave = { ...currentSlideObject };
-  delete slideDataToSave.templateId;
-  delete slideDataToSave.templateOriginalName;
-  delete slideDataToSave.preview_width;
-  delete slideDataToSave.preview_height;
-  delete slideDataToSave.categoryId;
-  delete slideDataToSave.tagIds;
-  delete slideDataToSave.aspect_ratio;
-  delete slideDataToSave.isSuborgTemplate;
-  delete slideDataToSave.isGlobalTemplate;
-  delete slideDataToSave.organisationId;
-  delete slideDataToSave.suborganisationId;
-  delete slideDataToSave.parentTemplate;
-
-  // Remove frontend-only properties from elements
-  if (slideDataToSave.elements && Array.isArray(slideDataToSave.elements)) {
-    slideDataToSave.elements.forEach((element) => {
-      delete element.lockedFromParent;
-    });
-  }
-
-  if (SPECIAL_SAVE_ENABLED) {
-    slideDataToSave = await resolveSingleSlideForSpecialSave(slideDataToSave);
-  }
-
-  const isSuborgTemplate = currentSlideObject.isSuborgTemplate === true;
-  const isGlobalTemplateContext =
-    store.globalTemplateContext === true ||
-    currentSlideObject.isGlobalTemplate === true;
-
-  let orgId = null;
-  if (!isGlobalTemplateContext) {
-    orgId =
-      isSuborgTemplate && currentSlideObject.organisationId
-        ? currentSlideObject.organisationId
-        : parentOrgID;
-  }
-
-  const payload = {
-    name: currentSlideObject.name,
-    slide_data: slideDataToSave,
-    preview_width: store.emulatedWidth,
-    preview_height: store.emulatedHeight,
-    aspect_ratio: currentSlideObject.aspect_ratio || DEFAULT_ASPECT_RATIO,
-  };
-
-  if (!isGlobalTemplateContext) {
-    payload.organisation_id = orgId;
-  } else {
-    payload.thumbnail_url = currentSlideObject.thumbnail_url || null;
-  }
-
-  let apiEndpoint;
-  if (isGlobalTemplateContext) {
-    apiEndpoint = `${BASE_URL}/api/global-templates/${templateIdToSave}/`;
-  } else if (isSuborgTemplate) {
-    apiEndpoint = `${BASE_URL}/api/suborg-templates/${templateIdToSave}/`;
-  } else {
-    apiEndpoint = `${BASE_URL}/api/slide-templates/${templateIdToSave}/`;
-  }
+  const slideDataToSave = await buildSlideDataForSave(currentSlideObject);
+  const { isGlobalTemplateContext, orgId, apiEndpoint } =
+    resolveTemplateSaveTarget(currentSlideObject, templateIdToSave);
+  const payload = buildSavePayload(
+    currentSlideObject,
+    slideDataToSave,
+    isGlobalTemplateContext,
+    orgId,
+  );
 
   try {
     const updatedTemplateFromServer = await templateApiRequest(apiEndpoint, {
@@ -333,17 +392,11 @@ async function saveCurrentTemplateData() {
       errorPrefix: "Save failed",
     });
 
-    currentSlideObject.templateOriginalName = updatedTemplateFromServer.name;
-    currentSlideObject.preview_width = updatedTemplateFromServer.preview_width;
-    currentSlideObject.preview_height =
-      updatedTemplateFromServer.preview_height;
-    currentSlideObject.aspect_ratio =
-      updatedTemplateFromServer.aspect_ratio || DEFAULT_ASPECT_RATIO;
-
-    if (isGlobalTemplateContext) {
-      currentSlideObject.thumbnail_url =
-        updatedTemplateFromServer.thumbnail_url || null;
-    }
+    applyServerResponseToSlide(
+      currentSlideObject,
+      updatedTemplateFromServer,
+      isGlobalTemplateContext,
+    );
 
     return updatedTemplateFromServer;
   } catch (err) {
@@ -484,6 +537,136 @@ export async function initTemplateEditor() {
   await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
 }
 
+/**
+ * Duplicate a suborg template via a two-step create-then-patch sequence that
+ * first instantiates a fresh copy from the parent global template and then
+ * overlays the customised slide data from the original suborg template.
+ */
+async function duplicateSuborgTemplate(templateId, suborgIdInt) {
+  const originalTemplate = await templateApiRequest(
+    `${BASE_URL}/api/suborg-templates/${templateId}/`,
+    { errorPrefix: "Failed to fetch suborg template" },
+  );
+
+  if (!originalTemplate?.parent_template?.id) {
+    showToast(
+      gettext(
+        "Cannot duplicate this template because the parent template reference is missing.",
+      ),
+      "Error",
+    );
+    return false;
+  }
+
+  // Step 1: create a fresh copy from the parent global template
+  const createdTemplate = await templateApiRequest(
+    `${BASE_URL}/api/suborg-templates/`,
+    {
+      method: "POST",
+      body: {
+        suborg_id: suborgIdInt,
+        parent_template_id: originalTemplate.parent_template.id,
+        name: gettext("Copy of ") + originalTemplate.name,
+      },
+      errorPrefix: "Failed to create duplicate template",
+    },
+  );
+
+  // Step 2: apply the customised data from the original suborg template
+  const patchPayload = {
+    slide_data: originalTemplate.slide_data,
+    preview_width: originalTemplate.preview_width,
+    preview_height: originalTemplate.preview_height,
+    aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
+  };
+
+  if (originalTemplate.category?.id) {
+    patchPayload.category_id = originalTemplate.category.id;
+  }
+
+  if (originalTemplate.tags && originalTemplate.tags.length > 0) {
+    patchPayload.tag_ids = originalTemplate.tags.map((tag) => tag.id);
+  }
+
+  const duplicatedTemplate = await templateApiRequest(
+    `${BASE_URL}/api/suborg-templates/${createdTemplate.id}/`,
+    {
+      method: "PATCH",
+      body: patchPayload,
+      errorPrefix: "Failed to update duplicated template",
+    },
+  );
+  showToast(gettext("Template duplicated successfully."), "success");
+
+  await getTemplateRefreshHandler("suborg")?.(
+    suborgIdInt,
+    duplicatedTemplate.id,
+  );
+
+  return duplicatedTemplate;
+}
+
+/**
+ * Duplicate a global template by fetching it and POSTing a new copy.
+ */
+async function duplicateGlobalTemplate(templateId) {
+  const originalTemplate = await templateApiRequest(
+    `${BASE_URL}/api/global-templates/${templateId}/`,
+    { errorPrefix: "Failed to fetch global template" },
+  );
+
+  const duplicatedTemplate = await templateApiRequest(
+    `${BASE_URL}/api/global-templates/`,
+    {
+      method: "POST",
+      body: {
+        name: gettext("Copy of ") + originalTemplate.name,
+        slide_data: originalTemplate.slide_data,
+        preview_width: originalTemplate.preview_width,
+        preview_height: originalTemplate.preview_height,
+        aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
+        thumbnail_url: originalTemplate.thumbnail_url || null,
+      },
+      errorPrefix: "Failed to create duplicate template",
+    },
+  );
+  showToast(gettext("Template duplicated successfully."), "success");
+  await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
+  return duplicatedTemplate;
+}
+
+/**
+ * Duplicate an org-level template by fetching it and POSTing a new copy,
+ * then refreshing the full org template list.
+ */
+async function duplicateOrgTemplate(templateId) {
+  const originalTemplate = await templateApiRequest(
+    `${BASE_URL}/api/slide-templates/${templateId}/`,
+    { errorPrefix: "Failed to fetch template" },
+  );
+
+  const duplicatedTemplate = await templateApiRequest(
+    `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
+    {
+      method: "POST",
+      body: {
+        name: gettext("Copy of ") + originalTemplate.name,
+        slide_data: originalTemplate.slide_data,
+        preview_width: originalTemplate.preview_width,
+        preview_height: originalTemplate.preview_height,
+        aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
+        category_id: originalTemplate.category_id,
+        tags: originalTemplate.tags || [],
+      },
+      errorPrefix: "Failed to create duplicate template",
+    },
+  );
+  showToast(gettext("Template duplicated successfully."), "success");
+  await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
+
+  return duplicatedTemplate;
+}
+
 export async function duplicateTemplateOnBackend(templateId) {
   if (!templateId) {
     showToast(gettext("Cannot duplicate: Template ID is missing."), "Error");
@@ -516,122 +699,15 @@ export async function duplicateTemplateOnBackend(templateId) {
 
   try {
     if (isSuborgMode && hasValidSuborgId) {
-      // Fetch the existing suborg template
-      const originalTemplate = await templateApiRequest(
-        `${BASE_URL}/api/suborg-templates/${templateId}/`,
-        { errorPrefix: "Failed to fetch suborg template" },
-      );
-
-      if (!originalTemplate?.parent_template?.id) {
-        showToast(
-          gettext(
-            "Cannot duplicate this template because the parent template reference is missing.",
-          ),
-          "Error",
-        );
-        return false;
-      }
-
-      // Step 1: create a fresh copy from the parent global template
-      const createdTemplate = await templateApiRequest(
-        `${BASE_URL}/api/suborg-templates/`,
-        {
-          method: "POST",
-          body: {
-            suborg_id: suborgIdInt,
-            parent_template_id: originalTemplate.parent_template.id,
-            name: gettext("Copy of ") + originalTemplate.name,
-          },
-          errorPrefix: "Failed to create duplicate template",
-        },
-      );
-
-      // Step 2: apply the customised data from the original suborg template
-      const patchPayload = {
-        slide_data: originalTemplate.slide_data,
-        preview_width: originalTemplate.preview_width,
-        preview_height: originalTemplate.preview_height,
-        aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
-      };
-
-      if (originalTemplate.category?.id) {
-        patchPayload.category_id = originalTemplate.category.id;
-      }
-
-      if (originalTemplate.tags && originalTemplate.tags.length > 0) {
-        patchPayload.tag_ids = originalTemplate.tags.map((tag) => tag.id);
-      }
-
-      const duplicatedTemplate = await templateApiRequest(
-        `${BASE_URL}/api/suborg-templates/${createdTemplate.id}/`,
-        {
-          method: "PATCH",
-          body: patchPayload,
-          errorPrefix: "Failed to update duplicated template",
-        },
-      );
-      showToast(gettext("Template duplicated successfully."), "success");
-
-      await getTemplateRefreshHandler("suborg")?.(
-        suborgIdInt,
-        duplicatedTemplate.id,
-      );
-
-      return duplicatedTemplate;
+      return await duplicateSuborgTemplate(templateId, suborgIdInt);
     }
 
     if (isGlobalMode) {
-      const originalTemplate = await templateApiRequest(
-        `${BASE_URL}/api/global-templates/${templateId}/`,
-        { errorPrefix: "Failed to fetch global template" },
-      );
-
-      const duplicatedTemplate = await templateApiRequest(
-        `${BASE_URL}/api/global-templates/`,
-        {
-          method: "POST",
-          body: {
-            name: gettext("Copy of ") + originalTemplate.name,
-            slide_data: originalTemplate.slide_data,
-            preview_width: originalTemplate.preview_width,
-            preview_height: originalTemplate.preview_height,
-            aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
-            thumbnail_url: originalTemplate.thumbnail_url || null,
-          },
-          errorPrefix: "Failed to create duplicate template",
-        },
-      );
-      showToast(gettext("Template duplicated successfully."), "success");
-      await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
-      return duplicatedTemplate;
+      return await duplicateGlobalTemplate(templateId);
     }
 
     // Org template duplication fallback
-    const originalTemplate = await templateApiRequest(
-      `${BASE_URL}/api/slide-templates/${templateId}/`,
-      { errorPrefix: "Failed to fetch template" },
-    );
-
-    const duplicatedTemplate = await templateApiRequest(
-      `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
-      {
-        method: "POST",
-        body: {
-          name: gettext("Copy of ") + originalTemplate.name,
-          slide_data: originalTemplate.slide_data,
-          preview_width: originalTemplate.preview_width,
-          preview_height: originalTemplate.preview_height,
-          aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
-          category_id: originalTemplate.category_id,
-          tags: originalTemplate.tags || [],
-        },
-        errorPrefix: "Failed to create duplicate template",
-      },
-    );
-    showToast(gettext("Template duplicated successfully."), "success");
-    await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
-
-    return duplicatedTemplate;
+    return await duplicateOrgTemplate(templateId);
   } catch (err) {
     console.error("Error duplicating template:", err);
     showToast(`Failed to duplicate template: ${err.message}`, "Error");
