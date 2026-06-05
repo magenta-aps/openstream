@@ -837,9 +837,11 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
   });
 }
 
-export function _renderTable(el, container, isInteractivePlayback) {
-  const table = document.createElement("table");
-
+/**
+ * Backfill/rename legacy table properties so older saved tables render with the
+ * current property names and sensible defaults.
+ */
+function migrateTableProperties(el) {
   // Migration: Ensure useBgColor property exists for backward compatibility
   if (el.useBgColor === undefined) {
     // Check if old property exists and migrate it
@@ -890,7 +892,13 @@ export function _renderTable(el, container, isInteractivePlayback) {
   ) {
     el.borderThickness = el.customBorderThickness;
   }
+}
 
+/**
+ * Apply the table's class list, Bootstrap CSS variables (border/background/font/
+ * striped colors), width, and height sizing based on the element settings.
+ */
+function applyTableStyles(table, el) {
   // Build base table classes - remove Bootstrap style dependencies
   let tableClass = "table";
   if (el.striped) tableClass += " table-striped";
@@ -942,8 +950,14 @@ export function _renderTable(el, container, isInteractivePlayback) {
   } else {
     table.style.height = "auto";
   }
+}
 
-  // Create table structure
+/**
+ * Build the thead/tbody from the element's data (generating defaults if absent),
+ * styling the header and distributing row heights for "even" cell sizing, and
+ * append them to the table.
+ */
+function appendTableSections(table, el, isInteractivePlayback) {
   const thead = document.createElement("thead");
   const tbody = document.createElement("tbody");
 
@@ -991,6 +1005,15 @@ export function _renderTable(el, container, isInteractivePlayback) {
 
   table.appendChild(thead);
   table.appendChild(tbody);
+}
+
+export function _renderTable(el, container, isInteractivePlayback) {
+  const table = document.createElement("table");
+
+  migrateTableProperties(el);
+  applyTableStyles(table, el);
+  appendTableSections(table, el, isInteractivePlayback);
+
   container.appendChild(table);
 }
 
@@ -1012,16 +1035,8 @@ function updateCellData(element, cell) {
   }
 }
 
-export function setupTableToolbar() {
-  if (
-    !window.selectedElementForUpdate ||
-    window.selectedElementForUpdate.element.type !== "table"
-  ) {
-    return;
-  }
-
-  const element = window.selectedElementForUpdate.element;
-
+/** Populate the rows/cols inputs and the table style/sizing dropdowns. */
+function setTableDimensionAndStyleInputs(element) {
   // Set rows and cols inputs
   const rowsInput = document.getElementById("table-rows");
   const colsInput = document.getElementById("table-cols");
@@ -1040,7 +1055,10 @@ export function setupTableToolbar() {
   if (tableSizingSelect) {
     tableSizingSelect.value = element.cellSizing || "auto";
   }
+}
 
+/** Populate the header/row font size and font family selects. */
+function setTableFontInputs(element) {
   // Set font size selects
   const headerFontSizeSelect = document.getElementById(
     "table-header-font-size",
@@ -1061,8 +1079,10 @@ export function setupTableToolbar() {
     headerFontFamilySelect.value = element.headerFontFamily || getDefaultFont();
   if (rowFontFamilySelect)
     rowFontFamilySelect.value = element.rowFontFamily || getDefaultFont();
+}
 
-  // Set checkboxes
+/** Set the striped/bordered checkboxes (defaulting to checked when unset). */
+function setTableCheckboxInputs(element) {
   const stripedCheckbox = document.getElementById("table-striped");
   const borderedCheckbox = document.getElementById("table-bordered");
 
@@ -1072,8 +1092,10 @@ export function setupTableToolbar() {
   if (borderedCheckbox)
     borderedCheckbox.checked =
       element.bordered !== undefined ? element.bordered : true;
+}
 
-  // Set color controls
+/** Populate the table/header/striped/border color inputs and their toggles. */
+function setTableColorInputs(element) {
   const {
     bgColorInput,
     fontColorInput,
@@ -1108,6 +1130,22 @@ export function setupTableToolbar() {
     borderColorInput.value = element.borderColor || "#dee2e6";
   if (borderThicknessInput)
     borderThicknessInput.value = element.borderThickness || 1;
+}
+
+export function setupTableToolbar() {
+  if (
+    !window.selectedElementForUpdate ||
+    window.selectedElementForUpdate.element.type !== "table"
+  ) {
+    return;
+  }
+
+  const element = window.selectedElementForUpdate.element;
+
+  setTableDimensionAndStyleInputs(element);
+  setTableFontInputs(element);
+  setTableCheckboxInputs(element);
+  setTableColorInputs(element);
 
   // Keep styling panels in sync with the live element data
   renderTableStylingPanels();
