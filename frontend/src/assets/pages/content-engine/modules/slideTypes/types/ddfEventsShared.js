@@ -873,38 +873,58 @@ export const DDFEventsSharedMixin = {
     this.renderPreviewMessage(message);
   },
 
-  async refreshEventPreview() {
-    const elements = this.ensurePreviewElements();
-    if (!elements) return;
+  /** Normalize the libraries/categories config lists to lowercase, trimmed, non-empty. */
+  normalizePreviewLists(config) {
+    const toCleanList = (value) =>
+      Array.isArray(value)
+        ? value
+            .map((item) => String(item).toLowerCase().trim())
+            .filter((item) => item.length > 0)
+        : [];
+    return {
+      libraries: toCleanList(config.libraries),
+      categories: toCleanList(config.categories),
+    };
+  },
 
-    const config = this.extractFormData();
-    const kommune = (config.kommune || "").trim();
-    const selectionMode = config.selectionMode || this.getSelectionMode();
-    const libraries = Array.isArray(config.libraries)
-      ? config.libraries
-          .map((library) => String(library).toLowerCase().trim())
-          .filter((library) => library.length > 0)
-      : [];
-    const categories = Array.isArray(config.categories)
-      ? config.categories
-          .map((category) => String(category).toLowerCase().trim())
-          .filter((category) => category.length > 0)
-      : [];
+  /**
+   * Fetch the main preview events plus any manual-selection events, merge them,
+   * and return the combined list. Throws if the main request fails.
+   */
+  async loadPreviewEvents(params, selectedEventsPromise, signal) {
+    const requests = [
+      fetch(`${BASE_URL}/api/ddf/events?${params.toString()}`, {
+        method: "GET",
+        headers: this.buildAuthHeaders(),
+        signal,
+      }),
+    ];
 
-    if (!kommune) {
-      this.renderPreviewMessage(
-        gettext("Select a municipality to preview events."),
-      );
-      return;
+    if (selectedEventsPromise) {
+      requests.push(selectedEventsPromise);
     }
 
-    if (libraries.length === 0) {
-      this.renderPreviewMessage(
-        gettext("Select at least one library to preview events."),
-      );
-      return;
+    const [mainResponse, selectedResponse] = await Promise.all(requests);
+
+    if (!mainResponse.ok) {
+      throw new Error(`${mainResponse.status} ${mainResponse.statusText}`);
     }
 
+    let events = await mainResponse.json();
+    if (!Array.isArray(events)) events = [];
+
+    if (selectedResponse && selectedResponse.ok) {
+      const selectedEvents = await selectedResponse.json();
+      if (Array.isArray(selectedEvents) && selectedEvents.length > 0) {
+        this.mergeSelectedIntoEvents(events, selectedEvents);
+      }
+    }
+
+    return events;
+  },
+
+  /** Build the events API query params from the resolved preview config. */
+  buildPreviewParams(kommune, config, selectionMode, libraries, categories) {
     const params = new URLSearchParams();
     params.set("kommune", kommune);
 
@@ -937,6 +957,108 @@ export const DDFEventsSharedMixin = {
       }
     }
 
+    return params;
+  },
+
+  /**
+   * In manual selection mode, fetch the explicitly-selected events (so they
+   * appear even when outside the current filters). Returns null when there are
+   * no manual selections.
+   */
+  fetchManualSelectedEvents(kommune, libraries, signal) {
+    if (
+      !(this.manualSelectedEvents instanceof Map) ||
+      this.manualSelectedEvents.size === 0
+    ) {
+      return null;
+    }
+
+    const selectedEventIds = Array.from(this.manualSelectedEvents.values())
+      .map((meta) => meta?.id)
+      .filter((id) => typeof id === "string" && id.trim().length > 0);
+
+    if (selectedEventIds.length === 0) return null;
+
+    const selectedParams = new URLSearchParams();
+    selectedParams.set("kommune", kommune);
+    selectedParams.set("libraries", libraries.join(","));
+    selectedParams.set("eventIds", selectedEventIds.join(","));
+    selectedParams.set("selectionMode", "manual");
+
+    return fetch(`${BASE_URL}/api/ddf/events?${selectedParams.toString()}`, {
+      method: "GET",
+      headers: this.buildAuthHeaders(),
+      signal,
+    });
+  },
+
+  /** Append any manually-selected events not already present in the list (by id). */
+  mergeSelectedIntoEvents(events, selectedEvents) {
+    const existingIds = new Set(
+      events.map((event) =>
+        this.normalizeEventId(this.getEventPrimaryId(event)),
+      ),
+    );
+
+    selectedEvents.forEach((event) => {
+      const normalizedId = this.normalizeEventId(this.getEventPrimaryId(event));
+      if (!existingIds.has(normalizedId)) {
+        events.push(event);
+      }
+    });
+  },
+
+  /**
+   * Filter events by the free/paid toggles, always keeping manually-selected
+   * events. Returns the list unchanged when both toggles are on.
+   */
+  filterEventsByPrice(events, formData, selectedIdSet) {
+    if (formData.showFreeEvents && formData.showPaidEvents) {
+      return events;
+    }
+
+    return events.filter((event) => {
+      const normalizedId = this.normalizeEventId(this.getEventPrimaryId(event));
+      if (selectedIdSet.has(normalizedId)) return true;
+      const isFree = this.isEventFree(event);
+      return (
+        (formData.showFreeEvents && isFree) ||
+        (formData.showPaidEvents && !isFree)
+      );
+    });
+  },
+
+  async refreshEventPreview() {
+    const elements = this.ensurePreviewElements();
+    if (!elements) return;
+
+    const config = this.extractFormData();
+    const kommune = (config.kommune || "").trim();
+    const selectionMode = config.selectionMode || this.getSelectionMode();
+    const { libraries, categories } = this.normalizePreviewLists(config);
+
+    if (!kommune) {
+      this.renderPreviewMessage(
+        gettext("Select a municipality to preview events."),
+      );
+      return;
+    }
+
+    if (libraries.length === 0) {
+      this.renderPreviewMessage(
+        gettext("Select at least one library to preview events."),
+      );
+      return;
+    }
+
+    const params = this.buildPreviewParams(
+      kommune,
+      config,
+      selectionMode,
+      libraries,
+      categories,
+    );
+
     if (this.previewAbortController) {
       this.previewAbortController.abort();
     }
@@ -944,75 +1066,21 @@ export const DDFEventsSharedMixin = {
 
     this.renderPreviewLoading();
 
-    const selectedEventsPromise = (() => {
-      if (
-        selectionMode !== "manual" ||
-        !(this.manualSelectedEvents instanceof Map) ||
-        this.manualSelectedEvents.size === 0
-      ) {
-        return null;
-      }
-
-      const selectedEventIds = Array.from(this.manualSelectedEvents.values())
-        .map((meta) => meta?.id)
-        .filter((id) => typeof id === "string" && id.trim().length > 0);
-
-      if (selectedEventIds.length === 0) return null;
-
-      const selectedParams = new URLSearchParams();
-      selectedParams.set("kommune", kommune);
-      selectedParams.set("libraries", libraries.join(","));
-      selectedParams.set("eventIds", selectedEventIds.join(","));
-      selectedParams.set("selectionMode", "manual");
-
-      return fetch(`${BASE_URL}/api/ddf/events?${selectedParams.toString()}`, {
-        method: "GET",
-        headers: this.buildAuthHeaders(),
-        signal: this.previewAbortController.signal,
-      });
-    })();
+    const selectedEventsPromise =
+      selectionMode === "manual"
+        ? this.fetchManualSelectedEvents(
+            kommune,
+            libraries,
+            this.previewAbortController.signal,
+          )
+        : null;
 
     try {
-      const requests = [
-        fetch(`${BASE_URL}/api/ddf/events?${params.toString()}`, {
-          method: "GET",
-          headers: this.buildAuthHeaders(),
-          signal: this.previewAbortController.signal,
-        }),
-      ];
-
-      if (selectedEventsPromise) {
-        requests.push(selectedEventsPromise);
-      }
-
-      const [mainResponse, selectedResponse] = await Promise.all(requests);
-
-      if (!mainResponse.ok) {
-        throw new Error(`${mainResponse.status} ${mainResponse.statusText}`);
-      }
-
-      let events = await mainResponse.json();
-      if (!Array.isArray(events)) events = [];
-
-      if (selectedResponse && selectedResponse.ok) {
-        const selectedEvents = await selectedResponse.json();
-        if (Array.isArray(selectedEvents) && selectedEvents.length > 0) {
-          const existingIds = new Set(
-            events.map((event) =>
-              this.normalizeEventId(this.getEventPrimaryId(event)),
-            ),
-          );
-
-          selectedEvents.forEach((event) => {
-            const normalizedId = this.normalizeEventId(
-              this.getEventPrimaryId(event),
-            );
-            if (!existingIds.has(normalizedId)) {
-              events.push(event);
-            }
-          });
-        }
-      }
+      let events = await this.loadPreviewEvents(
+        params,
+        selectedEventsPromise,
+        this.previewAbortController.signal,
+      );
 
       const formData = this.extractFormData();
       const selectedIdSet =
@@ -1020,19 +1088,7 @@ export const DDFEventsSharedMixin = {
           ? new Set(this.manualSelectedEvents.keys())
           : new Set();
 
-      if (!formData.showFreeEvents || !formData.showPaidEvents) {
-        events = events.filter((event) => {
-          const normalizedId = this.normalizeEventId(
-            this.getEventPrimaryId(event),
-          );
-          if (selectedIdSet.has(normalizedId)) return true;
-          const isFree = this.isEventFree(event);
-          return (
-            (formData.showFreeEvents && isFree) ||
-            (formData.showPaidEvents && !isFree)
-          );
-        });
-      }
+      events = this.filterEventsByPrice(events, formData, selectedIdSet);
 
       this.renderPreviewEvents(events, {
         kommune,
