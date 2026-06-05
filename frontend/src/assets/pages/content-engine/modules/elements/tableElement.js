@@ -62,6 +62,35 @@ function getTableColorControls() {
   };
 }
 
+// Maps a color control (key in getTableColorControls) to its element property
+// and default value. Drives both reading controls into the element and
+// populating controls from the element so the defaults stay in one place.
+const TABLE_COLOR_FIELDS = [
+  { control: "bgColorInput", prop: "tableBgColor", fallback: "#ffffff" },
+  { control: "fontColorInput", prop: "fontColor", fallback: "#212529" },
+  { control: "headerBgColorInput", prop: "headerBgColor", fallback: "#f8f9fa" },
+  {
+    control: "headerFontColorInput",
+    prop: "headerFontColor",
+    fallback: "#212529",
+  },
+  { control: "stripedBgColorInput", prop: "stripedColor", fallback: "#f8f9fa" },
+  {
+    control: "stripedFontColorInput",
+    prop: "stripedFontColor",
+    fallback: "#212529",
+  },
+  { control: "borderColorInput", prop: "borderColor", fallback: "#dee2e6" },
+];
+
+// Checkbox controls read into the element on a live update (default false).
+const TABLE_FLAG_FIELDS = [
+  { control: "useBgColorCheckbox", prop: "useBgColor" },
+  { control: "useHeaderBgColorCheckbox", prop: "useHeaderBgColor" },
+  { control: "stripedCheckbox", prop: "striped" },
+  { control: "borderedCheckbox", prop: "bordered" },
+];
+
 /**
  * Create a styled header cell for a table element.
  */
@@ -544,6 +573,16 @@ function updateTableFontFamilyLive() {
   }
 }
 
+function readTableColorControls(element, controls) {
+  for (const { control, prop, fallback } of TABLE_COLOR_FIELDS) {
+    element[prop] = controls[control]?.value || fallback;
+  }
+  for (const { control, prop } of TABLE_FLAG_FIELDS) {
+    element[prop] = controls[control]?.checked || false;
+  }
+  element.borderThickness = parseInt(controls.borderThicknessInput?.value) || 1;
+}
+
 function updateTableColorsLive() {
   if (
     !window.selectedElementForUpdate ||
@@ -552,43 +591,9 @@ function updateTableColorsLive() {
     return;
   }
 
-  const {
-    bgColorInput,
-    fontColorInput,
-    useBgColorCheckbox,
-    headerBgColorInput,
-    headerFontColorInput,
-    useHeaderBgColorCheckbox,
-    stripedCheckbox,
-    stripedBgColorInput,
-    stripedFontColorInput,
-    borderedCheckbox,
-    borderColorInput,
-    borderThicknessInput,
-  } = getTableColorControls();
-
   // Update element without pushing state (live update)
   const element = window.selectedElementForUpdate.element;
-
-  // Background and font colors
-  element.useBgColor = useBgColorCheckbox?.checked || false;
-  element.tableBgColor = bgColorInput?.value || "#ffffff";
-  element.fontColor = fontColorInput?.value || "#212529";
-
-  // Header colors
-  element.useHeaderBgColor = useHeaderBgColorCheckbox?.checked || false;
-  element.headerBgColor = headerBgColorInput?.value || "#f8f9fa";
-  element.headerFontColor = headerFontColorInput?.value || "#212529";
-
-  // Striped settings
-  element.striped = stripedCheckbox?.checked || false;
-  element.stripedColor = stripedBgColorInput?.value || "#f8f9fa";
-  element.stripedFontColor = stripedFontColorInput?.value || "#212529";
-
-  // Border settings
-  element.bordered = borderedCheckbox?.checked || false;
-  element.borderColor = borderColorInput?.value || "#dee2e6";
-  element.borderThickness = parseInt(borderThicknessInput?.value) || 1;
+  readTableColorControls(element, getTableColorControls());
 
   // Get the current table element and update colors
   const tableElement = document.querySelector(`#el-${element.id} table`);
@@ -1095,41 +1100,28 @@ function setTableCheckboxInputs(element) {
 }
 
 /** Populate the table/header/striped/border color inputs and their toggles. */
+// Reflect a stored flag onto its checkbox, defaulting to checked when the
+// element has never had the flag set (undefined).
+function setCheckboxDefaultingTrue(checkbox, value) {
+  if (checkbox) checkbox.checked = value !== undefined ? value : true;
+}
+
 function setTableColorInputs(element) {
-  const {
-    bgColorInput,
-    fontColorInput,
-    useBgColorCheckbox,
-    headerBgColorInput,
-    headerFontColorInput,
-    useHeaderBgColorCheckbox,
-    stripedBgColorInput,
-    stripedFontColorInput,
-    borderColorInput,
-    borderThicknessInput,
-  } = getTableColorControls();
+  const controls = getTableColorControls();
 
-  if (bgColorInput) bgColorInput.value = element.tableBgColor || "#ffffff";
-  if (fontColorInput) fontColorInput.value = element.fontColor || "#212529";
-  if (useBgColorCheckbox)
-    useBgColorCheckbox.checked =
-      element.useBgColor !== undefined ? element.useBgColor : true;
+  for (const { control, prop, fallback } of TABLE_COLOR_FIELDS) {
+    const input = controls[control];
+    if (input) input.value = element[prop] || fallback;
+  }
 
-  if (headerBgColorInput)
-    headerBgColorInput.value = element.headerBgColor || "#f8f9fa";
-  if (headerFontColorInput)
-    headerFontColorInput.value = element.headerFontColor || "#212529";
-  if (useHeaderBgColorCheckbox)
-    useHeaderBgColorCheckbox.checked =
-      element.useHeaderBgColor !== undefined ? element.useHeaderBgColor : true;
-  if (stripedBgColorInput)
-    stripedBgColorInput.value = element.stripedColor || "#f8f9fa";
-  if (stripedFontColorInput)
-    stripedFontColorInput.value = element.stripedFontColor || "#212529";
-  if (borderColorInput)
-    borderColorInput.value = element.borderColor || "#dee2e6";
-  if (borderThicknessInput)
-    borderThicknessInput.value = element.borderThickness || 1;
+  setCheckboxDefaultingTrue(controls.useBgColorCheckbox, element.useBgColor);
+  setCheckboxDefaultingTrue(
+    controls.useHeaderBgColorCheckbox,
+    element.useHeaderBgColor,
+  );
+
+  if (controls.borderThicknessInput)
+    controls.borderThicknessInput.value = element.borderThickness || 1;
 }
 
 export function setupTableToolbar() {
