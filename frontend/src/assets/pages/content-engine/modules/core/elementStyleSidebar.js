@@ -67,7 +67,29 @@ function applyMirrorTransform(element, mirror) {
 
 // ─── HTML builder ─────────────────────────────────────────────────────────────
 
-function buildStylePanelHtml(elData) {
+/** Inline style for a small color swatch box. */
+function swatchStyle(color) {
+  return `width:24px;height:24px;border-radius:3px;border:1px solid #ccc;background:${color || "transparent"};cursor:pointer;flex-shrink:0;`;
+}
+
+/** Wrap a style control group in a collapsible, titled section. */
+function styleSection(id, icon, label, content) {
+  const collapsed = _sectionCollapsed[id];
+  return `
+      <div class="style-section border-bottom">
+        <button type="button" class="style-section-btn d-flex align-items-center gap-1 w-100 py-2 px-1 border-0 bg-transparent text-start" data-style-section="${id}">
+          <span class="material-symbols-outlined" style="font-size:14px;">${collapsed ? "chevron_right" : "expand_more"}</span>
+          <span class="material-symbols-outlined" style="font-size:14px;">${icon}</span>
+          <span class="small fw-semibold">${label}</span>
+        </button>
+        <div class="style-section-body px-2 pb-2${collapsed ? " d-none" : ""}">
+          ${content}
+        </div>
+      </div>`;
+}
+
+/** Read styling values off the element, applying defaults for missing fields. */
+function extractStyleValues(elData) {
   const bgColor = elData.backgroundColor || "";
   const bgOpacity =
     typeof elData.backgroundOpacity === "number" ? elData.backgroundOpacity : 1;
@@ -105,26 +127,29 @@ function buildStylePanelHtml(elData) {
   const paddingSliderVal = paddingPct * 5;
   const mirror = elData.mirror || { horizontal: false, vertical: false };
 
-  const section = (id, icon, label, content) => {
-    const collapsed = _sectionCollapsed[id];
-    return `
-      <div class="style-section border-bottom">
-        <button type="button" class="style-section-btn d-flex align-items-center gap-1 w-100 py-2 px-1 border-0 bg-transparent text-start" data-style-section="${id}">
-          <span class="material-symbols-outlined" style="font-size:14px;">${collapsed ? "chevron_right" : "expand_more"}</span>
-          <span class="material-symbols-outlined" style="font-size:14px;">${icon}</span>
-          <span class="small fw-semibold">${label}</span>
-        </button>
-        <div class="style-section-body px-2 pb-2${collapsed ? " d-none" : ""}">
-          ${content}
-        </div>
-      </div>`;
+  return {
+    bgColor,
+    bgOpacity,
+    elementOpacity,
+    bd,
+    borderRadius,
+    brc,
+    sd,
+    rotation,
+    blur,
+    grayscale,
+    scale,
+    paddingPct,
+    paddingSliderVal,
+    mirror,
   };
+}
 
-  const swatchStyle = (color) =>
-    `width:24px;height:24px;border-radius:3px;border:1px solid #ccc;background:${color || "transparent"};cursor:pointer;flex-shrink:0;`;
-
+/** Background color swatch + background/element opacity sliders. */
+function buildBackgroundAndOpacitySections(v) {
+  const { bgColor, bgOpacity, elementOpacity } = v;
   return (
-    section(
+    styleSection(
       "backgroundColor",
       "palette",
       gettext("Background Color"),
@@ -133,7 +158,7 @@ function buildStylePanelHtml(elData) {
         <span class="small text-muted flex-fill" data-role="bg-color-text">${bgColor || gettext("None")}</span>
       </div>`,
     ) +
-    section(
+    styleSection(
       "opacity",
       "opacity",
       gettext("Opacity"),
@@ -151,8 +176,15 @@ function buildStylePanelHtml(elData) {
         </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${elementOpacity}" data-role="el-opacity-slider">
       </div>`,
-    ) +
-    section(
+    )
+  );
+}
+
+/** Border (thickness/color/sides) + border radius (uniform/per-corner) sections. */
+function buildBorderSections(v) {
+  const { bd, borderRadius, brc } = v;
+  return (
+    styleSection(
       "border",
       "border_style",
       gettext("Border"),
@@ -179,7 +211,7 @@ function buildStylePanelHtml(elData) {
       </div>
 `,
     ) +
-    section(
+    styleSection(
       "borderRadius",
       "rounded_corner",
       gettext("Border Radius"),
@@ -202,12 +234,18 @@ function buildStylePanelHtml(elData) {
         </div>
       </div>
 `,
-    ) +
-    section(
-      "boxShadow",
-      "shadow",
-      gettext("Box Shadow"),
-      `<div class="mb-2">
+    )
+  );
+}
+
+/** Box shadow controls (offsets, blur, spread, color, remove). */
+function buildBoxShadowSection(v) {
+  const { sd } = v;
+  return styleSection(
+    "boxShadow",
+    "shadow",
+    gettext("Box Shadow"),
+    `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
           <label class="form-label small mb-0" for="shadow-h-val">${gettext("Horizontal")} (px)</label>
           <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.horizontalOffset}" data-role="shadow-h-val" id="shadow-h-val">
@@ -241,8 +279,22 @@ function buildStylePanelHtml(elData) {
         <span class="small text-muted" data-role="shadow-color-text">${sd.color}</span>
       </div>
       <button type="button" style="font-size: 0.7rem !important;" class="btn btn-outline-danger btn-sm w-100" data-role="shadow-remove">${gettext("Remove Shadow")}</button>`,
-    ) +
-    section(
+  );
+}
+
+/** Filter and transform sections: rotate, blur, grayscale, scale, padding, mirror. */
+function buildFilterAndTransformSections(v) {
+  const {
+    rotation,
+    blur,
+    grayscale,
+    scale,
+    paddingPct,
+    paddingSliderVal,
+    mirror,
+  } = v;
+  return (
+    styleSection(
       "rotate",
       "rotate_right",
       gettext("Rotate"),
@@ -254,7 +306,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="-180" max="180" step="5" value="${rotation}" data-role="rotate-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "blur",
       "blur_on",
       gettext("Blur"),
@@ -266,7 +318,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="50" step="1" value="${blur}" data-role="blur-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "grayscale",
       "filter_b_and_w",
       gettext("Grayscale"),
@@ -278,7 +330,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "scale",
       "zoom_in",
       gettext("Scale"),
@@ -290,7 +342,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="1" max="5" step="0.1" value="${scale}" data-role="scale-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "padding",
       "padding",
       gettext("Padding"),
@@ -302,7 +354,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="100" step="1" value="${paddingSliderVal}" data-role="padding-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "mirror",
       "flip",
       gettext("Mirror"),
@@ -319,6 +371,16 @@ function buildStylePanelHtml(elData) {
         </label>
       </div>`,
     )
+  );
+}
+
+function buildStylePanelHtml(elData) {
+  const v = extractStyleValues(elData);
+  return (
+    buildBackgroundAndOpacitySections(v) +
+    buildBorderSections(v) +
+    buildBoxShadowSection(v) +
+    buildFilterAndTransformSections(v)
   );
 }
 

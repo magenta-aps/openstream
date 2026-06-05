@@ -450,85 +450,26 @@ export function selectElement(
     }
   }
 
-  // ### Initialize values for the general element formatting
-  const elementBgColorBtn = document.getElementById(
-    "selected-element-background-color",
-  );
-  if (elementBgColorBtn) {
-    if (el.style.backgroundColor) {
-      elementBgColorBtn.style.border = "5px solid " + el.style.backgroundColor;
-    } else {
-      elementBgColorBtn.style.removeProperty("border");
-    }
-  }
-
-  const borderBtn = document.getElementById("selected-element-border");
-  if (borderBtn) {
-    if (dataObj.border && typeof dataObj.border === "string") {
-      let parts = dataObj.border.split(" ");
-      borderBtn.style.border = "5px solid " + (parts[2] || "");
-    } else {
-      borderBtn.style.border = "";
-    }
-  }
-
-  const borderRadiusBtn = document.getElementById(
-    "selected-element-border-radius",
-  );
-  if (borderRadiusBtn) {
-    if (dataObj.borderRadius) {
-      borderRadiusBtn.style.border = "3px solid #007bff";
-    } else {
-      borderRadiusBtn.style.border = "";
-    }
-  }
-
-  const boxShadowBtn = document.getElementById("selected-element-boxshadow");
-  if (boxShadowBtn) {
-    if (dataObj.boxShadowData) {
-      boxShadowBtn.style.border = `3px solid ${dataObj.boxShadowData.color}`;
-    } else if (dataObj.boxShadow) {
-      // Legacy support
-      boxShadowBtn.style.border = "5px solid " + dataObj.boxShadow;
-    } else {
-      boxShadowBtn.style.border = "";
-    }
-  }
+  // Reflect the selected element's current formatting on the toolbar buttons.
+  applyFormattingButtonBorders(el, dataObj);
 
   // Deselect previous text, etc.
-  if (store.selectedElement && store.selectedElement !== el) {
-    const prevTextEl = store.selectedElement.querySelector(".text-content");
-    if (prevTextEl && prevTextEl.isContentEditable) {
-      prevTextEl.contentEditable = "false";
-      prevTextEl.blur();
-    }
-
-    // Clear table cell edit indicators if previous element was a table
-    if (
-      store.selectedElementData &&
-      store.selectedElementData.type === "table"
-    ) {
-      const prevTable = store.selectedElement.querySelector("table");
-      if (prevTable) {
-        const allCells = prevTable.querySelectorAll("th, td");
-        allCells.forEach((cell) => {
-          cell.style.outline = "";
-          cell.contentEditable = "false";
-        });
-      }
-    }
-
-    // Remove gradient wrapper from previously selected element
-    removeGradientWrapper(store.selectedElement);
-
-    store.selectedElement.style.outline = "none";
-    const sel = window.getSelection();
-    if (sel) {
-      sel.removeAllRanges();
-    }
-  }
+  clearPreviousSelectionArtifacts(el);
 
   // ### Show relevant toolbars
+  showElementToolbarForType(el, dataObj);
+
+  // ### Setup the Link Dropdown (instead of the "Change Link" button):
+  populateLinkDropdown(dataObj);
+}
+
+/**
+ * Show and populate the toolbar that matches the selected element's type, and
+ * apply the standard selection outline / gradient wrapper. Each branch mirrors
+ * the others: hide all toolbars, reveal the type-specific one, set the type
+ * header, then mark the element as selected.
+ */
+function showElementToolbarForType(el, dataObj) {
   if (dataObj.type === "image") {
     hideElementToolbars();
     document
@@ -599,122 +540,14 @@ export function selectElement(
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-    // Initialize website volume radio buttons to reflect element state
-    try {
-      const muted = typeof dataObj.muted !== "undefined" ? dataObj.muted : true;
-      const radioButtons = document.querySelectorAll(
-        'input[name="websiteVolume"]',
-      );
-      if (radioButtons && radioButtons.length) {
-        radioButtons.forEach((radio) => {
-          const shouldBeChecked = radio.value === (muted ? "true" : "false");
-          radio.checked = shouldBeChecked;
-          if (radio.parentElement) {
-            radio.parentElement.classList.toggle("active", shouldBeChecked);
-          }
-        });
-      }
-
-      // If the element contains a webview, try to apply the muted state immediately
-      const webviewEl = el.querySelector && el.querySelector("webview");
-      if (webviewEl) {
-        const shouldMute = queryParams.mode === "edit" || muted;
-        if (typeof webviewEl.setAudioMuted === "function") {
-          try {
-            webviewEl.setAudioMuted(shouldMute);
-          } catch {
-            // ignore failures
-          }
-        } else {
-          try {
-            if (shouldMute) webviewEl.setAttribute("muted", "");
-            else webviewEl.removeAttribute("muted");
-          } catch {
-            // ignore
-          }
-        }
-      }
-    } catch (err) {
-      console.warn("Non-fatal: failed to set up element toolbar:", err);
-    }
+    applyEmbedWebsiteAudioState(el, dataObj);
   } else if (dataObj.type === "shape") {
     hideElementToolbars();
     const shapeToolbar = document.querySelector(".shape-element-toolbar");
     if (shapeToolbar) {
       shapeToolbar.classList.replace("d-none", "d-flex");
 
-      // --- Update fill button border to current fill.
-      const fillBtn = shapeToolbar.querySelector(
-        'button[title="Change Fill Color"]',
-      );
-      if (fillBtn) {
-        fillBtn.style.border = `3px solid ${dataObj.fill}`;
-      }
-
-      // --- Update outline button border.
-      const outlineBtn = shapeToolbar.querySelector(
-        'button[title="Change Outline Color"]',
-      );
-      if (outlineBtn) {
-        outlineBtn.style.border = `3px solid ${dataObj.stroke}`;
-      }
-
-      // --- Update shape type buttons active state.
-      shapeToolbar.querySelectorAll(".shape-type-btn").forEach((btn) => {
-        if (btn.title === dataObj.shape) {
-          btn.classList.add("active");
-        } else {
-          btn.classList.remove("active");
-        }
-      });
-
-      // --- Update fit mode radio group.
-      shapeToolbar
-        .querySelectorAll('input[name="fitModeRadio"]')
-        .forEach((radio) => {
-          if (radio.value === dataObj.fitMode) {
-            radio.checked = true;
-            radio.parentElement.classList.add("active");
-          } else {
-            radio.checked = false;
-            radio.parentElement.classList.remove("active");
-          }
-        });
-
-      // --- Update stroke width input.
-      // (Assuming you've added an <input type="range" class="stroke-width-input" ...> control.)
-      const strokeWidthInput = shapeToolbar.querySelector(
-        "input.stroke-width-input",
-      );
-      if (strokeWidthInput) {
-        strokeWidthInput.value = dataObj.strokeWidth;
-      }
-
-      // --- Update horizontal alignment controls.
-      shapeToolbar
-        .querySelectorAll('input[name="hAlignRadio"]')
-        .forEach((radio) => {
-          if (radio.value === dataObj.alignment.h) {
-            radio.checked = true;
-            radio.parentElement.classList.add("active");
-          } else {
-            radio.checked = false;
-            radio.parentElement.classList.remove("active");
-          }
-        });
-
-      // --- Update vertical alignment controls.
-      shapeToolbar
-        .querySelectorAll('input[name="vAlignRadio"]')
-        .forEach((radio) => {
-          if (radio.value === dataObj.alignment.v) {
-            radio.checked = true;
-            radio.parentElement.classList.add("active");
-          } else {
-            radio.checked = false;
-            radio.parentElement.classList.remove("active");
-          }
-        });
+      setupShapeToolbar(shapeToolbar, dataObj);
     }
     updateTypeHeader("interests", gettext("Shape"));
     setToolbarGeneralVisibility("visible");
@@ -780,27 +613,7 @@ export function selectElement(
       ?.classList.replace("d-none", "d-flex");
     setToolbarGeneralVisibility("visible");
 
-    // Update the toolbar inputs with current values
-    const urlInput = document.getElementById("qrcode-url-input");
-    const darkColorInput = document.getElementById("qrcode-dark-color");
-    const lightColorInput = document.getElementById("qrcode-light-color");
-    const sizeSelect = document.getElementById("qrcode-size-select");
-    const marginSelect = document.getElementById("qrcode-margin-select");
-
-    if (urlInput) urlInput.value = dataObj.content || "";
-    if (darkColorInput)
-      darkColorInput.value = dataObj.qrOptions?.color?.dark || "#000000";
-    if (lightColorInput)
-      lightColorInput.value = dataObj.qrOptions?.color?.light || "#ffffff";
-    if (sizeSelect) sizeSelect.value = dataObj.qrOptions?.width || "300";
-    if (marginSelect) marginSelect.value = dataObj.qrOptions?.margin || "2";
-
-    // Also update the visible toolbar controls (button borders, dataset) via the element-specific setup
-    try {
-      getElementToolbarSetup(dataObj.type)?.(dataObj);
-    } catch (err) {
-      console.warn("Non-fatal: failed to set up QR code toolbar:", err);
-    }
+    populateQrcodeToolbar(dataObj);
 
     updateTypeHeader("qr_code", gettext("QR Code"));
     el.style.outline = "3px dashed blue";
@@ -808,8 +621,255 @@ export function selectElement(
   }
 
   // Add more element-type conditions if needed...
+}
 
-  // ### Setup the Link Dropdown (instead of the "Change Link" button):
+/**
+ * Reflect the selected element's current formatting (background, border,
+ * border-radius, box-shadow) on the corresponding toolbar buttons' borders.
+ */
+function applyFormattingButtonBorders(el, dataObj) {
+  // ### Initialize values for the general element formatting
+  const elementBgColorBtn = document.getElementById(
+    "selected-element-background-color",
+  );
+  if (elementBgColorBtn) {
+    if (el.style.backgroundColor) {
+      elementBgColorBtn.style.border = "5px solid " + el.style.backgroundColor;
+    } else {
+      elementBgColorBtn.style.removeProperty("border");
+    }
+  }
+
+  const borderBtn = document.getElementById("selected-element-border");
+  if (borderBtn) {
+    if (dataObj.border && typeof dataObj.border === "string") {
+      let parts = dataObj.border.split(" ");
+      borderBtn.style.border = "5px solid " + (parts[2] || "");
+    } else {
+      borderBtn.style.border = "";
+    }
+  }
+
+  const borderRadiusBtn = document.getElementById(
+    "selected-element-border-radius",
+  );
+  if (borderRadiusBtn) {
+    if (dataObj.borderRadius) {
+      borderRadiusBtn.style.border = "3px solid #007bff";
+    } else {
+      borderRadiusBtn.style.border = "";
+    }
+  }
+
+  const boxShadowBtn = document.getElementById("selected-element-boxshadow");
+  if (boxShadowBtn) {
+    if (dataObj.boxShadowData) {
+      boxShadowBtn.style.border = `3px solid ${dataObj.boxShadowData.color}`;
+    } else if (dataObj.boxShadow) {
+      // Legacy support
+      boxShadowBtn.style.border = "5px solid " + dataObj.boxShadow;
+    } else {
+      boxShadowBtn.style.border = "";
+    }
+  }
+}
+
+/**
+ * Clean up visual artifacts (contentEditable state, table cell indicators,
+ * gradient wrapper, outline, text selection) left on the previously selected
+ * element before the new one takes over.
+ */
+function clearPreviousSelectionArtifacts(el) {
+  if (store.selectedElement && store.selectedElement !== el) {
+    const prevTextEl = store.selectedElement.querySelector(".text-content");
+    if (prevTextEl && prevTextEl.isContentEditable) {
+      prevTextEl.contentEditable = "false";
+      prevTextEl.blur();
+    }
+
+    // Clear table cell edit indicators if previous element was a table
+    if (
+      store.selectedElementData &&
+      store.selectedElementData.type === "table"
+    ) {
+      const prevTable = store.selectedElement.querySelector("table");
+      if (prevTable) {
+        const allCells = prevTable.querySelectorAll("th, td");
+        allCells.forEach((cell) => {
+          cell.style.outline = "";
+          cell.contentEditable = "false";
+        });
+      }
+    }
+
+    // Remove gradient wrapper from previously selected element
+    removeGradientWrapper(store.selectedElement);
+
+    store.selectedElement.style.outline = "none";
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+    }
+  }
+}
+
+/**
+ * Sync the shape toolbar controls (fill/outline colors, shape-type buttons,
+ * fit mode, stroke width, and alignment radios) with the selected shape.
+ */
+function setupShapeToolbar(shapeToolbar, dataObj) {
+  // --- Update fill button border to current fill.
+  const fillBtn = shapeToolbar.querySelector(
+    'button[title="Change Fill Color"]',
+  );
+  if (fillBtn) {
+    fillBtn.style.border = `3px solid ${dataObj.fill}`;
+  }
+
+  // --- Update outline button border.
+  const outlineBtn = shapeToolbar.querySelector(
+    'button[title="Change Outline Color"]',
+  );
+  if (outlineBtn) {
+    outlineBtn.style.border = `3px solid ${dataObj.stroke}`;
+  }
+
+  // --- Update shape type buttons active state.
+  shapeToolbar.querySelectorAll(".shape-type-btn").forEach((btn) => {
+    if (btn.title === dataObj.shape) {
+      btn.classList.add("active");
+    } else {
+      btn.classList.remove("active");
+    }
+  });
+
+  // --- Update fit mode radio group.
+  shapeToolbar
+    .querySelectorAll('input[name="fitModeRadio"]')
+    .forEach((radio) => {
+      if (radio.value === dataObj.fitMode) {
+        radio.checked = true;
+        radio.parentElement.classList.add("active");
+      } else {
+        radio.checked = false;
+        radio.parentElement.classList.remove("active");
+      }
+    });
+
+  // --- Update stroke width input.
+  // (Assuming you've added an <input type="range" class="stroke-width-input" ...> control.)
+  const strokeWidthInput = shapeToolbar.querySelector(
+    "input.stroke-width-input",
+  );
+  if (strokeWidthInput) {
+    strokeWidthInput.value = dataObj.strokeWidth;
+  }
+
+  // --- Update horizontal alignment controls.
+  shapeToolbar
+    .querySelectorAll('input[name="hAlignRadio"]')
+    .forEach((radio) => {
+      if (radio.value === dataObj.alignment.h) {
+        radio.checked = true;
+        radio.parentElement.classList.add("active");
+      } else {
+        radio.checked = false;
+        radio.parentElement.classList.remove("active");
+      }
+    });
+
+  // --- Update vertical alignment controls.
+  shapeToolbar
+    .querySelectorAll('input[name="vAlignRadio"]')
+    .forEach((radio) => {
+      if (radio.value === dataObj.alignment.v) {
+        radio.checked = true;
+        radio.parentElement.classList.add("active");
+      } else {
+        radio.checked = false;
+        radio.parentElement.classList.remove("active");
+      }
+    });
+}
+
+/**
+ * Reflect the embed-website element's muted state on the volume radios and, if
+ * present, apply it to the live webview immediately.
+ */
+function applyEmbedWebsiteAudioState(el, dataObj) {
+  // Initialize website volume radio buttons to reflect element state
+  try {
+    const muted = typeof dataObj.muted !== "undefined" ? dataObj.muted : true;
+    const radioButtons = document.querySelectorAll(
+      'input[name="websiteVolume"]',
+    );
+    if (radioButtons && radioButtons.length) {
+      radioButtons.forEach((radio) => {
+        const shouldBeChecked = radio.value === (muted ? "true" : "false");
+        radio.checked = shouldBeChecked;
+        if (radio.parentElement) {
+          radio.parentElement.classList.toggle("active", shouldBeChecked);
+        }
+      });
+    }
+
+    // If the element contains a webview, try to apply the muted state immediately
+    const webviewEl = el.querySelector && el.querySelector("webview");
+    if (webviewEl) {
+      const shouldMute = queryParams.mode === "edit" || muted;
+      if (typeof webviewEl.setAudioMuted === "function") {
+        try {
+          webviewEl.setAudioMuted(shouldMute);
+        } catch {
+          // ignore failures
+        }
+      } else {
+        try {
+          if (shouldMute) webviewEl.setAttribute("muted", "");
+          else webviewEl.removeAttribute("muted");
+        } catch {
+          // ignore
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("Non-fatal: failed to set up element toolbar:", err);
+  }
+}
+
+/**
+ * Populate the QR code toolbar inputs (URL, colors, size, margin) from the
+ * element data and run the element-specific toolbar setup.
+ */
+function populateQrcodeToolbar(dataObj) {
+  // Update the toolbar inputs with current values
+  const urlInput = document.getElementById("qrcode-url-input");
+  const darkColorInput = document.getElementById("qrcode-dark-color");
+  const lightColorInput = document.getElementById("qrcode-light-color");
+  const sizeSelect = document.getElementById("qrcode-size-select");
+  const marginSelect = document.getElementById("qrcode-margin-select");
+
+  if (urlInput) urlInput.value = dataObj.content || "";
+  if (darkColorInput)
+    darkColorInput.value = dataObj.qrOptions?.color?.dark || "#000000";
+  if (lightColorInput)
+    lightColorInput.value = dataObj.qrOptions?.color?.light || "#ffffff";
+  if (sizeSelect) sizeSelect.value = dataObj.qrOptions?.width || "300";
+  if (marginSelect) marginSelect.value = dataObj.qrOptions?.margin || "2";
+
+  // Also update the visible toolbar controls (button borders, dataset) via the element-specific setup
+  try {
+    getElementToolbarSetup(dataObj.type)?.(dataObj);
+  } catch (err) {
+    console.warn("Non-fatal: failed to set up QR code toolbar:", err);
+  }
+}
+
+/**
+ * Rebuild the "go to slide" link dropdown from the current slides and select
+ * the element's configured target. The dropdown is kept hidden/disabled here.
+ */
+function populateLinkDropdown(dataObj) {
   if (linkDropdown) {
     // Clear existing options except “Open page by clicking ..”
     linkDropdown

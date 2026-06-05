@@ -111,23 +111,35 @@ function createTemplateAspectRatioOption(container, ratio) {
   templateAspectRatioOptionMap.set(ratio.value, { option, wrapper, ratio });
 }
 
-function applyTemplateMetadataLocally(
-  templateId,
-  metadataUpdate = {},
-  serverData = null,
-) {
-  if (!templateId || !Array.isArray(store.slides)) return;
-
-  const templateIndex = store.slides.findIndex(
-    (slide) => slide.templateId === templateId,
+/** Set the slide's thumbnail from server data if present, else from the update payload. */
+function applyThumbnailUrl(targetSlide, metadataUpdate, serverData) {
+  const serverHasThumbnail =
+    serverData &&
+    Object.prototype.hasOwnProperty.call(serverData, "thumbnail_url");
+  const updateHasThumbnail = Object.prototype.hasOwnProperty.call(
+    metadataUpdate,
+    "thumbnail_url",
   );
-  if (templateIndex === -1) {
+  if (!serverHasThumbnail && !updateHasThumbnail) {
     return;
   }
 
-  const targetSlide = store.slides[templateIndex];
-  const previousAspect = targetSlide.aspect_ratio || DEFAULT_ASPECT_RATIO;
+  targetSlide.thumbnail_url = serverHasThumbnail
+    ? serverData.thumbnail_url
+    : metadataUpdate.thumbnail_url;
+}
 
+/**
+ * Merge name/category/tags/thumbnail/aspect/preview fields onto the slide,
+ * preferring server data over the local update payload. Returns the resolved
+ * aspect ratio.
+ */
+function mergeTemplateMetadataFields(
+  targetSlide,
+  metadataUpdate,
+  serverData,
+  previousAspect,
+) {
   const resolvedName = serverData?.name || metadataUpdate.name;
   if (resolvedName) {
     targetSlide.name = resolvedName;
@@ -157,20 +169,7 @@ function applyTemplateMetadataLocally(
     targetSlide.updated_at = updatedAt;
   }
 
-  if (
-    Object.prototype.hasOwnProperty.call(metadataUpdate, "thumbnail_url") ||
-    (serverData &&
-      Object.prototype.hasOwnProperty.call(serverData, "thumbnail_url"))
-  ) {
-    if (
-      serverData &&
-      Object.prototype.hasOwnProperty.call(serverData, "thumbnail_url")
-    ) {
-      targetSlide.thumbnail_url = serverData.thumbnail_url;
-    } else {
-      targetSlide.thumbnail_url = metadataUpdate.thumbnail_url;
-    }
-  }
+  applyThumbnailUrl(targetSlide, metadataUpdate, serverData);
 
   const nextAspect =
     serverData?.aspect_ratio ||
@@ -189,6 +188,33 @@ function applyTemplateMetadataLocally(
   } else if (typeof metadataUpdate.preview_height === "number") {
     targetSlide.preview_height = metadataUpdate.preview_height;
   }
+
+  return nextAspect;
+}
+
+function applyTemplateMetadataLocally(
+  templateId,
+  metadataUpdate = {},
+  serverData = null,
+) {
+  if (!templateId || !Array.isArray(store.slides)) return;
+
+  const templateIndex = store.slides.findIndex(
+    (slide) => slide.templateId === templateId,
+  );
+  if (templateIndex === -1) {
+    return;
+  }
+
+  const targetSlide = store.slides[templateIndex];
+  const previousAspect = targetSlide.aspect_ratio || DEFAULT_ASPECT_RATIO;
+
+  const nextAspect = mergeTemplateMetadataFields(
+    targetSlide,
+    metadataUpdate,
+    serverData,
+    previousAspect,
+  );
 
   renderHooks.updateSlideSelector();
 
@@ -594,237 +620,268 @@ async function fetchCategories() {
   return categoriesList;
 }
 
-if (confirmBtn) {
-  confirmBtn.addEventListener("click", async () => {
-    // Start with current emulated resolution as fallback
-    let selectedResolution = {
-      width: store.emulatedWidth,
-      height: store.emulatedHeight,
+/**
+ * Read the save/edit-template form into a values object, resolving the aspect
+ * ratio and its preview resolution. Returns null (after a toast) if the name is
+ * empty.
+ */
+function collectTemplateFormValues() {
+  // Start with current emulated resolution as fallback
+  let selectedResolution = {
+    width: store.emulatedWidth,
+    height: store.emulatedHeight,
+  };
+
+  const name = templateNameField.value.trim();
+  const categoryId = templateCategorySelect.value;
+  const tag_ids = getSelectedTagIds();
+
+  const canEditAspectRatio = !isAspectRatioLocked();
+  const contextSlideIndex =
+    typeof store.editingTemplateIndex === "number"
+      ? store.editingTemplateIndex
+      : typeof store.currentTemplateSlideIndex === "number"
+        ? store.currentTemplateSlideIndex
+        : store.currentSlideIndex;
+  const enforcedAspectRatio = getAspectRatioForIndex(contextSlideIndex);
+
+  // Get selected aspect ratio
+  const aspectRatio = canEditAspectRatio
+    ? templateAspectRatioInput?.value || enforcedAspectRatio
+    : enforcedAspectRatio;
+
+  ensureTemplateAspectRatioOption(aspectRatio);
+
+  // Map common aspect ratios to sensible preview resolutions.
+  // This ensures the server receives preview_width/preview_height matching
+  // the chosen aspect ratio instead of the currently selected template's values.
+  if (canEditAspectRatio && aspectRatio) {
+    const resolution = getResolutionForAspectRatio(aspectRatio);
+    selectedResolution = {
+      width: resolution.width,
+      height: resolution.height,
     };
+  }
 
-    const name = templateNameField.value.trim();
-    const categoryId = templateCategorySelect.value;
-    const tag_ids = getSelectedTagIds();
+  if (!name) {
+    showToast(gettext("Please enter a template name."), "Warning");
+    return null;
+  }
 
-    const canEditAspectRatio = !isAspectRatioLocked();
-    const contextSlideIndex =
-      typeof store.editingTemplateIndex === "number"
-        ? store.editingTemplateIndex
-        : typeof store.currentTemplateSlideIndex === "number"
-          ? store.currentTemplateSlideIndex
-          : store.currentSlideIndex;
-    const enforcedAspectRatio = getAspectRatioForIndex(contextSlideIndex);
+  return { name, categoryId, tag_ids, aspectRatio, selectedResolution };
+}
 
-    // Get selected aspect ratio
-    const aspectRatio = canEditAspectRatio
-      ? templateAspectRatioInput?.value || enforcedAspectRatio
-      : enforcedAspectRatio;
+/** PATCH an existing template's metadata and reflect the change locally. */
+async function updateExistingTemplate(values, bsModalInstance) {
+  const { name, categoryId, tag_ids, aspectRatio, selectedResolution } = values;
 
-    ensureTemplateAspectRatioOption(aspectRatio);
+  const currentTemplate = store.slides[store.editingTemplateIndex];
+  const isSuborgTemplate = Boolean(currentTemplate?.isSuborgTemplate);
+  const isGlobalTemplate = Boolean(
+    currentTemplate?.isGlobalTemplate || store.globalTemplateContext,
+  );
 
-    // Map common aspect ratios to sensible preview resolutions.
-    // This ensures the server receives preview_width/preview_height matching
-    // the chosen aspect ratio instead of the currently selected template's values.
-    if (canEditAspectRatio && aspectRatio) {
-      const resolution = getResolutionForAspectRatio(aspectRatio);
-      selectedResolution = {
-        width: resolution.width,
-        height: resolution.height,
-      };
+  const payload = {
+    name: name,
+    aspect_ratio: aspectRatio,
+  };
+
+  let apiEndpoint = `${BASE_URL}/api/slide-templates/${store.editingTemplateId}/`;
+
+  if (isGlobalTemplate) {
+    payload.thumbnail_url = globalTemplateThumbnailValue;
+    payload.preview_width = selectedResolution.width;
+    payload.preview_height = selectedResolution.height;
+    apiEndpoint = `${BASE_URL}/api/global-templates/${store.editingTemplateId}/`;
+  } else {
+    payload.category_id = categoryId ? parseInt(categoryId) : null;
+    payload.tag_ids = tag_ids;
+    payload.organisation_id = parentOrgID;
+    if (isSuborgTemplate) {
+      apiEndpoint = `${BASE_URL}/api/suborg-templates/${store.editingTemplateId}/`;
     }
+  }
 
-    if (!name) {
-      showToast(gettext("Please enter a template name."), "Warning");
+  try {
+    const resp = await fetch(apiEndpoint, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      console.error("Failed to update template metadata:", errTxt);
+      showToast(
+        gettext("Failed to update template metadata: ") + errTxt,
+        "Error",
+      );
       return;
     }
+    let updatedTemplateFromServer = null;
+    try {
+      updatedTemplateFromServer = await resp.json();
+    } catch {
+      // Ignore empty/invalid JSON bodies (some PATCH endpoints return 204)
+    }
+
+    applyTemplateMetadataLocally(
+      store.editingTemplateId,
+      payload,
+      updatedTemplateFromServer,
+    );
+
+    showToast(gettext("Template details updated successfully."), "Success");
+
+    if (bsModalInstance) bsModalInstance.hide();
+  } catch (err) {
+    console.error("Error updating template metadata:", err);
+    showToast(gettext("Error: ") + err.message, "Error");
+  } finally {
+    store.editingTemplateId = null;
+    store.editingTemplateIndex = null;
+  }
+}
+
+/**
+ * Build the slide_data payload for a new template — either a blank slide or a
+ * clone of the current template slide — stripping template-specific fields.
+ */
+function buildNewTemplateSlideData(name) {
+  const isBlank = store.currentTemplateSlideIndex === null;
+
+  const slideData = isBlank
+    ? {
+        elements: [],
+        redoStack: [],
+        undoStack: [],
+        backgroundColor: "#ffffff",
+        name: name, // Default name for blank slide
+        duration: 5, // Default duration
+        savedSnapSettings: {
+          unit: "cells",
+          amount:
+            getDefaultCellSnapForResolution(
+              store.emulatedWidth,
+              store.emulatedHeight,
+            ) || 1,
+          isAuto: true,
+          snapEnabled: false,
+        },
+      }
+    : {
+        ...structuredClone(store.slides[store.currentTemplateSlideIndex]),
+        name: store.slides[store.currentTemplateSlideIndex].name, // Keep original name or use new name?
+      };
+  // Remove template specific IDs if copying from another template
+  delete slideData.templateId;
+  delete slideData.templateOriginalName;
+  delete slideData.categoryId;
+  delete slideData.tagIds;
+  delete slideData.aspect_ratio;
+
+  return slideData;
+}
+
+/**
+ * After a successful save, refresh the template store and select/scale the newly
+ * created template (only in the template/suborg editors).
+ */
+async function selectNewlyCreatedTemplate(savedTemplate, selectedResolution) {
+  if (
+    queryParams.mode !== "template_editor" &&
+    queryParams.mode !== "suborg_templates"
+  ) {
+    return;
+  }
+
+  await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
+  const newTemplateIndex = store.slides.findIndex(
+    (slide) => slide.templateId === savedTemplate.id,
+  );
+  if (newTemplateIndex !== -1) {
+    store.currentSlideIndex = newTemplateIndex;
+    loadSlide(store.slides[newTemplateIndex]); // Load the newly created and selected template
+    updateResolution(selectedResolution);
+
+    renderHooks.updateSlideSelector(); // Update selector to highlight new template
+    // Ensure proper scaling after adding slide from template
+    const previewContainer =
+      document.querySelector(".preview-column .preview-container") ||
+      document.querySelector(".slide-canvas .preview-container");
+    if (previewContainer) {
+      scaleSlide(previewContainer);
+    }
+  }
+}
+
+/** POST a new template built from the current/blank slide and select it. */
+async function createNewTemplate(values, bsModalInstance) {
+  const { name, categoryId, tag_ids, aspectRatio, selectedResolution } = values;
+
+  const slideData = buildNewTemplateSlideData(name);
+
+  const payload = {
+    name: name,
+    category_id: categoryId ? parseInt(categoryId) : null,
+    tag_ids: tag_ids,
+    aspect_ratio: aspectRatio,
+    slide_data: slideData,
+    // Prefer the resolution derived from the selected aspect ratio.
+    preview_width: selectedResolution.width || store.emulatedWidth || 1920,
+    preview_height: selectedResolution.height || store.emulatedHeight || 1080,
+    // organisation_id is part of the URL for POST
+  };
+
+  try {
+    const resp = await fetch(
+      `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`, // Use parentOrgID from import
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      },
+    );
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      console.error("Failed to save template:", errTxt);
+      showToast(gettext("Failed to save template: ") + errTxt, "Error");
+      return;
+    }
+    const savedTemplate = await resp.json();
+    showToast(gettext("Template saved: ") + savedTemplate.name, "Success");
+    await fetchUnifiedTemplates(); // This might be for a different template list
+
+    await selectNewlyCreatedTemplate(savedTemplate, selectedResolution);
+
+    if (bsModalInstance) bsModalInstance.hide();
+
+    store.currentTemplateSlideIndex = null;
+  } catch (err) {
+    console.error("Error saving template:", err);
+    showToast(gettext("Error: ") + err.message, "Error");
+  }
+}
+
+if (confirmBtn) {
+  confirmBtn.addEventListener("click", async () => {
+    const values = collectTemplateFormValues();
+    if (!values) return;
 
     const bsModalInstance = bootstrap.Modal.getInstance(modalEl);
 
     if (store.editingTemplateId) {
-      // Editing existing template metadata
-      const currentTemplate = store.slides[store.editingTemplateIndex];
-      const isSuborgTemplate = Boolean(currentTemplate?.isSuborgTemplate);
-      const isGlobalTemplate = Boolean(
-        currentTemplate?.isGlobalTemplate || store.globalTemplateContext,
-      );
-
-      const payload = {
-        name: name,
-        aspect_ratio: aspectRatio,
-      };
-
-      let apiEndpoint = `${BASE_URL}/api/slide-templates/${store.editingTemplateId}/`;
-
-      if (isGlobalTemplate) {
-        payload.thumbnail_url = globalTemplateThumbnailValue;
-        payload.preview_width = selectedResolution.width;
-        payload.preview_height = selectedResolution.height;
-        apiEndpoint = `${BASE_URL}/api/global-templates/${store.editingTemplateId}/`;
-      } else {
-        payload.category_id = categoryId ? parseInt(categoryId) : null;
-        payload.tag_ids = tag_ids;
-        payload.organisation_id = parentOrgID;
-        if (isSuborgTemplate) {
-          apiEndpoint = `${BASE_URL}/api/suborg-templates/${store.editingTemplateId}/`;
-        }
-      }
-
-      try {
-        const resp = await fetch(apiEndpoint, {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!resp.ok) {
-          const errTxt = await resp.text();
-          console.error("Failed to update template metadata:", errTxt);
-          showToast(
-            gettext("Failed to update template metadata: ") + errTxt,
-            "Error",
-          );
-          return;
-        }
-        let updatedTemplateFromServer = null;
-        try {
-          updatedTemplateFromServer = await resp.json();
-        } catch {
-          // Ignore empty/invalid JSON bodies (some PATCH endpoints return 204)
-        }
-
-        applyTemplateMetadataLocally(
-          store.editingTemplateId,
-          payload,
-          updatedTemplateFromServer,
-        );
-
-        showToast(gettext("Template details updated successfully."), "Success");
-
-        if (bsModalInstance) bsModalInstance.hide();
-      } catch (err) {
-        console.error("Error updating template metadata:", err);
-        showToast(gettext("Error: ") + err.message, "Error");
-      } finally {
-        store.editingTemplateId = null;
-        store.editingTemplateIndex = null;
-      }
+      await updateExistingTemplate(values, bsModalInstance);
     } else {
-      // Creating a new template
-      let highestId = 1;
-      if (store.slides.length > 0) {
-        store.slides.forEach((slide) => {
-          if (slide.id > highestId) {
-            // Assuming slide.id is numeric, might need parsing if string
-            highestId = slide.id;
-          }
-        });
-      }
-
-      const isBlank = store.currentTemplateSlideIndex === null;
-      // const newId = +highestId + 1; // Ensure numeric. Backend should assign ID.
-
-      const slideData = isBlank
-        ? {
-            // id: newId, // API should assign ID for new slideData, not client
-            elements: [],
-            redoStack: [],
-            undoStack: [],
-            backgroundColor: "#ffffff",
-            name: name, // Default name for blank slide
-            duration: 5, // Default duration
-            savedSnapSettings: {
-              unit: "cells",
-              amount:
-                getDefaultCellSnapForResolution(
-                  store.emulatedWidth,
-                  store.emulatedHeight,
-                ) || 1,
-              isAuto: true,
-              snapEnabled: false,
-            },
-          }
-        : {
-            ...structuredClone(store.slides[store.currentTemplateSlideIndex]),
-            // id: newId, // API should assign ID
-            name: store.slides[store.currentTemplateSlideIndex].name, // Keep original name or use new name?
-          };
-      // Remove template specific IDs if copying from another template
-      delete slideData.templateId;
-      delete slideData.templateOriginalName;
-      delete slideData.categoryId;
-      delete slideData.tagIds;
-      delete slideData.aspect_ratio;
-
-      const payload = {
-        name: name,
-        category_id: categoryId ? parseInt(categoryId) : null,
-        tag_ids: tag_ids,
-        aspect_ratio: aspectRatio,
-        slide_data: slideData,
-        // Prefer the resolution derived from the selected aspect ratio.
-        preview_width: selectedResolution.width || store.emulatedWidth || 1920,
-        preview_height:
-          selectedResolution.height || store.emulatedHeight || 1080,
-        // organisation_id is part of the URL for POST
-      };
-
-      try {
-        const resp = await fetch(
-          `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`, // Use parentOrgID from import
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          },
-        );
-        if (!resp.ok) {
-          const errTxt = await resp.text();
-          console.error("Failed to save template:", errTxt);
-          showToast(gettext("Failed to save template: ") + errTxt, "Error");
-          return;
-        }
-        const savedTemplate = await resp.json();
-        showToast(gettext("Template saved: ") + savedTemplate.name, "Success");
-        await fetchUnifiedTemplates(); // This might be for a different template list
-
-        if (
-          queryParams.mode === "template_editor" ||
-          queryParams.mode === "suborg_templates"
-        ) {
-          await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
-          const newTemplateIndex = store.slides.findIndex(
-            (slide) => slide.templateId === savedTemplate.id,
-          );
-          if (newTemplateIndex !== -1) {
-            store.currentSlideIndex = newTemplateIndex;
-            loadSlide(store.slides[newTemplateIndex]); // Load the newly created and selected template
-            updateResolution(selectedResolution);
-
-            renderHooks.updateSlideSelector(); // Update selector to highlight new template
-            // Ensure proper scaling after adding slide from template
-            const previewContainer =
-              document.querySelector(".preview-column .preview-container") ||
-              document.querySelector(".slide-canvas .preview-container");
-            if (previewContainer) {
-              scaleSlide(previewContainer);
-            }
-          }
-        }
-
-        if (bsModalInstance) bsModalInstance.hide();
-
-        store.currentTemplateSlideIndex = null;
-      } catch (err) {
-        console.error("Error saving template:", err);
-        showToast(gettext("Error: ") + err.message, "Error");
-      }
+      await createNewTemplate(values, bsModalInstance);
     }
+
     refreshTemplateFilterOptions();
   });
 }

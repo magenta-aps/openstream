@@ -276,256 +276,252 @@ function refreshSelectedShapeSVG(elementData) {
   }
 }
 
+/**
+ * Build the shape-picker popover (one button per shape type) and a delegated
+ * click handler that applies the chosen shape to the selected element.
+ */
+function setupShapeTypePopover(shapeTypePopoverBtn) {
+  // Build popover content with shape buttons
+  const shapeTypeContent = document.createElement("div");
+  shapeTypeContent.classList.add("d-flex", "gap-2", "flex-wrap", "p-2");
+  const shapeTypes = Object.keys(shapeMap);
+  shapeTypes.forEach((shapeType) => {
+    const btn = document.createElement("button");
+    btn.classList.add(
+      "btn",
+      "btn-outline-secondary",
+      "btn-sm",
+      "shape-type-btn",
+    );
+    btn.style.width = "35px";
+    btn.style.height = "35px";
+    btn.style.padding = "5px";
+    btn.style.overflow = "hidden";
+    btn.style.boxSizing = "border-box";
+    // Use a non-scaling-stroke preview for toolbar buttons so they look consistent
+    btn.innerHTML = getShapeSVG(
+      shapeType,
+      "#000000",
+      "#000000",
+      "scale",
+      { h: "center", v: "middle" },
+      10,
+      false,
+    );
+    btn.title = SHAPE_LABELS[shapeType] || shapeType;
+    // expose the shape type for delegated handling
+    btn.dataset.shapeType = shapeType;
+    shapeTypeContent.appendChild(btn);
+  });
+
+  if (shapeTypePopoverBtn) {
+    // Ensure the popover content is ready
+    new bootstrap.Popover(shapeTypePopoverBtn, {
+      content: shapeTypeContent,
+      html: true,
+      placement: "bottom",
+      trigger: "click",
+      container: "body",
+    });
+  }
+
+  // Delegated click handler for shape type buttons in the popover
+  document.addEventListener("click", (e) => {
+    const clicked = e.target.closest(".shape-type-btn");
+    if (!clicked) return;
+    if (
+      window.selectedElementForUpdate &&
+      window.selectedElementForUpdate.element.type === "shape"
+    ) {
+      pushCurrentSlideState();
+      const elementData = window.selectedElementForUpdate.element;
+      const shapeType = clicked.dataset.shapeType;
+      elementData.shape = shapeType;
+      refreshSelectedShapeSVG(elementData);
+      const popover = bootstrap.Popover.getInstance(shapeTypePopoverBtn);
+      if (popover) {
+        popover.hide();
+      }
+    }
+  });
+}
+
+/**
+ * Wire a shape color button (fill or stroke): seed its swatch from the selected
+ * element and open the color palette on click, writing the chosen color to the
+ * given element property.
+ */
+function setupShapeColorButton(btn, colorProperty) {
+  if (!btn) return;
+
+  if (
+    window.selectedElementForUpdate &&
+    window.selectedElementForUpdate.element[colorProperty]
+  ) {
+    btn.style.border = `3px solid ${window.selectedElementForUpdate.element[colorProperty]}`;
+  }
+  btn.addEventListener("click", () => {
+    if (
+      window.selectedElementForUpdate &&
+      window.selectedElementForUpdate.element.type === "shape"
+    ) {
+      showColorPalette(btn, (chosenColor) => {
+        if (chosenColor) {
+          pushCurrentSlideState();
+          const elementData = window.selectedElementForUpdate.element;
+          elementData[colorProperty] = chosenColor;
+          btn.style.border = `3px solid ${chosenColor}`;
+          refreshSelectedShapeSVG(elementData);
+        }
+      });
+    }
+  });
+}
+
+/** Wire the outline visibility toggle (icon + active state + element.useOutline). */
+function setupShapeOutlineToggle(outlineToggleBtn) {
+  if (!outlineToggleBtn) return;
+
+  const ensureOutlineToggleIcon = () => {
+    let iconEl = outlineToggleBtn.querySelector(".material-symbols-outlined");
+    if (!iconEl) {
+      iconEl = document.createElement("i");
+      iconEl.classList.add("material-symbols-outlined");
+      outlineToggleBtn.prepend(iconEl);
+    }
+    return iconEl;
+  };
+  const syncOutlineToggleIcon = (isEnabled) => {
+    const iconEl = ensureOutlineToggleIcon();
+    iconEl.textContent = isEnabled ? "visibility" : "visibility_off";
+  };
+  // Initialize toggle state
+  if (
+    window.selectedElementForUpdate &&
+    window.selectedElementForUpdate.element.useOutline !== undefined
+  ) {
+    const isOutlineEnabled = window.selectedElementForUpdate.element.useOutline;
+    outlineToggleBtn.classList.toggle("active", isOutlineEnabled);
+    syncOutlineToggleIcon(isOutlineEnabled);
+  } else {
+    syncOutlineToggleIcon(true);
+  }
+
+  outlineToggleBtn.addEventListener("click", () => {
+    if (
+      window.selectedElementForUpdate &&
+      window.selectedElementForUpdate.element.type === "shape"
+    ) {
+      pushCurrentSlideState();
+      const elementData = window.selectedElementForUpdate.element;
+      elementData.useOutline = !elementData.useOutline;
+
+      // Update button appearance
+      outlineToggleBtn.classList.toggle("active", elementData.useOutline);
+      syncOutlineToggleIcon(elementData.useOutline);
+
+      // Update the shape rendering
+      refreshSelectedShapeSVG(elementData);
+    }
+  });
+}
+
+/** Wire the scale/stretch fit-mode radios and keep their labels in sync. */
+function setupShapeSizingRadios(shapeToolbar, scaleLabel, stretchLabel) {
+  // Scope the radio inputs to the toolbar to avoid global collisions
+  const scaleRadio =
+    shapeToolbar.querySelector("#shape-size-scale") ||
+    document.getElementById("shape-size-scale");
+  const stretchRadio =
+    shapeToolbar.querySelector("#shape-size-stretch") ||
+    document.getElementById("shape-size-stretch");
+  if (!scaleRadio || !stretchRadio) {
+    // Radios not present; nothing to wire
+    return;
+  }
+
+  // initialize state
+  if (
+    window.selectedElementForUpdate &&
+    window.selectedElementForUpdate.element.fitMode === "stretch"
+  ) {
+    stretchRadio.checked = true;
+    stretchLabel.classList.add("active");
+  } else {
+    scaleRadio.checked = true;
+    scaleLabel.classList.add("active");
+  }
+
+  scaleRadio.addEventListener("change", () => {
+    if (
+      scaleRadio.checked &&
+      window.selectedElementForUpdate &&
+      window.selectedElementForUpdate.element.type === "shape"
+    ) {
+      pushCurrentSlideState();
+      const elementData = window.selectedElementForUpdate.element;
+      elementData.fitMode = "scale";
+      refreshSelectedShapeSVG(elementData);
+      scaleLabel.classList.add("active");
+      stretchLabel.classList.remove("active");
+    }
+  });
+
+  stretchRadio.addEventListener("change", () => {
+    if (
+      stretchRadio.checked &&
+      window.selectedElementForUpdate &&
+      window.selectedElementForUpdate.element.type === "shape"
+    ) {
+      pushCurrentSlideState();
+      const elementData = window.selectedElementForUpdate.element;
+      elementData.fitMode = "stretch";
+      refreshSelectedShapeSVG(elementData);
+      stretchLabel.classList.add("active");
+      scaleLabel.classList.remove("active");
+    }
+  });
+}
+
 export function initShape() {
   // Setup the shape toolbar by wiring the existing HBS structure.
   const shapeToolbar = document.querySelector(".shape-element-toolbar");
-  if (shapeToolbar) {
-    // ensure consistent styling
-    shapeToolbar.classList.remove(
-      "bg-light",
-      "rounded",
-      "shadow-sm",
-      "justify-content-space-between",
-    );
-    shapeToolbar.classList.add("element-type-toolbar");
+  if (!shapeToolbar) {
+    return;
+  }
 
-    // Find elements created by the HBS template
-    const shapeTypePopoverBtn = shapeToolbar.querySelector("#shape-change-btn");
-    const fillBtn = shapeToolbar.querySelector("#shape-fill-btn");
-    const outlineBtn = shapeToolbar.querySelector("#shape-outline-btn");
-    const outlineToggleBtn = shapeToolbar.querySelector(
-      "#shape-outline-toggle-btn",
-    );
-    // The radio partial renders an <input id="..."> and a <label for="...">.
-    // Query the label by its for-attribute so we still find the associated label
-    // after switching to the `base/form/radio` partial which doesn't add label IDs.
-    const scaleLabel = shapeToolbar.querySelector(
-      'label[for="shape-size-scale"]',
-    );
-    const stretchLabel = shapeToolbar.querySelector(
-      'label[for="shape-size-stretch"]',
-    );
+  // ensure consistent styling
+  shapeToolbar.classList.remove(
+    "bg-light",
+    "rounded",
+    "shadow-sm",
+    "justify-content-space-between",
+  );
+  shapeToolbar.classList.add("element-type-toolbar");
 
-    // Build popover content with shape buttons
-    const shapeTypeContent = document.createElement("div");
-    shapeTypeContent.classList.add("d-flex", "gap-2", "flex-wrap", "p-2");
-    const shapeTypes = Object.keys(shapeMap);
-    shapeTypes.forEach((shapeType) => {
-      const btn = document.createElement("button");
-      btn.classList.add(
-        "btn",
-        "btn-outline-secondary",
-        "btn-sm",
-        "shape-type-btn",
-      );
-      btn.style.width = "35px";
-      btn.style.height = "35px";
-      btn.style.padding = "5px";
-      btn.style.overflow = "hidden";
-      btn.style.boxSizing = "border-box";
-      // Use a non-scaling-stroke preview for toolbar buttons so they look consistent
-      btn.innerHTML = getShapeSVG(
-        shapeType,
-        "#000000",
-        "#000000",
-        "scale",
-        { h: "center", v: "middle" },
-        10,
-        false,
-      );
-      btn.title = SHAPE_LABELS[shapeType] || shapeType;
-      // expose the shape type for delegated handling
-      btn.dataset.shapeType = shapeType;
-      shapeTypeContent.appendChild(btn);
-    });
+  // Find elements created by the HBS template
+  const shapeTypePopoverBtn = shapeToolbar.querySelector("#shape-change-btn");
+  const fillBtn = shapeToolbar.querySelector("#shape-fill-btn");
+  const outlineBtn = shapeToolbar.querySelector("#shape-outline-btn");
+  const outlineToggleBtn = shapeToolbar.querySelector(
+    "#shape-outline-toggle-btn",
+  );
+  // The radio partial renders an <input id="..."> and a <label for="...">.
+  // Query the label by its for-attribute so we still find the associated label
+  // after switching to the `base/form/radio` partial which doesn't add label IDs.
+  const scaleLabel = shapeToolbar.querySelector(
+    'label[for="shape-size-scale"]',
+  );
+  const stretchLabel = shapeToolbar.querySelector(
+    'label[for="shape-size-stretch"]',
+  );
 
-    if (shapeTypePopoverBtn) {
-      // Ensure the popover content is ready
-      new bootstrap.Popover(shapeTypePopoverBtn, {
-        content: shapeTypeContent,
-        html: true,
-        placement: "bottom",
-        trigger: "click",
-        container: "body",
-      });
-    }
+  setupShapeTypePopover(shapeTypePopoverBtn);
+  setupShapeColorButton(fillBtn, "fill");
+  setupShapeColorButton(outlineBtn, "stroke");
+  setupShapeOutlineToggle(outlineToggleBtn);
 
-    // Delegated click handler for shape type buttons in the popover
-    document.addEventListener("click", (e) => {
-      const clicked = e.target.closest(".shape-type-btn");
-      if (!clicked) return;
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.type === "shape"
-      ) {
-        pushCurrentSlideState();
-        const elementData = window.selectedElementForUpdate.element;
-        const shapeType = clicked.dataset.shapeType;
-        elementData.shape = shapeType;
-        refreshSelectedShapeSVG(elementData);
-        const popover = bootstrap.Popover.getInstance(shapeTypePopoverBtn);
-        if (popover) {
-          popover.hide();
-        }
-      }
-    });
-
-    // Fill color
-    if (fillBtn) {
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.fill
-      ) {
-        fillBtn.style.border = `3px solid ${window.selectedElementForUpdate.element.fill}`;
-      }
-      fillBtn.addEventListener("click", () => {
-        if (
-          window.selectedElementForUpdate &&
-          window.selectedElementForUpdate.element.type === "shape"
-        ) {
-          showColorPalette(fillBtn, (chosenColor) => {
-            if (chosenColor) {
-              pushCurrentSlideState();
-              const elementData = window.selectedElementForUpdate.element;
-              elementData.fill = chosenColor;
-              fillBtn.style.border = `3px solid ${chosenColor}`;
-              refreshSelectedShapeSVG(elementData);
-            }
-          });
-        }
-      });
-    }
-
-    // Outline color
-    if (outlineBtn) {
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.stroke
-      ) {
-        outlineBtn.style.border = `3px solid ${window.selectedElementForUpdate.element.stroke}`;
-      }
-      outlineBtn.addEventListener("click", () => {
-        if (
-          window.selectedElementForUpdate &&
-          window.selectedElementForUpdate.element.type === "shape"
-        ) {
-          showColorPalette(outlineBtn, (chosenColor) => {
-            if (chosenColor) {
-              pushCurrentSlideState();
-              const elementData = window.selectedElementForUpdate.element;
-              elementData.stroke = chosenColor;
-              outlineBtn.style.border = `3px solid ${chosenColor}`;
-              refreshSelectedShapeSVG(elementData);
-            }
-          });
-        }
-      });
-    }
-
-    // Outline toggle
-    if (outlineToggleBtn) {
-      const ensureOutlineToggleIcon = () => {
-        let iconEl = outlineToggleBtn.querySelector(
-          ".material-symbols-outlined",
-        );
-        if (!iconEl) {
-          iconEl = document.createElement("i");
-          iconEl.classList.add("material-symbols-outlined");
-          outlineToggleBtn.prepend(iconEl);
-        }
-        return iconEl;
-      };
-      const syncOutlineToggleIcon = (isEnabled) => {
-        const iconEl = ensureOutlineToggleIcon();
-        iconEl.textContent = isEnabled ? "visibility" : "visibility_off";
-      };
-      // Initialize toggle state
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.useOutline !== undefined
-      ) {
-        const isOutlineEnabled =
-          window.selectedElementForUpdate.element.useOutline;
-        outlineToggleBtn.classList.toggle("active", isOutlineEnabled);
-        syncOutlineToggleIcon(isOutlineEnabled);
-      } else {
-        syncOutlineToggleIcon(true);
-      }
-
-      outlineToggleBtn.addEventListener("click", () => {
-        if (
-          window.selectedElementForUpdate &&
-          window.selectedElementForUpdate.element.type === "shape"
-        ) {
-          pushCurrentSlideState();
-          const elementData = window.selectedElementForUpdate.element;
-          elementData.useOutline = !elementData.useOutline;
-
-          // Update button appearance
-          outlineToggleBtn.classList.toggle("active", elementData.useOutline);
-          syncOutlineToggleIcon(elementData.useOutline);
-
-          // Update the shape rendering
-          refreshSelectedShapeSVG(elementData);
-        }
-      });
-    }
-
-    // Sizing radios
-    if (scaleLabel && stretchLabel) {
-      // Scope the radio inputs to the toolbar to avoid global collisions
-      const scaleRadio =
-        shapeToolbar.querySelector("#shape-size-scale") ||
-        document.getElementById("shape-size-scale");
-      const stretchRadio =
-        shapeToolbar.querySelector("#shape-size-stretch") ||
-        document.getElementById("shape-size-stretch");
-      if (!scaleRadio || !stretchRadio) {
-        // Radios not present; nothing to wire
-        return;
-      }
-
-      // initialize state
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.fitMode === "stretch"
-      ) {
-        stretchRadio.checked = true;
-        stretchLabel.classList.add("active");
-      } else {
-        scaleRadio.checked = true;
-        scaleLabel.classList.add("active");
-      }
-
-      scaleRadio.addEventListener("change", () => {
-        if (
-          scaleRadio.checked &&
-          window.selectedElementForUpdate &&
-          window.selectedElementForUpdate.element.type === "shape"
-        ) {
-          pushCurrentSlideState();
-          const elementData = window.selectedElementForUpdate.element;
-          elementData.fitMode = "scale";
-          refreshSelectedShapeSVG(elementData);
-          scaleLabel.classList.add("active");
-          stretchLabel.classList.remove("active");
-        }
-      });
-
-      stretchRadio.addEventListener("change", () => {
-        if (
-          stretchRadio.checked &&
-          window.selectedElementForUpdate &&
-          window.selectedElementForUpdate.element.type === "shape"
-        ) {
-          pushCurrentSlideState();
-          const elementData = window.selectedElementForUpdate.element;
-          elementData.fitMode = "stretch";
-          refreshSelectedShapeSVG(elementData);
-          stretchLabel.classList.add("active");
-          scaleLabel.classList.remove("active");
-        }
-      });
-    }
+  if (scaleLabel && stretchLabel) {
+    setupShapeSizingRadios(shapeToolbar, scaleLabel, stretchLabel);
   }
 }
