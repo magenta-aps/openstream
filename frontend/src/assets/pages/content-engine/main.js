@@ -23,6 +23,16 @@ import {
   initSlideshowPlayerMode,
   scaleAllSlides,
 } from "./modules/core/renderSlide.js";
+import { registerRenderHooks } from "./modules/core/renderHooks.js";
+import {
+  selectElement,
+  deselectElement,
+  hideElementToolbars,
+} from "./modules/core/elementSelector.js";
+import { makeDraggable, makeResizable } from "./modules/core/gridResizer.js";
+import { updateSlideSelector } from "./modules/core/slideSelector.js";
+import { playSlideshow } from "./modules/core/slideshowPlayer.js";
+import { addLockIndicatorsToElements } from "./modules/element_formatting/lockElement.js";
 import {
   fetchSlideshow,
   initAutoSave,
@@ -87,6 +97,19 @@ updateNavbarBranchName();
 
 // Sync grid configuration with CSS custom properties
 syncGridConfigWithCSS();
+
+// Wire renderSlide's interaction hooks before any slide is rendered. This is
+// the dependency-inversion seam that keeps renderSlide.js out of import cycles.
+registerRenderHooks({
+  selectElement,
+  deselectElement,
+  hideElementToolbars,
+  makeDraggable,
+  makeResizable,
+  updateSlideSelector,
+  playSlideshow,
+  addLockIndicatorsToElements,
+});
 
 // Initialize status bar
 initStatusBar();

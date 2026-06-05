@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
+import { renderHooks } from "./renderHooks.js";
 import {
   autoHyphenate,
   selectedBranchID,
@@ -136,7 +136,7 @@ export async function fetchSlideshow(slideshowId) {
         }, 100); // Small delay to ensure DOM is ready
       }
 
-      updateSlideSelector();
+      renderHooks.updateSlideSelector();
     } finally {
       resumePersistedNotifications();
     }

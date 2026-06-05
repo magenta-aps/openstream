@@ -24,17 +24,12 @@ import { _renderBlur } from "../element_formatting/blur.js";
 import { _renderGrayscale } from "../element_formatting/grayscale.js";
 import { getElementRenderer } from "../elements/elementRendererRegistry.js";
 import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
-import {
-  hideElementToolbars,
-  selectElement,
-  deselectElement,
-} from "./elementSelector.js";
-import { makeDraggable, makeResizable } from "./gridResizer.js";
-import { updateSlideSelector } from "./slideSelector.js";
-import { playSlideshow } from "./slideshowPlayer.js";
+// Interaction modules (selection, drag/resize, slide selector, player, lock
+// indicators) are called through renderHooks to avoid import cycles — they are
+// wired in at startup by registerRenderHooks() in main.js.
+import { renderHooks } from "./renderHooks.js";
 import { enterPlayerMode } from "./playerMode.js";
 import { store } from "./slideStore.js";
-import { addLockIndicatorsToElements } from "../element_formatting/lockElement.js";
 import {
   updateAllSlidesZoom,
   getCurrentZoomInfo,
@@ -289,7 +284,7 @@ export function loadSlide(
     gridContainer.addEventListener("click", (event) => {
       // Only deselect if clicking directly on the grid container (empty space), not on child elements
       if (event.target === gridContainer) {
-        deselectElement();
+        renderHooks.deselectElement();
       }
     });
     gridContainer.addEventListener("click", () => {
@@ -308,7 +303,7 @@ export function loadSlide(
 
     // Add listeners here too
     gridContainer.addEventListener("click", () => {
-      hideElementToolbars();
+      renderHooks.hideElementToolbars();
       window.selectedElementForUpdate = null;
       store.selectedElement = null;
     });
@@ -375,7 +370,7 @@ export function loadSlide(
     }
 
     // Add lock indicators to locked elements in template editor mode
-    addLockIndicatorsToElements();
+    renderHooks.addLockIndicatorsToElements();
   }
 }
 
@@ -679,7 +674,7 @@ async function _startSlideshowPlayer() {
     // Not interactive mode: ensure any player-mode class is removed
 
     if (store.slides.length > 0) {
-      await playSlideshow(false);
+      await renderHooks.playSlideshow(false);
     }
   }
   renderPersistentElements();
@@ -961,9 +956,9 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
 
         ev.stopPropagation();
 
-        selectElement(container, el);
+        renderHooks.selectElement(container, el);
       });
-      makeDraggable(container, el);
+      renderHooks.makeDraggable(container, el);
       // For tiptap-textboxes, calculate the minimum height in pixels needed to fit the largest font size in the content (including padding)
       const resizeOptions =
         el.type === "tiptap-textbox"
@@ -977,7 +972,7 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
               },
             }
           : {};
-      makeResizable(container, el, resizeOptions);
+      renderHooks.makeResizable(container, el, resizeOptions);
     } else {
       // Visual only; don't attach interactive handlers
       container.style.cursor = "default";
@@ -1009,7 +1004,7 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
           if (store.slides[el.goToSlideIndex]) {
             store.currentSlideIndex = el.goToSlideIndex;
             loadSlide(store.slides[el.goToSlideIndex]);
-            updateSlideSelector();
+            renderHooks.updateSlideSelector();
           }
         } catch (err) {
           console.warn(
@@ -1019,7 +1014,7 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
           if (store.slides[el.goToSlideIndex]) {
             store.currentSlideIndex = el.goToSlideIndex;
             loadSlide(store.slides[el.goToSlideIndex]);
-            updateSlideSelector();
+            renderHooks.updateSlideSelector();
           }
         }
       });
@@ -1231,6 +1226,6 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
     store.selectedElementData.id === el.id &&
     store.selectedElement !== container
   ) {
-    selectElement(container, el);
+    renderHooks.selectElement(container, el);
   }
 }

@@ -13,7 +13,7 @@ import {
 } from "../../../../utils/utils.js";
 import { fetchAllOrgTemplatesAndPopulateStore } from "../core/templateDataManager.js"; // Removed initTemplateEditor
 import { loadSlide, scaleAllSlides } from "../core/renderSlide.js";
-import { updateSlideSelector } from "../core/slideSelector.js";
+import { renderHooks } from "../core/renderHooks.js";
 import { scaleSlide } from "../core/renderSlide.js";
 import { updateResolution } from "../core/virutalPreviewResolution.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -190,7 +190,7 @@ function applyTemplateMetadataLocally(
     targetSlide.preview_height = metadataUpdate.preview_height;
   }
 
-  updateSlideSelector();
+  renderHooks.updateSlideSelector();
 
   if (templateIndex === store.currentSlideIndex && targetSlide) {
     if (nextAspect !== previousAspect) {
@@ -806,7 +806,7 @@ if (confirmBtn) {
             loadSlide(store.slides[newTemplateIndex]); // Load the newly created and selected template
             updateResolution(selectedResolution);
 
-            updateSlideSelector(); // Update selector to highlight new template
+            renderHooks.updateSlideSelector(); // Update selector to highlight new template
             // Ensure proper scaling after adding slide from template
             const previewContainer =
               document.querySelector(".preview-column .preview-container") ||
