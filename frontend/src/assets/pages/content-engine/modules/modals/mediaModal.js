@@ -342,6 +342,197 @@ export function createUploadEditModals(
   return { uploadMediaElements, editMediaElements };
 }
 
+/**
+ * Build the currentAcceptString from initialFilters.file_types.
+ * Falls back to all known MIME types when no specific filter is supplied.
+ * @param {Object} initialFilters
+ */
+function updateAcceptString(initialFilters) {
+  const allowedTypes = initialFilters.file_types;
+  if (allowedTypes && Array.isArray(allowedTypes) && allowedTypes.length > 0) {
+    currentAcceptString = allowedTypes
+      .map((ext) => mimeTypeMap[ext.toLowerCase()] || `.${ext.toLowerCase()}`)
+      .join(",");
+  } else {
+    // Default: accept all known types if no specific filter is passed
+    currentAcceptString = Object.values(mimeTypeMap).join(",");
+  }
+}
+
+/**
+ * Return the inline HTML for a grid-item thumbnail (video or image).
+ * @param {Object} file
+ * @returns {string}
+ */
+function buildMediaPreviewHTML(file) {
+  if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+    return `
+            <video loop muted playsinline>
+              <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">
+              Your browser does not support the video tag.
+            </video>`;
+  }
+  return `
+            <img src="${file.file_url}" alt="${file.title}">`;
+}
+
+/**
+ * Return the dropdown action-button HTML for a grid item.
+ * Owned files get both Edit and Preview; others get Preview only.
+ * @param {Object} file
+ * @returns {string}
+ */
+function buildMediaActionButtonHTML(file) {
+  if (file.is_owned_by_branch) {
+    // Show edit and preview actions btns
+    return `<div class="dropdown">
+                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li>
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center edit-media-btn">
+                      <span class="material-symbols-outlined">edit</span> ${gettext("Edit")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
+                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                </ul>
+            </div>`;
+  }
+  // Show preview action btn only
+  return `<div class="dropdown">
+                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
+                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                </ul>
+            </div>`;
+}
+
+/**
+ * Build one complete media-grid item element (thumbnail + info bar + listeners).
+ * @param {Object} file
+ * @returns {HTMLDivElement}
+ */
+function buildMediaBox(file) {
+  const mediaBox = document.createElement("div");
+  mediaBox.className = "image-box d-flex flex-column";
+
+  // Set innerHTML for the main mediaBox
+  mediaBox.innerHTML = `
+          <div class="checkerboard-bg">
+            ${buildMediaPreviewHTML(file)}
+          </div>
+        `;
+
+  // Create the bottom info section
+  const infoDiv = document.createElement("div");
+  infoDiv.className = "media-info d-flex gap-1 align-items-center mt-2";
+
+  const titleP = document.createElement("p");
+  titleP.className = "media-title small flex-grow-1 m-0 text-truncate";
+  titleP.title = `${file.title}.${file.file_type?.toLowerCase()}`;
+  titleP.textContent = `${file.title}.${file.file_type?.toLowerCase()}`;
+  infoDiv.appendChild(titleP);
+
+  infoDiv.insertAdjacentHTML("beforeend", buildMediaActionButtonHTML(file));
+  mediaBox.appendChild(infoDiv);
+
+  mediaBox.addEventListener("click", (e) => {
+    if (e.target.closest(".dropdown")) {
+      return;
+    }
+    if (bsMediaListModal) {
+      bsMediaListModal.hide();
+    }
+    if (currentOnSelectCallback) {
+      currentOnSelectCallback(file.id);
+    }
+  });
+
+  const editButton = infoDiv.querySelector(".edit-media-btn");
+  editButton?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    currentlyEditingMedia = file;
+    editMediaClicked();
+  });
+
+  const previewBtn = mediaBox.querySelector(".preview-media-btn");
+  previewBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    currentlyEditingMedia = file;
+    openPreviewMediaModal();
+  });
+
+  return mediaBox;
+}
+
+/**
+ * Clear the grid and populate it with result items, or show a "no results" message.
+ * @param {HTMLElement} mediaGrid
+ * @param {Object[]} results
+ */
+function populateMediaGrid(mediaGrid, results) {
+  mediaGrid.innerHTML = "";
+  if (results.length === 0) {
+    const currentInputTypeText =
+      currentInputType === gettext("Image")
+        ? gettext("No images found")
+        : gettext("No videos found");
+
+    mediaGrid.insertAdjacentHTML(
+      "beforeend",
+      `
+      <div class="alert alert-primary fw-bold fs-4 w-100 text-center">${currentInputTypeText}</div>
+      `,
+    );
+  } else {
+    results.forEach((file) => mediaGrid.appendChild(buildMediaBox(file)));
+  }
+}
+
+/**
+ * Replace the pagination widget below the grid with one reflecting the current page data.
+ * @param {Object} data - paginated API response
+ */
+function updateMediaPagination(data) {
+  const paginationWrapper = document.querySelector("#media-pagination-wrapper");
+  paginationWrapper.innerHTML = "";
+  paginationWrapper.appendChild(
+    createPageSelector(data, (newPage) =>
+      displayMediaModal(
+        newPage,
+        currentOnSelectCallback,
+        currentInitialFilters,
+      ),
+    ),
+  );
+}
+
+/**
+ * Update the modal header labels to reflect the current input type (Image / Video).
+ */
+function updateMediaModalLabels() {
+  const typeLabel =
+    currentInputType === gettext("Image") ? gettext("Image") : gettext("Video");
+
+  document.querySelector("#fileTypeName").textContent = typeLabel;
+
+  const mediaListLabel = document.querySelector("#mediaListLabel");
+  if (mediaListLabel) {
+    mediaListLabel.textContent = `${gettext("Insert")} ${typeLabel}`;
+  }
+}
+
 export async function displayMediaModal(
   page = currentPage,
   onSelectCallback,
@@ -369,16 +560,7 @@ export async function displayMediaModal(
   currentOnSelectCallback = onSelectCallback;
   currentInitialFilters = initialFilters; // Store initial filters for pagination/refresh
 
-  // Determine the accept string based on filters
-  const allowedTypes = initialFilters.file_types;
-  if (allowedTypes && Array.isArray(allowedTypes) && allowedTypes.length > 0) {
-    currentAcceptString = allowedTypes
-      .map((ext) => mimeTypeMap[ext.toLowerCase()] || `.${ext.toLowerCase()}`)
-      .join(",");
-  } else {
-    // Default: accept all known types if no specific filter is passed
-    currentAcceptString = Object.values(mimeTypeMap).join(",");
-  }
+  updateAcceptString(initialFilters);
 
   if (firstOpeningFlag) {
     await initMediaModalInternal(); // Internal init on first open
@@ -398,149 +580,10 @@ export async function displayMediaModal(
     const data = await fetchMedia(page, filters);
 
     currentPage = data?.current_page ?? currentPage;
-    const mediaGrid = document.getElementById("imageGrid");
 
-    mediaGrid.innerHTML = "";
-    if (data.results.length === 0) {
-      const currentInputTypeText =
-        currentInputType === gettext("Image")
-          ? gettext("No images found")
-          : gettext("No videos found");
-
-      mediaGrid.insertAdjacentHTML(
-        "beforeend",
-        `
-      <div class="alert alert-primary fw-bold fs-4 w-100 text-center">${currentInputTypeText}</div>
-      `,
-      );
-    } else {
-      data.results.forEach((file) => {
-        const mediaBox = document.createElement("div");
-        mediaBox.className = "image-box d-flex flex-column";
-
-        // Conditional rendering for image vs video preview
-        let previewHTML;
-        if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
-          previewHTML = `
-            <video loop muted playsinline>
-              <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">
-              Your browser does not support the video tag.
-            </video>`;
-        } else {
-          previewHTML = `
-            <img src="${file.file_url}" alt="${file.title}">`;
-        }
-
-        // Create the bottom info section
-        const infoDiv = document.createElement("div");
-        infoDiv.className = "media-info d-flex gap-1 align-items-center mt-2";
-
-        const titleP = document.createElement("p");
-        titleP.className = "media-title small flex-grow-1 m-0 text-truncate";
-        titleP.title = `${file.title}.${file.file_type?.toLowerCase()}`;
-        titleP.textContent = `${file.title}.${file.file_type?.toLowerCase()}`;
-        infoDiv.appendChild(titleP);
-
-        // Create and add edit button conditionally
-        let actionButtonHTML;
-        if (file.is_owned_by_branch) {
-          // Show edit and preview actions btns
-          actionButtonHTML = `<div class="dropdown">
-                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <span class="material-symbols-outlined">more_horiz</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
-                  <li>
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center edit-media-btn">
-                      <span class="material-symbols-outlined">edit</span> ${gettext("Edit")}
-                    </button>
-                  </li>
-                  <li class="mt-2">
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
-                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
-                    </button>
-                  </li>
-                </ul>
-            </div>`;
-        } else {
-          // Show preview action btn only
-          actionButtonHTML = `<div class="dropdown">
-                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <span class="material-symbols-outlined">more_horiz</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
-                  <li class="mt-2">
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
-                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
-                    </button>
-                  </li>
-                </ul>
-            </div>`;
-        }
-
-        // Set innerHTML for the main mediaBox
-        mediaBox.innerHTML = `
-          <div class="checkerboard-bg">
-            ${previewHTML}
-          </div>
-        `;
-
-        infoDiv.insertAdjacentHTML("beforeend", actionButtonHTML);
-        mediaBox.appendChild(infoDiv);
-
-        mediaBox.addEventListener("click", (e) => {
-          if (e.target.closest(".dropdown")) {
-            return;
-          }
-          if (bsMediaListModal) {
-            bsMediaListModal.hide();
-          }
-          if (currentOnSelectCallback) {
-            currentOnSelectCallback(file.id);
-          }
-        });
-
-        const editButton = infoDiv.querySelector(".edit-media-btn");
-        editButton?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          currentlyEditingMedia = file;
-          editMediaClicked();
-        });
-
-        const previewBtn = mediaBox.querySelector(".preview-media-btn");
-        previewBtn?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          currentlyEditingMedia = file;
-          openPreviewMediaModal();
-        });
-
-        mediaGrid.appendChild(mediaBox);
-      });
-    }
-
-    const paginationWrapper = document.querySelector(
-      "#media-pagination-wrapper",
-    );
-    paginationWrapper.innerHTML = "";
-    paginationWrapper.appendChild(
-      createPageSelector(data, (newPage) =>
-        displayMediaModal(
-          newPage,
-          currentOnSelectCallback,
-          currentInitialFilters,
-        ),
-      ),
-    );
-
-    document.querySelector("#fileTypeName").textContent =
-      currentInputType === gettext("Image")
-        ? gettext("Image")
-        : gettext("Video");
-
-    const mediaListLabel = document.querySelector("#mediaListLabel");
-    if (mediaListLabel) {
-      mediaListLabel.textContent = `${gettext("Insert")} ${currentInputType === gettext("Image") ? gettext("Image") : gettext("Video")}`;
-    }
+    populateMediaGrid(document.getElementById("imageGrid"), data.results);
+    updateMediaPagination(data);
+    updateMediaModalLabels();
 
     if (bsMediaListModal) {
       bsMediaListModal.show();

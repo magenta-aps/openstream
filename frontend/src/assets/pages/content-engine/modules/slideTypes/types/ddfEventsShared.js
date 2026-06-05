@@ -1299,6 +1299,16 @@ export const DDFEventsSharedMixin = {
     categoryContainer,
     previewList,
   }) {
+    this._attachKommuneListeners({ signal, kommuneSelect });
+    this._attachLibraryContainerListeners({ signal, libraryContainer });
+    this._attachCategoryContainerListeners({ signal, categoryContainer });
+    this._attachSelectAllListeners({ signal });
+    this._attachModeListeners({ signal });
+    this._attachFilterListeners({ signal });
+    this._attachPreviewListListeners({ signal, previewList });
+  },
+
+  _attachKommuneListeners({ signal, kommuneSelect }) {
     kommuneSelect.addEventListener(
       "change",
       (event) => {
@@ -1316,7 +1326,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachLibraryContainerListeners({ signal, libraryContainer }) {
     libraryContainer.addEventListener(
       "click",
       (event) => {
@@ -1355,7 +1367,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachCategoryContainerListeners({ signal, categoryContainer }) {
     categoryContainer.addEventListener(
       "change",
       (event) => {
@@ -1370,7 +1384,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachSelectAllListeners({ signal }) {
     document.getElementById("librarySelectAll")?.addEventListener(
       "change",
       (event) => {
@@ -1402,7 +1418,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachModeListeners({ signal }) {
     document.getElementById("ddfModeAutomatic")?.addEventListener(
       "change",
       (event) => {
@@ -1424,7 +1442,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachFilterListeners({ signal }) {
     document.getElementById("nrOfDaysInput")?.addEventListener(
       "input",
       () => {
@@ -1458,7 +1478,9 @@ export const DDFEventsSharedMixin = {
       },
       { signal },
     );
+  },
 
+  _attachPreviewListListeners({ signal, previewList }) {
     previewList.addEventListener(
       "change",
       (event) => {

@@ -11,53 +11,54 @@ export function normalizeEventId(value) {
   return text ? text.toLowerCase() : "";
 }
 
+const FREE_KEYWORDS = [
+  "gratis",
+  "free",
+  "fri entre",
+  "fri entré",
+  "fri adgang",
+];
+
+function isFreeText(lower) {
+  return FREE_KEYWORDS.some((keyword) => lower.includes(keyword));
+}
+
+function stripNonNumeric(lower) {
+  return lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
+}
+
+function resolveDecimalSeparator(str, commaCount, dotCount) {
+  if (commaCount > 0 && dotCount > 0) {
+    return str.lastIndexOf(",") > str.lastIndexOf(".")
+      ? str.replace(/\./g, "")
+      : str.replace(/,/g, "");
+  }
+  if (commaCount === 1 && dotCount === 0) return str.replace(/,/g, ".");
+  if (commaCount > 1 && dotCount === 0) return str.replace(/,/g, "");
+  if (dotCount > 1 && commaCount === 0) return str.replace(/\./g, "");
+  return str;
+}
+
 export function normalizePriceValue(value) {
   if (value === null || value === undefined) return null;
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
   }
 
-  let str = String(value).trim();
+  const str = String(value).trim();
   if (!str) return null;
 
   const lower = str.toLowerCase();
-  const freeKeywords = [
-    "gratis",
-    "free",
-    "fri entre",
-    "fri entré",
-    "fri adgang",
-  ];
+  if (isFreeText(lower)) return 0;
 
-  if (freeKeywords.some((keyword) => lower.includes(keyword))) {
-    return 0;
-  }
+  const numeric = stripNonNumeric(lower);
+  if (!numeric) return null;
 
-  str = lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
-  if (!str) return null;
+  const commaCount = (numeric.match(/,/g) || []).length;
+  const dotCount = (numeric.match(/\./g) || []).length;
+  const resolved = resolveDecimalSeparator(numeric, commaCount, dotCount);
 
-  const commaCount = (str.match(/,/g) || []).length;
-  const dotCount = (str.match(/\./g) || []).length;
-
-  if (commaCount > 0 && dotCount > 0) {
-    if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
-      str = str.replace(/\./g, "");
-    } else {
-      str = str.replace(/,/g, "");
-    }
-  }
-
-  if (commaCount === 1 && dotCount === 0) {
-    str = str.replace(/,/g, ".");
-  } else if (commaCount > 1 && dotCount === 0) {
-    str = str.replace(/,/g, "");
-  }
-
-  if (dotCount > 1 && commaCount === 0) {
-    str = str.replace(/\./g, "");
-  }
-
-  const parsed = Number(str);
+  const parsed = Number(resolved);
   return Number.isFinite(parsed) ? parsed : null;
 }
 

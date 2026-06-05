@@ -404,27 +404,10 @@ function attachSectionToggles(panel) {
 
 // ─── Style property listeners ─────────────────────────────────────────────────
 
-function attachStyleListeners(panel) {
+function attachBackgroundColorListeners(panel) {
   const el = () => store.selectedElement;
   const data = () => store.selectedElementData;
 
-  // Apply a background-opacity value to the selected element/data.
-  const applyBgOpacity = (val) => {
-    if (!data() || !el()) return;
-    data().backgroundOpacity = val;
-    if (data().backgroundColor) {
-      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
-    }
-  };
-
-  // Apply a scale value to the selected element/data.
-  const applyScale = (val) => {
-    if (!data() || !el()) return;
-    data().scale = val.toString();
-    el().style.scale = val.toString();
-  };
-
-  // ── Background Color ──────────────────────────────────────────────────────
   const bgSwatch = panel.querySelector('[data-role="bg-color-swatch"]');
   const bgColorText = panel.querySelector('[data-role="bg-color-text"]');
 
@@ -456,8 +439,20 @@ function attachStyleListeners(panel) {
       { allowRemove: true },
     );
   });
+}
 
-  // ── Opacity ───────────────────────────────────────────────────────────────
+function attachOpacityListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
+  const applyBgOpacity = (val) => {
+    if (!data() || !el()) return;
+    data().backgroundOpacity = val;
+    if (data().backgroundColor) {
+      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
+    }
+  };
+
   const bgOpacitySlider = panel.querySelector(
     '[data-role="bg-opacity-slider"]',
   );
@@ -504,8 +499,12 @@ function attachStyleListeners(panel) {
     data().opacity = val;
     el().style.setProperty("opacity", val, "important");
   });
+}
 
-  // ── Border ────────────────────────────────────────────────────────────────
+function attachBorderListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const borderThicknessSlider = panel.querySelector(
     '[data-role="border-thickness-slider"]',
   );
@@ -577,8 +576,12 @@ function attachStyleListeners(panel) {
         applyBorder();
       }),
   );
+}
 
-  // ── Border Radius ─────────────────────────────────────────────────────────
+function attachBorderRadiusListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const brSlider = panel.querySelector('[data-role="border-radius-slider"]');
   const brVal = panel.querySelector('[data-role="border-radius-val"]');
   const brCornerAll = panel.querySelector('[data-role="br-corner-all"]');
@@ -589,6 +592,7 @@ function attachStyleListeners(panel) {
   const brCornerTR = panel.querySelector('[data-role="br-corner-tr"]');
   const brCornerBR = panel.querySelector('[data-role="br-corner-br"]');
   const brCornerBL = panel.querySelector('[data-role="br-corner-bl"]');
+
   const applyBR = () => {
     if (!el() || !data()) return;
     const radius = parseInt(brSlider?.value || 0);
@@ -633,8 +637,12 @@ function attachStyleListeners(panel) {
       applyBR();
     }),
   );
+}
 
-  // ── Box Shadow ────────────────────────────────────────────────────────────
+function attachBoxShadowListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const shadowH = panel.querySelector('[data-role="shadow-h-slider"]');
   const shadowHVal = panel.querySelector('[data-role="shadow-h-val"]');
   const shadowV = panel.querySelector('[data-role="shadow-v-slider"]');
@@ -726,8 +734,12 @@ function attachStyleListeners(panel) {
     }
     if (shadowColorText) shadowColorText.textContent = defaultColor;
   });
+}
 
-  // ── Rotate ────────────────────────────────────────────────────────────────
+function attachRotateListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const rotateSlider = panel.querySelector('[data-role="rotate-slider"]');
   const rotateValEl = panel.querySelector('[data-role="rotate-val"]');
 
@@ -750,8 +762,12 @@ function attachStyleListeners(panel) {
     data().rotation = deg;
     el().style.rotate = `${deg}deg`;
   });
+}
 
-  // ── Blur ──────────────────────────────────────────────────────────────────
+function attachBlurListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const blurSlider = panel.querySelector('[data-role="blur-slider"]');
   const blurValEl = panel.querySelector('[data-role="blur-val"]');
 
@@ -774,8 +790,12 @@ function attachStyleListeners(panel) {
     data().blur = px;
     applyFilter(el(), "blur", `blur(${px}px)`);
   });
+}
 
-  // ── Grayscale ─────────────────────────────────────────────────────────────
+function attachGrayscaleListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const grayscaleSlider = panel.querySelector('[data-role="grayscale-slider"]');
   const grayscaleValEl = panel.querySelector('[data-role="grayscale-val"]');
 
@@ -798,8 +818,18 @@ function attachStyleListeners(panel) {
     data().grayscale = pct;
     applyFilter(el(), "grayscale", `grayscale(${pct}%)`);
   });
+}
 
-  // ── Scale ─────────────────────────────────────────────────────────────────
+function attachScaleListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
+  const applyScale = (val) => {
+    if (!data() || !el()) return;
+    data().scale = val.toString();
+    el().style.scale = val.toString();
+  };
+
   const scaleSlider = panel.querySelector('[data-role="scale-slider"]');
   const scaleValEl = panel.querySelector('[data-role="scale-val"]');
 
@@ -818,8 +848,12 @@ function attachStyleListeners(panel) {
     scaleValEl.value = val.toFixed(1);
     applyScale(val);
   });
+}
 
-  // ── Padding ───────────────────────────────────────────────────────────────
+function attachPaddingListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const paddingSliderEl = panel.querySelector('[data-role="padding-slider"]');
   const paddingValEl = panel.querySelector('[data-role="padding-val"]');
 
@@ -842,8 +876,12 @@ function attachStyleListeners(panel) {
     data().padding = pct + "%";
     el().style.padding = pct + "%";
   });
+}
 
-  // ── Mirror ────────────────────────────────────────────────────────────────
+function attachMirrorListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const mirrorHBtn = panel.querySelector('[data-role="mirror-h"]');
   const mirrorVBtn = panel.querySelector('[data-role="mirror-v"]');
 
@@ -870,6 +908,20 @@ function attachStyleListeners(panel) {
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
+}
+
+function attachStyleListeners(panel) {
+  attachBackgroundColorListeners(panel);
+  attachOpacityListeners(panel);
+  attachBorderListeners(panel);
+  attachBorderRadiusListeners(panel);
+  attachBoxShadowListeners(panel);
+  attachRotateListeners(panel);
+  attachBlurListeners(panel);
+  attachGrayscaleListeners(panel);
+  attachScaleListeners(panel);
+  attachPaddingListeners(panel);
+  attachMirrorListeners(panel);
 }
 
 // ─── Main render ──────────────────────────────────────────────────────────────

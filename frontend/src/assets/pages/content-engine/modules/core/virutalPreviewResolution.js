@@ -149,86 +149,122 @@ function updateResolutionModalToCurrentState() {
   updateResolutionModalSelection(store.emulatedWidth, store.emulatedHeight);
 }
 
+/**
+ * Returns validated {nextWidth, nextHeight} or null if the resolution is invalid.
+ */
+function parseAndValidateResolution(selectedResolution) {
+  const nextWidth = Number(selectedResolution.width);
+  const nextHeight = Number(selectedResolution.height);
+
+  if (!Number.isFinite(nextWidth) || !Number.isFinite(nextHeight)) {
+    console.warn("updateResolution: invalid resolution", selectedResolution);
+    return null;
+  }
+
+  if (nextWidth <= 0 || nextHeight <= 0) {
+    console.warn(
+      "updateResolution: non-positive resolution",
+      selectedResolution,
+    );
+    return null;
+  }
+
+  return { nextWidth, nextHeight };
+}
+
+/**
+ * Writes the current aspect ratio string into every aspect-ratio display element.
+ */
+function syncAspectRatioDisplays(currentAspectRatio) {
+  const aspectRatioElement = document.getElementById("aspect-ratio");
+  if (aspectRatioElement) {
+    aspectRatioElement.innerText = currentAspectRatio;
+  }
+  const aspectRatioValueElement = document.getElementById("aspect-ratio-value");
+  if (aspectRatioValueElement) {
+    aspectRatioValueElement.innerText = currentAspectRatio;
+  }
+}
+
+/**
+ * In template-editor / suborg_templates mode, stamps the new aspect ratio onto
+ * the current template object.
+ */
+function updateTemplateAspectRatioIfNeeded(currentAspectRatio) {
+  if (
+    (queryParams.mode === "template_editor" ||
+      queryParams.mode === "suborg_templates") &&
+    store.currentSlideIndex > -1 &&
+    store.slides[store.currentSlideIndex]
+  ) {
+    const currentTemplate = store.slides[store.currentSlideIndex];
+    currentTemplate.aspect_ratio = currentAspectRatio;
+  }
+}
+
+/**
+ * Reloads the current slide preview and rescales all slides when the
+ * resolution has changed.
+ */
+function applyResolutionChangeToSlides(widthChanged, heightChanged) {
+  const dimensionChanged = widthChanged || heightChanged;
+  if (!dimensionChanged) {
+    return;
+  }
+
+  if (store.currentSlideIndex > -1) {
+    loadSlide(
+      store.slides[store.currentSlideIndex],
+      ".preview-slide",
+      true,
+      true,
+    );
+  }
+
+  scaleAllSlides();
+
+  // Force update zoom after resolution change to fix scaling issues
+  setTimeout(() => {
+    updateAllSlidesZoom();
+  }, 50);
+}
+
+/**
+ * Hides the resolution modal if it is currently open.
+ */
+function hideResolutionModal() {
+  const resolutionModal = document.getElementById("resolutionModal");
+  if (resolutionModal) {
+    const modalInstance = bootstrap.Modal.getInstance(resolutionModal);
+    if (modalInstance) {
+      modalInstance.hide();
+    }
+  }
+}
+
 export async function updateResolution(selectedResolution) {
-  {
-    store.showGrid = document.getElementById("showGrid").checked;
-    const nextWidth = Number(selectedResolution.width);
-    const nextHeight = Number(selectedResolution.height);
+  store.showGrid = document.getElementById("showGrid").checked;
 
-    if (!Number.isFinite(nextWidth) || !Number.isFinite(nextHeight)) {
-      console.warn("updateResolution: invalid resolution", selectedResolution);
-      return;
-    }
+  const parsed = parseAndValidateResolution(selectedResolution);
+  if (!parsed) {
+    return;
+  }
 
-    if (nextWidth <= 0 || nextHeight <= 0) {
-      console.warn(
-        "updateResolution: non-positive resolution",
-        selectedResolution,
-      );
-      return;
-    }
+  const { nextWidth, nextHeight } = parsed;
+  const widthChanged = nextWidth !== Number(store.emulatedWidth);
+  const heightChanged = nextHeight !== Number(store.emulatedHeight);
 
-    const widthChanged = nextWidth !== Number(store.emulatedWidth);
-    const heightChanged = nextHeight !== Number(store.emulatedHeight);
+  store.emulatedWidth = nextWidth;
+  store.emulatedHeight = nextHeight;
+  syncGridToCurrentSlide();
 
-    store.emulatedWidth = nextWidth;
-    store.emulatedHeight = nextHeight;
-    syncGridToCurrentSlide();
-    const currentAspectRatio = getCurrentAspectRatio();
+  const currentAspectRatio = getCurrentAspectRatio();
+  syncAspectRatioDisplays(currentAspectRatio);
+  updateTemplateAspectRatioIfNeeded(currentAspectRatio);
+  applyResolutionChangeToSlides(widthChanged, heightChanged);
+  hideResolutionModal();
 
-    // Update aspect ratio displays
-    const aspectRatioElement = document.getElementById("aspect-ratio");
-    if (aspectRatioElement) {
-      aspectRatioElement.innerText = currentAspectRatio;
-    }
-    const aspectRatioValueElement =
-      document.getElementById("aspect-ratio-value");
-    if (aspectRatioValueElement) {
-      aspectRatioValueElement.innerText = currentAspectRatio;
-    }
-
-    // Update template's aspect ratio in template mode
-    if (
-      (queryParams.mode === "template_editor" ||
-        queryParams.mode === "suborg_templates") &&
-      store.currentSlideIndex > -1 &&
-      store.slides[store.currentSlideIndex]
-    ) {
-      const currentTemplate = store.slides[store.currentSlideIndex];
-      currentTemplate.aspect_ratio = currentAspectRatio;
-    }
-
-    const shouldReloadSlide =
-      store.currentSlideIndex > -1 && (widthChanged || heightChanged);
-
-    if (shouldReloadSlide) {
-      loadSlide(
-        store.slides[store.currentSlideIndex],
-        ".preview-slide",
-        true,
-        true,
-      );
-    }
-
-    if (widthChanged || heightChanged) {
-      scaleAllSlides();
-
-      // Force update zoom after resolution change to fix scaling issues
-      setTimeout(() => {
-        updateAllSlidesZoom();
-      }, 50);
-    }
-
-    const resolutionModal = document.getElementById("resolutionModal");
-    if (resolutionModal) {
-      const modalInstance = bootstrap.Modal.getInstance(resolutionModal);
-      if (modalInstance) {
-        modalInstance.hide();
-      }
-    }
-
-    if (widthChanged || heightChanged) {
-      await fetchUnifiedTemplates();
-    }
+  if (widthChanged || heightChanged) {
+    await fetchUnifiedTemplates();
   }
 }
