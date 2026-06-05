@@ -595,10 +595,8 @@ async function deleteGroup() {
   );
 }
 
-function openEditDisplayModal(groupId, displayId) {
-  const copyNotification = document.getElementById("copyNotification");
-  if (copyNotification) copyNotification.style.display = "none";
-
+/** Resolve the display being edited from its group/display ids, or null if missing. */
+function resolveDisplayForEdit(groupId, displayId) {
   let group;
 
   // Handle ungrouped displays (inactive screens)
@@ -609,7 +607,7 @@ function openEditDisplayModal(groupId, displayId) {
     group = groupsData.find((g) => g.id === groupId);
     if (!group) {
       console.warn("openEditDisplayModal: group not found", groupId);
-      return;
+      return null;
     }
   }
 
@@ -618,20 +616,16 @@ function openEditDisplayModal(groupId, displayId) {
     group.displays && group.displays.find((d) => d.id === displayId);
   if (!display) {
     console.warn("openEditDisplayModal: display not found", displayId);
-    return;
+    return null;
   }
+  return display;
+}
 
-  const editDisplayGroupIdEl = document.getElementById("editDisplayGroupId");
-  const editDisplayIdEl = document.getElementById("editDisplayId");
-  const editDisplayNameEl = document.getElementById("editDisplayName");
+/** Set the aspect-ratio select + notice; the field is locked when the display is in a group. */
+function populateEditAspectRatioField(display, groupId) {
   const editDisplayAspectRatioEl = document.getElementById(
     "editDisplayAspectRatio",
   );
-  const editDisplayUrlInputEl = document.getElementById("editDisplayUrlInput");
-
-  if (editDisplayGroupIdEl) editDisplayGroupIdEl.value = groupId;
-  if (editDisplayIdEl) editDisplayIdEl.value = displayId;
-  if (editDisplayNameEl) editDisplayNameEl.value = display.name || "";
   const aspectRatioNoticeEl = document.getElementById(
     "editDisplayAspectRatioNotice",
   );
@@ -654,78 +648,93 @@ function openEditDisplayModal(groupId, displayId) {
   } else if (aspectRatioNoticeEl) {
     aspectRatioNoticeEl.setAttribute("hidden", "true");
   }
+}
 
+/**
+ * Populate the group select, disabling groups whose aspect ratio is incompatible,
+ * and wire the group/aspect-ratio change handlers that keep the two in sync.
+ */
+function populateEditDisplayGroupSelect(display, groupId) {
   const editDisplayGroupSelectEl = document.getElementById("editDisplayGroup");
-  if (editDisplayGroupSelectEl) {
-    editDisplayGroupSelectEl.innerHTML = "";
+  if (!editDisplayGroupSelectEl) return;
 
-    const inactiveOpt = document.createElement("option");
-    inactiveOpt.value = "";
-    inactiveOpt.textContent = gettext("Inactive (No Group)");
-    editDisplayGroupSelectEl.appendChild(inactiveOpt);
+  const editDisplayAspectRatioEl = document.getElementById(
+    "editDisplayAspectRatio",
+  );
+  const aspectRatioNoticeEl = document.getElementById(
+    "editDisplayAspectRatioNotice",
+  );
 
-    groupsData.forEach((g) => {
-      const opt = document.createElement("option");
-      opt.value = g.id;
-      opt.textContent = g.aspect_ratio
-        ? `${g.name} (${g.aspect_ratio})`
-        : g.name;
-      editDisplayGroupSelectEl.appendChild(opt);
-    });
+  editDisplayGroupSelectEl.innerHTML = "";
 
-    const syncGroupOptions = (currentAspectRatio) => {
-      const resolved = currentAspectRatio || DEFAULT_ASPECT_RATIO;
-      for (const opt of editDisplayGroupSelectEl.options) {
-        if (!opt.value) continue;
-        const g = groupsData.find((grp) => String(grp.id) === opt.value);
-        opt.disabled = !!(g?.aspect_ratio && g.aspect_ratio !== resolved);
-      }
-    };
+  const inactiveOpt = document.createElement("option");
+  inactiveOpt.value = "";
+  inactiveOpt.textContent = gettext("Inactive (No Group)");
+  editDisplayGroupSelectEl.appendChild(inactiveOpt);
 
-    syncGroupOptions(display.aspect_ratio);
+  groupsData.forEach((g) => {
+    const opt = document.createElement("option");
+    opt.value = g.id;
+    opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
+    editDisplayGroupSelectEl.appendChild(opt);
+  });
 
-    if (groupId === "inactive" || groupId === null || groupId === undefined) {
-      editDisplayGroupSelectEl.value = "";
-    } else {
-      editDisplayGroupSelectEl.value = groupId;
+  const syncGroupOptions = (currentAspectRatio) => {
+    const resolved = currentAspectRatio || DEFAULT_ASPECT_RATIO;
+    for (const opt of editDisplayGroupSelectEl.options) {
+      if (!opt.value) continue;
+      const g = groupsData.find((grp) => String(grp.id) === opt.value);
+      opt.disabled = !!(g?.aspect_ratio && g.aspect_ratio !== resolved);
     }
+  };
 
-    editDisplayGroupSelectEl.onchange = (e) => {
-      const newGroupIdVal = e.target.value;
-      const newGroupIdNum = newGroupIdVal ? parseInt(newGroupIdVal, 10) : null;
-      const isNowInGroup = newGroupIdNum !== null;
+  syncGroupOptions(display.aspect_ratio);
 
-      if (editDisplayAspectRatioEl) {
-        if (isNowInGroup) {
-          const targetGroup = groupsData.find((g) => g.id === newGroupIdNum);
-          if (targetGroup) {
-            setAspectRatioSelectValue(
-              editDisplayAspectRatioEl,
-              targetGroup.aspect_ratio,
-            );
-          }
-          editDisplayAspectRatioEl.disabled = true;
-        } else {
-          editDisplayAspectRatioEl.disabled = false;
-        }
-      }
-
-      if (aspectRatioNoticeEl) {
-        if (isNowInGroup) {
-          aspectRatioNoticeEl.removeAttribute("hidden");
-        } else {
-          aspectRatioNoticeEl.setAttribute("hidden", "true");
-        }
-      }
-    };
-
-    if (editDisplayAspectRatioEl) {
-      editDisplayAspectRatioEl.onchange = () => {
-        syncGroupOptions(editDisplayAspectRatioEl.value);
-      };
-    }
+  if (groupId === "inactive" || groupId === null || groupId === undefined) {
+    editDisplayGroupSelectEl.value = "";
+  } else {
+    editDisplayGroupSelectEl.value = groupId;
   }
 
+  editDisplayGroupSelectEl.onchange = (e) => {
+    const newGroupIdVal = e.target.value;
+    const newGroupIdNum = newGroupIdVal ? parseInt(newGroupIdVal, 10) : null;
+    const isNowInGroup = newGroupIdNum !== null;
+
+    if (editDisplayAspectRatioEl) {
+      if (isNowInGroup) {
+        const targetGroup = groupsData.find((g) => g.id === newGroupIdNum);
+        if (targetGroup) {
+          setAspectRatioSelectValue(
+            editDisplayAspectRatioEl,
+            targetGroup.aspect_ratio,
+          );
+        }
+        editDisplayAspectRatioEl.disabled = true;
+      } else {
+        editDisplayAspectRatioEl.disabled = false;
+      }
+    }
+
+    if (aspectRatioNoticeEl) {
+      if (isNowInGroup) {
+        aspectRatioNoticeEl.removeAttribute("hidden");
+      } else {
+        aspectRatioNoticeEl.setAttribute("hidden", "true");
+      }
+    }
+  };
+
+  if (editDisplayAspectRatioEl) {
+    editDisplayAspectRatioEl.onchange = () => {
+      syncGroupOptions(editDisplayAspectRatioEl.value);
+    };
+  }
+}
+
+/** Build and set the open-screen URL field for the display. */
+function populateEditDisplayUrlField(display) {
+  const editDisplayUrlInputEl = document.getElementById("editDisplayUrlInput");
   // Build URL dynamically using current domain
   const urlPath =
     "/open-screen?displayWebsiteId=" +
@@ -735,6 +744,26 @@ function openEditDisplayModal(groupId, displayId) {
     "&mode=slideshow-player";
   const fullUrl = window.location.origin + urlPath;
   if (editDisplayUrlInputEl) editDisplayUrlInputEl.value = fullUrl;
+}
+
+function openEditDisplayModal(groupId, displayId) {
+  const copyNotification = document.getElementById("copyNotification");
+  if (copyNotification) copyNotification.style.display = "none";
+
+  const display = resolveDisplayForEdit(groupId, displayId);
+  if (!display) return;
+
+  const editDisplayGroupIdEl = document.getElementById("editDisplayGroupId");
+  const editDisplayIdEl = document.getElementById("editDisplayId");
+  const editDisplayNameEl = document.getElementById("editDisplayName");
+
+  if (editDisplayGroupIdEl) editDisplayGroupIdEl.value = groupId;
+  if (editDisplayIdEl) editDisplayIdEl.value = displayId;
+  if (editDisplayNameEl) editDisplayNameEl.value = display.name || "";
+
+  populateEditAspectRatioField(display, groupId);
+  populateEditDisplayGroupSelect(display, groupId);
+  populateEditDisplayUrlField(display);
 
   if (editDisplayModal) {
     editDisplayModal.show();
@@ -761,7 +790,11 @@ function copyDisplayUrl() {
     });
 }
 
-async function saveDisplayChanges() {
+/**
+ * Read and validate the edit-display form. Returns the field values, or null
+ * (after surfacing the relevant message) when required fields are missing.
+ */
+function readDisplayEditForm() {
   const displayIdEl = document.getElementById("editDisplayId");
   const displayNameEl = document.getElementById("editDisplayName");
   const aspectRatioEl = document.getElementById("editDisplayAspectRatio");
@@ -769,7 +802,7 @@ async function saveDisplayChanges() {
   if (!displayIdEl) {
     console.error("saveDisplayChanges: editDisplayId element not found");
     showToast(gettext("Internal error: missing display id."), gettext("Error"));
-    return;
+    return null;
   }
   const displayId = displayIdEl.value;
   const displayName = displayNameEl ? displayNameEl.value.trim() : "";
@@ -778,65 +811,86 @@ async function saveDisplayChanges() {
 
   if (!displayName) {
     alert(gettext("Display name cannot be empty!"));
-    return;
+    return null;
   }
   if (!aspectRatioLocked && !aspectRatio) {
     alert(gettext("Please select an aspect ratio."));
-    return;
+    return null;
   }
 
+  return { displayId, displayName, aspectRatioLocked, aspectRatio };
+}
+
+/**
+ * If the group selection changed, validate aspect-ratio compatibility and write
+ * the new group onto the payload. Returns false (after a toast) when the move is
+ * blocked, true otherwise.
+ */
+function applyDisplayGroupChange(displayId, payload) {
+  const editDisplayGroupSelectEl = document.getElementById("editDisplayGroup");
+  if (!editDisplayGroupSelectEl) return true;
+
+  const currentDisplay = displaysData.find(
+    (d) => d.id === parseInt(displayId, 10),
+  );
+  const originalGroupId = currentDisplay
+    ? currentDisplay.display_website_group
+    : null;
+  const newGroupIdValue = editDisplayGroupSelectEl.value;
+  const newGroupId = newGroupIdValue ? parseInt(newGroupIdValue, 10) : null;
+
+  if (originalGroupId === newGroupId) {
+    return true;
+  }
+
+  if (
+    newGroupId !== null &&
+    !validateDisplayGroupAspectRatio(parseInt(displayId, 10), newGroupId)
+  ) {
+    const targetGroup = groupsData.find((g) => g.id === newGroupId);
+    const displayObj = displaysData.find(
+      (d) => d.id === parseInt(displayId, 10),
+    );
+    if (targetGroup) {
+      showToast(
+        gettext(
+          'Cannot move display to group "%(groupName)s" — aspect ratios must match. (%(displayAR)s vs %(groupAR)s)',
+        )
+          .replace("%(groupName)s", targetGroup.name)
+          .replace(
+            "%(displayAR)s",
+            displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO,
+          )
+          .replace(
+            "%(groupAR)s",
+            targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
+          ),
+        "Error",
+      );
+    }
+    return false;
+  }
+
+  payload.display_website_group = newGroupId;
+  return true;
+}
+
+async function saveDisplayChanges() {
+  const form = readDisplayEditForm();
+  if (!form) return;
+
   try {
-    const payload = { name: displayName };
-    if (!aspectRatioLocked) {
-      payload.aspect_ratio = aspectRatio;
+    const payload = { name: form.displayName };
+    if (!form.aspectRatioLocked) {
+      payload.aspect_ratio = form.aspectRatio;
     }
 
-    const editDisplayGroupSelectEl =
-      document.getElementById("editDisplayGroup");
-    if (editDisplayGroupSelectEl) {
-      const currentDisplay = displaysData.find(
-        (d) => d.id === parseInt(displayId, 10),
-      );
-      const originalGroupId = currentDisplay
-        ? currentDisplay.display_website_group
-        : null;
-      const newGroupIdValue = editDisplayGroupSelectEl.value;
-      const newGroupId = newGroupIdValue ? parseInt(newGroupIdValue, 10) : null;
-
-      if (originalGroupId !== newGroupId) {
-        if (
-          newGroupId !== null &&
-          !validateDisplayGroupAspectRatio(parseInt(displayId, 10), newGroupId)
-        ) {
-          const targetGroup = groupsData.find((g) => g.id === newGroupId);
-          const displayObj = displaysData.find(
-            (d) => d.id === parseInt(displayId, 10),
-          );
-          if (targetGroup) {
-            showToast(
-              gettext(
-                'Cannot move display to group "%(groupName)s" — aspect ratios must match. (%(displayAR)s vs %(groupAR)s)',
-              )
-                .replace("%(groupName)s", targetGroup.name)
-                .replace(
-                  "%(displayAR)s",
-                  displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO,
-                )
-                .replace(
-                  "%(groupAR)s",
-                  targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
-                ),
-              "Error",
-            );
-          }
-          return;
-        }
-        payload.display_website_group = newGroupId;
-      }
+    if (!applyDisplayGroupChange(form.displayId, payload)) {
+      return;
     }
 
     const res = await fetch(
-      `${BASE_URL}/api/display-websites/${displayId}/?branch_id=${selectedBranchID}`,
+      `${BASE_URL}/api/display-websites/${form.displayId}/?branch_id=${selectedBranchID}`,
       {
         method: "PATCH",
         headers: {
