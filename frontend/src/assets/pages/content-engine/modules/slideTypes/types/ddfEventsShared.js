@@ -1783,131 +1783,169 @@ export const DDFEventsSharedMixin = {
       this.latestFetchedEvents = new Map();
     }
 
+    const renderContext = {
+      mode,
+      selectedLibrarySet,
+      libraryLookup,
+      selectedCategorySet,
+      categoryLookup,
+    };
+
     events.forEach((event, index) => {
-      const item = document.createElement("li");
-      item.className = "list-group-item py-2";
-
-      const rawId = this.getEventPrimaryId(event);
-      const normalizedId = this.normalizeEventId(rawId);
-
-      let contentTarget = item;
-
-      if (mode === "manual") {
-        const checkboxId = `manual-event-${index}`;
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "form-check-input";
-        checkbox.id = checkboxId;
-        checkbox.value = rawId || "";
-        if (normalizedId) {
-          checkbox.dataset.normalizedId = normalizedId;
-        } else {
-          checkbox.disabled = true;
-        }
-
-        const isSelected =
-          normalizedId &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId);
-
-        checkbox.checked = Boolean(isSelected);
-
-        contentTarget = this._attachManualSelectionControls(
-          item,
-          checkbox,
-          checkboxId,
-        );
-
-        if (isSelected) {
-          item.classList.add("active");
-        }
-      }
-
-      const title = document.createElement("strong");
-      title.textContent = event?.title || gettext("Untitled event");
-      contentTarget.appendChild(title);
-
-      const metaParts = [];
-      const startDate = this.formatDateTime(event?.date_time?.start);
-      if (startDate) metaParts.push(startDate);
-
-      const libraryMatches = this.getEventLibraryMatches(
-        event,
-        selectedLibrarySet,
-        libraryLookup,
+      list.appendChild(
+        this._buildPreviewEventItem(event, index, renderContext),
       );
-
-      if (libraryMatches.length > 0) {
-        metaParts.push(libraryMatches.join(", "));
-      } else {
-        const fallbackLocation =
-          event?.address?.location ||
-          event?.address?.street ||
-          event?.location ||
-          event?.venue_name ||
-          "";
-        if (fallbackLocation) metaParts.push(fallbackLocation);
-      }
-
-      const categoryMatches = this.getEventCategoryMatches(
-        event,
-        selectedCategorySet,
-        categoryLookup,
-      );
-      if (categoryMatches.length > 0) {
-        metaParts.push(
-          `${gettext("Categories")}: ${categoryMatches.join(", ")}`,
-        );
-      }
-
-      const eventPrice = this.getEventPrice(event);
-      if (eventPrice) metaParts.push(eventPrice);
-
-      if (metaParts.length > 0) {
-        const meta = document.createElement("div");
-        meta.className = "small text-muted";
-        meta.textContent = metaParts.join(" | ");
-        contentTarget.appendChild(meta);
-      }
-
-      if (this._previewShowsSubtitle && event?.subtitle) {
-        const subtitle = document.createElement("div");
-        subtitle.className = "small text-muted";
-        subtitle.textContent = event.subtitle;
-        contentTarget.appendChild(subtitle);
-      }
-
-      if (mode === "manual" && !normalizedId) {
-        const warning = document.createElement("div");
-        warning.className = "small text-muted";
-        warning.textContent = gettext(
-          "This event cannot be selected because it is missing an identifier.",
-        );
-        contentTarget.appendChild(warning);
-      }
-
-      if (normalizedId) {
-        this.latestFetchedEvents.set(normalizedId, { id: rawId, event });
-
-        if (
-          mode === "manual" &&
-          this.manualSelectedEvents instanceof Map &&
-          this.manualSelectedEvents.has(normalizedId)
-        ) {
-          const meta = this.buildEventMeta(
-            event,
-            rawId,
-            this.latestLookupContext,
-          );
-          this.manualSelectedEvents.set(normalizedId, meta);
-        }
-      }
-
-      list.appendChild(item);
     });
 
     if (mode === "manual") {
       this.renderSelectedEventsSummary();
+    }
+  },
+
+  // Build a single <li> for the preview list, including manual-selection
+  // controls, meta line, and selection tracking. Extracted from
+  // renderPreviewEvents to keep that method's complexity manageable.
+  _buildPreviewEventItem(event, index, context) {
+    const { mode } = context;
+    const item = document.createElement("li");
+    item.className = "list-group-item py-2";
+
+    const rawId = this.getEventPrimaryId(event);
+    const normalizedId = this.normalizeEventId(rawId);
+
+    const contentTarget =
+      mode === "manual"
+        ? this._buildManualSelectionItem(item, index, rawId, normalizedId)
+        : item;
+
+    const title = document.createElement("strong");
+    title.textContent = event?.title || gettext("Untitled event");
+    contentTarget.appendChild(title);
+
+    const metaParts = this._buildPreviewMetaParts(event, context);
+    if (metaParts.length > 0) {
+      const meta = document.createElement("div");
+      meta.className = "small text-muted";
+      meta.textContent = metaParts.join(" | ");
+      contentTarget.appendChild(meta);
+    }
+
+    if (this._previewShowsSubtitle && event?.subtitle) {
+      const subtitle = document.createElement("div");
+      subtitle.className = "small text-muted";
+      subtitle.textContent = event.subtitle;
+      contentTarget.appendChild(subtitle);
+    }
+
+    if (mode === "manual" && !normalizedId) {
+      const warning = document.createElement("div");
+      warning.className = "small text-muted";
+      warning.textContent = gettext(
+        "This event cannot be selected because it is missing an identifier.",
+      );
+      contentTarget.appendChild(warning);
+    }
+
+    if (normalizedId) {
+      this._recordPreviewEvent(event, rawId, normalizedId, mode);
+    }
+
+    return item;
+  },
+
+  // Create the manual-mode checkbox, wire its selection state, and return the
+  // content target the rest of the item should be appended to.
+  _buildManualSelectionItem(item, index, rawId, normalizedId) {
+    const checkboxId = `manual-event-${index}`;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "form-check-input";
+    checkbox.id = checkboxId;
+    checkbox.value = rawId || "";
+    if (normalizedId) {
+      checkbox.dataset.normalizedId = normalizedId;
+    } else {
+      checkbox.disabled = true;
+    }
+
+    const isSelected =
+      normalizedId &&
+      this.manualSelectedEvents instanceof Map &&
+      this.manualSelectedEvents.has(normalizedId);
+
+    checkbox.checked = Boolean(isSelected);
+
+    const contentTarget = this._attachManualSelectionControls(
+      item,
+      checkbox,
+      checkboxId,
+    );
+
+    if (isSelected) {
+      item.classList.add("active");
+    }
+
+    return contentTarget;
+  },
+
+  // Assemble the meta line parts (start date, library/location, categories,
+  // price) for a preview event.
+  _buildPreviewMetaParts(event, context) {
+    const {
+      selectedLibrarySet,
+      libraryLookup,
+      selectedCategorySet,
+      categoryLookup,
+    } = context;
+    const metaParts = [];
+
+    const startDate = this.formatDateTime(event?.date_time?.start);
+    if (startDate) metaParts.push(startDate);
+
+    const libraryMatches = this.getEventLibraryMatches(
+      event,
+      selectedLibrarySet,
+      libraryLookup,
+    );
+    if (libraryMatches.length > 0) {
+      metaParts.push(libraryMatches.join(", "));
+    } else {
+      const fallbackLocation =
+        event?.address?.location ||
+        event?.address?.street ||
+        event?.location ||
+        event?.venue_name ||
+        "";
+      if (fallbackLocation) metaParts.push(fallbackLocation);
+    }
+
+    const categoryMatches = this.getEventCategoryMatches(
+      event,
+      selectedCategorySet,
+      categoryLookup,
+    );
+    if (categoryMatches.length > 0) {
+      metaParts.push(`${gettext("Categories")}: ${categoryMatches.join(", ")}`);
+    }
+
+    const eventPrice = this.getEventPrice(event);
+    if (eventPrice) metaParts.push(eventPrice);
+
+    return metaParts;
+  },
+
+  // Track a rendered event and refresh its stored meta when it is a manual
+  // selection.
+  _recordPreviewEvent(event, rawId, normalizedId, mode) {
+    this.latestFetchedEvents.set(normalizedId, { id: rawId, event });
+
+    if (
+      mode === "manual" &&
+      this.manualSelectedEvents instanceof Map &&
+      this.manualSelectedEvents.has(normalizedId)
+    ) {
+      const meta = this.buildEventMeta(event, rawId, this.latestLookupContext);
+      this.manualSelectedEvents.set(normalizedId, meta);
     }
   },
 };
