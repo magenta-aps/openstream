@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
+import { renderHooks } from "./renderHooks.js";
 import {
   showToast,
   token,
@@ -172,7 +172,7 @@ export async function populateStoreFromTemplates({
     }
 
     store.currentSlideIndex = store.slides.length > 0 ? targetSlideIndex : -1;
-    updateSlideSelector();
+    renderHooks.updateSlideSelector();
     refreshTemplateFilterOptions();
 
     if (store.currentSlideIndex !== -1) {
@@ -232,7 +232,7 @@ export async function fetchAllOrgTemplatesAndPopulateStore(
     showToast(`Failed to load templates: ${err.message}`, "Error");
     store.slides.length = 0;
     store.currentSlideIndex = -1;
-    updateSlideSelector();
+    renderHooks.updateSlideSelector();
     document.querySelector(".preview-slide").innerHTML =
       "<p class='text-center text-danger mt-5'>" +
       gettext("Error loading templates.") +
