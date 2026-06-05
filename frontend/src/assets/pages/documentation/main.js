@@ -181,55 +181,70 @@ class DocumentationApp {
     return renderer;
   }
 
-  async fetchChapterContent(slug) {
-    if (this.loadedChapters[slug]) {
-      return this.loadedChapters[slug];
-    }
-
+  /**
+   * Returns the ordered list of URLs to try for a chapter, with the
+   * current UI language first and English as a fallback.
+   */
+  buildFetchUrls(slug) {
     const lang = document.documentElement.lang || "en";
     const urls = [`/docs/${lang}/${slug}.md`];
     if (lang !== "en") {
       urls.push(`/docs/en/${slug}.md`); // Fallback to English
     }
+    return urls;
+  }
 
-    for (const url of urls) {
-      try {
-        const response = await fetch(url);
-        if (response.ok) {
-          const markdownContent = await response.text();
-          const renderer = await this.renderSectionNumbering(
-            this.chapters,
-            slug,
-          );
-          const htmlContent = marked.parse(markdownContent, { renderer });
-          this.loadedChapters[slug] = htmlContent;
+  /**
+   * Fetches a single markdown URL and renders it to HTML using the
+   * section-numbered renderer. Returns null when the request fails or
+   * the response is not OK.
+   */
+  async fetchMarkdownAsHtml(url, slug) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const markdownContent = await response.text();
+      const renderer = await this.renderSectionNumbering(this.chapters, slug);
+      return marked.parse(markdownContent, { renderer });
+    } catch (error) {
+      console.warn(`Failed to fetch ${url}:`, error);
+      return null;
+    }
+  }
 
-          // Extract H1 from the fetched content to use as localized chapter title
-          try {
-            const doc = new DOMParser().parseFromString(
-              htmlContent,
-              "text/html",
-            );
-            const h1 = doc.querySelector("h1");
-            if (h1 && h1.textContent.trim()) {
-              // Store localized title on the chapter object for later use
-              const chapter = this.chapters.find((c) => c.slug === slug);
-              if (chapter) {
-                const prefix = `${chapter.order}. `;
-                const rawTitle = h1.textContent.trim();
-                chapter.localizedTitle = rawTitle.startsWith(prefix)
-                  ? rawTitle.slice(prefix.length)
-                  : rawTitle;
-              }
-            }
-          } catch (e) {
-            // ignore parsing errors and keep original title
-            console.warn("Could not parse localized title for", slug, e);
-          }
-          return htmlContent;
-        }
-      } catch (error) {
-        console.warn(`Failed to fetch ${url}:`, error);
+  /**
+   * Parses the rendered HTML and stores a clean localized title on the
+   * matching chapter object. Silently ignores DOM-parsing errors.
+   */
+  extractLocalizedTitle(htmlContent, slug) {
+    try {
+      const doc = new DOMParser().parseFromString(htmlContent, "text/html");
+      const h1 = doc.querySelector("h1");
+      if (!h1 || !h1.textContent.trim()) return;
+      const chapter = this.chapters.find((c) => c.slug === slug);
+      if (!chapter) return;
+      const prefix = `${chapter.order}. `;
+      const rawTitle = h1.textContent.trim();
+      chapter.localizedTitle = rawTitle.startsWith(prefix)
+        ? rawTitle.slice(prefix.length)
+        : rawTitle;
+    } catch (e) {
+      // ignore parsing errors and keep original title
+      console.warn("Could not parse localized title for", slug, e);
+    }
+  }
+
+  async fetchChapterContent(slug) {
+    if (this.loadedChapters[slug]) {
+      return this.loadedChapters[slug];
+    }
+
+    for (const url of this.buildFetchUrls(slug)) {
+      const htmlContent = await this.fetchMarkdownAsHtml(url, slug);
+      if (htmlContent !== null) {
+        this.loadedChapters[slug] = htmlContent;
+        this.extractLocalizedTitle(htmlContent, slug);
+        return htmlContent;
       }
     }
 

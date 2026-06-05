@@ -727,6 +727,69 @@ export function getCurrentZoom() {
   };
 }
 
+const ZOOM_BTN_ACTIVE_STYLE = `
+  background: var(--bs-light-gray);
+  border: none;
+  color: var(--bs-darkest-gray);
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(54,56,57,0.2);
+`;
+
+const ZOOM_BTN_INACTIVE_STYLE = `
+  background: transparent;
+  border: none;
+  color: var(--bs-darker-gray);
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+`;
+
+/** Apply active/inactive button styles to the two zoom-mode toggle buttons. */
+function applyZoomButtonStyles(activeBtn, inactiveBtn) {
+  if (activeBtn) activeBtn.style.cssText = ZOOM_BTN_ACTIVE_STYLE;
+  if (inactiveBtn) inactiveBtn.style.cssText = ZOOM_BTN_INACTIVE_STYLE;
+}
+
+/** Show or hide the zoom slider and update its displayed value. */
+function applyZoomSliderState(sliderContainer, slider, mode, level) {
+  if (!sliderContainer) return;
+  if (mode === "fit") {
+    sliderContainer.style.display = "none";
+  } else {
+    sliderContainer.style.display = "flex";
+    if (slider) slider.value = level.toString();
+  }
+}
+
+/** Reflect the new zoom mode on all status-bar DOM elements. */
+function applyZoomUI(mode, level) {
+  const statusBarElement = document.querySelector(".content-engine-status-bar");
+  if (!statusBarElement) return;
+
+  const zoomBtn = statusBarElement.querySelector(".zoom-mode-btn:first-child");
+  const fitBtn = statusBarElement.querySelector(".zoom-mode-btn:last-child");
+  const sliderContainer = statusBarElement.querySelector(
+    ".zoom-slider-container",
+  );
+  const slider = sliderContainer?.querySelector('input[type="number"]');
+
+  if (mode === "fit") {
+    applyZoomButtonStyles(fitBtn, zoomBtn);
+  } else {
+    applyZoomButtonStyles(zoomBtn, fitBtn);
+  }
+
+  applyZoomSliderState(sliderContainer, slider, mode, level);
+}
+
 /**
  * Set zoom mode and level programmatically
  */
@@ -734,88 +797,7 @@ export function setZoom(mode, level = 100) {
   currentZoomMode = mode;
   currentZoomLevel = level;
 
-  // Update UI
-  const statusBarElement = document.querySelector(".content-engine-status-bar");
-  if (statusBarElement) {
-    const zoomBtn = statusBarElement.querySelector(
-      ".zoom-mode-btn:first-child",
-    );
-    const fitBtn = statusBarElement.querySelector(".zoom-mode-btn:last-child");
-    const slider = statusBarElement.querySelector(
-      '.zoom-slider-container input[type="number"]',
-    );
-    const sliderContainer = statusBarElement.querySelector(
-      ".zoom-slider-container",
-    );
-
-    if (mode === "fit") {
-      if (fitBtn) {
-        fitBtn.style.cssText = `
-          background: var(--bs-light-gray);
-          border: none;
-          color: var(--bs-darkest-gray);
-          padding: 5px 10px;
-          border-radius: 4px;
-          font-size: 11px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 1px 3px rgba(54,56,57,0.2);
-        `;
-      }
-      if (zoomBtn) {
-        zoomBtn.style.cssText = `
-          background: transparent;
-          border: none;
-          color: var(--bs-darker-gray);
-          padding: 5px 10px;
-          border-radius: 4px;
-          font-size: 11px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        `;
-      }
-      if (sliderContainer) {
-        sliderContainer.style.display = "none";
-      }
-    } else {
-      if (zoomBtn) {
-        zoomBtn.style.cssText = `
-          background: var(--bs-light-gray);
-          border: none;
-          color: var(--bs-darkest-gray);
-          padding: 5px 10px;
-          border-radius: 4px;
-          font-size: 11px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 1px 3px rgba(54,56,57,0.2);
-        `;
-      }
-      if (fitBtn) {
-        fitBtn.style.cssText = `
-          background: transparent;
-          border: none;
-          color: var(--bs-darker-gray);
-          padding: 5px 10px;
-          border-radius: 4px;
-          font-size: 11px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        `;
-      }
-      if (sliderContainer) {
-        sliderContainer.style.display = "flex";
-      }
-      if (slider) {
-        slider.value = level.toString();
-      }
-    }
-  }
-
+  applyZoomUI(mode, level);
   notifyZoomChange(mode, level);
 }
 

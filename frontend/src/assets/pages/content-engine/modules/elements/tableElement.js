@@ -842,22 +842,43 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
   });
 }
 
+// Simple old-name → new-name renames applied by migrateTablePropertyRenames.
+// Each entry copies el[from] → el[to] when "from" exists and "to" is absent.
+// deleteFrom: true additionally removes the old key after copying.
+const TABLE_PROPERTY_RENAMES = [
+  { from: "customBgColor", to: "tableBgColor" },
+  { from: "backgroundColor", to: "tableBgColor", deleteFrom: true }, // Remove to prevent element container background conflicts
+  { from: "customFontColor", to: "fontColor" },
+  { from: "customStripedBgColor", to: "stripedColor" },
+  { from: "customStripedFontColor", to: "stripedFontColor" },
+  { from: "customBorderColor", to: "borderColor" },
+  { from: "customBorderThickness", to: "borderThickness" },
+];
+
 /**
- * Backfill/rename legacy table properties so older saved tables render with the
- * current property names and sensible defaults.
+ * Apply data-driven property renames: copy el[from] → el[to] when the old
+ * name is present and the new name is absent, then optionally delete the old key.
  */
-function migrateTableProperties(el) {
-  // Migration: Ensure useBgColor property exists for backward compatibility
-  if (el.useBgColor === undefined) {
-    // Check if old property exists and migrate it
-    if (el.useCustomBg !== undefined) {
-      el.useBgColor = el.useCustomBg;
-    } else {
-      el.useBgColor = true; // Default to enabled for existing tables
+function migrateTablePropertyRenames(el) {
+  for (const { from, to, deleteFrom } of TABLE_PROPERTY_RENAMES) {
+    if (el[from] !== undefined && el[to] === undefined) {
+      el[to] = el[from];
+      if (deleteFrom) delete el[from];
     }
   }
+}
 
-  // Migration: Ensure useHeaderBgColor property exists for backward compatibility
+/**
+ * Backfill properties that are missing entirely so older saved tables render
+ * with sensible defaults.
+ */
+function migrateTablePropertyDefaults(el) {
+  // useBgColor: migrate from legacy useCustomBg, or default to true
+  if (el.useBgColor === undefined) {
+    el.useBgColor = el.useCustomBg !== undefined ? el.useCustomBg : true; // Default to enabled for existing tables
+  }
+
+  // Header defaults
   if (el.useHeaderBgColor === undefined) {
     el.useHeaderBgColor = true; // Default to enabled for existing tables
   }
@@ -867,36 +888,15 @@ function migrateTableProperties(el) {
   if (el.headerFontColor === undefined) {
     el.headerFontColor = "#212529"; // Default header font color
   }
+}
 
-  // Migration: Convert old property names to new ones
-  if (el.customBgColor !== undefined && el.tableBgColor === undefined) {
-    el.tableBgColor = el.customBgColor;
-  }
-  if (el.backgroundColor !== undefined && el.tableBgColor === undefined) {
-    el.tableBgColor = el.backgroundColor;
-    delete el.backgroundColor; // Remove to prevent element container background conflicts
-  }
-  if (el.customFontColor !== undefined && el.fontColor === undefined) {
-    el.fontColor = el.customFontColor;
-  }
-  if (el.customStripedBgColor !== undefined && el.stripedColor === undefined) {
-    el.stripedColor = el.customStripedBgColor;
-  }
-  if (
-    el.customStripedFontColor !== undefined &&
-    el.stripedFontColor === undefined
-  ) {
-    el.stripedFontColor = el.customStripedFontColor;
-  }
-  if (el.customBorderColor !== undefined && el.borderColor === undefined) {
-    el.borderColor = el.customBorderColor;
-  }
-  if (
-    el.customBorderThickness !== undefined &&
-    el.borderThickness === undefined
-  ) {
-    el.borderThickness = el.customBorderThickness;
-  }
+/**
+ * Backfill/rename legacy table properties so older saved tables render with the
+ * current property names and sensible defaults.
+ */
+function migrateTableProperties(el) {
+  migrateTablePropertyDefaults(el);
+  migrateTablePropertyRenames(el);
 }
 
 /**

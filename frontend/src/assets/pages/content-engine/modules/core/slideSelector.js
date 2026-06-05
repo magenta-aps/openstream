@@ -776,50 +776,68 @@ function duplicateSlide(slideIndex) {
   updateSlideSelector();
 }
 
+/** Clear the preview area and reset the title when no slides remain. */
+function clearPreviewWhenEmpty() {
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide)
+    previewSlide.innerHTML =
+      '<p class="text-center text-muted mt-5 no-content-placeholder">' +
+      gettext("No slides available.") +
+      "</p>";
+
+  const slideshowNameEl = document.getElementById("slideshow-name");
+  if (slideshowNameEl)
+    slideshowNameEl.textContent =
+      queryParams.mode === "template_editor"
+        ? gettext("Template Manager")
+        : gettext("Slideshow");
+}
+
+/**
+ * Update store.currentSlideIndex after a slide at `deletedIndex` has been
+ * removed from store.slides, then load the new current slide (or clear the
+ * preview if none remain).
+ */
+function adjustCurrentIndexAfterDelete(deletedIndex) {
+  if (store.currentSlideIndex === deletedIndex) {
+    store.currentSlideIndex =
+      store.slides.length > 0 ? store.slides.length - 1 : -1; // Ensure -1 if empty
+    if (store.currentSlideIndex >= 0) {
+      loadSlide(store.slides[store.currentSlideIndex]);
+    } else {
+      clearPreviewWhenEmpty();
+    }
+  } else if (store.currentSlideIndex > deletedIndex) {
+    store.currentSlideIndex--;
+  }
+}
+
+/** Handle deletion when in template_editor / suborg_templates mode. */
+function deleteTemplateSlide(index) {
+  const currentSlide = store.slides[index];
+  if (!currentSlide || !currentSlide.templateId) {
+    showToast(
+      gettext("Error: Cannot delete template. Template ID is missing."),
+      "Error",
+    );
+    return;
+  }
+  deleteTemplateOnBackend(currentSlide.templateId);
+}
+
 function deleteSlide(index) {
   // If in template editor mode, use the backend API
   if (
     queryParams.mode === "template_editor" ||
     queryParams.mode === "suborg_templates"
   ) {
-    const currentSlide = store.slides[index];
-    if (!currentSlide || !currentSlide.templateId) {
-      showToast(
-        gettext("Error: Cannot delete template. Template ID is missing."),
-        "Error",
-      );
-      return;
-    }
-    deleteTemplateOnBackend(currentSlide.templateId);
+    deleteTemplateSlide(index);
     return;
   }
 
   // Original logic for regular slides
   store.slides.splice(index, 1);
-  if (store.currentSlideIndex === index) {
-    store.currentSlideIndex =
-      store.slides.length > 0 ? store.slides.length - 1 : -1; // Ensure -1 if empty
-    if (store.currentSlideIndex >= 0) {
-      loadSlide(store.slides[store.currentSlideIndex]);
-    } else {
-      // Clear preview if no slides left
-      const previewSlide = document.querySelector(".preview-slide");
-      if (previewSlide)
-        previewSlide.innerHTML =
-          '<p class="text-center text-muted mt-5 no-content-placeholder">' +
-          gettext("No slides available.") +
-          "</p>";
-      // Also clear slideshow name or set to default if applicable
-      const slideshowNameEl = document.getElementById("slideshow-name");
-      if (slideshowNameEl)
-        slideshowNameEl.textContent =
-          queryParams.mode === "template_editor"
-            ? gettext("Template Manager")
-            : gettext("Slideshow");
-    }
-  } else if (store.currentSlideIndex > index) {
-    store.currentSlideIndex--;
-  }
+  adjustCurrentIndexAfterDelete(index);
   updateSlideSelector();
   if (
     (queryParams.mode === "template_editor" ||

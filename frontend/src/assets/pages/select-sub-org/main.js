@@ -850,23 +850,16 @@ async function fetchSubOrgs() {
   }
 }
 
-function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
-  const container = document.getElementById("suborgAccordion");
-  container.innerHTML = "";
+// Remove any stale admin shortcut buttons (Global Settings, Global Templates)
+// to prevent duplication before re-rendering.
+function removeStaleAdminButtons() {
+  document.querySelector(".global-settings-btn")?.remove();
+  document.querySelector(".global-templates-btn")?.remove();
+}
 
-  // Remove any existing Global Settings button to prevent duplication
-  const existingGlobalButton = document.querySelector(".global-settings-btn");
-  if (existingGlobalButton) {
-    existingGlobalButton.remove();
-  }
-
-  const existingGlobalTemplatesButton = document.querySelector(
-    ".global-templates-btn",
-  );
-  if (existingGlobalTemplatesButton) {
-    existingGlobalTemplatesButton.remove();
-  }
-
+// Filter the full suborg list down to those belonging to the current org.
+// Falls back to the full list when no parent org context is present.
+function filterSuborgsToRender(suborgList) {
   const parentOrgName = window.ORG_NAME || "";
   const parentOrgIdentifier = parentOrgID ? String(parentOrgID) : null;
 
@@ -890,18 +883,24 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
           parentOrgName,
         )
       : false;
-
     return matchesById || matchesByName;
   });
 
-  const suborgsToRender = matchingSuborgs.length ? matchingSuborgs : suborgList;
+  return matchingSuborgs.length ? matchingSuborgs : suborgList;
+}
+
+// When there is exactly one visible branch and the user is not an admin,
+// skip the selection UI and navigate directly into that branch.
+// Returns true if auto-selection happened (caller should stop rendering).
+function maybeAutoSelectSingleBranch(suborgsToRender, isAnyTypeOfAdmin) {
+  if (isAnyTypeOfAdmin) return false;
 
   let branchCount = 0;
   suborgsToRender.forEach((suborg) => {
     branchCount += filterVisibleBranches(suborg.branches || []).length;
   });
 
-  if (branchCount === 1 && !isAnyTypeOfAdmin) {
+  if (branchCount === 1) {
     const [firstSuborg] = suborgsToRender;
     const [singleBranch] = filterVisibleBranches(firstSuborg.branches || []);
     if (singleBranch) {
@@ -913,310 +912,332 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         firstSuborg.organisation,
         firstSuborg.organisation_name,
       );
-      return;
+      return true;
     }
+  }
+  return false;
+}
+
+// Append the "Global Settings" admin shortcut button for the Global suborg.
+function appendGlobalSettingsButton(suborg) {
+  const selectBtn = document.createElement("button");
+  selectBtn.innerHTML = `<span class="material-symbols-outlined">build_circle</span>&nbsp;${gettext(
+    "Global Settings",
+  )}`;
+  selectBtn.className =
+    "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-settings-btn";
+
+  filterVisibleBranches(suborg.branches).forEach((branch) => {
+    selectBtn.onclick = function () {
+      selectBranch(
+        branch.id,
+        branch.name,
+        suborg.id,
+        suborg.name,
+        suborg.organisation,
+        suborg.organisation_name,
+      );
+    };
+  });
+  document.getElementById("admin-buttons").appendChild(selectBtn);
+}
+
+// Append the "Global Templates" admin shortcut button for the global_templates suborg.
+// Returns true when the button was appended (caller should skip normal card rendering).
+function appendGlobalTemplatesButton(suborg) {
+  const globalTemplatesBranch = suborg.branches?.find(
+    (branch) => branch.name === "global_templates",
+  );
+  if (!globalTemplatesBranch) return false;
+
+  const globalTemplatesBtn = document.createElement("button");
+  globalTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">dashboard_customize</span>&nbsp;${gettext(
+    "Global Templates",
+  )}`;
+  globalTemplatesBtn.className =
+    "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-templates-btn";
+  globalTemplatesBtn.onclick = function () {
+    window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?mode=template_editor&template_scope=global&special_save=true`;
+  };
+  document.getElementById("admin-buttons").appendChild(globalTemplatesBtn);
+  return true;
+}
+
+// Find the suborg_templates branch id, creating it via API when missing (admins only).
+async function ensureTemplateBranch(suborg) {
+  for (const branch of suborg.branches) {
+    if (branch.name === "suborg_templates") {
+      return branch.id;
+    }
+  }
+  if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
+    const suborgBranch = await createBranch(suborg.id, "suborg_templates");
+    return suborgBranch.id;
+  }
+  return null;
+}
+
+// Build the card header element containing the suborg title and action buttons.
+function buildSuborgCardHeader(suborg, templateBranchId) {
+  const isAdmin = isActingUserOrgAdmin || suborg.user_role === "suborg_admin";
+
+  const cardHeader = document.createElement("div");
+  cardHeader.className = "d-flex align-items-center mx-1 mb-3";
+
+  const headerContent = document.createElement("h3");
+  headerContent.className = "mb-0 text-secondary";
+  headerContent.innerHTML = `${suborg.name}`;
+  cardHeader.appendChild(headerContent);
+
+  const suborgButtonsContainer = document.createElement("div");
+  suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
+
+  // Manage Templates button (for org_admin or suborg_admin)
+  if (isAdmin) {
+    const manageTemplatesBtn = document.createElement("button");
+    manageTemplatesBtn.className =
+      "btn btn-sm btn-secondary me-2 d-flex align-items-center";
+    manageTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">note_stack</span>&nbsp;${gettext(
+      "Manage Templates",
+    )}`;
+    manageTemplatesBtn.onclick = function (e) {
+      e.stopPropagation();
+      window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${templateBranchId}/manage-templates?mode=suborg_templates`;
+    };
+    suborgButtonsContainer.appendChild(manageTemplatesBtn);
+  }
+
+  // Add branch button (for org_admin or suborg_admin)
+  if (isAdmin) {
+    const addBranchBtn = document.createElement("button");
+    addBranchBtn.className =
+      "btn btn-sm btn-primary me-2 d-flex align-items-center";
+    addBranchBtn.innerHTML = `<span class="material-symbols-outlined">add</span>&nbsp;${gettext(
+      "Add Branch",
+    )}`;
+    addBranchBtn.onclick = function (e) {
+      e.stopPropagation();
+      showAddBranchModalFor(suborg.id);
+    };
+    suborgButtonsContainer.appendChild(addBranchBtn);
+  }
+
+  // Edit suborg button (for org_admin or suborg_admin)
+  if (isAdmin) {
+    const editSuborgBtn = document.createElement("button");
+    editSuborgBtn.className =
+      "btn btn-sm btn-outline-secondary me-2 d-flex align-items-center";
+    editSuborgBtn.innerHTML = `<span class="material-symbols-outlined">edit</span>&nbsp;${gettext(
+      "Edit",
+    )}`;
+    editSuborgBtn.onclick = function (e) {
+      e.stopPropagation();
+      showEditSuborgModal(suborg.id, suborg.name);
+    };
+    suborgButtonsContainer.appendChild(editSuborgBtn);
+  }
+
+  // Delete suborg button (only for org_admin)
+  if (isActingUserOrgAdmin) {
+    const deleteSuborgBtn = document.createElement("button");
+    deleteSuborgBtn.className =
+      "btn btn-sm btn-outline-danger d-flex align-items-center";
+    deleteSuborgBtn.innerHTML = `<span class="material-symbols-outlined">delete_forever</span>&nbsp;${gettext(
+      "Delete",
+    )}`;
+    deleteSuborgBtn.onclick = function (e) {
+      e.stopPropagation();
+      deleteSuborg({ id: suborg.id, name: suborg.name });
+    };
+    suborgButtonsContainer.appendChild(deleteSuborgBtn);
+  }
+
+  cardHeader.appendChild(suborgButtonsContainer);
+  return cardHeader;
+}
+
+// Build the <thead> element for the branch table.
+function buildBranchTableHeader() {
+  const thead = document.createElement("thead");
+  const headerRow = document.createElement("tr");
+
+  function makeHeaderCell(text, width) {
+    const th = document.createElement("th");
+    if (text) {
+      th.textContent = text;
+      th.style.fontWeight = "bold";
+      th.style.fontSize = "1rem";
+    }
+    th.style.backgroundColor = "white";
+    th.style.border = "none";
+    th.style.borderBottom = "1px solid #dee2e6";
+    th.style.padding = "12px 16px";
+    th.style.width = width;
+    return th;
+  }
+
+  headerRow.appendChild(makeHeaderCell(gettext("Branch"), "25%"));
+  headerRow.appendChild(makeHeaderCell(gettext("Actions"), "25%"));
+  headerRow.appendChild(makeHeaderCell("", "50%"));
+  thead.appendChild(headerRow);
+  return thead;
+}
+
+// Build a single branch table row.
+function buildBranchTableRow(branch, index, totalCount, suborg) {
+  const isLastRow = index >= totalCount - 1;
+  const isAdmin = isActingUserOrgAdmin || suborg.user_role === "suborg_admin";
+
+  function applyTableCellStyle(cell, width) {
+    cell.style.backgroundColor = "white";
+    cell.style.verticalAlign = "middle";
+    cell.style.border = "none";
+    cell.style.padding = "12px 16px";
+    cell.style.width = width;
+    if (!isLastRow) {
+      cell.style.borderBottom = "1px solid #dee2e6";
+    }
+  }
+
+  const row = document.createElement("tr");
+
+  const branchCell = document.createElement("td");
+  branchCell.innerHTML = `${branch.name}`;
+  branchCell.style.fontSize = "1rem";
+  applyTableCellStyle(branchCell, "25%");
+
+  const actionsCell = document.createElement("td");
+  applyTableCellStyle(actionsCell, "25%");
+
+  const actionDiv = document.createElement("div");
+  actionDiv.className = "d-flex align-items-center";
+
+  const selectBtn = document.createElement("button");
+  selectBtn.className =
+    "btn btn-sm btn-tertiary me-2 d-flex align-items-center justify-content-center";
+  selectBtn.innerHTML = `${gettext(
+    "Select",
+  )}&nbsp;<span class="material-symbols-outlined">
+arrow_outward
+</span>`;
+  selectBtn.onclick = function () {
+    selectBranch(
+      branch.id,
+      branch.name,
+      suborg.id,
+      suborg.name,
+      suborg.organisation,
+      suborg.organisation_name,
+    );
+  };
+  actionDiv.appendChild(selectBtn);
+
+  if (isAdmin) {
+    const editBranchBtn = document.createElement("button");
+    editBranchBtn.className =
+      "btn btn-sm btn-outline-secondary me-2 d-flex align-items-center justify-content-center";
+    editBranchBtn.innerHTML = `<span class="material-symbols-outlined">edit</span>&nbsp;${gettext(
+      "Edit",
+    )}`;
+    editBranchBtn.onclick = function () {
+      showEditBranchModal(branch.id, branch.name);
+    };
+    actionDiv.appendChild(editBranchBtn);
+  }
+
+  if (isAdmin) {
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className =
+      "btn btn-sm btn-outline-danger d-flex align-items-center justify-content-center";
+    deleteBtn.innerHTML = `<span class="material-symbols-outlined">delete_forever</span>&nbsp;${gettext(
+      "Delete",
+    )}`;
+    deleteBtn.onclick = function () {
+      deleteBranch({ id: branch.id, name: branch.name });
+    };
+    actionDiv.appendChild(deleteBtn);
+  }
+
+  actionsCell.appendChild(actionDiv);
+
+  const fillerCell = document.createElement("td");
+  applyTableCellStyle(fillerCell, "50%");
+
+  row.appendChild(branchCell);
+  row.appendChild(actionsCell);
+  row.appendChild(fillerCell);
+  return row;
+}
+
+// Build the card body containing the branch table (or a no-branches message).
+function buildSuborgCardBody(suborg) {
+  const cardBody = document.createElement("div");
+  cardBody.style.borderRadius = "8px";
+  cardBody.style.boxShadow = "1px 1px 10px 5px rgba(72, 99, 115, 0.12)";
+  cardBody.style.overflow = "hidden";
+
+  const visibleBranches = filterVisibleBranches(suborg.branches || []);
+  if (visibleBranches.length > 0) {
+    const table = document.createElement("table");
+    table.className = "table table-sm mb-0";
+    table.style.border = "none";
+
+    table.appendChild(buildBranchTableHeader());
+
+    const tbody = document.createElement("tbody");
+    visibleBranches.forEach((branch, index) => {
+      tbody.appendChild(
+        buildBranchTableRow(branch, index, visibleBranches.length, suborg),
+      );
+    });
+    table.appendChild(tbody);
+    cardBody.appendChild(table);
+  } else {
+    const noBranchMsg = document.createElement("p");
+    noBranchMsg.className = "text-muted";
+    noBranchMsg.textContent = gettext("No branches found.");
+    cardBody.appendChild(noBranchMsg);
+  }
+
+  return cardBody;
+}
+
+// Render a single suborg as a full card and append it to the container.
+async function renderSuborgCard(suborg, container) {
+  const templateBranchId = await ensureTemplateBranch(suborg);
+
+  const card = document.createElement("div");
+  card.className = "mb-4";
+  card.appendChild(buildSuborgCardHeader(suborg, templateBranchId));
+  card.appendChild(buildSuborgCardBody(suborg));
+  container.appendChild(card);
+}
+
+function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
+  const container = document.getElementById("suborgAccordion");
+  container.innerHTML = "";
+
+  removeStaleAdminButtons();
+
+  const suborgsToRender = filterSuborgsToRender(suborgList);
+
+  if (maybeAutoSelectSingleBranch(suborgsToRender, isAnyTypeOfAdmin)) {
+    return;
   }
 
   suborgsToRender.forEach(async (suborg) => {
     if (suborg.name === "Global") {
-      const selectBtn = document.createElement("button");
-      selectBtn.innerHTML = `<span class="material-symbols-outlined">build_circle</span>&nbsp;${gettext(
-        "Global Settings",
-      )}`;
-      selectBtn.className =
-        "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-settings-btn";
-
-      filterVisibleBranches(suborg.branches).forEach((branch) => {
-        selectBtn.onclick = function () {
-          selectBranch(
-            branch.id,
-            branch.name,
-            suborg.id,
-            suborg.name,
-            suborg.organisation,
-            suborg.organisation_name,
-          );
-        };
-      });
-      document.getElementById("admin-buttons").appendChild(selectBtn);
+      appendGlobalSettingsButton(suborg);
       // Do not render the Global suborganisation as a normal card/list item.
       return;
-    } else if (suborg.name === "global_templates") {
-      const globalTemplatesBranch = suborg.branches?.find(
-        (branch) => branch.name === "global_templates",
-      );
-      if (globalTemplatesBranch) {
-        const globalTemplatesBtn = document.createElement("button");
-        globalTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">dashboard_customize</span>&nbsp;${gettext(
-          "Global Templates",
-        )}`;
-        globalTemplatesBtn.className =
-          "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-templates-btn";
-        globalTemplatesBtn.onclick = function () {
-          window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?mode=template_editor&template_scope=global&special_save=true`;
-        };
-        document
-          .getElementById("admin-buttons")
-          .appendChild(globalTemplatesBtn);
+    }
+    if (suborg.name === "global_templates") {
+      if (appendGlobalTemplatesButton(suborg)) {
         // Do not render the global_templates suborganisation as a normal card/list item.
         return;
       }
     }
-
-    let templateBranchId = null;
-
-    for (const branch of suborg.branches) {
-      if (branch.name === "suborg_templates") {
-        templateBranchId = branch.id;
-      }
-    }
-
-    if (
-      !templateBranchId &&
-      (isActingUserOrgAdmin || suborg.user_role === "suborg_admin")
-    ) {
-      const suborgBranch = await createBranch(suborg.id, "suborg_templates");
-      templateBranchId = suborgBranch.id;
-    }
-
-    // Create card container for each suborganisation
-    const card = document.createElement("div");
-    card.className = "mb-4";
-
-    // Card header (without "Suborg:" prefix)
-    const cardHeader = document.createElement("div");
-    cardHeader.className = "d-flex align-items-center mx-1 mb-3";
-    const headerContent = document.createElement("h3");
-    headerContent.className = "mb-0 text-secondary";
-    headerContent.innerHTML = `${suborg.name}`;
-    cardHeader.appendChild(headerContent);
-
-    // Add buttons container for suborg actions
-    const suborgButtonsContainer = document.createElement("div");
-    suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
-
-    // Manage Templates button (for org_admin or suborg_admin)
-    if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-      const manageTemplatesBtn = document.createElement("button");
-      manageTemplatesBtn.className =
-        "btn btn-sm btn-secondary me-2 d-flex align-items-center";
-      manageTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">note_stack</span>&nbsp;${gettext(
-        "Manage Templates",
-      )}`;
-      manageTemplatesBtn.onclick = function (e) {
-        e.stopPropagation();
-
-        window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${templateBranchId}/manage-templates?mode=suborg_templates`;
-      };
-      suborgButtonsContainer.appendChild(manageTemplatesBtn);
-    }
-
-    // Add branch button (for org_admin or suborg_admin)
-    if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-      const addBranchBtn = document.createElement("button");
-      addBranchBtn.className =
-        "btn btn-sm btn-primary me-2 d-flex align-items-center";
-      addBranchBtn.innerHTML = `<span class="material-symbols-outlined">add</span>&nbsp;${gettext(
-        "Add Branch",
-      )}`;
-      addBranchBtn.onclick = function (e) {
-        e.stopPropagation();
-        showAddBranchModalFor(suborg.id);
-      };
-      suborgButtonsContainer.appendChild(addBranchBtn);
-    }
-
-    // Add edit button for suborgs (only for org_admin or suborg_admin)
-    if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-      const editSuborgBtn = document.createElement("button");
-      editSuborgBtn.className =
-        "btn btn-sm btn-outline-secondary me-2 d-flex align-items-center";
-      editSuborgBtn.innerHTML = `<span class="material-symbols-outlined">edit</span>&nbsp;${gettext(
-        "Edit",
-      )}`;
-      editSuborgBtn.onclick = function (e) {
-        e.stopPropagation();
-        showEditSuborgModal(suborg.id, suborg.name);
-      };
-      suborgButtonsContainer.appendChild(editSuborgBtn);
-    }
-
-    // Add delete button for suborgs (only for org_admin)
-    if (isActingUserOrgAdmin) {
-      const deleteSuborgBtn = document.createElement("button");
-      deleteSuborgBtn.className =
-        "btn btn-sm btn-outline-danger d-flex align-items-center";
-      deleteSuborgBtn.innerHTML = `<span class="material-symbols-outlined">delete_forever</span>&nbsp;${gettext(
-        "Delete",
-      )}`;
-      deleteSuborgBtn.onclick = function (e) {
-        e.stopPropagation();
-        deleteSuborg({ id: suborg.id, name: suborg.name });
-      };
-      suborgButtonsContainer.appendChild(deleteSuborgBtn);
-    }
-
-    cardHeader.appendChild(suborgButtonsContainer);
-    card.appendChild(cardHeader);
-
-    // Card body with branch list
-    const cardBody = document.createElement("div");
-    cardBody.style.borderRadius = "8px";
-    cardBody.style.boxShadow = "1px 1px 10px 5px rgba(72, 99, 115, 0.12)";
-    cardBody.style.overflow = "hidden";
-
-    const visibleBranches = filterVisibleBranches(suborg.branches || []);
-    if (visibleBranches.length > 0) {
-      const table = document.createElement("table");
-      table.className = "table table-sm mb-0";
-      table.style.border = "none";
-
-      // Create table header
-      const thead = document.createElement("thead");
-      const headerRow = document.createElement("tr");
-
-      const branchHeader = document.createElement("th");
-      branchHeader.textContent = gettext("Branch");
-      branchHeader.style.backgroundColor = "white";
-      branchHeader.style.border = "none";
-      branchHeader.style.borderBottom = "1px solid #dee2e6";
-      branchHeader.style.fontWeight = "bold";
-      branchHeader.style.padding = "12px 16px";
-      branchHeader.style.width = "25%";
-      branchHeader.style.fontSize = "1rem";
-
-      const actionsHeader = document.createElement("th");
-      actionsHeader.textContent = gettext("Actions");
-      actionsHeader.style.backgroundColor = "white";
-      actionsHeader.style.border = "none";
-      actionsHeader.style.borderBottom = "1px solid #dee2e6";
-      actionsHeader.style.fontWeight = "bold";
-      actionsHeader.style.padding = "12px 16px";
-      actionsHeader.style.width = "25%";
-      actionsHeader.style.fontSize = "1rem";
-
-      const fillerHeader = document.createElement("th");
-      fillerHeader.style.backgroundColor = "white";
-      fillerHeader.style.border = "none";
-      fillerHeader.style.borderBottom = "1px solid #dee2e6";
-      fillerHeader.style.width = "50%";
-      fillerHeader.style.padding = "12px 16px";
-
-      headerRow.appendChild(branchHeader);
-      headerRow.appendChild(actionsHeader);
-      headerRow.appendChild(fillerHeader);
-      thead.appendChild(headerRow);
-      table.appendChild(thead);
-
-      // Create table body
-      const tbody = document.createElement("tbody");
-      visibleBranches.forEach((branch, index) => {
-        const row = document.createElement("tr");
-
-        // Branch name cell
-        const branchCell = document.createElement("td");
-        branchCell.innerHTML = `${branch.name}`;
-        branchCell.style.backgroundColor = "white";
-        branchCell.style.verticalAlign = "middle";
-        branchCell.style.border = "none";
-        branchCell.style.padding = "12px 16px";
-        branchCell.style.width = "25%";
-        branchCell.style.fontSize = "1rem";
-        if (index < visibleBranches.length - 1) {
-          branchCell.style.borderBottom = "1px solid #dee2e6";
-        }
-
-        // Actions cell
-        const actionsCell = document.createElement("td");
-        actionsCell.style.backgroundColor = "white";
-        actionsCell.style.verticalAlign = "middle";
-        actionsCell.style.border = "none";
-        actionsCell.style.padding = "12px 16px";
-        actionsCell.style.width = "25%";
-        if (index < visibleBranches.length - 1) {
-          actionsCell.style.borderBottom = "1px solid #dee2e6";
-        }
-
-        const actionDiv = document.createElement("div");
-        actionDiv.className = "d-flex align-items-center";
-        const selectBtn = document.createElement("button");
-        selectBtn.className =
-          "btn btn-sm btn-tertiary me-2 d-flex align-items-center justify-content-center";
-        selectBtn.innerHTML = `${gettext(
-          "Select",
-        )}&nbsp;<span class="material-symbols-outlined">
-arrow_outward
-</span>`;
-
-        selectBtn.onclick = function () {
-          selectBranch(
-            branch.id,
-            branch.name,
-            suborg.id,
-            suborg.name,
-            suborg.organisation,
-            suborg.organisation_name,
-          );
-        };
-        actionDiv.appendChild(selectBtn);
-
-        // Add edit button for branches (only for org_admin or suborg_admin)
-        if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-          const editBranchBtn = document.createElement("button");
-          editBranchBtn.className =
-            "btn btn-sm btn-outline-secondary me-2 d-flex align-items-center justify-content-center";
-          editBranchBtn.innerHTML = `<span class="material-symbols-outlined">edit</span>&nbsp;${gettext(
-            "Edit",
-          )}`;
-          editBranchBtn.onclick = function () {
-            showEditBranchModal(branch.id, branch.name);
-          };
-          actionDiv.appendChild(editBranchBtn);
-        }
-
-        // Add delete button for branches (for org_admin or suborg_admin)
-        if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-          const deleteBtn = document.createElement("button");
-          deleteBtn.className =
-            "btn btn-sm btn-outline-danger d-flex align-items-center justify-content-center";
-          deleteBtn.innerHTML = `<span class="material-symbols-outlined">delete_forever</span>&nbsp;${gettext(
-            "Delete",
-          )}`;
-          deleteBtn.onclick = function () {
-            deleteBranch({ id: branch.id, name: branch.name });
-          };
-          actionDiv.appendChild(deleteBtn);
-        }
-
-        actionsCell.appendChild(actionDiv);
-        row.appendChild(branchCell);
-        row.appendChild(actionsCell);
-
-        // Filler cell
-        const fillerCell = document.createElement("td");
-        fillerCell.style.backgroundColor = "white";
-        fillerCell.style.verticalAlign = "middle";
-        fillerCell.style.border = "none";
-        fillerCell.style.padding = "12px 16px";
-        fillerCell.style.width = "50%";
-        if (index < visibleBranches.length - 1) {
-          fillerCell.style.borderBottom = "1px solid #dee2e6";
-        }
-
-        row.appendChild(fillerCell);
-        tbody.appendChild(row);
-      });
-
-      table.appendChild(tbody);
-      cardBody.appendChild(table);
-    } else {
-      const noBranchMsg = document.createElement("p");
-      noBranchMsg.className = "text-muted";
-      noBranchMsg.textContent = gettext("No branches found.");
-      cardBody.appendChild(noBranchMsg);
-    }
-    card.appendChild(cardBody);
-    container.appendChild(card);
+    await renderSuborgCard(suborg, container);
   });
 }
 
@@ -1679,15 +1700,9 @@ async function onSubmitAddNewUser() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
-  translateHTML();
-  makeActiveInNav("/select-sub-org");
-
-  await validateToken();
-  await fetchSubOrgs();
-
-  updateNavbarUsername();
-
+// Wire up the "Add Membership" button and the related role/suborg-select listeners
+// inside the manage-users modal.
+function bindManageMembershipListeners() {
   document
     .getElementById("addSuborgMembershipBtn")
     .addEventListener("click", async () => {
@@ -1745,7 +1760,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         populateBranchSelectManage();
       }
     });
+}
 
+// Wire up all static action buttons (sign-out, add-user, manage-users, etc.).
+function bindActionButtons() {
   document.getElementById("sign-out-btn").addEventListener("click", signOut);
   document
     .getElementById("add-user-btn")
@@ -1771,8 +1789,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   document
     .getElementById("submitEditBranchBtn")
     .addEventListener("click", onSubmitEditBranch);
+}
 
-  // Ensure pressing Enter inside modal forms triggers JS handlers instead of a full page reload
+// Ensure pressing Enter inside modal forms triggers JS handlers instead of a full page reload.
+function bindModalFormSubmits() {
   const modalFormBindings = [
     ["add-suborg-form", onSubmitAddSuborg],
     ["edit-suborg-form", onSubmitEditSuborg],
@@ -1791,7 +1811,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       void handler();
     });
   });
+}
 
+// Wire up input/change listeners on create-user form fields to live-validate the form.
+function bindCreateUserFormValidation() {
   const formFields = [
     "newUserUsername",
     "userEmailInput",
@@ -1809,18 +1832,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       field.addEventListener("change", validateCreateUserForm);
     }
   });
-
-  document.getElementById("navbar-username").innerText =
-    localStorage.getItem("username");
-
-  document.getElementById("org-name").innerText =
-    (await getOrgName(parentOrgID)) || "";
-
-  if (isActingUserOrgAdmin === false) {
-    document.getElementById("add-user-btn").className = "d-none";
-    document.getElementById("manage-users-btn").className = "d-none";
-    document.getElementById("add-suborg-btn").className = "d-none";
-  }
 
   document
     .getElementById("userRoleSelect")
@@ -1840,12 +1851,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   document
     .getElementById("branchSelect")
     .addEventListener("change", validateCreateUserForm);
+}
 
+// Wire up the delete-branch confirm button.
+function bindDeleteBranchConfirm() {
   document
     .getElementById("deleteBranchConfirmBtn")
     ?.addEventListener("click", async () => {
       const branchId = document.getElementById("deleteBranchId").value;
-
       try {
         const resp = await fetch(`${BASE_URL}/api/branches/${branchId}/`, {
           method: "DELETE",
@@ -1870,12 +1883,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         await showToast(gettext("Error deleting branch: ") + err);
       }
     });
+}
 
+// Wire up the delete-user confirm button.
+function bindDeleteUserConfirm() {
   document
     .getElementById("deleteUserConfirmBtn")
     ?.addEventListener("click", async () => {
       const userId = document.getElementById("deleteUserId").value;
-
       try {
         const resp = await fetch(`${BASE_URL}/api/users/${userId}/`, {
           method: "DELETE",
@@ -1907,12 +1922,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         await showToast(gettext("Error deleting user: ") + err);
       }
     });
+}
 
+// Wire up the delete-suborg confirm button.
+function bindDeleteSuborgConfirm() {
   document
     .getElementById("deleteSuborgConfirmBtn")
     ?.addEventListener("click", async () => {
       const suborgId = document.getElementById("deleteSuborgId").value;
-
       try {
         const resp = await fetch(
           `${BASE_URL}/api/suborganisations/${suborgId}/`,
@@ -1940,6 +1957,37 @@ document.addEventListener("DOMContentLoaded", async () => {
         await showToast(gettext("Error deleting suborg: ") + err);
       }
     });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  translateHTML();
+  makeActiveInNav("/select-sub-org");
+
+  await validateToken();
+  await fetchSubOrgs();
+
+  updateNavbarUsername();
+
+  bindManageMembershipListeners();
+  bindActionButtons();
+  bindModalFormSubmits();
+  bindCreateUserFormValidation();
+
+  document.getElementById("navbar-username").innerText =
+    localStorage.getItem("username");
+
+  document.getElementById("org-name").innerText =
+    (await getOrgName(parentOrgID)) || "";
+
+  if (isActingUserOrgAdmin === false) {
+    document.getElementById("add-user-btn").className = "d-none";
+    document.getElementById("manage-users-btn").className = "d-none";
+    document.getElementById("add-suborg-btn").className = "d-none";
+  }
+
+  bindDeleteBranchConfirm();
+  bindDeleteUserConfirm();
+  bindDeleteSuborgConfirm();
 
   initOrgUrlRouting();
 });
