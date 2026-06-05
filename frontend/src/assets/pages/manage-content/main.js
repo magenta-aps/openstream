@@ -659,36 +659,7 @@ function applySearchFilterSort() {
     filtered = reorderSlideshowsByQuery(filtered, rawSearchQuery);
   } else {
     filtered.sort((a, b) => {
-      let valA;
-      let valB;
-      if (sortBy === "tags") {
-        const aCount = a.tags?.length || 0;
-        const bCount = b.tags?.length || 0;
-        if (aCount !== bCount) {
-          valA = aCount;
-          valB = bCount;
-        } else {
-          valA = a.tags?.map((t) => t.name.toLowerCase()).join(",") || "";
-          valB = b.tags?.map((t) => t.name.toLowerCase()).join(",") || "";
-        }
-      } else if (sortBy === "category") {
-        valA = a.category?.name?.toLowerCase() || "";
-        valB = b.category?.name?.toLowerCase() || "";
-      } else if (sortBy === "aspect_ratio") {
-        // We want a stable sort by numeric ratio (width/height) if available, otherwise fallback to string
-        const aW = a.preview_width || 0;
-        const aH = a.preview_height || 0;
-        const bW = b.preview_width || 0;
-        const bH = b.preview_height || 0;
-        const aRatio = aW && aH ? aW / aH : 0;
-        const bRatio = bW && bH ? bW / bH : 0;
-        valA = String(aRatio).toLowerCase();
-        valB = String(bRatio).toLowerCase();
-      } else {
-        valA = a[sortBy]?.toLowerCase() || "";
-        valB = b[sortBy]?.toLowerCase() || "";
-      }
-
+      const [valA, valB] = getSlideshowSortValues(a, b, sortBy);
       if (valA < valB) return sortDir === "asc" ? -1 : 1;
       if (valA > valB) return sortDir === "asc" ? 1 : -1;
       return 0;
@@ -697,6 +668,52 @@ function applySearchFilterSort() {
 
   renderSlideshowsTable(filtered);
   updateSortIndicators(skipSorting);
+}
+
+/**
+ * Compute the comparable [valA, valB] pair for two slideshows under the active
+ * sort column (tags by count then name, category, numeric aspect ratio, or a
+ * lowercased string field).
+ */
+/** Sort key for the tags column: by tag count, tie-broken by joined tag names. */
+function getTagsSortValues(a, b) {
+  const aCount = a.tags?.length || 0;
+  const bCount = b.tags?.length || 0;
+  if (aCount !== bCount) {
+    return [aCount, bCount];
+  }
+  return [
+    a.tags?.map((t) => t.name.toLowerCase()).join(",") || "",
+    b.tags?.map((t) => t.name.toLowerCase()).join(",") || "",
+  ];
+}
+
+/** Sort key for the aspect-ratio column: numeric width/height ratio as a string. */
+function getAspectRatioSortValues(a, b) {
+  // We want a stable sort by numeric ratio (width/height) if available, otherwise fallback to string
+  const aW = a.preview_width || 0;
+  const aH = a.preview_height || 0;
+  const bW = b.preview_width || 0;
+  const bH = b.preview_height || 0;
+  const aRatio = aW && aH ? aW / aH : 0;
+  const bRatio = bW && bH ? bW / bH : 0;
+  return [String(aRatio).toLowerCase(), String(bRatio).toLowerCase()];
+}
+
+function getSlideshowSortValues(a, b, sortBy) {
+  if (sortBy === "tags") {
+    return getTagsSortValues(a, b);
+  }
+  if (sortBy === "category") {
+    return [
+      a.category?.name?.toLowerCase() || "",
+      b.category?.name?.toLowerCase() || "",
+    ];
+  }
+  if (sortBy === "aspect_ratio") {
+    return getAspectRatioSortValues(a, b);
+  }
+  return [a[sortBy]?.toLowerCase() || "", b[sortBy]?.toLowerCase() || ""];
 }
 
 function updateSortIndicators(onlyReset) {

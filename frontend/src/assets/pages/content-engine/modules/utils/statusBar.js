@@ -513,42 +513,41 @@ function setSnapSettings(partial = {}) {
   updateSnapControlsUI();
 }
 
-export function updateSnapControlsUI() {
-  if (!snapControlsContainer) {
-    return;
-  }
+/** Dim and disable (or restore) a snap control element based on snap state. */
+function setSnapControlEnabled(el, enabled) {
+  if (!el) return;
+  el.style.opacity = enabled ? "1" : "0.5";
+  el.style.pointerEvents = enabled ? "" : "none";
+}
 
-  const snapEnabled = store.dragSnapSettings?.snapEnabled !== false;
-
-  // Update toggle button appearance
+/** Reflect the snap on/off state on the toggle button's color, title, and icon. */
+function updateSnapToggleButton(snapEnabled) {
   const toggleButton = snapControlsContainer.querySelector(
     ".snap-toggle-button",
   );
-  const toggleIcon = toggleButton?.querySelector(".material-symbols-outlined");
-  if (toggleButton) {
-    toggleButton.style.background = snapEnabled
-      ? "var(--bs-primary)"
-      : "var(--bs-darker-gray)";
-    toggleButton.title = snapEnabled
-      ? gettext("Snap: On")
-      : gettext("Snap: Off");
-    if (toggleIcon) {
-      toggleIcon.textContent = snapEnabled ? "grid_on" : "grid_off";
-    }
-  }
+  if (!toggleButton) return;
 
-  // Disable/enable other controls based on snap state
-  const modeToggle = snapControlsContainer.querySelector(".snap-mode-toggle");
-  const amountGroup = snapControlsContainer.querySelector(".snap-amount-group");
+  const toggleIcon = toggleButton.querySelector(".material-symbols-outlined");
+  toggleButton.style.background = snapEnabled
+    ? "var(--bs-primary)"
+    : "var(--bs-darker-gray)";
+  toggleButton.title = snapEnabled ? gettext("Snap: On") : gettext("Snap: Off");
+  if (toggleIcon) {
+    toggleIcon.textContent = snapEnabled ? "grid_on" : "grid_off";
+  }
+}
 
-  if (modeToggle) {
-    modeToggle.style.opacity = snapEnabled ? "1" : "0.5";
-    modeToggle.style.pointerEvents = snapEnabled ? "" : "none";
-  }
-  if (amountGroup) {
-    amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
-    amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
-  }
+/** Enable/disable the snap mode, amount, axis-separator, and show-grid controls. */
+function updateSnapDependentControls(snapEnabled) {
+  setSnapControlEnabled(
+    snapControlsContainer.querySelector(".snap-mode-toggle"),
+    snapEnabled,
+  );
+  setSnapControlEnabled(
+    snapControlsContainer.querySelector(".snap-amount-group"),
+    snapEnabled,
+  );
+
   const axisSeparator = snapControlsContainer.querySelector(
     ".snap-grid-axis-separator",
   );
@@ -556,16 +555,17 @@ export function updateSnapControlsUI() {
     axisSeparator.classList.toggle("disabled", !snapEnabled);
   }
 
-  const showGridLabel = snapControlsContainer.querySelector(
-    ".snap-show-grid-label",
+  setSnapControlEnabled(
+    snapControlsContainer.querySelector(".snap-show-grid-label"),
+    snapEnabled,
   );
+}
+
+/** When snap is turned off, also clear the show-grid checkbox and hide the grid. */
+function resetShowGridWhenSnapDisabled(snapEnabled) {
   const showGridCheckbox = snapControlsContainer.querySelector(
     ".snap-show-grid-checkbox",
   );
-  if (showGridLabel) {
-    showGridLabel.style.opacity = snapEnabled ? "1" : "0.5";
-    showGridLabel.style.pointerEvents = snapEnabled ? "" : "none";
-  }
   if (!snapEnabled && showGridCheckbox?.checked) {
     showGridCheckbox.checked = false;
     store.showGrid = false;
@@ -574,6 +574,18 @@ export function updateSnapControlsUI() {
     );
     if (gridContainer) gridContainer.classList.remove("show-grid");
   }
+}
+
+export function updateSnapControlsUI() {
+  if (!snapControlsContainer) {
+    return;
+  }
+
+  const snapEnabled = store.dragSnapSettings?.snapEnabled !== false;
+
+  updateSnapToggleButton(snapEnabled);
+  updateSnapDependentControls(snapEnabled);
+  resetShowGridWhenSnapDisabled(snapEnabled);
 }
 
 /**
