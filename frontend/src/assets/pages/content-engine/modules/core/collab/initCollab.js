@@ -11,6 +11,7 @@
 
 import { connectCollab } from "./collabClient.js";
 import { startBinding } from "./collabBinding.js";
+import { initLocks } from "./collabLocks.js";
 import { materializeYDoc } from "./collabYjs.js";
 import {
   applySlideshowData,
@@ -18,7 +19,7 @@ import {
 } from "../slideshowDataManager.js";
 
 export async function initCollabEditing(slideshowId) {
-  const { ydoc } = await connectCollab(slideshowId);
+  const { ydoc, awareness } = await connectCollab(slideshowId);
 
   const m = materializeYDoc(ydoc);
   await applySlideshowData({
@@ -31,6 +32,9 @@ export async function initCollabEditing(slideshowId) {
 
   // Keep title-rename (HTTP PATCH of `name`) working without the autosave loop.
   setActiveSlideshowId(slideshowId);
+
+  // Element locking + presence via awareness.
+  initLocks(awareness);
 
   // The provider keeps the connection alive via its own socket/timers; the
   // binding's observers retain the doc for the lifetime of the editor page.

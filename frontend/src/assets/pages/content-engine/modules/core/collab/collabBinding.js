@@ -184,6 +184,8 @@ export function startBinding(ydoc) {
     } finally {
       resume();
       applyingRemote = false;
+      // Re-rendering rebuilds element DOM; let lock indicators re-apply.
+      document.dispatchEvent(new CustomEvent("collab:rerendered"));
     }
   }
 

@@ -1249,6 +1249,12 @@ function renderSlideElementsSidebar() {
   initSortable(container, state);
   renderElementSettingsSidebar();
   renderElementStyleSidebar();
+
+  // The rows were rebuilt from scratch; let collab re-apply lock indicators
+  // (the sidebar re-renders on a poll timer, which would otherwise wipe them).
+  document.dispatchEvent(
+    new CustomEvent("content-engine:elements-sidebar-rendered"),
+  );
 }
 
 document.addEventListener("os:slideChanged", () => {
