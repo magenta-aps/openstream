@@ -16,7 +16,7 @@ export function cloneElementToCurrentSlide(sourceData, transform = null) {
   pushCurrentSlideState();
 
   const newElement = JSON.parse(JSON.stringify(sourceData));
-  newElement.id = store.elementIdCounter++;
+  newElement.id = store.newElementId();
   // Slightly offset the cloned element
   newElement.gridX = Math.min(
     newElement.gridX + 1,

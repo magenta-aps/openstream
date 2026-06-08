@@ -47,7 +47,7 @@ export function addIframe(newElementOverrides = {}) {
     }
     pushCurrentSlideState();
 
-    const newId = store.elementIdCounter++;
+    const newId = store.newElementId();
 
     // Determine integration type from integrationName for sizing
     let integrationType = null;

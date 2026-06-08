@@ -140,7 +140,7 @@ export async function populateStoreFromTemplates({
 
       slideObject.elements.forEach((element) => {
         if (element.id === undefined) {
-          element.id = store.elementIdCounter++;
+          element.id = store.newElementId();
         } else if (element.id >= store.elementIdCounter) {
           store.elementIdCounter = element.id + 1;
         }

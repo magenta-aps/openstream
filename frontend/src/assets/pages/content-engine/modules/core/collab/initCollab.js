@@ -12,6 +12,7 @@
 import { connectCollab } from "./collabClient.js";
 import { startBinding } from "./collabBinding.js";
 import { initLocks } from "./collabLocks.js";
+import { initCollabUndo } from "./collabUndo.js";
 import { materializeYDoc } from "./collabYjs.js";
 import {
   applySlideshowData,
@@ -35,6 +36,9 @@ export async function initCollabEditing(slideshowId) {
 
   // Element locking + presence via awareness.
   initLocks(awareness);
+
+  // Collab-aware undo/redo (Y.UndoManager, this user's own edits only).
+  initCollabUndo(ydoc);
 
   // The provider keeps the connection alive via its own socket/timers; the
   // binding's observers retain the doc for the lifetime of the editor page.
