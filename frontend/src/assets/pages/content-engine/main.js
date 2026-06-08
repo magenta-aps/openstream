@@ -38,6 +38,7 @@ import {
   initAutoSave,
 } from "./modules/core/slideshowDataManager.js";
 import { initTemplateEditor } from "./modules/core/templateDataManager.js";
+import { COLLAB_ENABLED } from "../../utils/constants.js";
 import { initUndoRedo } from "./modules/core/undoRedo.js";
 import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResolution.js";
 import "./modules/core/keyboardShortcuts.js";
@@ -236,8 +237,16 @@ if (queryParams.mode === "edit") {
   let slideshowLoaded = false;
 
   try {
-    await fetchSlideshow(queryParams.id);
-    initAutoSave(queryParams.id);
+    if (COLLAB_ENABLED) {
+      // Multiplayer: the sidecar owns loading + persistence (no HTTP autosave).
+      const { initCollabEditing } = await import(
+        "./modules/core/collab/initCollab.js"
+      );
+      await initCollabEditing(queryParams.id);
+    } else {
+      await fetchSlideshow(queryParams.id);
+      initAutoSave(queryParams.id);
+    }
     slideshowLoaded = true;
   } catch (err) {
     console.error(gettext("Failed to initialize slideshow editor:"), err);

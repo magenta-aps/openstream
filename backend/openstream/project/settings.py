@@ -26,6 +26,9 @@ FRONTDESK_API_KEY = os.environ.get("FRONTDESK_API_KEY")
 WINKAS_USERNAME = os.environ.get("WINKAS_USERNAME")
 WINKAS_PW = os.environ.get("WINKAS_PW")
 WINKAS_CONTRACTCODE = os.environ.get("WINKAS_CONTRACTCODE")
+# Shared secret used by the collab-server sidecar to authenticate its
+# service-to-service write-back calls (see collab-server/DESIGN.md).
+COLLAB_SERVER_API_KEY = os.environ.get("COLLAB_SERVER_API_KEY")
 
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
 FRONTEND_PASSWORD_RESET_URL = os.environ.get("FRONTEND_PASSWORD_RESET_URL")

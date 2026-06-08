@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
 
+import secrets
+
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework.permissions import BasePermission
@@ -697,6 +699,27 @@ class BelongsToOrganisation(BasePermission):
             return get_organisation_from_identifier(org_identifier)
 
         return None
+
+
+class HasCollabServerKey(BasePermission):
+    """
+    Service-to-service permission for the collab-server sidecar.
+
+    Grants access when the request carries the shared secret in the
+    `X-COLLAB-KEY` header matching settings.COLLAB_SERVER_API_KEY. Used by
+    the sidecar's write-back / seed endpoints, which act on behalf of the
+    collaborative session rather than an individual authenticated user.
+    """
+
+    def has_permission(self, request, view):
+        from django.conf import settings
+
+        expected = settings.COLLAB_SERVER_API_KEY
+        provided = request.headers.get("X-COLLAB-KEY")
+        if not expected or not provided:
+            return False
+        # Constant-time compare to avoid leaking the key via timing.
+        return secrets.compare_digest(str(provided), str(expected))
 
 
 class HasAPIKeyOrIsAuthenticated(BasePermission):

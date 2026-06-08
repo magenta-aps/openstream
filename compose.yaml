@@ -146,6 +146,32 @@ services:
       - ./polling-server:/app:Z
     depends_on:
       - openstream
+  collab-server:
+    container_name: openstream-collab
+    build:
+      context: ./collab-server
+      dockerfile: Dockerfile
+      args:
+        NODE_ENV: ${NODE_ENV:-development}
+    image: openstreamadminsite-collab
+    working_dir: /app
+    # In development we run `npm install && npm run dev` so the source bind-mount
+    # works and new deps install on container start. In production, build with
+    # NODE_ENV=production and don't override the command.
+    command: /bin/sh -c "npm install && npm run dev"
+    environment:
+      PORT: "3001"
+      DJANGO_BASE_URL: http://openstream:8000
+      # Shared secret with Django; value comes from the root .env (Compose
+      # auto-loads it for interpolation). Only this secret is passed in.
+      COLLAB_SERVER_API_KEY: ${COLLAB_SERVER_API_KEY}
+    networks: *common-networks
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./collab-server:/app:Z
+    depends_on:
+      - openstream
   # media_converter service removed
 
   minio:

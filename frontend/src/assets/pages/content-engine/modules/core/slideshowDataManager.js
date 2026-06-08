@@ -10,7 +10,7 @@ import {
   token,
 } from "../../../../utils/utils.js";
 import { openAddSlideModal } from "../modals/unifiedTemplateBrowser.js";
-import { BASE_URL } from "../../../../utils/constants.js";
+import { BASE_URL, COLLAB_ENABLED } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
   subscribeToPersistedStateChanges,
@@ -50,9 +50,25 @@ export async function fetchSlideshow(slideshowId) {
         `Failed to load slideshow (ID = ${slideshowId}). Status: ${resp.status}`,
       );
     }
+    const data = await resp.json();
+    await applySlideshowData(data);
+  } catch (err) {
+    console.error("Error fetching slideshow data:", err);
+    showToast(`Failed to load slideshow: ${err.message}`, "Error");
+    throw err;
+  }
+}
+
+/**
+ * Apply a slideshow payload into the store and render it. Accepts the HTTP
+ * response shape ({ mode, name, preview_*, slideshow_data: { slides } }); the
+ * collaborative editing initializer builds an equivalent object from the Y.Doc
+ * so both load paths share this processing. Reused by initCollabEditing.
+ */
+export async function applySlideshowData(data) {
+  {
     const resumePersistedNotifications = suspendPersistedStateNotifications();
     try {
-      const data = await resp.json();
       store.slideshowMode = data.mode;
       document.querySelector("#contentEngineTitle").innerHTML = autoHyphenate(
         data.name,
@@ -140,14 +156,25 @@ export async function fetchSlideshow(slideshowId) {
     } finally {
       resumePersistedNotifications();
     }
-  } catch (err) {
-    console.error("Error fetching slideshow data:", err);
-    showToast(`Failed to load slideshow: ${err.message}`, "Error");
-    throw err;
   }
 }
 
+/**
+ * Point the autosave/rename machinery at a slideshow id without starting the
+ * HTTP autosave loop. Used by the collab initializer so the title rename
+ * (which still uses an HTTP PATCH of `name`) keeps working while the sidecar
+ * owns slide-content persistence.
+ */
+export function setActiveSlideshowId(slideshowId) {
+  activeSlideshowId = slideshowId;
+}
+
 export function initAutoSave(slideshowId) {
+  // Collab mode owns persistence via the sidecar; never run the HTTP autosave
+  // loop in parallel (one editing flow only).
+  if (COLLAB_ENABLED) {
+    return;
+  }
   tearDownSlideshowAutoSave();
   activeSlideshowId = slideshowId;
   lastSavedSnapshot = captureSlideshowSnapshot();
