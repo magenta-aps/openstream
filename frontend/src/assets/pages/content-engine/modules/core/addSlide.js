@@ -69,7 +69,7 @@ export function initAddSlide() {
       }
       const templateSlide = selectedUnifiedTemplate.slide_data;
       const newSlide = JSON.parse(JSON.stringify(templateSlide));
-      newSlide.id = store.slideIdCounter++;
+      newSlide.id = store.newSlideId();
 
       // Set resolution based on template's aspect ratio
       if (selectedUnifiedTemplate.aspect_ratio) {
@@ -98,7 +98,7 @@ export function initAddSlide() {
       const newSlideIndex = store.slides.length;
       if (newSlide.elements && Array.isArray(newSlide.elements)) {
         newSlide.elements.forEach((element) => {
-          element.id = store.elementIdCounter++;
+          element.id = store.newElementId();
           element.originSlideIndex = newSlideIndex;
           element.isPersistent = false;
         });

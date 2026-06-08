@@ -1181,7 +1181,7 @@ export function addTiptapTextboxToSlide() {
   const defaultSize = getDefaultElementSize("textbox");
 
   const newTextbox = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "tiptap-textbox",
     tiptapContent: DEFAULT_TEXT_HTML,
     text: DEFAULT_TEXT_HTML,

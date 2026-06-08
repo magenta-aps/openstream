@@ -200,7 +200,7 @@ export function addShapeElement() {
   );
 
   const newShape = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "shape",
     shape: "right-arrow", // default shape
     gridX: defaultSize.x ?? centeredPos.x,
