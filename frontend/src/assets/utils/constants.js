@@ -79,3 +79,32 @@ export function createLiveReloadEventSource() {
 export const BASE_URL =
   //import.meta.env.VITE_BASE_URL ||
   deriveBaseFromHostname() || "http://localhost:8000";
+
+/**
+ * Base WebSocket URL of the collab-server sidecar (no trailing slash, no room).
+ * Mirrors derivePollingServiceFromHostname(): per-env hosts, with a localhost
+ * dev fallback on :3001.
+ */
+export function deriveCollabServiceFromHostname() {
+  const host = window.location.hostname;
+
+  if (host === "test.openstream.dk") {
+    return "wss://collab.test.openstream.dk";
+  }
+  if (host === "staging.openstream.dk") {
+    return "wss://collab.staging.openstream.dk";
+  }
+  if (host === "openstream.dk") {
+    return "wss://collab.openstream.dk";
+  }
+  const scheme = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${scheme}://${host}:3001`;
+}
+
+/**
+ * Multiplayer editing feature flag. Off unless the page context explicitly
+ * enables it (injected as window.COLLAB_ENABLED by the frontend server), so
+ * production keeps the existing single-user HTTP autosave path until opt-in.
+ */
+export const COLLAB_ENABLED =
+  typeof window !== "undefined" && window.COLLAB_ENABLED === true;

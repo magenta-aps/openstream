@@ -1,0 +1,205 @@
+// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Two-way binding between the local plain-JS store (store.slides) and the
+// shared Y.Doc:
+//   - Local -> Y: on any store mutation (the existing persisted-state observer),
+//     debounced, reconcile store.slides into the doc under LOCAL_ORIGIN.
+//   - Y -> Local: on remote doc changes, apply them into store.slides in place
+//     (preserving object identity by id so selection survives) and re-render
+//     only what changed.
+//
+// Per-element locking (Phase 4) guarantees a single writer per element, so the
+// keyed reconcile below never has to merge concurrent edits to the same field.
+
+import { store, syncIdCountersFromSlides } from "../slideStore.js";
+import {
+  subscribeToPersistedStateChanges,
+  suspendPersistedStateNotifications,
+} from "../persistedStateObserver.js";
+import {
+  loadSlide,
+  scaleAllSlides,
+  updateSlideElement,
+} from "../renderSlide.js";
+import { renderHooks } from "../renderHooks.js";
+import {
+  LOCAL_ONLY_KEYS,
+  LOCAL_ORIGIN,
+  jsonEqual,
+  materializeYDoc,
+  reconcileSlidesArray,
+} from "./collabYjs.js";
+
+const LOCAL_DEBOUNCE_MS = 150;
+
+// --- plain-ifying the store for the Local -> Y direction ---
+
+function plainSlide(slide) {
+  const copy = {};
+  for (const [k, v] of Object.entries(slide)) {
+    if (LOCAL_ONLY_KEYS.has(k)) continue;
+    copy[k] = v;
+  }
+  // JSON round-trip strips proxies and leaves plain JSON for Yjs.
+  return JSON.parse(JSON.stringify(copy));
+}
+
+function plainSlides() {
+  return store.slides.map(plainSlide);
+}
+
+// --- structural diffing for the Y -> Local direction ---
+
+function slideShape(slide) {
+  return {
+    id: slide.id,
+    elements: (slide.elements || []).map((e) => e.id),
+  };
+}
+
+// Structural = slide set/order changed, or any slide's element set/order
+// changed. Field-only changes are handled with targeted element re-renders.
+function isStructuralChange(oldSlides, newSlides) {
+  if (oldSlides.length !== newSlides.length) return true;
+  return !jsonEqual(oldSlides.map(slideShape), newSlides.map(slideShape));
+}
+
+function changedElementIdsForCurrentSlide(oldSlides, newSlides) {
+  const idx = store.currentSlideIndex;
+  const oldSlide = oldSlides[idx];
+  const newSlide = newSlides[idx];
+  const changed = new Set();
+  if (!oldSlide || !newSlide || oldSlide.id !== newSlide.id) return changed;
+  const oldById = new Map((oldSlide.elements || []).map((e) => [e.id, e]));
+  (newSlide.elements || []).forEach((ne) => {
+    if (!jsonEqual(oldById.get(ne.id), ne)) changed.add(ne.id);
+  });
+  return changed;
+}
+
+// --- applying plain objects onto live store objects (identity-preserving) ---
+
+function applyOnto(target, source) {
+  for (const k of Object.keys(target)) {
+    if (LOCAL_ONLY_KEYS.has(k)) continue;
+    if (!(k in source)) delete target[k];
+  }
+  for (const [k, v] of Object.entries(source)) {
+    if (k === "elements") continue;
+    if (!jsonEqual(target[k], v)) target[k] = v;
+  }
+}
+
+function reconcileElementObjs(targetEls, sourceEls) {
+  const byId = new Map((targetEls || []).map((e) => [e.id, e]));
+  return sourceEls.map((se) => {
+    const existing = byId.get(se.id);
+    if (!existing) return se;
+    applyOnto(existing, se);
+    return existing;
+  });
+}
+
+function reconcileStoreSlides(newSlides) {
+  const byId = new Map(store.slides.map((s) => [s.id, s]));
+  const result = newSlides.map((ns) => {
+    const existing = byId.get(ns.id);
+    if (!existing) return ns;
+    existing.elements = reconcileElementObjs(
+      existing.elements || [],
+      ns.elements || [],
+    );
+    applyOnto(existing, ns);
+    return existing;
+  });
+  store.slides = result;
+}
+
+export function startBinding(ydoc) {
+  const yslides = ydoc.getArray("slides");
+  const ymeta = ydoc.getMap("meta");
+
+  let applyingRemote = false;
+  let debounceTimer = null;
+  // Last doc state we reconciled the store to, for field-level diffing.
+  let prevSnapshot = materializeYDoc(ydoc).slides;
+
+  function pushLocalToY() {
+    debounceTimer = null;
+    if (applyingRemote) return;
+    ydoc.transact(() => {
+      reconcileSlidesArray(ydoc, plainSlides(), {
+        preview_width: store.emulatedWidth,
+        preview_height: store.emulatedHeight,
+      });
+    }, LOCAL_ORIGIN);
+    prevSnapshot = materializeYDoc(ydoc).slides;
+  }
+
+  function onLocalChange() {
+    if (applyingRemote) return;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(pushLocalToY, LOCAL_DEBOUNCE_MS);
+  }
+
+  function applyRemote() {
+    applyingRemote = true;
+    const resume = suspendPersistedStateNotifications();
+    try {
+      const data = materializeYDoc(ydoc);
+      const newSlides = data.slides;
+
+      const dimsChanged =
+        (data.preview_width != null &&
+          data.preview_width !== store.emulatedWidth) ||
+        (data.preview_height != null &&
+          data.preview_height !== store.emulatedHeight);
+      if (data.preview_width != null) store.emulatedWidth = data.preview_width;
+      if (data.preview_height != null)
+        store.emulatedHeight = data.preview_height;
+
+      const structural = isStructuralChange(store.slides, newSlides);
+      const changedElementIds = structural
+        ? null
+        : changedElementIdsForCurrentSlide(prevSnapshot, newSlides);
+
+      reconcileStoreSlides(newSlides);
+      syncIdCountersFromSlides();
+      prevSnapshot = newSlides;
+
+      if (structural) {
+        const cur = store.slides[store.currentSlideIndex];
+        if (cur) loadSlide(cur);
+        renderHooks.updateSlideSelector();
+      } else if (changedElementIds && changedElementIds.size) {
+        const cur = store.slides[store.currentSlideIndex];
+        (cur?.elements || []).forEach((el) => {
+          if (changedElementIds.has(el.id)) updateSlideElement(el);
+        });
+      }
+      if (dimsChanged) scaleAllSlides();
+    } catch (err) {
+      console.error("[collab] failed to apply remote change:", err);
+    } finally {
+      resume();
+      applyingRemote = false;
+    }
+  }
+
+  const onRemote = (_events, txn) => {
+    if (txn && txn.origin === LOCAL_ORIGIN) return;
+    applyRemote();
+  };
+
+  yslides.observeDeep(onRemote);
+  ymeta.observe(onRemote);
+  const unsubscribeLocal = subscribeToPersistedStateChanges(onLocalChange);
+
+  return function stopBinding() {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    yslides.unobserveDeep(onRemote);
+    ymeta.unobserve(onRemote);
+    unsubscribeLocal();
+  };
+}
