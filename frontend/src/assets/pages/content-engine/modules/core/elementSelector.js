@@ -3,6 +3,7 @@
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
 import { setupMuteButtons } from "../utils/mediaElementUtils.js";
+import { acquireSelectionLock, releaseLock } from "./collab/collabLocks.js";
 import {
   getElementToolbarSetup,
   getElementEditorFinalizer,
@@ -481,6 +482,12 @@ export function selectElement(
   );
 
   if (isSelectionBlocked(dataObj, ignoreSelectionBlock)) {
+    return;
+  }
+
+  // Collab: block selecting an element another user is editing; otherwise take
+  // the lock. No-op when collab is not active.
+  if (!acquireSelectionLock(dataObj)) {
     return;
   }
 
@@ -970,6 +977,9 @@ export function deselectElement() {
     store.selectedElement = null;
     store.selectedElementData = null;
     window.selectedElementForUpdate = null;
+
+    // Collab: release this client's element lock (no-op when collab off).
+    releaseLock();
 
     // Hide resize handles and toolbars
     hideResizeHandles();

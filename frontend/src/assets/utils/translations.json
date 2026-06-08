@@ -7858,5 +7858,23 @@
     "sv": "till",
     "de": "bis",
     "no": "til"
+  },
+  "This element is being edited by ": {
+    "da": "Dette element redigeres af ",
+    "sv": "Detta element redigeras av ",
+    "de": "Dieses Element wird bearbeitet von ",
+    "no": "Dette elementet redigeres av "
+  },
+  "User": {
+    "da": "Bruger",
+    "sv": "Användare",
+    "de": "Benutzer",
+    "no": "Bruker"
+  },
+  "another user": {
+    "da": "en anden bruger",
+    "sv": "en annan användare",
+    "de": "einem anderen Benutzer",
+    "no": "en annen bruker"
   }
 }
