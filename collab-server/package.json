@@ -1,0 +1,19 @@
+{
+  "name": "collab-server",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon main.js",
+    "start": "node main.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1",
+    "ws": "^8.19.0",
+    "yjs": "^13.6.29",
+    "y-websocket": "^2.1.0"
+  },
+  "//optionalDependencies": "y-leveldb enables an on-disk crash-cache but pulls in the native 'leveldown' (no musl/alpine prebuild). Add it here AND switch the Docker base image to a glibc one (e.g. node:24-bookworm-slim), then set LEVELDB_PATH. The sidecar degrades to Django-only persistence if it is absent.",
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

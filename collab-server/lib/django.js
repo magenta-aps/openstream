@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// All HTTP calls from the sidecar to Django live here.
+//   - authorizeConnection: per-WebSocket-join check, with the END USER's JWT.
+//   - loadFromDjango / persistToDjango: service-to-service seed & write-back,
+//     authenticated with the shared COLLAB_SERVER_API_KEY (X-COLLAB-KEY).
+
+const DJANGO_BASE_URL = (
+  process.env.DJANGO_BASE_URL || "http://openstream:8000"
+).replace(/\/$/, "");
+const COLLAB_SERVER_API_KEY = process.env.COLLAB_SERVER_API_KEY || "";
+
+export function hasServiceKey() {
+  return Boolean(COLLAB_SERVER_API_KEY);
+}
+
+// Ask Django whether this user may edit this slideshow in this branch.
+// Returns the user payload on success, or null on any denial/error.
+export async function authorizeConnection({ token, slideshowId, branchId }) {
+  if (!token || !branchId) return null;
+  const url =
+    `${DJANGO_BASE_URL}/api/collab/authorize/` +
+    `?slideshow_id=${encodeURIComponent(slideshowId)}` +
+    `&branch_id=${encodeURIComponent(branchId)}`;
+  try {
+    const resp = await fetch(url, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) {
+      console.info(
+        `[collab] authorize denied (status ${resp.status}) slideshow=${slideshowId} branch=${branchId}`,
+      );
+      return null;
+    }
+    const data = await resp.json();
+    return data.authorized ? data.user || {} : null;
+  } catch (err) {
+    console.error("[collab] authorize request failed:", err.message);
+    return null;
+  }
+}
+
+// Fetch a slideshow's content to seed a fresh Y.Doc. Returns the JSON payload
+// ({ slides, preview_width, preview_height, name, mode }) or null on failure.
+export async function loadFromDjango(slideshowId) {
+  const url = `${DJANGO_BASE_URL}/api/collab/load/${slideshowId}/`;
+  try {
+    const resp = await fetch(url, {
+      headers: { "X-COLLAB-KEY": COLLAB_SERVER_API_KEY },
+    });
+    if (!resp.ok) {
+      console.error(`[collab] load failed for ${slideshowId}: ${resp.status}`);
+      return null;
+    }
+    return await resp.json();
+  } catch (err) {
+    console.error(`[collab] load request failed for ${slideshowId}:`, err.message);
+    return null;
+  }
+}
+
+// Write a slideshow's content back to Django. Throws on failure so the caller
+// can keep the document dirty and retry.
+export async function persistToDjango(slideshowId, payload) {
+  const url = `${DJANGO_BASE_URL}/api/collab/persist/${slideshowId}/`;
+  const resp = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      "X-COLLAB-KEY": COLLAB_SERVER_API_KEY,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => "");
+    throw new Error(`persist ${slideshowId} failed: ${resp.status} ${txt}`);
+  }
+  return resp.json();
+}

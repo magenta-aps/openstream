@@ -1253,7 +1253,12 @@ export function initTiptapTextbox() {
 
 export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
   finalizeEditorForElement(el.id);
-  disposeEditorForElement(el.id);
+  // Re-render rebuilds the editor from `el` (element data), which is the source
+  // of truth and is kept current by the editor's live "update" handler. Do NOT
+  // preserve the disposed editor's content here: on a re-render driven by a
+  // remote (collab) change, the stale editor still holds the OLD text and
+  // preserving it would clobber the freshly-applied remote content.
+  disposeEditorForElement(el.id, false);
 
   const textWrapper = document.createElement("div");
   textWrapper.classList.add("text-content", "tiptap-text-content");
