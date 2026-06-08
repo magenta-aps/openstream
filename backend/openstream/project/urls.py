@@ -28,6 +28,11 @@ from app.views.auth import (
     UserAPIKeyView,
     ValidateTokenView,
 )
+from app.views.collab import (
+    CollabAuthorizeView,
+    CollabLoadView,
+    CollabPersistView,
+)
 from app.views.content import (
     GlobalSlideTemplateAPIView,
     GlobalSlideTemplatePermissionAPIView,
@@ -182,6 +187,24 @@ urlpatterns = [
     ###############################################################################
     # Content (app.views.content)
     ###############################################################################
+    ###############################################################################
+    # Collaborative editing (app.views.collab)
+    ###############################################################################
+    path(
+        "api/collab/authorize/",
+        CollabAuthorizeView.as_view(),
+        name="collab_authorize",
+    ),
+    path(
+        "api/collab/load/<int:pk>/",
+        CollabLoadView.as_view(),
+        name="collab_load",
+    ),
+    path(
+        "api/collab/persist/<int:pk>/",
+        CollabPersistView.as_view(),
+        name="collab_persist",
+    ),
     path("api/manage_content/", SlideshowCRUDView.as_view(), name="slideshow_crud"),
     path(
         "api/manage_content/<int:pk>/",
