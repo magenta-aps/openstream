@@ -13,6 +13,7 @@ import { connectCollab } from "./collabClient.js";
 import { startBinding } from "./collabBinding.js";
 import { initLocks } from "./collabLocks.js";
 import { initCollabUndo } from "./collabUndo.js";
+import { initConnectionStatus } from "./collabStatus.js";
 import { materializeYDoc } from "./collabYjs.js";
 import {
   applySlideshowData,
@@ -20,7 +21,7 @@ import {
 } from "../slideshowDataManager.js";
 
 export async function initCollabEditing(slideshowId) {
-  const { ydoc, awareness } = await connectCollab(slideshowId);
+  const { ydoc, provider, awareness } = await connectCollab(slideshowId);
 
   const m = materializeYDoc(ydoc);
   await applySlideshowData({
@@ -39,6 +40,9 @@ export async function initCollabEditing(slideshowId) {
 
   // Collab-aware undo/redo (Y.UndoManager, this user's own edits only).
   initCollabUndo(ydoc);
+
+  // Banner while the sidecar connection is lost.
+  initConnectionStatus(provider);
 
   // The provider keeps the connection alive via its own socket/timers; the
   // binding's observers retain the doc for the lifetime of the editor page.
