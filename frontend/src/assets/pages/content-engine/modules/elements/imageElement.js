@@ -76,7 +76,7 @@ function addImageElementToSlide(imageId) {
       defaultSize.height,
     );
     const newImage = {
-      id: store.elementIdCounter++,
+      id: store.newElementId(),
       type: "image",
       content: imageId,
       gridX: defaultSize.x ?? centeredPos.x,

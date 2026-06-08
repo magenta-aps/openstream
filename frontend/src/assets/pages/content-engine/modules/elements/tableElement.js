@@ -287,7 +287,7 @@ function addTableElementToSlide() {
   const defaultSize = getDefaultElementSize("table");
 
   const newTable = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "table",
     rows: 5,
     cols: 5,

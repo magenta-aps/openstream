@@ -3,6 +3,10 @@
 import { store } from "./slideStore.js";
 import { updateSlideElement } from "./renderSlide.js";
 import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
+import {
+  collabUndoBridge,
+  isCollabUndoActive,
+} from "./collab/collabUndoBridge.js";
 
 // Helper to check deep equality (simple version for POJOs)
 function isDeepEqual(a, b) {
@@ -10,6 +14,9 @@ function isDeepEqual(a, b) {
 }
 
 export function pushCurrentSlideState() {
+  // In collab mode, undo history is owned by Y.UndoManager; the per-slide
+  // snapshot stacks are unused, so skip the (synced, wasteful) snapshots.
+  if (isCollabUndoActive()) return;
   if (store.currentSlideIndex < 0) return;
   const slide = store.slides[store.currentSlideIndex];
   if (!slide.undoStack) slide.undoStack = [];
@@ -85,10 +92,18 @@ function applyHistoryStep(popStackKey, pushStackKey) {
 }
 
 function doUndo() {
+  if (isCollabUndoActive()) {
+    collabUndoBridge.undo();
+    return;
+  }
   applyHistoryStep("undoStack", "redoStack");
 }
 
 function doRedo() {
+  if (isCollabUndoActive()) {
+    collabUndoBridge.redo();
+    return;
+  }
   applyHistoryStep("redoStack", "undoStack");
 }
 

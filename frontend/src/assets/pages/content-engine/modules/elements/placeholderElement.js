@@ -25,7 +25,7 @@ export function addPlaceholderToSlide() {
   );
 
   const newPlaceholder = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "placeholder",
     gridX: defaultSize.x ?? centeredPos.x,
     gridY: defaultSize.y ?? centeredPos.y,

@@ -24,7 +24,7 @@ function addBoxElement() {
     defaultSize.height,
   );
   const newBox = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "box",
     gridX: defaultSize.x ?? centeredPos.x,
     gridY: defaultSize.y ?? centeredPos.y,

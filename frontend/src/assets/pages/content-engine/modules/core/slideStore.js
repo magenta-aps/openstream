@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import { definePersistedProperty } from "./persistedStateObserver.js";
+import { COLLAB_ENABLED } from "../../../../utils/constants.js";
 
 export const store = {
   slides: [],
@@ -84,6 +85,14 @@ export function syncIdCountersFromSlides() {
 definePersistedProperty(store, "slides");
 definePersistedProperty(store, "emulatedWidth");
 definePersistedProperty(store, "emulatedHeight");
+
+// Collision-free id generation. In collab mode each client must mint ids that
+// can't clash with another client's concurrent inserts, so use UUIDs; outside
+// collab keep the simple incrementing counters (numeric ids, unchanged).
+store.newElementId = () =>
+  COLLAB_ENABLED ? crypto.randomUUID() : store.elementIdCounter++;
+store.newSlideId = () =>
+  COLLAB_ENABLED ? crypto.randomUUID() : store.slideIdCounter++;
 
 let _selectedElement = null;
 

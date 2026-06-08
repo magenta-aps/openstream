@@ -21,7 +21,7 @@ function addQRCodeElementToSlide(url = "") {
   );
 
   const newQRCode = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "qrcode",
     content: url || "https://example.com", // Default URL
     gridX: defaultSize.x ?? centeredPos.x,

@@ -65,7 +65,7 @@ function createMaskElement() {
     defaultSize.height,
   );
   const base = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "mask",
     gridX: defaultSize.x ?? centeredPos.x,
     gridY: defaultSize.y ?? centeredPos.y,

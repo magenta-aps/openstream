@@ -435,7 +435,7 @@ function handleAddHtml() {
     defaultSize.height,
   );
   const newElement = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "html",
     content: DEFAULT_CONTENT,
     gridX: defaultSize.x ?? centeredPos.x,

@@ -78,6 +78,41 @@ function changedElementIdsForCurrentSlide(oldSlides, newSlides) {
   return changed;
 }
 
+// Slide-level fields that affect the canvas (vs. just the slide selector).
+const VISUAL_SLIDE_KEYS = [
+  "backgroundColor",
+  "backgroundImage",
+  "backgroundSize",
+  "backgroundRepeat",
+  "backgroundPosition",
+];
+
+// A slide's non-element, non-local fields (name, duration, activation, bg, ...).
+function slideMeta(slide) {
+  const meta = {};
+  for (const [k, v] of Object.entries(slide)) {
+    if (k === "elements" || LOCAL_ONLY_KEYS.has(k)) continue;
+    meta[k] = v;
+  }
+  return meta;
+}
+
+function anySlideMetaChanged(oldSlides, newSlides) {
+  const oldById = new Map(oldSlides.map((s) => [s.id, s]));
+  return newSlides.some((ns) => {
+    const os = oldById.get(ns.id);
+    return os && !jsonEqual(slideMeta(os), slideMeta(ns));
+  });
+}
+
+function currentSlideVisualChanged(oldSlides, newSlides) {
+  const cur = newSlides[store.currentSlideIndex];
+  if (!cur) return false;
+  const os = oldSlides.find((s) => s.id === cur.id);
+  if (!os) return false;
+  return VISUAL_SLIDE_KEYS.some((k) => !jsonEqual(os[k], cur[k]));
+}
+
 // --- applying plain objects onto live store objects (identity-preserving) ---
 
 function applyOnto(target, source) {
@@ -163,6 +198,10 @@ export function startBinding(ydoc) {
       const changedElementIds = structural
         ? null
         : changedElementIdsForCurrentSlide(prevSnapshot, newSlides);
+      const metaChanged =
+        !structural && anySlideMetaChanged(prevSnapshot, newSlides);
+      const visualChanged =
+        metaChanged && currentSlideVisualChanged(prevSnapshot, newSlides);
 
       reconcileStoreSlides(newSlides);
       syncIdCountersFromSlides();
@@ -172,11 +211,22 @@ export function startBinding(ydoc) {
         const cur = store.slides[store.currentSlideIndex];
         if (cur) loadSlide(cur);
         renderHooks.updateSlideSelector();
-      } else if (changedElementIds && changedElementIds.size) {
-        const cur = store.slides[store.currentSlideIndex];
-        (cur?.elements || []).forEach((el) => {
-          if (changedElementIds.has(el.id)) updateSlideElement(el);
-        });
+      } else {
+        if (changedElementIds && changedElementIds.size) {
+          const cur = store.slides[store.currentSlideIndex];
+          (cur?.elements || []).forEach((el) => {
+            if (changedElementIds.has(el.id)) updateSlideElement(el);
+          });
+        }
+        if (metaChanged) {
+          // Slide name/duration/badges live in the slide selector.
+          renderHooks.updateSlideSelector();
+          // Background color/image affect the canvas; reload the current slide.
+          if (visualChanged) {
+            const cur = store.slides[store.currentSlideIndex];
+            if (cur) loadSlide(cur);
+          }
+        }
       }
       if (dimsChanged) scaleAllSlides();
     } catch (err) {
