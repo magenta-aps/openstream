@@ -216,7 +216,7 @@ function convertElementType(sourceElement, targetType) {
   // Create new element with default properties for the target type
   const newElement = {
     ...elementDefaults[targetType],
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     zIndex: getNewZIndex(),
     originSlideIndex: store.currentSlideIndex,
   };

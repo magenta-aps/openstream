@@ -1114,7 +1114,7 @@ function sanitizeSlideAndElementIds() {
   store.slides.forEach((s, index) => {
     // Sanitize slide ID
     if (slideIdSet.has(s.id)) {
-      s.id = store.slideIdCounter++;
+      s.id = store.newSlideId();
     }
     slideIdSet.add(s.id);
 
@@ -1122,7 +1122,7 @@ function sanitizeSlideAndElementIds() {
     if (s.elements) {
       s.elements.forEach((element) => {
         if (elementIdSet.has(element.id)) {
-          element.id = store.elementIdCounter++;
+          element.id = store.newElementId();
         }
         elementIdSet.add(element.id);
         element.originSlideIndex = index;

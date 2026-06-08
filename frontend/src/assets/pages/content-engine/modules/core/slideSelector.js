@@ -758,7 +758,7 @@ function duplicateSlide(slideIndex) {
   // Ensure slide and element ID counters are up-to-date
   syncIdCountersFromSlides();
 
-  newSlide.id = store.slideIdCounter++;
+  newSlide.id = store.newSlideId();
   newSlide.name = gettext("Copy of ") + originalSlide.name;
   newSlide.undoStack = [];
   newSlide.redoStack = [];
@@ -766,7 +766,7 @@ function duplicateSlide(slideIndex) {
   // Assign new unique IDs to elements
   if (newSlide.elements && Array.isArray(newSlide.elements)) {
     newSlide.elements.forEach((element) => {
-      element.id = store.elementIdCounter++;
+      element.id = store.newElementId();
     });
   }
 

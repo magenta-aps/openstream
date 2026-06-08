@@ -52,7 +52,7 @@ function addVideoElementToSlide(videoId) {
       defaultSize.height,
     );
     const newVideo = {
-      id: store.elementIdCounter++,
+      id: store.newElementId(),
       type: "video",
       content: videoId, // The ID of the selected video from the modal
       gridX: defaultSize.x ?? centeredPos.x,
