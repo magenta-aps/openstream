@@ -7876,5 +7876,11 @@
     "sv": "en annan användare",
     "de": "einem anderen Benutzer",
     "no": "en annen bruker"
+  },
+  "Disconnected from the editing server — reconnecting… Changes are not being saved.": {
+    "da": "Forbindelsen til redigeringsserveren blev afbrudt — genopretter… Ændringer gemmes ikke.",
+    "sv": "Frånkopplad från redigeringsservern — återansluter… Ändringar sparas inte.",
+    "de": "Verbindung zum Bearbeitungsserver getrennt — Wiederverbindung… Änderungen werden nicht gespeichert.",
+    "no": "Frakoblet fra redigeringsserveren — kobler til igjen… Endringer lagres ikke."
   }
 }
