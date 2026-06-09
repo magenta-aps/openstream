@@ -35,21 +35,14 @@ function waitForSeedOrTimeout(ydoc) {
 }
 
 /**
- * Connect to the collab room for `slideshowId`.
+ * Connect to an arbitrary collab room.
  * @returns {Promise<{ydoc, provider, awareness}>} resolved once synced+seeded.
  * @throws if the connection is rejected (auth) or never syncs in time.
  */
-export function connectCollab(slideshowId, { connectTimeoutMs = 10000 } = {}) {
+function connectRoom(roomName, params, { connectTimeoutMs = 10000 } = {}) {
   const ydoc = new Y.Doc();
   const wsBase = deriveCollabServiceFromHostname();
-  const provider = new WebsocketProvider(
-    wsBase,
-    `slideshow:${slideshowId}`,
-    ydoc,
-    {
-      params: { token: token || "", branch_id: String(selectedBranchID || "") },
-    },
-  );
+  const provider = new WebsocketProvider(wsBase, roomName, ydoc, { params });
 
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -81,4 +74,23 @@ export function connectCollab(slideshowId, { connectTimeoutMs = 10000 } = {}) {
 
     provider.on("sync", onSync);
   });
+}
+
+// Slideshow room: authorized by branch access.
+export function connectCollab(slideshowId, opts) {
+  return connectRoom(
+    `slideshow:${slideshowId}`,
+    { token: token || "", branch_id: String(selectedBranchID || "") },
+    opts,
+  );
+}
+
+// Template room: authorized by scope (org/global/suborg) on the Django side
+// from the room name; only the user token is needed as a param.
+export function connectCollabTemplate(scope, templateId, opts) {
+  return connectRoom(
+    `template:${scope}:${templateId}`,
+    { token: token || "" },
+    opts,
+  );
 }

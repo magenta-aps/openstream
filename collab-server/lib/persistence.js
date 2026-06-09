@@ -18,11 +18,11 @@ import { setPersistence } from "y-websocket/bin/utils";
 import {
   SEED_ORIGIN,
   isEmpty,
-  materialize,
+  materializeSlides,
+  parseRoom,
   seed,
-  slideshowIdFromDoc,
 } from "./slidesDoc.js";
-import { loadFromDjango, persistToDjango } from "./django.js";
+import { loadDoc, persistDoc } from "./django.js";
 
 const IDLE_MS = Number(process.env.WRITEBACK_IDLE_MS || 2000);
 const MAX_MS = Number(process.env.WRITEBACK_MAX_MS || 10000);
@@ -78,13 +78,13 @@ export async function setupPersistence() {
   async function flush(docName, ydoc) {
     const w = writers.get(docName);
     if (!w || w.flushing || !w.dirty) return;
-    const slideshowId = slideshowIdFromDoc(docName);
-    if (!slideshowId) return;
+    const room = parseRoom(docName);
+    if (!room) return;
     clearTimers(w);
     w.flushing = true;
     w.dirty = false;
     try {
-      await persistToDjango(slideshowId, materialize(ydoc));
+      await persistDoc(room, materializeSlides(ydoc));
     } catch (err) {
       console.error("[collab]", err.message);
       w.dirty = true; // keep dirty so we retry
@@ -123,9 +123,9 @@ export async function setupPersistence() {
 
         // 2. Cold start: seed from Django if the doc is still empty.
         if (isEmpty(ydoc)) {
-          const slideshowId = slideshowIdFromDoc(docName);
-          if (slideshowId) {
-            const json = await loadFromDjango(slideshowId);
+          const room = parseRoom(docName);
+          if (room) {
+            const json = await loadDoc(room);
             if (json) {
               seed(ydoc, json);
               console.info(`[collab] seeded ${docName} from Django`);
@@ -140,10 +140,10 @@ export async function setupPersistence() {
     writeState: async (docName, ydoc) => {
       const w = writers.get(docName);
       if (w) clearTimers(w);
-      const slideshowId = slideshowIdFromDoc(docName);
-      if (slideshowId && w?.dirty) {
+      const room = parseRoom(docName);
+      if (room && w?.dirty) {
         try {
-          await persistToDjango(slideshowId, materialize(ydoc));
+          await persistDoc(room, materializeSlides(ydoc));
           console.info(`[collab] final flush of ${docName} on last disconnect`);
         } catch (err) {
           console.error("[collab] final flush failed:", err.message);

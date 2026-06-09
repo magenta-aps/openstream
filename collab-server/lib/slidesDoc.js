@@ -34,6 +34,30 @@ export function slideshowIdFromDoc(docName) {
   return m ? m[1] : null;
 }
 
+// Parse a room name into a typed descriptor:
+//   "slideshow:<id>"        -> { type: "slideshow", id }
+//   "template:<scope>:<id>" -> { type: "template", scope, id }  (org|global|suborg)
+// Returns null for unrecognised rooms.
+export function parseRoom(docName) {
+  let m = /^slideshow:(\d+)$/.exec(docName || "");
+  if (m) return { type: "slideshow", id: m[1] };
+  m = /^template:(org|global|suborg):(\d+)$/.exec(docName || "");
+  if (m) return { type: "template", scope: m[1], id: m[2] };
+  return null;
+}
+
+// Raw materialization shared by both room types: { slides, preview_*, name }.
+export function materializeSlides(ydoc) {
+  const meta = ydoc.getMap("meta");
+  return {
+    slides: ydoc.getArray("slides").toJSON(),
+    preview_width: meta.get("preview_width") ?? null,
+    preview_height: meta.get("preview_height") ?? null,
+    name: meta.get("name") ?? null,
+    aspect_ratio: meta.get("aspect_ratio") ?? null,
+  };
+}
+
 export function isEmpty(ydoc) {
   return ydoc.getArray("slides").length === 0 && ydoc.getMap("meta").size === 0;
 }
@@ -76,6 +100,7 @@ export function seed(ydoc, json) {
       meta.set("preview_height", json.preview_height);
     if (json?.name != null) meta.set("name", json.name);
     if (json?.mode != null) meta.set("mode", json.mode);
+    if (json?.aspect_ratio != null) meta.set("aspect_ratio", json.aspect_ratio);
   }, SEED_ORIGIN);
 }
 
