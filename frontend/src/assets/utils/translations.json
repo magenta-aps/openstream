@@ -7882,5 +7882,17 @@
     "sv": "Frånkopplad från redigeringsservern — återansluter… Ändringar sparas inte.",
     "de": "Verbindung zum Bearbeitungsserver getrennt — Wiederverbindung… Änderungen werden nicht gespeichert.",
     "no": "Frakoblet fra redigeringsserveren — kobler til igjen… Endringer lagres ikke."
+  },
+  "Error loading template:": {
+    "da": "Fejl ved indlæsning af skabelon:",
+    "sv": "Fel vid inläsning av mall:",
+    "de": "Fehler beim Laden der Vorlage:",
+    "no": "Feil ved innlasting av mal:"
+  },
+  "We couldn't load this template.": {
+    "da": "Vi kunne ikke indlæse denne skabelon.",
+    "sv": "Vi kunde inte ladda den här mallen.",
+    "de": "Wir konnten diese Vorlage nicht laden.",
+    "no": "Vi kunne ikke laste denne malen."
   }
 }
