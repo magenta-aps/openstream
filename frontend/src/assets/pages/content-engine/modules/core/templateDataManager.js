@@ -13,7 +13,7 @@ import {
   suspendPersistedStateNotifications,
 } from "./persistedStateObserver.js";
 import { setResolutionFromAspectRatio } from "./resolutionController.js";
-import { BASE_URL } from "../../../../utils/constants.js";
+import { BASE_URL, COLLAB_ENABLED } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { DEFAULT_ASPECT_RATIO } from "../../../../utils/availableAspectRatios.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
@@ -406,6 +406,12 @@ async function saveCurrentTemplateData() {
 
 function initTemplateAutoSave() {
   stopTemplateAutoSave();
+
+  // Collab mode owns persistence via the sidecar; never run the HTTP autosave
+  // loop in parallel (one editing flow only).
+  if (COLLAB_ENABLED) {
+    return;
+  }
 
   if (!canTemplateAutoSave()) {
     console.warn("Template auto-save not initialized - conditions not met");
