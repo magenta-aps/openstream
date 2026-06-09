@@ -288,7 +288,26 @@ if (queryParams.mode === "template_editor") {
 
   let initSuccessful;
 
-  if (isGlobalTemplateScope) {
+  if (queryParams.template_id) {
+    // Single-template editor: open one template by id (Phase T1).
+    const { loadSingleTemplate } = await import(
+      "./modules/core/singleTemplateDataManager.js"
+    );
+    try {
+      await loadSingleTemplate({
+        scope: isGlobalTemplateScope ? "global" : "org",
+        templateId: queryParams.template_id,
+      });
+      initSuccessful = true;
+    } catch (err) {
+      console.error(gettext("Error loading template:"), err);
+      renderEditorLoadError(
+        gettext("We couldn't load this template."),
+        err && err.message ? err.message : "",
+      );
+      initSuccessful = false;
+    }
+  } else if (isGlobalTemplateScope) {
     const result = await initGlobalTemplateEditor().catch((err) => {
       console.error(gettext("Error initializing global template editor:"), err);
       return false;
@@ -417,15 +436,36 @@ if (queryParams.mode === "suborg_templates") {
       console.error("Error fetching suborg data:", err);
     }
 
-    // Import and initialize suborg template editor
-    const { initSuborgTemplateEditor } = await import(
-      "./modules/core/suborgTemplateDataManager.js"
-    );
+    if (queryParams.template_id) {
+      // Single-template editor: open one suborg template by id (Phase T1).
+      const { loadSingleTemplate } = await import(
+        "./modules/core/singleTemplateDataManager.js"
+      );
+      await loadSingleTemplate({
+        scope: "suborg",
+        templateId: queryParams.template_id,
+        suborgId,
+      }).catch((err) => {
+        console.error(gettext("Error loading template:"), err);
+        renderEditorLoadError(
+          gettext("We couldn't load this template."),
+          err && err.message ? err.message : "",
+        );
+      });
+    } else {
+      // Import and initialize suborg template editor (all templates)
+      const { initSuborgTemplateEditor } = await import(
+        "./modules/core/suborgTemplateDataManager.js"
+      );
 
-    // Load templates first (this also handles scaling)
-    await initSuborgTemplateEditor(suborgId).catch((err) =>
-      console.error(gettext("Error initializing suborg template editor:"), err),
-    );
+      // Load templates first (this also handles scaling)
+      await initSuborgTemplateEditor(suborgId).catch((err) =>
+        console.error(
+          gettext("Error initializing suborg template editor:"),
+          err,
+        ),
+      );
+    }
 
     // Then initialize common editor features and hide unnecessary buttons
     initTemplateEditorChrome();
