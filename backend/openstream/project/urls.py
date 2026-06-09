@@ -32,6 +32,9 @@ from app.views.collab import (
     CollabAuthorizeView,
     CollabLoadView,
     CollabPersistView,
+    CollabTemplateAuthorizeView,
+    CollabTemplateLoadView,
+    CollabTemplatePersistView,
 )
 from app.views.content import (
     GlobalSlideTemplateAPIView,
@@ -204,6 +207,21 @@ urlpatterns = [
         "api/collab/persist/<int:pk>/",
         CollabPersistView.as_view(),
         name="collab_persist",
+    ),
+    path(
+        "api/collab/authorize-template/",
+        CollabTemplateAuthorizeView.as_view(),
+        name="collab_authorize_template",
+    ),
+    path(
+        "api/collab/load-template/<str:scope>/<int:pk>/",
+        CollabTemplateLoadView.as_view(),
+        name="collab_load_template",
+    ),
+    path(
+        "api/collab/persist-template/<str:scope>/<int:pk>/",
+        CollabTemplatePersistView.as_view(),
+        name="collab_persist_template",
     ),
     path("api/manage_content/", SlideshowCRUDView.as_view(), name="slideshow_crud"),
     path(

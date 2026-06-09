@@ -18,8 +18,27 @@ import * as Y from "yjs";
 // Y -> store observer can ignore them (and not echo our own edits back).
 export const LOCAL_ORIGIN = "local";
 
-// Per-client, never synced or persisted.
-export const LOCAL_ONLY_KEYS = new Set(["undoStack", "redoStack"]);
+// Per-client, never synced or persisted. Includes the slideshow undo stacks
+// and the template frontend-only metadata (mirrors buildSlideDataForSave's
+// FRONTEND_ONLY_KEYS) so a template's synced slide stays clean slide_data;
+// each client reconstructs this metadata from its own URL/scope/seed. These
+// keys don't exist on slideshow slides, so listing them here is a no-op there.
+export const LOCAL_ONLY_KEYS = new Set([
+  "undoStack",
+  "redoStack",
+  "templateId",
+  "templateOriginalName",
+  "isSuborgTemplate",
+  "isGlobalTemplate",
+  "organisationId",
+  "suborganisationId",
+  "parentTemplate",
+  "categoryId",
+  "tagIds",
+  "aspect_ratio",
+  "preview_width",
+  "preview_height",
+]);
 
 // Strip proxies / non-clonable wrappers and produce a plain JSON value safe to
 // store in a Y type. store.slides values are Proxy-wrapped by the persisted
@@ -42,6 +61,7 @@ export function materializeYDoc(ydoc) {
     preview_height: meta.get("preview_height") ?? null,
     name: meta.get("name") ?? null,
     mode: meta.get("mode") ?? null,
+    aspect_ratio: meta.get("aspect_ratio") ?? null,
   };
 }
 
