@@ -52,9 +52,7 @@ function populateAspectRatioOptions() {
 
 function resolveDefaultAspectRatio() {
   const activeSlide =
-    store.currentSlideIndex > -1
-      ? store.slides[store.currentSlideIndex]
-      : null;
+    store.currentSlideIndex > -1 ? store.slides[store.currentSlideIndex] : null;
   const fallbackSlide = store.slides?.[0];
   return (
     activeSlide?.aspect_ratio ||
@@ -92,8 +90,7 @@ async function handleConfirmClick() {
   }
   nameInput.classList.remove("is-invalid");
 
-  const selectedRatio =
-    aspectRatioSelect.value || DEFAULT_ASPECT_RATIO;
+  const selectedRatio = aspectRatioSelect.value || DEFAULT_ASPECT_RATIO;
 
   const originalLabel = confirmBtn.innerHTML;
   confirmBtn.disabled = true;

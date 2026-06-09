@@ -52,20 +52,10 @@ RUN if [ "$INSTALL_DEV_DEPS" = "true" ]; \
 
 FROM base AS final
 
-ARG CACHEBUSTER_1006="CACHEBUSTER_1006"
-    
-RUN echo "Cachebuster: $CACHEBUSTER_1006"
-
 WORKDIR /app
 
-# 1. Copy ONLY the installed dependencies from the builder
+# Copy dependencies from builder - cached unless poetry.lock changes
 COPY --from=builder /app/.venv ./.venv
-
-# 2. Copy the application code and scripts directly from the build context
-# This is the key change. Now, any change in './openstream' will bust this layer's cache.
-COPY ./openstream .
-COPY ./docker/entrypoint.sh .
-COPY ./docker/gunicorn-settings.py .
 
 # Install SUPERCRONIC - latest releases available at https://github.com/aptible/supercronic/releases
 ENV SUPERCRONIC_URL=https://github.com/aptible/supercronic/releases/download/v0.2.33/supercronic-linux-amd64 \
@@ -89,6 +79,16 @@ COPY crontab /crontab
 
 # Configure data directories
 RUN mkdir -p /data/static /data/media /data/fixtures
+
+# Cachebuster placed here so only app code layers below are invalidated on each build,
+# leaving .venv, supercronic, crontab, and mkdir cached between runs.
+ARG CACHEBUSTER
+RUN echo "Cachebuster: $CACHEBUSTER"
+
+# Copy application code
+COPY ./openstream .
+COPY ./docker/entrypoint.sh .
+COPY ./docker/gunicorn-settings.py .
 
 EXPOSE 8000
 ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]

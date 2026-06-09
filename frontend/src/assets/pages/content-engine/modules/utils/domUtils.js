@@ -3,7 +3,7 @@
 import { store } from "../core/slideStore.js";
 
 // Helper function to get all persistent elements across all slides
-export function getAllPersistentElements() {
+function getAllPersistentElements() {
   const persistentElements = [];
   store.slides.forEach((slide) => {
     slide.elements.forEach((element) => {
@@ -16,7 +16,7 @@ export function getAllPersistentElements() {
 }
 
 // Helper function to get all elements that should be considered for zIndex calculation
-export function getAllRelevantElements() {
+function getAllRelevantElements() {
   if (store.currentSlideIndex < 0) return [];
 
   // Get elements from current slide
@@ -263,7 +263,7 @@ export function createToggleButton(onOptions, offOptions, size, isAlt) {
  * @param {boolean} [indexItems=false] - if set to true, each item will be index by a "data-index" attribute
  * @returns {DropdownPrimitive}
  */
-export function createDropdownPrimitive(dropdownOptions, indexItems = false) {
+function createDropdownPrimitive(dropdownOptions, indexItems = false) {
   const dropdown = createElement("div", {
     ...dropdownOptions,
     classNames: [...(dropdownOptions.classNames ?? []), "os-dropdown"],
@@ -406,7 +406,7 @@ export function createDropdown(dropdownOptions) {
  * @param {AltDropdownOptions} dropdownOptions
  * @returns {DropdownAlt}
  */
-export function createAltDropdown(dropdownOptions) {
+function createAltDropdown(dropdownOptions) {
   /** @type {AltDropdownDisplayMode} */
   let displayMode = dropdownOptions.displayMode;
 

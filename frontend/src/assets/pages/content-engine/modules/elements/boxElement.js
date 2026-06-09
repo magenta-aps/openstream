@@ -5,19 +5,24 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
-import { gettext } from "../../../../utils/locales.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 
 /**
  * The Box element is a simple generic box with no content.
  * Default appearance: black background, transparent border.
  */
-export function addBoxElement() {
+function addBoxElement() {
   if (store.currentSlideIndex === -1) return;
   pushCurrentSlideState();
 
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
   const newBox = {
     id: store.elementIdCounter++,
     type: "box",
@@ -40,23 +45,13 @@ export function addBoxElement() {
 /**
  * Render helper used by renderSlide.js
  */
-export function _renderBox(el, container) {
-  // Ensure full-size container
-  container.style.width = "100%";
-  container.style.height = "100%";
-}
+export function _renderBox() {}
 
-export function initBoxElement() {
-  const btn = document.querySelector('[data-type="box"]');
-  if (btn) {
-    btn.addEventListener("click", () => {
-      if (store.currentSlideIndex === -1) {
-        // can't add without slide
-        return;
-      }
-      // Clear any pending selection-for-update
-      window.selectedElementForUpdate = null;
-      addBoxElement();
-    });
-  }
+/**
+ * Entry point for the "Add Element" menu: add a new box element to the slide.
+ */
+export function handleAddBox() {
+  // Clear any pending selection-for-update
+  window.selectedElementForUpdate = null;
+  addBoxElement();
 }

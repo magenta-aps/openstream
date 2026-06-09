@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-// htmlElement.js
-// Handles creation, editing and rendering of custom HTML elements that are “sandboxed”
-// inside iframes.  Uses Monaco (if present) but gracefully falls     originSlideIndex: store.currentSlideIndex, // Track which slide this element was created on
-
+// Handles creation, editing and rendering of custom HTML elements that are "sandboxed"
+// inside iframes. Uses Monaco (if present) but gracefully falls back to a textarea
 // if Monaco failed to load.
 
 /*********************************
@@ -15,11 +13,30 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { queryParams, showToast } from "../../../../utils/utils.js";
-import { GridUtils } from "../config/gridConfig.js";
-import * as bootstrap from "bootstrap";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import loader from "@monaco-editor/loader";
+import * as monaco from "monaco-editor";
+import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
+import cssWorker from "monaco-editor/esm/vs/language/css/css.worker?worker";
+import htmlWorker from "monaco-editor/esm/vs/language/html/html.worker?worker";
+import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
 
-// ――― Re‑usable debouncer — single instance for the whole module ―――
+self.MonacoEnvironment = {
+  getWorker(_, label) {
+    if (label === "css" || label === "scss" || label === "less")
+      return new cssWorker();
+    if (label === "html" || label === "handlebars" || label === "razor")
+      return new htmlWorker();
+    if (label === "typescript" || label === "javascript") return new tsWorker();
+    return new editorWorker();
+  },
+};
+
+loader.config({ monaco });
+
 function debounce(fn, delay = 300) {
   let handle;
   return (...args) => {
@@ -31,319 +48,316 @@ function debounce(fn, delay = 300) {
 /*********************************
  *  MONACO LOADER (singleton)    *
  *********************************/
-// Using @monaco-editor/loader for modern ES6 imports with Vite
 let _monacoPromise = null;
 function loadMonaco() {
-  if (_monacoPromise) return _monacoPromise; // already in flight / done
-
+  if (_monacoPromise) return _monacoPromise;
   _monacoPromise = loader
     .init()
-    .then((monaco) => {
-      return monaco;
-    })
+    .then((m) => m)
     .catch((err) => {
       console.error("Monaco failed to load:", err);
-      return undefined; // fallback to textareas
+      return undefined;
     });
-
   return _monacoPromise;
 }
 
 /*********************************
  *  MODULE‑LEVEL STATE           *
  *********************************/
-let htmlEditor, cssEditor, jsEditor; // Monaco IEditor instances (or undefined)
-let pendingElementData = null; // Used to remember data while loader is pending
+let htmlEditor; // Monaco IEditor instance (or undefined)
+let _currentElement = null; // currently selected html element data object
+let _undoPushed = false; // true once undo state has been pushed for this editing session
+let pendingElementData = null; // element waiting for Monaco to finish loading
+let _popoutWindow = null; // reference to the popped-out editor window
+let _broadcastChannel = null; // BroadcastChannel for popout sync
 
 /*********************************
- *  LIVE PREVIEW HELPERS         *
+ *  DEFAULT CONTENT              *
  *********************************/
-function generateHtmlContent(html, css, js) {
-  return `<!DOCTYPE html>
+const DEFAULT_CONTENT = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>${css}</style>
+  <style>
+    .example {
+      padding: 20px;
+      background-color: #f0f0f0;
+      border-radius: 8px;
+      font-family: Arial, sans-serif;
+    }
+    h2 { color: #0078d7; }
+  </style>
 </head>
 <body>
-${html}
-<script>${js}</script>
+<div class="example">
+  <h2>Hello World</h2>
+  <p>This is an example HTML element.</p>
+</div>
+<script>
+// Add your JavaScript here
+</script>
 </body>
 </html>`;
+
+/*********************************
+ *  MIGRATION HELPER             *
+ *********************************/
+// Old elements stored html/css/js separately. Use the already-computed `content`
+// field (always present from initial save), falling back to manual assembly only
+// if content is somehow missing.
+function getElementContent(elementData) {
+  if (!elementData) return DEFAULT_CONTENT;
+  if (elementData.content) return elementData.content;
+  const css = elementData.css ? `<style>\n${elementData.css}\n</style>` : "";
+  const js = elementData.js ? `<script>\n${elementData.js}\n</script>` : "";
+  return `<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="UTF-8">\n  ${css}\n</head>\n<body>\n${elementData.html || ""}\n${js}\n</body>\n</html>`;
 }
 
-function updateHtmlPreview() {
-  const htmlCode = htmlEditor
-    ? htmlEditor.getValue()
-    : document.getElementById("htmlElementHtmlCode").value;
-  const cssCode = cssEditor
-    ? cssEditor.getValue()
-    : document.getElementById("htmlElementCssCode").value;
-  const jsCode = jsEditor
-    ? jsEditor.getValue()
-    : document.getElementById("htmlElementJsCode").value;
+/*********************************
+ *  POPOUT EDITOR                *
+ *********************************/
+function popoutHtmlEditor() {
+  if (!_currentElement) return;
 
-  const previewContainer = document.getElementById("htmlElementPreview");
-  if (!previewContainer) return;
+  const channelName = `html-editor-${_currentElement.id}`;
 
-  let iframe = previewContainer.querySelector("iframe");
-  if (!iframe) {
-    iframe = document.createElement("iframe");
-    Object.assign(iframe.style, {
-      width: "100%",
-      height: "100%",
-      border: "none",
-    });
-    previewContainer.appendChild(iframe);
+  if (_popoutWindow && !_popoutWindow.closed) {
+    _popoutWindow.focus();
+    return;
   }
-  iframe.srcdoc = generateHtmlContent(htmlCode, cssCode, jsCode);
+
+  _popoutWindow = window.open(
+    "",
+    `html-editor-popup-${_currentElement.id}`,
+    "width=1200,height=800,scrollbars=yes,resizable=yes",
+  );
+
+  if (!_popoutWindow) {
+    showToast(
+      "Pop-up was blocked. Please allow pop-ups for this site.",
+      "Warning",
+    );
+    return;
+  }
+
+  // Escape '<' so the HTML parser doesn't terminate the inline <script> block early
+  const escapedContent = JSON.stringify(
+    getElementContent(_currentElement),
+  ).replace(/</g, "\\u003c");
+
+  _popoutWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>HTML Editor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #1e1e1e; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    #header { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: #2d2d2d; color: #ccc; font-size: 12px; border-bottom: 1px solid #444; }
+    #header-title { color: #fff; font-weight: 500; }
+    #status { color: #888; font-size: 11px; }
+    #editor-wrap { position: relative; flex: 1; display: flex; flex-direction: column; }
+    #editor { flex: 1; }
+    #deselected-overlay {
+      display: none; position: absolute; inset: 0;
+      background: rgba(20, 20, 20, 0.93);
+      align-items: center; justify-content: center;
+      z-index: 10; color: #666; font-size: 14px; text-align: center; gap: 12px; flex-direction: column;
+    }
+    #deselected-overlay.visible { display: flex; }
+    #deselected-overlay .icon { font-size: 36px; opacity: 0.35; letter-spacing: -2px; }
+  </style>
+</head>
+<body>
+  <div id="header">
+    <span id="header-title">HTML Editor</span>
+    <span id="status">Loading editor…</span>
+  </div>
+  <div id="editor-wrap">
+    <div id="editor"></div>
+    <div id="deselected-overlay">
+      <div class="icon">&lt;/&gt;</div>
+      <div>Select an HTML element to use the pop-out editor.</div>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+  <script>
+    var CHANNEL_NAME = ${JSON.stringify(channelName)};
+    var INITIAL_CONTENT = ${escapedContent};
+    var channel = new BroadcastChannel(CHANNEL_NAME);
+    var editor;
+    var ignoreChange = false;
+
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs' } });
+    require(['vs/editor/editor.main'], function () {
+      editor = monaco.editor.create(document.getElementById('editor'), {
+        value: INITIAL_CONTENT,
+        language: 'html',
+        theme: 'vs-dark',
+        automaticLayout: true,
+        minimap: { enabled: false },
+        fontSize: 13,
+        wordWrap: 'on',
+      });
+      document.getElementById('status').textContent = 'Connected';
+      var debounceTimer;
+      editor.onDidChangeModelContent(function () {
+        if (ignoreChange) { ignoreChange = false; return; }
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function () {
+          channel.postMessage({ type: 'content-changed', content: editor.getValue() });
+          document.getElementById('status').textContent = 'Synced';
+        }, 300);
+      });
+    });
+
+    channel.onmessage = function (event) {
+      if (event.data.type === 'content-update' && editor) {
+        document.getElementById('deselected-overlay').classList.remove('visible');
+        ignoreChange = true;
+        var pos = editor.getPosition();
+        editor.setValue(event.data.content);
+        if (pos) editor.setPosition(pos);
+        document.getElementById('status').textContent = 'Synced';
+      }
+      if (event.data.type === 'deselected') {
+        document.getElementById('deselected-overlay').classList.add('visible');
+        document.getElementById('status').textContent = 'No HTML element selected';
+      }
+      if (event.data.type === 'close') window.close();
+    };
+
+    window.addEventListener('beforeunload', function () {
+      channel.postMessage({ type: 'popout-closed' });
+      channel.close();
+    });
+  </script>
+</body>
+</html>`);
+  _popoutWindow.document.close();
+
+  if (_broadcastChannel) _broadcastChannel.close();
+  _broadcastChannel = new BroadcastChannel(channelName);
+  _broadcastChannel.onmessage = (event) => {
+    if (event.data.type === "content-changed") {
+      if (htmlEditor) {
+        const pos = htmlEditor.getPosition();
+        htmlEditor.setValue(event.data.content);
+        if (pos) htmlEditor.setPosition(pos);
+      }
+      if (_currentElement) {
+        _currentElement.content = event.data.content;
+        _updateCanvasIframe(_currentElement.id, event.data.content);
+      }
+    }
+    if (event.data.type === "popout-closed") {
+      _broadcastChannel?.close();
+      _broadcastChannel = null;
+      _popoutWindow = null;
+    }
+  };
 }
 
-const debouncedPreview = debounce(updateHtmlPreview, 1000);
+/*********************************
+ *  LIVE CANVAS UPDATE           *
+ *********************************/
+const _updateCanvasIframe = debounce((elementId, content) => {
+  const dom = document.getElementById(`el-${elementId}`);
+  dom?.querySelector("iframe")?.setAttribute("srcdoc", content);
+}, 1000);
+
+/*********************************
+ *  EDITOR CHANGE HANDLER        *
+ *********************************/
+function onEditorChange() {
+  if (!_currentElement) return;
+
+  const content = htmlEditor
+    ? htmlEditor.getValue()
+    : (document.getElementById("htmlElementCode")?.value ?? "");
+
+  if (!_undoPushed) {
+    pushCurrentSlideState();
+    _undoPushed = true;
+  }
+
+  _currentElement.content = content;
+  _updateCanvasIframe(_currentElement.id, content);
+  _broadcastChannel?.postMessage({ type: "content-update", content });
+}
+
+/*********************************
+ *  ELEMENT SELECTION HANDLER    *
+ *********************************/
+function onElementSelected(element) {
+  _currentElement = element;
+  _undoPushed = false;
+  pendingElementData = element;
+  initMonacoEditor();
+}
 
 /*********************************
  *  EDITOR INITIALISATION        *
  *********************************/
-function createEditors(monaco) {
-  // If the modal DOM is not there yet, try once more shortly
-  if (!document.getElementById("htmlElementHtmlCode")) {
-    setTimeout(() => createEditors(monaco), 50);
+function createEditor(monacoInstance) {
+  const container = document.getElementById("htmlElementCode");
+  if (!container) {
+    setTimeout(() => createEditor(monacoInstance), 50);
     return;
   }
 
-  // Guard against double creation
-  if (htmlEditor || cssEditor || jsEditor) return;
-
-  if (!monaco) {
-    // Monaco failed – leave the original <textarea>s in place
+  if (htmlEditor) {
+    htmlEditor.setValue(getElementContent(pendingElementData));
+    requestAnimationFrame(() => htmlEditor.layout());
     return;
   }
 
-  const opts = { theme: "vs-light", automaticLayout: true };
-  htmlEditor = monaco.editor.create(
-    document.getElementById("htmlElementHtmlCode"),
-    { ...opts, language: "html" },
-  );
-  cssEditor = monaco.editor.create(
-    document.getElementById("htmlElementCssCode"),
-    { ...opts, language: "css" },
-  );
-  jsEditor = monaco.editor.create(
-    document.getElementById("htmlElementJsCode"),
-    { ...opts, language: "javascript" },
-  );
-
-  // Initial values
-  if (pendingElementData) {
-    htmlEditor.setValue(pendingElementData.html || "");
-    cssEditor.setValue(pendingElementData.css || "");
-    jsEditor.setValue(pendingElementData.js || "");
-  } else {
-    htmlEditor.setValue(
-      '<div class="example">\n  <h2>Hello World</h2>\n  <p>This is an example HTML element.</p>\n</div>',
-    );
-    cssEditor.setValue(
-      ".example {\n  padding: 20px;\n  background-color: #f0f0f0;\n  border-radius: 8px;\n  font-family: Arial, sans-serif;\n}\n\nh2 {\n  color: #0078d7;\n}",
-    );
-    jsEditor.setValue("// Add your JavaScript code here");
+  if (!monacoInstance) {
+    // Fallback: use the container as a textarea
+    const ta = document.createElement("textarea");
+    ta.style.cssText =
+      "width:100%;height:100%;font-family:monospace;font-size:12px;resize:none;border:none;";
+    ta.value = getElementContent(pendingElementData);
+    container.appendChild(ta);
+    ta.addEventListener("input", debounce(onEditorChange, 200));
+    return;
   }
 
-  // Wire preview updates
-  htmlEditor.onDidChangeModelContent(debouncedPreview);
-  cssEditor.onDidChangeModelContent(debouncedPreview);
-  jsEditor.onDidChangeModelContent(debouncedPreview);
+  htmlEditor = monacoInstance.editor.create(container, {
+    theme: "vs-light",
+    automaticLayout: true,
+    language: "html",
+    minimap: { enabled: false },
+    fontSize: 12,
+    wordWrap: "on",
+  });
 
-  // Initial preview
-  updateHtmlPreview();
+  htmlEditor.setValue(getElementContent(pendingElementData));
+  htmlEditor.onDidChangeModelContent(debounce(onEditorChange, 200));
 }
 
-function initMonacoEditors() {
-  // If the editors are already created, just update their content and preview.
+function initMonacoEditor() {
   if (htmlEditor) {
-    if (pendingElementData) {
-      htmlEditor.setValue(pendingElementData.html || "");
-      cssEditor.setValue(pendingElementData.css || "");
-      jsEditor.setValue(pendingElementData.js || "");
-    } else {
-      // Reset to default content for a new element
-      htmlEditor.setValue(
-        '<div class="example">\n  <h2>Hello World</h2>\n  <p>This is an example HTML element.</p>\n</div>',
-      );
-      cssEditor.setValue(
-        ".example {\n  padding: 20px;\n  background-color: #f0f0f0;\n  border-radius: 8px;\n  font-family: Arial, sans-serif;\n}\n\nh2 {\n  color: #0078d7;\n}",
-      );
-      jsEditor.setValue("// Add your JavaScript code here");
-    }
-    updateHtmlPreview();
+    htmlEditor.setValue(getElementContent(pendingElementData));
+    requestAnimationFrame(() => htmlEditor.layout());
     return;
   }
 
-  // Editors not created yet. Load Monaco then create them.
   loadMonaco()
-    .then((monaco) => createEditors(monaco)) // Pass monaco instance to createEditors
+    .then((m) => createEditor(m))
     .catch((err) => {
       console.error("Monaco failed to load:", err);
-      // If Monaco fails, we still need to populate the textareas
-      const htmlCode = document.getElementById("htmlElementHtmlCode");
-      const cssCode = document.getElementById("htmlElementCssCode");
-      const jsCode = document.getElementById("htmlElementJsCode");
-
-      if (htmlCode && cssCode && jsCode) {
-        if (pendingElementData) {
-          htmlCode.value = pendingElementData.html || "";
-          cssCode.value = pendingElementData.css || "";
-          jsCode.value = pendingElementData.js || "";
-        } else {
-          htmlCode.value =
-            '<div class="example">\n  <h2>Hello World</h2>\n  <p>This is an example HTML element.</p>\n</div>';
-          cssCode.value =
-            ".example {\n  padding: 20px;\n  background-color: #f0f0f0;\n  border-radius: 8px;\n  font-family: Arial, sans-serif;\n}\n\nh2 {\n  color: #0078d7;\n}";
-          jsCode.value = "// Add your JavaScript code here";
-        }
-        updateHtmlPreview(); // Also update preview for the fallback
-      }
+      createEditor(undefined);
     });
-}
-
-/*********************************
- *  MODAL OPEN / SAVE            *
- *********************************/
-function openHtmlElementModal(elementData = null) {
-  pendingElementData = elementData; // cache for when Monaco is ready
-  const modalEl = document.getElementById("htmlElementModal");
-  if (!modalEl) return;
-
-  initMonacoEditors();
-
-  const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
-
-  // Replace (clone) the save button to remove old listeners
-  const oldSave = document.getElementById("saveHtmlElementBtn");
-  if (oldSave) {
-    const newSave = oldSave.cloneNode(true);
-    oldSave.parentNode.replaceChild(newSave, oldSave);
-    newSave.addEventListener("click", () => saveHtmlElement(elementData));
-  }
-
-  bsModal.show();
-  // Small delay to make sure preview works even if Monaco fallback is used
-  setTimeout(updateHtmlPreview, 100);
-}
-
-function saveHtmlElement(existingElement = null) {
-  const htmlCode = htmlEditor
-    ? htmlEditor.getValue()
-    : document.getElementById("htmlElementHtmlCode").value;
-  if (!htmlCode.trim()) {
-    showToast("HTML content cannot be empty!", "Warning");
-    return;
-  }
-  const cssCode = cssEditor
-    ? cssEditor.getValue()
-    : document.getElementById("htmlElementCssCode").value;
-  const jsCode = jsEditor
-    ? jsEditor.getValue()
-    : document.getElementById("htmlElementJsCode").value;
-
-  const combinedHtml = generateHtmlContent(htmlCode, cssCode, jsCode);
-
-  pushCurrentSlideState(); // for undo/redo
-
-  if (existingElement) {
-    Object.assign(existingElement, {
-      html: htmlCode,
-      css: cssCode,
-      js: jsCode,
-      content: combinedHtml,
-    });
-
-    const dom = document.getElementById(`el-${existingElement.id}`);
-    dom?.querySelector("iframe")?.setAttribute("srcdoc", combinedHtml);
-  } else {
-    if (store.currentSlideIndex < 0) {
-      showToast("Please select a slide first!", "Info");
-      return;
-    }
-
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
-    const newElement = {
-      id: store.elementIdCounter++,
-      type: "html",
-      html: htmlCode,
-      css: cssCode,
-      js: jsCode,
-      content: combinedHtml,
-      gridX: defaultSize.x ?? centeredPos.x,
-      gridY: defaultSize.y ?? centeredPos.y,
-      gridWidth: defaultSize.width,
-      gridHeight: defaultSize.height,
-      zIndex: getNewZIndex(),
-      originSlideIndex: store.currentSlideIndex, // Track which slide this element was created on
-      isLocked: false, // Initialize lock state
-      isHidden: false, // Initialize visibility state
-    };
-
-    const slide = store.slides[store.currentSlideIndex];
-    slide.elements.push(newElement);
-    loadSlide(slide);
-
-    const newDom = document.getElementById(`el-${newElement.id}`);
-    if (newDom) selectElement(newDom, newElement);
-  }
-
-  bootstrap.Modal.getInstance(
-    document.getElementById("htmlElementModal"),
-  )?.hide();
 }
 
 /*********************************
  *  TOOLBAR & RENDERING          *
  *********************************/
-function initHtmlElementToolbar() {
-  const container = document.querySelector(".selected-element-options");
-  if (!container || container.querySelector(".html-element-toolbar")) return;
-
-  const toolbar = document.createElement("div");
-  toolbar.className =
-    "html-element-toolbar element-type-toolbar d-none w-100 justify-content-start align-items-center";
-
-  const title = document.createElement("span");
-  title.className =
-    "bg-secondary text-white d-inline-flex align-items-center justify-content-center p-2 ps-2 pe-3";
-  title.style.clipPath =
-    "polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0% 100%)";
-  title.style.height = "100%";
-  title.textContent = "HTML Element";
-
-  const editBtn = document.createElement("button");
-  editBtn.id = "edit-html-element-btn";
-  editBtn.className =
-    "btn btn-primary d-flex align-items-center py-1 gap-2 border border-dark rounded mx-3";
-  editBtn.innerHTML =
-    '<span style="font-size: 1.1em;" class="material-symbols-outlined">code</span> Edit HTML';
-
-  editBtn.addEventListener("click", () => {
-    if (window.selectedElementForUpdate?.element?.type === "html") {
-      openHtmlElementModal(window.selectedElementForUpdate.element);
-    }
-  });
-
-  toolbar.append(title, editBtn);
-  container.appendChild(toolbar);
-}
-
 function _renderHtmlElement(el, container) {
-  // `container` is the wrapper element from `_renderSlideElement`.
-  // It already has id, classes, grid styles, and a resizer.
-  // This function populates it with content specific to an HTML element.
-  Object.assign(container.style, {
-    width: "100%",
-    height: "100%",
-    overflow: "hidden",
-    position: "relative",
-  });
+  container.style.overflow = "hidden";
+
+  const content = getElementContent(el);
 
   const iframe = document.createElement("iframe");
   Object.assign(iframe.style, {
@@ -351,7 +365,7 @@ function _renderHtmlElement(el, container) {
     height: "100%",
     border: "none",
   });
-  iframe.srcdoc = el.content;
+  iframe.srcdoc = content;
   if (queryParams.mode === "edit") iframe.style.pointerEvents = "none";
 
   const overlay = document.createElement("div");
@@ -362,50 +376,96 @@ function _renderHtmlElement(el, container) {
     zIndex: 1,
   });
 
-  // Prepend the iframe and overlay to the container. The resizer is already
-  // added by the generic `_renderSlideElement` function.
   container.prepend(iframe, overlay);
 }
 
-function initHtmlElement() {
-  initHtmlElementToolbar();
+function setupPopoutObserver() {
+  const toolbar = document.querySelector(".html-element-toolbar");
+  if (!toolbar) {
+    setTimeout(setupPopoutObserver, 100);
+    return;
+  }
 
-  // Auto‑preview for <textarea> fallback
-  ["htmlElementHtmlCode", "htmlElementCssCode", "htmlElementJsCode"].forEach(
-    (id) => {
-      const el = document.getElementById(id);
-      el?.addEventListener("input", debouncedPreview);
-    },
-  );
+  new MutationObserver(() => {
+    if (!_popoutWindow || _popoutWindow.closed || !_broadcastChannel) return;
+    if (!toolbar.classList.contains("d-none")) return;
 
-  const option = document.getElementById("add-html-element");
-
-  option.addEventListener("click", () => {
-    if (store.currentSlideIndex === -1) {
-      showToast("Please select a slide first!", "Info");
-    } else {
-      openHtmlElementModal();
+    const selectedType = store.selectedElementData?.type;
+    if (selectedType && selectedType !== "html") {
+      // A different element type is now active
+      _broadcastChannel.postMessage({ type: "deselected" });
+    } else if (!selectedType) {
+      // Nothing selected — show placeholder only if element was deleted
+      const stillExists = store.slides.some((slide) =>
+        slide.elements?.some((el) => el.id === _currentElement?.id),
+      );
+      if (!stillExists) {
+        _broadcastChannel.postMessage({ type: "deselected" });
+      }
     }
+  }).observe(toolbar, { attributes: true, attributeFilter: ["class"] });
+}
+
+function initHtmlElement() {
+  document.addEventListener("html-element-selected", (e) => {
+    // If pop-out is open, update its content and restore the editor view
+    if (_popoutWindow && !_popoutWindow.closed && _broadcastChannel) {
+      _broadcastChannel.postMessage({
+        type: "content-update",
+        content: getElementContent(e.detail),
+      });
+    }
+    onElementSelected(e.detail);
   });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#htmlEditorPopoutBtn")) popoutHtmlEditor();
+  });
+
+  setupPopoutObserver();
+}
+
+/**
+ * Entry point for the "Add Element" menu: add a new HTML element to the slide.
+ */
+function handleAddHtml() {
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
+  const newElement = {
+    id: store.elementIdCounter++,
+    type: "html",
+    content: DEFAULT_CONTENT,
+    gridX: defaultSize.x ?? centeredPos.x,
+    gridY: defaultSize.y ?? centeredPos.y,
+    gridWidth: defaultSize.width,
+    gridHeight: defaultSize.height,
+    zIndex: getNewZIndex(),
+    originSlideIndex: store.currentSlideIndex,
+    isLocked: false,
+    isHidden: false,
+  };
+
+  pushCurrentSlideState();
+  store.slides[store.currentSlideIndex].elements.push(newElement);
+  loadSlide(store.slides[store.currentSlideIndex]);
+
+  const newDom = document.getElementById(`el-${newElement.id}`);
+  if (newDom) selectElement(newDom, newElement);
+  _undoPushed = true; // state already pushed above
 }
 
 /*********************************
  *  DOMContentLoaded bootstrap   *
  *********************************/
 document.addEventListener("DOMContentLoaded", () => {
-  // Edit‑button in toolbar (created server‑side).  The dynamic one in initHtmlElementToolbar
-  // covers the runtime case, but the static one needs wiring too.
-  const staticEditBtn = document.getElementById("edit-html-element-btn");
-  staticEditBtn?.addEventListener("click", () => {
-    if (window.selectedElementForUpdate?.element?.type === "html") {
-      openHtmlElementModal(window.selectedElementForUpdate.element);
-    }
-  });
-
-  initMonacoEditors(); // just in case modal is already in DOM at page load
+  // Preload Monaco so the editor is ready on first selection
+  loadMonaco().catch(() => {});
 });
 
 /*********************************
  *  PUBLIC EXPORTS               *
  *********************************/
-export { _renderHtmlElement, initHtmlElement, openHtmlElementModal };
+export { _renderHtmlElement, initHtmlElement, handleAddHtml };

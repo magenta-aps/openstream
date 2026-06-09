@@ -25,13 +25,20 @@ export const store = {
   emulatedHeight: null,
   currentScale: 1,
   showGrid: false,
-  legacyGridEnabled: false,
-  activeSlideshowIsLegacy: false,
-  templateLegacyFlags: new Map(),
   dragSnapSettings: {
-    unit: "cells",
-    amount: 1,
+    unit: "cells", // "cells" or "pixels"
+    amount: 1, // snap amount for uniform / pixel mode
+    amountX: null, // snap amount for X-axis in grid (cells) mode
+    amountY: null, // snap amount for Y-axis in grid (cells) mode
     snapEnabled: false,
+    // Saved values restored when switching back from free mode
+    savedUnit: null,
+    savedAmount: null,
+    savedAmountX: null,
+    savedAmountY: null,
+    // Grid auto-apply tracking
+    isAuto: true, // true if grid size was set automatically
+    appliedGridSignature: null, // signature of last auto-applied grid config
   },
 
   selectedVideoId: null,
@@ -103,15 +110,15 @@ Object.defineProperty(store, "selectedElementData", {
     return _selectedElementData;
   },
   set(value) {
-    // We import observeValue to ensure the selected element 
+    // We import observeValue to ensure the selected element
     // is reactive the second it is picked up by the editor.
-    import("./persistedStateObserver.js").then(m => {
-        _selectedElementData = m.observeValue(value);
+    import("./persistedStateObserver.js").then((m) => {
+      _selectedElementData = m.observeValue(value);
     });
-    
-    // Fallback for immediate assignment if observer is already loaded 
+
+    // Fallback for immediate assignment if observer is already loaded
     // (Or better, just import observeValue at the top of this file)
-    _selectedElementData = value; 
+    _selectedElementData = value;
   },
   enumerable: true,
   configurable: true,

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
 
 /* SPDX-License-Identifier: AGPL-3.0-only */
-@import "../../scss/main";
+@use "../../scss/colors" as *;
 
 /* ========== FullCalendar CSS Custom Property Overrides ========== */
 :root {
@@ -38,11 +38,13 @@
 }
 
 .fc-prev-button {
-  @extend .rounded-start; // This "passes in" the .rounded styles
+  border-top-left-radius: 0.375rem !important;
+  border-bottom-left-radius: 0.375rem !important;
 }
 
 .fc-next-button {
-  @extend .rounded-end; // This "passes in" the .rounded styles
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
 }
 
 /* ========== FullCalendar Component Overrides ========== */
@@ -63,7 +65,7 @@
   }
 
   .fc-view {
-    @extend .shadow;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
   }
 
   .fc-daygrid-event-harness {
@@ -113,7 +115,7 @@ a {
   margin: 0;
   position: relative;
 
-  @extend .shadow-xl;
+  box-shadow: rgba($darkest-gray, 0.12) 1px 1px 10px 5px;
 }
 
 /* ========== Custom Dropdown Styling ========== */
@@ -211,7 +213,10 @@ a {
 
 .group-title {
   font-weight: bold;
-  max-width: 6.5rem;
+  max-width: calc(var(--sidebar-width, 16rem) - 8rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .group-displays {
@@ -229,11 +234,49 @@ a {
   padding: 5px;
   border-radius: 4px;
   margin-bottom: 5px;
-  cursor: move;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &:hover {
     background-color: $secondary-accent-hover;
     color: $black;
+  }
+
+  &.selected {
+    background-color: rgba($neutral-blue, 0.12);
+    box-shadow: inset 2px 0 0 $neutral-blue;
+
+    &:hover {
+      background-color: rgba($neutral-blue, 0.2);
+    }
+  }
+
+  &[data-multi-drag-count] {
+    position: relative;
+
+    &::after {
+      content: "×" attr(data-multi-drag-count);
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background-color: $neutral-blue;
+      color: $white;
+      border-radius: 10px;
+      min-width: 20px;
+      height: 20px;
+      font-size: 0.65rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      pointer-events: none;
+      z-index: 10;
+      line-height: 1;
+    }
   }
 }
 
@@ -311,11 +354,6 @@ a {
   display: none;
 }
 
-.modal-footer-between {
-  display: flex;
-  justify-content: space-between;
-}
-
 .delete-btn {
   border-color: $error-red;
   color: $error-red;
@@ -334,7 +372,7 @@ a {
   width: 100%;
   margin: 0;
 
-  @extend .p-4;
+  padding: 1.5rem !important;
 }
 
 .list-view-header {
@@ -375,7 +413,7 @@ a {
   border-style: solid !important;
 
   &:hover {
-    @extend .shadow-sm;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
 
     transform: translateY(-1px);
   }
@@ -463,4 +501,59 @@ a {
 
 .fc-event {
   margin: 0.3rem !important;
+}
+
+/* ========== Context Menu ========== */
+#display-context-menu {
+  background: $white;
+  border: 1px solid $light-gray;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba($black, 0.15);
+  padding: 4px 0;
+  min-width: 180px;
+  margin: 0;
+  position-anchor: --display-context-anchor;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    bottom span-left,
+    top span-right,
+    top span-left;
+
+  .context-menu-item {
+    padding: 8px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    font-size: 0.9rem;
+
+    &:hover {
+      background-color: $lightest-gray;
+    }
+
+    &.danger {
+      color: $error-red;
+    }
+  }
+}
+
+/* ========== Drag-Over Collapsed Group ========== */
+.group.drag-over-target {
+  outline: 2px solid $darkest-gray;
+  outline-offset: 2px;
+  border-radius: 6px;
+  cursor: copy;
+}
+
+/* ========== Sidebar Resize Handle ========== */
+#sidebar-resize-handle {
+  width: 6px;
+  cursor: ew-resize;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.15s;
+
+  &:hover {
+    background: $light-gray;
+  }
 }

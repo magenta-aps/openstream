@@ -1,10 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  showToast,
-  genericFetch,
-  parentOrgID,
-} from "../../../../utils/utils";
+import { showToast, genericFetch, parentOrgID } from "../../../../utils/utils";
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { BASE_URL } from "../../../../utils/constants";
@@ -26,10 +22,6 @@ let textFormattingSettings = getTextFormattingSettings();
 const fontsTableBody = document.getElementById("fonts-table-body");
 const noFontsMessage = document.getElementById("no-fonts-message");
 const loadingSpinner = document.getElementById("loading-spinner-fonts");
-const adminRequiredMessage = document.getElementById(
-  "admin-required-message-fonts",
-);
-
 // Add Font Modal elements
 const addFontModalBtn = document.getElementById("add-font-modal-btn");
 const addFontModal = new bootstrap.Modal(
@@ -466,10 +458,7 @@ async function addFont() {
     console.error("Error adding font:", error);
     const errorMessage = error.message;
     if (errorMessage) {
-      showToast(
-        gettext("Failed to add font") + ": " + gettext(errorMessage),
-        "Error",
-      );
+      showToast(gettext("Failed to add font") + ": " + errorMessage, "Error");
     } else {
       showToast(error.detail || gettext("Failed to add font"), "Error");
     }
@@ -533,7 +522,7 @@ async function updateFont() {
     const errorMessage = error.message;
     if (errorMessage) {
       showToast(
-        gettext("Failed to update font") + ": " + gettext(errorMessage),
+        gettext("Failed to update font") + ": " + errorMessage,
         "Error",
       );
     } else {

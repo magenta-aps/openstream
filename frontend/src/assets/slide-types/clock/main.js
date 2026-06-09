@@ -42,7 +42,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const containerHeight = document.documentElement.clientHeight;
 
     const padding = 16;
-    const scale = Math.min((containerWidth - padding * 2) / clockWidth, (containerHeight - padding * 2) / clockHeight);
+    const scale = Math.min(
+      (containerWidth - padding * 2) / clockWidth,
+      (containerHeight - padding * 2) / clockHeight,
+    );
     clockElement.style.fontSize = `${25 * scale}px`;
   }
 

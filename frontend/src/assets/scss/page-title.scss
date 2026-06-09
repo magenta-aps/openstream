@@ -5,3 +5,19 @@
   font-weight: $font-weight-bold;
   color: $secondary;
 }
+
+.page-title.slideshow-title-editable {
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-decoration-style: dashed;
+  }
+}
+
+.slideshow-title-input {
+  font-weight: $font-weight-bold;
+  color: $secondary;
+  font-size: 1.17em;
+  max-width: 100%;
+}

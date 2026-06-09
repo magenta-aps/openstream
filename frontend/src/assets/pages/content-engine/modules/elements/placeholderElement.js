@@ -4,24 +4,25 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
-import { showToast, queryParams } from "../../../../utils/utils.js";
+import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import {
   getAvailableElementTypes,
   replaceElementWithType,
 } from "../utils/elementTypeConverter.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 
-function addPlaceholderToSlide() {
-  if (store.currentSlideIndex < 0) {
-    showToast(gettext("Please select a slide first!"), "Info");
-    return;
-  }
-
+export function addPlaceholderToSlide() {
   pushCurrentSlideState();
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newPlaceholder = {
     id: store.elementIdCounter++,
@@ -43,7 +44,7 @@ function addPlaceholderToSlide() {
   selectElement(newElDom, newPlaceholder);
 }
 
-function createElementTypeModal(element) {
+export function createElementTypeModal({ onSelect, types }) {
   // Remove any existing modal
   document
     .querySelectorAll(".element-type-modal")
@@ -69,6 +70,7 @@ function createElementTypeModal(element) {
     background: white;
     border-radius: 8px;
     padding: 24px;
+    max-width: min(90vw, 720px);
     max-height: 80vh;
     overflow-y: auto;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -86,12 +88,14 @@ function createElementTypeModal(element) {
   const grid = document.createElement("div");
   grid.style.cssText = `
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 16px;
     margin-bottom: 20px;
     margin-top: 20px;
   `;
 
-  const availableTypes = getAvailableElementTypes();
+  const availableTypes = types || getAvailableElementTypes();
 
   availableTypes.forEach((typeInfo) => {
     const typeButton = document.createElement("button");
@@ -101,6 +105,7 @@ function createElementTypeModal(element) {
       align-items: center;
       gap: 8px;
       padding: 20px 12px;
+      width: 110px;
       border: 2px solid #cccccc;
       border-radius: 8px;
       background: white;
@@ -141,15 +146,11 @@ function createElementTypeModal(element) {
 
     typeButton.addEventListener("click", () => {
       try {
-        // Convert the placeholder to the selected element type
-        replaceElementWithType(element, typeInfo.type);
+        onSelect(typeInfo);
         modal.remove();
       } catch (error) {
-        console.error("Error converting placeholder to element type:", error);
-        showToast(
-          gettext("Failed to convert placeholder to element type"),
-          "Error",
-        );
+        console.error("Error selecting element type:", error);
+        showToast(gettext("Failed to select element type"), "Error");
         modal.remove();
       }
     });
@@ -198,19 +199,6 @@ function createElementTypeModal(element) {
 }
 
 export function initPlaceholderElement() {
-  // Add event listener for the add placeholder button
-  const addPlaceholderBtn = document.querySelector('[data-type="placeholder"]');
-  if (addPlaceholderBtn) {
-    addPlaceholderBtn.addEventListener("click", addPlaceholderToSlide);
-
-    if (
-      queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates"
-    ) {
-      addPlaceholderBtn.classList.remove("d-none");
-    }
-  }
-
   // Add event listener for the toolbar "Change element type" button
   const changeElementTypeBtn = document.getElementById(
     "change-element-type-btn",
@@ -222,7 +210,11 @@ export function initPlaceholderElement() {
         store.selectedElementData &&
         store.selectedElementData.type === "placeholder"
       ) {
-        createElementTypeModal(store.selectedElementData);
+        const placeholder = store.selectedElementData;
+        createElementTypeModal({
+          onSelect: (typeInfo) =>
+            replaceElementWithType(placeholder, typeInfo.type),
+        });
       }
     });
   }
@@ -270,7 +262,9 @@ export function _renderPlaceholder(el, container) {
 
   selectButton.addEventListener("click", (e) => {
     e.stopPropagation();
-    createElementTypeModal(el);
+    createElementTypeModal({
+      onSelect: (typeInfo) => replaceElementWithType(el, typeInfo.type),
+    });
   });
 
   placeholderWrapper.appendChild(selectButton);

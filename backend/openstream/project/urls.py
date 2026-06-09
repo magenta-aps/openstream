@@ -41,7 +41,6 @@ from app.views.content import (
     SlideshowPlaylistAPIView,
     SlideshowPlaylistItemAPIView,
     SuborgTemplateAPIView,
-    WayfindingCRUDView,
 )
 from app.views.documents import (
     DocumentAPIView,
@@ -51,9 +50,10 @@ from app.views.documents import (
     DocumentListView,
 )
 from app.views.integrations import (
-    DDBEventAPIView,
-    DDBEventOptionsAPIView,
-    DDBProxyAPIView,
+    CalendarICSAPIView,
+    DDFEventAPIView,
+    DDFEventOptionsAPIView,
+    DDFProxyAPIView,
     KMDDataAPIView,
     KMDLocationsAPIView,
     RSSToJSONAPIView,
@@ -211,12 +211,6 @@ urlpatterns = [
         SlideshowPlaylistItemAPIView.as_view(),
         name="slideshow_sequence_item_detail_crud",
     ),
-    path("api/wayfinding/", WayfindingCRUDView.as_view(), name="wayfinding_crud"),
-    path(
-        "api/wayfinding/<int:pk>/",
-        WayfindingCRUDView.as_view(),
-        name="wayfinding_detail_crud",
-    ),
     path(
         "api/slide-templates/",
         SlideTemplateAPIView.as_view(),
@@ -291,9 +285,10 @@ urlpatterns = [
     ###############################################################################
     # Integrations (app.views.integrations)
     ###############################################################################
-    path("api/ddb/proxy/", DDBProxyAPIView.as_view(), name="ddb_proxy"),
-    path("api/ddb/options/", DDBEventOptionsAPIView.as_view(), name="ddb_options"),
-    path("api/ddb/events/", DDBEventAPIView.as_view(), name="ddb_events"),
+    path("api/ddf/proxy/", DDFProxyAPIView.as_view(), name="ddf_proxy"),
+    path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
+    path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
+    path("api/calendar-ics/", CalendarICSAPIView.as_view(), name="calendar_ics"),
     path("api/rss/rss-to-json/", RSSToJSONAPIView.as_view(), name="rss_to_json"),
     path("api/rss/weather/", WeatherAPIView.as_view(), name="weather_data"),
     path(

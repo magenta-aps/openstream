@@ -13,11 +13,7 @@ import {
   initSignOutButton,
   initOrgUrlRouting,
 } from "../../utils/utils";
-import {
-  translateHTML,
-  fetchUserLangugage,
-  gettext,
-} from "../../utils/locales";
+import { translateHTML, gettext } from "../../utils/locales";
 import Sortable from "sortablejs";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -34,7 +30,10 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
-import { BASE_URL, derivePollingServiceFromHostname } from "../../utils/constants";
+import {
+  BASE_URL,
+  derivePollingServiceFromHostname,
+} from "../../utils/constants";
 
 // -------------------------
 // LOCALE SETUP
@@ -54,7 +53,6 @@ let calendar = null;
 let selectedGroupIds = [];
 let ungroupedDisplays = [];
 let currentView = "calendar";
-let draggedItem = null;
 let registrationUrlModal;
 let addGroupModal,
   editGroupModal,
@@ -64,6 +62,21 @@ let addGroupModal,
   addRecurringScheduledModal,
   editRecurringScheduledModal;
 let apiKey = null;
+
+// Multi-select state for displays
+let selectedDisplayIds = new Set();
+let lastClickedDisplayInfo = null;
+
+// Tracks which group IDs are currently collapsed, so state survives refreshData
+const collapsedGroupIds = new Set();
+
+// Drag tracking
+let globalIsDragging = false;
+let currentlyDraggingDisplayId = null;
+let currentlyDraggingFromGroupId = null;
+let headerDropHandled = false;
+let dragOverTimer = null;
+let dragOverGroupEl = null;
 
 const combineToggleCreate = document.getElementById("combineWithDefaultToggle");
 const combineToggleEdit = document.getElementById(
@@ -84,7 +97,6 @@ const combineInputMappings = [
     toggleWarningContainerId: "toggleWarningEdit",
   },
 ];
-
 
 async function fetchAPIKey() {
   try {
@@ -202,7 +214,51 @@ function setAspectRatioSelectValue(selectElement, ratioValue) {
       placeholderDisabled: false,
     },
   },
-].forEach(({ element, options }) => populateAspectRatioSelect(element, options));
+].forEach(({ element, options }) =>
+  populateAspectRatioSelect(element, options),
+);
+
+/**
+ * Creates a user-friendly error message based on the backend error response.
+ * @param {*} errorData - The error response data
+ * @param {*} fallback - Fallback message to use if the error message from the backend is not recognized or missing.
+ * @return {string} - The user-friendly error message to display
+ */
+function createErrorMessage(
+  errorData,
+  fallback = gettext("An error occurred during scheduling"),
+) {
+  const knownMessages = {
+    "Cannot schedule an override as other recurring content is already present":
+      gettext(
+        "Cannot schedule an override as other recurring content is already present",
+      ),
+    "Cannot schedule content as a recurring override is already present":
+      gettext(
+        "Cannot schedule content as a recurring override is already present",
+      ),
+    "Cannot schedule an override as other content is present": gettext(
+      "Cannot schedule an override as other content is present",
+    ),
+    "Cannot schedule content as an override is present": gettext(
+      "Cannot schedule content as an override is present",
+    ),
+  };
+
+  let message = fallback;
+  if (errorData["message"] && errorData["message"][0] in knownMessages) {
+    message = knownMessages[errorData["message"][0]];
+  }
+
+  const conflict = errorData["conflict"]
+    ? ": '" + errorData["conflict"][0] + "'"
+    : "";
+
+  const currentOccurrenceInfo = errorData["current_occurrence"]
+    ? `${gettext("on")} ${errorData["current_occurrence"][0]}`
+    : "";
+  return `${message} ${conflict} ${currentOccurrenceInfo}`;
+}
 
 function showConfirmModal(message, onConfirm) {
   const confirmModalEl = document.getElementById("confirmModal");
@@ -528,7 +584,7 @@ async function deleteGroup() {
           let err = null;
           try {
             err = await res.json();
-          } catch (e) {
+          } catch {
             err = { status: res.status, statusText: res.statusText };
           }
           console.error("Failed to delete group", err);
@@ -546,7 +602,7 @@ function openEditDisplayModal(groupId, displayId) {
   const copyNotification = document.getElementById("copyNotification");
   if (copyNotification) copyNotification.style.display = "none";
 
-  let group = null;
+  let group;
 
   // Handle ungrouped displays (inactive screens)
   if (groupId === "inactive") {
@@ -600,6 +656,77 @@ function openEditDisplayModal(groupId, displayId) {
     }
   } else if (aspectRatioNoticeEl) {
     aspectRatioNoticeEl.setAttribute("hidden", "true");
+  }
+
+  const editDisplayGroupSelectEl = document.getElementById("editDisplayGroup");
+  if (editDisplayGroupSelectEl) {
+    editDisplayGroupSelectEl.innerHTML = "";
+
+    const inactiveOpt = document.createElement("option");
+    inactiveOpt.value = "";
+    inactiveOpt.textContent = gettext("Inactive (No Group)");
+    editDisplayGroupSelectEl.appendChild(inactiveOpt);
+
+    groupsData.forEach((g) => {
+      const opt = document.createElement("option");
+      opt.value = g.id;
+      opt.textContent = g.aspect_ratio
+        ? `${g.name} (${g.aspect_ratio})`
+        : g.name;
+      editDisplayGroupSelectEl.appendChild(opt);
+    });
+
+    const syncGroupOptions = (currentAspectRatio) => {
+      const resolved = currentAspectRatio || DEFAULT_ASPECT_RATIO;
+      for (const opt of editDisplayGroupSelectEl.options) {
+        if (!opt.value) continue;
+        const g = groupsData.find((grp) => String(grp.id) === opt.value);
+        opt.disabled = !!(g?.aspect_ratio && g.aspect_ratio !== resolved);
+      }
+    };
+
+    syncGroupOptions(display.aspect_ratio);
+
+    if (groupId === "inactive" || groupId === null || groupId === undefined) {
+      editDisplayGroupSelectEl.value = "";
+    } else {
+      editDisplayGroupSelectEl.value = groupId;
+    }
+
+    editDisplayGroupSelectEl.onchange = (e) => {
+      const newGroupIdVal = e.target.value;
+      const newGroupIdNum = newGroupIdVal ? parseInt(newGroupIdVal, 10) : null;
+      const isNowInGroup = newGroupIdNum !== null;
+
+      if (editDisplayAspectRatioEl) {
+        if (isNowInGroup) {
+          const targetGroup = groupsData.find((g) => g.id === newGroupIdNum);
+          if (targetGroup) {
+            setAspectRatioSelectValue(
+              editDisplayAspectRatioEl,
+              targetGroup.aspect_ratio,
+            );
+          }
+          editDisplayAspectRatioEl.disabled = true;
+        } else {
+          editDisplayAspectRatioEl.disabled = false;
+        }
+      }
+
+      if (aspectRatioNoticeEl) {
+        if (isNowInGroup) {
+          aspectRatioNoticeEl.removeAttribute("hidden");
+        } else {
+          aspectRatioNoticeEl.setAttribute("hidden", "true");
+        }
+      }
+    };
+
+    if (editDisplayAspectRatioEl) {
+      editDisplayAspectRatioEl.onchange = () => {
+        syncGroupOptions(editDisplayAspectRatioEl.value);
+      };
+    }
   }
 
   // Build URL dynamically using current domain
@@ -667,6 +794,50 @@ async function saveDisplayChanges() {
       payload.aspect_ratio = aspectRatio;
     }
 
+    const editDisplayGroupSelectEl =
+      document.getElementById("editDisplayGroup");
+    if (editDisplayGroupSelectEl) {
+      const currentDisplay = displaysData.find(
+        (d) => d.id === parseInt(displayId, 10),
+      );
+      const originalGroupId = currentDisplay
+        ? currentDisplay.display_website_group
+        : null;
+      const newGroupIdValue = editDisplayGroupSelectEl.value;
+      const newGroupId = newGroupIdValue ? parseInt(newGroupIdValue, 10) : null;
+
+      if (originalGroupId !== newGroupId) {
+        if (
+          newGroupId !== null &&
+          !validateDisplayGroupAspectRatio(parseInt(displayId, 10), newGroupId)
+        ) {
+          const targetGroup = groupsData.find((g) => g.id === newGroupId);
+          const displayObj = displaysData.find(
+            (d) => d.id === parseInt(displayId, 10),
+          );
+          if (targetGroup) {
+            showToast(
+              gettext(
+                'Cannot move display to group "%(groupName)s" — aspect ratios must match. (%(displayAR)s vs %(groupAR)s)',
+              )
+                .replace("%(groupName)s", targetGroup.name)
+                .replace(
+                  "%(displayAR)s",
+                  displayObj?.aspect_ratio || DEFAULT_ASPECT_RATIO,
+                )
+                .replace(
+                  "%(groupAR)s",
+                  targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
+                ),
+              "Error",
+            );
+          }
+          return;
+        }
+        payload.display_website_group = newGroupId;
+      }
+    }
+
     const res = await fetch(
       `${BASE_URL}/api/display-websites/${displayId}/?branch_id=${selectedBranchID}`,
       {
@@ -689,6 +860,350 @@ async function saveDisplayChanges() {
   } catch (error) {
     console.error("Error updating display:", error);
   }
+}
+
+function clearDragOverTimer() {
+  if (dragOverTimer) {
+    clearTimeout(dragOverTimer);
+    dragOverTimer = null;
+  }
+  if (dragOverGroupEl) {
+    dragOverGroupEl.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
+  }
+}
+
+function warnIfAspectRatioMismatch(idsToMove, targetGroupId) {
+  const invalidId = idsToMove.find(
+    (id) => !validateDisplayGroupAspectRatio(id, targetGroupId),
+  );
+  if (invalidId === undefined) return false;
+  const display = displaysData.find((d) => d.id === invalidId);
+  const targetGroup = groupsData.find((g) => g.id === targetGroupId);
+  if (targetGroup) {
+    showToast(
+      gettext(
+        'Cannot move display "%(displayName)s" (%(displayAR)s) to group "%(groupName)s" (%(groupAR)s). Aspect ratios must match.',
+      )
+        .replace("%(displayName)s", display?.name)
+        .replace("%(displayAR)s", display?.aspect_ratio || DEFAULT_ASPECT_RATIO)
+        .replace("%(groupName)s", targetGroup.name)
+        .replace(
+          "%(groupAR)s",
+          targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO,
+        ),
+      "Error",
+    );
+  }
+  return true;
+}
+
+async function batchMoveDisplays(idsToMove, targetGroupId) {
+  const results = await Promise.all(
+    idsToMove.map((id) =>
+      fetch(
+        `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ display_website_group: targetGroupId }),
+        },
+      ),
+    ),
+  );
+  if (!results.every((r) => r.ok)) {
+    showToast(gettext("Error moving one or more displays"), "Error");
+  }
+  idsToMove.forEach((id, i) => {
+    if (results[i].ok) selectedDisplayIds.delete(id);
+  });
+  await refreshData();
+}
+
+function attachCollapsedGroupDropHandlers(
+  groupDiv,
+  getDisplaysEl,
+  targetGroupId,
+) {
+  const isCollapsed = () => {
+    const el = getDisplaysEl();
+    return !el || el.style.display === "none";
+  };
+
+  groupDiv.addEventListener("dragleave", (e) => {
+    if (e.relatedTarget && groupDiv.contains(e.relatedTarget)) return;
+    groupDiv.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
+  });
+
+  groupDiv.addEventListener("dragover", (e) => {
+    if (!globalIsDragging) return;
+    if (!isCollapsed()) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (dragOverGroupEl !== groupDiv) {
+      dragOverGroupEl = groupDiv;
+      groupDiv.classList.add("drag-over-target");
+    }
+  });
+
+  groupDiv.addEventListener("drop", async (e) => {
+    if (!isCollapsed()) return;
+    e.preventDefault();
+    groupDiv.classList.remove("drag-over-target");
+    dragOverGroupEl = null;
+    if (!currentlyDraggingDisplayId || Number.isNaN(currentlyDraggingDisplayId))
+      return;
+    if (targetGroupId === currentlyDraggingFromGroupId) {
+      await refreshData();
+      return;
+    }
+    const isMultiMove =
+      selectedDisplayIds.size > 1 &&
+      selectedDisplayIds.has(currentlyDraggingDisplayId);
+    const idsToMove = isMultiMove
+      ? [...selectedDisplayIds]
+      : [currentlyDraggingDisplayId];
+
+    if (warnIfAspectRatioMismatch(idsToMove, targetGroupId)) {
+      await refreshData();
+      return;
+    }
+
+    collapsedGroupIds.delete(targetGroupId);
+    headerDropHandled = true;
+    try {
+      await batchMoveDisplays(idsToMove, targetGroupId);
+    } catch (error) {
+      collapsedGroupIds.add(targetGroupId);
+      headerDropHandled = false;
+      console.error("Error moving display to collapsed group:", error);
+      showToast(gettext("Error moving display"), "Error");
+      await refreshData();
+    }
+  });
+}
+
+function updateDisplaySelectionVisuals() {
+  document.querySelectorAll(".display-item").forEach((item) => {
+    const id = parseInt(item.getAttribute("data-display-id"), 10);
+    if (selectedDisplayIds.has(id)) {
+      item.classList.add("selected");
+    } else {
+      item.classList.remove("selected");
+    }
+  });
+}
+
+function toggleDisplaySelection(displayId, groupId, ctrlKey, shiftKey) {
+  if (
+    shiftKey &&
+    lastClickedDisplayInfo &&
+    lastClickedDisplayInfo.groupId === groupId
+  ) {
+    const group =
+      groupId === "inactive" || groupId === null
+        ? { displays: ungroupedDisplays }
+        : groupsData.find((g) => g.id === groupId);
+    if (group) {
+      const displays = group.displays || [];
+      const lastIdx = displays.findIndex(
+        (d) => d.id === lastClickedDisplayInfo.displayId,
+      );
+      const currentIdx = displays.findIndex((d) => d.id === displayId);
+      if (lastIdx !== -1 && currentIdx !== -1) {
+        const start = Math.min(lastIdx, currentIdx);
+        const end = Math.max(lastIdx, currentIdx);
+        for (let i = start; i <= end; i++) {
+          selectedDisplayIds.add(displays[i].id);
+        }
+      }
+    }
+  } else if (shiftKey || ctrlKey) {
+    if (selectedDisplayIds.has(displayId)) {
+      selectedDisplayIds.delete(displayId);
+    } else {
+      selectedDisplayIds.add(displayId);
+    }
+    lastClickedDisplayInfo = { displayId, groupId };
+  } else {
+    selectedDisplayIds.clear();
+    selectedDisplayIds.add(displayId);
+    lastClickedDisplayInfo = { displayId, groupId };
+  }
+  updateDisplaySelectionVisuals();
+}
+
+function createContextMenu() {
+  const existing = document.getElementById("display-context-menu");
+  if (existing) return existing;
+
+  const menu = document.createElement("div");
+  menu.id = "display-context-menu";
+  menu.setAttribute("popover", "manual");
+  document.body.appendChild(menu);
+
+  // Light-dismiss: pointerdown outside the menu closes it
+  document.addEventListener("pointerdown", (e) => {
+    if (menu.matches(":popover-open") && !menu.contains(e.target)) {
+      menu.hidePopover();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") menu.hidePopover();
+  });
+
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (menu.matches(":popover-open")) menu.hidePopover();
+    },
+    true,
+  );
+
+  // Clean up anchor-name on the display item when the popover closes
+  menu.addEventListener("toggle", (e) => {
+    if (e.newState === "closed") {
+      const anchored = document.querySelector(
+        ".display-item[style*='anchor-name']",
+      );
+      if (anchored) anchored.style.removeProperty("anchor-name");
+    }
+  });
+
+  return menu;
+}
+
+function showContextMenu(e) {
+  e.preventDefault();
+
+  const menu = document.getElementById("display-context-menu");
+  if (!menu) return;
+
+  const anchorEl = e.target.closest(".display-item");
+  if (!anchorEl) return;
+
+  const prev = document.querySelector(".display-item[style*='anchor-name']");
+  if (prev && prev !== anchorEl) prev.style.removeProperty("anchor-name");
+  anchorEl.style.setProperty("anchor-name", "--display-context-anchor");
+
+  menu.innerHTML = "";
+
+  const count = selectedDisplayIds.size;
+  const deleteItem = document.createElement("div");
+  deleteItem.className = "context-menu-item danger";
+  deleteItem.innerHTML =
+    `<span class="material-symbols-outlined me-2" style="font-size: 18px; vertical-align: middle;">delete</span>` +
+    (count > 1
+      ? `${gettext("Delete selected")} (${count})`
+      : gettext("Delete"));
+  deleteItem.addEventListener("click", () => {
+    menu.hidePopover();
+    deleteSelectedDisplays();
+  });
+  menu.appendChild(deleteItem);
+
+  menu.showPopover();
+}
+
+async function deleteSelectedDisplays() {
+  if (selectedDisplayIds.size === 0) return;
+
+  const idsToDelete = [...selectedDisplayIds];
+  const count = idsToDelete.length;
+
+  showConfirmModal(
+    count === 1
+      ? gettext("Are you sure you want to delete this display?")
+      : gettext("Are you sure you want to delete %(count)s displays?").replace(
+          "%(count)s",
+          count,
+        ),
+    async () => {
+      try {
+        const results = await Promise.all(
+          idsToDelete.map((id) =>
+            fetch(
+              `${BASE_URL}/api/display-websites/${id}/?branch_id=${selectedBranchID}`,
+              {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
+              },
+            ),
+          ),
+        );
+        const allOk = results.every((r) => r.ok);
+        if (allOk) {
+          showToast(
+            count === 1
+              ? gettext("Display deleted")
+              : gettext("%(count)s displays deleted").replace(
+                  "%(count)s",
+                  count,
+                ),
+            "Success",
+          );
+        } else {
+          showToast(gettext("Some displays could not be deleted"), "Error");
+        }
+        idsToDelete.forEach((id, i) => {
+          if (results[i].ok) selectedDisplayIds.delete(id);
+        });
+        await refreshData();
+      } catch (error) {
+        console.error("Error deleting displays:", error);
+        showToast(gettext("Error deleting displays"), "Error");
+      }
+    },
+  );
+}
+
+function initSidebarResize() {
+  const sidebar = document.getElementById("sidebar");
+  if (!sidebar) return;
+
+  const minWidth = Math.max(sidebar.offsetWidth, 380);
+  sidebar.style.flexBasis = `${minWidth}px`;
+  sidebar.style.setProperty("--sidebar-width", `${minWidth}px`);
+
+  const handle = document.createElement("div");
+  handle.id = "sidebar-resize-handle";
+  sidebar.after(handle);
+
+  let isResizing = false;
+  let calendarResizeTimer = null;
+
+  handle.addEventListener("mousedown", (e) => {
+    isResizing = true;
+    document.body.style.cursor = "ew-resize";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isResizing) return;
+    const maxWidth = 700;
+    const sidebarLeft = sidebar.getBoundingClientRect().left;
+    const newWidth = e.clientX - sidebarLeft;
+    if (newWidth >= minWidth && newWidth <= maxWidth) {
+      sidebar.style.flexBasis = `${newWidth}px`;
+      sidebar.style.setProperty("--sidebar-width", `${newWidth}px`);
+      clearTimeout(calendarResizeTimer);
+      calendarResizeTimer = setTimeout(() => calendar?.updateSize(), 100);
+    }
+  });
+
+  document.addEventListener("mouseup", () => {
+    if (isResizing) {
+      isResizing = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+  });
 }
 
 async function loadDisplays() {
@@ -955,11 +1470,35 @@ function renderUngroupedDisplays() {
       };
       displayDiv.appendChild(displayEditIcon);
 
+      displayDiv.addEventListener("click", (e) => {
+        toggleDisplaySelection(
+          display.id,
+          "inactive",
+          e.ctrlKey || e.metaKey,
+          e.shiftKey,
+        );
+      });
+      displayDiv.addEventListener("contextmenu", (e) => {
+        if (!selectedDisplayIds.has(display.id)) {
+          selectedDisplayIds.clear();
+          selectedDisplayIds.add(display.id);
+          lastClickedDisplayInfo = {
+            displayId: display.id,
+            groupId: "inactive",
+          };
+          updateDisplaySelectionVisuals();
+        }
+        showContextMenu(e);
+      });
+
       ungroupedDisplaysDiv.appendChild(displayDiv);
     });
   }
 
   groupDiv.appendChild(ungroupedDisplaysDiv);
+
+  attachCollapsedGroupDropHandlers(groupDiv, () => ungroupedDisplaysDiv, null);
+
   groupsContainer.appendChild(groupDiv);
 
   Sortable.create(ungroupedDisplaysDiv, {
@@ -967,10 +1506,24 @@ function renderUngroupedDisplays() {
     animation: 150,
     draggable: ".display-item",
     onStart: function (evt) {
-      draggedItem = evt.item;
+      globalIsDragging = true;
+      currentlyDraggingDisplayId = parseInt(
+        evt.item.getAttribute("data-display-id"),
+        10,
+      );
+      currentlyDraggingFromGroupId = null;
     },
     onEnd: async function (evt) {
-      draggedItem = null;
+      globalIsDragging = false;
+      clearDragOverTimer();
+      currentlyDraggingDisplayId = null;
+      currentlyDraggingFromGroupId = null;
+
+      if (headerDropHandled) {
+        headerDropHandled = false;
+        return;
+      }
+
       if (!evt.to || !evt.from) {
         await refreshData();
         return;
@@ -999,24 +1552,13 @@ function renderUngroupedDisplays() {
         return;
       }
 
-      if (
-        !validateDisplayGroupAspectRatio(movedDisplayId, destinationGroupId)
-      ) {
-        const display = displaysData.find((d) => d.id === movedDisplayId);
-        const targetGroup =
-          destinationGroupId === null
-            ? null
-            : groupsData.find((g) => g.id === destinationGroupId);
+      const isMultiMove =
+        selectedDisplayIds.size > 1 && selectedDisplayIds.has(movedDisplayId);
+      const idsToMove = isMultiMove
+        ? [...selectedDisplayIds]
+        : [movedDisplayId];
 
-        if (targetGroup) {
-          showToast(
-            gettext(
-              `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
-            ),
-            "Error",
-          );
-        }
-
+      if (warnIfAspectRatioMismatch(idsToMove, destinationGroupId)) {
         await refreshData();
         return;
       }
@@ -1030,26 +1572,7 @@ function renderUngroupedDisplays() {
       }
 
       try {
-        const res = await fetch(
-          `${BASE_URL}/api/display-websites/${movedDisplayId}/?branch_id=${selectedBranchID}`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({
-              display_website_group: destinationGroupId,
-            }),
-          },
-        );
-        if (res.ok) {
-          await refreshData();
-        } else {
-          console.error("Failed to update display group");
-          showToast(gettext("Failed to update display group"), "Error");
-          await refreshData();
-        }
+        await batchMoveDisplays(idsToMove, destinationGroupId);
       } catch (error) {
         console.error("Error updating display group:", error);
         showToast(gettext("Error updating display group"), "Error");
@@ -1057,8 +1580,8 @@ function renderUngroupedDisplays() {
       }
     },
   });
+  updateDisplaySelectionVisuals();
 }
-
 
 async function loadSlideshows() {
   try {
@@ -1112,7 +1635,7 @@ async function copyAPIKey() {
         u.searchParams.set("aspect_ratio", aspectSelector.value);
       }
       inputEl.value = u.toString();
-    } catch (e) {
+    } catch {
       // fallback: simple append/remove
       url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
       url = url.replace(/[?&]$/, "");
@@ -1138,6 +1661,31 @@ async function copyAPIKey() {
 }
 
 function initEventListeners() {
+  // Multi-drag count badge: set before drag starts so it's captured in the ghost
+  document
+    .getElementById("groupsContainer")
+    ?.addEventListener("mousedown", (e) => {
+      const item = e.target.closest(".display-item");
+      if (!item) return;
+      const id = parseInt(item.getAttribute("data-display-id"), 10);
+      if (selectedDisplayIds.has(id) && selectedDisplayIds.size > 1) {
+        item.dataset.multiDragCount = selectedDisplayIds.size;
+      }
+    });
+  document.addEventListener("mouseup", () => {
+    document
+      .querySelectorAll(".display-item[data-multi-drag-count]")
+      .forEach((el) => delete el.dataset.multiDragCount);
+  });
+
+  document.getElementById("groupsContainer")?.addEventListener("click", (e) => {
+    if (!e.target.closest(".display-item")) {
+      selectedDisplayIds.clear();
+      lastClickedDisplayInfo = null;
+      updateDisplaySelectionVisuals();
+    }
+  });
+
   // Button event listeners
   document
     .getElementById("open-add-group-modal-btn")
@@ -1447,7 +1995,7 @@ function initEventListeners() {
     });
     document
       .getElementById(entry.groupDropdownId)
-      .addEventListener("input", (e) => {
+      .addEventListener("input", () => {
         syncDefaultToggleAndGroup();
       });
   });
@@ -1467,7 +2015,7 @@ function copyRegistrationUrl() {
       u.searchParams.delete("aspect_ratio");
       u.searchParams.set("aspect_ratio", selector.value);
       url = u.toString();
-    } catch (e) {
+    } catch {
       // fallback: append
       url = url.replace(/([?&])aspect_ratio=[^&]*&?/, "$1");
       url = url.replace(/[?&]$/, "");
@@ -1489,7 +2037,7 @@ function copyRegistrationUrl() {
       setTimeout(() => note.classList.remove("show"), 1200);
     }
   } catch (err) {
-    // Fallback to selecting the input and using execCommand
+    console.warn("Clipboard API failed, falling back to execCommand:", err);
     input.select();
     document.execCommand("copy");
   }
@@ -1526,10 +2074,8 @@ function refreshScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
 
     // Hide aspect ratio indicators
     groupAspectRatioIndicator.style.display = "none";
@@ -1599,10 +2145,8 @@ function refreshEditScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
     return;
   }
 
@@ -1668,10 +2212,8 @@ function refreshRecurringScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
 
     // Hide aspect ratio indicators
     groupAspectRatioIndicator.style.display = "none";
@@ -1743,10 +2285,8 @@ function refreshEditRecurringScheduledContentDropdowns() {
     // Disable content dropdowns if no group selected
     slideshowSelect.disabled = true;
     playlistSelect.disabled = true;
-    slideshowSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
-    playlistSelect.innerHTML =
-      `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    slideshowSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
+    playlistSelect.innerHTML = `<option value="" disabled selected>${gettext("Select Group First")}</option>`;
     return;
   }
 
@@ -1868,7 +2408,7 @@ function renderGroups() {
   groupsContainer.innerHTML = "";
   groupsData.sort((a, b) => a.name.localeCompare(b.name));
 
-  groupsData.forEach((group, index) => {
+  groupsData.forEach((group) => {
     if (!group.color) {
       group.color = getDistinctColor(group.id);
     }
@@ -1932,8 +2472,7 @@ function renderGroups() {
     const aspectRatioBadge = document.createElement("span");
     aspectRatioBadge.classList.add("badge", "bg-secondary", "ms-2");
     aspectRatioBadge.style.fontSize = "0.65rem";
-    aspectRatioBadge.textContent =
-      group.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    aspectRatioBadge.textContent = group.aspect_ratio || DEFAULT_ASPECT_RATIO;
     leftDiv.appendChild(aspectRatioBadge);
 
     const editIcon = document.createElement("span");
@@ -1977,7 +2516,9 @@ function renderGroups() {
 
     const displaysDiv = document.createElement("div");
     displaysDiv.classList.add("group-displays");
-    displaysDiv.style.display = "block"; // all groups expanded by default
+    const isCollapsedGroup = collapsedGroupIds.has(group.id);
+    displaysDiv.style.display = isCollapsedGroup ? "none" : "block";
+    if (isCollapsedGroup) expandIcon.textContent = "expand_more";
 
     const subtitleSpan = document.createElement("span");
     subtitleSpan.classList.add("group-default");
@@ -2037,10 +2578,35 @@ function renderGroups() {
       };
       displayDiv.appendChild(displayEditIcon);
 
+      displayDiv.addEventListener("click", (e) => {
+        toggleDisplaySelection(
+          display.id,
+          group.id,
+          e.ctrlKey || e.metaKey,
+          e.shiftKey,
+        );
+      });
+      displayDiv.addEventListener("contextmenu", (e) => {
+        if (!selectedDisplayIds.has(display.id)) {
+          selectedDisplayIds.clear();
+          selectedDisplayIds.add(display.id);
+          lastClickedDisplayInfo = { displayId: display.id, groupId: group.id };
+          updateDisplaySelectionVisuals();
+        }
+        showContextMenu(e);
+      });
+
       displaysDiv.appendChild(displayDiv);
     });
 
     groupDiv.appendChild(displaysDiv);
+
+    attachCollapsedGroupDropHandlers(
+      groupDiv,
+      () => groupDiv.querySelector(".group-displays"),
+      group.id,
+    );
+
     groupsContainer.appendChild(groupDiv);
 
     // Sortable for drag-and-drop
@@ -2049,10 +2615,24 @@ function renderGroups() {
       animation: 150,
       draggable: ".display-item",
       onStart: function (evt) {
-        draggedItem = evt.item;
+        globalIsDragging = true;
+        currentlyDraggingDisplayId = parseInt(
+          evt.item.getAttribute("data-display-id"),
+          10,
+        );
+        currentlyDraggingFromGroupId = group.id;
       },
       onEnd: async function (evt) {
-        draggedItem = null;
+        globalIsDragging = false;
+        clearDragOverTimer();
+        currentlyDraggingDisplayId = null;
+        currentlyDraggingFromGroupId = null;
+
+        if (headerDropHandled) {
+          headerDropHandled = false;
+          return;
+        }
+
         if (!evt.to || !evt.from) {
           await refreshData();
           return;
@@ -2080,45 +2660,19 @@ function renderGroups() {
           return;
         }
 
-        if (!validateDisplayGroupAspectRatio(movedDisplayId, newGroupId)) {
-          const display = displaysData.find((d) => d.id === movedDisplayId);
-          const targetGroup =
-            newGroupId === null
-              ? null
-              : groupsData.find((g) => g.id === newGroupId);
+        const isMultiMove =
+          selectedDisplayIds.size > 1 && selectedDisplayIds.has(movedDisplayId);
+        const idsToMove = isMultiMove
+          ? [...selectedDisplayIds]
+          : [movedDisplayId];
 
-          if (targetGroup) {
-            showToast(
-              gettext(
-                `Cannot move display "${display.name}" (${display.aspect_ratio || DEFAULT_ASPECT_RATIO}) to group "${targetGroup.name}" (${targetGroup.aspect_ratio || DEFAULT_ASPECT_RATIO}). Aspect ratios must match.`,
-              ),
-              "Error",
-            );
-          }
-
+        if (warnIfAspectRatioMismatch(idsToMove, newGroupId)) {
           await refreshData();
           return;
         }
 
         try {
-          const res = await fetch(
-            `${BASE_URL}/api/display-websites/${movedDisplayId}/?branch_id=${selectedBranchID}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ display_website_group: newGroupId }),
-            },
-          );
-          if (res.ok) {
-            await refreshData();
-          } else {
-            console.error("Failed to update display group");
-            showToast(gettext("Failed to update display group"), "Error");
-            await refreshData();
-          }
+          await batchMoveDisplays(idsToMove, newGroupId);
         } catch (error) {
           console.error("Error updating display group:", error);
           showToast(gettext("Error updating display group"), "Error");
@@ -2128,18 +2682,22 @@ function renderGroups() {
     });
   });
   updateSelectAllCheckbox();
+  updateDisplaySelectionVisuals();
 }
 
 function toggleGroup(iconEl) {
   const groupEl = iconEl.closest(".group");
   const displaysEl = groupEl.querySelector(".group-displays");
   if (!displaysEl) return;
+  const groupId = Number(groupEl.dataset.groupId);
   if (displaysEl.style.display === "none" || displaysEl.style.display === "") {
     displaysEl.style.display = "block";
     iconEl.textContent = "expand_less";
+    collapsedGroupIds.delete(groupId);
   } else {
     displaysEl.style.display = "none";
     iconEl.textContent = "expand_more";
+    collapsedGroupIds.add(groupId);
   }
 }
 
@@ -2169,7 +2727,7 @@ async function initCalendar() {
       customButtons: {
         viewSelectorButton: {
           text: "",
-          click: () => { }, // We'll handle this with Bootstrap dropdown
+          click: () => {}, // We'll handle this with Bootstrap dropdown
         },
         addScheduledButton: {
           text: "",
@@ -2292,17 +2850,20 @@ async function initCalendar() {
             : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
 
         const html = `
-          <div class="fc-custom-event-block" style="${backgroundStyle} color: white; border-radius: 15px; border: 1.5px solid ${isRecurring ? "#fff" : "white"
+          <div class="fc-custom-event-block" style="${backgroundStyle} color: white; border-radius: 15px; border: 1.5px solid ${
+            isRecurring ? "#fff" : "white"
           }; position: relative;">
-              ${!arg.isStart
-            ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
-            : ""
-          }
+              ${
+                !arg.isStart
+                  ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
+                  : ""
+              }
               ${arg.isStart ? `${formattedTitle}` : `${continuationTitle}`}
-              ${!arg.isEnd
-            ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
-            : ""
-          }
+              ${
+                !arg.isEnd
+                  ? '<span class="material-symbols-outlined arrow">arrow_forward</span>'
+                  : ""
+              }
           </div>
       `;
         return { html: html };
@@ -2312,7 +2873,7 @@ async function initCalendar() {
         calendar.unselect();
       },
       events: getFilteredEvents(),
-      datesSet: function (info) {
+      datesSet: function () {
         // Refresh events when calendar view changes (to regenerate recurring instances)
         calendar.removeAllEvents();
         calendar.addEventSource(getFilteredEvents());
@@ -2699,11 +3260,11 @@ function renderListView() {
     dateHeader.className = "list-date-header";
     dateHeader.innerHTML = `
       <h5 class="mb-0">${date.toLocaleDateString(calendarLocale, {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })}</h5>
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })}</h5>
     `;
     eventsContainer.appendChild(dateHeader);
 
@@ -2809,12 +3370,13 @@ function createListEventElement(event) {
   const multiDayIndicator = isMultiDay
     ? `<span class="badge bg-primary me-1">
       <span class="material-symbols-outlined">date_range</span> 
-      ${isFirstDay
-      ? gettext("Starts")
-      : isLastDay
-        ? gettext("Ends")
-        : gettext("Continues")
-    }
+      ${
+        isFirstDay
+          ? gettext("Starts")
+          : isLastDay
+            ? gettext("Ends")
+            : gettext("Continues")
+      }
     </span>`
     : "";
 
@@ -2824,7 +3386,8 @@ function createListEventElement(event) {
     : "border-left: 4px solid";
 
   eventDiv.innerHTML = `
-    <div class="list-event-content" style="${borderStyle} ${event.backgroundColor
+    <div class="list-event-content" style="${borderStyle} ${
+      event.backgroundColor
     };">
       <div class="list-event-header">
         <div class="list-event-title">
@@ -2840,12 +3403,13 @@ function createListEventElement(event) {
         </div>
         <div class="list-event-badges">
           ${multiDayIndicator}
-          ${isRecurring
-      ? `<span class="badge bg-secondary me-1"><span class="material-symbols-outlined">autorenew</span> ${gettext(
-        "Recurring",
-      )}</span>`
-      : ""
-    }
+          ${
+            isRecurring
+              ? `<span class="badge bg-secondary me-1"><span class="material-symbols-outlined">autorenew</span> ${gettext(
+                  "Recurring",
+                )}</span>`
+              : ""
+          }
         </div>
       </div>
     </div>
@@ -2924,8 +3488,9 @@ function generateRecurringInstances(recurringEvent, startDate, endDate) {
         gettext("Recurring Event");
 
       const instance = {
-        id: `recurring_${recurringEvent.id}_${currentDate.toISOString().split("T")[0]
-          }`,
+        id: `recurring_${recurringEvent.id}_${
+          currentDate.toISOString().split("T")[0]
+        }`,
         recurring_id: recurringEvent.id,
         title: `${groupName}\n${contentTitle}`,
         start_time: startDateTime.toISOString(),
@@ -3098,7 +3663,12 @@ async function saveScheduledContent() {
     } else {
       console.error("Failed to add scheduled content");
       const data = await res.json();
-      showToast(JSON.stringify(data), gettext("Error"));
+
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to add scheduled content"),
+      );
+      showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
     console.error("Error adding scheduled content:", error);
@@ -3310,9 +3880,13 @@ async function updateScheduledContent() {
       editScheduledModal.hide();
     } else {
       console.error("Failed to update scheduled content");
+      const data = await res.json();
 
-      const errorMsg = JSON.stringify(await res.json());
-      showToast(errorMsg, gettext("Error"));
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to update scheduled content"),
+      );
+      showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
     console.error("Error updating scheduled content:", error);
@@ -3367,11 +3941,6 @@ function openAddRecurringScheduledModal() {
     opt.textContent = g.aspect_ratio ? `${g.name} (${g.aspect_ratio})` : g.name;
     groupSelect.appendChild(opt);
   });
-
-  // Set default values
-  const recurringCombineToggle = document.getElementById(
-    "recurringCombineWithDefaultToggle",
-  );
 
   // Determine which content type is selected by default.
   const recurringType = document.querySelector(
@@ -3506,7 +4075,12 @@ async function saveRecurringScheduledContent() {
     } else {
       console.error("Failed to add recurring scheduled content");
       const data = await res.json();
-      showToast(JSON.stringify(data), gettext("Error"));
+
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to add recurring scheduled content"),
+      );
+      showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
     console.error("Error adding recurring scheduled content:", error);
@@ -3694,8 +4268,13 @@ async function updateRecurringScheduledContent() {
       );
     } else {
       console.error("Failed to update recurring scheduled content");
-      const errorMsg = JSON.stringify(await res.json());
-      showToast(errorMsg, gettext("Error"));
+      const data = await res.json();
+
+      const errorMessage = createErrorMessage(
+        data,
+        gettext("Failed to update recurring scheduled content"),
+      );
+      showToast(errorMessage, gettext("Error"));
     }
   } catch (error) {
     console.error("Error updating recurring scheduled content:", error);
@@ -3734,6 +4313,19 @@ async function deleteRecurringScheduledContent() {
 
 function toggleExpandAll() {
   const groups = document.querySelectorAll(".group");
+
+  // If the toggle is being unchecked, collapse all groups and exit early.
+  if (document.getElementById("toggleExpand")?.checked === false) {
+    groups.forEach((group) => {
+      const displaysEl = group.querySelector(".group-displays");
+      const iconEl = group.querySelector(".expand-icon");
+      if (displaysEl) {
+        displaysEl.style.display = "none";
+        if (iconEl) iconEl.textContent = "expand_more";
+      }
+    });
+    return;
+  }
   // Determine if there is at least one collapsed group.
   let shouldExpand = false;
   groups.forEach((group) => {
@@ -4006,14 +4598,17 @@ function initLiveReload() {
 
   // Check connection status
   eventSource.onopen = () => {
-    console.log('[sse] connection established at', new Date().toISOString());
+    console.log("[sse] connection established at", new Date().toISOString());
   };
 
   // 2. Listen for the "custom-event" sent by channel.broadcast()
-  eventSource.addEventListener('custom-event', async (event) => {
+  eventSource.addEventListener("custom-event", async (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.model === "DisplayWebsiteGroup" && Number(data.branchId) === Number(selectedBranchID)) {
+    if (
+      data.model === "DisplayWebsiteGroup" &&
+      Number(data.branchId) === Number(selectedBranchID)
+    ) {
       // New group added or existing group renamed — refetch groups and re-render
       await loadGroups();
       combineGroupsAndDisplays();
@@ -4022,7 +4617,10 @@ function initLiveReload() {
       return;
     }
 
-    if (data.model === "DisplayWebsite" && Number(data.branchId) === Number(selectedBranchID)) {
+    if (
+      data.model === "DisplayWebsite" &&
+      Number(data.branchId) === Number(selectedBranchID)
+    ) {
       // Display added, removed, or updated — refetch displays and re-render
       await loadDisplays();
       combineGroupsAndDisplays();
@@ -4032,7 +4630,8 @@ function initLiveReload() {
     }
 
     if (
-      (data.model === "ScheduledContent" || data.model === "RecurringScheduledContent") &&
+      (data.model === "ScheduledContent" ||
+        data.model === "RecurringScheduledContent") &&
       groupsData.some((g) => g.id === Number(data.displayWebsiteGroupId))
     ) {
       // Scheduled or recurring content changed for a visible group — refresh calendar
@@ -4042,17 +4641,14 @@ function initLiveReload() {
 
   // Handle errors (like server going down)
   eventSource.onerror = (err) => {
-    console.error('[sse] error', err);
+    console.error("[sse] error", err);
   };
 }
 
-
 // Init
 document.addEventListener("DOMContentLoaded", async function () {
-
   initLiveReload();
 
-  await fetchUserLangugage();
   translateHTML();
 
   await fetchAPIKey();
@@ -4111,27 +4707,32 @@ document.addEventListener("DOMContentLoaded", async function () {
   initEventListeners();
 
   await refreshData();
+  createContextMenu();
+  initSidebarResize();
   initCalendar();
   initOrgUrlRouting();
-
 
   document.getElementsByName("editScheduledContentType").forEach((elem) => {
     elem.addEventListener("change", function () {
       if (this.value === "slideshow") {
-        document.getElementById("editScheduledSlideshowContainer").style.display =
-          "block";
-        document.getElementById("editScheduledPlaylistContainer").style.display =
-          "none";
+        document.getElementById(
+          "editScheduledSlideshowContainer",
+        ).style.display = "block";
+        document.getElementById(
+          "editScheduledPlaylistContainer",
+        ).style.display = "none";
         populateSlideshowsDropdown(
           "editScheduledSlideshowSelect",
           null,
           gettext("Select Content"),
         );
       } else {
-        document.getElementById("editScheduledSlideshowContainer").style.display =
-          "none";
-        document.getElementById("editScheduledPlaylistContainer").style.display =
-          "block";
+        document.getElementById(
+          "editScheduledSlideshowContainer",
+        ).style.display = "none";
+        document.getElementById(
+          "editScheduledPlaylistContainer",
+        ).style.display = "block";
         populateSlideshowPlaylistDropdown(
           "editScheduledPlaylistSelect",
           null,

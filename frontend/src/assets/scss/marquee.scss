@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: 2026 Magenta ApS <https: //magenta.dk>
+// SPDX-License-Identifier: AGPL-3.0-only
+
+.marquee {
+  position: relative;
+  height: 100%;
+  overflow-y: hidden;
+}
+
+.track {
+  will-change: transform;
+
+  &.animate-up {
+    animation: marquee-scroll-up var(--scroll-speed) linear infinite;
+  }
+
+  &.animate-down {
+    animation: marquee-scroll-down var(--scroll-speed) linear infinite;
+  }
+}
+
+@keyframes marquee-scroll-up {
+  from {
+    transform: translateY(0%);
+  }
+  to {
+    transform: translateY(var(--scroll-distance));
+  }
+}
+
+@keyframes marquee-scroll-down {
+  to {
+    transform: translateY(0%);
+  }
+  from {
+    transform: translateY(var(--scroll-distance));
+  }
+}

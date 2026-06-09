@@ -572,34 +572,6 @@ class SlideshowPlaylistItem(AspectRatioValidatorMixin, models.Model):
 ###############################################################################
 
 
-class Wayfinding(models.Model):
-    name = models.CharField(max_length=255)
-
-    branch = models.ForeignKey(
-        Branch,
-        on_delete=models.CASCADE,
-        related_name="wayfinding_systems",
-        null=True,
-        blank=True,
-    )
-    created_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="wayfinding_created",
-    )
-    wayfinding_data = models.JSONField(default=dict, blank=True, null=True)
-    # Track when this wayfinding system was last edited (auto-updated on save)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
 class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     name = models.CharField(max_length=255)
     branch = models.ForeignKey(
@@ -1231,7 +1203,7 @@ class RegisteredSlideTypes(models.Model):
     """
 
     class SlideType(models.IntegerChoices):
-        DDB_EVENTS_API = 1, "DDB Events API"
+        DDF_EVENTS_API = 1, "DDF Events API"
         NEWSFEED_IMAGE = 3, "Newsfeed with Image"
         DREAMBROKER = 4, "Dreambroker"
         NEWSTICKER = 5, "Newsticker"
@@ -1242,7 +1214,9 @@ class RegisteredSlideTypes(models.Model):
         FRONTDESK = 10, "Frontdesk LTK Borgerservice"
         WINKAS = 11, "WinKAS"
         DATE = 12, "Date"
-        DDB_OPENING_HOURS = 13, "DDB Opening hours"
+        DDF_OPENING_HOURS = 13, "DDF Opening hours"
+        DDF_EVENTS_ROLLING = 14, "DDF Events Rolling"
+        CALENDAR_EVENTS = 15, "Calendar Events"
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="registered_slide_types"

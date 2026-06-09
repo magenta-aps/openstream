@@ -5,7 +5,7 @@
         {{> base/modal/modal-title title="Add New User"}}
         {{> base/modal/modal-header-close}}
     {{/inline}}
-    
+
     {{#*inline "body"}}
         <form id="add-user-form">
             <!-- Role Selection (Primary) -->
@@ -17,7 +17,7 @@
                         {{> base/form/dropdown-option value="org_admin" text="Organisation Admin"}}
                         {{> base/form/dropdown-option value="suborg_admin" text="Suborganisation Admin"}}
                         {{> base/form/dropdown-option value="employee" text="Employee"}}
-        {{/base/form/dropdown}}
+                    {{/base/form/dropdown}}
                 </div>
             </div>
             <!-- Suborganisation Selection (shown for suborg_admin and employee) -->
@@ -27,7 +27,7 @@
                     {{#> base/form/dropdown id="suborgSelect"}}
                         {{> base/form/dropdown-option value="" text="Select a Suborganisation" disabled=true selected=true}}
                         <!-- Populated by JS -->
-        {{/base/form/dropdown}}
+                    {{/base/form/dropdown}}
                 </div>
             </div>
             <!-- Branch Selection (shown only for employee) -->
@@ -37,7 +37,7 @@
                     {{#> base/form/dropdown id="branchSelect"}}
                         {{> base/form/dropdown-option value="" text="Select a Branch" disabled=true selected=true}}
                         <!-- Populated by JS -->
-        {{/base/form/dropdown}}
+                    {{/base/form/dropdown}}
                 </div>
             </div>
             <hr />
@@ -79,13 +79,13 @@
                         {{> base/form/dropdown-option value="en" text="English"}}
                         {{> base/form/dropdown-option value="da" text="Danish"}}
                         {{> base/form/dropdown-option value="sv" text="Swedish"}}
-        {{/base/form/dropdown}}
+                    {{/base/form/dropdown}}
                 </div>
             </div>
         </form>
         <hr />
     {{/inline}}
-    
+
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close btn-text="Close" }}
         {{#> base/modal/modal-footer-save id="submitAddNewUserBtn" disabled=true tooltip='{% trans "Please fill out all required fields" %}'}}

@@ -45,10 +45,22 @@ function renderResolutionOptions() {
       option.setAttribute("data-width", ratio.width);
       option.setAttribute("data-height", ratio.height);
       option.setAttribute("data-ratio", ratio.value);
-  option.setAttribute("data-small-preview-width", ratio.smallMenuPreviewWidth);
-  option.setAttribute("data-small-preview-height", ratio.smallMenuPreviewHeight);
-  option.setAttribute("data-medium-preview-width", ratio.mediumMenuPreviewWidth);
-  option.setAttribute("data-medium-preview-height", ratio.mediumMenuPreviewHeight);
+      option.setAttribute(
+        "data-small-preview-width",
+        ratio.smallMenuPreviewWidth,
+      );
+      option.setAttribute(
+        "data-small-preview-height",
+        ratio.smallMenuPreviewHeight,
+      );
+      option.setAttribute(
+        "data-medium-preview-width",
+        ratio.mediumMenuPreviewWidth,
+      );
+      option.setAttribute(
+        "data-medium-preview-height",
+        ratio.mediumMenuPreviewHeight,
+      );
       option.title = ratio.label;
 
       if (
@@ -79,7 +91,9 @@ export function initVirtualPreviewResolution() {
   };
 
   const options = document.querySelectorAll(".resolution-option");
-  const allowAspectRatioChanges = queryParams.mode !== "suborg_templates" && queryParams.mode !== "template_editor";
+  const allowAspectRatioChanges =
+    queryParams.mode !== "suborg_templates" &&
+    queryParams.mode !== "template_editor";
 
   options.forEach((option) => {
     const optionWidth = parseInt(option.getAttribute("data-width"), 10);
@@ -162,7 +176,7 @@ export function initVirtualPreviewResolution() {
 /**
  * Update the resolution modal to reflect current emulated dimensions
  */
-export function updateResolutionModalToCurrentState() {
+function updateResolutionModalToCurrentState() {
   const options = document.querySelectorAll(".resolution-option");
   options.forEach((option) => {
     const optionWidth = parseInt(option.getAttribute("data-width"), 10);
@@ -191,7 +205,10 @@ export async function updateResolution(selectedResolution) {
     }
 
     if (nextWidth <= 0 || nextHeight <= 0) {
-      console.warn("updateResolution: non-positive resolution", selectedResolution);
+      console.warn(
+        "updateResolution: non-positive resolution",
+        selectedResolution,
+      );
       return;
     }
 

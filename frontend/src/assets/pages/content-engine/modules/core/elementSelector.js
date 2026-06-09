@@ -2,13 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
-import { updateGridInfo, clearGridInfo } from "../utils/statusBar.js";
-import { GridUtils } from "../config/gridConfig.js";
-import {
-  setupMediaAlignmentRadioButtons,
-  setupMuteButtons,
-} from "../utils/mediaElementUtils.js";
-import { setupImageSizeMode } from "../elements/imageElement.js";
+import { setupMuteButtons } from "../utils/mediaElementUtils.js";
+import { setupImageToolbarState } from "../elements/imageElement.js";
+import { setupVideoAlignmentState } from "../elements/videoElement.js";
 import { setupTableToolbar } from "../elements/tableElement.js";
 import {
   finalizeEditorForElement,
@@ -16,6 +12,15 @@ import {
 } from "../elements/tiptapTextbox.js";
 import { setupQRCodeToolbar } from "../elements/qrcodeElement.js";
 import { setupMaskToolbar } from "../elements/maskElement.js";
+
+function updateTypeHeader(icon, label) {
+  const iconEl = document.getElementById("element-type-header-icon");
+  const labelEl = document.getElementById("element-type-header-label");
+  if (iconEl) iconEl.textContent = icon;
+  if (labelEl) labelEl.textContent = label;
+  const emptyState = document.getElementById("element-type-empty-state");
+  if (emptyState) emptyState.classList.toggle("d-none", icon !== "category");
+}
 
 // Helper function to safely access toolbar-general
 function setToolbarGeneralVisibility(visibility) {
@@ -45,7 +50,10 @@ function getNumericZIndex(element) {
       computedZ = parsed;
     }
   } catch (err) {
-    // Ignore getComputedStyle errors (element might be detached temporarily)
+    console.warn(
+      "Failed to read computed z-index (element may be detached):",
+      err,
+    );
   }
 
   if (computedZ === 0) {
@@ -56,6 +64,63 @@ function getNumericZIndex(element) {
   }
 
   return Number.isFinite(computedZ) ? computedZ : 0;
+}
+
+function attachRotateHandle(handle, element) {
+  handle.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    handle.style.cursor = "grabbing";
+
+    pushCurrentSlideState();
+
+    // Use getBoundingClientRect so the center is correct at any zoom/scale.
+    // For a CSS-rotated element the geometric center of the bbox is always the
+    // rotation origin, so this stays valid for the entire drag.
+    const rect = element.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const startAngle =
+      Math.atan2(e.clientY - centerY, e.clientX - centerX) * (180 / Math.PI);
+    const startRotation =
+      typeof store.selectedElementData?.rotation === "number"
+        ? store.selectedElementData.rotation
+        : 0;
+
+    function onMove(ev) {
+      const currentAngle =
+        Math.atan2(ev.clientY - centerY, ev.clientX - centerX) *
+        (180 / Math.PI);
+      const delta = currentAngle - startAngle;
+      const snapped = Math.round((startRotation + delta) / 5) * 5;
+      const clamped = Math.max(-180, Math.min(180, snapped));
+
+      element.style.rotate = `${clamped}deg`;
+      if (store.selectedElementData) {
+        store.selectedElementData.rotation = clamped;
+      }
+
+      // Keep the sidebar slider and number input in sync immediately.
+      const panel = document.getElementById("element-style-panel");
+      if (panel) {
+        const rotateSlider = panel.querySelector('[data-role="rotate-slider"]');
+        const rotateVal = panel.querySelector('[data-role="rotate-val"]');
+        if (rotateSlider) rotateSlider.value = clamped;
+        if (rotateVal) rotateVal.value = clamped;
+      }
+    }
+
+    function onUp() {
+      handle.style.cursor = "grab";
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+    }
+
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+  });
 }
 
 function createGradientWrapper(element) {
@@ -131,6 +196,50 @@ function createGradientWrapper(element) {
   // Store drag handler for cleanup
   element._gradientWrapperDragHandler = dragHandler;
 
+  // Add rotate handle above the wrapper (skip for locked elements).
+  if (
+    !store.selectedElementData ||
+    !isElementLocked(store.selectedElementData)
+  ) {
+    const rotateLine = document.createElement("div");
+    rotateLine.style.cssText = `
+      position: absolute;
+      left: calc(50% - 1px);
+      top: -28px;
+      width: 2px;
+      height: 28px;
+      background: #007bff;
+      pointer-events: none;
+    `;
+
+    const rotateHandle = document.createElement("div");
+    rotateHandle.className = "rotate-handle";
+    rotateHandle.title = "Drag to rotate (5° steps)";
+    rotateHandle.style.cssText = `
+      position: absolute;
+      left: 50%;
+      top: -62px;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 34px;
+      background: #fff;
+      border: 2px solid #007bff;
+      border-radius: 50%;
+      cursor: grab;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    `;
+    rotateHandle.innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;color:#007bff;line-height:1;pointer-events:none;">rotate_right</span>`;
+
+    wrapper.appendChild(rotateLine);
+    wrapper.appendChild(rotateHandle);
+    attachRotateHandle(rotateHandle, element);
+  }
+
   return wrapper;
 }
 
@@ -188,6 +297,7 @@ export function hideElementToolbars() {
     toolbar.classList.remove("d-flex");
     toolbar.classList.add("d-none");
   });
+  updateTypeHeader("category", gettext("Type"));
   setToolbarGeneralVisibility("hidden");
   document.querySelectorAll(".slide-element").forEach((element) => {
     element.style.outline = "none";
@@ -223,7 +333,11 @@ if (linkDropdown) {
   });
 }
 
-export function selectElement(el, dataObj) {
+export function selectElement(
+  el,
+  dataObj,
+  { ignoreSelectionBlock = false } = {},
+) {
   const previousSelectedElement = store.selectedElement;
   const previousSelectedData = store.selectedElementData;
   const hadTiptapSelected = previousSelectedData?.type === "tiptap-textbox";
@@ -242,12 +356,13 @@ export function selectElement(el, dataObj) {
     finalizeEditorForElement(previousSelectedData.id);
   }
 
-  // Respect selection-block flag to make elements unselectable even from sidebar/canvas
-  if (dataObj && dataObj.isSelectionBlocked) {
+  // Respect selection-block flag to make elements unselectable from canvas/sidebar,
+  // but allow selection from the layers panel (ignoreSelectionBlock = true).
+  if (!ignoreSelectionBlock && dataObj && dataObj.isSelectionBlocked) {
     try {
       showToast(gettext("Selection is blocked for this element"), "Info");
     } catch (err) {
-      // ignore
+      console.warn("Failed to show toast:", err);
     }
     return;
   }
@@ -284,24 +399,6 @@ export function selectElement(el, dataObj) {
   window.selectedElementForUpdate = { element: dataObj, container: el };
   store.selectedElement = el;
   store.selectedElementData = dataObj;
-
-  // Update status bar with grid info for the selected element
-  if (
-    dataObj.gridX !== undefined &&
-    dataObj.gridY !== undefined &&
-    dataObj.gridWidth &&
-    dataObj.gridHeight
-  ) {
-    const info = GridUtils.formatGridInfoCompact(
-      dataObj.gridX,
-      dataObj.gridY,
-      dataObj.gridWidth,
-      dataObj.gridHeight,
-    );
-    updateGridInfo(info);
-  } else {
-    clearGridInfo(); // Or show some other default text
-  }
 
   // Update persist button state for the selected element
   updatePersistButtonForSelectedElement();
@@ -412,17 +509,18 @@ export function selectElement(el, dataObj) {
 
   // ### Show relevant toolbars
   if (dataObj.type === "image") {
-    setupMediaAlignmentRadioButtons();
-    setupImageSizeMode();
     hideElementToolbars();
     document
       .querySelector(".image-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    setupImageToolbarState();
+    updateTypeHeader("image", gettext("Image"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "textbox") {
     hideElementToolbars();
+    updateTypeHeader("text_fields", gettext("Text"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     // Create gradient wrapper instead of applying border image directly
@@ -433,17 +531,19 @@ export function selectElement(el, dataObj) {
     const tiptapToolbar = document.querySelector(".tiptap-toolbar");
     tiptapToolbar?.classList.replace("d-none", "d-flex");
     tiptapToolbar?.classList.remove("disabled");
+    updateTypeHeader("text_fields", gettext("Text"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
     updateTiptapToolbarState();
   } else if (dataObj.type === "video") {
-    setupMuteButtons();
-    setupMediaAlignmentRadioButtons();
     hideElementToolbars();
     document
       .querySelector(".video-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    setupMuteButtons();
+    setupVideoAlignmentState();
+    updateTypeHeader("videocam", gettext("Video"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -452,13 +552,18 @@ export function selectElement(el, dataObj) {
     document
       .querySelector(".dynamic-content-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    const changeDynamicBtn = document.getElementById(
+      "change-dynamic-content-btn",
+    );
+    if (changeDynamicBtn) {
+      changeDynamicBtn.textContent = dataObj.integrationName
+        ? `${gettext("Change")} ${dataObj.integrationName} ${gettext("Settings")}`
+        : gettext("Change Integrations & Widgets");
+    }
+    updateTypeHeader("extension", gettext("Integrations & Widgets"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
-    const elementToolbarName = document.querySelector(
-      ".dynamic-content-toolbar .element-toolbar-name",
-    );
-
   } else if (dataObj.type === "embed-website") {
     const changeWebsiteInput = document.getElementById("change-website-input");
     if (changeWebsiteInput) {
@@ -469,13 +574,16 @@ export function selectElement(el, dataObj) {
     document
       .querySelector(".website-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("language", gettext("Website"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
     // Initialize website volume radio buttons to reflect element state
     try {
       const muted = typeof dataObj.muted !== "undefined" ? dataObj.muted : true;
-      const radioButtons = document.querySelectorAll('input[name="websiteVolume"]');
+      const radioButtons = document.querySelectorAll(
+        'input[name="websiteVolume"]',
+      );
       if (radioButtons && radioButtons.length) {
         radioButtons.forEach((radio) => {
           const shouldBeChecked = radio.value === (muted ? "true" : "false");
@@ -493,23 +601,22 @@ export function selectElement(el, dataObj) {
         if (typeof webviewEl.setAudioMuted === "function") {
           try {
             webviewEl.setAudioMuted(shouldMute);
-          } catch (e) {
+          } catch {
             // ignore failures
           }
         } else {
           try {
             if (shouldMute) webviewEl.setAttribute("muted", "");
             else webviewEl.removeAttribute("muted");
-          } catch (e) {
+          } catch {
             // ignore
           }
         }
       }
     } catch (err) {
-      // non-fatal: don't break selection if toolbar isn't present
+      console.warn("Non-fatal: failed to set up element toolbar:", err);
     }
   } else if (dataObj.type === "shape") {
-    // NEW: Handle shape element type
     hideElementToolbars();
     const shapeToolbar = document.querySelector(".shape-element-toolbar");
     if (shapeToolbar) {
@@ -588,6 +695,7 @@ export function selectElement(el, dataObj) {
           }
         });
     }
+    updateTypeHeader("interests", gettext("Shape"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
@@ -596,54 +704,55 @@ export function selectElement(el, dataObj) {
     document
       .querySelector(".mask-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("comedy_mask", gettext("Mask"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
     setupMaskToolbar();
   } else if (dataObj.type === "box") {
-    // Box: simple generic element, show box toolbar
     hideElementToolbars();
     document
       .querySelector(".box-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("crop_din", gettext("Box"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "html") {
-    // HTML Element handling
     hideElementToolbars();
     document
       .querySelector(".html-element-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("code", gettext("HTML"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
+    document.dispatchEvent(
+      new CustomEvent("html-element-selected", { detail: dataObj }),
+    );
   } else if (dataObj.type === "table") {
-    // Table Element handling
     hideElementToolbars();
     const tableToolbar = document.getElementById("table-toolbar");
     if (tableToolbar) {
       tableToolbar.style.display = "flex";
       tableToolbar.classList.remove("d-none");
       tableToolbar.classList.add("d-flex");
-
-      // Setup the table toolbar with current values
       setupTableToolbar();
     }
+    updateTypeHeader("table", gettext("Table"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "placeholder") {
-    // Placeholder Element handling
     hideElementToolbars();
     document
       .querySelector(".placeholder-toolbar")
       ?.classList.replace("d-none", "d-flex");
+    updateTypeHeader("crop_free", gettext("Placeholder"));
     setToolbarGeneralVisibility("visible");
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   } else if (dataObj.type === "qrcode") {
-    // QR Code Element handling
     hideElementToolbars();
     document
       .querySelector(".qrcode-toolbar")
@@ -669,9 +778,10 @@ export function selectElement(el, dataObj) {
     try {
       setupQRCodeToolbar(dataObj);
     } catch (err) {
-      // Non-fatal: if toolbar isn't present yet, ignore
+      console.warn("Non-fatal: failed to set up QR code toolbar:", err);
     }
 
+    updateTypeHeader("qr_code", gettext("QR Code"));
     el.style.outline = "3px dashed blue";
     createGradientWrapper(el);
   }
@@ -731,9 +841,6 @@ export function deselectElement() {
     // Hide resize handles and toolbars
     hideResizeHandles();
     hideElementToolbars();
-
-    // Clear grid info from status bar
-    clearGridInfo();
 
     // Remove any gradient wrappers
     document

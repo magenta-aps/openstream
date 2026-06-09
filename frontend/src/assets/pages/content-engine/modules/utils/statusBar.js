@@ -4,28 +4,26 @@
  * Status bar utility for showing information at the bottom of the content engine
  */
 
-import { queryParams, showToast } from "../../../../utils/utils.js";
-import { gettext } from "../../../../utils/locales.js";
+import { queryParams } from "../../../../utils/utils.js";
+import { gettext, pgettext } from "../../../../utils/locales.js";
 import {
-  GridUtils,
   GRID_CONFIG,
   onGridDimensionsChange,
   getCommonDivisors,
+  updateSnapStepCSS,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
-import { pushCurrentSlideState } from "../core/undoRedo.js";
-import { createToggleButton, createCoherentDropdown } from "./domUtils.js";
+import {
+  createToggleButton,
+  createCoherentDropdown,
+  createDropdown,
+} from "./domUtils.js";
 
 let statusBar = null;
-let statusBarContent = null;
-let gridSizeBadge = null;
 let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
 let snapModeToggle = null;
-
-// Snap unit tracking – must match the initial UI default ("Pixels" → "cells")
-let activeSnapUnit = "cells";
 
 // Zoom state
 let currentZoomMode = "fit"; // 'fit' or 'zoom'
@@ -56,54 +54,18 @@ function createStatusBar() {
     statusBar = document.createElement("div");
     statusBar.className = "content-engine-status-bar";
 
-    // Create content container (left side for grid info)
-    statusBarContent = document.createElement("div");
-    statusBarContent.className = "status-bar-left";
-
-    // Create grid info section
-    const gridInfoSection = document.createElement("div");
-    gridInfoSection.className = "status-bar-grid-info";
-
-
-    const gridIcon = document.createElement("span");
-    gridIcon.textContent = "⌗";
-    gridIcon.style.cssText = `
-      font-size: 14px;
-      opacity: 0.8;
-    `;
-
-    const gridText = document.createElement("span");
-    gridText.className = "grid-info-text";
-    gridText.textContent = "Ready";
-
-
-    gridSizeBadge = document.createElement("span");
-    gridSizeBadge.className = "grid-size-badge";
-
-
-    updateGridSizeDisplay();
     ensureGridSizeSubscription();
 
-    gridInfoSection.appendChild(gridIcon);
-    gridInfoSection.appendChild(gridSizeBadge);
-    gridInfoSection.appendChild(gridText);
-    statusBarContent.appendChild(gridInfoSection);
+    const leftSection = document.createElement("div");
+    leftSection.className = "status-bar-left";
 
-    // Add CSS for interactive elements
-    addInteractiveStyles();
-
-    // Add event delegation for interactive elements
-    setupInteractiveHandlers(statusBar);
-
-    // Add space for future features on the right
     const rightSection = document.createElement("div");
     rightSection.className = "status-bar-right";
 
-    // Create controls (snap first, zoom last)
-    createSnapControls(rightSection);
+    createSnapControls(leftSection);
     createZoomControls(rightSection);
 
-    statusBar.appendChild(statusBarContent);
+    statusBar.appendChild(leftSection);
     statusBar.appendChild(rightSection);
   }
 
@@ -146,21 +108,9 @@ function ensureGridSizeSubscription() {
     return;
   }
   unsubscribeGridChange = onGridDimensionsChange(({ columns, rows }) => {
-    updateGridSizeDisplay(columns, rows);
     updateSnapAmountOptions(columns, rows);
     updateSnapControlsUI();
   });
-}
-
-function updateGridSizeDisplay(
-  columns = GRID_CONFIG.COLUMNS,
-  rows = GRID_CONFIG.ROWS,
-) {
-  if (!gridSizeBadge) {
-    return;
-  }
-  gridSizeBadge.textContent = `${gettext("Grid")}: ${columns} × ${rows}`;
-  gridSizeBadge.title = `${gettext("Grid size")}: ${columns} × ${rows}`;
 }
 
 function createSnapControls(rightSection) {
@@ -175,30 +125,20 @@ function createSnapControls(rightSection) {
   snapControlsContainer = document.createElement("div");
   snapControlsContainer.className = "snap-controls";
 
-  const snapLabel = document.createElement("span");
-  snapLabel.textContent = `${gettext("Snap to")}:`;
-  snapLabel.classList.add("fw-semibold", "text-dark-gray");
-
   // Snap toggle button (on/off)
   const snapToggle = createToggleButton(
     {
-      label: gettext("free-movement"),
+      label: pgettext("unrestricted", "Free"),
       fn: () => {
         toggleSnapEnabled();
-        if (snapModeToggle) {
-          snapModeToggle.setDisabledState(true);
-        }
-        snapLabel.classList.add("text-dark-gray");
+        if (snapModeToggle) snapModeToggle.setDisabledState(true);
       },
     },
     {
-      label: gettext("snapping"),
+      label: gettext("Snapping"),
       fn: () => {
         toggleSnapEnabled();
-        if (snapModeToggle) {
-          snapModeToggle.setDisabledState(false);
-        }
-        snapLabel.classList.remove("text-dark-gray");
+        if (snapModeToggle) snapModeToggle.setDisabledState(false);
       },
     },
   );
@@ -208,10 +148,35 @@ function createSnapControls(rightSection) {
 
   snapControlsContainer.appendChild(snapToggle.container);
 
+  // Show grid lines checkbox
+  const showGridLabel = document.createElement("label");
+  showGridLabel.className = "snap-show-grid-label";
+
+  const showGridCheckbox = document.createElement("input");
+  showGridCheckbox.type = "checkbox";
+  showGridCheckbox.className = "form-check-input snap-show-grid-checkbox";
+  showGridCheckbox.checked = store.showGrid === true;
+  showGridCheckbox.addEventListener("change", () => {
+    store.showGrid = showGridCheckbox.checked;
+    const gridContainer = document.querySelector(
+      ".zoom-wrapper .grid-container",
+    );
+    if (gridContainer) {
+      gridContainer.classList.toggle("show-grid", store.showGrid);
+    }
+  });
+
+  const showGridText = document.createElement("span");
+  showGridText.style.cssText = "display: inline-block; line-height: 1;";
+  showGridText.innerHTML = gettext("Show") + "<br>" + gettext("Grid");
+
+  showGridLabel.appendChild(showGridCheckbox);
+  showGridLabel.appendChild(showGridText);
+
   const snapOptionsContainer = document.createElement("div");
   snapOptionsContainer.classList.add("snap-options-container");
-  snapOptionsContainer.appendChild(snapLabel);
   snapOptionsContainer.appendChild(snapDropdownContainer);
+  snapOptionsContainer.appendChild(showGridLabel);
   snapControlsContainer.appendChild(snapOptionsContainer);
 
   rightSection.appendChild(snapControlsContainer);
@@ -219,6 +184,14 @@ function createSnapControls(rightSection) {
   updateSnapControlsUI();
 }
 
+/**
+ * Rebuilds the snap amount controls inside `snapDropdownContainer` based on
+ * the current snap unit and grid dimensions.
+ *
+ * @param {number} [columns] - Number of grid columns; defaults to `GRID_CONFIG.COLUMNS`.
+ * @param {number} [rows] - Number of grid rows; defaults to `GRID_CONFIG.ROWS`.
+ * @param {object} [settings] - Current snap settings; defaults to `getCurrentSnapSettings()`.
+ */
 function updateSnapAmountOptions(
   columns = GRID_CONFIG.COLUMNS,
   rows = GRID_CONFIG.ROWS,
@@ -229,23 +202,9 @@ function updateSnapAmountOptions(
   }
 
   const isDivision = settings.unit === "division";
+  const isDisabled = settings.snapEnabled === false;
 
-  let optionValues = getCommonDivisors(columns, rows);
-
-  if (!optionValues.length) {
-    optionValues = [1];
-  }
-
-  // Determine standard options for valid amount values
-  // For the right dropdown (AltDropdown)
-  const dropdownOptions = optionValues.map((val) => ({
-    name: val.toString(),
-    value: val.toString(),
-    // Set default if it matches current amount
-    default: val === settings.amount,
-  }));
-
-  // Reorder Toggle Options based on current selection
+  // Reorder Toggle Options so active mode appears first (shown as selected)
   const pixelsOption = { name: gettext("Pixels"), value: "pixels" };
   const gridOption = { name: gettext("Grid"), value: "grid" };
   const toggleOptions = isDivision
@@ -255,38 +214,109 @@ function updateSnapAmountOptions(
   // Clear container
   snapDropdownContainer.innerHTML = "";
 
-  snapModeToggle = createCoherentDropdown(
-    {
-      type: "reg",
+  if (isDivision) {
+    // Grid mode: [Pixels/Grid toggle] [X input] [Y input] as one pill
+    const amountX = settings.amountX || 4;
+    const amountY = settings.amountY || 4;
+
+    const coherentContainer = document.createElement("div");
+    coherentContainer.className = "os-dropdown-coherent";
+
+    const modeDropdown = createDropdown({
       options: toggleOptions,
       onUpdate: (_name, value) => {
-        const setAltDisplayMode = snapModeToggle.rightDropdown.setDisplayMode;
         if (value === "grid") {
-          setAltDisplayMode("divided");
-          activeSnapUnit = "division";
           setSnapSettings({ unit: "division" });
         } else {
-          setAltDisplayMode("reg");
-          activeSnapUnit = "cells";
           setSnapSettings({ unit: "cells" });
         }
       },
       position: { row: "top", column: "center" },
-    },
-    {
-      type: "alt",
-      displayMode: isDivision ? "divided" : "reg",
-      options: dropdownOptions,
-      onUpdate: (_name, value) => {
-        const sanitizedValue = sanitizeSnapAmount(value);
-        setSnapSettings({ unit: activeSnapUnit, amount: sanitizedValue });
-      },
-      position: { row: "top", column: "center" },
-    },
-    settings.snapEnabled === false,
-  );
+      isDisabled,
+    });
 
-  snapDropdownContainer.appendChild(snapModeToggle.container);
+    const makeGridInput = (initialValue, onCommit) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.className = "snap-grid-input";
+      input.value = initialValue;
+      input.min = "1";
+      input.disabled = isDisabled;
+      input.addEventListener("change", () => {
+        const val = sanitizeSnapAmount(input.value);
+        input.value = val;
+        onCommit(val);
+      });
+      return input;
+    };
+
+    const xInput = makeGridInput(amountX, (val) =>
+      setSnapSettings({ unit: "division", amountX: val }),
+    );
+    const yInput = makeGridInput(amountY, (val) =>
+      setSnapSettings({ unit: "division", amountY: val }),
+    );
+
+    const axisSeparator = document.createElement("span");
+    axisSeparator.className =
+      "snap-grid-axis-separator material-symbols-outlined";
+    axisSeparator.textContent = "close";
+    axisSeparator.style.fontSize = "15px";
+
+    coherentContainer.appendChild(modeDropdown.element);
+    coherentContainer.appendChild(xInput);
+    coherentContainer.appendChild(axisSeparator);
+    coherentContainer.appendChild(yInput);
+
+    snapModeToggle = {
+      container: coherentContainer,
+      setDisabledState: (disabled) => {
+        modeDropdown.setDisabledState(disabled);
+        xInput.disabled = disabled;
+        yInput.disabled = disabled;
+      },
+    };
+
+    snapDropdownContainer.appendChild(coherentContainer);
+  } else {
+    // Pixels mode: [Pixels/Grid toggle] [amount dropdown]
+    let optionValues = getCommonDivisors(columns, rows);
+    if (!optionValues.length) optionValues = [1];
+
+    const dropdownOptions = optionValues.map((val) => ({
+      name: val.toString(),
+      value: val.toString(),
+      default: val === settings.amount,
+    }));
+
+    snapModeToggle = createCoherentDropdown(
+      {
+        type: "reg",
+        options: toggleOptions,
+        onUpdate: (_name, value) => {
+          if (value === "grid") {
+            setSnapSettings({ unit: "division" });
+          } else {
+            setSnapSettings({ unit: "cells" });
+          }
+        },
+        position: { row: "top", column: "center" },
+      },
+      {
+        type: "alt",
+        displayMode: "reg",
+        options: dropdownOptions,
+        onUpdate: (_name, value) => {
+          const sanitizedValue = sanitizeSnapAmount(value);
+          setSnapSettings({ unit: "cells", amount: sanitizedValue });
+        },
+        position: { row: "top", column: "center" },
+      },
+      isDisabled,
+    );
+
+    snapDropdownContainer.appendChild(snapModeToggle.container);
+  }
 }
 
 function normalizeSnapAmount(
@@ -331,7 +361,6 @@ function getGridSignature(
   return `${Math.round(columns)}x${Math.round(rows)}`;
 }
 
-
 function sanitizeSnapAmount(value) {
   const parsed = Math.round(Number(value));
   if (!Number.isFinite(parsed) || parsed < 1) {
@@ -351,6 +380,8 @@ function toggleSnapEnabled() {
     // Turning snap OFF - save current settings and set to 1 cell
     store.dragSnapSettings.savedUnit = store.dragSnapSettings.unit;
     store.dragSnapSettings.savedAmount = store.dragSnapSettings.amount;
+    store.dragSnapSettings.savedAmountX = store.dragSnapSettings.amountX;
+    store.dragSnapSettings.savedAmountY = store.dragSnapSettings.amountY;
     store.dragSnapSettings.snapEnabled = false;
     store.dragSnapSettings.unit = "cells";
     store.dragSnapSettings.amount = 1;
@@ -363,8 +394,15 @@ function toggleSnapEnabled() {
     if (store.dragSnapSettings.savedAmount) {
       store.dragSnapSettings.amount = store.dragSnapSettings.savedAmount;
     }
+    if (store.dragSnapSettings.savedAmountX) {
+      store.dragSnapSettings.amountX = store.dragSnapSettings.savedAmountX;
+    }
+    if (store.dragSnapSettings.savedAmountY) {
+      store.dragSnapSettings.amountY = store.dragSnapSettings.savedAmountY;
+    }
   }
 
+  updateSnapStepCSS();
   updateSnapControlsUI();
 }
 
@@ -420,6 +458,10 @@ function getCurrentSnapSettings() {
     return {
       unit: fallbackUnit,
       amount: sanitizeSnapAmount(fallbackAmount),
+      amountX:
+        store.dragSnapSettings.savedAmountX || store.dragSnapSettings.amountX,
+      amountY:
+        store.dragSnapSettings.savedAmountY || store.dragSnapSettings.amountY,
       snapEnabled: false,
     };
   }
@@ -427,6 +469,8 @@ function getCurrentSnapSettings() {
   return {
     unit: store.dragSnapSettings.unit || defaults.unit,
     amount: sanitizeSnapAmount(store.dragSnapSettings.amount),
+    amountX: store.dragSnapSettings.amountX,
+    amountY: store.dragSnapSettings.amountY,
     snapEnabled: true,
   };
 }
@@ -438,11 +482,26 @@ function setSnapSettings(partial = {}) {
     ...partial,
   };
 
-  const rawAmount = Object.prototype.hasOwnProperty.call(partial, "amount")
-    ? partial.amount
-    : current.amount;
+  if (next.unit === "cells") {
+    const rawAmount = Object.prototype.hasOwnProperty.call(partial, "amount")
+      ? partial.amount
+      : current.amount;
+    next.amount = normalizeSnapAmount(next.unit, rawAmount);
+  }
 
-  next.amount = normalizeSnapAmount(next.unit, rawAmount);
+  if (next.unit === "division") {
+    const targetDefault = 4;
+    const rawX = Object.prototype.hasOwnProperty.call(partial, "amountX")
+      ? partial.amountX
+      : current.amountX || targetDefault;
+    next.amountX = sanitizeSnapAmount(rawX);
+
+    const rawY = Object.prototype.hasOwnProperty.call(partial, "amountY")
+      ? partial.amountY
+      : current.amountY || targetDefault;
+    next.amountY = sanitizeSnapAmount(rawY);
+  }
+
   next.isAuto = false;
   next.appliedGridSignature = getGridSignature();
 
@@ -451,10 +510,13 @@ function setSnapSettings(partial = {}) {
     next.snapEnabled = store.dragSnapSettings.snapEnabled;
     next.savedUnit = store.dragSnapSettings.savedUnit;
     next.savedAmount = store.dragSnapSettings.savedAmount;
+    next.savedAmountX = store.dragSnapSettings.savedAmountX;
+    next.savedAmountY = store.dragSnapSettings.savedAmountY;
   }
 
   store.dragSnapSettings = next;
 
+  updateSnapStepCSS();
   updateSnapAmountOptions(GRID_CONFIG.COLUMNS, GRID_CONFIG.ROWS, next);
   updateSnapControlsUI();
 }
@@ -495,94 +557,39 @@ export function updateSnapControlsUI() {
     amountGroup.style.opacity = snapEnabled ? "1" : "0.5";
     amountGroup.style.pointerEvents = snapEnabled ? "" : "none";
   }
+  const axisSeparator = snapControlsContainer.querySelector(
+    ".snap-grid-axis-separator",
+  );
+  if (axisSeparator) {
+    axisSeparator.classList.toggle("disabled", !snapEnabled);
+  }
+
+  const showGridLabel = snapControlsContainer.querySelector(
+    ".snap-show-grid-label",
+  );
+  const showGridCheckbox = snapControlsContainer.querySelector(
+    ".snap-show-grid-checkbox",
+  );
+  if (showGridLabel) {
+    showGridLabel.style.opacity = snapEnabled ? "1" : "0.5";
+    showGridLabel.style.pointerEvents = snapEnabled ? "" : "none";
+  }
+  if (!snapEnabled && showGridCheckbox?.checked) {
+    showGridCheckbox.checked = false;
+    store.showGrid = false;
+    const gridContainer = document.querySelector(
+      ".zoom-wrapper .grid-container",
+    );
+    if (gridContainer) gridContainer.classList.remove("show-grid");
+  }
 }
 
 /**
  * Show the status bar with optional animation
  */
-export function showStatusBar() {
+function showStatusBar() {
   const bar = createStatusBar();
   bar.classList.add("show");
-}
-
-/**
- * Hide the status bar
- */
-export function hideStatusBar() {
-  if (statusBar) {
-    statusBar.classList.remove("show");
-  }
-}
-
-/**
- * Update grid information in the status bar
- * @param {string} info - The grid information text to display
- */
-export function updateGridInfo(info) {
-  const bar = createStatusBar(); // Ensure status bar exists
-  showStatusBar(); // Make sure it's visible
-  const gridText = bar.querySelector(".grid-info-text");
-  if (gridText) {
-    const interactiveInfo = createInteractiveGridInfo(info);
-    if (interactiveInfo && interactiveInfo.length) {
-      gridText.innerHTML = `<span class="grid-info-separator">•</span> ${interactiveInfo}`;
-    } else {
-      gridText.textContent = "Ready";
-    }
-  }
-}
-/**
- * Create interactive HTML for grid information with clickable position and size values
- * @param {string} info - The original grid information text
- * @returns {string} HTML string with interactive elements
- */
-function createInteractiveGridInfo(info) {
-  // Parse the info string to extract position and size values
-  const positionMatch = info.match(/Position: \((\d+), (\d+)\)/);
-  const sizeMatch = info.match(/Size: (\d+) × (\d+)/);
-
-  if (!positionMatch || !sizeMatch) {
-    return info; // Return original if we can't parse it
-  }
-
-  const [, posX, posY] = positionMatch;
-  const [, sizeWidth, sizeHeight] = sizeMatch;
-
-  // Replace the position and size parts with interactive elements
-  let interactiveInfo = info.replace(
-    /Position: \(\d+, \d+\)/,
-    `Position: (<span class="editable-value" data-type="position" data-axis="x" data-value="${posX}" title="Click to edit X position (1-${GRID_CONFIG.COLUMNS})">${posX}</span>, <span class="editable-value" data-type="position" data-axis="y" data-value="${posY}" title="Click to edit Y position (1-${GRID_CONFIG.ROWS})">${posY}</span>)`,
-  );
-
-  interactiveInfo = interactiveInfo.replace(
-    /Size: \d+ × \d+/,
-    `Size: <span class="editable-value" data-type="size" data-axis="width" data-value="${sizeWidth}" title="Click to edit width (1-${GRID_CONFIG.COLUMNS})">${sizeWidth}</span> × <span class="editable-value" data-type="size" data-axis="height" data-value="${sizeHeight}" title="Click to edit height (1-${GRID_CONFIG.ROWS})">${sizeHeight}</span>`,
-  );
-
-  return interactiveInfo;
-}
-
-/**
- * Clear grid information (show ready state)
- */
-export function clearGridInfo() {
-  const bar = createStatusBar();
-  const gridText = bar.querySelector(".grid-info-text");
-  if (gridText) {
-    gridText.textContent = "Ready";
-  }
-}
-
-/**
- * Add content to the right section of the status bar
- * @param {HTMLElement} element - Element to add to the right section
- */
-export function addToRightSection(element) {
-  createStatusBar();
-  const rightSection = statusBar.querySelector(".status-bar-right");
-  if (rightSection) {
-    rightSection.appendChild(element);
-  }
 }
 
 /**
@@ -610,42 +617,23 @@ function createZoomControls(rightSection) {
     user-select: none;
   `;
 
-  // Zoom slider container (initially hidden, positioned first)
+  // Zoom input container (initially hidden, positioned first)
   const zoomSliderContainer = document.createElement("div");
   zoomSliderContainer.className = "zoom-slider-container";
-  zoomSliderContainer.style.cssText = `
-    display: none;
-    align-items: center;
-    gap: 6px;
-    color: var(--bs-darkest-gray);
-    font-size: 11px;
-    min-width: 120px;
-  `;
+  zoomSliderContainer.style.display = "none";
+  zoomSliderContainer.classList.add("align-items-center", "gap-1");
 
   const zoomSlider = document.createElement("input");
-  zoomSlider.type = "range";
+  zoomSlider.type = "number";
   zoomSlider.min = "25";
   zoomSlider.max = "400";
   zoomSlider.value = "100";
-  zoomSlider.style.cssText = `
-    width: 70px;
-    height: 4px;
-    background: var(--bs-dark-gray);
-    outline: none;
-    border-radius: 2px;
-    cursor: pointer;
-  `;
+  zoomSlider.className = "form-control form-control-sm text-center";
+  zoomSlider.style.width = "60px";
 
   const zoomLabel = document.createElement("span");
-  zoomLabel.textContent = "100%";
-  zoomLabel.style.cssText = `
-    min-width: 35px;
-    text-align: center;
-    font-weight: 500;
-    color: var(--bs-darkest-gray);
-    padding: 2px 6px;
-    border-radius: 3px;
-  `;
+  zoomLabel.textContent = "%";
+  zoomLabel.className = "text-muted";
 
   // Zoom mode toggle buttons
   /** @type {(zoomMode: "fit" | "zoom", display: string, fn: (element: HTMLElement), notify: {mode: "fit" | "zoom",level: number })} */
@@ -691,26 +679,24 @@ function createZoomControls(rightSection) {
     true,
   );
 
-  zoomSlider.addEventListener("input", (e) => {
-    currentZoomLevel = parseInt(e.target.value);
-    zoomLabel.textContent = currentZoomLevel + "%";
+  const applyZoomInput = () => {
+    const parsed = parseInt(zoomSlider.value);
+    if (!Number.isFinite(parsed)) return;
+    currentZoomLevel = Math.max(25, Math.min(400, parsed));
+    zoomSlider.value = currentZoomLevel.toString();
     if (currentZoomMode === "zoom") {
       notifyZoomChange("zoom", currentZoomLevel);
     }
-  });
+  };
 
-  // Add mouse wheel support for the zoom slider
+  zoomSlider.addEventListener("change", applyZoomInput);
+
   zoomSlider.addEventListener("wheel", (e) => {
-    e.preventDefault(); // Prevent page scrolling
-
-    const step = 10; // 10% increments
-    const delta = e.deltaY > 0 ? -step : step; // Invert for natural scrolling
-    const newValue = Math.max(25, Math.min(400, currentZoomLevel + delta));
-
-    currentZoomLevel = newValue;
-    zoomSlider.value = newValue.toString();
-    zoomLabel.textContent = newValue + "%";
-
+    e.preventDefault();
+    const step = 10;
+    const delta = e.deltaY > 0 ? -step : step;
+    currentZoomLevel = Math.max(25, Math.min(400, currentZoomLevel + delta));
+    zoomSlider.value = currentZoomLevel.toString();
     if (currentZoomMode === "zoom") {
       notifyZoomChange("zoom", currentZoomLevel);
     }
@@ -751,8 +737,9 @@ export function setZoom(mode, level = 100) {
       ".zoom-mode-btn:first-child",
     );
     const fitBtn = statusBarElement.querySelector(".zoom-mode-btn:last-child");
-    const slider = statusBarElement.querySelector('input[type="range"]');
-    const label = statusBarElement.querySelector(".zoom-slider-container span");
+    const slider = statusBarElement.querySelector(
+      '.zoom-slider-container input[type="number"]',
+    );
     const sliderContainer = statusBarElement.querySelector(
       ".zoom-slider-container",
     );
@@ -822,9 +809,6 @@ export function setZoom(mode, level = 100) {
       if (slider) {
         slider.value = level.toString();
       }
-      if (label) {
-        label.textContent = level + "%";
-      }
     }
   }
 
@@ -840,406 +824,4 @@ export function initStatusBar() {
     // Auto-show the status bar when initialized
     setTimeout(() => showStatusBar(), 100);
   }
-}
-
-/**
- * Add CSS styles for interactive elements
- */
-function addInteractiveStyles() {
-  const styleId = "status-bar-interactive-styles";
-  if (document.getElementById(styleId)) return; // Already added
-
-  const style = document.createElement("style");
-  style.id = styleId;
-  style.textContent = `
-    .grid-info-text .editable-value {
-      color: var(--bs-darkest-gray) !important;
-      cursor: pointer;
-      padding: 1px 3px;
-      border-radius: 2px;
-      transition: all 0.2s ease;
-      border: 1px solid transparent;
-      display: inline-block;
-      min-width: 16px;
-      text-align: center;
-    }
-
-    .grid-info-text .editable-value:hover {
-      background-color: rgba(54, 56, 57, 0.15);
-      border-color: var(--bs-darker-gray);
-    }
-
-    .grid-info-text .editable-value.editing {
-      background-color: var(--bs-white);
-      color: var(--bs-darkest-gray) !important;
-      border-color: var(--bs-darker-gray);
-      outline: none;
-    }
-
-    .grid-info-text .editable-input {
-      background: var(--bs-white);
-      color: var(--bs-darkest-gray);
-      border: 1px solid var(--bs-darker-gray);
-      border-radius: 2px;
-      padding: 1px 3px;
-      font-size: 12px;
-      font-family: inherit;
-      width: 48px;
-      text-align: center;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-
-    .grid-info-text .editable-input:invalid,
-    .grid-info-text .editable-input[style*="var(--bs-error-red)"] {
-      border-color: var(--bs-error-red) !important;
-      background-color: var(--bs-error-red-light) !important;
-      box-shadow: 0 0 3px rgba(179, 0, 33, 0.3);
-    }
-
-    .grid-info-text .editable-input:valid,
-    .grid-info-text .editable-input[style*="var(--bs-darker-gray)"] {
-      border-color: var(--bs-darker-gray) !important;
-      background-color: var(--bs-white) !important;
-      box-shadow: 0 0 3px rgba(114, 120, 123, 0.3);
-    }
-    .grid-info-text .grid-info-separator {
-      color: var(--bs-darkest-gray);
-      margin: 0 6px 0 2px;
-      font-weight: 600;
-    }
-  `;
-
-  document.head.appendChild(style);
-}
-
-/**
- * Setup event handlers for interactive elements
- */
-function setupInteractiveHandlers(statusBar) {
-  statusBar.addEventListener("click", handleEditableClick);
-  statusBar.addEventListener("keydown", handleEditableKeydown);
-  statusBar.addEventListener("blur", handleEditableBlur, true); // Use capture
-}
-
-/**
- * Handle clicks on editable values
- */
-function handleEditableClick(e) {
-  if (
-    !e.target.classList.contains("editable-value") ||
-    e.target.classList.contains("editing")
-  ) {
-    return;
-  }
-
-  e.stopPropagation();
-  startEditing(e.target);
-}
-
-/**
- * Handle keydown events on editable elements
- */
-function handleEditableKeydown(e) {
-  if (!e.target.classList.contains("editable-input")) return;
-
-  if (e.key === "Enter") {
-    e.preventDefault();
-    finishEditing(e.target, true);
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    finishEditing(e.target, false);
-  }
-}
-
-/**
- * Handle blur events on editable elements
- */
-function handleEditableBlur(e) {
-  if (!e.target.classList.contains("editable-input")) return;
-
-  // Small delay to allow click events to process first
-  setTimeout(() => {
-    finishEditing(e.target, true);
-  }, 100);
-}
-
-/**
- * Start editing a value
- */
-function startEditing(element) {
-  const currentValue = element.dataset.value;
-  const type = element.dataset.type;
-  const axis = element.dataset.axis;
-
-  // Create input element
-  const input = document.createElement("input");
-  input.type = "number";
-  input.className = "editable-input";
-  input.value = currentValue;
-  input.dataset.originalValue = currentValue;
-  input.dataset.type = type;
-  input.dataset.axis = axis;
-  input.min = type === "position" ? "1" : "1"; // Position is 1-based, size minimum is 1
-
-  // Set appropriate max values based on current element state
-  const currentElement = store.selectedElementData;
-  if (currentElement) {
-    if (type === "position") {
-      if (axis === "x") {
-        // Max X position = COLUMNS - width + 1 (to account for 1-based indexing)
-        const maxX = GRID_CONFIG.COLUMNS - currentElement.gridWidth + 1;
-        input.max = maxX.toString();
-      } else {
-        // Max Y position = ROWS - height + 1 (to account for 1-based indexing)
-        const maxY = GRID_CONFIG.ROWS - currentElement.gridHeight + 1;
-        input.max = maxY.toString();
-      }
-    } else if (type === "size") {
-      if (axis === "width") {
-        // Max width = COLUMNS - currentX + 1 (to account for 1-based indexing)
-        const maxWidth = GRID_CONFIG.COLUMNS - currentElement.gridX;
-        input.max = maxWidth.toString();
-      } else {
-        // Max height = ROWS - currentY + 1 (to account for 1-based indexing)
-        const maxHeight = GRID_CONFIG.ROWS - currentElement.gridY;
-        input.max = maxHeight.toString();
-      }
-    }
-  } else {
-    // Fallback to basic limits if no element selected
-    if (type === "position") {
-      input.max = (
-        axis === "x" ? GRID_CONFIG.COLUMNS : GRID_CONFIG.ROWS
-      ).toString();
-    } else {
-      input.max = (
-        axis === "width" ? GRID_CONFIG.COLUMNS : GRID_CONFIG.ROWS
-      ).toString();
-    }
-  }
-
-  // Add real-time validation on input
-  input.addEventListener("input", () => {
-    validateInputValue(input);
-  });
-
-  // Replace element with input
-  element.parentNode.replaceChild(input, element);
-  input.focus();
-  input.select();
-}
-
-/**
- * Validate input value against grid constraints
- */
-function validateInputValue(input) {
-  const type = input.dataset.type;
-  const axis = input.dataset.axis;
-  const value = parseInt(input.value);
-  const currentElement = store.selectedElementData;
-
-  if (!currentElement || isNaN(value)) {
-    return false;
-  }
-
-  let isValid = true;
-  let errorMessage = "";
-
-  if (type === "position") {
-    if (axis === "x") {
-      // Check if position + width fits within grid
-      const maxAllowedX = GRID_CONFIG.COLUMNS - currentElement.gridWidth + 1;
-      if (value < 1 || value > maxAllowedX) {
-        isValid = false;
-        errorMessage = `X position must be between 1 and ${maxAllowedX} (width: ${currentElement.gridWidth})`;
-      }
-    } else if (axis === "y") {
-      // Check if position + height fits within grid
-      const maxAllowedY = GRID_CONFIG.ROWS - currentElement.gridHeight + 1;
-      if (value < 1 || value > maxAllowedY) {
-        isValid = false;
-        errorMessage = `Y position must be between 1 and ${maxAllowedY} (height: ${currentElement.gridHeight})`;
-      }
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      // Check if current position + new width fits within grid
-      const maxAllowedWidth = GRID_CONFIG.COLUMNS - currentElement.gridX;
-      if (value < 1 || value > maxAllowedWidth) {
-        isValid = false;
-        errorMessage = `Width must be between 1 and ${maxAllowedWidth} (X position: ${currentElement.gridX + 1})`;
-      }
-    } else if (axis === "height") {
-      // Check if current position + new height fits within grid
-      const maxAllowedHeight = GRID_CONFIG.ROWS - currentElement.gridY;
-      if (value < 1 || value > maxAllowedHeight) {
-        isValid = false;
-        errorMessage = `Height must be between 1 and ${maxAllowedHeight} (Y position: ${currentElement.gridY + 1})`;
-      }
-    }
-  }
-
-  // Visual feedback
-  if (isValid) {
-    input.style.borderColor = "var(--bs-darker-gray)";
-    input.style.backgroundColor = "var(--bs-white)";
-    input.title = "";
-  } else {
-    input.style.borderColor = "var(--bs-error-red)";
-    input.style.backgroundColor = "var(--bs-error-red-light)";
-    input.title = errorMessage;
-  }
-
-  return isValid;
-}
-
-/**
- * Finish editing and apply changes
- */
-function finishEditing(input, applyChanges) {
-  const originalValue = input.dataset.originalValue;
-  const newValue = applyChanges ? input.value : originalValue;
-  const type = input.dataset.type;
-  const axis = input.dataset.axis;
-
-  // Validate the new value before applying
-  let validatedValue = newValue;
-  if (applyChanges && newValue !== originalValue) {
-    // Set the input value for validation
-    input.value = newValue;
-    if (!validateInputValue(input)) {
-      // If invalid, revert to original value
-      validatedValue = originalValue;
-      // Show a toast message about the invalid value
-      showToast(
-        "Invalid value. Position and size must fit within the grid.",
-        "Error",
-      );
-    }
-  }
-
-  // Create new span element
-  const span = document.createElement("span");
-  span.className = "editable-value";
-  span.dataset.type = type;
-  span.dataset.axis = axis;
-  span.dataset.value = validatedValue;
-  span.textContent = validatedValue;
-  span.title = `Click to edit ${axis === "x" ? "X position" : axis === "y" ? "Y position" : axis === "width" ? "width" : "height"}`;
-
-  // Replace input with span
-  input.parentNode.replaceChild(span, input);
-
-  // Apply changes to the selected element if value changed and is valid
-  if (
-    applyChanges &&
-    validatedValue !== originalValue &&
-    validateFinalValue(type, axis, parseInt(validatedValue))
-  ) {
-    applyValueChange(
-      type,
-      axis,
-      parseInt(validatedValue),
-      parseInt(originalValue),
-    );
-  }
-}
-
-/**
- * Final validation before applying changes
- */
-function validateFinalValue(type, axis, newValue) {
-  const currentElement = store.selectedElementData;
-  if (!currentElement) return false;
-
-  // Create a temporary copy of the element data to test the new value
-  const testElement = { ...currentElement };
-
-  if (type === "position") {
-    if (axis === "x") {
-      testElement.gridX = newValue - 1; // Convert to 0-based
-    } else {
-      testElement.gridY = newValue - 1; // Convert to 0-based
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      testElement.gridWidth = newValue;
-    } else {
-      testElement.gridHeight = newValue;
-    }
-  }
-
-  // Check if the combination fits within grid boundaries
-  const fitsX =
-    testElement.gridX >= 0 &&
-    testElement.gridX + testElement.gridWidth <= GRID_CONFIG.COLUMNS;
-  const fitsY =
-    testElement.gridY >= 0 &&
-    testElement.gridY + testElement.gridHeight <= GRID_CONFIG.ROWS;
-
-  return fitsX && fitsY;
-}
-
-/**
- * Apply the changed value to the selected element
- */
-function applyValueChange(type, axis, newValue, originalValue) {
-  if (!store.selectedElement || !store.selectedElementData) {
-    console.warn("No element selected for value change");
-    return;
-  }
-
-  // Double-check validation before applying
-  if (!validateFinalValue(type, axis, newValue)) {
-    console.warn("Invalid value combination, reverting changes");
-    // Re-update the status bar to show the original values
-    const info = GridUtils.formatGridInfoCompact(
-      store.selectedElementData.gridX,
-      store.selectedElementData.gridY,
-      store.selectedElementData.gridWidth,
-      store.selectedElementData.gridHeight,
-    );
-    updateGridInfo(info);
-    return;
-  }
-
-  // Push undo state before making changes
-  pushCurrentSlideState();
-
-  const element = store.selectedElement;
-  const dataObj = store.selectedElementData;
-
-  if (type === "position") {
-    if (axis === "x") {
-      // Update X position (convert from 1-based to 0-based)
-      const newGridX = newValue - 1;
-      element.style.gridColumnStart = newValue.toString();
-      dataObj.gridX = newGridX;
-    } else if (axis === "y") {
-      // Update Y position (convert from 1-based to 0-based)
-      const newGridY = newValue - 1;
-      element.style.gridRowStart = newValue.toString();
-      dataObj.gridY = newGridY;
-    }
-  } else if (type === "size") {
-    if (axis === "width") {
-      // Update width
-      element.style.gridColumnEnd = `span ${newValue}`;
-      dataObj.gridWidth = newValue;
-    } else if (axis === "height") {
-      // Update height
-      element.style.gridRowEnd = `span ${newValue}`;
-      dataObj.gridHeight = newValue;
-    }
-  }
-
-  // Update the status bar to reflect the changes
-  const info = GridUtils.formatGridInfoCompact(
-    dataObj.gridX,
-    dataObj.gridY,
-    dataObj.gridWidth,
-    dataObj.gridHeight,
-  );
-  updateGridInfo(info);
 }

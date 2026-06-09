@@ -10,6 +10,9 @@ import MiniSearch from "minisearch";
 import { addIframe } from "../elements/iframeElement.js";
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
+import { escapeHTML } from "../../../../utils/utils.js";
+
+const FORM_SPINNER_MIN_MS = 300;
 
 class FrontendSlideTypeModal {
   constructor() {
@@ -18,6 +21,7 @@ class FrontendSlideTypeModal {
     this.currentSlideTypeId = null;
     this.existingConfig = null;
     this.initialized = false;
+    this._initPromise = null;
 
     // New properties for table functionality
     this.allSlideTypes = [];
@@ -36,17 +40,28 @@ class FrontendSlideTypeModal {
 
   async initialize() {
     if (this.initialized) return;
+    if (!this._initPromise) {
+      this._initPromise = this._doInitialize();
+    }
+    return this._initPromise;
+  }
 
-    // Ensure slideTypeRegistry is loaded
-    await slideTypeRegistry.initialize();
+  async _doInitialize() {
+    try {
+      // Ensure slideTypeRegistry is loaded
+      await slideTypeRegistry.initialize();
 
-    // Create the modal HTML and add to DOM
-    this.initializeModal();
+      // Create the modal HTML and add to DOM
+      this.initializeModal();
 
-    // Setup event listeners
-    this.setupEventListeners();
+      // Setup event listeners
+      this.setupEventListeners();
 
-    this.initialized = true;
+      this.initialized = true;
+    } catch (err) {
+      this._initPromise = null;
+      throw err;
+    }
   }
 
   createModalHTML() {
@@ -55,7 +70,7 @@ class FrontendSlideTypeModal {
         <div class="modal-dialog modal-xl">
           <div class="modal-content">
             <div class="modal-header">
-              <h5 class="modal-title" id="frontendSlideTypeModalLabel">${gettext("Add Dynamic Content")}</h5>
+              <h5 class="modal-title" id="frontendSlideTypeModalLabel">${gettext("Add Integrations & Widgets")}</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -334,7 +349,7 @@ class FrontendSlideTypeModal {
           <div class="form-check">
             <input class="form-check-input category-checkbox" type="checkbox" value="${category.id}" id="category-${category.id}" checked>
             <label class="form-check-label" for="category-${category.id}">
-              ${gettext(category.name)} (${allowedSlideTypesInCategory.length})
+              ${category.name} (${allowedSlideTypesInCategory.length})
             </label>
           </div>
         `;
@@ -357,8 +372,8 @@ class FrontendSlideTypeModal {
     this.visibleSlideTypes.forEach((slideType) => {
       html += `
         <tr>
-          <td>${gettext(slideType.name)}</td>
-          <td>${gettext(slideType.categoryName)}</td>
+          <td>${slideType.name}</td>
+          <td>${slideType.categoryName}</td>
           <td>
             <button type="button" class="btn btn-primary btn-sm open-slide-type-btn" data-slide-type-id="${slideType.id}">
               ${gettext("Open")}
@@ -480,7 +495,7 @@ class FrontendSlideTypeModal {
       "#frontendSlideTypeModalLabel",
     );
     if (titleElement) {
-      titleElement.textContent = gettext("Add Dynamic Content");
+      titleElement.textContent = gettext("Add Integrations & Widgets");
     }
     // If a slide type was previously active, ensure it cleans up its event listeners
     // so handlers (like the Frontdesk click handler) don't persist and hijack
@@ -498,7 +513,7 @@ class FrontendSlideTypeModal {
     }
   }
 
-  showForm() {
+  _showFormLegacy() {
     document.getElementById("slideTypeOverviewRow").style.display = "none";
     document.getElementById("slideTypeContainer").style.display = "block";
 
@@ -548,6 +563,8 @@ class FrontendSlideTypeModal {
   async showForm() {
     if (!this.currentSlideTypeId) return;
 
+    const slideTypeIdAtStart = this.currentSlideTypeId;
+
     // Hide overview, show form
     const overviewRow = this.modalElement.querySelector(
       "#slideTypeOverviewRow",
@@ -569,41 +586,69 @@ class FrontendSlideTypeModal {
       "#frontendSlideTypeModalLabel",
     );
     if (slideType && titleElement) {
-      titleElement.textContent = gettext(slideType.name);
+      titleElement.textContent = slideType.name;
     }
+
+    // Show back button + spinner immediately so the user gets feedback right away
+    // and the previous slide type's form is not shown while the new one loads.
+    const formContainer = this.modalElement.querySelector(
+      "#dynamicSlideFormContainer",
+    );
+    if (!formContainer) {
+      console.warn("showForm: #dynamicSlideFormContainer not found");
+      return;
+    }
+    const backButtonHTML = `
+      <div class="mb-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="backToOverviewBtn">
+          <span class="material-symbols-outlined">arrow_back</span>
+          ${gettext("Back to Overview")}
+        </button>
+      </div>
+    `;
+    formContainer.innerHTML =
+      backButtonHTML +
+      `<div id="slideTypeFormSpinner" class="d-flex flex-column justify-content-center align-items-center gap-2" style="min-height: 200px;">
+        <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+        <span class="text-muted">${gettext("Loading")} ${escapeHTML(slideType?.name ?? "")}...</span>
+      </div>
+      <div id="slideTypeFormContent" style="display: none;"></div>`;
+
+    const minDelay = new Promise((resolve) =>
+      setTimeout(resolve, FORM_SPINNER_MIN_MS),
+    );
 
     try {
       const formHTML = await slideTypeRegistry.generateForm(
-        this.currentSlideTypeId,
+        slideTypeIdAtStart,
         this.existingConfig,
       );
-      const formContainer = this.modalElement.querySelector(
-        "#dynamicSlideFormContainer",
-      );
-      if (formContainer) {
-        // Add a back button at the top of the form
-        const backButtonHTML = `
-          <div class="mb-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="backToOverviewBtn">
-            <span class="material-symbols-outlined">arrow_back</span>
-              ${gettext("Back to Overview")}
-            </button>
-          </div>
-        `;
-        formContainer.innerHTML = backButtonHTML + formHTML;
-      }
+
+      if (this.currentSlideTypeId !== slideTypeIdAtStart) return;
+
+      // Insert form into the hidden div immediately so that the populateCallback
+      // (translations, form population, event listeners) fires against real DOM elements.
+      const formContent = formContainer.querySelector("#slideTypeFormContent");
+      formContent.innerHTML = formHTML;
+
+      await minDelay;
+
+      // Guard again in case the user switched slide types during the minimum delay
+      if (this.currentSlideTypeId !== slideTypeIdAtStart) return;
+
+      // Swap spinner for the already-populated form content
+      formContainer.querySelector("#slideTypeFormSpinner")?.remove();
+      formContent.style.display = "";
     } catch (error) {
       console.error("Error generating form:", error);
-      const formContainer = this.modalElement.querySelector(
-        "#dynamicSlideFormContainer",
-      );
-      if (formContainer) {
-        formContainer.innerHTML = `
-          <div class="alert alert-danger">
-            Error loading form: ${error.message}
-          </div>
-        `;
-      }
+
+      if (this.currentSlideTypeId !== slideTypeIdAtStart) return;
+
+      formContainer.innerHTML = `
+        <div class="alert alert-danger">
+          ${gettext("Error loading form:")} ${escapeHTML(error.message)}
+        </div>
+      `;
     }
   }
 
@@ -692,12 +737,6 @@ class FrontendSlideTypeModal {
       // Extract form data
       const config = slideTypeRegistry.extractFormData(this.currentSlideTypeId);
 
-      // Generate slide HTML
-      const slideHTML = await slideTypeRegistry.generateSlide(
-        this.currentSlideTypeId,
-        config,
-      );
-
       // Get slide type info
       const slideType = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
 
@@ -735,7 +774,7 @@ class FrontendSlideTypeModal {
       }
 
       // Create the iframe element
-      addIframe(slideHTML, overrides);
+      addIframe(overrides);
 
       // Close modal
       this.hide();

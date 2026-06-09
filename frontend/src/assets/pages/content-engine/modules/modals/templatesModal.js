@@ -49,9 +49,6 @@ const globalTemplateThumbnailField = document.getElementById(
 const globalTemplateThumbnailInput = document.getElementById(
   "globalTemplateThumbnailInput",
 );
-const globalTemplateThumbnailPreview = document.getElementById(
-  "globalTemplateThumbnailPreview",
-);
 const globalTemplateThumbnailPreviewImage = document.getElementById(
   "globalTemplateThumbnailPreviewImage",
 );
@@ -98,7 +95,8 @@ function createTemplateAspectRatioOption(container, ratio) {
 
   if (ratio.note) {
     const note = document.createElement("div");
-    note.className = "template-resolution-option-note text-darker-gray small text-center";
+    note.className =
+      "template-resolution-option-note text-darker-gray small text-center";
     note.textContent = ratio.note;
     wrapper.appendChild(note);
   }
@@ -246,10 +244,10 @@ function ensureTemplateAspectRatioOption(value) {
 }
 
 function updateTemplateAspectRatioActiveState(selectedValue) {
-  templateAspectRatioOptionMap.forEach(({ option }) => {  
-    if(option.getAttribute("data-ratio") === selectedValue) {
+  templateAspectRatioOptionMap.forEach(({ option }) => {
+    if (option.getAttribute("data-ratio") === selectedValue) {
       option.classList.add("active");
-      
+
       // Create check icon if not already present
       if (!option.querySelector("i")) {
         const checkedIcon = document.createElement("i");
@@ -301,7 +299,9 @@ function renderTemplateAspectRatioOptions() {
     });
 
     // Hide the entire aspect ratio section if there are no ratios to display
-    const aspectRatioContainer = container.closest(".js-template-aspect-ratio-options");
+    const aspectRatioContainer = container.closest(
+      ".js-template-aspect-ratio-options",
+    );
     if (aspectRatioContainer) {
       aspectRatioContainer.classList.toggle("d-none", ratios.length === 0);
     }
@@ -525,7 +525,11 @@ export function openEditTemplateMetadataModal(index) {
   }
 
   fetchCategoriesForDropdown(templateToEdit.categoryId);
-  fetchTagsForDropdown("tagsDropdownToggle", "tagsDropdownMenu", templateToEdit.tagIds || []);
+  fetchTagsForDropdown(
+    "tagsDropdownToggle",
+    "tagsDropdownMenu",
+    templateToEdit.tagIds || [],
+  );
   loadAspectRatio(templateToEdit.aspect_ratio || DEFAULT_ASPECT_RATIO);
 
   const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -539,14 +543,14 @@ function loadAspectRatio(aspectRatio = DEFAULT_ASPECT_RATIO) {
 
 /**
  * @description Fetches categories for the organization and populates the category dropdown in the template modal. If a selectedCategoryId is provided, that category will be pre-selected in the dropdown.
- * @param {number} selectedCategoryId 
+ * @param {number} selectedCategoryId
  */
 async function fetchCategoriesForDropdown(selectedCategoryId = null) {
   if (!templateCategorySelect) return;
 
   templateCategorySelect.innerHTML =
     '<option value="">(' + gettext("Nothing selected") + ")</option>";
-  
+
   await fetchCategories().then((cats) => {
     cats.forEach((cat) => {
       const opt = document.createElement("option");
@@ -562,14 +566,23 @@ async function fetchCategoriesForDropdown(selectedCategoryId = null) {
 
 /**
  * @description Fetches tags and initializes the tags multi-select dropdown for the template modal. If selectedTagIds are provided, those tags will be pre-selected in the dropdown.
- * @param {string} dropdownBtnId 
- * @param {string} dropdownMenuId 
- * @param {Array<number>} selectedTagIds 
+ * @param {string} dropdownBtnId
+ * @param {string} dropdownMenuId
+ * @param {Array<number>} selectedTagIds
  */
-async function fetchTagsForDropdown(dropdownBtnId, dropdownMenuId, selectedTagIds = []) {
+async function fetchTagsForDropdown(
+  dropdownBtnId,
+  dropdownMenuId,
+  selectedTagIds = [],
+) {
   await fetchTags().then((tagsList) => {
     // Initialize tags dropdown
-    initializeMultiSelectDropdown(tagsList, dropdownBtnId, dropdownMenuId, selectedTagIds);
+    initializeMultiSelectDropdown(
+      tagsList,
+      dropdownBtnId,
+      dropdownMenuId,
+      selectedTagIds,
+    );
   });
 }
 
@@ -590,7 +603,7 @@ async function fetchTags() {
  * @returns list of categories
  */
 async function fetchCategories() {
-    const categoriesList = await genericFetch(
+  const categoriesList = await genericFetch(
     `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
   );
 
@@ -715,7 +728,6 @@ if (confirmBtn) {
         showToast(gettext("Template details updated successfully."), "Success");
 
         if (bsModalInstance) bsModalInstance.hide();
-
       } catch (err) {
         console.error("Error updating template metadata:", err);
         showToast(gettext("Error: ") + err.message, "Error");

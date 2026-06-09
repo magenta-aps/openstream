@@ -16,7 +16,6 @@ import { gettext } from "../../../../utils/locales.js";
 import {
   getResolutionForAspectRatio,
   findAspectRatioValueByDimensions,
-  getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
 import * as bootstrap from "bootstrap";
 import {
@@ -34,21 +33,6 @@ import {
 
 let unifiedTemplates = [];
 let selectedUnifiedTemplate = null;
-
-function cloneSnapSettings(settings) {
-  if (!settings) {
-    return null;
-  }
-  try {
-    return structuredClone(settings);
-  } catch (err) {
-    try {
-      return JSON.parse(JSON.stringify(settings));
-    } catch {
-      return null;
-    }
-  }
-}
 
 /**
  * Set the resolution based on aspect ratio and update resolution modal
@@ -108,7 +92,6 @@ function updateAspectRatioDisplay() {
 }
 let filteredTemplates = [];
 let currentSort = { column: null, order: "asc" };
-let legacyFilterMessage = null;
 
 // MiniSearch instance using shared custom extractor
 const templateMiniSearcher = createMiniSearchInstance(
@@ -126,10 +109,6 @@ export function getCurrentAspectRatio() {
     store.emulatedHeight,
   );
 }
-
-const noTemplatesFoundAlert = document.getElementById(
-  "no-templates-found-alert",
-);
 
 /**
  * Determine if we're in suborg branch content creation mode
@@ -172,12 +151,10 @@ async function fetchUnifiedTemplates() {
       return;
     }
     unifiedTemplates = await resp.json();
-    legacyFilterMessage = null;
 
     // Filter out global templates when creating content for suborg branches
     // Only allow global templates when managing suborg templates (editorMode = "suborg_templates")
     if (suborgId && isSuborgContentCreationMode()) {
-      const originalCount = unifiedTemplates.length;
       // Filter to only suborg-specific templates (suborganisation is not null)
       // Global templates have suborganisation === null
       unifiedTemplates = unifiedTemplates.filter(
@@ -188,38 +165,16 @@ async function fetchUnifiedTemplates() {
     // Filter templates by aspect ratio to match current slideshow aspect ratio
     const currentAspectRatio = getCurrentAspectRatio();
     if (currentAspectRatio) {
-      const originalCount = unifiedTemplates.length;
       unifiedTemplates = unifiedTemplates.filter(
         (template) => template.aspect_ratio === currentAspectRatio,
       );
-    }
-
-    if (
-      suborgId &&
-      isSuborgContentCreationMode() &&
-      typeof store.legacyGridEnabled === "boolean"
-    ) {
-      const targetLegacyState = Boolean(store.legacyGridEnabled);
-      const beforeLegacyFilter = unifiedTemplates.length;
-      unifiedTemplates = unifiedTemplates.filter(
-        (template) => Boolean(template.is_legacy) === targetLegacyState,
-      );
-      if (beforeLegacyFilter > 0 && unifiedTemplates.length === 0) {
-        legacyFilterMessage = targetLegacyState
-          ? gettext(
-              "No legacy templates are available for this suborganisation. Contact your administrator to create one.",
-            )
-          : gettext(
-              "No per-pixel templates are available for this suborganisation. Contact your administrator to convert or create one.",
-            );
-      }
     }
 
     // Templates now set their own aspect ratio automatically, so no filtering needed
     document.getElementById("aspect-ratio").innerText = getCurrentAspectRatio();
 
     buildTemplateSearchIndex(templateMiniSearcher, unifiedTemplates);
-    
+
     renderCategoryFilters(document, unifiedTemplates, {
       checkboxClass: "category-filter",
       idPrefix: "cat-",
@@ -228,7 +183,7 @@ async function fetchUnifiedTemplates() {
         sortAndRenderTemplates();
       },
     });
-    
+
     renderTagsFilters(document, unifiedTemplates, {
       checkboxClass: "tag-filter",
       idPrefix: "tag-",
@@ -237,7 +192,7 @@ async function fetchUnifiedTemplates() {
         sortAndRenderTemplates();
       },
     });
-    
+
     filteredTemplates = unifiedTemplates;
     sortAndRenderTemplates();
   } catch (err) {
@@ -252,7 +207,10 @@ function filterTemplates() {
     unifiedTemplates,
     templateMiniSearcher,
   );
-  const selectedCategoryIds = getSelectedCategoryFilterIds(document, "category-filter");
+  const selectedCategoryIds = getSelectedCategoryFilterIds(
+    document,
+    "category-filter",
+  );
   const selectedTags = getSelectedTagFilters(document, "tag-filter");
 
   // Get the current aspect ratio for filtering
@@ -267,11 +225,13 @@ function filterTemplates() {
       return false;
     }
 
-    const passesTagFilter = !selectedTags.length || (t.tags || []).some((tag) => {
-      const tagId = typeof tag === "string" ? tag : String(tag.id);
-      const tagName = typeof tag === "string" ? tag : tag.name;
-      return selectedTags.includes(tagId) || selectedTags.includes(tagName);
-    });
+    const passesTagFilter =
+      !selectedTags.length ||
+      (t.tags || []).some((tag) => {
+        const tagId = typeof tag === "string" ? tag : String(tag.id);
+        const tagName = typeof tag === "string" ? tag : tag.name;
+        return selectedTags.includes(tagId) || selectedTags.includes(tagName);
+      });
 
     if (!passesTagFilter) {
       return false;
@@ -286,7 +246,7 @@ function filterTemplates() {
 function sortAndRenderTemplates() {
   const sorted = sortFilteredTemplates(filteredTemplates, currentSort);
   filteredTemplates = sorted;
-  
+
   renderTemplateTable(
     document,
     filteredTemplates,
@@ -304,7 +264,7 @@ function sortAndRenderTemplates() {
       loadUnifiedTemplatePreview(template);
     },
     {
-      noResultsMessage: legacyFilterMessage || gettext("No templates found."),
+      noResultsMessage: gettext("No templates found."),
     },
   );
 }
@@ -450,8 +410,7 @@ export function initAddSlide() {
         });
       }
 
-    // Snap settings are no longer saved per slide
-
+      // Snap settings are no longer saved per slide
 
       store.slides.push(newSlide);
       store.currentSlideIndex = store.slides.length - 1;

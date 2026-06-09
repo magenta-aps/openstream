@@ -11,7 +11,7 @@ For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Det
 ![Globale skabeloner](/docs/docs_images/da/global_templates_da.png)
 
 ## Underorganisations skabeloner
-Underorganisations skabeloner kan laves af organisationsadministratorer og Underorganisationsadministrator for hver enkelt underorganisation. Skabelonerne bliver lavet ud fra de globale skabeloner, og afdelingerne skal benytte underorganisations skabelonerne til deres indhold.
+Underorganisations skabeloner kan laves af organisationsadministratorer og underorganisationsadministrator for hver enkelt underorganisation. Skabelonerne bliver lavet ud fra de globale skabeloner, og afdelingerne skal benytte underorganisations skabelonerne til deres indhold.
 
 Du kan tilgå underorganisation skabeloner ved at klikke på **Administrer Skabeloner** på [organisationsoversigten](#03_Organisation_Overview#32-underorganisationsadministrator-visning). For at oprette en skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor det skal vælges, hvilken global skabelon skabelonen skal bygges ud fra. Derudover kan der gives et navn og varighed til skabelonen. Det er muligt at filtrere udvalget af globale skabeloner ud fra kategori, tags, størrelsesforhold eller ved at søge efter skabelonen.
 

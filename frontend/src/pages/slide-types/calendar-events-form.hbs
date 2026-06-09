@@ -1,0 +1,99 @@
+{{!-- SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> --}}
+{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
+
+{{#*inline "size-options"}}
+    <option value="16">{% trans "Small"%}</option>
+    <option selected value="18">{% trans "Default"%}</option>
+    <option value="20">{% trans "Medium"%}</option>
+    <option value="24">{% trans "Large"%}</option>
+    <option value="28">{% trans "XL"%}</option>
+    <option value="32">{% trans "2XL"%}</option>
+{{/inline}}
+
+<div>
+    <div class="card-body">
+        <!-- Description Section -->
+        <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>{% trans "About this widget:" %}</strong>
+            {% trans "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file." %}
+        </div>
+
+        <!-- ICS URL -->
+        <div class="mb-4">
+            <label for="calendar-events-ics-url" class="form-label">
+                {% trans "ICS Calendar URL" %} <span class="text-danger">*</span>
+            </label>
+            <input type="url" id="calendar-events-ics-url" class="form-control border-gray"
+                placeholder="https://example.com/calendar.ics" required />
+            <div class="form-text">
+                {% trans "The URL must point to a publicly accessible ICS file." %}
+            </div>
+        </div>
+
+        <!-- Max days -->
+        <div class="mb-4">
+            <label for="calendar-events-max-days" class="form-label">
+                {% trans "Number of days to display (From today):" %}
+            </label>
+            <input type="number" id="calendar-events-max-days" class="form-control border-gray" min="1" max="365"
+                value="7" />
+            <div class="form-text">
+                {% trans "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days." %}
+            </div>
+        </div>
+
+        <div class="row mb-4 px-2">
+            <span class="border border-gray"></span>
+        </div>
+
+        <!-- Appearance settings -->
+        <div class="mb-4">
+            <label for="calendar-events-day-header-font-size"
+                class="form-label mb-1">{% trans "Font size of the day header:" %}</label>
+
+            <select id="calendar-events-day-header-font-size" class="form-select border-gray">
+                {{> size-options}}
+            </select>
+        </div>
+
+        <div class="mb-4">
+            <label for="calendar-events-event-header-font-size"
+                class="form-label mb-1">{% trans "Font size of the event:" %}</label>
+
+            <select id="calendar-events-event-header-font-size" class="form-select border-gray">
+                {{> size-options}}
+            </select>
+        </div>
+
+        <div class="mb-4">
+            <label for="calendar-events-theme" class="form-label mb-1">{% trans "Theme" %}:</label>
+            <select id="calendar-events-theme" class="form-select border-gray">
+                <option value="light">{% trans "Light" %}</option>
+                <option value="dark">{% trans "Dark" %}</option>
+            </select>
+        </div>
+
+        <!-- Layout behavior (scroll/marquee or static) -->
+        <div class="mb-4">
+            <label for="layout-behavior" class="form-label">{% trans "Layout" %}:</label>
+            <select id="layout-behavior" class="form-select border-gray">
+                <option value="scroll">{% trans "Scrolling list" %}</option>
+                <option value="static">{% trans "Static list" %}</option>
+            </select>
+            <div class="form-text">
+                {% trans "Show events in a scrolling or static list. If static is selected, only the number of events that there is room for in the element will be visible." %}
+            </div>
+        </div>
+
+        <!-- Scroll speed-->
+        <div class="mb-4" id="scroll-speed-container">
+            <label for="scroll-speed" class="form-label">{% trans "Scroll speed" %}:</label>
+            <div class="d-flex align-items-center">
+                <input id="scroll-speed-input" type="range" min="1" max="10" step="1" value="4" class="form-range me-3">
+                <span id="scroll-speed-display">4</span>
+            </div>
+            <div class="form-text">{% trans "Higher values = faster scrolling. Adjust to taste." %}</div>
+        </div>
+    </div>
+</div>

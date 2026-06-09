@@ -27,7 +27,6 @@ import {
   getSelectedTagFilters,
   renderAspectRatioFilters,
   getSelectedAspectRatios,
-  clearPreviewAndInfo,
   renderTemplatePreview,
   selectTemplate as selectTemplateHelper,
   sortFilteredTemplates,
@@ -90,9 +89,15 @@ function applyTemplateFilters(modal) {
     ? searchItems(query, globalTemplatesCache, templateMiniSearcher)
     : [...globalTemplatesCache];
 
-  const selectedCategories = getSelectedCategoryFilterIds(modal, "unified-category-filter");
+  const selectedCategories = getSelectedCategoryFilterIds(
+    modal,
+    "unified-category-filter",
+  );
   const selectedTags = getSelectedTagFilters(modal, "unified-tag-filter");
-  const selectedAspectRatios = getSelectedAspectRatios(modal, "unified-aspect-filter");
+  const selectedAspectRatios = getSelectedAspectRatios(
+    modal,
+    "unified-aspect-filter",
+  );
 
   filteredTemplates = searchResults.filter((template) => {
     const categoryId = template.category ? template.category.id : null;
@@ -104,11 +109,13 @@ function applyTemplateFilters(modal) {
       return false;
     }
 
-    const passesTagFilter = !selectedTags.length || (template.tags || []).some((tag) => {
-      const tagId = typeof tag === "string" ? tag : String(tag.id);
-      const tagName = typeof tag === "string" ? tag : tag.name;
-      return selectedTags.includes(tagId) || selectedTags.includes(tagName);
-    });
+    const passesTagFilter =
+      !selectedTags.length ||
+      (template.tags || []).some((tag) => {
+        const tagId = typeof tag === "string" ? tag : String(tag.id);
+        const tagName = typeof tag === "string" ? tag : tag.name;
+        return selectedTags.includes(tagId) || selectedTags.includes(tagName);
+      });
 
     if (!passesTagFilter) {
       return false;
@@ -124,15 +131,20 @@ function applyTemplateFilters(modal) {
 
   const sorted = sortFilteredTemplates(filteredTemplates, currentSort);
   filteredTemplates = sorted;
-  
-  renderTemplateTable(modal, filteredTemplates, (template) => selectTemplate(template, modal), {
-    showAspectRatio: true,
-  });
+
+  renderTemplateTable(
+    modal,
+    filteredTemplates,
+    (template) => selectTemplate(template, modal),
+    {
+      showAspectRatio: true,
+    },
+  );
 
   // Preserve or select first template
   const preservedSelection =
     selectedTemplate &&
-      filteredTemplates.some((template) => template.id === selectedTemplate.id)
+    filteredTemplates.some((template) => template.id === selectedTemplate.id)
       ? selectedTemplate
       : null;
 
@@ -150,32 +162,37 @@ function initializeTemplateInteractions(modal, templates) {
   currentSort = { column: "name", order: "asc" };
 
   buildTemplateSearchIndex(templateMiniSearcher, globalTemplatesCache);
-  
+
   renderCategoryFilters(modal, globalTemplatesCache, {
     checkboxClass: "unified-category-filter",
     idPrefix: "suborg-cat-",
     onChangeCallback: () => applyTemplateFilters(modal),
   });
-  
+
   renderTagsFilters(modal, globalTemplatesCache, {
     checkboxClass: "unified-tag-filter",
     idPrefix: "tag-",
     onChangeCallback: () => applyTemplateFilters(modal),
   });
-  
+
   renderAspectRatioFilters(modal, globalTemplatesCache, {
     checkboxClass: "unified-aspect-filter",
     idPrefix: "unified-aspect-",
     onChangeCallback: () => applyTemplateFilters(modal),
   });
-  
+
   attachSortHandlers(modal, currentSort, (newSortState) => {
     currentSort = newSortState;
     const sorted = sortFilteredTemplates(filteredTemplates, currentSort);
     filteredTemplates = sorted;
-    renderTemplateTable(modal, filteredTemplates, (template) => selectTemplate(template, modal), {
-      showAspectRatio: true,
-    });
+    renderTemplateTable(
+      modal,
+      filteredTemplates,
+      (template) => selectTemplate(template, modal),
+      {
+        showAspectRatio: true,
+      },
+    );
   });
 
   const searchInput = modal.querySelector("#templateSearch");
@@ -207,7 +224,6 @@ function restoreResolution(resolution) {
       updateAspectRatioDisplay();
       scaleAllSlides();
       updateAllSlidesZoom();
-
     } catch (err) {
       console.warn("Could not fully restore resolution UI:", err);
     }
@@ -316,47 +332,53 @@ export async function openCreateSuborgTemplateModal(suborgId) {
   const createBtn = modal.querySelector("#unifiedSaveSlideBtn");
   if (createBtn && !createBtn.dataset.createHandlerAttached) {
     createBtn.addEventListener("click", async () => {
-    if (!selectedTemplate) {
-      showToast(gettext("Please select a global template."), "Warning");
-      return;
-    }
-    const manualNameElement = modal.querySelector("#templateSlideName");
-    const manualName = manualNameElement ? manualNameElement.value.trim() : "";
-    const slideName = manualName
-      ? manualName
-      : selectedTemplate.name + gettext(" (Copy)");
-
-    try {
-      createBtn.disabled = true;
-      createBtn.innerHTML = '<span class="material-symbols-outlined">hourglass_empty</span> ' + gettext("Creating...");
-
-      const newTemplate = await createSuborgTemplate(
-        currentSuborgId,
-        selectedTemplate.id,
-        slideName,
-      );
-
-      showToast(gettext("Template created successfully!"), "Success");
-
-      // Clear saved resolution since template was created successfully
-      savedResolution = null;
-
-      // Close modal
-      const bsModal = bootstrap.Modal.getInstance(modal);
-      if (bsModal) {
-        bsModal.hide();
+      if (!selectedTemplate) {
+        showToast(gettext("Please select a global template."), "Warning");
+        return;
       }
+      const manualNameElement = modal.querySelector("#templateSlideName");
+      const manualName = manualNameElement
+        ? manualNameElement.value.trim()
+        : "";
+      const slideName = manualName
+        ? manualName
+        : selectedTemplate.name + gettext(" (Copy)");
 
-      // Refresh template list and automatically select the newly created template
-      await fetchAllSuborgTemplatesAndPopulateStore(
-        currentSuborgId,
-        newTemplate.id,
-      );
-    } catch (err) {
-      showToast(gettext("Error creating template: ") + err.message, "Error");
-      createBtn.disabled = false;
-      createBtn.innerHTML = '<span class="material-symbols-outlined">add</span> ' + gettext("Add Slide");
-    }
+      try {
+        createBtn.disabled = true;
+        createBtn.innerHTML =
+          '<span class="material-symbols-outlined">hourglass_empty</span> ' +
+          gettext("Creating...");
+
+        const newTemplate = await createSuborgTemplate(
+          currentSuborgId,
+          selectedTemplate.id,
+          slideName,
+        );
+
+        showToast(gettext("Template created successfully!"), "Success");
+
+        // Clear saved resolution since template was created successfully
+        savedResolution = null;
+
+        // Close modal
+        const bsModal = bootstrap.Modal.getInstance(modal);
+        if (bsModal) {
+          bsModal.hide();
+        }
+
+        // Refresh template list and automatically select the newly created template
+        await fetchAllSuborgTemplatesAndPopulateStore(
+          currentSuborgId,
+          newTemplate.id,
+        );
+      } catch (err) {
+        showToast(gettext("Error creating template: ") + err.message, "Error");
+        createBtn.disabled = false;
+        createBtn.innerHTML =
+          '<span class="material-symbols-outlined">add</span> ' +
+          gettext("Add Slide");
+      }
     });
     createBtn.dataset.createHandlerAttached = "true";
   }
@@ -381,7 +403,9 @@ export async function openCreateSuborgTemplateModal(suborgId) {
       // Reset button state when modal is opened
       if (createBtn) {
         createBtn.disabled = false;
-        createBtn.innerHTML = '<span class="material-symbols-outlined">add</span> ' + gettext("Add Slide");
+        createBtn.innerHTML =
+          '<span class="material-symbols-outlined">add</span> ' +
+          gettext("Add Slide");
       }
 
       const nameInput = modal.querySelector("#templateSlideName");

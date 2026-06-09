@@ -7,7 +7,10 @@ import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
 /**
@@ -15,6 +18,33 @@ import * as bootstrap from "bootstrap";
  * Each key corresponds to a shape name, and the value is a function that returns
  * the inner SVG element string when provided with the common attributes.
  */
+export const SHAPE_LABELS = {
+  circle: gettext("Circle"),
+  square: gettext("Square"),
+  triangle: gettext("Triangle"),
+  "right-triangle": gettext("Right Triangle"),
+  "right-arrow": gettext("Right Arrow"),
+  "left-arrow": gettext("Left Arrow"),
+  "up-arrow": gettext("Up Arrow"),
+  "down-arrow": gettext("Down Arrow"),
+  diamond: gettext("Diamond"),
+  pentagon: gettext("Pentagon"),
+  hexagon: gettext("Hexagon"),
+  star: gettext("Star"),
+  heart: gettext("Heart"),
+  plus: gettext("Plus"),
+  ellipse: gettext("Ellipse"),
+  parallelogram: gettext("Parallelogram"),
+  "straight-parallelogram": gettext("Straight Parallelogram"),
+  "straight-parallelogram-inverse": gettext("Straight Parallelogram Inverse"),
+  "angled-top-square": gettext("Angled Top Square"),
+  trapezoid: gettext("Trapezoid"),
+  semicircle: gettext("Semicircle"),
+  octagon: gettext("Octagon"),
+  cloud: gettext("Cloud"),
+  "half-triangle": gettext("Half Triangle"),
+};
+
 export const shapeMap = {
   circle: (attrs) => `<circle cx="50" cy="50" r="50" ${attrs}/>`,
   square: (attrs) => `<rect x="0" y="0" width="100" height="100" ${attrs}/>`,
@@ -92,7 +122,7 @@ export function getShapeSVG(
   const scale = (100 - strokeWidth) / 100;
 
   // Compute preserveAspectRatio based on fitMode and alignment.
-  let preserveValue = "";
+  let preserveValue;
   if (fitMode === "stretch") {
     preserveValue = "none";
   } else {
@@ -134,7 +164,7 @@ export function getShapeSVG(
 
   // Select the shape SVG from the shapeMap or fallback to square.
   const key = shape.toLowerCase();
-  let shapeElement = "";
+  let shapeElement;
   if (shapeMap[key]) {
     shapeElement = shapeMap[key](commonAttributes);
   } else {
@@ -158,15 +188,18 @@ export function getShapeSVG(
 /**
  * Adds a new shape element to the current slide.
  * Defaults to a right-arrow with preset properties.
+ * Also the entry point for the "Add Element" menu.
  */
-function addShapeElement() {
-  if (store.currentSlideIndex < 0) return;
+export function addShapeElement() {
   pushCurrentSlideState();
 
   const defaultFill = "#000000";
   const defaultStroke = "#000000";
-  const defaultSize = GridUtils.getDefaultElementSize('medium');
-  const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+  const defaultSize = getDefaultElementSize("medium");
+  const centeredPos = getCenteredPosition(
+    defaultSize.width,
+    defaultSize.height,
+  );
 
   const newShape = {
     id: store.elementIdCounter++,
@@ -202,9 +235,6 @@ export function _renderShape(el, container) {
   // `container` is the wrapper element from `_renderSlideElement`.
   // It already has id, classes, grid styles, and a resizer.
   // This function populates it with content specific to a shape element.
-  container.style.width = "100%";
-  container.style.height = "100%";
-
   const svgContainer = document.createElement("div");
   svgContainer.style.width = "100%";
   svgContainer.style.height = "100%";
@@ -229,11 +259,6 @@ export function _renderShape(el, container) {
  * Initializes the shape element functionality, including setting up the toolbar and the popover.
  */
 export function initShape() {
-  // Hook up the "Add Shape" button.
-  const shapeTopOption = document.querySelector('[data-type="shapes"]');
-  if (shapeTopOption) {
-    shapeTopOption.addEventListener("click", addShapeElement);
-  }
   // Setup the shape toolbar by wiring the existing HBS structure.
   const shapeToolbar = document.querySelector(".shape-element-toolbar");
   if (shapeToolbar) {
@@ -248,9 +273,6 @@ export function initShape() {
 
     // Find elements created by the HBS template
     const shapeTypePopoverBtn = shapeToolbar.querySelector("#shape-change-btn");
-    const popoverContentHolder = shapeToolbar.querySelector(
-      "[data-shape-popover-content]",
-    );
     const fillBtn = shapeToolbar.querySelector("#shape-fill-btn");
     const outlineBtn = shapeToolbar.querySelector("#shape-outline-btn");
     const outlineToggleBtn = shapeToolbar.querySelector(
@@ -293,7 +315,7 @@ export function initShape() {
         10,
         false,
       );
-      btn.title = gettext(shapeType);
+      btn.title = SHAPE_LABELS[shapeType] || shapeType;
       // expose the shape type for delegated handling
       btn.dataset.shapeType = shapeType;
       shapeTypeContent.appendChild(btn);

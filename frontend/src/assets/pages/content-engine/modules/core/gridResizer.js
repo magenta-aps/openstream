@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { queryParams } from "../../../../utils/utils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
-import { GRID_CONFIG, GridUtils, getDragSnapSteps } from "../config/gridConfig.js";
-import { updateGridInfo, clearGridInfo } from "../utils/statusBar.js";
+import { getDragSnapSteps } from "../config/gridConfig.js";
 
 export function makeDraggable(el, dataObj) {
-  let initialOffsetCol, initialOffsetRow;
+  let initialOffsetX, initialOffsetY;
   let startX, startY;
   let hasDragged = false; // flag to track if movement has occurred
 
@@ -25,22 +23,18 @@ export function makeDraggable(el, dataObj) {
     e.preventDefault();
     startX = e.clientX;
     startY = e.clientY;
-    const gridRect = el.parentElement.getBoundingClientRect();
+    const containerRect = el.parentElement.getBoundingClientRect();
 
-    // Calculate cell dimensions fresh each time to ensure current scale is used
-    const originalCellWidth = GridUtils.getCellWidth(store.emulatedWidth);
-    const originalCellHeight = GridUtils.getCellHeight(store.emulatedHeight);
-    const effectiveCellWidth = originalCellWidth * store.currentScale;
-    const effectiveCellHeight = originalCellHeight * store.currentScale;
-
-    const mouseCol =
-      Math.floor((e.clientX - gridRect.left) / effectiveCellWidth) + 1;
-    const mouseRow =
-      Math.floor((e.clientY - gridRect.top) / effectiveCellHeight) + 1;
-    const currentCol = parseInt(el.style.gridColumnStart);
-    const currentRow = parseInt(el.style.gridRowStart);
-    initialOffsetCol = mouseCol - currentCol;
-    initialOffsetRow = mouseRow - currentRow;
+    const mouseX = Math.floor(
+      (e.clientX - containerRect.left) / store.currentScale,
+    );
+    const mouseY = Math.floor(
+      (e.clientY - containerRect.top) / store.currentScale,
+    );
+    const currentLeft = parseInt(el.style.left) || 0;
+    const currentTop = parseInt(el.style.top) || 0;
+    initialOffsetX = mouseX - currentLeft;
+    initialOffsetY = mouseY - currentTop;
     hasDragged = false;
     document.addEventListener("mousemove", elementDrag);
     document.addEventListener("mouseup", stopElementDrag);
@@ -57,89 +51,63 @@ export function makeDraggable(el, dataObj) {
         hasDragged = true;
       }
     }
-    const gridRect = el.parentElement.getBoundingClientRect();
+    const containerRect = el.parentElement.getBoundingClientRect();
 
-    // Calculate cell dimensions fresh each time to ensure current scale is used
-    const originalCellWidth = GridUtils.getCellWidth(store.emulatedWidth);
-    const originalCellHeight = GridUtils.getCellHeight(store.emulatedHeight);
-    const effectiveCellWidth = originalCellWidth * store.currentScale;
-    const effectiveCellHeight = originalCellHeight * store.currentScale;
-
-    let mouseCol =
-      Math.floor((e.clientX - gridRect.left) / effectiveCellWidth) + 1;
-    let mouseRow =
-      Math.floor((e.clientY - gridRect.top) / effectiveCellHeight) + 1;
-    let newCol = mouseCol - initialOffsetCol;
-    let newRow = mouseRow - initialOffsetRow;
-
-    let currentColSpan = parseInt(
-      el.style.gridColumnEnd.replace("span", "").trim(),
+    const mouseX = Math.floor(
+      (e.clientX - containerRect.left) / store.currentScale,
     );
-    let currentRowSpan = parseInt(
-      el.style.gridRowEnd.replace("span", "").trim(),
+    const mouseY = Math.floor(
+      (e.clientY - containerRect.top) / store.currentScale,
     );
+    let newX = mouseX - initialOffsetX;
+    let newY = mouseY - initialOffsetY;
+
+    let currentWidth = parseInt(el.style.width) || dataObj.gridWidth;
+    let currentHeight = parseInt(el.style.height) || dataObj.gridHeight;
 
     const { x: snapX, y: snapY } = getDragSnapSteps();
 
-    // Auto-resize to nearest snap step
+    // Auto-snap size to nearest snap step so misaligned elements align on first drag
     if (snapX > 1) {
-      const snappedWidth = Math.round(currentColSpan / snapX) * snapX;
-      const newWidth = Math.max(
+      const snappedWidth = Math.max(
         snapX,
-        Math.min(snappedWidth, GRID_CONFIG.COLUMNS),
+        Math.min(Math.round(currentWidth / snapX) * snapX, store.emulatedWidth),
       );
-      if (newWidth !== currentColSpan) {
-        currentColSpan = newWidth;
-        el.style.gridColumnEnd = `span ${newWidth}`;
+      if (snappedWidth !== currentWidth) {
+        currentWidth = snappedWidth;
+        el.style.width = snappedWidth + "px";
       }
     }
-
     if (snapY > 1) {
-      const snappedHeight = Math.round(currentRowSpan / snapY) * snapY;
-      const newHeight = Math.max(
+      const snappedHeight = Math.max(
         snapY,
-        Math.min(snappedHeight, GRID_CONFIG.ROWS),
+        Math.min(
+          Math.round(currentHeight / snapY) * snapY,
+          store.emulatedHeight,
+        ),
       );
-      if (newHeight !== currentRowSpan) {
-        currentRowSpan = newHeight;
-        el.style.gridRowEnd = `span ${newHeight}`;
+      if (snappedHeight !== currentHeight) {
+        currentHeight = snappedHeight;
+        el.style.height = snappedHeight + "px";
       }
     }
 
-    const maxColStart = GRID_CONFIG.COLUMNS - currentColSpan + 1;
-    const maxRowStart = GRID_CONFIG.ROWS - currentRowSpan + 1;
-    newCol = Math.max(1, Math.min(newCol, maxColStart));
-    newRow = Math.max(1, Math.min(newRow, maxRowStart));
+    const maxX = store.emulatedWidth - currentWidth;
+    const maxY = store.emulatedHeight - currentHeight;
 
     if (snapX > 1) {
-      const normalizedX = newCol - 1;
-      const snappedX = Math.round(normalizedX / snapX) * snapX;
-      newCol = Math.max(1, Math.min(snappedX + 1, maxColStart));
+      newX = Math.max(0, Math.min(Math.round(newX / snapX) * snapX, maxX));
     }
     if (snapY > 1) {
-      const normalizedY = newRow - 1;
-      const snappedY = Math.round(normalizedY / snapY) * snapY;
-      newRow = Math.max(1, Math.min(snappedY + 1, maxRowStart));
+      newY = Math.max(0, Math.min(Math.round(newY / snapY) * snapY, maxY));
     }
 
-    // Update element position
-    el.style.gridColumnStart = newCol;
-    el.style.gridRowStart = newRow;
+    el.style.left = newX + "px";
+    el.style.top = newY + "px";
 
     // Update resize handle position if it exists
     if (el._updateResizerPosition) {
       el._updateResizerPosition();
-    }
-
-    // Show grid info in status bar while dragging
-    if (hasDragged) {
-      const info = GridUtils.formatGridInfoCompact(
-        newCol - 1, // Convert to 0-based
-        newRow - 1, // Convert to 0-based
-        currentColSpan,
-        currentRowSpan,
-      );
-      updateGridInfo(info);
     }
   }
 
@@ -153,15 +121,10 @@ export function makeDraggable(el, dataObj) {
     }
 
     if (hasDragged) {
-      // Commit final position and size to data object
-      dataObj.gridX = parseInt(el.style.gridColumnStart) - 1;
-      dataObj.gridY = parseInt(el.style.gridRowStart) - 1;
-      dataObj.gridWidth = parseInt(
-        el.style.gridColumnEnd.replace("span", "").trim(),
-      );
-      dataObj.gridHeight = parseInt(
-        el.style.gridRowEnd.replace("span", "").trim(),
-      );
+      dataObj.gridX = parseInt(el.style.left) || 0;
+      dataObj.gridY = parseInt(el.style.top) || 0;
+      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
+      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
 
       requestAnimationFrame(() => {
         if (document.body.contains(el)) {
@@ -203,45 +166,31 @@ export function makeResizable(el, dataObj, options = {}) {
     startY,
     startWidth,
     startHeight,
-    startColStart,
-    startRowStart,
+    startLeft,
+    startTop,
     startRight,
     startBottom,
     activeDirection;
   let hasResized = false;
 
-  const parseSpan = (value) => {
-    if (!value) return NaN;
-    const parsed = parseInt(String(value).replace("span", "").trim(), 10);
-    return Number.isFinite(parsed) ? parsed : NaN;
+  const getCurrentLeft = () => {
+    const parsed = parseInt(el.style.left, 10);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridX || 0;
   };
 
-  const getCurrentColStart = () => {
-    const parsed = parseInt(el.style.gridColumnStart, 10);
-    if (Number.isFinite(parsed)) return parsed;
-    if (typeof dataObj.gridX === "number") return dataObj.gridX + 1;
-    return 1;
-  };
-
-  const getCurrentRowStart = () => {
-    const parsed = parseInt(el.style.gridRowStart, 10);
-    if (Number.isFinite(parsed)) return parsed;
-    if (typeof dataObj.gridY === "number") return dataObj.gridY + 1;
-    return 1;
+  const getCurrentTop = () => {
+    const parsed = parseInt(el.style.top, 10);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridY || 0;
   };
 
   const getCurrentWidth = () => {
-    const parsed = parseSpan(el.style.gridColumnEnd);
-    if (Number.isFinite(parsed)) return parsed;
-    if (typeof dataObj.gridWidth === "number") return dataObj.gridWidth;
-    return 1;
+    const parsed = parseInt(el.style.width, 10);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridWidth || 1;
   };
 
   const getCurrentHeight = () => {
-    const parsed = parseSpan(el.style.gridRowEnd);
-    if (Number.isFinite(parsed)) return parsed;
-    if (typeof dataObj.gridHeight === "number") return dataObj.gridHeight;
-    return 1;
+    const parsed = parseInt(el.style.height, 10);
+    return Number.isFinite(parsed) ? parsed : dataObj.gridHeight || 1;
   };
 
   function initResize(e, direction) {
@@ -257,10 +206,10 @@ export function makeResizable(el, dataObj, options = {}) {
     startY = e.clientY;
     startWidth = getCurrentWidth();
     startHeight = getCurrentHeight();
-    startColStart = getCurrentColStart();
-    startRowStart = getCurrentRowStart();
-    startRight = startColStart + startWidth - 1;
-    startBottom = startRowStart + startHeight - 1;
+    startLeft = getCurrentLeft();
+    startTop = getCurrentTop();
+    startRight = startLeft + startWidth;
+    startBottom = startTop + startHeight;
     activeDirection = direction || "se";
     hasResized = false;
     document.addEventListener("mousemove", resizeElement);
@@ -272,162 +221,114 @@ export function makeResizable(el, dataObj, options = {}) {
       cancelAnimationFrame(animationFrameId);
     }
     animationFrameId = requestAnimationFrame(() => {
-      const originalCellWidth = GridUtils.getCellWidth(store.emulatedWidth);
-      const originalCellHeight = GridUtils.getCellHeight(store.emulatedHeight);
-      const effectiveCellWidth = originalCellWidth * store.currentScale;
-      const effectiveCellHeight = originalCellHeight * store.currentScale;
+      const deltaX = Math.trunc((e.clientX - startX) / store.currentScale);
+      const deltaY = Math.trunc((e.clientY - startY) / store.currentScale);
 
-      const deltaX = e.clientX - startX;
-      const deltaY = e.clientY - startY;
-      const deltaCols = Math.trunc(deltaX / effectiveCellWidth);
-      const deltaRows = Math.trunc(deltaY / effectiveCellHeight);
-
-      let newColStart = startColStart;
-      let newRowStart = startRowStart;
+      let newLeft = startLeft;
+      let newTop = startTop;
       let newWidth = startWidth;
       let newHeight = startHeight;
 
+      const { x: snapX, y: snapY } = getDragSnapSteps();
+      const snapping = snapX > 1 || snapY > 1;
+
       if (activeDirection.includes("e")) {
-        newWidth = startWidth + deltaCols;
-        if (newWidth < 1) {
-          newWidth = 1;
-        }
-        if (newColStart + newWidth - 1 > GRID_CONFIG.COLUMNS) {
-          newWidth = GRID_CONFIG.COLUMNS - newColStart + 1;
+        newWidth = Math.max(1, startWidth + deltaX);
+        if (snapping && newLeft + newWidth > store.emulatedWidth) {
+          newWidth = store.emulatedWidth - newLeft;
         }
       }
 
-      // If the element defines a getMinHeight function, use it to determine the minimum allowed height in grid cells; otherwise default to 1
-      const minHeightCells = typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+      // If the element defines a getMinHeight function, use it; otherwise default to 1
+      const minHeight =
+        typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
 
       if (activeDirection.includes("s")) {
-        newHeight = startHeight + deltaRows;
-        if (newHeight < minHeightCells) {
-          newHeight = minHeightCells;
-        }
-        if (newRowStart + newHeight - 1 > GRID_CONFIG.ROWS) {
-          newHeight = GRID_CONFIG.ROWS - newRowStart + 1;
+        newHeight = Math.max(minHeight, startHeight + deltaY);
+        if (snapping && newTop + newHeight > store.emulatedHeight) {
+          newHeight = store.emulatedHeight - newTop;
         }
       }
 
       if (activeDirection.includes("w")) {
-        newColStart = startColStart + deltaCols;
-        if (newColStart < 1) {
-          newColStart = 1;
-        }
-        if (newColStart >= startRight) {
-          newColStart = startRight;
-        }
-        newWidth = startRight - newColStart + 1;
+        newLeft = snapping
+          ? Math.max(0, Math.min(startLeft + deltaX, startRight - 1))
+          : Math.min(startLeft + deltaX, startRight - 1);
+        newWidth = startRight - newLeft;
       }
 
       if (activeDirection.includes("n")) {
-        newRowStart = startRowStart + deltaRows;
-        if (newRowStart < 1) {
-          newRowStart = 1;
-        }
-        if (newRowStart > startBottom - minHeightCells + 1) {
-          newRowStart = startBottom - minHeightCells + 1;
-        }
-        newHeight = startBottom - newRowStart + 1;
+        newTop = snapping
+          ? Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight))
+          : Math.min(startTop + deltaY, startBottom - minHeight);
+        newHeight = startBottom - newTop;
       }
 
-      newWidth = Math.max(1, Math.min(newWidth, GRID_CONFIG.COLUMNS));
-      newHeight = Math.max(minHeightCells, Math.min(newHeight, GRID_CONFIG.ROWS));
-
-      if (newColStart + newWidth - 1 > GRID_CONFIG.COLUMNS) {
-        newColStart = GRID_CONFIG.COLUMNS - newWidth + 1;
+      if (snapping) {
+        newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
+        newHeight = Math.max(
+          minHeight,
+          Math.min(newHeight, store.emulatedHeight),
+        );
+        if (newLeft + newWidth > store.emulatedWidth)
+          newLeft = store.emulatedWidth - newWidth;
+        if (newTop + newHeight > store.emulatedHeight)
+          newTop = store.emulatedHeight - newHeight;
+      } else {
+        newWidth = Math.max(1, newWidth);
+        newHeight = Math.max(minHeight, newHeight);
       }
-      if (newRowStart + newHeight - 1 > GRID_CONFIG.ROWS) {
-        newRowStart = GRID_CONFIG.ROWS - newHeight + 1;
-      }
 
-      const { x: snapX, y: snapY } = getDragSnapSteps();
       const adjustWidth = snapX > 1 && activeDirection.match(/[ew]/);
       const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
 
       if (adjustWidth) {
         const snappedWidth = Math.max(
-          1,
+          snapX,
           Math.round(newWidth / snapX) * snapX,
         );
         if (activeDirection.includes("w")) {
-          const rightEdge = newColStart + newWidth - 1;
-          newWidth = Math.min(snappedWidth, GRID_CONFIG.COLUMNS);
-          newColStart = Math.max(1, rightEdge - newWidth + 1);
-          if (newColStart + newWidth - 1 > GRID_CONFIG.COLUMNS) {
-            newWidth = GRID_CONFIG.COLUMNS - newColStart + 1;
-          }
+          newWidth = Math.min(snappedWidth, store.emulatedWidth);
+          newLeft = Math.max(0, startRight - newWidth);
         } else {
-          newWidth = Math.min(
-            snappedWidth,
-            GRID_CONFIG.COLUMNS - newColStart + 1,
-          );
-          if (newWidth < snapX) {
-            newWidth = snapX;
-          }
+          newWidth = Math.min(snappedWidth, store.emulatedWidth - newLeft);
         }
       }
 
       if (adjustHeight) {
         const snappedHeight = Math.max(
-          1,
+          snapY,
           Math.round(newHeight / snapY) * snapY,
         );
         if (activeDirection.includes("n")) {
-          const bottomEdge = newRowStart + newHeight - 1;
-          newHeight = Math.min(snappedHeight, GRID_CONFIG.ROWS);
-          newRowStart = Math.max(1, bottomEdge - newHeight + 1);
-          if (newRowStart + newHeight - 1 > GRID_CONFIG.ROWS) {
-            newHeight = GRID_CONFIG.ROWS - newRowStart + 1;
-          }
+          newHeight = Math.min(snappedHeight, store.emulatedHeight);
+          newTop = Math.max(0, startBottom - newHeight);
         } else {
-          newHeight = Math.min(
-            snappedHeight,
-            GRID_CONFIG.ROWS - newRowStart + 1,
-          );
-          if (newHeight < snapY) {
-            newHeight = snapY;
-          }
+          newHeight = Math.min(snappedHeight, store.emulatedHeight - newTop);
         }
       }
 
-      const currentCol = getCurrentColStart();
-      const currentRow = getCurrentRowStart();
-      const currentWidth = getCurrentWidth();
-      const currentHeight = getCurrentHeight();
-
       const didChange =
-        newColStart !== currentCol ||
-        newRowStart !== currentRow ||
-        newWidth !== currentWidth ||
-        newHeight !== currentHeight;
+        newLeft !== getCurrentLeft() ||
+        newTop !== getCurrentTop() ||
+        newWidth !== getCurrentWidth() ||
+        newHeight !== getCurrentHeight();
 
       if (!hasResized && didChange) {
         pushCurrentSlideState();
         hasResized = true;
       }
 
-      if (!didChange) {
-        return;
-      }
+      if (!didChange) return;
 
-      el.style.gridColumnStart = newColStart;
-      el.style.gridColumnEnd = `span ${newWidth}`;
-      el.style.gridRowStart = newRowStart;
-      el.style.gridRowEnd = `span ${newHeight}`;
+      el.style.left = newLeft + "px";
+      el.style.top = newTop + "px";
+      el.style.width = newWidth + "px";
+      el.style.height = newHeight + "px";
 
       if (el._updateResizerPosition) {
         el._updateResizerPosition();
       }
-
-      const info = GridUtils.formatGridInfoCompact(
-        newColStart - 1,
-        newRowStart - 1,
-        newWidth,
-        newHeight,
-      );
-      updateGridInfo(info);
     });
   }
 
@@ -437,21 +338,15 @@ export function makeResizable(el, dataObj, options = {}) {
     document.removeEventListener("mouseup", stopResize);
 
     if (hasResized) {
-      dataObj.gridX = parseInt(el.style.gridColumnStart) - 1;
-      dataObj.gridY = parseInt(el.style.gridRowStart) - 1;
-      dataObj.gridWidth = parseInt(
-        el.style.gridColumnEnd.replace("span", "").trim(),
-      );
-      dataObj.gridHeight = parseInt(
-        el.style.gridRowEnd.replace("span", "").trim(),
-      );
+      dataObj.gridX = parseInt(el.style.left) || 0;
+      dataObj.gridY = parseInt(el.style.top) || 0;
+      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
+      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
     }
 
     if (el._updateResizerPosition) {
       el._updateResizerPosition();
     }
-
-    clearGridInfo();
   }
 
   handles.forEach((handle) => {

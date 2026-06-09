@@ -15,10 +15,7 @@ import {
   openSaveAsTemplateModal,
   openEditTemplateMetadataModal,
 } from "../modals/templatesModal.js";
-import {
-  openActivationModal,
-  isSlideActiveNow,
-} from "../modals/activationModal.js";
+import { openActivationModal } from "../modals/activationModal.js";
 import {
   queryParams,
   showToast,
@@ -218,7 +215,7 @@ export function updateSlideSelector() {
     slideItem.dataset.index = storeIndex;
 
     let isActive = true;
-    let generalIndicatorClass = ""; // For the button
+    let generalIndicatorClass; // For the button
     if (slide.activationEnabled) {
       generalIndicatorClass = "btn-success"; // Base color when feature is ON
 
@@ -284,8 +281,7 @@ export function updateSlideSelector() {
     const previewBox = document.createElement("div");
     previewBox.classList.add("preview-box");
     previewBox.style.border = "1px solid #303331";
-    previewBox.style.marginBottom = "5px";
-    previewBox.style.borderRadius = "5px";
+    previewBox.style.marginBottom = "4px";
 
     // Add CSS for aspect ratio display
     const styleElement = document.createElement("style");
@@ -312,7 +308,6 @@ export function updateSlideSelector() {
 
     const slideNameDiv = document.createElement("div");
     slideNameDiv.classList.add("slide-name");
-    slideNameDiv.classList.add("mb-5");
     const slideNameStrong = document.createElement("span");
     slideNameStrong.innerHTML = autoHyphenate(slide.name);
     slideNameDiv.appendChild(slideNameStrong);
@@ -351,7 +346,7 @@ export function updateSlideSelector() {
       slideNameDiv.appendChild(globalBadge);
     }
 
-    slideNameDiv.addEventListener("click", (e) => {
+    slideNameDiv.addEventListener("click", () => {
       if (slideNameDiv.querySelector("input")) return;
 
       const currentName = slide.name;
@@ -409,7 +404,7 @@ export function updateSlideSelector() {
     slideDurationDiv.innerHTML = `<i class="material-symbols-outlined" style="color: var(--secondary);">timer</i>&nbsp;${slide.duration}s`;
     durationTooltipWrapper.appendChild(slideDurationDiv);
 
-    slideDurationDiv.addEventListener("click", (e) => {
+    slideDurationDiv.addEventListener("click", () => {
       if (slideDurationDiv.querySelector("input")) return;
 
       // Force hide tooltip when editing starts
@@ -490,7 +485,7 @@ export function updateSlideSelector() {
 
     calendarTooltipWrapper.appendChild(calendarButton);
 
-    calendarButton.addEventListener("click", (e) => {
+    calendarButton.addEventListener("click", () => {
       openActivationModal(storeIndex);
     });
 
@@ -547,7 +542,7 @@ export function updateSlideSelector() {
         editTemplateMetadataBtn.innerHTML =
           '<i class="material-symbols-outlined" style="vertical-align:middle;">edit_note</i>';
         editTemplateMetadataBtn.title = gettext("Edit Template Details");
-        editTemplateMetadataBtn.addEventListener("click", (e) => {
+        editTemplateMetadataBtn.addEventListener("click", () => {
           openEditTemplateMetadataModal(storeIndex);
         });
         slideDetailsButtons.appendChild(editTemplateMetadataBtn);
@@ -635,12 +630,11 @@ export function updateSlideSelector() {
     }
 
     slideItem.addEventListener("click", () => {
-
       // Don't reload the slide if it's the active slide
       if (store.currentSlideIndex === storeIndex) {
         return;
       }
-      
+
       // If we're in interactive slideshow preview, prevent changing pages
       // more often than once every 2 seconds to avoid rendering bugs.
       if (
@@ -656,11 +650,13 @@ export function updateSlideSelector() {
             // Gentle feedback to the user
             try {
               showToast(gettext("Please wait before changing page."), "Info");
-            } catch (e) {}
+            } catch {
+              // intentional
+            }
             return;
           }
           window.__os_lastInteractivePageChangeAt = now;
-        } catch (e) {
+        } catch {
           // ignore debounce errors and allow navigation
         }
       }
@@ -816,7 +812,7 @@ document.addEventListener("os:templateFiltersChanged", () => {
   updateSlideSelector();
 });
 
-export function reorderSlides(fromIndex, toIndex) {
+function reorderSlides(fromIndex, toIndex) {
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
   store.slides.splice(toIndex, 0, movedSlide);
 

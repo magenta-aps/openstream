@@ -15,14 +15,12 @@ import {
   isConversionSupported,
 } from "../utils/elementTypeConverter.js";
 import Sortable from "sortablejs";
+import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
 
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
-const POPOVER_MARGIN = 8;
-const POPOVER_PREFERRED_WIDTH = 320;
-const POPOVER_MIN_WIDTH = 200;
 const POLL_INTERVAL_MS = 600;
-const NO_ELEMENTS_HTML = `<div class="text-muted small">No elements</div>`;
+const NO_ELEMENTS_HTML = `<div class="text-muted small px-2 py-0">${gettext("No elements")}</div>`;
 
 let globalExpandState = false; // Track global expand/collapse state
 
@@ -30,7 +28,7 @@ function safePushCurrentSlideState() {
   try {
     pushCurrentSlideState();
   } catch (err) {
-    // Undo stack may not be available in all contexts.
+    console.warn("Failed to push undo state:", err);
   }
 }
 
@@ -38,7 +36,7 @@ function safeShowToast(message, level = "Info") {
   try {
     showToast(message, level);
   } catch (err) {
-    // Ignore toast errors outside browser environments.
+    console.warn("Failed to show toast:", err);
   }
 }
 
@@ -225,11 +223,12 @@ function getElementTypeIcon(type) {
     image: "image",
     "tiptap-textbox": "text_fields",
     video: "videocam",
-    "dynamic-element": "dynamic_feed",
+    "dynamic-element": "extension",
     "embed-website": "language",
     shape: "interests",
     mask: "comedy_mask",
-    "html-element": "code",
+    "html-element": "code_xml",
+    html: "code_xml",
     table: "table",
     placeholder: "crop_free",
     qrcode: "qr_code",
@@ -238,7 +237,7 @@ function getElementTypeIcon(type) {
   return iconMap[type] || "help";
 }
 
-function createRenderState(container, openPopovers) {
+function createRenderState(container) {
   const elements = collectSidebarElements();
   return {
     container,
@@ -246,7 +245,6 @@ function createRenderState(container, openPopovers) {
     elements,
     sortedElements: sortElementsForSidebar(elements),
     rankMap: computeZOrderRanks(elements),
-    openPopovers,
     showLinkSelect: isInteractiveEditMode(),
     rerender: renderSlideElementsSidebar,
   };
@@ -278,11 +276,17 @@ function applySidebarCollapsedState(container, collapsed) {
   }
 }
 
+function getElementFallbackName(elData) {
+  if (elData.type === "tiptap-textbox") return gettext("Textbox");
+  if (elData.type === "iframe" && elData.isDynamic && elData.integrationName) {
+    return elData.integrationName;
+  }
+  return elData.type;
+}
+
 function createElementRow(elData, state) {
   const summary = elementSummary(elData);
-  const displayName =
-    elData.name ||
-    (summary.type === "tiptap-textbox" ? gettext("Textbox") : summary.type);
+  const displayName = elData.name || getElementFallbackName(elData);
   const rank = state.rankMap[elData.id] || "-";
   const elementType =
     elData.type === "iframe" && elData.isDynamic
@@ -292,67 +296,56 @@ function createElementRow(elData, state) {
 
   const row = document.createElement("div");
   row.className =
-    "list-group-item px-1 py-1 d-flex justify-content-between align-items-start my-1 border border-dark rounded";
+    "list-group-item px-2 py-0 d-flex flex-column border-0 border-bottom element-row";
   if (elData.isHidden === true) {
     row.classList.add("element-hidden");
   }
   row.dataset.elId = elData.id;
 
   row.innerHTML = `
-    <div class="w-100">
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-sm btn-link p-0 visibility-toggle-btn" type="button" title="${gettext(
-            "Toggle visibility",
-          )}" data-role="visibility-button">
-            <span class="material-symbols-outlined">${elData.isHidden === true ? "visibility_off" : "visibility"}</span>
-          </button>
-          <div class="d-flex align-items-center gap-1" data-role="active-icons"></div>
-        </div>
-        <div class="d-flex align-items-center gap-1">
-          <span class="rank-badge" data-role="rank-badge"></span>
-          <button class="btn btn-sm btn-link p-0 element-settings-btn" type="button" title="${gettext(
-            "Element settings",
-          )}" data-role="settings-button">
-            <span class="material-symbols-outlined">more_vert</span>
-          </button>
-        </div>
-      </div>
-      <div class="fw-bold mb-1 d-flex align-items-center gap-1">
-        <i class="material-symbols-outlined">${iconName}</i>
-        <label class="visually-hidden">${gettext("Name")}</label>
-        <input class="form-control form-control-sm p-0 m-0 border-0 bg-transparent fw-bold" type="text" aria-label="${gettext(
-          "Element name",
-        )}" data-role="name-input" />
-        <button class="btn btn-sm btn-link p-0 details-toggle-btn" type="button" title="${gettext(
-          "Toggle details",
-        )}" data-role="details-toggle">
-          <span class="material-symbols-outlined">expand_more</span>
-        </button>
-      </div>
-      <div class="element-details collapse" data-role="element-details">
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Type")}:</strong>
-          <span data-role="summary-type"></span>
-        </div>
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Size")}:</strong>
-          <span data-role="summary-size"></span>
-        </div>
-        <div class="text-muted small mb-1">
-          <strong>${gettext("Position")}:</strong>
-          <span data-role="summary-position"></span>
-        </div>
-      </div>
-      ${
-        state.showLinkSelect
-          ? `<div class="text-muted small mb-1 link-row-inline" data-role="link-row">
-            <strong>${gettext("Link")}:</strong>
-            <select class="form-select form-select-sm" data-role="link-select"></select>
-          </div>`
-          : ""
-      }
+    <div class="d-flex align-items-center gap-1 w-100" style="min-height:1.5rem;">
+      <button class="btn btn-link p-0 visibility-toggle-btn element-row-icon-btn" type="button" title="${gettext(
+        "Toggle visibility",
+      )}" data-role="visibility-button">
+        <span class="material-symbols-outlined element-row-icon">${elData.isHidden === true ? "visibility_off" : "visibility"}</span>
+      </button>
+      <div class="d-flex align-items-center gap-1 ms-auto" data-role="active-icons"></div>
+      <span class="rank-badge text-muted" data-role="rank-badge"></span>
+      <button class="btn btn-link p-0 details-toggle-btn element-row-icon-btn" type="button" title="${gettext(
+        "Toggle details",
+      )}" data-role="details-toggle">
+        <span class="material-symbols-outlined element-row-icon">expand_more</span>
+      </button>
     </div>
+    <div class="d-flex align-items-center gap-1 ps-1 pb-1" style="min-height:1.25rem;">
+      <i class="material-symbols-outlined element-row-type-icon">${iconName}</i>
+      <label class="visually-hidden">${gettext("Name")}</label>
+      <input class="form-control form-control-sm p-0 m-0 border-0 bg-transparent fw-semibold w-100 element-row-name" type="text" aria-label="${gettext(
+        "Element name",
+      )}" data-role="name-input" />
+    </div>
+    <div class="element-details collapse" data-role="element-details">
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Type")}:</strong>
+        <span data-role="summary-type"></span>
+      </div>
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Size")}:</strong>
+        <span data-role="summary-size"></span>
+      </div>
+      <div class="text-muted small pb-1">
+        <strong>${gettext("Position")}:</strong>
+        <span data-role="summary-position"></span>
+      </div>
+    </div>
+    ${
+      state.showLinkSelect
+        ? `<div class="text-muted small pb-1 link-row-inline" data-role="link-row">
+          <strong>${gettext("Link")}:</strong>
+          <select class="form-select form-select-sm" data-role="link-select"></select>
+        </div>`
+        : ""
+    }
   `;
 
   const iconsContainer = row.querySelector('[data-role="active-icons"]');
@@ -375,278 +368,22 @@ function createElementRow(elData, state) {
   if (posEl) posEl.textContent = summary.pos;
 
   const nameInput = row.querySelector('[data-role="name-input"]');
-  if (nameInput) nameInput.value = gettext(displayName);
+  if (nameInput) nameInput.value = displayName;
 
   const linkSelect = row.querySelector('[data-role="link-select"]');
   if (state.showLinkSelect && linkSelect) {
     populateLinkSelect(linkSelect, elData);
   }
 
-  const popoverInfo = createPopover(elData, displayName);
   attachElementInteractions({
     row,
     elData,
     state,
     nameInput,
     linkSelect,
-    settingsButton: row.querySelector('[data-role="settings-button"]'),
-    popoverInfo,
   });
 
   return row;
-}
-
-function createPopover(elData, displayName) {
-  const popover = document.createElement("div");
-  popover.className = "element-settings-popover";
-  popover.id = `popover-${elData.id}`;
-  popover.style.display = "none";
-
-  const allowPinToggle = isEditMode();
-  const showTemplateLockSetting =
-    isTemplateEditorMode() || isSuborgTemplatesMode();
-
-  const templateLockDescription =
-    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
-      ? gettext(
-          "This element's settings are locked by the parent global template and cannot be unlocked",
-        )
-      : gettext(
-          "Prevent users from modifying this element's position, size, and other settings when using this template",
-        );
-
-  popover.innerHTML = `
-    <div class="popover-header">
-      <strong>${gettext("Element Settings")}</strong>
-      <button class="btn btn-link p-0 popover-close-btn" type="button" title="${gettext(
-        "Close",
-      )}" data-role="popover-close">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="popover-body">
-      <div class="setting-item mb-3">
-        <label class="form-label fw-semibold">${gettext("Name")}</label>
-        <input class="form-control form-control-sm" type="text" placeholder="${gettext(
-          "Element name",
-        )}" data-role="popover-name" />
-      </div>
-      <div class="setting-item mb-3">
-        <label class="form-label fw-semibold">${gettext(
-          "Position & Size",
-        )}</label>
-        <div class="row g-2">
-          <div class="col-6">
-            <label class="form-label small text-muted">${gettext(
-              "X Position",
-            )}</label>
-            <input class="form-control form-control-sm" type="number" data-role="position-x" />
-          </div>
-          <div class="col-6">
-            <label class="form-label small text-muted">${gettext(
-              "Y Position",
-            )}</label>
-            <input class="form-control form-control-sm" type="number" data-role="position-y" />
-          </div>
-          <div class="col-6">
-            <label class="form-label small text-muted">${gettext(
-              "Width",
-            )}</label>
-            <input class="form-control form-control-sm" type="number" data-role="size-width" />
-          </div>
-          <div class="col-6">
-            <label class="form-label small text-muted">${gettext(
-              "Height",
-            )}</label>
-            <input class="form-control form-control-sm" type="number" data-role="size-height" />
-          </div>
-        </div>
-      </div>
-      <hr class="my-3">
-      ${
-        allowPinToggle
-          ? `
-      <div class="setting-item mb-3">
-        <div class="d-flex align-items-start">
-          <input type="checkbox" class="form-check-input me-2 mt-1" data-role="pin-checkbox">
-          <div class="flex-grow-1">
-            <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
-              <span class="material-symbols-outlined small-icon">push_pin</span>
-              ${gettext("Pin element")}
-            </label>
-            <div class="text-muted small">${gettext(
-              "Element appears on all slides",
-            )}</div>
-          </div>
-        </div>
-      </div>
-      `
-          : ""
-      }
-      <div class="setting-item mb-3">
-        <div class="d-flex align-items-start">
-          <input type="checkbox" class="form-check-input me-2 mt-1" data-role="lock-checkbox">
-          <div class="flex-grow-1">
-            <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
-              <span class="material-symbols-outlined small-icon">lock</span>
-              ${gettext("Lock position & size")}
-            </label>
-            <div class="text-muted small">${gettext(
-              "Prevent moving or resizing this element",
-            )}</div>
-          </div>
-        </div>
-      </div>
-      <div class="setting-item mb-3">
-        <div class="d-flex align-items-start">
-          <input type="checkbox" class="form-check-input me-2 mt-1" data-role="block-select-checkbox">
-          <div class="flex-grow-1">
-            <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
-              <span class="material-symbols-outlined small-icon">block</span>
-              ${gettext("Block selection")}
-            </label>
-            <div class="text-muted small">${gettext(
-              "Element cannot be selected on the canvas",
-            )}</div>
-          </div>
-        </div>
-      </div>
-      <div class="setting-item mb-3">
-        <div class="d-flex align-items-start">
-          <input type="checkbox" class="form-check-input me-2 mt-1" data-role="always-on-top-checkbox">
-          <div class="flex-grow-1">
-            <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
-              <span class="material-symbols-outlined small-icon">vertical_align_top</span>
-              ${gettext("Always on top")}
-            </label>
-            <div class="text-muted small">${gettext(
-              "Element stays above all other elements",
-            )}</div>
-          </div>
-        </div>
-      </div>
-      ${
-        showTemplateLockSetting
-          ? `
-      <hr class="my-3">
-      <div class="setting-item template-lock-setting">
-        <div class="d-flex align-items-start">
-          <div class="form-check form-switch w-100">
-            <input class="form-check-input" type="checkbox" role="switch" data-role="force-settings-toggle">
-            <label class="form-check-label fw-semibold d-flex align-items-center gap-1">
-              <span class="material-symbols-outlined small-icon">lock_person</span>
-              ${gettext("Block editing of element settings")}
-            </label>
-            <div class="text-muted small mt-1">${templateLockDescription}</div>
-          </div>
-        </div>
-      </div>
-      `
-          : ""
-      }
-      <hr class="my-3">
-      <div class="setting-item mb-3">
-        <label class="form-label fw-semibold">${gettext("Change element type")}</label>
-        <select class="form-select form-select-sm" data-role="change-element-type"></select>
-      </div>
-      <div class="setting-item">
-        <button class="btn btn-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2" type="button" data-role="delete-button">
-          <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
-          ${gettext("Delete element")}
-        </button>
-      </div>
-    </div>
-  `;
-
-  const controls = {
-    closeButton: popover.querySelector('[data-role="popover-close"]'),
-    nameInput: popover.querySelector('[data-role="popover-name"]'),
-    positionX: popover.querySelector('[data-role="position-x"]'),
-    positionY: popover.querySelector('[data-role="position-y"]'),
-    sizeWidth: popover.querySelector('[data-role="size-width"]'),
-    sizeHeight: popover.querySelector('[data-role="size-height"]'),
-    pinCheckbox: popover.querySelector('[data-role="pin-checkbox"]'),
-    lockCheckbox: popover.querySelector('[data-role="lock-checkbox"]'),
-    blockSelectCheckbox: popover.querySelector(
-      '[data-role="block-select-checkbox"]',
-    ),
-    alwaysOnTopCheckbox: popover.querySelector(
-      '[data-role="always-on-top-checkbox"]',
-    ),
-    forceSettingsToggle: popover.querySelector(
-      '[data-role="force-settings-toggle"]',
-    ),
-    changeTypeSelect: popover.querySelector(
-      '[data-role="change-element-type"]',
-    ),
-    deleteButton: popover.querySelector('[data-role="delete-button"]'),
-  };
-
-  if (controls.nameInput) {
-    controls.nameInput.value = displayName;
-  }
-
-  const hasGridPosition = typeof elData.gridX !== "undefined";
-  if (controls.positionX) {
-    controls.positionX.value = hasGridPosition
-      ? (elData.gridX ?? 0)
-      : (elData.x ?? 0);
-  }
-  if (controls.positionY) {
-    controls.positionY.value = hasGridPosition
-      ? (elData.gridY ?? 0)
-      : (elData.y ?? 0);
-  }
-
-  if (controls.sizeWidth) {
-    controls.sizeWidth.value =
-      typeof elData.gridWidth !== "undefined"
-        ? (elData.gridWidth ?? 0)
-        : (elData.width ?? 0);
-  }
-  if (controls.sizeHeight) {
-    controls.sizeHeight.value =
-      typeof elData.gridHeight !== "undefined"
-        ? (elData.gridHeight ?? 0)
-        : (elData.height ?? 0);
-  }
-
-  if (controls.pinCheckbox) {
-    controls.pinCheckbox.checked = !!elData.isPersistent;
-  }
-  if (controls.lockCheckbox) {
-    controls.lockCheckbox.checked = !!elData.isLocked;
-  }
-  if (controls.blockSelectCheckbox) {
-    controls.blockSelectCheckbox.checked = !!elData.isSelectionBlocked;
-  }
-  if (controls.alwaysOnTopCheckbox) {
-    controls.alwaysOnTopCheckbox.checked = !!elData.isAlwaysOnTop;
-  }
-  if (controls.forceSettingsToggle) {
-    controls.forceSettingsToggle.checked = !!elData.preventSettingsChanges;
-    if (hasParentTemplateLock(elData)) {
-      controls.forceSettingsToggle.disabled = true;
-    }
-  }
-
-  try {
-    document.body.appendChild(popover);
-  } catch (err) {
-    // Ignore environments without a real DOM.
-  }
-
-  registerCleanup(() => {
-    try {
-      if (popover && popover.parentNode) {
-        popover.parentNode.removeChild(popover);
-      }
-    } catch (err) {
-      // ignore cleanup errors
-    }
-  });
-
-  return { popover, controls };
 }
 
 function attachElementInteractions({
@@ -655,10 +392,8 @@ function attachElementInteractions({
   state,
   nameInput,
   linkSelect,
-  settingsButton,
-  popoverInfo,
 }) {
-  if (!row || !popoverInfo) return;
+  if (!row) return;
 
   applyTemplateLockStyling(row, elData);
 
@@ -666,65 +401,18 @@ function attachElementInteractions({
     row.classList.add("active");
   }
 
-  const { popover, controls } = popoverInfo;
-
   setupRowSelection({ row, elData, state });
-  setupPopoverToggle({
-    row,
-    settingsButton,
-    popover,
-    state,
-    closeButton: controls.closeButton,
-  });
   setupVisibilityToggle({
     button: row.querySelector('[data-role="visibility-button"]'),
     elData,
     state,
   });
-
   setupInlineNameEditing({ input: nameInput, elData, state });
-  setupPopoverNameEditing({ input: controls.nameInput, elData, state });
-
-  setupPositionSizeInputs({
-    positionX: controls.positionX,
-    positionY: controls.positionY,
-    sizeWidth: controls.sizeWidth,
-    sizeHeight: controls.sizeHeight,
-    elData,
-    state,
-  });
-
-  setupPinToggle({ checkbox: controls.pinCheckbox, elData, state });
-  setupLockToggle({ checkbox: controls.lockCheckbox, elData, state });
-  setupBlockSelectToggle({
-    checkbox: controls.blockSelectCheckbox,
-    elData,
-    state,
-  });
-  setupAlwaysOnTopToggle({
-    checkbox: controls.alwaysOnTopCheckbox,
-    elData,
-    state,
-  });
-  setupTemplateLockToggle({
-    control: controls.forceSettingsToggle,
-    elData,
-    state,
-  });
-  setupChangeTypeSelect({
-    select: controls.changeTypeSelect,
-    elData,
-    state,
-    popover,
-  });
-  setupDeleteButton({ button: controls.deleteButton, elData, state, popover });
   setupLinkSelect({ select: linkSelect, elData });
   setupDetailsToggle({
     button: row.querySelector('[data-role="details-toggle"]'),
     detailsContainer: row.querySelector('[data-role="element-details"]'),
   });
-
-  preventInternalPopoverPropagation(popover);
 }
 
 function setupRowSelection({ row, elData, state }) {
@@ -733,14 +421,10 @@ function setupRowSelection({ row, elData, state }) {
     const domEl = document.getElementById(`el-${elData.id}`);
     if (!domEl) return;
 
-    if (elData.isSelectionBlocked) {
-      safeShowToast(gettext("Selection is blocked for this element"), "Info");
-      return;
-    }
-
     try {
-      selectElement(domEl, elData);
+      selectElement(domEl, elData, { ignoreSelectionBlock: true });
     } catch (err) {
+      console.warn("selectElement failed, using fallback:", err);
       window.store = window.store || store;
       window.store.selectedElement = domEl;
       window.store.selectedElementData = elData;
@@ -748,46 +432,6 @@ function setupRowSelection({ row, elData, state }) {
 
     state.rerender();
   });
-}
-
-function setupPopoverToggle({
-  row,
-  settingsButton,
-  popover,
-  state,
-  closeButton,
-}) {
-  if (!popover) return;
-
-  const togglePopover = (event) => {
-    event.stopPropagation();
-    event.preventDefault?.();
-    const isVisible = popover.style.display === "block";
-    if (isVisible) {
-      hidePopover(popover, state);
-    } else {
-      closeOtherPopovers(popover, state);
-      showPopover(popover, state);
-    }
-  };
-
-  if (settingsButton) {
-    registerListener(settingsButton, "click", togglePopover);
-  }
-
-  if (row) {
-    registerListener(row, "contextmenu", (event) => {
-      event.preventDefault();
-      togglePopover(event);
-    });
-  }
-
-  if (closeButton) {
-    registerListener(closeButton, "click", (event) => {
-      event.stopPropagation();
-      hidePopover(popover, state);
-    });
-  }
 }
 
 function setupInlineNameEditing({ input, elData, state }) {
@@ -799,7 +443,7 @@ function setupInlineNameEditing({ input, elData, state }) {
 
   const commit = () => {
     const newName = input.value.trim();
-    elData.name = newName || elData.type;
+    elData.name = newName || getElementFallbackName(elData);
     state.rerender();
   };
 
@@ -808,7 +452,7 @@ function setupInlineNameEditing({ input, elData, state }) {
       event.preventDefault();
       input.blur();
     } else if (event.key === "Escape") {
-      input.value = elData.name || elData.type;
+      input.value = elData.name || getElementFallbackName(elData);
       input.blur();
     }
   });
@@ -822,125 +466,78 @@ function setupInlineNameEditing({ input, elData, state }) {
   });
 }
 
-function setupPopoverNameEditing({ input, elData, state }) {
-  if (!input) return;
-
-  // Allow text selection by only stopping click propagation to prevent popover close
-  registerListener(input, "click", stopEventPropagation);
-  // Don't stop mousedown to allow text selection and dragging
-
-  const commit = () => {
-    const newName = input.value.trim();
-    elData.name = newName || elData.type;
-    state.rerender();
-  };
-
-  registerListener(input, "keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      commit();
-    } else if (event.key === "Escape") {
-      input.value = elData.name || elData.type;
-    }
-  });
-
-  registerListener(input, "blur", () => {
-    try {
-      commit();
-    } catch (err) {
-      console.warn("Failed to commit element name from popover", err);
-    }
-  });
-}
-
 function setupPositionSizeInputs({
   positionX,
   positionY,
   sizeWidth,
   sizeHeight,
   elData,
-  state,
 }) {
-  const inputs = [positionX, positionY, sizeWidth, sizeHeight].filter(Boolean);
-  if (!inputs.length) return;
+  const hasGrid = typeof elData.gridX !== "undefined";
+  const hasGridSize =
+    typeof elData.gridWidth !== "undefined" ||
+    typeof elData.gridHeight !== "undefined";
 
-  const resetInputs = () => {
-    if (positionX) {
-      positionX.value =
-        typeof elData.gridX !== "undefined"
-          ? (elData.gridX ?? 0)
-          : (elData.x ?? 0);
-    }
-    if (positionY) {
-      positionY.value =
-        typeof elData.gridY !== "undefined"
-          ? (elData.gridY ?? 0)
-          : (elData.y ?? 0);
-    }
-    if (sizeWidth) {
-      sizeWidth.value =
-        typeof elData.gridWidth !== "undefined"
-          ? (elData.gridWidth ?? 0)
-          : (elData.width ?? 0);
-    }
-    if (sizeHeight) {
-      sizeHeight.value =
-        typeof elData.gridHeight !== "undefined"
-          ? (elData.gridHeight ?? 0)
-          : (elData.height ?? 0);
-    }
-  };
-
-  inputs.forEach((input) => {
+  const bindInput = (input, get, set) => {
+    if (!input) return;
     registerListener(input, "click", stopEventPropagation);
+    registerListener(input, "input", () => {
+      if (isSettingsChangeLocked(elData)) return;
+      set(parseFloat(input.value) || 0);
+      safeUpdateSlideElement(elData);
+    });
     registerListener(input, "keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         input.blur();
       } else if (event.key === "Escape") {
-        resetInputs();
+        input.value = get();
         input.blur();
       }
     });
     registerListener(input, "blur", () => {
-      safePushCurrentSlideState();
-
       if (
         !guardSettingsChange(elData, () => {
-          resetInputs();
+          input.value = get();
         })
-      ) {
+      )
         return;
-      }
-
-      const newX = positionX ? parseFloat(positionX.value) || 0 : null;
-      const newY = positionY ? parseFloat(positionY.value) || 0 : null;
-      const newWidth = sizeWidth ? parseFloat(sizeWidth.value) || 0 : null;
-      const newHeight = sizeHeight ? parseFloat(sizeHeight.value) || 0 : null;
-
-      if (typeof elData.gridX !== "undefined" && newX !== null) {
-        elData.gridX = newX;
-        elData.gridY = newY !== null ? newY : elData.gridY;
-      } else {
-        if (newX !== null) elData.x = newX;
-        if (newY !== null) elData.y = newY;
-      }
-
-      if (
-        typeof elData.gridWidth !== "undefined" ||
-        typeof elData.gridHeight !== "undefined"
-      ) {
-        if (newWidth !== null) elData.gridWidth = newWidth;
-        if (newHeight !== null) elData.gridHeight = newHeight;
-      } else {
-        if (newWidth !== null) elData.width = newWidth;
-        if (newHeight !== null) elData.height = newHeight;
-      }
-
-      safeUpdateSlideElement(elData);
-      state.rerender();
+      safePushCurrentSlideState();
     });
-  });
+  };
+
+  bindInput(
+    positionX,
+    () => (hasGrid ? (elData.gridX ?? 0) : (elData.x ?? 0)),
+    (v) => {
+      if (hasGrid) elData.gridX = v;
+      else elData.x = v;
+    },
+  );
+  bindInput(
+    positionY,
+    () => (hasGrid ? (elData.gridY ?? 0) : (elData.y ?? 0)),
+    (v) => {
+      if (hasGrid) elData.gridY = v;
+      else elData.y = v;
+    },
+  );
+  bindInput(
+    sizeWidth,
+    () => (hasGridSize ? (elData.gridWidth ?? 0) : (elData.width ?? 0)),
+    (v) => {
+      if (hasGridSize) elData.gridWidth = v;
+      else elData.width = v;
+    },
+  );
+  bindInput(
+    sizeHeight,
+    () => (hasGridSize ? (elData.gridHeight ?? 0) : (elData.height ?? 0)),
+    (v) => {
+      if (hasGridSize) elData.gridHeight = v;
+      else elData.height = v;
+    },
+  );
 }
 
 function setupVisibilityToggle({ button, elData, state }) {
@@ -1053,6 +650,17 @@ function setupPinToggle({ checkbox, elData, state }) {
 function setupLockToggle({ checkbox, elData, state }) {
   if (!checkbox) return;
 
+  const panel = checkbox.closest("#element-settings-panel");
+  const setPositionSizeDisabled = (disabled) => {
+    if (!panel) return;
+    ["position-x", "position-y", "size-width", "size-height"].forEach(
+      (role) => {
+        const input = panel.querySelector(`[data-role="${role}"]`);
+        if (input) input.disabled = disabled;
+      },
+    );
+  };
+
   registerListener(checkbox, "click", stopEventPropagation);
   registerListener(checkbox, "change", (event) => {
     event.stopPropagation();
@@ -1067,6 +675,7 @@ function setupLockToggle({ checkbox, elData, state }) {
     }
 
     elData.isLocked = checkbox.checked;
+    setPositionSizeDisabled(elData.isLocked);
     safeUpdateSlideElement(elData);
     state.rerender();
   });
@@ -1180,6 +789,7 @@ function adjustAlwaysOnTopZIndex(elData, elements, shouldBeAlwaysOnTop) {
     try {
       elData.zIndex = getNewZIndex();
     } catch (err) {
+      console.warn("getNewZIndex failed, defaulting to 1:", err);
       elData.zIndex = 1;
     }
   }
@@ -1291,7 +901,9 @@ function populateElementTypeSelect(select, elData, state, popover) {
         (type) => type.type === selectedType,
       );
       safeShowToast(
-        gettext(`Element converted to ${typeInfo?.name || selectedType}`),
+        gettext("Element converted to") +
+          " " +
+          (typeInfo?.name || selectedType),
         "Success",
       );
       state.rerender();
@@ -1332,14 +944,16 @@ function setupDeleteButton({ button, elData, state, popover }) {
       try {
         deselectElement();
       } catch (err) {
-        // Fallback cleanup if deselectElement isn't available for any reason
+        console.warn("deselectElement failed, using fallback cleanup:", err);
         store.selectedElement = null;
         store.selectedElementData = null;
-        document.querySelectorAll(".element-type-toolbar").forEach((toolbar) => {
-          if (toolbar.classList.contains("d-flex")) {
-            toolbar.classList.replace("d-flex", "d-none");
-          }
-        });
+        document
+          .querySelectorAll(".element-type-toolbar")
+          .forEach((toolbar) => {
+            if (toolbar.classList.contains("d-flex")) {
+              toolbar.classList.replace("d-flex", "d-none");
+            }
+          });
       }
     }
 
@@ -1449,54 +1063,8 @@ function populateLinkSelect(select, elData) {
   }
 }
 
-function preventInternalPopoverPropagation(popover) {
-  if (!popover) return;
-  const stop = stopEventPropagation;
-
-  registerListener(popover, "click", stop);
-  registerListener(popover, "pointerdown", stop);
-  registerListener(popover, "focusin", stop);
-
-  const interactiveElements = Array.from(
-    popover.querySelectorAll("input, select, textarea, button"),
-  );
-
-  interactiveElements.forEach((element) => {
-    registerListener(element, "click", stop);
-    registerListener(element, "pointerdown", stop);
-    registerListener(element, "focusin", stop);
-  });
-}
-
 function stopEventPropagation(event) {
   event.stopPropagation();
-}
-
-function showPopover(popover, state, options = {}) {
-  if (!popover) return;
-  const { track = true } = options;
-
-  const maxAllowedWidth = Math.min(
-    POPOVER_PREFERRED_WIDTH,
-    window.innerWidth - POPOVER_MARGIN * 2,
-  );
-  const width = Math.max(POPOVER_MIN_WIDTH, maxAllowedWidth);
-  const height = window.innerHeight - POPOVER_MARGIN * 2;
-
-  popover.style.position = "fixed";
-  popover.style.bottom = `${POPOVER_MARGIN}px`;
-  popover.style.right = `${POPOVER_MARGIN}px`;
-  popover.style.width = `${Math.round(width)}px`;
-  popover.style.height = `${Math.round(height)}px`;
-  popover.style.top = "";
-  popover.style.left = "";
-  popover.style.maxHeight = "";
-  popover.style.overflow = "visible";
-  popover.style.display = "block";
-
-  if (track && state?.openPopovers) {
-    state.openPopovers.add(popover.id);
-  }
 }
 
 function hidePopover(popover, state) {
@@ -1507,57 +1075,30 @@ function hidePopover(popover, state) {
   }
 }
 
-function closeOtherPopovers(currentPopover, state) {
-  try {
-    document.querySelectorAll(".element-settings-popover").forEach((pop) => {
-      if (pop !== currentPopover) {
-        hidePopover(pop, state);
-      }
-    });
-  } catch (err) {
-    // Ignore DOM access issues.
-  }
-}
-
-function restoreOpenPopovers(openPopovers, state) {
-  if (!openPopovers?.size) return;
-  openPopovers.forEach((popoverId) => {
-    const popover = document.getElementById(popoverId);
-    if (popover) {
-      showPopover(popover, state, { track: false });
-    }
-  });
-}
-
-function beginPopoverLifecycle() {
-  const openPopovers = new Set();
-  try {
-    document
-      .querySelectorAll(".element-settings-popover")
-      .forEach((popover) => {
-        if (popover?.style?.display === "block") {
-          openPopovers.add(popover.id);
-        }
-      });
-  } catch (err) {
-    // Ignore DOM access issues.
-  }
-
+/**
+ * Runs all queued popover cleanup functions and clears the queue, then
+ * resets the cleanup registry. Prevents duplicate listeners from accumulating
+ * when the sidebar re-renders on a polling interval.
+ */
+function beginRenderLifecycle() {
   if (Array.isArray(window.__popoverCleanupFunctions)) {
     window.__popoverCleanupFunctions.forEach((fn) => {
       try {
         fn();
       } catch (err) {
-        // Ignore cleanup errors.
+        console.warn("Popover cleanup error:", err);
       }
     });
   }
-
   window.__popoverCleanupFunctions = [];
-
-  return openPopovers;
 }
 
+/**
+ * Registers a cleanup function to be executed when the next render lifecycle begins.
+ * Cleanup functions are stored in a global queue and called by `beginRenderLifecycle()`.
+ *
+ * @param {Function} fn - The cleanup function to register.
+ */
 function registerCleanup(fn) {
   window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
   window.__popoverCleanupFunctions.push(fn);
@@ -1570,7 +1111,7 @@ function registerListener(target, eventName, handler, options) {
     try {
       target.removeEventListener(eventName, handler, options);
     } catch (err) {
-      // Ignore removal errors.
+      console.warn("Failed to remove event listener:", err);
     }
   });
 }
@@ -1595,7 +1136,7 @@ function initSortable(container, state) {
     try {
       window.__slideElementsSortable.destroy();
     } catch (err) {
-      // Ignore destroy errors.
+      console.warn("Failed to destroy sortable:", err);
     }
     window.__slideElementsSortable = null;
   }
@@ -1656,7 +1197,9 @@ function initSortable(container, state) {
           }
         });
 
-        const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(state.elements);
+        const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(
+          state.elements,
+        );
         alwaysOnTopUpdates.forEach((element) => {
           changedElements.set(element.id, element);
         });
@@ -1715,7 +1258,7 @@ function toggleAllDetails(expand) {
 function createExpandCollapseButton() {
   const button = document.createElement("button");
   button.className =
-    "btn btn-sm btn-outline-secondary w-100 mb-2 d-flex align-items-center justify-content-center gap-1";
+    "btn btn-sm btn-outline-secondary w-100 mb-2 d-flex align-items-center justify-content-center gap-1 expand-collapse-all-btn";
   button.type = "button";
   button.dataset.role = "expand-collapse-all";
 
@@ -1764,18 +1307,18 @@ function attachSidebarToggleHandler() {
   });
 }
 
-export function renderSlideElementsSidebar() {
+function renderSlideElementsSidebar() {
   const container = document.getElementById("slide-elements-list");
   if (!container) return;
 
-  const openPopovers = beginPopoverLifecycle();
+  beginRenderLifecycle();
 
-  const state = createRenderState(container, openPopovers);
+  const state = createRenderState(container);
 
   if (!state.elements.length) {
     container.innerHTML = NO_ELEMENTS_HTML;
-    restoreOpenPopovers(state.openPopovers, state);
-    window.__previouslyOpenPopovers = state.openPopovers;
+    renderElementSettingsSidebar();
+    renderElementStyleSidebar();
     return;
   }
 
@@ -1791,8 +1334,8 @@ export function renderSlideElementsSidebar() {
   });
 
   initSortable(container, state);
-  restoreOpenPopovers(state.openPopovers, state);
-  window.__previouslyOpenPopovers = state.openPopovers;
+  renderElementSettingsSidebar();
+  renderElementStyleSidebar();
 }
 
 document.addEventListener("os:slideChanged", () => {
@@ -1848,4 +1391,307 @@ export function initSlideElementsSidebar() {
   startSidebarPolling();
 }
 
-export default initSlideElementsSidebar;
+// --- Element Settings Sidebar ---
+
+function buildSettingsPanelHtml(elData) {
+  const allowPinToggle = isEditMode();
+  const showTemplateLockSetting =
+    isTemplateEditorMode() || isSuborgTemplatesMode();
+
+  const templateLockDescription =
+    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
+      ? gettext(
+          "This element's settings are locked by the parent global template and cannot be unlocked",
+        )
+      : gettext(
+          "Prevent users from modifying this element's position, size, and other settings when using this template",
+        );
+
+  const hasGridPosition = typeof elData.gridX !== "undefined";
+  const posX = hasGridPosition ? (elData.gridX ?? 0) : (elData.x ?? 0);
+  const posY = hasGridPosition ? (elData.gridY ?? 0) : (elData.y ?? 0);
+  const width =
+    typeof elData.gridWidth !== "undefined"
+      ? (elData.gridWidth ?? 0)
+      : (elData.width ?? 0);
+  const height =
+    typeof elData.gridHeight !== "undefined"
+      ? (elData.gridHeight ?? 0)
+      : (elData.height ?? 0);
+
+  return `
+    <div class="setting-item mb-3">
+      <label class="form-label fw-semibold">${gettext("Position & Size")}</label>
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label small text-muted">${gettext("X Position")}</label>
+          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${elData.isLocked ? "disabled" : ""} />
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">${gettext("Y Position")}</label>
+          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${elData.isLocked ? "disabled" : ""} />
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">${gettext("Width")}</label>
+          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${elData.isLocked ? "disabled" : ""} />
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">${gettext("Height")}</label>
+          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${elData.isLocked ? "disabled" : ""} />
+        </div>
+      </div>
+    </div>
+    <hr class="my-3">
+    ${
+      allowPinToggle
+        ? `
+    <div class="setting-item mb-3">
+      <div class="d-flex align-items-start">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isPersistent ? "checked" : ""} data-role="pin-checkbox" id="pin-checkbox">
+        <div class="flex-grow-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="pin-checkbox">
+            <span class="material-symbols-outlined small-icon">push_pin</span>
+            ${gettext("Pin element")}
+          </label>
+          <div class="text-muted small">${gettext("Element appears on all slides")}</div>
+        </div>
+      </div>
+    </div>`
+        : ""
+    }
+    <div class="setting-item mb-3">
+      <div class="d-flex align-items-start">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isLocked ? "checked" : ""} data-role="lock-checkbox" id="lock-checkbox">
+        <div class="flex-grow-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="lock-checkbox">
+            <span class="material-symbols-outlined small-icon">lock</span>
+            ${gettext("Lock position & size")}
+          </label>
+          <div class="text-muted small">${gettext("Prevent moving or resizing this element")}</div>
+        </div>
+      </div>
+    </div>
+    <div class="setting-item mb-3">
+      <div class="d-flex align-items-start">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isSelectionBlocked ? "checked" : ""} data-role="block-select-checkbox" id="block-select-checkbox">
+        <div class="flex-grow-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="block-select-checkbox">
+            <span class="material-symbols-outlined small-icon">block</span>
+            ${gettext("Block selection")}
+          </label>
+          <div class="text-muted small">${gettext("Element cannot be selected on the canvas")}</div>
+        </div>
+      </div>
+    </div>
+    <div class="setting-item mb-3">
+      <div class="d-flex align-items-start">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isAlwaysOnTop ? "checked" : ""} data-role="always-on-top-checkbox" id="always-on-top-checkbox">
+        <div class="flex-grow-1">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="always-on-top-checkbox">
+            <span class="material-symbols-outlined small-icon">vertical_align_top</span>
+            ${gettext("Always on top")}
+          </label>
+          <div class="text-muted small">${gettext("Element stays above all other elements")}</div>
+        </div>
+      </div>
+    </div>
+    ${
+      showTemplateLockSetting
+        ? `
+    <hr class="my-3">
+    <div class="setting-item template-lock-setting">
+      <div class="d-flex align-items-start">
+        <div class="form-check form-switch w-100">
+          <input class="form-check-input" type="checkbox" role="switch" ${elData.preventSettingsChanges ? "checked" : ""} ${hasParentTemplateLock(elData) ? "disabled" : ""} data-role="force-settings-toggle" id="force-settings-toggle">
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="force-settings-toggle">
+            <span class="material-symbols-outlined small-icon">lock_person</span>
+            ${gettext("Block editing of element settings")}
+          </label>
+          <div class="text-muted small mt-1">${templateLockDescription}</div>
+        </div>
+      </div>
+    </div>`
+        : ""
+    }
+    <hr class="my-3">
+    <div class="setting-item mb-3">
+      <label class="form-label fw-semibold">${gettext("Change element type")}</label>
+      <select class="form-select form-select-sm" data-role="change-element-type"></select>
+    </div>
+    <div class="setting-item">
+      <button class="btn btn-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2" type="button" data-role="delete-button">
+        <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+        ${gettext("Delete element")}
+      </button>
+    </div>
+  `;
+}
+
+function renderElementSettingsSidebar() {
+  const panel = document.getElementById("element-settings-panel");
+  if (!panel) return;
+
+  const elData = store.selectedElementData;
+  const isFocused = panel.contains(document.activeElement);
+
+  if (!elData) {
+    if (!isFocused) {
+      panel.innerHTML = `<div class="text-muted small py-2">${gettext("Select an element to view its settings")}</div>`;
+    }
+    return;
+  }
+
+  // Only rebuild HTML when not focused — preserves cursor position and input value mid-edit.
+  // Always re-attach listeners because beginRenderLifecycle() clears them on every poll cycle.
+  if (!isFocused) {
+    panel.innerHTML = buildSettingsPanelHtml(elData);
+  }
+
+  const state = {
+    slide: store.slides?.[store.currentSlideIndex] || null,
+    elements: collectSidebarElements(),
+    rerender: renderSlideElementsSidebar,
+  };
+
+  setupPositionSizeInputs({
+    positionX: panel.querySelector('[data-role="position-x"]'),
+    positionY: panel.querySelector('[data-role="position-y"]'),
+    sizeWidth: panel.querySelector('[data-role="size-width"]'),
+    sizeHeight: panel.querySelector('[data-role="size-height"]'),
+    elData,
+    state,
+  });
+  setupPinToggle({
+    checkbox: panel.querySelector('[data-role="pin-checkbox"]'),
+    elData,
+    state,
+  });
+  setupLockToggle({
+    checkbox: panel.querySelector('[data-role="lock-checkbox"]'),
+    elData,
+    state,
+  });
+  setupBlockSelectToggle({
+    checkbox: panel.querySelector('[data-role="block-select-checkbox"]'),
+    elData,
+    state,
+  });
+  setupAlwaysOnTopToggle({
+    checkbox: panel.querySelector('[data-role="always-on-top-checkbox"]'),
+    elData,
+    state,
+  });
+  setupTemplateLockToggle({
+    control: panel.querySelector('[data-role="force-settings-toggle"]'),
+    elData,
+    state,
+  });
+  setupChangeTypeSelect({
+    select: panel.querySelector('[data-role="change-element-type"]'),
+    elData,
+    state,
+    popover: null,
+  });
+  setupDeleteButton({
+    button: panel.querySelector('[data-role="delete-button"]'),
+    elData,
+    state,
+    popover: null,
+  });
+}
+
+function attachElementSettingsSidebarToggleHandler() {
+  const sidebar = document.querySelector(".element-edit-sidebar");
+  if (!sidebar) return;
+  const btn = sidebar.querySelector(".sidebar-collapse-btn");
+  if (!btn || btn.__osSettingsToggleAttached) return;
+  btn.__osSettingsToggleAttached = true;
+
+  const initIcon = (icon, collapsed) => {
+    if (!icon) return;
+    if (!icon.classList.contains("material-symbols-outlined")) {
+      icon.classList.add("material-symbols-outlined");
+    }
+    icon.textContent = collapsed ? "chevron_left" : "chevron_right";
+  };
+
+  initIcon(
+    btn.querySelector(".collapse-icon"),
+    sidebar.classList.contains("collapsed"),
+  );
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const collapsed = sidebar.classList.toggle("collapsed");
+    initIcon(btn.querySelector(".collapse-icon"), collapsed);
+    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+  });
+}
+
+const ELEMENT_EDIT_SIDEBAR_MIN_WIDTH = 240;
+const ELEMENT_EDIT_SIDEBAR_MAX_WIDTH = 450;
+const ELEMENT_EDIT_SIDEBAR_SESSION_KEY = "os-element-edit-sidebar-width";
+
+function initElementEditSidebarResize(sidebar) {
+  if (!sidebar || sidebar.__resizeInitialized) return;
+  sidebar.__resizeInitialized = true;
+
+  const savedWidth = sessionStorage.getItem(ELEMENT_EDIT_SIDEBAR_SESSION_KEY);
+  if (savedWidth) {
+    const w = parseInt(savedWidth, 10);
+    if (
+      w >= ELEMENT_EDIT_SIDEBAR_MIN_WIDTH &&
+      w <= ELEMENT_EDIT_SIDEBAR_MAX_WIDTH
+    ) {
+      sidebar.style.width = `${w}px`;
+    }
+  }
+
+  const handle = document.createElement("div");
+  handle.className = "sidebar-resize-handle";
+  sidebar.insertBefore(handle, sidebar.firstChild);
+
+  let startX = 0;
+  let startWidth = 0;
+
+  const onMouseMove = (e) => {
+    if (sidebar.classList.contains("collapsed")) return;
+    const dx = startX - e.clientX;
+    const newWidth = Math.min(
+      ELEMENT_EDIT_SIDEBAR_MAX_WIDTH,
+      Math.max(ELEMENT_EDIT_SIDEBAR_MIN_WIDTH, startWidth + dx),
+    );
+    sidebar.style.width = `${newWidth}px`;
+  };
+
+  const onMouseUp = () => {
+    handle.classList.remove("dragging");
+    document.removeEventListener("mousemove", onMouseMove);
+    document.removeEventListener("mouseup", onMouseUp);
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    const w = parseInt(sidebar.style.width, 10);
+    if (w) {
+      sessionStorage.setItem(ELEMENT_EDIT_SIDEBAR_SESSION_KEY, String(w));
+    }
+  };
+
+  handle.addEventListener("mousedown", (e) => {
+    if (sidebar.classList.contains("collapsed")) return;
+    e.preventDefault();
+    startX = e.clientX;
+    startWidth = sidebar.getBoundingClientRect().width;
+    handle.classList.add("dragging");
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "ew-resize";
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  });
+}
+
+export function initElementSettingsSidebar() {
+  renderElementSettingsSidebar();
+  attachElementSettingsSidebarToggleHandler();
+  const sidebar = document.querySelector(".element-edit-sidebar");
+  initElementEditSidebarResize(sidebar);
+}

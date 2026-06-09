@@ -7,10 +7,15 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 const videoExtensionsList = ["mp4", "webm", "gif"];
+// Filters for the unified media modal when picking a video
+const videoFilters = { file_types: videoExtensionsList };
 
 function addVideoElementToSlide(videoId) {
   if (
@@ -39,8 +44,11 @@ function addVideoElementToSlide(videoId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = getDefaultElementSize("medium");
+    const centeredPos = getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newVideo = {
       id: store.elementIdCounter++,
       type: "video",
@@ -63,9 +71,69 @@ function addVideoElementToSlide(videoId) {
   }
 }
 
+const VIDEO_OBJECT_FIT = {
+  scaled: "contain",
+  stretch: "fill",
+  crop: "cover",
+  original: "none",
+};
+
+function initVideoInlineControls() {
+  document.querySelectorAll(".video-align-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.selectedElementForUpdate?.element?.type !== "video") return;
+      pushCurrentSlideState();
+      const pos = `${btn.dataset.h} ${btn.dataset.v}`;
+      window.selectedElementForUpdate.element.objectPosition = pos;
+      const video =
+        window.selectedElementForUpdate.container.querySelector("video");
+      if (video) video.style.objectPosition = pos;
+      updateVideoAlignmentButtons();
+    });
+  });
+
+  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      if (window.selectedElementForUpdate?.element?.type !== "video") return;
+      pushCurrentSlideState();
+      const value = radio.value;
+      window.selectedElementForUpdate.element.sizingMode = value;
+      const video =
+        window.selectedElementForUpdate.container.querySelector("video");
+      if (video) {
+        video.style.objectFit = VIDEO_OBJECT_FIT[value] ?? "contain";
+      }
+      updateVideoSizingButtons();
+    });
+  });
+}
+
+function updateVideoAlignmentButtons() {
+  const pos =
+    window.selectedElementForUpdate?.element?.objectPosition || "center center";
+  const [hAlign, vAlign] = pos.split(" ");
+
+  document.querySelectorAll(".video-align-btn").forEach((btn) => {
+    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
+  });
+}
+
+function updateVideoSizingButtons() {
+  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
+  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
+    radio.checked = radio.value === mode;
+  });
+}
+
+export function setupVideoAlignmentState() {
+  updateVideoAlignmentButtons();
+  updateVideoSizingButtons();
+}
+
 export function initVideoElement() {
-  // Define initial filters for video types
-  const videoFilters = { file_types: videoExtensionsList }; // Use local list
+  initVideoInlineControls();
 
   // Update 'Change Video' button to use the unified modal
   const changeVideoBtn = document.getElementById("change-video-btn");
@@ -87,33 +155,26 @@ export function initVideoElement() {
       }
     });
   }
+}
 
-  // Update 'Add Video' top option to use the unified modal
-  const videoOption = document.querySelector('[data-type="video"]');
-  if (videoOption) {
-    videoOption.addEventListener("click", () => {
-      window.selectedElementForUpdate = null; // Ensure we are adding a new element
+/**
+ * Entry point for the "Add Element" menu: open the media modal to add a new video element.
+ */
+export function handleAddVideo() {
+  window.selectedElementForUpdate = null; // Ensure we are adding a new element
 
-      if (store.currentSlideIndex === -1) {
-        showToast(gettext("Please select a slide first!"), "Error");
-        return;
-      }
-      // Call the unified modal, passing the video-specific callback and filters
-      displayMediaModal(
-        1,
-        addVideoElementToSlide,
-        videoFilters,
-        gettext("Video"),
-      );
-    });
-  }
+  // Call the unified modal, passing the video-specific callback and filters
+  displayMediaModal(1, addVideoElementToSlide, videoFilters, gettext("Video"));
 }
 
 export function _renderVideo(el, container) {
   const video = document.createElement("video");
   video.style.width = "100%";
   video.style.height = "100%";
-  video.style.objectFit = "contain";
+  if (!el.sizingMode) {
+    el.sizingMode = "scaled";
+  }
+  video.style.objectFit = VIDEO_OBJECT_FIT[el.sizingMode] ?? "contain";
   video.style.objectPosition = el.objectPosition || "center center";
   if (!el.objectPosition) {
     el.objectPosition = "center center";

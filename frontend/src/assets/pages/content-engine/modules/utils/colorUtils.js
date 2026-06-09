@@ -11,7 +11,7 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Initialize baseColors with default black and white colors
-export let baseColors = [
+let baseColors = [
   {
     id: -2, // Using negative IDs to ensure they stay at the top when sorting
     name: "Black",
@@ -102,18 +102,6 @@ export function hexToRGBA(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function rgbToHex(rgb) {
-  if (!rgb) return "#ffffff";
-  if (rgb.indexOf("#") === 0) return rgb;
-  const result = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(rgb);
-  return result
-    ? "#" +
-        ("0" + parseInt(result[1], 10).toString(16)).slice(-2) +
-        ("0" + parseInt(result[2], 10).toString(16)).slice(-2) +
-        ("0" + parseInt(result[3], 10).toString(16)).slice(-2)
-    : "#ffffff";
-}
-
 export function showColorPalette(button, callback, options = {}) {
   // Remove any existing palettes first
   document
@@ -123,7 +111,7 @@ export function showColorPalette(button, callback, options = {}) {
   const palette = document.createElement("div");
   // Use list-group for Bootstrap styling
   palette.className = "custom-color-palette popover list-group";
-  palette.style.position = "absolute"; // Ensure positioning context
+  palette.style.position = "fixed"; // Ensure positioning context
   palette.style.zIndex = options.zIndex || "1060"; // Use custom z-index if provided
   palette.style.width = "250px"; // Adjust width as needed
   palette.style.maxHeight = "75vh"; // Limit height and allow scrolling
@@ -222,12 +210,12 @@ export function showColorPalette(button, callback, options = {}) {
   // Check if we're positioning to the right (custom positioning)
   if (rect.width === 0 && rect.left > window.innerWidth / 2) {
     // Position to the right side
-    palette.style.top = rect.top + window.scrollY + "px";
-    palette.style.left = rect.left + window.scrollX + "px";
+    palette.style.top = rect.top + "px";
+    palette.style.left = rect.left + "px";
   } else {
     // Default positioning (below button)
-    palette.style.top = rect.bottom + window.scrollY + 5 + "px"; // Add some spacing
-    palette.style.left = rect.left + window.scrollX + "px";
+    palette.style.top = rect.bottom + 5 + "px";
+    palette.style.left = rect.left + "px";
   }
 
   document.body.appendChild(palette);
@@ -235,20 +223,18 @@ export function showColorPalette(button, callback, options = {}) {
   // Adjust positioning if overflowing viewport
   const paletteRect = palette.getBoundingClientRect();
   if (paletteRect.right > window.innerWidth) {
-    palette.style.left =
-      window.innerWidth - paletteRect.width - 10 + window.scrollX + "px";
+    palette.style.left = window.innerWidth - paletteRect.width - 10 + "px";
   }
   if (paletteRect.left < 0) {
-    palette.style.left = 10 + window.scrollX + "px";
+    palette.style.left = "10px";
   }
 
   // Adjust top if overflowing viewport
   if (paletteRect.bottom > window.innerHeight) {
-    palette.style.top =
-      window.innerHeight - paletteRect.height - 10 + window.scrollY + "px";
+    palette.style.top = window.innerHeight - paletteRect.height - 10 + "px";
   }
   if (paletteRect.top < 0) {
-    palette.style.top = 10 + window.scrollY + "px";
+    palette.style.top = "10px";
   }
 
   // Remove palette when clicking outside

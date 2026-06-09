@@ -14,7 +14,7 @@
             {{> base/form/label for="editRecurringScheduledGroup" text="Group"}}
             {{#> base/form/dropdown id="editRecurringScheduledGroup"}}
                 <!-- Populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
         <!-- Content Type Toggle -->
         <div class="mb-3">
@@ -25,23 +25,21 @@
             </div>
         </div>
         <!-- Dropdown for Scheduled Slideshow -->
-        <div class="mb-3 hidden-container"
-             id="editRecurringScheduledSlideshowContainer">
+        <div class="mb-3 hidden-container" id="editRecurringScheduledSlideshowContainer">
             {{> base/form/label for="editRecurringScheduledSlideshowSelect" text="Slideshow"}}
             {{#> base/form/dropdown id="editRecurringScheduledSlideshowSelect"}}
                 {{> base/form/dropdown-option value="" text="Select a slideshow" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
         <!-- Dropdown for Scheduled Playlist -->
-        <div class="mb-3 hidden-container"
-             id="editRecurringScheduledPlaylistContainer">
-                {{> base/form/label for="editRecurringScheduledPlaylistSelect" text="Playlist"}}
-                {{#> base/form/dropdown id="editRecurringScheduledPlaylistSelect"}}
-                    {{> base/form/dropdown-option value="" text="Select a playlist" disabled="true" selected="true"}}
-                    <!-- Options populated by JS -->
-        {{/base/form/dropdown}}
-            </div>
+        <div class="mb-3 hidden-container" id="editRecurringScheduledPlaylistContainer">
+            {{> base/form/label for="editRecurringScheduledPlaylistSelect" text="Playlist"}}
+            {{#> base/form/dropdown id="editRecurringScheduledPlaylistSelect"}}
+                {{> base/form/dropdown-option value="" text="Select a playlist" disabled="true" selected="true"}}
+                <!-- Options populated by JS -->
+            {{/base/form/dropdown}}
+        </div>
         <!-- Weekday Selection -->
         <div class="mb-3">
             {{> base/form/label for="editRecurringWeekday" text="Day of week"}}
@@ -53,9 +51,9 @@
                 {{> base/form/dropdown-option value="4" text="Friday"}}
                 {{> base/form/dropdown-option value="5" text="Saturday"}}
                 {{> base/form/dropdown-option value="6" text="Sunday"}}
-        {{/base/form/dropdown}}
+            {{/base/form/dropdown}}
         </div>
-            {{> base/form/input-pair leftId="editRecurringStartTime"
+        {{> base/form/input-pair leftId="editRecurringStartTime"
                 leftType="time"
                 leftLabel="Start Time"
                 leftSmall="optional, defaults to 00:00"
@@ -65,7 +63,7 @@
                 rightLabel="End Time"
                 rightSmall="optional, defaults to 23:59"
                 rightPlaceholder="23:59"}}
-            {{> base/form/input-pair
+        {{> base/form/input-pair
                 leftId="editRecurringActiveFrom"
                 leftType="date"
                 leftLabel="Active From"

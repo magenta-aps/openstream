@@ -6,7 +6,7 @@ import { pushCurrentSlideState } from "./undoRedo.js";
 import { loadSlide } from "./renderSlide.js";
 import { selectElement } from "./elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { GRID_CONFIG, GridUtils } from "../config/gridConfig.js";
+import { getMaxGridX, getMaxGridY } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 function duplicateElement() {
   if (!store.selectedElementData) {
@@ -19,11 +19,11 @@ function duplicateElement() {
   newElement.id = store.elementIdCounter++;
   newElement.gridX = Math.min(
     newElement.gridX + 1,
-    GridUtils.getMaxGridX(newElement.gridWidth),
+    getMaxGridX(newElement.gridWidth),
   );
   newElement.gridY = Math.min(
     newElement.gridY + 1,
-    GridUtils.getMaxGridY(newElement.gridHeight),
+    getMaxGridY(newElement.gridHeight),
   );
 
   // Set the origin slide for the duplicated element to the current slide
@@ -89,11 +89,11 @@ export function initDuplicateElement() {
           newElement.id = store.elementIdCounter++;
           newElement.gridX = Math.min(
             newElement.gridX + 1,
-            GridUtils.getMaxGridX(newElement.gridWidth),
+            getMaxGridX(newElement.gridWidth),
           );
           newElement.gridY = Math.min(
             newElement.gridY + 1,
-            GridUtils.getMaxGridY(newElement.gridHeight),
+            getMaxGridY(newElement.gridHeight),
           );
           // Set the origin slide for the pasted element to the current slide
           newElement.originSlideIndex = store.currentSlideIndex;

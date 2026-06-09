@@ -35,14 +35,14 @@ The **Custom Fonts** section displays all uploaded fonts. Press **+ Add Font** t
 Under **Textbox Toolbar Options** you decide which formatting buttons users see in the text editor. Turn bold, italic, or underline on and off so the toolbar matches your organization's fonts.
 - If your organization uses fonts with predefined settings, such as italics or bold, bold and italics should be turned off.
 
-**Note** - Avoid naming fonts with numbers and special characters. They will usually work, but certain characters such as ! or : can confuse the browser and interpret the font as a CSS rule by mistake.  
+**Note** - Avoid naming fonts with numbers and special characters. They will usually work, but certain characters such as '!' or ':' can confuse the browser and interpret the font as a CSS rule by mistake.  
 
 ### Custom Color Scheme
 In the **Custom Color Scheme** section, the organization's colors are handled. Click **+ Add Color** to add a new color. Colors can either be defined by entering a HEX code, or by using the browser's color picker.
 
 The table with the existing colors provides an overview of the organization's colors, as well as a drag-and-drop function to change the order of the colors. The order in the table determines the order in which colors are displayed in the editor.
 
-Each color can either be of 'Primary' or 'Secondary' type. This can help the users in the organization to use the colors for the right purposes.
+Each color can either be of 'Primary' or 'Secondary' type. This can help the users in the organization use the colors for the right purposes.
 Colors can be edited or deleted via the action buttons *(Pencil icon)*.  
 
 ## Categories and Tags

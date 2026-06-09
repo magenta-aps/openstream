@@ -7,18 +7,14 @@
     <!-- Main Container -->
     {{#> base/containers/main-container }}
         <!-- Sidebar and Content Container -->
-        {{#> base/containers/sidebar-and-content-container pageTitleId="contentEngineTitle" pageTitle="Edit Content" showGoBackButton=true showCollapseLeftSidebarBtn=true }}
+        {{#> base/containers/sidebar-and-content-container pageTitleId="contentEngineTitle" pageTitle="Edit Content" showCollapseLeftSidebarBtn=true }}
             <!-- Sidebar -->
             {{#*inline "sidebarContent"}}
                 {{> base/content-engine/sidebar-content }}
             {{/inline}}
             <!-- Main Content -->
             {{#*inline "mainContent"}}
-                <!-- Flex container for top-menu and canvas -->
                 {{#> base/content-engine/top-menu-and-canvas-container }}
-                    <!-- Top Menu -->
-                    {{> base/content-engine/top-menu }}
-                    <!-- Slide Canvas -->
                     {{> base/content-engine/slide-canvas }}
                 {{/base/content-engine/top-menu-and-canvas-container}}
             {{/inline}}
@@ -27,7 +23,6 @@
     <!-- Modals -->
     {{> base/content-engine/modals/background_image_options_modal }}
     {{> base/content-engine/modals/embed_website_modal }}
-    {{> base/content-engine/modals/html_element_modal }}
     {{> base/content-engine/modals/media_list_modal }}
     {{> base/content-engine/modals/media_submit_modal id="uploadMediaModal" overlayID="mediaSubmitOverlay" hasFileUpload=true cancelBtnTargetId="mediaListModal" }}
     {{> base/content-engine/modals/media_submit_modal id="editMediaModal" hasFileUpload=false cancelBtnTargetId="mediaListModal" }}

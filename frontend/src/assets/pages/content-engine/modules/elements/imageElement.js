@@ -14,7 +14,10 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
 import { openImageEditorForElement } from "../modals/imageEditorModal.js";
-import { GridUtils } from "../config/gridConfig.js";
+import {
+  getDefaultElementSize,
+  getCenteredPosition,
+} from "../config/gridConfig.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
@@ -52,8 +55,11 @@ function addImageElementToSlide(imageId) {
       return;
     }
     pushCurrentSlideState();
-    const defaultSize = GridUtils.getDefaultElementSize('medium');
-    const centeredPos = GridUtils.getCenteredPosition(defaultSize.width, defaultSize.height);
+    const defaultSize = getDefaultElementSize("medium");
+    const centeredPos = getCenteredPosition(
+      defaultSize.width,
+      defaultSize.height,
+    );
     const newImage = {
       id: store.elementIdCounter++,
       type: "image",
@@ -80,10 +86,17 @@ function addImageElementToSlide(imageId) {
 
 export function initImageElement() {
   initImageEventListeners();
+  initImageInlineControls();
 }
 
 function initImageEventListeners() {
-  document.getElementById("change-image")?.addEventListener("click", () => {
+  const changeImageBtn = document.getElementById("change-image");
+
+  if (changeImageBtn) {
+    changeImageBtn.classList.add("flex-shrink-0");
+  }
+
+  changeImageBtn?.addEventListener("click", () => {
     // Ensure we are actually selecting an element to update
     if (
       window.selectedElementForUpdate &&
@@ -103,7 +116,13 @@ function initImageEventListeners() {
     }
   });
 
-  document.getElementById("open-image-editor")?.addEventListener("click", () => {
+  const openImageEditorBtn = document.getElementById("open-image-editor");
+
+  if (openImageEditorBtn) {
+    openImageEditorBtn.classList.add("flex-shrink-0");
+  }
+
+  openImageEditorBtn?.addEventListener("click", () => {
     if (
       window.selectedElementForUpdate &&
       window.selectedElementForUpdate.element.type === "image"
@@ -113,48 +132,76 @@ function initImageEventListeners() {
       showToast(gettext("Please select an image element first!"), "Info");
     }
   });
+}
 
-  document
-    .querySelector('[data-type="image"]')
-    ?.addEventListener("click", () => {
-      window.selectedElementForUpdate = null;
-      if (store.currentSlideIndex === -1) {
-        showToast(gettext("Please select a slide first!"), "Info");
-        return;
-      }
-      // Pass the image-specific callback and image filters
-      displayMediaModal(
-        1,
-        addImageElementToSlide,
-        {
-          file_types: imageExtensionsList,
-        },
-        gettext("Image"),
-      );
+/**
+ * Entry point for the "Add Element" menu: open the media modal to add a new image element.
+ */
+export function handleAddImage() {
+  window.selectedElementForUpdate = null;
+  // Pass the image-specific callback and image filters
+  displayMediaModal(
+    1,
+    addImageElementToSlide,
+    {
+      file_types: imageExtensionsList,
+    },
+    gettext("Image"),
+  );
+}
+
+function initImageInlineControls() {
+  document.querySelectorAll(".image-align-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (window.selectedElementForUpdate?.element?.type !== "image") return;
+      pushCurrentSlideState();
+      const pos = `${btn.dataset.h} ${btn.dataset.v}`;
+      window.selectedElementForUpdate.element.objectPosition = pos;
+      const img =
+        window.selectedElementForUpdate.container.querySelector("img");
+      if (img) img.style.objectPosition = pos;
+      updateImageAlignmentButtons();
     });
+  });
 
-  const radioBtns = document.querySelectorAll('[name="imageSize"]');
-
-  radioBtns.forEach((radioBtn) => {
-    radioBtn.addEventListener("change", () => {
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.type === "image"
-      ) {
-        pushCurrentSlideState(); // Push state before making changes
-        window.selectedElementForUpdate.element.sizingMode = radioBtn.value;
-        const img =
-          window.selectedElementForUpdate.container.querySelector("img");
-        if (img) {
-          img.style.objectFit =
-            radioBtn.value === "scaled"
-              ? "contain"
-              : radioBtn.value === "stretch"
-                ? "fill"
-                : "none";
-        }
+  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      if (window.selectedElementForUpdate?.element?.type !== "image") return;
+      pushCurrentSlideState();
+      const value = radio.value;
+      window.selectedElementForUpdate.element.sizingMode = value;
+      const img =
+        window.selectedElementForUpdate.container.querySelector("img");
+      if (img) {
+        const objectFitMap = {
+          scaled: "contain",
+          stretch: "fill",
+          crop: "cover",
+          original: "none",
+        };
+        img.style.objectFit = objectFitMap[value] ?? "none";
       }
+      updateImageSizingButtons();
     });
+  });
+}
+
+function updateImageAlignmentButtons() {
+  const pos =
+    window.selectedElementForUpdate?.element?.objectPosition || "center center";
+  const [hAlign, vAlign] = pos.split(" ");
+
+  document.querySelectorAll(".image-align-btn").forEach((btn) => {
+    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-outline-secondary", !active);
+  });
+}
+
+function updateImageSizingButtons() {
+  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
+  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
+    radio.checked = radio.value === mode;
   });
 }
 
@@ -164,17 +211,16 @@ export function _renderImage(el, container) {
   img.style.width = "100%";
   img.style.height = "100%";
 
-  // Use 'contain' for 'scaled', 'fill' for 'stretch', 'none' for 'original'
-  img.style.objectFit =
-    el.sizingMode === "scaled"
-      ? "contain"
-      : el.sizingMode === "stretch"
-        ? "fill"
-        : "none";
   if (!el.sizingMode) {
     el.sizingMode = "scaled"; // Default if missing
-    img.style.objectFit = "contain";
   }
+  const objectFitMap = {
+    scaled: "contain",
+    stretch: "fill",
+    crop: "cover",
+    original: "none",
+  };
+  img.style.objectFit = objectFitMap[el.sizingMode] ?? "contain";
 
   img.style.objectPosition = el.objectPosition || "center center";
   if (!el.objectPosition) {
@@ -214,12 +260,7 @@ export function _renderImage(el, container) {
   container.appendChild(img);
 }
 
-export function setupImageSizeMode() {
-  const radioBtns = document.querySelectorAll('[name="imageSize"]');
-  const currentMode =
-    window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-
-  radioBtns.forEach((radioBtn) => {
-    radioBtn.checked = radioBtn.value === currentMode;
-  });
+export function setupImageToolbarState() {
+  updateImageAlignmentButtons();
+  updateImageSizingButtons();
 }

@@ -1,30 +1,64 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="image-toolbar" title="image" }}
-    {{> base/content-engine/element-type-toolbars/buttons/change-btn id="change-image" text='Change Image'}}
-    {{> base/buttons/icon-button type="button" id="open-image-editor" size="sm" variant="tertiary" class="mx-2" text='Open Editor'}}
-    <div class="vr m-2"></div>
-    <!-- Horizontal Align Image Options -->
-    <div class="d-flex align-items-center gap-2 mx-3">
-        <span class="mx-2">{% trans "Horizontal Align" %}</span>
-        {{> base/form/radio name="imageHAlign" id="image-ha-left" value="left" icon="arrow_back" autocomplete="off" ariaLabel="Image horizontal align left"}}
-        {{> base/form/radio name="imageHAlign" id="image-ha-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image horizontal align center"}}
-        {{> base/form/radio name="imageHAlign" id="image-ha-up" value="right" icon="arrow_forward" autocomplete="off" ariaLabel="Image horizontal align right"}}
-    </div>
-    <div class="vr m-2"></div>
-    <!-- Vertical Align Image Options -->
-    <div class="d-flex align-items-center gap-2 mx-3">
-        <span class="ms-2">{% trans "Vertical Align" %}</span>
-        {{> base/form/radio name="imageVAlign" id="image-va-top" value="top" icon="arrow_upward" autocomplete="off" ariaLabel="Image vertical align top"}}
-        {{> base/form/radio name="imageVAlign" id="image-va-center" value="center" icon="filter_tilt_shift" autocomplete="off" ariaLabel="Image vertical align center"}}
-        {{> base/form/radio name="imageVAlign" id="image-va-bottom" value="bottom" icon="arrow_downward" autocomplete="off" ariaLabel="Image vertical align bottom"}}
-    </div>
-    <div class="vr m-2"></div>
-    <span class="ms-2">{% trans "Sizing" %}</span>
-    <!-- Image Size Options -->
-    <div class="d-flex align-items-center gap-2 rounded ms-3">
-    {{> base/form/radio name="imageSize" id="image-size-scale" value="scaled" text="Scale" autocomplete="off" ariaLabel="Image size scaled"}}
-    {{> base/form/radio name="imageSize" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Image size stretch"}}
-    {{> base/form/radio name="imageSize" id="image-size-original" value="original" text="Original" autocomplete="off" ariaLabel="Image size original"}}
+    <div class="d-flex flex-column gap-2 w-100">
+        <button type="button" id="change-image"
+            class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
+            <i class="material-symbols-outlined" style="font-size:1rem">image</i>
+            {% trans "Change Image" %}
+        </button>
+        <button type="button" id="open-image-editor"
+            class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
+            <i class="material-symbols-outlined" style="font-size:1rem">edit</i>
+            {% trans "Image Editor" %}
+        </button>
+        <div class="d-flex flex-column align-items-center gap-1 w-100">
+            <small class="text-muted">{% trans "Position" %}</small>
+            <div class="position-align-grid">
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="left"
+                    data-v="top" title="{% trans 'Top Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north_west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="center"
+                    data-v="top" title="{% trans 'Top' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="right"
+                    data-v="top" title="{% trans 'Top Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">north_east</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="left"
+                    data-v="center" title="{% trans 'Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="center"
+                    data-v="center" title="{% trans 'Center' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">adjust</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="right"
+                    data-v="center" title="{% trans 'Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">east</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="left"
+                    data-v="bottom" title="{% trans 'Bottom Left' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south_west</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="center"
+                    data-v="bottom" title="{% trans 'Bottom' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm image-align-btn" data-h="right"
+                    data-v="bottom" title="{% trans 'Bottom Right' %}">
+                    <span class="material-symbols-outlined" style="font-size:1rem">south_east</span>
+                </button>
+            </div>
+        </div>
+        <div class="d-flex flex-column gap-1 w-100">
+            <small class="text-muted">{% trans "Sizing" %}</small>
+            {{> base/form/radio name="imageSizing" id="image-size-scaled" value="scaled" text="Scale" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-stretch" value="stretch" text="Stretch" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-crop" value="crop" text="Crop" autocomplete="off"}}
+            {{> base/form/radio name="imageSizing" id="image-size-original" value="original" text="Original" autocomplete="off"}}
+        </div>
     </div>
 {{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}

@@ -309,7 +309,7 @@ function renderFilterPanel() {
   const categoriesLabel = gettext("Categories");
   const tagsLabel = gettext("Tags");
   const aspectLabel = gettext("Aspect Ratio");
-  const searchLabel = gettext("Search templates");
+  const searchLabel = gettext("Search");
   const resetLabel = gettext("Reset Filters");
 
   const categoryCollapse = createCollapse(
@@ -353,20 +353,13 @@ function renderFilterPanel() {
 
   filterPanel.innerHTML = `
     <div class="template-filter-panel__wrapper">
+      <div id="templateFilterPanelSearchContainer">
+        <input type="search" class="form-control rounded-pill" id="templateFilterSearch" placeholder="${searchLabel}">
+
+        <span id="templateFilterSearchIcon" class="material-symbols-outlined">search</span>
+      </div>
+
       <div id="templateFilterPanelFilterContainer">
-        <div id="templateFilterPanelSearchContainer">
-          <input type="search" class="form-control rounded-pill" id="templateFilterSearch" placeholder="${searchLabel}">
-
-          <span id="templateFilterSearchIcon" class="material-symbols-outlined">search</span>
-        </div>
-      </div>
-
-      <div id="templateFilterChips" class="template-filter-panel__chips-container template-filter-panel__row">
-      </div>
-
-      <div class="template-filter-panel__row-between align-items-center">
-        <p id="templateFilterPanelSlideCount"></p>
-
         <div class="dropdown" id="templateFilterSort" data-selected-value="${NAME_SORT_KEY}:asc">
           <button class="btn btn-sm text-black dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="material-symbols-outlined">sort</i>
@@ -387,6 +380,11 @@ function renderFilterPanel() {
           </ul>
         </div>
       </div>
+
+      <div id="templateFilterChips" class="template-filter-panel__chips-container template-filter-panel__row">
+      </div>
+
+      <p class="p-1" id="templateFilterPanelSlideCount"></p>
     </div>
   `;
 
@@ -422,7 +420,8 @@ function renderFilterPanel() {
   const searchFilterContainer = filterPanel.querySelector(
     "#templateFilterPanelFilterContainer",
   );
-  searchFilterContainer.appendChild(popover.trigger);
+  const sortEl = searchFilterContainer.querySelector("#templateFilterSort");
+  searchFilterContainer.insertBefore(popover.trigger, sortEl);
   searchFilterContainer.appendChild(popover.popover);
 
   const popoverContent = filterPanel?.querySelector(
@@ -605,7 +604,7 @@ function renderFilterOptions() {
       title: gettext("Category"),
       idPrefix: "template-filter-category",
       filters: availableCategories,
-      noneAvailableName: "No categories available yet.",
+      noneAvailableName: gettext("No categories available yet."),
     },
     {
       state: filterState.tags,
@@ -613,7 +612,7 @@ function renderFilterOptions() {
       title: gettext("Tags"),
       idPrefix: "template-filter-tag",
       filters: availableTags,
-      noneAvailableName: "No tags available yet.",
+      noneAvailableName: gettext("No tags available yet."),
     },
     {
       state: filterState.aspectRatios,
@@ -621,7 +620,7 @@ function renderFilterOptions() {
       title: gettext("Aspect Ratio"),
       idPrefix: "template-filter-aspect",
       filters: availableAspectRatios,
-      noneAvailableName: "No aspect ratios detected.",
+      noneAvailableName: gettext("No aspect ratios detected."),
     },
   ].map((type) => ({
     ...type,
@@ -638,27 +637,24 @@ function renderFilterOptions() {
     if (type.filters.length === 0) {
       return {
         ...option,
-        body: `<p class="text-muted small mb-0">${gettext(type.noneAvailableName)}</p>`,
+        body: `<p class="text-muted small mb-0">${type.noneAvailableName}</p>`,
       };
     }
 
     return {
       ...option,
-      body:
-        type.filters.length === 0
-          ? noFiltersAvailable
-          : type.filters
-              .map(([id, data]) => {
-                const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
-                const checked = type.state.has(id) ? "checked" : "";
-                return createFilterItem(
-                  checkboxId,
-                  id,
-                  `${data.name} (${data.count})`,
-                  checked,
-                );
-              })
-              .join(""),
+      body: type.filters
+        .map(([id, data]) => {
+          const checkboxId = `${type.idPrefix}-${type.idPrefix !== "template-filter-aspect" ? id : escapeForSelector(id)}`;
+          const checked = type.state.has(id) ? "checked" : "";
+          return createFilterItem(
+            checkboxId,
+            id,
+            `${data.name} (${data.count})`,
+            checked,
+          );
+        })
+        .join(""),
     };
   });
 
