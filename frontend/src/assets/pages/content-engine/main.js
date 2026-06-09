@@ -289,15 +289,26 @@ if (queryParams.mode === "template_editor") {
   let initSuccessful;
 
   if (queryParams.template_id) {
-    // Single-template editor: open one template by id (Phase T1).
-    const { loadSingleTemplate } = await import(
-      "./modules/core/singleTemplateDataManager.js"
-    );
+    // Single-template editor: open one template by id (Phase T1/T3).
+    const scope = isGlobalTemplateScope ? "global" : "org";
     try {
-      await loadSingleTemplate({
-        scope: isGlobalTemplateScope ? "global" : "org",
-        templateId: queryParams.template_id,
-      });
+      if (COLLAB_ENABLED) {
+        const { initCollabTemplateEditing } = await import(
+          "./modules/core/collab/initCollab.js"
+        );
+        await initCollabTemplateEditing({
+          scope,
+          templateId: queryParams.template_id,
+        });
+      } else {
+        const { loadSingleTemplate } = await import(
+          "./modules/core/singleTemplateDataManager.js"
+        );
+        await loadSingleTemplate({
+          scope,
+          templateId: queryParams.template_id,
+        });
+      }
       initSuccessful = true;
     } catch (err) {
       console.error(gettext("Error loading template:"), err);
@@ -437,21 +448,34 @@ if (queryParams.mode === "suborg_templates") {
     }
 
     if (queryParams.template_id) {
-      // Single-template editor: open one suborg template by id (Phase T1).
-      const { loadSingleTemplate } = await import(
-        "./modules/core/singleTemplateDataManager.js"
-      );
-      await loadSingleTemplate({
-        scope: "suborg",
-        templateId: queryParams.template_id,
-        suborgId,
-      }).catch((err) => {
+      // Single-template editor: open one suborg template by id (Phase T1/T3).
+      try {
+        if (COLLAB_ENABLED) {
+          const { initCollabTemplateEditing } = await import(
+            "./modules/core/collab/initCollab.js"
+          );
+          await initCollabTemplateEditing({
+            scope: "suborg",
+            templateId: queryParams.template_id,
+            suborgId,
+          });
+        } else {
+          const { loadSingleTemplate } = await import(
+            "./modules/core/singleTemplateDataManager.js"
+          );
+          await loadSingleTemplate({
+            scope: "suborg",
+            templateId: queryParams.template_id,
+            suborgId,
+          });
+        }
+      } catch (err) {
         console.error(gettext("Error loading template:"), err);
         renderEditorLoadError(
           gettext("We couldn't load this template."),
           err && err.message ? err.message : "",
         );
-      });
+      }
     } else {
       // Import and initialize suborg template editor (all templates)
       const { initSuborgTemplateEditor } = await import(

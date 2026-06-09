@@ -19,7 +19,8 @@ import express from "express";
 import { WebSocketServer } from "ws";
 import { setupWSConnection } from "y-websocket/bin/utils";
 
-import { authorizeConnection, hasServiceKey } from "./lib/django.js";
+import { authorizeRoom, hasServiceKey } from "./lib/django.js";
+import { parseRoom } from "./lib/slidesDoc.js";
 import { setupPersistence } from "./lib/persistence.js";
 
 const PORT = Number(process.env.PORT || 3001);
@@ -30,18 +31,19 @@ if (!hasServiceKey()) {
   );
 }
 
-// "slideshow:<id>" -> { room, slideshowId }. Tolerates an optional reverse-proxy
-// prefix (e.g. "/collab/slideshow:42") by scanning for the "slideshow:" segment.
-function parseRoom(rawUrl) {
+// Extract the room from the WS URL. Rooms are "slideshow:<id>" or
+// "template:<scope>:<id>". Tolerates an optional reverse-proxy prefix
+// (e.g. "/collab/slideshow:42") by scanning path segments.
+function extractRoom(rawUrl) {
   const path = decodeURIComponent((rawUrl || "").split("?")[0]).replace(
     /^\/+/,
     "",
   );
-  const segment = path.split("/").find((s) => s.startsWith("slideshow:"));
-  if (!segment) return null;
-  const id = segment.slice("slideshow:".length);
-  if (!/^\d+$/.test(id)) return null;
-  return { room: `slideshow:${id}`, slideshowId: id };
+  for (const segment of path.split("/")) {
+    const info = parseRoom(segment);
+    if (info) return { name: segment, info };
+  }
+  return null;
 }
 
 // Configure persistence before accepting connections (must precede any getYDoc).
@@ -59,7 +61,7 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
 
 server.on("upgrade", async (request, socket, head) => {
-  const parsed = parseRoom(request.url);
+  const parsed = extractRoom(request.url);
   if (!parsed) {
     socket.write("HTTP/1.1 400 Bad Request\r\n\r\n");
     socket.destroy();
@@ -70,11 +72,7 @@ server.on("upgrade", async (request, socket, head) => {
   const token = params.get("token");
   const branchId = params.get("branch_id");
 
-  const user = await authorizeConnection({
-    token,
-    slideshowId: parsed.slideshowId,
-    branchId,
-  });
+  const user = await authorizeRoom(parsed.info, { token, branchId });
   if (!user) {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
     socket.destroy();
@@ -82,13 +80,11 @@ server.on("upgrade", async (request, socket, head) => {
   }
 
   wss.handleUpgrade(request, socket, head, (conn) => {
-    // Stash identity for later phases (presence/awareness, write-back attribution).
+    // Stash identity for presence/awareness + write-back attribution.
     conn.collabUser = user;
     conn.collabBranchId = branchId;
-    setupWSConnection(conn, request, { docName: parsed.room });
-    console.info(
-      `[collab] ${user.username || "user"} joined ${parsed.room} (branch ${branchId})`,
-    );
+    setupWSConnection(conn, request, { docName: parsed.name });
+    console.info(`[collab] ${user.username || "user"} joined ${parsed.name}`);
   });
 });
 
