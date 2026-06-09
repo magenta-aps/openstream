@@ -23,6 +23,7 @@ import {
   updateSlideElement,
 } from "../renderSlide.js";
 import { renderHooks } from "../renderHooks.js";
+import { getElementEditorDisposer } from "../../elements/elementRendererRegistry.js";
 import {
   LOCAL_ONLY_KEYS,
   LOCAL_ORIGIN,
@@ -76,6 +77,18 @@ function changedElementIdsForCurrentSlide(oldSlides, newSlides) {
     if (!jsonEqual(oldById.get(ne.id), ne)) changed.add(ne.id);
   });
   return changed;
+}
+
+// Elements present on the current slide before but gone after. Returns null if
+// the slide at the current index is no longer the same slide (identity change),
+// signalling the caller to do a full canvas reload instead of surgical removal.
+function removedElementsOnCurrentSlide(oldSlides, newSlides) {
+  const idx = store.currentSlideIndex;
+  const oldSlide = oldSlides[idx];
+  const newSlide = newSlides[idx];
+  if (!oldSlide || !newSlide || oldSlide.id !== newSlide.id) return null;
+  const newIds = new Set((newSlide.elements || []).map((e) => e.id));
+  return (oldSlide.elements || []).filter((e) => !newIds.has(e.id));
 }
 
 // Slide-level fields that affect the canvas (vs. just the slide selector).
@@ -195,6 +208,12 @@ export function startBinding(ydoc) {
         store.emulatedHeight = data.preview_height;
 
       const structural = isStructuralChange(store.slides, newSlides);
+      // Elements removed from the current slide (null = the current slide's
+      // identity changed, so a full reload is needed). Computed before
+      // reconcile so prevSnapshot still holds the old state.
+      const removedEls = structural
+        ? removedElementsOnCurrentSlide(prevSnapshot, newSlides)
+        : undefined;
       const changedElementIds = structural
         ? null
         : changedElementIdsForCurrentSlide(prevSnapshot, newSlides);
@@ -209,7 +228,19 @@ export function startBinding(ydoc) {
 
       if (structural) {
         const cur = store.slides[store.currentSlideIndex];
-        if (cur) loadSlide(cur);
+        if (removedEls === null) {
+          // Current slide itself changed (slide added/removed/reordered) —
+          // force a clean rebuild of the canvas.
+          if (cur) loadSlide(cur, ".preview-slide", false, true);
+        } else {
+          // Same slide: remove deleted elements' DOM (loadSlide skips existing
+          // and never removes orphans), then render any newly-added elements.
+          removedEls.forEach((el) => {
+            document.getElementById("el-" + el.id)?.remove();
+            getElementEditorDisposer(el.type)?.(el.id);
+          });
+          if (cur) loadSlide(cur);
+        }
         renderHooks.updateSlideSelector();
       } else {
         if (changedElementIds && changedElementIds.size) {
