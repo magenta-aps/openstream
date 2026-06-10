@@ -1,0 +1,90 @@
+/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
+
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@use "../../scss/colors" as *;
+@use "../../scss/font-sizes" as *;
+
+/* Table cell vertical alignment */
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+.table-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Scroll wrapper for the table - keeps the header visible while body scrolls */
+.table-scroll {
+  overflow: auto;
+}
+
+/* A small indicator for sortable columns */
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.sortable:hover {
+  background-color: $light-gray;
+}
+
+.sort-indicator {
+  margin-left: 4px;
+  font-size: 0.9em;
+  color: $darker-gray;
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+/* Make the table header sticky so it doesn't scroll with the body */
+#manage-templates-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5; /* sit above the tbody rows */
+  background: $white;
+  backdrop-filter: blur(4px);
+}
+
+/* Small shadow to separate header from rows when scrolling */
+#manage-templates-table thead th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  box-shadow: 0 1px 0 rgba($black, 0.06);
+}
+
+td span,
+td i {
+  vertical-align: middle;
+}
+
+td i {
+  font-size: $h5-font-size !important;
+}
+
+.material-symbols-outlined {
+  vertical-align: middle;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: $darker-gray;
+  pointer-events: none;
+}
+
+/* Search input */
+#searchInput {
+  display: flex !important;
+  flex: 1;
+}
