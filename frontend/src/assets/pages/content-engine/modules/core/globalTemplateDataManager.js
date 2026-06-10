@@ -8,6 +8,7 @@ import {
 } from "../../../../utils/availableAspectRatios.js";
 import { populateStoreFromTemplates } from "./templateDataManager.js";
 import { registerTemplateRefreshHandler } from "./templateRefreshRegistry.js";
+import { navigateToTemplate } from "./templateEditorNavigation.js";
 
 function buildAuthHeaders() {
   const headers = { "Content-Type": "application/json" };
@@ -196,7 +197,8 @@ export async function createGlobalTemplate(options = {}) {
 
     const createdTemplate = await resp.json();
     showToast(gettext("Global template created successfully."), "Success");
-    await fetchAllGlobalTemplatesAndPopulateStore(createdTemplate.id);
+    // Open the new template in its own editor URL (the list is read-only)
+    navigateToTemplate(createdTemplate.id);
     return createdTemplate;
   } catch (err) {
     console.error("Error creating global template:", err);
