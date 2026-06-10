@@ -7,12 +7,15 @@ authorization endpoint the sidecar calls on every WebSocket join. The
 service-to-service seed/persist endpoints are added in a later phase.
 """
 
+from urllib.parse import urljoin
+
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from app.models import GlobalSlideTemplate, SlideTemplate, Slideshow
+from app.models import Document, GlobalSlideTemplate, SlideTemplate, Slideshow
 from app.permissions import (
     HasCollabServerKey,
     handle_branch_request,
@@ -38,6 +41,77 @@ def _template_for_scope(scope, pk):
     if scope == "global":
         return get_object_or_404(GlobalSlideTemplate, pk=pk)
     return get_object_or_404(SlideTemplate, pk=pk)
+
+
+def _is_direct_url(value):
+    return isinstance(value, str) and value.lower().startswith(("http://", "https://"))
+
+
+def _document_file_url(request, document_id, cache):
+    """Absolute file URL for a media Document id (None if unresolvable).
+
+    Mirrors DocumentFileTokenView's URL construction.
+    """
+    if document_id in cache:
+        return cache[document_id]
+
+    url = None
+    try:
+        doc = Document.objects.filter(pk=int(document_id)).first()
+    except (TypeError, ValueError):
+        doc = None
+    if doc and doc.file:
+        media_url = getattr(settings, "MEDIA_URL", "")
+        if media_url and media_url.startswith("http"):
+            url = urljoin(media_url, doc.file.name)
+        else:
+            url = request.build_absolute_uri(doc.file.url)
+
+    cache[document_id] = url
+    return url
+
+
+def _resolve_global_template_assets(request, slide):
+    """Resolve media asset ids to direct file URLs in a global template slide.
+
+    Global templates must render org-independently, so they are persisted with
+    direct media URLs instead of org-scoped Document ids. This mirrors the
+    frontend special-save transform (specialSaveUtils.js) that the legacy HTTP
+    save path applied for ?special_save sessions: image elements resolve
+    `content`; mask elements resolve `maskSourceId` (image sources) and
+    `contentMediaId` (image/video content). Values that are already URLs (or
+    unresolvable) are left untouched rather than failing the persist.
+    """
+    elements = slide.get("elements") if isinstance(slide, dict) else None
+    if not isinstance(elements, list):
+        return slide
+
+    cache = {}
+    for element in elements:
+        if not isinstance(element, dict):
+            continue
+
+        fields = []
+        if element.get("type") == "image":
+            fields.append("content")
+        elif element.get("type") == "mask":
+            if element.get("maskSourceType") == "image":
+                fields.append("maskSourceId")
+            if element.get("contentMediaId") and element.get("contentType") in (
+                "image",
+                "video",
+            ):
+                fields.append("contentMediaId")
+
+        for field in fields:
+            value = element.get(field)
+            if not value or _is_direct_url(value):
+                continue
+            url = _document_file_url(request, value, cache)
+            if url:
+                element[field] = url
+
+    return slide
 
 
 class CollabAuthorizeView(APIView):
@@ -103,9 +177,8 @@ class CollabPersistView(APIView):
     """Service endpoint: write a slideshow's content back from the sidecar.
 
     Authenticated by the shared collab-server secret (`X-COLLAB-KEY`). The
-    sidecar is the sole writer of `slideshow_data` while a collaborative
-    session is live, so this debounced write-back does not race with the
-    (disabled-in-collab-mode) per-user HTTP autosave.
+    sidecar is the sole writer of `slideshow_data`: the legacy per-user HTTP
+    autosave has been removed, so this debounced write-back races with nothing.
     """
 
     permission_classes = [HasCollabServerKey]
@@ -209,7 +282,10 @@ class CollabTemplatePersistView(APIView):
 
         if "slides" in data:
             slides = data["slides"] or []
-            tmpl.slide_data = slides[0] if slides else {}
+            slide = slides[0] if slides else {}
+            if scope == "global":
+                slide = _resolve_global_template_assets(request, slide)
+            tmpl.slide_data = slide
         if data.get("name"):
             tmpl.name = data["name"]
         if data.get("aspect_ratio") and hasattr(tmpl, "aspect_ratio"):

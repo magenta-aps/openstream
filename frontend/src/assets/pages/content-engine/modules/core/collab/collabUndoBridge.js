@@ -4,9 +4,10 @@
 // Dependency-inversion seam for collaborative undo/redo.
 //
 // undoRedo.js is always loaded and must not statically import Yjs (that would
-// pull Yjs into the main bundle even when collab is off). Instead it checks
-// this bridge: when collab mode initializes, it registers a Y.UndoManager-backed
-// undo/redo here, and undoRedo.js delegates to it. Imports no Yjs.
+// pull Yjs into the main bundle, which the slideshow-player path also uses).
+// Instead it checks this bridge: when the collab editor initializes, it
+// registers a Y.UndoManager-backed undo/redo here, and undoRedo.js delegates
+// to it. Imports no Yjs.
 
 export const collabUndoBridge = {
   undo: null,
