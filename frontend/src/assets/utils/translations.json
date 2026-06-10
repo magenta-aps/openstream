@@ -7894,5 +7894,11 @@
     "sv": "Vi kunde inte ladda den här mallen.",
     "de": "Wir konnten diese Vorlage nicht laden.",
     "no": "Vi kunne ikke laste denne malen."
+  },
+  "All Templates": {
+    "da": "Alle Skabeloner",
+    "sv": "Alla mallar",
+    "de": "Alle Vorlagen",
+    "no": "Alle maler"
   }
 }
