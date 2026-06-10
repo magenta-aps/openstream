@@ -104,9 +104,24 @@ export function deriveCollabServiceFromHostname() {
 }
 
 /**
+ * Special-save sessions (?special_save=true|1) resolve asset ids to direct
+ * URLs at save time (resolveSlidesForSpecialSave); the collab write-back
+ * persists the canonical doc without that transform, so those sessions must
+ * stay on the legacy HTTP autosave path. Inlined here (instead of importing
+ * specialSaveUtils' SPECIAL_SAVE_ENABLED) because utils.js imports this
+ * module.
+ */
+function isSpecialSaveSession() {
+  const value = new URLSearchParams(window.location.search).get("special_save");
+  return value === "true" || value === "1";
+}
+
+/**
  * Multiplayer editing feature flag. Off unless the page context explicitly
  * enables it (injected as window.COLLAB_ENABLED by the frontend server), so
  * production keeps the existing single-user HTTP autosave path until opt-in.
  */
 export const COLLAB_ENABLED =
-  typeof window !== "undefined" && window.COLLAB_ENABLED === true;
+  typeof window !== "undefined" &&
+  window.COLLAB_ENABLED === true &&
+  !isSpecialSaveSession();
