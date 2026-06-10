@@ -95,7 +95,7 @@ function createElement(tag, options) {
  * @param {ComponentOptions & PopoverOptions} popoverOptions
  * @returns A trigger element for the popover as well as the popover itself
  */
-export function createPopover(triggerOptions, popoverOptions) {
+function createPopover(triggerOptions, popoverOptions) {
   const trigger = createElement("button", {
     ...triggerOptions,
     attributes: [
@@ -114,70 +114,6 @@ export function createPopover(triggerOptions, popoverOptions) {
   popover.style.cssText = `position-area: ${popoverOptions.position.row} ${popoverOptions.position.column};`;
 
   return { trigger, popover };
-}
-
-/**
- * @description
- * Creates a bootstrap collapse element
- * @param {ComponentOptions} triggerOptions
- * @param {ComponentOptions} contentOptions
- * @returns A trigger for the collapse element as well as the collapse element itself
- */
-export function createCollapse(triggerOptions, contentOptions) {
-  const collapseOpendIcon =
-    "<i class='material-symbols-outlined'>keyboard_arrow_up</i>";
-  const collapseClosedIcon =
-    "<i class='material-symbols-outlined'>keyboard_arrow_down</i>";
-  let isCollapseOpen = true;
-
-  const collapseTrigger = document.createElement("button");
-  collapseTrigger.id = triggerOptions.id;
-  collapseTrigger.type = "button";
-  collapseTrigger.classList.add(
-    "btn",
-    "btn-sm",
-    "w-100",
-    "d-flex",
-    "justify-content-between",
-  );
-  if (triggerOptions.classNames) {
-    collapseTrigger.classList.add(...triggerOptions.classNames);
-  }
-  collapseTrigger.setAttribute("data-bs-toggle", "collapse");
-  collapseTrigger.setAttribute("data-bs-target", `#${contentOptions.id}`);
-  collapseTrigger.setAttribute("aria-expanded", contentOptions.id);
-  collapseTrigger.setAttribute("aria-control", contentOptions.id);
-  collapseTrigger.innerHTML = triggerOptions.content + collapseOpendIcon;
-
-  const collapseContent = document.createElement("div");
-  collapseContent.id = contentOptions.id;
-  collapseContent.classList.add("collapse", "show");
-  if (contentOptions.classNames) {
-    collapseContent.classList.add(...contentOptions.classNames);
-  }
-  collapseContent.innerHTML = contentOptions.content;
-
-  /** @type {(content: string) => void} */
-  const setButtonContent = (icon) => {
-    collapseTrigger.innerHTML = `
-    ${triggerOptions.content}
-    ${icon}
-  `;
-  };
-
-  const setTextFolded = () => setButtonContent(collapseClosedIcon);
-  const setTextExpanded = () => setButtonContent(collapseOpendIcon);
-
-  collapseTrigger.addEventListener("click", () => {
-    isCollapseOpen = !isCollapseOpen;
-    if (isCollapseOpen) {
-      setTextExpanded();
-    } else {
-      setTextFolded();
-    }
-  });
-
-  return { trigger: collapseTrigger, content: collapseContent };
 }
 
 /**

@@ -1,0 +1,39 @@
+{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
+{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
+<form id="createTemplateForm">
+    {{#> base/modal/modal id="createTemplateModal" }}
+        {{#*inline "header"}}
+            {{> base/modal/modal-title title="Add Template"}}
+            {{> base/modal/modal-header-close}}
+        {{/inline}}
+
+        {{#*inline "body"}}
+            <!-- NAME -->
+            <div class="mb-3">
+                {{> base/form/label for="createTemplateName" text="Template name"}}
+                {{> base/form/input type="text" id="createTemplateName" placeholder="Enter template name..." required=true}}
+            </div>
+            <!-- PARENT GLOBAL TEMPLATE (suborg scope only) -->
+            <div class="mb-3 d-none" id="createTemplateParentWrapper">
+                {{> base/form/label for="createTemplateParent" text="Based on global template"}}
+                <select class="form-select" id="createTemplateParent">
+                    <!-- Options inserted dynamically -->
+                </select>
+            </div>
+            <!-- ASPECT RATIO (org/global scopes) -->
+            <div class="mb-3" id="createTemplateAspectWrapper">
+                {{> base/form/label for="createTemplateAspectRatio" text="Aspect Ratio"}}
+                <select class="form-select" id="createTemplateAspectRatio">
+                    <!-- Options inserted dynamically -->
+                </select>
+            </div>
+        {{/inline}}
+
+        {{#*inline "footer"}}
+            {{> base/modal/modal-footer-close btn-text="Cancel"}}
+            <button type="submit" class="btn btn-primary" id="confirmCreateTemplateButton">
+                <span class="material-symbols-outlined me-1">add</span>{% trans "Create" %}
+            </button>
+        {{/inline}}
+    {{/base/modal/modal}}
+</form>
