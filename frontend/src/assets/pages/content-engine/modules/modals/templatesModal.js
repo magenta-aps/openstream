@@ -25,7 +25,6 @@ import {
   getResolutionForAspectRatio,
   getDefaultCellSnapForResolution,
 } from "../../../../utils/availableAspectRatios.js";
-import { refreshTemplateFilterOptions } from "../core/templateFilterControls.js";
 import { initializeMultiSelectDropdown } from "../../../../utils/multiSelectDropdownUtils.js";
 
 const modalEl = document.getElementById("saveAsTemplateModal");
@@ -861,7 +860,5 @@ if (confirmBtn) {
     } else {
       await createNewTemplate(values, bsModalInstance);
     }
-
-    refreshTemplateFilterOptions();
   });
 }

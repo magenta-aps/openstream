@@ -1,38 +1,29 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-<!-- HTML Wrapper -->
-{{#> base/containers/html-container title="Manage Templates" script-src="/src/assets/pages/content-engine/main.js" showCollapseLeftSidebarBtn=true}}
-    <!-- Navbar -->
+{{#> base/containers/html-container title="Manage Templates" script-src="/src/assets/pages/manage-templates/main.js" }}
     {{> base/navbar/navbar_global_settings }}
-    <!-- Main Container -->
     {{#> base/containers/main-container }}
-        <!-- Sidebar and Content Container -->
-        {{#> base/containers/sidebar-and-content-container pageTitleId="contentEngineTitle" pageTitle="Global templates" }}
+
+        {{#> base/containers/sidebar-and-content-container pageTitle="Manage Templates" }}
             <!-- Sidebar -->
             {{#*inline "sidebarContent"}}
-                {{> base/content-engine/sidebar-content }}
+                <div class="pt-1 section-buttons">
+                    <button class="btn btn-primary btn-sm" id="create-template-button">
+                        <span style="font-size: 1.3rem !important" class="material-symbols-outlined">add</span>
+                        <span>{% trans "Add Template" %}</span>
+                    </button>
+                    <hr>
+                </div>
             {{/inline}}
-            <!-- Main Content -->
+
+            <!-- Main Content Area -->
             {{#*inline "mainContent"}}
-                {{#> base/content-engine/top-menu-and-canvas-container }}
-                    {{> base/content-engine/slide-canvas }}
-                {{/base/content-engine/top-menu-and-canvas-container}}
+                {{> pages/manage-templates/templates-table }}
             {{/inline}}
         {{/base/containers/sidebar-and-content-container}}
+
+        <!-- ## MODALS ## -->
+        {{> pages/manage-templates/modals/create-template-modal }}
+        {{> pages/manage-templates/modals/delete-template-modal }}
     {{/base/containers/main-container}}
-    <!-- Modals -->
-    {{> base/content-engine/modals/background_image_options_modal }}
-    {{> base/content-engine/modals/embed_website_modal }}
-    {{> base/content-engine/modals/media_list_modal }}
-    {{> base/content-engine/modals/media_submit_modal id="uploadMediaModal" overlayID="mediaSubmitOverlay" cancelBtnTargetId="mediaListModal" hasFileUpload=true }}
-    {{> base/content-engine/modals/media_submit_modal id="editMediaModal" cancelBtnTargetId="mediaListModal" hasFileUpload=false }}
-    {{> base/content-engine/modals/media_preview_modal returnModal="mediaListModal"}}
-    {{> base/content-engine/modals/image_editor_modal }}
-    {{> base/content-engine/modals/remove_background_image_confirmation_modal }}
-    {{> base/content-engine/modals/resolution_modal }}
-    {{> base/content-engine/modals/save_as_template_modal }}
-    {{> base/content-engine/modals/slide_activation_modal }}
-    {{> base/content-engine/modals/slide_type_modal }}
-    {{> base/content-engine/modals/unified_slide_modal }}
-    {{> base/content-engine/modals/unpin_confirmation_modal }}
 {{/base/containers/html-container}}

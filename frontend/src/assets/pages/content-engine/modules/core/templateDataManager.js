@@ -15,14 +15,8 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { DEFAULT_ASPECT_RATIO } from "../../../../utils/availableAspectRatios.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
-import {
-  refreshTemplateFilterOptions,
-  updateTemplateSlideCount,
-} from "./templateFilterControls.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
-import { getTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 import {
-  isSingleTemplateMode,
   navigateToTemplate,
   navigateToTemplateList,
 } from "./templateEditorNavigation.js";
@@ -146,8 +140,6 @@ export async function populateStoreFromTemplates({
       transformSlideObject(slideObject, template);
       store.slides.push(slideObject);
     });
-    updateTemplateSlideCount();
-
     await registerFontsFromSlides(store.slides);
 
     let targetSlideIndex = 0;
@@ -162,7 +154,6 @@ export async function populateStoreFromTemplates({
 
     store.currentSlideIndex = store.slides.length > 0 ? targetSlideIndex : -1;
     renderHooks.updateSlideSelector();
-    refreshTemplateFilterOptions();
 
     if (store.currentSlideIndex !== -1) {
       const currentTemplateSlide = store.slides[store.currentSlideIndex];
@@ -185,67 +176,6 @@ export async function populateStoreFromTemplates({
   }
 
   return true;
-}
-
-async function fetchAllOrgTemplatesAndPopulateStore(
-  templateIdToPreserve = null,
-) {
-  if (!parentOrgID) {
-    showToast(
-      gettext("Organisation ID is missing. Cannot fetch templates."),
-      "Error",
-    );
-    console.error("fetchAllOrgTemplates: Organisation ID is missing.");
-    return false;
-  }
-
-  store.globalTemplateContext = false;
-
-  try {
-    const fetchedTemplates = await templateApiRequest(
-      `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
-      { errorPrefix: "Failed to load templates" },
-    );
-    await populateStoreFromTemplates({
-      templates: fetchedTemplates,
-      templateIdToPreserve,
-      transformSlideObject: (slideObject) => {
-        slideObject.isSuborgTemplate = false;
-        slideObject.isGlobalTemplate = false;
-      },
-    });
-    return true;
-  } catch (err) {
-    console.error("Error fetching and populating templates:", err);
-    showToast(`Failed to load templates: ${err.message}`, "Error");
-    store.slides.length = 0;
-    store.currentSlideIndex = -1;
-    renderHooks.updateSlideSelector();
-    document.querySelector(".preview-slide").innerHTML =
-      "<p class='text-center text-danger mt-5'>" +
-      gettext("Error loading templates.") +
-      "</p>";
-    return false;
-  }
-}
-
-export async function initTemplateEditor() {
-  store.editorMode = "template_editor";
-  store.globalTemplateContext = false;
-
-  const slideshowNameEl = document.getElementById("slideshow-name");
-  if (slideshowNameEl)
-    slideshowNameEl.textContent = gettext("Manage Templates");
-
-  const addSlideButton = document.getElementById("add-slide-button");
-  if (addSlideButton) addSlideButton.style.display = "none";
-
-  const slideSelectorContainer = document.querySelector(
-    ".slide-selector-container",
-  );
-  if (slideSelectorContainer) slideSelectorContainer.style.display = "block";
-
-  await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
 }
 
 /**
@@ -309,14 +239,7 @@ async function duplicateSuborgTemplate(templateId, suborgIdInt) {
   );
   showToast(gettext("Template duplicated successfully."), "success");
 
-  if (isSingleTemplateMode()) {
-    navigateToTemplate(duplicatedTemplate.id);
-  } else {
-    await getTemplateRefreshHandler("suborg")?.(
-      suborgIdInt,
-      duplicatedTemplate.id,
-    );
-  }
+  navigateToTemplate(duplicatedTemplate.id);
 
   return duplicatedTemplate;
 }
@@ -346,11 +269,7 @@ async function duplicateGlobalTemplate(templateId) {
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  if (isSingleTemplateMode()) {
-    navigateToTemplate(duplicatedTemplate.id);
-  } else {
-    await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
-  }
+  navigateToTemplate(duplicatedTemplate.id);
   return duplicatedTemplate;
 }
 
@@ -381,11 +300,7 @@ async function duplicateOrgTemplate(templateId) {
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  if (isSingleTemplateMode()) {
-    navigateToTemplate(duplicatedTemplate.id);
-  } else {
-    await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
-  }
+  navigateToTemplate(duplicatedTemplate.id);
 
   return duplicatedTemplate;
 }
@@ -444,7 +359,7 @@ export async function deleteTemplateOnBackend(templateId) {
     return false;
   }
 
-  const { isSuborgMode, isGlobalMode, suborgId } = getTemplateScopeFromQuery();
+  const { isSuborgMode, isGlobalMode } = getTemplateScopeFromQuery();
 
   try {
     // Use appropriate endpoint based on mode
@@ -460,26 +375,8 @@ export async function deleteTemplateOnBackend(templateId) {
     });
     showToast(gettext("Template deleted successfully."), "success");
 
-    // The open template no longer exists; go back to the template list.
-    if (isSingleTemplateMode()) {
-      navigateToTemplateList();
-      return true;
-    }
-
-    // Refresh the appropriate template list
-    if (isGlobalMode) {
-      await getTemplateRefreshHandler("global")?.();
-    } else if (isSuborgMode && suborgId) {
-      // Refresh suborg templates; do not reapply a previously captured
-      // resolution. The populate function will set resolution based on
-      // the currently selected template (or defaults) when applicable.
-      await getTemplateRefreshHandler("suborg")?.(suborgId);
-    } else if (parentOrgID) {
-      // Refresh org templates; do not reapply a previously captured
-      // resolution. The populate function will set resolution based on
-      // the currently selected template (or defaults) when applicable.
-      await fetchAllOrgTemplatesAndPopulateStore();
-    }
+    // The open template no longer exists; go back to the template overview.
+    navigateToTemplateList();
     return true;
   } catch (err) {
     console.error("Error deleting template:", err);

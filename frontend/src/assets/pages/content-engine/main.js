@@ -4,8 +4,6 @@ import "./style.scss";
 import { translateHTML, gettext } from "../../utils/locales";
 import {
   queryParams,
-  selectedSubOrgID,
-  parentOrgID,
   updateNavbarBranchName,
   updateNavbarUsername,
   makeActiveInNav,
@@ -33,7 +31,6 @@ import { makeDraggable, makeResizable } from "./modules/core/gridResizer.js";
 import { updateSlideSelector } from "./modules/core/slideSelector.js";
 import { playSlideshow } from "./modules/core/slideshowPlayer.js";
 import { addLockIndicatorsToElements } from "./modules/element_formatting/lockElement.js";
-import { initTemplateEditor } from "./modules/core/templateDataManager.js";
 import { buildTemplateListUrl } from "./modules/core/templateEditorNavigation.js";
 import { store } from "./modules/core/slideStore.js";
 import { initUndoRedo } from "./modules/core/undoRedo.js";
@@ -54,7 +51,6 @@ import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
 import { initPlaceholderElement } from "./modules/elements/placeholderElement.js";
 import { initQRCodeElement } from "./modules/elements/qrcodeElement.js";
-import { openSaveAsTemplateModal } from "./modules/modals/templatesModal.js";
 import {
   initActivationModal,
   openActivationModal,
@@ -76,14 +72,7 @@ import {
 } from "./modules/core/slideElementsSidebar.js";
 import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
-import { initTemplateFilterControls } from "./modules/core/templateFilterControls.js";
-import { initGlobalTemplateEditor } from "./modules/core/globalTemplateDataManager.js";
-import {
-  initGlobalTemplateCreationModal,
-  openGlobalTemplateCreationModal,
-} from "./modules/modals/globalTemplateCreationModal.js";
 import * as bootstrap from "bootstrap";
-import { openCreateSuborgTemplateModal } from "./modules/modals/suborgTemplatesModal.js";
 
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
 translateHTML();
@@ -154,7 +143,6 @@ const initTemplateEditorChrome = () => {
   initSlideElementsSidebar();
   initElementSettingsSidebar();
   initElementStyleSidebar();
-  initTemplateFilterControls();
 
   const playBtn = document.getElementById("playBtn");
   if (playBtn) {
@@ -165,33 +153,6 @@ const initTemplateEditorChrome = () => {
   const addSlideBtn = document.getElementById("addSlideBtn");
   if (addSlideBtn) {
     addSlideBtn.style.display = "none";
-  }
-};
-
-// Template list (T4): the all-templates view is a read-only discovery page —
-// rows link to per-template editor URLs, where all editing happens. The
-// legacy in-list editing flow (HTTP autosave on the open template) is
-// retired, so only the list controls are initialized and the canvas becomes
-// a non-interactive preview.
-const initTemplateListChrome = () => {
-  initTemplateFilterControls();
-  initCollapseLeftSidebarBtn();
-
-  const playBtn = document.getElementById("playBtn");
-  if (playBtn) {
-    playBtn.className = "d-none";
-  }
-
-  const toolbar = document.getElementById("contentEngineToolbar");
-  if (toolbar) {
-    toolbar.classList.add("d-none");
-  }
-
-  const previewContainer =
-    document.querySelector(".preview-column .preview-container") ||
-    document.querySelector(".preview-container");
-  if (previewContainer) {
-    previewContainer.classList.add("pe-none");
   }
 };
 
@@ -264,10 +225,6 @@ const renderSingleTemplateChrome = () => {
 
 const isGlobalTemplateScope = queryParams.template_scope === "global";
 
-if (isGlobalTemplateScope) {
-  initGlobalTemplateCreationModal();
-}
-
 if (queryParams.mode === "edit") {
   disableAspectRatioControls();
 
@@ -311,7 +268,13 @@ if (queryParams.mode === "edit") {
   }
 }
 
-if (queryParams.mode === "template_editor") {
+if (queryParams.mode === "template_editor" && !queryParams.template_id) {
+  // The all-templates view lives on the overview pages (manage-templates /
+  // global-templates); the editor only ever opens ONE template.
+  window.location.replace(buildTemplateListUrl());
+}
+
+if (queryParams.mode === "template_editor" && queryParams.template_id) {
   activeNavLink = "/manage-templates?mode=template_editor";
   const navbar = document.getElementById("navbar");
 
@@ -333,99 +296,29 @@ if (queryParams.mode === "template_editor") {
 
   let initSuccessful;
 
-  if (queryParams.template_id) {
-    // Single-template editor: open one template by id (Phase T1/T3).
-    const scope = isGlobalTemplateScope ? "global" : "org";
-    try {
-      const { initCollabTemplateEditing } = await import(
-        "./modules/core/collab/initCollab.js"
-      );
-      await initCollabTemplateEditing({
-        scope,
-        templateId: queryParams.template_id,
-      });
-      initSuccessful = true;
-    } catch (err) {
-      console.error(gettext("Error loading template:"), err);
-      renderEditorLoadError(
-        gettext("We couldn't load this template."),
-        err && err.message ? err.message : "",
-      );
-      initSuccessful = false;
-    }
-  } else if (isGlobalTemplateScope) {
-    const result = await initGlobalTemplateEditor().catch((err) => {
-      console.error(gettext("Error initializing global template editor:"), err);
-      return false;
+  // Single-template editor: open one template by id (Phase T1/T3).
+  const scope = isGlobalTemplateScope ? "global" : "org";
+  try {
+    const { initCollabTemplateEditing } = await import(
+      "./modules/core/collab/initCollab.js"
+    );
+    await initCollabTemplateEditing({
+      scope,
+      templateId: queryParams.template_id,
     });
-    initSuccessful = Boolean(result);
-  } else {
-    const orgId = selectedSubOrgID || parentOrgID;
-
-    if (orgId) {
-      await initTemplateEditor(orgId).catch((err) =>
-        console.error(gettext("Error initializing template editor page:"), err),
-      );
-      initSuccessful = true;
-    } else {
-      console.error(
-        gettext(
-          "Organisation ID (selectedSubOrgID or parentOrgID) not found. Cannot initialize template editor.",
-        ),
-      );
-      const previewContainer =
-        document.querySelector(".preview-column .preview-container") ||
-        document.querySelector(".preview-container");
-      if (previewContainer) {
-        previewContainer.innerHTML = `<p class="text-danger text-center mt-5">${gettext(
-          "Error: Organisation ID is missing. Cannot load template editor.",
-        )}</p>`;
-      }
-      initSuccessful = false;
-    }
+    initSuccessful = true;
+  } catch (err) {
+    console.error(gettext("Error loading template:"), err);
+    renderEditorLoadError(
+      gettext("We couldn't load this template."),
+      err && err.message ? err.message : "",
+    );
+    initSuccessful = false;
   }
 
   if (initSuccessful) {
-    if (queryParams.template_id) {
-      initTemplateEditorChrome();
-    } else {
-      initTemplateListChrome();
-    }
-
-    const sectionButtons = document.querySelector(".section-buttons");
-    if (queryParams.template_id) {
-      renderSingleTemplateChrome();
-    } else if (isGlobalTemplateScope) {
-      if (
-        sectionButtons &&
-        !sectionButtons.querySelector("#addGlobalTemplateBtn")
-      ) {
-        const wrapper = document.createElement("div");
-        const addGlobalTemplateBtn = document.createElement("button");
-        addGlobalTemplateBtn.className = "btn btn-primary";
-        addGlobalTemplateBtn.id = "addGlobalTemplateBtn";
-        addGlobalTemplateBtn.textContent = `+ ${gettext("Add Global Template")}`;
-
-        addGlobalTemplateBtn.addEventListener("click", () => {
-          openGlobalTemplateCreationModal();
-        });
-
-        wrapper.appendChild(addGlobalTemplateBtn);
-        sectionButtons.appendChild(wrapper);
-      }
-    } else if (sectionButtons) {
-      const addTemplateWrapper = document.createElement("div");
-      addTemplateWrapper.innerHTML = `<button class="btn btn-primary" id="addTemplateBtn">+ ${gettext(
-        "Add Template",
-      )}</button>`;
-
-      const addTemplateButton = addTemplateWrapper.querySelector("button");
-      addTemplateButton.addEventListener("click", () => {
-        openSaveAsTemplateModal(null, true);
-      });
-
-      sectionButtons.appendChild(addTemplateWrapper);
-    }
+    initTemplateEditorChrome();
+    renderSingleTemplateChrome();
 
     const addSlideBtnToRemove = document.querySelector("#addSlideBtn");
     if (addSlideBtnToRemove) {
@@ -434,7 +327,13 @@ if (queryParams.mode === "template_editor") {
   }
 }
 
-if (queryParams.mode === "suborg_templates") {
+if (queryParams.mode === "suborg_templates" && !queryParams.template_id) {
+  // The all-templates view lives on the manage-templates overview page; the
+  // editor only ever opens ONE template.
+  window.location.replace(buildTemplateListUrl());
+}
+
+if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
   activeNavLink = "/manage-templates?mode=suborg_templates";
   disableAspectRatioControls();
   const settingsAndPlayBtnContainer = document.getElementById(
@@ -488,60 +387,28 @@ if (queryParams.mode === "suborg_templates") {
       console.error("Error fetching suborg data:", err);
     }
 
-    if (queryParams.template_id) {
-      // Single-template editor: open one suborg template by id (Phase T1/T3).
-      try {
-        const { initCollabTemplateEditing } = await import(
-          "./modules/core/collab/initCollab.js"
-        );
-        await initCollabTemplateEditing({
-          scope: "suborg",
-          templateId: queryParams.template_id,
-          suborgId,
-        });
-      } catch (err) {
-        console.error(gettext("Error loading template:"), err);
-        renderEditorLoadError(
-          gettext("We couldn't load this template."),
-          err && err.message ? err.message : "",
-        );
-      }
-    } else {
-      // Import and initialize suborg template editor (all templates)
-      const { initSuborgTemplateEditor } = await import(
-        "./modules/core/suborgTemplateDataManager.js"
+    // Single-template editor: open one suborg template by id (Phase T1/T3).
+    try {
+      const { initCollabTemplateEditing } = await import(
+        "./modules/core/collab/initCollab.js"
       );
-
-      // Load templates first (this also handles scaling)
-      await initSuborgTemplateEditor(suborgId).catch((err) =>
-        console.error(
-          gettext("Error initializing suborg template editor:"),
-          err,
-        ),
-      );
-    }
-
-    if (queryParams.template_id) {
-      // Initialize common editor features and hide unnecessary buttons
-      initTemplateEditorChrome();
-      renderSingleTemplateChrome();
-    } else {
-      initTemplateListChrome();
-      // Add "Create Template from Global" button
-      const addTemplateBtn = document.createElement("div");
-      addTemplateBtn.innerHTML = `<button class="btn btn-primary" id="addSuborgTemplateBtn">+ ${gettext(
-        "Add Template",
-      )}</button>`;
-
-      addTemplateBtn.addEventListener("click", () => {
-        openCreateSuborgTemplateModal(suborgId);
+      await initCollabTemplateEditing({
+        scope: "suborg",
+        templateId: queryParams.template_id,
+        suborgId,
       });
-
-      const sectionButtons = document.querySelector(".section-buttons");
-      if (sectionButtons) {
-        sectionButtons.appendChild(addTemplateBtn);
-      }
+    } catch (err) {
+      console.error(gettext("Error loading template:"), err);
+      renderEditorLoadError(
+        gettext("We couldn't load this template."),
+        err && err.message ? err.message : "",
+      );
     }
+
+    // Initialize common editor features and hide unnecessary buttons
+    initTemplateEditorChrome();
+    renderSingleTemplateChrome();
+
     const addSlideBtnToRemove = document.querySelector("#addSlideBtn");
     if (addSlideBtnToRemove) {
       addSlideBtnToRemove.remove();

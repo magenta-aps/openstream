@@ -74,7 +74,7 @@ export function updateResolutionModalSelection(width, height) {
 /**
  * Update the aspect ratio display in the UI
  */
-export function updateAspectRatioDisplay() {
+function updateAspectRatioDisplay() {
   const currentAspectRatio = getCurrentAspectRatio();
   const aspectRatioElement = document.getElementById("aspect-ratio");
   const aspectRatioValueElement = document.getElementById("aspect-ratio-value");

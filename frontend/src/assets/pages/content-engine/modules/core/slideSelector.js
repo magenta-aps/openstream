@@ -25,25 +25,13 @@ import { openActivationModal } from "../modals/activationModal.js";
 import {
   queryParams,
   showToast,
-  parentOrgID,
   autoHyphenate,
-} from "../../../../utils/utils.js"; // Removed token
+} from "../../../../utils/utils.js";
 import {
   deleteTemplateOnBackend,
   duplicateTemplateOnBackend,
-  initTemplateEditor,
-} from "./templateDataManager.js"; // Removed fetchAllOrgTemplatesAndPopulateStore, added initTemplateEditor
+} from "./templateDataManager.js";
 import { gettext } from "../../../../utils/locales.js";
-import {
-  applyTemplateFilters,
-  hasActiveTemplateFilters,
-  isTemplateFilteringEnabled,
-  resetTemplateFilters,
-} from "./templateFilterControls.js";
-import {
-  isTemplateListMode,
-  navigateToTemplate,
-} from "./templateEditorNavigation.js";
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
@@ -150,13 +138,6 @@ function buildSlideNameDiv(slide) {
     globalBadge.textContent = "Global";
     globalBadge.style.fontSize = "10px";
     slideNameDiv.appendChild(globalBadge);
-  }
-
-  // In the template list, clicking the name opens the template (row
-  // navigation); renaming happens in the single-template editor or via the
-  // template details modal.
-  if (isTemplateListMode() && slide.templateId) {
-    return slideNameDiv;
   }
 
   slideNameDiv.addEventListener("click", () => {
@@ -425,17 +406,7 @@ function buildSlideActionButtons(slide, storeIndex, generalIndicatorClass) {
 
 /** Wire the slide row's click-to-navigate behavior (with interactive-mode debounce). */
 function attachSlideNavigation(slideItem, slide, storeIndex) {
-  slideItem.addEventListener("click", (e) => {
-    // Template list (T2): each row opens its template's own editor URL.
-    // Clicks on the row's action buttons (and inline edit inputs) stay local.
-    if (isTemplateListMode() && slide.templateId) {
-      if (e.target.closest("button, input")) {
-        return;
-      }
-      navigateToTemplate(slide.templateId);
-      return;
-    }
-
+  slideItem.addEventListener("click", () => {
     // Don't reload the slide if it's the active slide
     if (store.currentSlideIndex === storeIndex) {
       return;
@@ -503,15 +474,10 @@ export function updateSlideSelector() {
   }
   slideSelector.innerHTML = "";
 
-  const templateFilterMode = isTemplateFilteringEnabled();
-  let slidesToRender = store.slides.map((slide, index) => ({ slide, index }));
-
-  if (templateFilterMode) {
-    slidesToRender = applyTemplateFilters(slidesToRender);
-  }
+  const slidesToRender = store.slides.map((slide, index) => ({ slide, index }));
 
   if (slidesToRender.length === 0) {
-    renderEmptyTemplateState(slideSelector, templateFilterMode);
+    renderEmptyTemplateState(slideSelector);
     destroySortableInstance();
     return;
   }
@@ -611,7 +577,7 @@ export function updateSlideSelector() {
     slideSelector.appendChild(slideItem);
   });
 
-  if (!templateFilterMode) {
+  {
     if (slideSortable) {
       slideSortable.destroy();
     }
@@ -637,8 +603,6 @@ export function updateSlideSelector() {
 
     // Update slide numbers after reordering
     updateSlideNumbers();
-  } else {
-    destroySortableInstance();
   }
 
   // Initialize tooltips for newly created elements
@@ -675,30 +639,10 @@ export function updateSlideSelector() {
   }
 }
 
-function renderEmptyTemplateState(container, templateFilterMode) {
+function renderEmptyTemplateState(container) {
   const wrapper = document.createElement("div");
   wrapper.className = "template-filter-empty";
-
-  if (templateFilterMode && store.slides.length > 0) {
-    const message = document.createElement("p");
-    message.className = "mb-2";
-    message.textContent = gettext("No templates match your filters.");
-    wrapper.appendChild(message);
-
-    if (hasActiveTemplateFilters()) {
-      const resetButton = document.createElement("button");
-      resetButton.type = "button";
-      resetButton.className = "btn btn-sm btn-outline-secondary";
-      resetButton.textContent = gettext("Clear filters");
-      resetButton.addEventListener("click", () => {
-        resetTemplateFilters();
-      });
-      wrapper.appendChild(resetButton);
-    }
-  } else {
-    wrapper.textContent = gettext("No slides available.");
-  }
-
+  wrapper.textContent = gettext("No slides available.");
   container.appendChild(wrapper);
 }
 
@@ -720,10 +664,6 @@ function updateSlideNumbers() {
     item.dataset.index = index;
   });
 }
-
-document.addEventListener("os:templateFiltersChanged", () => {
-  updateSlideSelector();
-});
 
 function reorderSlides(fromIndex, toIndex) {
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
@@ -860,12 +800,4 @@ function deleteSlide(index) {
   store.slides.splice(index, 1);
   adjustCurrentIndexAfterDelete(index);
   updateSlideSelector();
-  if (
-    (queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates") &&
-    store.slides.length === 0
-  ) {
-    // If in template editor and all templates are deleted, re-init to show "No templates" message
-    initTemplateEditor(parentOrgID);
-  }
 }
