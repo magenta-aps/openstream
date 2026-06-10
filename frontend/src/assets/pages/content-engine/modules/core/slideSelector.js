@@ -38,6 +38,10 @@ import {
   isTemplateFilteringEnabled,
   resetTemplateFilters,
 } from "./templateFilterControls.js";
+import {
+  isTemplateListMode,
+  navigateToTemplate,
+} from "./templateEditorNavigation.js";
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
@@ -144,6 +148,13 @@ function buildSlideNameDiv(slide) {
     globalBadge.textContent = "Global";
     globalBadge.style.fontSize = "10px";
     slideNameDiv.appendChild(globalBadge);
+  }
+
+  // In the template list, clicking the name opens the template (row
+  // navigation); renaming happens in the single-template editor or via the
+  // template details modal.
+  if (isTemplateListMode() && slide.templateId) {
+    return slideNameDiv;
   }
 
   slideNameDiv.addEventListener("click", () => {
@@ -412,7 +423,17 @@ function buildSlideActionButtons(slide, storeIndex, generalIndicatorClass) {
 
 /** Wire the slide row's click-to-navigate behavior (with interactive-mode debounce). */
 function attachSlideNavigation(slideItem, slide, storeIndex) {
-  slideItem.addEventListener("click", () => {
+  slideItem.addEventListener("click", (e) => {
+    // Template list (T2): each row opens its template's own editor URL.
+    // Clicks on the row's action buttons (and inline edit inputs) stay local.
+    if (isTemplateListMode() && slide.templateId) {
+      if (e.target.closest("button, input")) {
+        return;
+      }
+      navigateToTemplate(slide.templateId);
+      return;
+    }
+
     // Don't reload the slide if it's the active slide
     if (store.currentSlideIndex === storeIndex) {
       return;
