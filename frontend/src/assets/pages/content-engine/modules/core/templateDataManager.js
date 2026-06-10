@@ -24,6 +24,11 @@ import {
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 import { getTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 import {
+  isSingleTemplateMode,
+  navigateToTemplate,
+  navigateToTemplateList,
+} from "./templateEditorNavigation.js";
+import {
   SPECIAL_SAVE_ENABLED,
   resolveSingleSlideForSpecialSave,
 } from "../utils/specialSaveUtils.js";
@@ -602,10 +607,14 @@ async function duplicateSuborgTemplate(templateId, suborgIdInt) {
   );
   showToast(gettext("Template duplicated successfully."), "success");
 
-  await getTemplateRefreshHandler("suborg")?.(
-    suborgIdInt,
-    duplicatedTemplate.id,
-  );
+  if (isSingleTemplateMode()) {
+    navigateToTemplate(duplicatedTemplate.id);
+  } else {
+    await getTemplateRefreshHandler("suborg")?.(
+      suborgIdInt,
+      duplicatedTemplate.id,
+    );
+  }
 
   return duplicatedTemplate;
 }
@@ -635,7 +644,11 @@ async function duplicateGlobalTemplate(templateId) {
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
+  if (isSingleTemplateMode()) {
+    navigateToTemplate(duplicatedTemplate.id);
+  } else {
+    await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
+  }
   return duplicatedTemplate;
 }
 
@@ -666,7 +679,11 @@ async function duplicateOrgTemplate(templateId) {
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
+  if (isSingleTemplateMode()) {
+    navigateToTemplate(duplicatedTemplate.id);
+  } else {
+    await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
+  }
 
   return duplicatedTemplate;
 }
@@ -740,6 +757,12 @@ export async function deleteTemplateOnBackend(templateId) {
       errorPrefix: "Failed to delete template",
     });
     showToast(gettext("Template deleted successfully."), "success");
+
+    // The open template no longer exists; go back to the template list.
+    if (isSingleTemplateMode()) {
+      navigateToTemplateList();
+      return true;
+    }
 
     // Refresh the appropriate template list
     if (isGlobalMode) {
