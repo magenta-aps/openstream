@@ -413,66 +413,6 @@
     "de": "Nach Relevanz bei der Suche sortieren",
     "no": "Sorter etter relevans ved søk"
   },
-  "Name (A-Z)": {
-    "da": "Navn (A-Å)",
-    "sv": "Namn (A-Ö)",
-    "de": "Name (A-Z)",
-    "no": "Navn (A-Z)"
-  },
-  "Name (Z-A)": {
-    "da": "Navn (Å-A)",
-    "sv": "Namn (Ö-A)",
-    "de": "Name (Z-A)",
-    "no": "Navn (Z-A)"
-  },
-  "Category (A-Z)": {
-    "da": "Kategori (A-Å)",
-    "sv": "Kategori (A-Ö)",
-    "de": "Kategorie (A-Z)",
-    "no": "Kategori (A-Z)"
-  },
-  "Category (Z-A)": {
-    "da": "Kategori (Å-A)",
-    "sv": "Kategori (Ö-A)",
-    "de": "Kategorie (Z-A)",
-    "no": "Kategori (Z-A)"
-  },
-  "Tag (A-Z)": {
-    "da": "Tag (A-Å)",
-    "sv": "Tagg (A-Ö)",
-    "de": "Tag (A-Z)",
-    "no": "Tagg (A-Z)"
-  },
-  "Tag (Z-A)": {
-    "da": "Tag (Å-A)",
-    "sv": "Tagg (Ö-A)",
-    "de": "Tag (Z-A)",
-    "no": "Tagg (Z-A)"
-  },
-  "Created (Newest)": {
-    "da": "Oprettet (Nyest)",
-    "sv": "Skapade (nyast)",
-    "de": "Erstellt (Neueste)",
-    "no": "Opprettet (nyeste)"
-  },
-  "Created (Oldest)": {
-    "da": "Oprettet (Ældst)",
-    "sv": "Skapade (äldst)",
-    "de": "Erstellt (Älteste)",
-    "no": "Opprettet (eldste)"
-  },
-  "Updated (Newest)": {
-    "da": "Redigeret (Nyest)",
-    "sv": "Uppdaterade (nyast)",
-    "de": "Aktualisiert (Neueste)",
-    "no": "Oppdatert (nyeste)"
-  },
-  "Updated (Oldest)": {
-    "da": "Redigeret (Ældst)",
-    "sv": "Uppdaterade (äldst)",
-    "de": "Aktualisiert (Älteste)",
-    "no": "Oppdatert (eldste)"
-  },
   "Mode": {
     "da": "Tilstand",
     "sv": "Läge",
@@ -2056,12 +1996,6 @@
     "sv": "Inga schemalagda skärmar hittades.",
     "de": "Keine geplanten Bildschirme gefunden.",
     "no": "Ingen planlagte skjermer funnet."
-  },
-  "Error initializing template editor page:": {
-    "da": "Fejl ved initialisering af skabelon editor side:",
-    "sv": "Fel vid initiering av malleditorsida:",
-    "de": "Fehler beim Initialisieren der Vorlageneditorseite:",
-    "no": "Feil ved initialisering av malredigeringssiden:"
   },
   "Preview container not found for ResizeObserver.": {
     "da": "Forhåndsvisningscontainer ikke fundet for ResizeObserver.",
@@ -3773,18 +3707,6 @@
     "de": "Filter anzeigen",
     "no": "Vis filtre"
   },
-  "Reset Filters": {
-    "da": "Ryd filtre",
-    "sv": "Återställ filter",
-    "de": "Filter zurücksetzen",
-    "no": "Tilbakestill filtre"
-  },
-  "Clear all": {
-    "da": "Ryd alle",
-    "sv": "Rensa alla",
-    "de": "Alle löschen",
-    "no": "Fjern alle"
-  },
   "Yes": {
     "da": "Ja",
     "sv": "Ja",
@@ -3947,24 +3869,6 @@
     "de": "Elementbewegung und -größenänderung entsperren",
     "no": "Lås opp elementbevegelse og størrelsesendring"
   },
-  "Organisation ID is missing. Cannot fetch templates.": {
-    "da": "Organisations ID mangler. Kan ikke hente skabeloner.",
-    "sv": "Organisations-ID saknas. Kan inte hämta mallar.",
-    "de": "Organisations-ID fehlt. Vorlagen können nicht abgerufen werden.",
-    "no": "Organisasjons-ID mangler. Kan ikke hente maler."
-  },
-  "Error loading templates.": {
-    "da": "Fejl ved indlæsning af skabeloner.",
-    "sv": "Fel vid inläsning av mallar.",
-    "de": "Fehler beim Laden der Vorlagen.",
-    "no": "Feil ved lasting av maler."
-  },
-  "Error: Cannot save template. Original template ID is missing.": {
-    "da": "Fejl: Kan ikke gemme skabelon. Original skabelon ID mangler.",
-    "sv": "Fel: Kan inte spara mallen. Originalmallets ID saknas.",
-    "de": "Fehler: Vorlage kann nicht gespeichert werden. Ursprüngliche Vorlagen-ID fehlt.",
-    "no": "Feil: Kan ikke lagre mal. Original mal-ID mangler."
-  },
   "Manage Templates": {
     "da": "Administrer Skabeloner",
     "sv": "Hantera mallar",
@@ -4060,24 +3964,6 @@
     "sv": "Inga slides tillgängliga. Lägg till en Slide för att komma igång.",
     "de": "Keine Folien verfügbar. Bitte fügen Sie eine Folie hinzu, um zu beginnen.",
     "no": "Ingen slides tilgjengelige. Legg til et slide for å komme i gang."
-  },
-  "Auto-save error: ": {
-    "da": "Auto-gem fejl: ",
-    "sv": "Autosparningsfel: ",
-    "de": "Automatisches Speichern fehlgeschlagen: ",
-    "no": "Automatisk lagring feil: "
-  },
-  "Auto-save failed. Status: ": {
-    "da": "Auto-gem fejlede. Status: ",
-    "sv": "Autosparning misslyckades. Status: ",
-    "de": "Automatisches Speichern fehlgeschlagen. Status: ",
-    "no": "Automatisk lagring mislyktes. Status: "
-  },
-  "Saving...": {
-    "da": "Gemmer...",
-    "sv": "Sparar...",
-    "de": "Wird gespeichert...",
-    "no": "Lagrer..."
   },
   "Duplicate Template": {
     "da": "Duplikér Skabelon",
@@ -4403,23 +4289,11 @@
     "de": "Globale Vorlagen",
     "no": "Globale maler"
   },
-  "Suborganisation Templates": {
-    "da": "Underorganisations Skabeloner",
-    "sv": "Underorganisationsmallar",
-    "de": "Unterorganisationsvorlagen",
-    "no": "Underorganisasjonsmaler"
-  },
   "Please select a global template.": {
     "da": "Vælg venligst en global skabelon.",
     "sv": "Välj en global mall.",
     "de": "Bitte wählen Sie eine globale Vorlage aus.",
     "no": "Velg en global mal."
-  },
-  "Select a template to see preview": {
-    "da": "Vælg en skabelon for at se preview",
-    "sv": "Välj en mall för att se förhandsgranskning",
-    "de": "Vorlage auswählen, um Vorschau anzuzeigen",
-    "no": "Velg en mal for å se forhåndsvisning"
   },
   "Manage Content": {
     "da": "Administrer Indhold",
@@ -5087,12 +4961,6 @@
     "de": "API-Schlüssel konnte nicht in die Zwischenablage kopiert werden.",
     "no": "Kunne ikke kopiere API-nøkkel til utklippstavlen."
   },
-  "Error initializing suborg template editor:": {
-    "da": "Fejl ved initialisering af underorganisations skabelon editor:",
-    "sv": "Fel vid initiering av underorganisationens malleditor:",
-    "de": "Fehler beim Initialisieren des Unterorganisations-Vorlageneditors:",
-    "no": "Feil ved initialisering av underorganisasjonsmaleditor:"
-  },
   "Unexpected server response when creating screen.": {
     "da": "Uventet serversvar ved oprettelse af skærm.",
     "sv": "Oväntat serversvar vid skapande av skärm.",
@@ -5201,42 +5069,6 @@
     "de": "Farbreihenfolge konnte nicht aktualisiert werden.",
     "no": "Kunne ikke oppdatere fargerekkefølgen."
   },
-  "Error loading global templates: ": {
-    "da": "Fejl ved indlæsning af globale skabeloner: ",
-    "sv": "Fel vid inläsning av globala mallar: ",
-    "de": "Fehler beim Laden der globalen Vorlagen: ",
-    "no": "Feil ved innlasting av globale maler: "
-  },
-  "No global templates available to create from.": {
-    "da": "Ingen globale skabeloner tilgængelige at oprette fra.",
-    "sv": "Inga globala mallar tillgängliga att skapa från.",
-    "de": "Keine globalen Vorlagen zum Erstellen verfügbar.",
-    "no": "Ingen globale maler tilgjengelige å opprette fra."
-  },
-  " (Copy)": {
-    "da": " (Kopi)",
-    "sv": " (Kopia)",
-    "de": " (Kopie)",
-    "no": " (Kopi)"
-  },
-  "Creating...": {
-    "da": "Opretter...",
-    "sv": "Skapar...",
-    "de": "Wird erstellt...",
-    "no": "Oppretter..."
-  },
-  "Template created successfully!": {
-    "da": "Skabelon oprettet succesfuldt!",
-    "sv": "Mallen skapades!",
-    "de": "Vorlage erfolgreich erstellt!",
-    "no": "Malen ble opprettet!"
-  },
-  "Error creating template: ": {
-    "da": "Fejl ved oprettelse af skabelon: ",
-    "sv": "Fel vid skapande av mall: ",
-    "de": "Fehler beim Erstellen der Vorlage: ",
-    "no": "Feil ved oppretting av mal: "
-  },
   "All corners": {
     "da": "Alle hjørner",
     "sv": "Alla hörn",
@@ -5249,29 +5081,11 @@
     "de": "Unterorganisations-ID fehlt. Vorlage kann nicht dupliziert werden.",
     "no": "Underorganisasjons-ID mangler. Kan ikke duplisere malen."
   },
-  "SubOrganisation ID is missing. Cannot fetch templates.": {
-    "da": "Underorganisations-ID mangler. Kan ikke hente skabeloner.",
-    "sv": "Underorganisations-ID saknas. Kan inte hämta mallar.",
-    "de": "Unterorganisations-ID fehlt. Vorlagen können nicht abgerufen werden.",
-    "no": "Underorganisasjons-ID mangler. Kan ikke hente maler."
-  },
   "Error loading templates: ": {
     "da": "Fejl ved indlæsning af skabeloner: ",
     "sv": "Fel vid inläsning av mallar: ",
     "de": "Fehler beim Laden der Vorlagen: ",
     "no": "Feil ved innlasting av maler: "
-  },
-  "Failed to fetch and populate suborg templates.": {
-    "da": "Kunne ikke hente og udfylde underorganisationsskabeloner.",
-    "sv": "Det gick inte att hämta och fylla i underorganisationsmallar.",
-    "de": "Unterorganisationsvorlagen konnten nicht abgerufen und befüllt werden.",
-    "no": "Kunne ikke hente og fylle inn underorganisasjonsmaler."
-  },
-  "Error setting up template editor: ": {
-    "da": "Fejl ved opsætning af skabelon editor: ",
-    "sv": "Fel vid inställning av malleditor: ",
-    "de": "Fehler beim Einrichten des Vorlageneditors: ",
-    "no": "Feil ved oppsett av maleditor: "
   },
   "Please wait before changing page.": {
     "da": "Vent venligst før du skifter side.",
@@ -5621,12 +5435,6 @@
     "de": "Nach Name, Kategorie oder Tags suchen",
     "no": "Søk etter navn, kategori eller tagger"
   },
-  "Up to date": {
-    "da": "Opdateret",
-    "sv": "Uppdaterad",
-    "de": "Aktuell",
-    "no": "Oppdatert"
-  },
   "Additional Tags": {
     "da": "Yderligere tags",
     "sv": "Ytterligare taggar",
@@ -5843,12 +5651,6 @@
     "de": "Ein unbekannter Fehler ist aufgetreten.",
     "no": "En ukjent feil oppstod."
   },
-  "Auto-save failed": {
-    "da": "Auto-gem fejlede",
-    "sv": "Autosparning misslyckades",
-    "de": "Automatisches Speichern fehlgeschlagen",
-    "no": "Autolagring mislyktes"
-  },
   "Box Shadow": {
     "da": "Boksskygge",
     "sv": "Boxskugga",
@@ -5866,12 +5668,6 @@
     "sv": "Byt Slideshow",
     "de": "Diashow wechseln",
     "no": "Bytt Slideshow"
-  },
-  "Changes pending...": {
-    "da": "Ændringer afventer...",
-    "sv": "Ändringar väntar...",
-    "de": "Änderungen ausstehend...",
-    "no": "Endringer venter..."
   },
   "Check back soon. We are adding new templates all the time.": {
     "da": "Vend snart tilbage. Vi tilføjer hele tiden nye skabeloner.",
@@ -5993,35 +5789,17 @@
     "de": "Notfall-Diashow aktualisiert",
     "no": "Nød-Slideshow oppdatert"
   },
-  "Error initializing global template editor:": {
-    "da": "Fejl ved initialisering af global skabelon editor:",
-    "sv": "Fel vid initiering av global malleditor:",
-    "de": "Fehler beim Initialisieren des globalen Vorlageneditors:",
-    "no": "Feil ved initialisering av global malredigering:"
-  },
   "Error resolving organisation identifier:": {
     "da": "Fejl ved løsning af organisations-id:",
     "sv": "Fel vid lösning av organisations-ID:",
     "de": "Fehler beim Auflösen der Organisationskennung:",
     "no": "Feil ved behandling av organisasjons-ID:"
   },
-  "Failed to create global template: ": {
-    "da": "Kunne ikke oprette global skabelon: ",
-    "sv": "Det gick inte att skapa global mall: ",
-    "de": "Globale Vorlage konnte nicht erstellt werden: ",
-    "no": "Kunne ikke opprette global mal: "
-  },
   "Failed to initialize slideshow editor:": {
     "da": "Kunne ikke initialisere slideshow editor:",
     "sv": "Det gick inte att initiera Slideshow-redigeraren:",
     "de": "Diashow-Editor konnte nicht initialisiert werden:",
     "no": "Kunne ikke initialisere Slideshow-redigering:"
-  },
-  "Failed to load global templates: ": {
-    "da": "Kunne ikke indlæse globale skabeloner: ",
-    "sv": "Det gick inte att ladda globala mallar: ",
-    "de": "Globale Vorlagen konnten nicht geladen werden: ",
-    "no": "Kunne ikke laste globale maler: "
   },
   "Failed to open image editor.": {
     "da": "Kunne ikke åbne billedredaktøren.",
@@ -6041,12 +5819,6 @@
     "de": "Bearbeitetes Bild konnte nicht gespeichert werden.",
     "no": "Kunne ikke lagre redigert bilde."
   },
-  "Failed to verify permissions for global templates.": {
-    "da": "Kunne ikke verificere tilladelser for globale skabeloner.",
-    "sv": "Det gick inte att verifiera behörigheter för globala mallar.",
-    "de": "Berechtigungen für globale Vorlagen konnten nicht überprüft werden.",
-    "no": "Kunne ikke verifisere tillatelser for globale maler."
-  },
   "Flexible ratio": {
     "da": "Fleksibelt format",
     "sv": "Flexibelt bildförhållande",
@@ -6064,12 +5836,6 @@
     "sv": "Globala mallar",
     "de": "Globale Vorlagen",
     "no": "Globale maler"
-  },
-  "Global template created successfully.": {
-    "da": "Global skabelon oprettet succesfuldt.",
-    "sv": "Global mall skapades.",
-    "de": "Globale Vorlage erfolgreich erstellt.",
-    "no": "Global mal opprettet."
   },
   "Global template font": {
     "da": "Global skabelon skrifttype",
@@ -6125,18 +5891,6 @@
     "de": "Vorlagen werden geladen…",
     "no": "Laster maler…"
   },
-  "Manage Global Templates": {
-    "da": "Administrer Globale Skabeloner",
-    "sv": "Hantera globala mallar",
-    "de": "Globale Vorlagen verwalten",
-    "no": "Administrer globale maler"
-  },
-  "Media asset response missing file_url; cannot complete special save": {
-    "da": "Mediesvar mangler file_url; kan ikke fuldføre særlig gem",
-    "sv": "Mediaresurssvar saknar file_url; kan inte slutföra specialsparning",
-    "de": "Medienobjekt-Antwort fehlt file_url; spezielles Speichern kann nicht abgeschlossen werden",
-    "no": "Medieressurssvar mangler fil-URL; kan ikke fullføre spesiell lagring"
-  },
   "Mirror": {
     "da": "Spejl",
     "sv": "Spegling",
@@ -6148,12 +5902,6 @@
     "sv": "Organisationskontext saknas. Öppna mallbutiken från en organisation.",
     "de": "Organisationskontext fehlt. Öffnen Sie den Vorlagenspeicher aus einer Organisation.",
     "no": "Manglende organisasjonskontekst. Åpne malbutikken fra en organisasjon."
-  },
-  "Modal template not present on page.": {
-    "da": "Modal skabelon er ikke til stede på siden.",
-    "sv": "Modalsmall finns inte på sidan.",
-    "de": "Modales Template nicht auf der Seite vorhanden.",
-    "no": "Modalmal ikke til stede på siden."
   },
   "Most recently updated": {
     "da": "Senest opdateret",
@@ -6172,18 +5920,6 @@
     "sv": "Behöver du en anpassad layout?",
     "de": "Benötigen Sie ein individuelles Layout?",
     "no": "Trenger du et tilpasset oppsett?"
-  },
-  "New Global Template": {
-    "da": "Ny Global Skabelon",
-    "sv": "Ny global mall",
-    "de": "Neue globale Vorlage",
-    "no": "Ny global mal"
-  },
-  "No aspect ratios detected": {
-    "da": "Ingen billedformater registreret",
-    "sv": "Inga bildförhållanden identifierade",
-    "de": "Keine Seitenverhältnisse erkannt",
-    "no": "Ingen størrelsesforhold registrert"
   },
   "No categories are available for the selected municipality.": {
     "da": "Ingen kategorier er tilgængelige for den valgte kommune.",
@@ -6263,12 +5999,6 @@
     "de": "Startpunkt für Ihren nächsten Bildschirm wählen",
     "no": "Velg et utgangspunkt for din neste skjerm"
   },
-  "Please provide a template name.": {
-    "da": "Angiv et skabelon navn.",
-    "sv": "Ange ett mallnamn.",
-    "de": "Bitte geben Sie einen Vorlagennamen an.",
-    "no": "Angi et malnavn."
-  },
   "Please refresh the page and try again.": {
     "da": "Genindlæs siden og prøv igen.",
     "sv": "Ladda om sidan och försök igen.",
@@ -6322,12 +6052,6 @@
     "sv": "Rotation",
     "de": "Drehung",
     "no": "Rotasjon"
-  },
-  "Saved at": {
-    "da": "Gemt kl.",
-    "sv": "Sparad kl.",
-    "de": "Gespeichert um",
-    "no": "Lagret kl."
   },
   "Saving edited image...": {
     "da": "Gemmer redigeret billede...",
@@ -6508,12 +6232,6 @@
     "sv": "Kan inte läsa den valda bilden.",
     "de": "Das ausgewählte Bild konnte nicht gelesen werden.",
     "no": "Kan ikke lese det valgte bildet."
-  },
-  "Unable to resolve media asset for export": {
-    "da": "Kan ikke løse medieaktiv til eksport",
-    "sv": "Kan inte lösa mediaresursen för export",
-    "de": "Medienobjekt für Export konnte nicht aufgelöst werden",
-    "no": "Kan ikke behandle medieressurs for eksport"
   },
   "Unable to resolve organisation identifier for membership creation.": {
     "da": "Kan ikke løse organisations-id til oprettelse af medlemskab.",
@@ -6815,12 +6533,6 @@
     "de": "Elementname",
     "no": "Elementnavn"
   },
-  "Error: Organisation ID is missing. Cannot load template editor.": {
-    "da": "Fejl: Organisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
-    "sv": "Fel: Organisations-ID saknas. Kan inte ladda malleditorn.",
-    "de": "Fehler: Organisations-ID fehlt. Vorlageneditor kann nicht geladen werden.",
-    "no": "Feil: Organisasjons-ID mangler. Kan ikke laste malredigering."
-  },
   "Error: SubOrganisation ID is missing. Cannot load template editor.": {
     "da": "Fejl: Underorganisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
     "sv": "Fel: Underorganisations-ID saknas. Kan inte ladda malleditorn.",
@@ -6868,18 +6580,6 @@
     "sv": "Inga Slideshows matchar din sökning",
     "de": "Keine Diashows entsprechen Ihrer Suche",
     "no": "Ingen Slideshows samsvarer med søket ditt"
-  },
-  "No suborganisation-specific templates found. Create one using 'Create Template from Global' button.": {
-    "da": "Ingen underorganisationsspecifikke skabeloner fundet. Opret en med knappen 'Opret skabelon fra global'.",
-    "sv": "Inga underorganisationsspecifika mallar hittades. Skapa en med knappen 'Skapa mall från global'.",
-    "de": "Keine unterorganisationsspezifischen Vorlagen gefunden. Erstellen Sie eine mit der Schaltfläche 'Vorlage aus Global erstellen'.",
-    "no": "Ingen underorganisasjonsspesifikke maler funnet. Opprett en ved hjelp av knappen 'Opprett mal fra global'."
-  },
-  "Organisation ID (selectedSubOrgID or parentOrgID) not found. Cannot initialize template editor.": {
-    "da": "Organisations-ID (selectedSubOrgID eller parentOrgID) ikke fundet. Kan ikke initialisere skabeloneditoren.",
-    "sv": "Organisations-ID (selectedSubOrgID eller parentOrgID) hittades inte. Kan inte initiera malleditorn.",
-    "de": "Organisations-ID (selectedSubOrgID oder parentOrgID) nicht gefunden. Vorlageneditor kann nicht initialisiert werden.",
-    "no": "Organisasjons-ID (selectedSubOrgID eller parentOrgID) ikke funnet. Kan ikke initialisere malredigering."
   },
   "Please fill in all required fields (Username, Email, First Name, Last Name).": {
     "da": "Udfyld alle påkrævede felter (brugernavn, e-mail, fornavn, efternavn).",
@@ -6959,12 +6659,6 @@
     "de": "Sichtbarkeit umschalten",
     "no": "Vis/skjul synlighet"
   },
-  "Unable to load global templates.": {
-    "da": "Kan ikke indlæse globale skabeloner.",
-    "sv": "Kan inte ladda globala mallar.",
-    "de": "Globale Vorlagen konnten nicht geladen werden.",
-    "no": "Kan ikke laste globale maler."
-  },
   "We couldn't load this slideshow.": {
     "da": "Vi kunne ikke indlæse dette slideshow.",
     "sv": "Vi kunde inte ladda detta Slideshow.",
@@ -6976,36 +6670,6 @@
     "sv": "Du kan inte kombinera med standardinnehåll när gruppen har interaktivt Slideshow som standard",
     "de": "Sie können nicht mit Standardinhalt kombinieren, wenn die Gruppe eine interaktive Diashow als Standard hat",
     "no": "Du kan ikke kombinere med standardinnhold når gruppen har interaktivt slideshow som standard"
-  },
-  "You do not have permission to manage global templates.": {
-    "da": "Du har ikke tilladelse til at administrere globale skabeloner.",
-    "sv": "Du har inte behörighet att hantera globala mallar.",
-    "de": "Sie haben keine Berechtigung, globale Vorlagen zu verwalten.",
-    "no": "Du har ikke tillatelse til å administrere globale maler."
-  },
-  "You need super administrator privileges to manage global templates.": {
-    "da": "Du skal have super administrator-rettigheder for at administrere globale skabeloner.",
-    "sv": "Du behöver super-administratörsbehörighet för att hantera globala mallar.",
-    "de": "Sie benötigen Superadministratorrechte, um globale Vorlagen zu verwalten.",
-    "no": "Du trenger super-administratorrettigheter for å administrere globale maler."
-  },
-  "No aspect ratios detected.": {
-    "da": "Ingen billedformater registreret.",
-    "sv": "Inga bildförhållanden identifierade.",
-    "de": "Keine Seitenverhältnisse erkannt.",
-    "no": "Ingen sideforhold oppdaget."
-  },
-  "No categories available yet.": {
-    "da": "Ingen kategorier tilgængelige endnu.",
-    "sv": "Inga kategorier tillgängliga ännu.",
-    "de": "Noch keine Kategorien verfügbar.",
-    "no": "Ingen kategorier tilgjengelige ennå."
-  },
-  "No tags available yet.": {
-    "da": "Ingen tags tilgængelige endnu.",
-    "sv": "Inga taggar tillgängliga ännu.",
-    "de": "Noch keine Tags verfügbar.",
-    "no": "Ingen tagger tilgjengelige ennå."
   },
   "Angled Top Square": {
     "da": "Skrå top-firkant",
@@ -7900,5 +7564,77 @@
     "sv": "Alla mallar",
     "de": "Alle Vorlagen",
     "no": "Alle maler"
+  },
+  "Are you sure you want to delete the template": {
+    "da": "Er du sikker på, at du vil slette skabelonen",
+    "sv": "Är du säker på att du vill ta bort mallen",
+    "de": "Möchten Sie die Vorlage wirklich löschen",
+    "no": "Er du sikker på at du vil slette malen"
+  },
+  "Based on global template": {
+    "da": "Baseret på global skabelon",
+    "sv": "Baserad på global mall",
+    "de": "Basierend auf globaler Vorlage",
+    "no": "Basert på global mal"
+  },
+  "Confirm Delete Template": {
+    "da": "Bekræft Sletning af Skabelon",
+    "sv": "Bekräfta borttagning av mall",
+    "de": "Löschen der Vorlage bestätigen",
+    "no": "Bekreft sletting av mal"
+  },
+  "Create": {
+    "da": "Opret",
+    "sv": "Skapa",
+    "de": "Erstellen",
+    "no": "Opprett"
+  },
+  "Edit Template": {
+    "da": "Rediger Skabelon",
+    "sv": "Redigera mall",
+    "de": "Vorlage bearbeiten",
+    "no": "Rediger mal"
+  },
+  "Enter template name...": {
+    "da": "Indtast skabelonnavn...",
+    "sv": "Ange mallnamn...",
+    "de": "Vorlagennamen eingeben...",
+    "no": "Skriv inn malnavn..."
+  },
+  "Failed to delete template: ": {
+    "da": "Kunne ikke slette skabelonen: ",
+    "sv": "Det gick inte att ta bort mallen: ",
+    "de": "Vorlage konnte nicht gelöscht werden: ",
+    "no": "Kunne ikke slette malen: "
+  },
+  "Failed to duplicate template: ": {
+    "da": "Kunne ikke duplikere skabelonen: ",
+    "sv": "Det gick inte att duplicera mallen: ",
+    "de": "Vorlage konnte nicht dupliziert werden: ",
+    "no": "Kunne ikke duplisere malen: "
+  },
+  "No matching templates found": {
+    "da": "Ingen matchende skabeloner fundet",
+    "sv": "Inga matchande mallar hittades",
+    "de": "Keine passenden Vorlagen gefunden",
+    "no": "Ingen samsvarende maler funnet"
+  },
+  "No templates found. Use the 'Add Template' button to the left": {
+    "da": "Ingen skabeloner fundet. Brug knappen 'Tilføj Skabelon' til venstre",
+    "sv": "Inga mallar hittades. Använd knappen 'Lägg till mall' till vänster",
+    "de": "Keine Vorlagen gefunden. Verwenden Sie die Schaltfläche 'Vorlage hinzufügen' links",
+    "no": "Ingen maler funnet. Bruk knappen 'Legg til mal' til venstre"
+  },
+  "Search name, category, aspect ratio, or tags...": {
+    "da": "Søg på navn, kategori, billedformat eller tags...",
+    "sv": "Sök på namn, kategori, bildförhållande eller taggar...",
+    "de": "Nach Name, Kategorie, Seitenverhältnis oder Tags suchen...",
+    "no": "Søk på navn, kategori, sideforhold eller tagger..."
+  },
+  "Template name": {
+    "da": "Skabelonnavn",
+    "sv": "Mallnamn",
+    "de": "Vorlagenname",
+    "no": "Malnavn"
   }
 }

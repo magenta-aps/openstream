@@ -1,46 +1,44 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Per-template URL navigation (Phase T2 of the template redesign).
+// Navigation between the template overview pages and the single-template
+// editor.
 //
-// The template editors are addressed by query params on the current page URL
-// (mode, template_scope, template_id, ...). These helpers derive the
-// single-template and list URLs from the current location, so the
-// org/suborg/branch path segments and any other query params (e.g.
-// template_scope=global, special_save) are preserved as-is.
+// The overview lives on /manage-templates (org + suborg scopes) and
+// /global-templates (global scope); the editor lives on /edit-template with
+// mode/template_scope/template_id query params. URLs are derived from the
+// current location by swapping the page slug (the last path segment), so the
+// org/suborg/branch path prefix and any other query params (mode,
+// template_scope, special_save, ...) are preserved as-is.
 //
 // Leaf module by design: it must stay import-free within the editor so that
 // slideSelector.js, templateDataManager.js and main.js can all use it without
 // creating import cycles.
 
-function templateModeFromLocation() {
+const EDITOR_PAGE = "edit-template";
+
+function withPageSlug(url, slug) {
+  const segments = url.pathname.split("/").filter(Boolean);
+  segments[segments.length ? segments.length - 1 : 0] = slug;
+  url.pathname = `/${segments.join("/")}`;
+  return url;
+}
+
+function listPageSlug() {
   const params = new URLSearchParams(window.location.search);
-  const mode = params.get("mode");
-  const isTemplateMode =
-    mode === "template_editor" || mode === "suborg_templates";
-  return { isTemplateMode, hasTemplateId: params.has("template_id") };
-}
-
-/** True when the editor shows the all-templates list (no template_id). */
-export function isTemplateListMode() {
-  const { isTemplateMode, hasTemplateId } = templateModeFromLocation();
-  return isTemplateMode && !hasTemplateId;
-}
-
-/** True when the editor has ONE template open via a template_id URL. */
-export function isSingleTemplateMode() {
-  const { isTemplateMode, hasTemplateId } = templateModeFromLocation();
-  return isTemplateMode && hasTemplateId;
+  return params.get("template_scope") === "global"
+    ? "global-templates"
+    : "manage-templates";
 }
 
 function buildTemplateEditorUrl(templateId) {
-  const url = new URL(window.location.href);
+  const url = withPageSlug(new URL(window.location.href), EDITOR_PAGE);
   url.searchParams.set("template_id", templateId);
   return url.pathname + url.search;
 }
 
 export function buildTemplateListUrl() {
-  const url = new URL(window.location.href);
+  const url = withPageSlug(new URL(window.location.href), listPageSlug());
   url.searchParams.delete("template_id");
   return url.pathname + url.search;
 }
