@@ -75,7 +75,7 @@ registerTemplateRefreshHandler(
 /**
  * Fetch all templates available for a suborg (global + suborg-specific)
  */
-export async function fetchAllSuborgTemplatesAndPopulateStore(
+async function fetchAllSuborgTemplatesAndPopulateStore(
   suborgIdToUse,
   templateIdToPreserve = null,
 ) {
