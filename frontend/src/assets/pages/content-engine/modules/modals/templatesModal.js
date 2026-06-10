@@ -11,11 +11,9 @@ import {
   genericFetch,
   getSelectedTagIds,
 } from "../../../../utils/utils.js";
-import { fetchAllOrgTemplatesAndPopulateStore } from "../core/templateDataManager.js"; // Removed initTemplateEditor
+import { navigateToTemplate } from "../core/templateEditorNavigation.js";
 import { loadSlide, scaleAllSlides } from "../core/renderSlide.js";
 import { renderHooks } from "../core/renderHooks.js";
-import { scaleSlide } from "../core/renderSlide.js";
-import { updateResolution } from "../core/virutalPreviewResolution.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
@@ -787,35 +785,17 @@ function buildNewTemplateSlideData(name) {
 }
 
 /**
- * After a successful save, refresh the template store and select/scale the newly
- * created template (only in the template/suborg editors).
+ * After a successful save in the template editors, open the new template in
+ * its own editor URL (the all-templates list itself is read-only).
  */
-async function selectNewlyCreatedTemplate(savedTemplate, selectedResolution) {
+function openNewlyCreatedTemplate(savedTemplate) {
   if (
     queryParams.mode !== "template_editor" &&
     queryParams.mode !== "suborg_templates"
   ) {
     return;
   }
-
-  await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
-  const newTemplateIndex = store.slides.findIndex(
-    (slide) => slide.templateId === savedTemplate.id,
-  );
-  if (newTemplateIndex !== -1) {
-    store.currentSlideIndex = newTemplateIndex;
-    loadSlide(store.slides[newTemplateIndex]); // Load the newly created and selected template
-    updateResolution(selectedResolution);
-
-    renderHooks.updateSlideSelector(); // Update selector to highlight new template
-    // Ensure proper scaling after adding slide from template
-    const previewContainer =
-      document.querySelector(".preview-column .preview-container") ||
-      document.querySelector(".slide-canvas .preview-container");
-    if (previewContainer) {
-      scaleSlide(previewContainer);
-    }
-  }
+  navigateToTemplate(savedTemplate.id);
 }
 
 /** POST a new template built from the current/blank slide and select it. */
@@ -858,7 +838,7 @@ async function createNewTemplate(values, bsModalInstance) {
     showToast(gettext("Template saved: ") + savedTemplate.name, "Success");
     await fetchUnifiedTemplates(); // This might be for a different template list
 
-    await selectNewlyCreatedTemplate(savedTemplate, selectedResolution);
+    openNewlyCreatedTemplate(savedTemplate);
 
     if (bsModalInstance) bsModalInstance.hide();
 

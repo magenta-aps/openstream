@@ -10,7 +10,7 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
-import { fetchAllSuborgTemplatesAndPopulateStore } from "../core/suborgTemplateDataManager.js";
+import { navigateToTemplate } from "../core/templateEditorNavigation.js";
 import {
   setResolutionFromAspectRatio,
   updateResolutionModalSelection,
@@ -361,11 +361,8 @@ export async function openCreateSuborgTemplateModal(suborgId) {
           bsModal.hide();
         }
 
-        // Refresh template list and automatically select the newly created template
-        await fetchAllSuborgTemplatesAndPopulateStore(
-          currentSuborgId,
-          newTemplate.id,
-        );
+        // Open the new template in its own editor URL (the list is read-only)
+        navigateToTemplate(newTemplate.id);
       } catch (err) {
         showToast(gettext("Error creating template: ") + err.message, "Error");
         createBtn.disabled = false;

@@ -173,6 +173,33 @@ const initTemplateEditorChrome = () => {
   }
 };
 
+// Template list (T4): the all-templates view is a read-only discovery page —
+// rows link to per-template editor URLs, where all editing happens. The
+// legacy in-list editing flow (HTTP autosave on the open template) is
+// retired, so only the list controls are initialized and the canvas becomes
+// a non-interactive preview.
+const initTemplateListChrome = () => {
+  initTemplateFilterControls();
+  initCollapseLeftSidebarBtn();
+
+  const playBtn = document.getElementById("playBtn");
+  if (playBtn) {
+    playBtn.className = "d-none";
+  }
+
+  const toolbar = document.getElementById("contentEngineToolbar");
+  if (toolbar) {
+    toolbar.classList.add("d-none");
+  }
+
+  const previewContainer =
+    document.querySelector(".preview-column .preview-container") ||
+    document.querySelector(".preview-container");
+  if (previewContainer) {
+    previewContainer.classList.add("pe-none");
+  }
+};
+
 const disableAspectRatioControls = () => {
   const aspectRatioContainer = document.getElementById(
     "aspect-ratio-container",
@@ -378,7 +405,11 @@ if (queryParams.mode === "template_editor") {
   }
 
   if (initSuccessful) {
-    initTemplateEditorChrome();
+    if (queryParams.template_id) {
+      initTemplateEditorChrome();
+    } else {
+      initTemplateListChrome();
+    }
 
     const sectionButtons = document.querySelector(".section-buttons");
     if (queryParams.template_id) {
@@ -520,12 +551,12 @@ if (queryParams.mode === "suborg_templates") {
       );
     }
 
-    // Then initialize common editor features and hide unnecessary buttons
-    initTemplateEditorChrome();
-
     if (queryParams.template_id) {
+      // Initialize common editor features and hide unnecessary buttons
+      initTemplateEditorChrome();
       renderSingleTemplateChrome();
     } else {
+      initTemplateListChrome();
       // Add "Create Template from Global" button
       const addTemplateBtn = document.createElement("div");
       addTemplateBtn.innerHTML = `<button class="btn btn-primary" id="addSuborgTemplateBtn">+ ${gettext(
