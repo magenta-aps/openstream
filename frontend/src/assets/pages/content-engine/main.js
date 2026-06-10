@@ -38,6 +38,8 @@ import {
   initAutoSave,
 } from "./modules/core/slideshowDataManager.js";
 import { initTemplateEditor } from "./modules/core/templateDataManager.js";
+import { buildTemplateListUrl } from "./modules/core/templateEditorNavigation.js";
+import { store } from "./modules/core/slideStore.js";
 import { COLLAB_ENABLED } from "../../utils/constants.js";
 import { initUndoRedo } from "./modules/core/undoRedo.js";
 import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResolution.js";
@@ -213,6 +215,31 @@ const renderEditorLoadError = (primaryText, detailText = "") => {
   }
 };
 
+// Single-template mode (T2): show the open template's name and a link back
+// to the all-templates list instead of the list-page action buttons.
+const renderSingleTemplateChrome = () => {
+  const currentSlide = store.slides[store.currentSlideIndex];
+  const slideshowNameEl = document.getElementById("slideshow-name");
+  if (slideshowNameEl && currentSlide?.name) {
+    slideshowNameEl.textContent = currentSlide.name;
+  }
+
+  const sectionButtons = document.querySelector(".section-buttons");
+  if (!sectionButtons || sectionButtons.querySelector("#backToTemplatesLink")) {
+    return;
+  }
+  const wrapper = document.createElement("div");
+  const backLink = document.createElement("a");
+  backLink.id = "backToTemplatesLink";
+  backLink.className = "btn btn-outline-secondary";
+  backLink.href = buildTemplateListUrl();
+  backLink.innerHTML = `<i class="material-symbols-outlined" style="vertical-align:middle;">arrow_back</i> ${gettext(
+    "All Templates",
+  )}`;
+  wrapper.appendChild(backLink);
+  sectionButtons.appendChild(wrapper);
+};
+
 const isGlobalTemplateScope = queryParams.template_scope === "global";
 
 if (isGlobalTemplateScope) {
@@ -354,7 +381,9 @@ if (queryParams.mode === "template_editor") {
     initTemplateEditorChrome();
 
     const sectionButtons = document.querySelector(".section-buttons");
-    if (isGlobalTemplateScope) {
+    if (queryParams.template_id) {
+      renderSingleTemplateChrome();
+    } else if (isGlobalTemplateScope) {
       if (
         sectionButtons &&
         !sectionButtons.querySelector("#addGlobalTemplateBtn")
@@ -494,19 +523,23 @@ if (queryParams.mode === "suborg_templates") {
     // Then initialize common editor features and hide unnecessary buttons
     initTemplateEditorChrome();
 
-    // Add "Create Template from Global" button
-    const addTemplateBtn = document.createElement("div");
-    addTemplateBtn.innerHTML = `<button class="btn btn-primary" id="addSuborgTemplateBtn">+ ${gettext(
-      "Add Template",
-    )}</button>`;
+    if (queryParams.template_id) {
+      renderSingleTemplateChrome();
+    } else {
+      // Add "Create Template from Global" button
+      const addTemplateBtn = document.createElement("div");
+      addTemplateBtn.innerHTML = `<button class="btn btn-primary" id="addSuborgTemplateBtn">+ ${gettext(
+        "Add Template",
+      )}</button>`;
 
-    addTemplateBtn.addEventListener("click", () => {
-      openCreateSuborgTemplateModal(suborgId);
-    });
+      addTemplateBtn.addEventListener("click", () => {
+        openCreateSuborgTemplateModal(suborgId);
+      });
 
-    const sectionButtons = document.querySelector(".section-buttons");
-    if (sectionButtons) {
-      sectionButtons.appendChild(addTemplateBtn);
+      const sectionButtons = document.querySelector(".section-buttons");
+      if (sectionButtons) {
+        sectionButtons.appendChild(addTemplateBtn);
+      }
     }
     const addSlideBtnToRemove = document.querySelector("#addSlideBtn");
     if (addSlideBtnToRemove) {
