@@ -193,7 +193,11 @@ export async function populateStoreFromTemplates({
       syncGridToCurrentSlide(currentTemplateSlide);
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
-      initTemplateAutoSave();
+      // Templates are only edited in the single-template editor; the
+      // all-templates view is a read-only list and must never autosave.
+      if (isSingleTemplateMode()) {
+        initTemplateAutoSave();
+      }
     }
   } finally {
     resumePersistedNotifications();
@@ -202,7 +206,7 @@ export async function populateStoreFromTemplates({
   return true;
 }
 
-export async function fetchAllOrgTemplatesAndPopulateStore(
+async function fetchAllOrgTemplatesAndPopulateStore(
   templateIdToPreserve = null,
 ) {
   if (!parentOrgID) {
