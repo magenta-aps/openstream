@@ -311,7 +311,8 @@ Add a `COLLAB_WS_URL` (or derive from current host) to the frontend env (`dev-en
    - **Deferred within this phase:** `Y.UndoManager` (per-slide undo stacks still in use — undo is currently local-only and not collab-aware) and UUID ids (still numeric counters; see §11 collision risk). Runtime two-browser convergence is **not yet verified** (needs a browser).
 4. **[DONE, pending browser verification] Locking + presence** — `collab/collabLocks.js`: awareness publishes the selected element's id as a lock; `acquireSelectionLock`/`releaseLock` wired into `selectElement`/`deselectElement` (blocks selecting an element another user holds, with a toast; lowest-clientID tiebreak for simultaneous grabs). Locked elements show a colored outline + the holder's name badge; indicators refresh on awareness change, slide change, and a `collab:rerendered` event the binding emits. Locks live only in awareness (auto-release on disconnect), never in the doc. The module imports no Yjs so `elementSelector.js` can import it unconditionally (no-ops until collab initializes it).
 5. **Presence** — basic presence is covered by the lock name-badges (4). Still possible: live cursors, a "who's here" avatar row.
-6. **Deployment + hardening** — Dockerfile (done), compose service (done), `.gitlab-ci.yml`, proxy WS route, reconnect/offline, failure banners, teardown/memory, observability, `Y.UndoManager`, UUID ids.
+6. **[DONE except proxy] Deployment + hardening** — Dockerfile (done), compose service (done), `.gitlab-ci.yml` image build + release jobs (done), connection-status banner / reconnect handling (done), `Y.UndoManager` collab-aware undo (done), UUID ids in collab mode (done). Remaining: the production reverse proxy must route `wss://collab.<host>` WebSocket upgrades to the sidecar (config lives outside this repo), then set `COLLAB_ENABLED=true` in the frontend env (see `dev-environment/frontend/production.env`).
+7. **[DONE] Template redesign (T1–T4)** — the same pipeline extended to org/global/suborg templates: single-template editor mode behind `template_id` URLs (T1), per-template URL navigation from the list (T2), `template:<scope>:<id>` collab rooms (T3), and the all-templates view retired to a read-only discovery list — the in-list HTTP autosave flow no longer exists; template creation/duplication navigates into the per-template editor (T4).
 
 ---
 
@@ -339,8 +340,16 @@ Add a `COLLAB_WS_URL` (or derive from current host) to the frontend env (`dev-en
 - **Cold-start auth for seed — RESOLVED: collab key.**
   Seed reads via `GET /api/collab/load/<id>/` authenticated with `X-COLLAB-KEY` (`HasCollabServerKey`), same secret as write-back. No user-token passthrough.
 
+- **`SPECIAL_SAVE_ENABLED` / `resolveSlidesForSpecialSave` — RESOLVED (for now): special-save sessions don't use collab.**
+  `COLLAB_ENABLED` (constants.js) is forced off when the page is opened with
+  `?special_save=true|1`, so those sessions keep the legacy HTTP save path,
+  which applies the asset-id→URL transform exactly as today. The collab doc
+  stays canonical (asset ids) and the sidecar write-back stays
+  transform-free. If special-save sessions ever need multiplayer, implement
+  the transform in the sidecar at write-back (the originally recommended
+  option) and drop the gate.
+
 ### Open questions
 
-- **`SPECIAL_SAVE_ENABLED` / `resolveSlidesForSpecialSave`:** run the transform in the sidecar at write-back, or keep slides canonical and transform client-side before they enter the doc? (Recommend: sidecar at write-back.) Not yet applied in the sidecar write-back.
 - **Slideshow rename:** keep HTTP PATCH `name`, or move `name` into the `meta` map?
 - **Awareness lock robustness:** is optimistic clientID tiebreak acceptable for v1, or do we want a `Y.Map("locks")` + reaper from the start?
