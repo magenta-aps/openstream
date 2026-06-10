@@ -26,14 +26,11 @@ const injectContext = (html, context) => {
         branch: context.branch ?? null
     }
 
-    const collabEnabled = process.env.COLLAB_ENABLED === 'true'
-
     const scriptContent = [
         `window.OPENSTREAM_CONTEXT = ${serializeForInlineScript(payload)};`,
         'if (window.OPENSTREAM_CONTEXT.orgName) window.ORG_NAME = window.OPENSTREAM_CONTEXT.orgName;',
         'if (window.OPENSTREAM_CONTEXT.subOrg) window.SUB_ORG = window.OPENSTREAM_CONTEXT.subOrg;',
-        'if (window.OPENSTREAM_CONTEXT.branch) window.BRANCH = window.OPENSTREAM_CONTEXT.branch;',
-        `window.COLLAB_ENABLED = ${collabEnabled ? 'true' : 'false'};`
+        'if (window.OPENSTREAM_CONTEXT.branch) window.BRANCH = window.OPENSTREAM_CONTEXT.branch;'
     ].join('')
 
     const script = `<script>${scriptContent}</script>`

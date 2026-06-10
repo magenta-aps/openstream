@@ -33,14 +33,9 @@ import { makeDraggable, makeResizable } from "./modules/core/gridResizer.js";
 import { updateSlideSelector } from "./modules/core/slideSelector.js";
 import { playSlideshow } from "./modules/core/slideshowPlayer.js";
 import { addLockIndicatorsToElements } from "./modules/element_formatting/lockElement.js";
-import {
-  fetchSlideshow,
-  initAutoSave,
-} from "./modules/core/slideshowDataManager.js";
 import { initTemplateEditor } from "./modules/core/templateDataManager.js";
 import { buildTemplateListUrl } from "./modules/core/templateEditorNavigation.js";
 import { store } from "./modules/core/slideStore.js";
-import { COLLAB_ENABLED } from "../../utils/constants.js";
 import { initUndoRedo } from "./modules/core/undoRedo.js";
 import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResolution.js";
 import "./modules/core/keyboardShortcuts.js";
@@ -291,16 +286,12 @@ if (queryParams.mode === "edit") {
   let slideshowLoaded = false;
 
   try {
-    if (COLLAB_ENABLED) {
-      // Multiplayer: the sidecar owns loading + persistence (no HTTP autosave).
-      const { initCollabEditing } = await import(
-        "./modules/core/collab/initCollab.js"
-      );
-      await initCollabEditing(queryParams.id);
-    } else {
-      await fetchSlideshow(queryParams.id);
-      initAutoSave(queryParams.id);
-    }
+    // The sidecar owns loading + persistence. Dynamically imported so the
+    // slideshow-player bundle path never pulls in Yjs.
+    const { initCollabEditing } = await import(
+      "./modules/core/collab/initCollab.js"
+    );
+    await initCollabEditing(queryParams.id);
     slideshowLoaded = true;
   } catch (err) {
     console.error(gettext("Failed to initialize slideshow editor:"), err);
@@ -346,23 +337,13 @@ if (queryParams.mode === "template_editor") {
     // Single-template editor: open one template by id (Phase T1/T3).
     const scope = isGlobalTemplateScope ? "global" : "org";
     try {
-      if (COLLAB_ENABLED) {
-        const { initCollabTemplateEditing } = await import(
-          "./modules/core/collab/initCollab.js"
-        );
-        await initCollabTemplateEditing({
-          scope,
-          templateId: queryParams.template_id,
-        });
-      } else {
-        const { loadSingleTemplate } = await import(
-          "./modules/core/singleTemplateDataManager.js"
-        );
-        await loadSingleTemplate({
-          scope,
-          templateId: queryParams.template_id,
-        });
-      }
+      const { initCollabTemplateEditing } = await import(
+        "./modules/core/collab/initCollab.js"
+      );
+      await initCollabTemplateEditing({
+        scope,
+        templateId: queryParams.template_id,
+      });
       initSuccessful = true;
     } catch (err) {
       console.error(gettext("Error loading template:"), err);
@@ -510,25 +491,14 @@ if (queryParams.mode === "suborg_templates") {
     if (queryParams.template_id) {
       // Single-template editor: open one suborg template by id (Phase T1/T3).
       try {
-        if (COLLAB_ENABLED) {
-          const { initCollabTemplateEditing } = await import(
-            "./modules/core/collab/initCollab.js"
-          );
-          await initCollabTemplateEditing({
-            scope: "suborg",
-            templateId: queryParams.template_id,
-            suborgId,
-          });
-        } else {
-          const { loadSingleTemplate } = await import(
-            "./modules/core/singleTemplateDataManager.js"
-          );
-          await loadSingleTemplate({
-            scope: "suborg",
-            templateId: queryParams.template_id,
-            suborgId,
-          });
-        }
+        const { initCollabTemplateEditing } = await import(
+          "./modules/core/collab/initCollab.js"
+        );
+        await initCollabTemplateEditing({
+          scope: "suborg",
+          templateId: queryParams.template_id,
+          suborgId,
+        });
       } catch (err) {
         console.error(gettext("Error loading template:"), err);
         renderEditorLoadError(
