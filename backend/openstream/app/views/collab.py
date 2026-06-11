@@ -33,24 +33,50 @@ def _user_payload(user):
     }
 
 
+def _int_or_none(value):
+    """Parse an id query param; None on anything that isn't an int."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _clamped_int(value, minimum=1):
+    """Validate an int field from the (client-controlled) Y.Doc; None if bad."""
+    try:
+        v = int(value)
+    except (TypeError, ValueError):
+        return None
+    return v if v >= minimum else None
+
+
 def _template_for_scope(scope, pk):
     """Resolve the template row for a collab scope.
 
     scope "global" -> GlobalSlideTemplate; "org"/"suborg" -> SlideTemplate.
+    Each row maps to exactly ONE canonical scope (org rows have no
+    suborganisation, suborg rows do) — otherwise the same row could back two
+    independent collab rooms whose write-backs clobber each other.
     """
     if scope == "global":
         return get_object_or_404(GlobalSlideTemplate, pk=pk)
-    return get_object_or_404(SlideTemplate, pk=pk)
+    if scope == "suborg":
+        return get_object_or_404(SlideTemplate, pk=pk, suborganisation__isnull=False)
+    return get_object_or_404(SlideTemplate, pk=pk, suborganisation__isnull=True)
 
 
 def _is_direct_url(value):
     return isinstance(value, str) and value.lower().startswith(("http://", "https://"))
 
 
-def _document_file_url(request, document_id, cache):
+def _document_file_url(document_id, cache):
     """Absolute file URL for a media Document id (None if unresolvable).
 
-    Mirrors DocumentFileTokenView's URL construction.
+    Mirrors DocumentFileTokenView's URL construction. The URL must be built
+    from a PUBLIC base: the request reaching this code is the sidecar's
+    service call, whose Host is the internal Docker name (openstream:8000) —
+    persisting that would corrupt the org-independent rendering global
+    templates exist to guarantee.
     """
     if document_id in cache:
         return cache[document_id]
@@ -65,13 +91,13 @@ def _document_file_url(request, document_id, cache):
         if media_url and media_url.startswith("http"):
             url = urljoin(media_url, doc.file.name)
         else:
-            url = request.build_absolute_uri(doc.file.url)
+            url = urljoin(settings.FRONTEND_HOST, doc.file.url)
 
     cache[document_id] = url
     return url
 
 
-def _resolve_global_template_assets(request, slide):
+def _resolve_global_template_assets(slide):
     """Resolve media asset ids to direct file URLs in a global template slide.
 
     Global templates must render org-independently, so they are persisted with
@@ -107,7 +133,7 @@ def _resolve_global_template_assets(request, slide):
             value = element.get(field)
             if not value or _is_direct_url(value):
                 continue
-            url = _document_file_url(request, value, cache)
+            url = _document_file_url(value, cache)
             if url:
                 element[field] = url
 
@@ -127,9 +153,12 @@ class CollabAuthorizeView(APIView):
 
     @handle_branch_request
     def get(self, request, branch):
-        slideshow_id = request.query_params.get("slideshow_id")
-        if not slideshow_id:
-            return Response({"detail": "slideshow_id is required."}, status=400)
+        slideshow_id = _int_or_none(request.query_params.get("slideshow_id"))
+        if slideshow_id is None:
+            return Response(
+                {"detail": "slideshow_id is required and must be an integer."},
+                status=400,
+            )
 
         slideshow = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
         user = request.user
@@ -177,8 +206,10 @@ class CollabPersistView(APIView):
     """Service endpoint: write a slideshow's content back from the sidecar.
 
     Authenticated by the shared collab-server secret (`X-COLLAB-KEY`). The
-    sidecar is the sole writer of `slideshow_data`: the legacy per-user HTTP
-    autosave has been removed, so this debounced write-back races with nothing.
+    sidecar is the intended sole writer of `slideshow_data` (the legacy
+    per-user HTTP autosave has been removed), but `slideshow_data` is still
+    writable via SlideshowSerializer, and `name` renames go over the HTTP
+    path — hence the update_fields below.
     """
 
     permission_classes = [HasCollabServerKey]
@@ -188,14 +219,28 @@ class CollabPersistView(APIView):
         slideshow = get_object_or_404(Slideshow, pk=pk)
         data = request.data
 
-        if "slideshow_data" in data:
-            slideshow.slideshow_data = data["slideshow_data"]
-        if data.get("preview_width"):
-            slideshow.preview_width = data["preview_width"]
-        if data.get("preview_height"):
-            slideshow.preview_height = data["preview_height"]
+        # The values come from the shared Y.Doc, which any authorized client
+        # can write arbitrarily; clamp/skip invalid values instead of letting
+        # save() raise — a 500 here would block ALL persistence for the room.
+        update_fields = []
+        sd = data.get("slideshow_data")
+        if isinstance(sd, dict) and isinstance(sd.get("slides"), list):
+            slideshow.slideshow_data = sd
+            update_fields.append("slideshow_data")
+        width = _clamped_int(data.get("preview_width"))
+        if width is not None:
+            slideshow.preview_width = width
+            update_fields.append("preview_width")
+        height = _clamped_int(data.get("preview_height"))
+        if height is not None:
+            slideshow.preview_height = height
+            update_fields.append("preview_height")
 
-        slideshow.save()
+        if update_fields:
+            # update_fields: a full-row save would write back every column
+            # from this stale read, reverting e.g. a concurrent title rename
+            # on the HTTP path. auto_now fields only update when listed.
+            slideshow.save(update_fields=[*update_fields, "updated_at"])
         return Response(
             {
                 "ok": True,
@@ -217,23 +262,29 @@ class CollabTemplateAuthorizeView(APIView):
 
     def get(self, request):
         scope = request.query_params.get("scope")
-        template_id = request.query_params.get("template_id")
-        if not scope or not template_id:
+        template_id = _int_or_none(request.query_params.get("template_id"))
+        if not scope or template_id is None:
             return Response(
-                {"detail": "scope and template_id are required."}, status=400
+                {"detail": "scope and an integer template_id are required."},
+                status=400,
             )
 
+        # Scope is canonical per row (see _template_for_scope): a suborg
+        # template must NOT be authorizable as an org room too, or the same
+        # row would back two independent docs that overwrite each other.
         user = request.user
         if scope == "global":
             get_object_or_404(GlobalSlideTemplate, pk=template_id)
             allowed = user_is_super_admin(user)
         elif scope == "suborg":
-            tmpl = get_object_or_404(SlideTemplate, pk=template_id)
-            allowed = tmpl.suborganisation is not None and user_can_manage_suborg(
-                user, tmpl.suborganisation
+            tmpl = get_object_or_404(
+                SlideTemplate, pk=template_id, suborganisation__isnull=False
             )
+            allowed = user_can_manage_suborg(user, tmpl.suborganisation)
         else:  # org
-            tmpl = get_object_or_404(SlideTemplate, pk=template_id)
+            tmpl = get_object_or_404(
+                SlideTemplate, pk=template_id, suborganisation__isnull=True
+            )
             allowed = user_is_admin_in_org(user, tmpl.organisation)
 
         if not allowed:
@@ -280,21 +331,29 @@ class CollabTemplatePersistView(APIView):
         tmpl = _template_for_scope(scope, pk)
         data = request.data
 
-        if "slides" in data:
-            slides = data["slides"] or []
+        # `name` and `aspect_ratio` are REST-owned metadata (the binding never
+        # writes them into the doc); applying the seeded values here would
+        # revert any rename done over REST during the session, so they are
+        # deliberately NOT accepted. Values are clamped/skipped rather than
+        # allowed to make save() raise (see CollabPersistView).
+        update_fields = []
+        slides = data.get("slides")
+        if isinstance(slides, list):
             slide = slides[0] if slides else {}
             if scope == "global":
-                slide = _resolve_global_template_assets(request, slide)
+                slide = _resolve_global_template_assets(slide)
             tmpl.slide_data = slide
-        if data.get("name"):
-            tmpl.name = data["name"]
-        if data.get("aspect_ratio") and hasattr(tmpl, "aspect_ratio"):
-            tmpl.aspect_ratio = data["aspect_ratio"]
+            update_fields.append("slide_data")
         # SlideTemplate has no preview_*; only set where the field exists.
-        if data.get("preview_width") and hasattr(tmpl, "preview_width"):
-            tmpl.preview_width = data["preview_width"]
-        if data.get("preview_height") and hasattr(tmpl, "preview_height"):
-            tmpl.preview_height = data["preview_height"]
+        width = _clamped_int(data.get("preview_width"))
+        if width is not None and hasattr(tmpl, "preview_width"):
+            tmpl.preview_width = width
+            update_fields.append("preview_width")
+        height = _clamped_int(data.get("preview_height"))
+        if height is not None and hasattr(tmpl, "preview_height"):
+            tmpl.preview_height = height
+            update_fields.append("preview_height")
 
-        tmpl.save()
+        if update_fields:
+            tmpl.save(update_fields=[*update_fields, "updated_at"])
         return Response({"ok": True, "id": tmpl.id, "updated_at": tmpl.updated_at})
