@@ -145,11 +145,18 @@ function createElementContextMenu(e, element, dataObj) {
 
   // Only add Delete Element option if the element is not locked
   // Exception: Always show in template editor mode
-  // In suborg_templates mode: don't allow deleting elements locked from parent template
+  // In suborg_templates mode: don't allow deleting elements locked from the
+  // parent template. The old `lockedFromParent` flag's producer was removed, so
+  // that check silently always passed; use the canonical predicate instead — a
+  // parent-locked element has preventSettingsChanges with no suborg-local lock
+  // override (mirrors hasParentTemplateLock in slideElementsSidebar.js).
+  const lockedFromParentTemplate =
+    Boolean(dataObj?.preventSettingsChanges) &&
+    dataObj?.lockedSettingsSubOrgTemplate == null;
   const canDelete =
     !isElementLocked(dataObj) ||
     queryParams.mode === "template_editor" ||
-    (queryParams.mode === "suborg_templates" && !dataObj.lockedFromParent);
+    (queryParams.mode === "suborg_templates" && !lockedFromParentTemplate);
 
   if (canDelete) {
     options.push({

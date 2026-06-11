@@ -120,22 +120,16 @@ function lockOwner(elementId) {
 function acquireLock(elementId) {
   if (!awareness || elementId == null) return true;
 
+  // lockOwner() already rejects any element another (already-propagated) client
+  // holds, regardless of clientID. The only case left is a true simultaneous
+  // claim that hasn't propagated yet, which enforceLockTiebreak resolves on the
+  // next awareness change (deselect + toast on the loser). We deliberately do
+  // NOT re-run that tiebreak here by publishing-then-nulling: on a lost race
+  // that path silently released the lock on the element the user still had
+  // selected, leaving it editable with no lock for another client to grab.
   if (lockOwner(elementId)) return false;
 
   awareness.setLocalStateField("lockedElementId", elementId);
-
-  const mine = awareness.clientID;
-  for (const [clientId, state] of awareness.getStates()) {
-    if (clientId === mine) continue;
-    if (
-      state?.lockedElementId != null &&
-      String(state.lockedElementId) === String(elementId) &&
-      clientId < mine
-    ) {
-      awareness.setLocalStateField("lockedElementId", null);
-      return false;
-    }
-  }
   lockAcquiredSlideId = store.slides?.[store.currentSlideIndex]?.id ?? null;
   return true;
 }
@@ -188,6 +182,15 @@ export function guardElementEdit(elData) {
     return false;
   }
   return true;
+}
+
+// Silent counterpart to guardElementEdit (mirrors isSettingsChangeLocked vs
+// guardSettingsChange): true if another user holds the element's lock, without
+// a toast. For high-frequency handlers (e.g. live `input` events) where a toast
+// per keystroke would be noise — pair with guardElementEdit on the commit/blur.
+export function isElementLockedByOther(elData) {
+  if (!awareness || !elData) return false;
+  return Boolean(lockOwner(elData.id));
 }
 
 // True if another user holds a lock on any element of `slide`. Used to block

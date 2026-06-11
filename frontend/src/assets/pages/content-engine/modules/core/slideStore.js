@@ -89,8 +89,37 @@ definePersistedProperty(store, "emulatedHeight");
 // inserts from different collaborators can't clash. (Pre-collab content still
 // carries numeric ids; the id counters above remain only to tolerate reading
 // such data.)
-store.newElementId = () => crypto.randomUUID();
-store.newSlideId = () => crypto.randomUUID();
+//
+// crypto.randomUUID is restricted to secure contexts, so it's undefined when
+// the editor is served over plain HTTP from a non-localhost host (e.g. a LAN
+// IP — a setup constants.js explicitly supports). Fall back to a getRandomValues
+// (also non-secure-safe) RFC-4122 v4 builder so element/slide creation works
+// everywhere, with a last-resort Math.random path if even that is unavailable.
+function uuidv4() {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return crypto.randomUUID();
+  }
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40; // version 4
+    b[8] = (b[8] & 0x3f) | 0x80; // variant 10
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0"));
+    return `${h[0]}${h[1]}${h[2]}${h[3]}-${h[4]}${h[5]}-${h[6]}${h[7]}-${h[8]}${h[9]}-${h[10]}${h[11]}${h[12]}${h[13]}${h[14]}${h[15]}`;
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+store.newElementId = () => uuidv4();
+store.newSlideId = () => uuidv4();
 
 let _selectedElement = null;
 

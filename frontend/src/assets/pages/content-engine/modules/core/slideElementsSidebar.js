@@ -11,6 +11,7 @@ import { getNewZIndex } from "../utils/domUtils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import {
   guardElementEdit,
+  isElementLockedByOther,
   slideHasLockedElements,
 } from "./collab/collabLocks.js";
 import {
@@ -457,6 +458,12 @@ function setupInlineNameEditing({ input, elData, state }) {
   // Removed mousedown stop to allow text selection and dragging
 
   const commit = () => {
+    // Don't rename an element another collaborator is editing (the sidebar
+    // bypasses the canvas selection lock, so guard the write here).
+    if (!guardElementEdit(elData)) {
+      input.value = elData.name || getElementFallbackName(elData);
+      return;
+    }
     const newName = input.value.trim();
     elData.name = newName || getElementFallbackName(elData);
     state.rerender();
@@ -498,6 +505,13 @@ function setupPositionSizeInputs({
     registerListener(input, "click", stopEventPropagation);
     registerListener(input, "input", () => {
       if (isSettingsChangeLocked(elData)) return;
+      // Silent collab-lock check: blocking the live write keeps a locked
+      // element's geometry from changing under its editor; the toast is left to
+      // the blur handler so we don't fire one on every keystroke.
+      if (isElementLockedByOther(elData)) {
+        input.value = get();
+        return;
+      }
       set(parseFloat(input.value) || 0);
       safeUpdateSlideElement(elData);
     });
@@ -517,6 +531,10 @@ function setupPositionSizeInputs({
         })
       )
         return;
+      if (!guardElementEdit(elData)) {
+        input.value = get();
+        return;
+      }
       safePushCurrentSlideState();
     });
   };
@@ -638,6 +656,12 @@ function setupGuardedCheckboxToggle({ checkbox, elData, state, prop, apply }) {
         checkbox.checked = !!elData[prop];
       })
     ) {
+      return;
+    }
+
+    // Don't toggle a setting on an element another collaborator is editing.
+    if (!guardElementEdit(elData)) {
+      checkbox.checked = !!elData[prop];
       return;
     }
 
