@@ -2,6 +2,7 @@ import "./style.scss";
 import { translateHTML, gettext } from "../../utils/locales";
 import {
   queryParams,
+  autoHyphenate,
   updateNavbarBranchName,
   updateNavbarUsername,
   makeActiveInNav,
@@ -217,9 +218,9 @@ const renderSingleTemplatePreloadChrome = () => {
 // once, and the title is only set when the template is in the store.
 const renderSingleTemplateChrome = () => {
   const currentSlide = store.slides[store.currentSlideIndex];
-  const slideshowNameEl = document.getElementById("slideshow-name");
-  if (slideshowNameEl && currentSlide?.name) {
-    slideshowNameEl.textContent = currentSlide.name;
+  const titleEl = document.getElementById("contentEngineTitle");
+  if (titleEl && currentSlide?.name) {
+    titleEl.innerHTML = autoHyphenate(currentSlide.name);
   }
 
   const sectionButtons = document.querySelector(".section-buttons");

@@ -440,15 +440,26 @@ function populateCreateModalOptions() {
 async function populateParentTemplateOptions() {
   const parentSelect = document.getElementById("createTemplateParent");
   if (!parentSelect) return;
-  const globalTemplates =
-    (await genericFetch(`${BASE_URL}/api/global-templates/`)) || [];
+  // Suborg templates are instantiated from the ORGANISATION's templates
+  // ("global" from the suborg's perspective) — not from GlobalSlideTemplate,
+  // which only super-admins may list.
+  const parentTemplates =
+    (await genericFetch(
+      `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
+    )) || [];
   parentSelect.innerHTML = "";
-  globalTemplates.forEach((t) => {
+  parentTemplates.forEach((t) => {
     const option = document.createElement("option");
     option.value = t.id;
     option.textContent = t.name;
     parentSelect.appendChild(option);
   });
+  if (parentTemplates.length === 0) {
+    showToast(
+      gettext("No global templates available to create from."),
+      "Warning",
+    );
+  }
 }
 
 document
