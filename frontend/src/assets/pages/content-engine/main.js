@@ -404,6 +404,7 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
     }
 
     // Single-template editor: open one suborg template by id (Phase T1/T3).
+    let initSuccessful;
     try {
       const { initCollabTemplateEditing } = await import(
         "./modules/core/collab/initCollab.js"
@@ -413,18 +414,22 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
         templateId: queryParams.template_id,
         suborgId,
       });
+      initSuccessful = true;
     } catch (err) {
       console.error(gettext("Error loading template:"), err);
       renderEditorLoadError(
         gettext("We couldn't load this template."),
         err && err.message ? err.message : "",
       );
+      initSuccessful = false;
     }
 
-    // Initialize common editor features and hide unnecessary buttons
-    initTemplateEditorChrome();
-    // Now that the template is in the store, set the title.
-    renderSingleTemplateChrome();
+    if (initSuccessful) {
+      // Initialize common editor features and hide unnecessary buttons
+      initTemplateEditorChrome();
+      // Now that the template is in the store, set the title.
+      renderSingleTemplateChrome();
+    }
   } else {
     console.error(
       gettext(
@@ -452,14 +457,6 @@ if (
   queryParams.mode !== "suborg_templates"
 ) {
   const sideNavLink = document.querySelector('a[href="/manage-content/"]');
-  if (sideNavLink) sideNavLink.classList.add("active");
-} else if (
-  queryParams.mode === "template_editor" ||
-  queryParams.mode === "suborg_templates"
-) {
-  const sideNavLink = document.querySelector(
-    'a[href="/edit-slideshow/?mode=template_editor"]',
-  );
   if (sideNavLink) sideNavLink.classList.add("active");
 }
 

@@ -28,12 +28,6 @@ export const SEED_ORIGIN = "seed";
 // Per-client, never persisted or synced.
 const LOCAL_ONLY_KEYS = new Set(["undoStack", "redoStack"]);
 
-// "slideshow:<id>" -> "<id>" (string) or null.
-export function slideshowIdFromDoc(docName) {
-  const m = /^slideshow:(\d+)$/.exec(docName || "");
-  return m ? m[1] : null;
-}
-
 // Parse a room name into a typed descriptor:
 //   "slideshow:<id>"        -> { type: "slideshow", id }
 //   "template:<scope>:<id>" -> { type: "template", scope, id }  (org|global|suborg)
@@ -60,6 +54,17 @@ export function materializeSlides(ydoc) {
 
 export function isEmpty(ydoc) {
   return ydoc.getArray("slides").length === 0 && ydoc.getMap("meta").size === 0;
+}
+
+// Stable signature of a materialized payload, used to skip a write-back when the
+// doc serializes to exactly what Django already holds (idempotent reconciliation
+// writes from the keyed binding emit Yjs updates without changing content).
+export function materializeSignature(materialized) {
+  return JSON.stringify([
+    materialized.slides,
+    materialized.preview_width ?? null,
+    materialized.preview_height ?? null,
+  ]);
 }
 
 // Build an element Y.Map into an already-integrated parent Y.Array. We attach
@@ -102,18 +107,4 @@ export function seed(ydoc, json) {
     if (json?.mode != null) meta.set("mode", json.mode);
     if (json?.aspect_ratio != null) meta.set("aspect_ratio", json.aspect_ratio);
   }, SEED_ORIGIN);
-}
-
-// Convert the Y.Doc back to the Django write-back payload shape. Y.Map/Y.Array
-// .toJSON() recurses, so nested elements are converted automatically.
-export function materialize(ydoc) {
-  const meta = ydoc.getMap("meta");
-  const payload = {
-    slideshow_data: { slides: ydoc.getArray("slides").toJSON() },
-  };
-  const w = meta.get("preview_width");
-  const h = meta.get("preview_height");
-  if (w != null) payload.preview_width = w;
-  if (h != null) payload.preview_height = h;
-  return payload;
 }
