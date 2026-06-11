@@ -4031,12 +4031,6 @@
     "de": "Fehler: Vorlage kann nicht gelöscht werden. Vorlagen-ID fehlt.",
     "no": "Feil: Kan ikke slette mal. Mal-ID mangler."
   },
-  "Template deleted and list refreshed.": {
-    "da": "Skabelon slettet og liste opdateret.",
-    "sv": "Mallen togs bort och listan uppdaterades.",
-    "de": "Vorlage gelöscht und Liste aktualisiert.",
-    "no": "Mal slettet og liste oppdatert."
-  },
   "Add Page": {
     "da": "Tilføj Side",
     "sv": "Lägg till sida",
