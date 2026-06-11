@@ -14,7 +14,7 @@ import { token, selectedBranchID } from "../../../../../utils/utils.js";
 // How long to wait after initial sync for the server-side seed (a Django round
 // trip in bindState) to arrive, before treating the doc as a legitimately
 // empty slideshow.
-const SEED_GRACE_MS = 300000;
+const SEED_GRACE_MS = 3000;
 
 function waitForSeedOrTimeout(ydoc) {
   return new Promise((resolve) => {
@@ -40,6 +40,8 @@ function waitForSeedOrTimeout(ydoc) {
  * @returns {Promise<{ydoc, provider, awareness}>} resolved once synced+seeded.
  * @throws if the connection is rejected (auth) or never syncs in time.
  */
+// Generous on purpose: in development (notably Firefox) the WebSocket can be
+// slow to authenticate, so a tight timeout would spuriously fail the connect.
 function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
   const ydoc = new Y.Doc();
   const wsBase = deriveCollabServiceFromHostname();

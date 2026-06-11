@@ -95,7 +95,10 @@ def _document_file_url(document_id, cache):
         if media_url and media_url.startswith("http"):
             url = urljoin(media_url, doc.file.name)
         else:
-            url = urljoin(settings.FRONTEND_HOST, doc.file.url)
+            # FileSystemStorage: /media/ is served by the Django/API host, NOT
+            # the frontend host, so build from BACKEND_HOST (DocumentFileTokenView
+            # used request.build_absolute_uri, i.e. the API host, for this case).
+            url = urljoin(settings.BACKEND_HOST, doc.file.url)
 
     cache[document_id] = url
     return url
