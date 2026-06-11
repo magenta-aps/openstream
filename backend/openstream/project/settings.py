@@ -26,6 +26,13 @@ WINKAS_CONTRACTCODE = os.environ.get("WINKAS_CONTRACTCODE")
 # Shared secret used by the collab-server sidecar to authenticate its
 # service-to-service write-back calls (see collab-server/DESIGN.md).
 COLLAB_SERVER_API_KEY = os.environ.get("COLLAB_SERVER_API_KEY")
+if PRODUCTION and COLLAB_SERVER_API_KEY == "insecure-dev-collab-key":
+    # The committed dev default guards unscoped read/write of every org's
+    # content; refuse to run production with it.
+    raise RuntimeError(
+        "COLLAB_SERVER_API_KEY is set to the published development default; "
+        "set a real secret in production."
+    )
 
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
 FRONTEND_PASSWORD_RESET_URL = os.environ.get("FRONTEND_PASSWORD_RESET_URL")
