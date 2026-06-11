@@ -16,6 +16,7 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
   autoHyphenate,
+  createUrl,
   genericFetch,
   initOrgUrlRouting,
   initSignOutButton,
@@ -69,9 +70,10 @@ makeActiveInNav(
 // ---------------------------------------------------------------------------
 
 /**
- * Editor URL for one template: swap the page slug for /edit-template and
- * carry the scope params. Returned as a root-relative path —
- * initOrgUrlRouting rewrites anchors with the org/suborg/branch prefix.
+ * Editor URL for one template: the /edit-template page with the scope params
+ * carried over. Built with createUrl so it includes the org/suborg/branch
+ * path prefix — required for plain window.location navigations (anchors that
+ * are already org-prefixed are left alone by initOrgUrlRouting).
  */
 function editorUrlFor(templateId) {
   const params = new URLSearchParams(window.location.search);
@@ -85,7 +87,11 @@ function editorUrlFor(templateId) {
     params.set("special_save", "true");
   }
   params.set("template_id", templateId);
-  return `/edit-template?${params.toString()}`;
+  return createUrl(
+    `edit-template?${params.toString()}`,
+    Boolean(window.SUB_ORG),
+    Boolean(window.BRANCH),
+  );
 }
 
 function listEndpoint() {
