@@ -13,7 +13,7 @@ import { token, selectedBranchID } from "../../../../../utils/utils.js";
 // How long to wait after initial sync for the server-side seed (a Django round
 // trip in bindState) to arrive, before treating the doc as a legitimately
 // empty slideshow.
-const SEED_GRACE_MS = 3000;
+const SEED_GRACE_MS = 300000;
 
 function waitForSeedOrTimeout(ydoc) {
   return new Promise((resolve) => {
@@ -39,7 +39,7 @@ function waitForSeedOrTimeout(ydoc) {
  * @returns {Promise<{ydoc, provider, awareness}>} resolved once synced+seeded.
  * @throws if the connection is rejected (auth) or never syncs in time.
  */
-function connectRoom(roomName, params, { connectTimeoutMs = 10000 } = {}) {
+function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
   const ydoc = new Y.Doc();
   const wsBase = deriveCollabServiceFromHostname();
   const provider = new WebsocketProvider(wsBase, roomName, ydoc, { params });

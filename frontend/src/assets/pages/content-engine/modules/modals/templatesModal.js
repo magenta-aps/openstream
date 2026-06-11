@@ -4,6 +4,7 @@ import { store } from "../core/slideStore.js";
 import { fetchUnifiedTemplates } from "./unifiedTemplateBrowser.js";
 
 import {
+  autoHyphenate,
   parentOrgID,
   showToast,
   token,
@@ -212,6 +213,13 @@ function applyTemplateMetadataLocally(
     serverData,
     previousAspect,
   );
+
+  // Keep the single-template editor's page header in sync with a rename
+  // (it is otherwise only set once at chrome init).
+  const titleEl = document.getElementById("contentEngineTitle");
+  if (titleEl && targetSlide.name) {
+    titleEl.innerHTML = autoHyphenate(targetSlide.name);
+  }
 
   renderHooks.updateSlideSelector();
 

@@ -312,8 +312,6 @@ async function duplicateTemplate(t) {
         "PATCH",
         {
           slide_data: original.slide_data,
-          preview_width: original.preview_width,
-          preview_height: original.preview_height,
           aspect_ratio: original.aspect_ratio || DEFAULT_ASPECT_RATIO,
           ...(original.category?.id && { category_id: original.category.id }),
           ...(original.tags?.length && {
@@ -331,17 +329,17 @@ async function duplicateTemplate(t) {
         thumbnail_url: original.thumbnail_url || null,
       });
     } else {
+      // GET returns nested read-only category/tags; the writable keys are
+      // category_id/tag_ids. (SlideTemplate has no preview_* fields.)
       await genericFetch(
         `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
         "POST",
         {
           name: copyName,
           slide_data: original.slide_data,
-          preview_width: original.preview_width,
-          preview_height: original.preview_height,
           aspect_ratio: original.aspect_ratio || DEFAULT_ASPECT_RATIO,
-          category_id: original.category_id,
-          tags: original.tags || [],
+          category_id: original.category?.id ?? null,
+          tag_ids: (original.tags || []).map((tag) => tag.id),
         },
       );
     }
@@ -512,13 +510,15 @@ document
           name,
           slide_data: blankSlideData(name),
           aspect_ratio: aspectRatio,
-          preview_width: resolution?.width || 1920,
-          preview_height: resolution?.height || 1080,
         };
+        // Only GlobalSlideTemplate has preview_* fields; SlideTemplate
+        // derives its resolution from aspect_ratio.
         created =
           scope === "global"
             ? await genericFetch(`${BASE_URL}/api/global-templates/`, "POST", {
                 ...payload,
+                preview_width: resolution?.width || 1920,
+                preview_height: resolution?.height || 1080,
                 thumbnail_url: null,
               })
             : await genericFetch(
