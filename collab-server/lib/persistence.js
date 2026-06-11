@@ -234,6 +234,11 @@ export async function setupPersistence() {
       // Gate write-back until the seed below resolves (see seedPending).
       seedPending.add(docName);
 
+      // bindState runs once per room cold start and is on the critical path of
+      // the first joiner's connect. Time each phase so a slow room creation can
+      // be pinned on the unload wait, the leveldb restore, or the Django load.
+      const t0 = Date.now();
+
       // bindState is not awaited by y-websocket; an unhandled throw here would
       // crash the process, so contain all failures.
       try {
@@ -242,6 +247,7 @@ export async function setupPersistence() {
         // Django before that flush lands and the stale write would win.
         const pending = unloading.get(docName);
         if (pending) await pending.catch(() => {});
+        const unloadEnd = Date.now();
 
         // 1. Restore from crash-cache if present.
         if (ldb) {
@@ -252,6 +258,7 @@ export async function setupPersistence() {
             console.warn("[collab] leveldb restore failed:", err.message);
           }
         }
+        const ldbEnd = Date.now();
 
         // 2. Cold start: seed from Django if the doc is still empty.
         if (isEmpty(ydoc)) {
@@ -259,10 +266,18 @@ export async function setupPersistence() {
           if (room) {
             // loadDoc returns null only on failure — a genuinely empty
             // slideshow/template still yields a JSON payload.
+            const loadStart = Date.now();
             const json = await loadDoc(room);
+            const loadEnd = Date.now();
             if (json) {
               seed(ydoc, json);
-              console.info(`[collab] seeded ${docName} from Django`);
+              const slideCount = Array.isArray(json.slides) ? json.slides.length : 0;
+              console.info(
+                `[collab] seeded ${docName} from Django ` +
+                  `(unload-wait ${unloadEnd - t0}ms, leveldb ${ldbEnd - unloadEnd}ms, ` +
+                  `django-load ${loadEnd - loadStart}ms, seed ${Date.now() - loadEnd}ms, ` +
+                  `${slideCount} slides)`,
+              );
             } else {
               seedFailed.add(docName);
               scheduleSeedRetry(docName, ydoc);

@@ -7,6 +7,8 @@ authorization endpoint the sidecar calls on every WebSocket join. The
 service-to-service seed/persist endpoints are added in a later phase.
 """
 
+import logging
+import time
 from urllib.parse import urljoin
 
 from django.conf import settings
@@ -23,6 +25,8 @@ from app.permissions import (
     user_is_admin_in_org,
     user_is_super_admin,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _user_payload(user):
@@ -153,6 +157,7 @@ class CollabAuthorizeView(APIView):
 
     @handle_branch_request
     def get(self, request, branch):
+        started = time.monotonic()
         slideshow_id = _int_or_none(request.query_params.get("slideshow_id"))
         if slideshow_id is None:
             return Response(
@@ -163,6 +168,12 @@ class CollabAuthorizeView(APIView):
         slideshow = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
         user = request.user
 
+        logger.info(
+            "[collab] authorize slideshow=%s branch=%s server=%.0fms",
+            slideshow_id,
+            branch.id,
+            (time.monotonic() - started) * 1000,
+        )
         return Response(
             {
                 "authorized": True,
@@ -189,11 +200,19 @@ class CollabLoadView(APIView):
     authentication_classes = []
 
     def get(self, request, pk):
+        started = time.monotonic()
         slideshow = get_object_or_404(Slideshow, pk=pk)
         data = slideshow.slideshow_data or {}
+        slides = data.get("slides", [])
+        logger.info(
+            "[collab] load slideshow=%s slides=%d server=%.0fms",
+            pk,
+            len(slides) if isinstance(slides, list) else 0,
+            (time.monotonic() - started) * 1000,
+        )
         return Response(
             {
-                "slides": data.get("slides", []),
+                "slides": slides,
                 "preview_width": slideshow.preview_width,
                 "preview_height": slideshow.preview_height,
                 "name": slideshow.name,
@@ -261,6 +280,7 @@ class CollabTemplateAuthorizeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        started = time.monotonic()
         scope = request.query_params.get("scope")
         template_id = _int_or_none(request.query_params.get("template_id"))
         if not scope or template_id is None:
@@ -290,6 +310,12 @@ class CollabTemplateAuthorizeView(APIView):
         if not allowed:
             return Response({"detail": "Not allowed."}, status=403)
 
+        logger.info(
+            "[collab] authorize-template scope=%s template=%s server=%.0fms",
+            scope,
+            template_id,
+            (time.monotonic() - started) * 1000,
+        )
         return Response({"authorized": True, "user": _user_payload(user)})
 
 
@@ -304,8 +330,15 @@ class CollabTemplateLoadView(APIView):
     authentication_classes = []
 
     def get(self, request, scope, pk):
+        started = time.monotonic()
         tmpl = _template_for_scope(scope, pk)
         slide = tmpl.slide_data or None
+        logger.info(
+            "[collab] load-template scope=%s template=%s server=%.0fms",
+            scope,
+            pk,
+            (time.monotonic() - started) * 1000,
+        )
         return Response(
             {
                 "slides": [slide] if slide else [],

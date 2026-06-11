@@ -350,6 +350,13 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Surface collab-server connect-path timing logs at INFO (the default
+        # console handler is WARNING-only). Reuses the INFO StreamHandler.
+        "app.views.collab": {
+            "handlers": ["management_command"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 
