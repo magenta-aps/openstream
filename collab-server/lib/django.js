@@ -163,15 +163,17 @@ export async function loadDoc(room) {
 }
 
 // materialized = { slides, preview_width, preview_height, name }
+// `name` / `aspect_ratio` are deliberately NOT sent: they are REST-owned
+// metadata the binding never writes into the doc, and echoing the seeded
+// values back would revert renames done over REST during the session.
 export async function persistDoc(room, materialized) {
   if (room.type === "template") {
-    return persistTemplate(room.scope, room.id, {
-      slides: materialized.slides,
-      name: materialized.name,
-      aspect_ratio: materialized.aspect_ratio,
-      preview_width: materialized.preview_width,
-      preview_height: materialized.preview_height,
-    });
+    const payload = { slides: materialized.slides };
+    if (materialized.preview_width != null)
+      payload.preview_width = materialized.preview_width;
+    if (materialized.preview_height != null)
+      payload.preview_height = materialized.preview_height;
+    return persistTemplate(room.scope, room.id, payload);
   }
   const payload = { slideshow_data: { slides: materialized.slides } };
   if (materialized.preview_width != null)
