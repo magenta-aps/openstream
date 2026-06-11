@@ -32,6 +32,12 @@ const LEVELDB_ORIGIN = "leveldb";
 // docName -> { idleTimer, maxTimer, flushing, dirty }
 const writers = new Map();
 
+// Rooms whose cold-start seed load from Django FAILED (as opposed to loading
+// an empty document). Persisting such a room would overwrite the real content
+// in Django with an empty/partial doc, so write-back is blocked until the
+// room is unloaded and a fresh join retries the seed.
+const seedFailed = new Set();
+
 function clearTimers(w) {
   if (w.idleTimer) {
     clearTimeout(w.idleTimer);
@@ -78,6 +84,7 @@ export async function setupPersistence() {
   async function flush(docName, ydoc) {
     const w = writers.get(docName);
     if (!w || w.flushing || !w.dirty) return;
+    if (seedFailed.has(docName)) return;
     const room = parseRoom(docName);
     if (!room) return;
     clearTimers(w);
@@ -125,10 +132,19 @@ export async function setupPersistence() {
         if (isEmpty(ydoc)) {
           const room = parseRoom(docName);
           if (room) {
+            // loadDoc returns null only on failure — a genuinely empty
+            // slideshow/template still yields a JSON payload.
             const json = await loadDoc(room);
             if (json) {
               seed(ydoc, json);
               console.info(`[collab] seeded ${docName} from Django`);
+            } else {
+              seedFailed.add(docName);
+              console.error(
+                `[collab] seed load failed for ${docName}; write-back is ` +
+                  `BLOCKED for this room to avoid overwriting Django with an ` +
+                  `empty doc (room reload will retry the seed)`,
+              );
             }
           }
         }
@@ -140,6 +156,13 @@ export async function setupPersistence() {
     writeState: async (docName, ydoc) => {
       const w = writers.get(docName);
       if (w) clearTimers(w);
+      if (seedFailed.has(docName)) {
+        // Room unloads now; a future join recreates the doc and retries the
+        // seed with a clean slate.
+        seedFailed.delete(docName);
+        writers.delete(docName);
+        return;
+      }
       const room = parseRoom(docName);
       if (room && w?.dirty) {
         try {

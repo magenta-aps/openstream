@@ -162,9 +162,10 @@ services:
     environment:
       PORT: "3001"
       DJANGO_BASE_URL: http://openstream:8000
-      # Shared secret with Django; value comes from the root .env (Compose
-      # auto-loads it for interpolation). Only this secret is passed in.
-      COLLAB_SERVER_API_KEY: ${COLLAB_SERVER_API_KEY}
+      # Shared secret with Django. Override via the root .env (Compose
+      # auto-loads it for interpolation); the fallback matches the dev
+      # default in dev-environment/backend/openstream.env.
+      COLLAB_SERVER_API_KEY: ${COLLAB_SERVER_API_KEY:-insecure-dev-collab-key}
     networks: *common-networks
     ports:
       - "3001:3001"
