@@ -68,7 +68,11 @@ async function persist(url, payload, label) {
   });
   if (!resp.ok) {
     const txt = await resp.text().catch(() => "");
-    throw new Error(`persist ${label} failed: ${resp.status} ${txt}`);
+    const err = new Error(`persist ${label} failed: ${resp.status} ${txt}`);
+    // Expose the status so the caller can tell a terminal client error (e.g.
+    // the row was deleted -> 404) from a retryable server/network failure.
+    err.status = resp.status;
+    throw err;
   }
   return resp.json();
 }

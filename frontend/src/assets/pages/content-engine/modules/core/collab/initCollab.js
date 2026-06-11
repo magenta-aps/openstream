@@ -19,10 +19,38 @@ import {
   applySlideshowData,
   setActiveSlideshowId,
 } from "../slideshowDataManager.js";
-import { populateStoreFromTemplates } from "../templateDataManager.js";
+import {
+  populateStoreFromTemplates,
+  templateApiRequest,
+} from "../templateDataManager.js";
 import { ensureSuborgTemplatesBranch } from "../suborgTemplateDataManager.js";
 import { store } from "../slideStore.js";
 import { parentOrgID } from "../../../../../utils/utils.js";
+import { BASE_URL } from "../../../../../utils/constants.js";
+
+// The collaborative doc carries slide content + name/aspect/preview, but the
+// REST-owned template metadata (category, tags, thumbnail) is deliberately kept
+// OUT of the synced doc (see LOCAL_ONLY_KEYS). Fetch it over REST so the "Edit
+// Template Details" modal has it: otherwise the modal PATCHes category_id:null,
+// tag_ids:[] (and thumbnail_url:null for global) and silently wipes them.
+const TEMPLATE_METADATA_PATH = {
+  global: "global-templates",
+  suborg: "suborg-templates",
+  org: "slide-templates",
+};
+
+async function fetchTemplateMetadata(scope, templateId) {
+  const path = TEMPLATE_METADATA_PATH[scope] || TEMPLATE_METADATA_PATH.org;
+  try {
+    return await templateApiRequest(`${BASE_URL}/api/${path}/${templateId}/`, {
+      errorPrefix: "Failed to load template metadata",
+    });
+  } catch (err) {
+    // Non-fatal for editing slide content; warn and continue with empty values.
+    console.warn("Failed to load template metadata for collab editor:", err);
+    return null;
+  }
+}
 
 // Wire the shared collab features (locks, undo, status, binding) onto a doc.
 function attachCollabFeatures(ydoc, provider, awareness) {
@@ -73,9 +101,13 @@ export async function initCollabTemplateEditing({
     localStorage.setItem("selectedBranchID", branchId);
   }
 
-  const { ydoc, provider, awareness, timeline } = await connectCollabTemplate(
-    scope,
-    templateId,
+  // Fetch the REST-owned metadata alongside the connect so the round trip is
+  // hidden behind the (slower) socket sync rather than adding to load latency.
+  const [{ ydoc, provider, awareness, timeline }, metadata] = await Promise.all(
+    [
+      connectCollabTemplate(scope, templateId),
+      fetchTemplateMetadata(scope, templateId),
+    ],
   );
 
   // The doc holds the template's single slide; reconstruct a template-shaped
@@ -91,12 +123,17 @@ export async function initCollabTemplateEditing({
         aspect_ratio: m.aspect_ratio,
         preview_width: m.preview_width,
         preview_height: m.preview_height,
+        // category/tags consumed natively by populateStoreFromTemplates.
+        category: metadata?.category ?? null,
+        tags: metadata?.tags ?? [],
       },
     ],
     templateIdToPreserve: templateId,
     transformSlideObject: (slideObject, t) => {
       slideObject.isGlobalTemplate = scope === "global";
       slideObject.isSuborgTemplate = scope === "suborg";
+      // Only global templates carry a thumbnail; null otherwise is harmless.
+      slideObject.thumbnail_url = metadata?.thumbnail_url ?? null;
       if (scope === "suborg") {
         slideObject.parentTemplate = t.parent_template;
         slideObject.organisationId = parentOrgID ?? null;
