@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // All HTTP calls from the sidecar to Django live here.
-//   - authorizeConnection: per-WebSocket-join check, with the END USER's JWT.
-//   - loadFromDjango / persistToDjango: service-to-service seed & write-back,
+//   - authorize*: per-WebSocket-join check, with the END USER's JWT.
+//   - load* / persist*: service-to-service seed & write-back,
 //     authenticated with the shared COLLAB_SERVER_API_KEY (X-COLLAB-KEY).
 
 const DJANGO_BASE_URL = (
@@ -15,137 +15,111 @@ export function hasServiceKey() {
   return Boolean(COLLAB_SERVER_API_KEY);
 }
 
-// Ask Django whether this user may edit this slideshow in this branch.
-// Returns the user payload on success, or null on any denial/error.
-export async function authorizeConnection({ token, slideshowId, branchId }) {
+// Ask Django whether this user may edit this resource. Returns the user
+// payload on success, or null on any denial/error.
+async function authorize(url, label, token) {
+  try {
+    const resp = await fetch(url, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) {
+      console.info(
+        `[collab] authorize denied (status ${resp.status}) ${label}`,
+      );
+      return null;
+    }
+    const data = await resp.json();
+    return data.authorized ? data.user || {} : null;
+  } catch (err) {
+    console.error(`[collab] authorize request failed (${label}):`, err.message);
+    return null;
+  }
+}
+
+// Fetch a document's content to seed a fresh Y.Doc. Returns the JSON payload
+// or null on failure.
+async function load(url, label) {
+  try {
+    const resp = await fetch(url, {
+      headers: { "X-COLLAB-KEY": COLLAB_SERVER_API_KEY },
+    });
+    if (!resp.ok) {
+      console.error(`[collab] load failed for ${label}: ${resp.status}`);
+      return null;
+    }
+    return await resp.json();
+  } catch (err) {
+    console.error(`[collab] load request failed for ${label}:`, err.message);
+    return null;
+  }
+}
+
+// Write a document's content back to Django. Throws on failure so the caller
+// can keep the document dirty and retry.
+async function persist(url, payload, label) {
+  const resp = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      "X-COLLAB-KEY": COLLAB_SERVER_API_KEY,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    const txt = await resp.text().catch(() => "");
+    throw new Error(`persist ${label} failed: ${resp.status} ${txt}`);
+  }
+  return resp.json();
+}
+
+// --- slideshows ---
+
+function authorizeConnection({ token, slideshowId, branchId }) {
   if (!token || !branchId) return null;
   const url =
     `${DJANGO_BASE_URL}/api/collab/authorize/` +
     `?slideshow_id=${encodeURIComponent(slideshowId)}` +
     `&branch_id=${encodeURIComponent(branchId)}`;
-  try {
-    const resp = await fetch(url, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!resp.ok) {
-      console.info(
-        `[collab] authorize denied (status ${resp.status}) slideshow=${slideshowId} branch=${branchId}`,
-      );
-      return null;
-    }
-    const data = await resp.json();
-    return data.authorized ? data.user || {} : null;
-  } catch (err) {
-    console.error("[collab] authorize request failed:", err.message);
-    return null;
-  }
+  return authorize(url, `slideshow=${slideshowId} branch=${branchId}`, token);
 }
 
-// Fetch a slideshow's content to seed a fresh Y.Doc. Returns the JSON payload
-// ({ slides, preview_width, preview_height, name, mode }) or null on failure.
-export async function loadFromDjango(slideshowId) {
-  const url = `${DJANGO_BASE_URL}/api/collab/load/${slideshowId}/`;
-  try {
-    const resp = await fetch(url, {
-      headers: { "X-COLLAB-KEY": COLLAB_SERVER_API_KEY },
-    });
-    if (!resp.ok) {
-      console.error(`[collab] load failed for ${slideshowId}: ${resp.status}`);
-      return null;
-    }
-    return await resp.json();
-  } catch (err) {
-    console.error(`[collab] load request failed for ${slideshowId}:`, err.message);
-    return null;
-  }
+function loadFromDjango(slideshowId) {
+  return load(`${DJANGO_BASE_URL}/api/collab/load/${slideshowId}/`, slideshowId);
 }
 
-// Write a slideshow's content back to Django. Throws on failure so the caller
-// can keep the document dirty and retry.
-export async function persistToDjango(slideshowId, payload) {
-  const url = `${DJANGO_BASE_URL}/api/collab/persist/${slideshowId}/`;
-  const resp = await fetch(url, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "X-COLLAB-KEY": COLLAB_SERVER_API_KEY,
-    },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) {
-    const txt = await resp.text().catch(() => "");
-    throw new Error(`persist ${slideshowId} failed: ${resp.status} ${txt}`);
-  }
-  return resp.json();
+function persistToDjango(slideshowId, payload) {
+  return persist(
+    `${DJANGO_BASE_URL}/api/collab/persist/${slideshowId}/`,
+    payload,
+    slideshowId,
+  );
 }
 
 // --- slide templates (org / global / suborg) ---
 
-async function authorizeTemplate({ token, scope, templateId }) {
+function authorizeTemplate({ token, scope, templateId }) {
   if (!token || !scope || !templateId) return null;
   const url =
     `${DJANGO_BASE_URL}/api/collab/authorize-template/` +
     `?scope=${encodeURIComponent(scope)}` +
     `&template_id=${encodeURIComponent(templateId)}`;
-  try {
-    const resp = await fetch(url, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!resp.ok) {
-      console.info(
-        `[collab] authorize denied (status ${resp.status}) template=${scope}:${templateId}`,
-      );
-      return null;
-    }
-    const data = await resp.json();
-    return data.authorized ? data.user || {} : null;
-  } catch (err) {
-    console.error("[collab] template authorize request failed:", err.message);
-    return null;
-  }
+  return authorize(url, `template=${scope}:${templateId}`, token);
 }
 
-async function loadTemplate(scope, templateId) {
-  const url = `${DJANGO_BASE_URL}/api/collab/load-template/${scope}/${templateId}/`;
-  try {
-    const resp = await fetch(url, {
-      headers: { "X-COLLAB-KEY": COLLAB_SERVER_API_KEY },
-    });
-    if (!resp.ok) {
-      console.error(
-        `[collab] load failed for template ${scope}:${templateId}: ${resp.status}`,
-      );
-      return null;
-    }
-    return await resp.json();
-  } catch (err) {
-    console.error(
-      `[collab] load request failed for template ${scope}:${templateId}:`,
-      err.message,
-    );
-    return null;
-  }
+function loadTemplate(scope, templateId) {
+  return load(
+    `${DJANGO_BASE_URL}/api/collab/load-template/${scope}/${templateId}/`,
+    `template ${scope}:${templateId}`,
+  );
 }
 
-async function persistTemplate(scope, templateId, payload) {
-  const url = `${DJANGO_BASE_URL}/api/collab/persist-template/${scope}/${templateId}/`;
-  const resp = await fetch(url, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "X-COLLAB-KEY": COLLAB_SERVER_API_KEY,
-    },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) {
-    const txt = await resp.text().catch(() => "");
-    throw new Error(
-      `persist template ${scope}:${templateId} failed: ${resp.status} ${txt}`,
-    );
-  }
-  return resp.json();
+function persistTemplate(scope, templateId, payload) {
+  return persist(
+    `${DJANGO_BASE_URL}/api/collab/persist-template/${scope}/${templateId}/`,
+    payload,
+    `template ${scope}:${templateId}`,
+  );
 }
 
 // --- room-type dispatchers (room = { type, id, scope? }) ---
