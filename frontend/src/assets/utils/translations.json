@@ -4283,12 +4283,6 @@
     "de": "Inhalt bearbeiten",
     "no": "Rediger innhold"
   },
-  "Global templates": {
-    "da": "Globale skabeloner",
-    "sv": "Globala mallar",
-    "de": "Globale Vorlagen",
-    "no": "Globale maler"
-  },
   "Please select a global template.": {
     "da": "Vælg venligst en global skabelon.",
     "sv": "Välj en global mall.",
@@ -7636,5 +7630,11 @@
     "sv": "Mallnamn",
     "de": "Vorlagenname",
     "no": "Malnavn"
+  },
+  "No global templates available to create from.": {
+    "da": "Ingen globale skabeloner tilgængelige at oprette fra.",
+    "sv": "Inga globala mallar tillgängliga att skapa från.",
+    "de": "Keine globalen Vorlagen zum Erstellen verfügbar.",
+    "no": "Ingen globale maler tilgjengelige å opprette fra."
   }
 }
