@@ -196,8 +196,25 @@ const renderEditorLoadError = (primaryText, detailText = "") => {
   }
 };
 
+// Static single-template chrome that must not wait for the (potentially
+// slow) collab connect: drop the slideshow-only Add Slide / play buttons and
+// show the back link right away, so the editor never flashes slideshow
+// chrome while the template loads.
+const renderSingleTemplatePreloadChrome = () => {
+  const addSlideBtn = document.getElementById("addSlideBtn");
+  if (addSlideBtn) {
+    addSlideBtn.remove();
+  }
+  const playBtn = document.getElementById("playBtn");
+  if (playBtn) {
+    playBtn.className = "d-none";
+  }
+  renderSingleTemplateChrome();
+};
+
 // Single-template mode (T2): show the open template's name and a link back
-// to the all-templates list instead of the list-page action buttons.
+// to the template overview. Safe to call twice — the back link is added
+// once, and the title is only set when the template is in the store.
 const renderSingleTemplateChrome = () => {
   const currentSlide = store.slides[store.currentSlideIndex];
   const slideshowNameEl = document.getElementById("slideshow-name");
@@ -294,6 +311,8 @@ if (queryParams.mode === "template_editor" && queryParams.template_id) {
 
   let initSuccessful;
 
+  renderSingleTemplatePreloadChrome();
+
   // Single-template editor: open one template by id (Phase T1/T3).
   const scope = isGlobalTemplateScope ? "global" : "org";
   try {
@@ -316,12 +335,8 @@ if (queryParams.mode === "template_editor" && queryParams.template_id) {
 
   if (initSuccessful) {
     initTemplateEditorChrome();
+    // Now that the template is in the store, set the title.
     renderSingleTemplateChrome();
-
-    const addSlideBtnToRemove = document.querySelector("#addSlideBtn");
-    if (addSlideBtnToRemove) {
-      addSlideBtnToRemove.remove();
-    }
   }
 }
 
@@ -362,6 +377,8 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
   const suborgId = window.SUB_ORG;
 
   if (suborgId) {
+    renderSingleTemplatePreloadChrome();
+
     // Fetch and display suborg name
     const { BASE_URL } = await import("../../utils/constants.js");
     const { token } = await import("../../utils/utils.js");
@@ -405,12 +422,8 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
 
     // Initialize common editor features and hide unnecessary buttons
     initTemplateEditorChrome();
+    // Now that the template is in the store, set the title.
     renderSingleTemplateChrome();
-
-    const addSlideBtnToRemove = document.querySelector("#addSlideBtn");
-    if (addSlideBtnToRemove) {
-      addSlideBtnToRemove.remove();
-    }
   } else {
     console.error(
       gettext(
