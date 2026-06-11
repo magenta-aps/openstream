@@ -35,6 +35,13 @@ if PRODUCTION and COLLAB_SERVER_API_KEY == "insecure-dev-collab-key":
     )
 
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
+# Public base URL of the Django/API host, where /media/ is served under
+# FileSystemStorage. Used to build absolute media URLs in service contexts that
+# have no request to derive the host from (e.g. the collab sidecar's write-back,
+# whose request Host is the internal Docker name). Falls back to FRONTEND_HOST
+# for single-origin setups; split-origin deployments (api.* vs app.*) MUST set
+# BACKEND_BASE_URL, since /media/ is not served by the frontend host.
+BACKEND_HOST = os.environ.get("BACKEND_BASE_URL", FRONTEND_HOST)
 FRONTEND_PASSWORD_RESET_URL = os.environ.get("FRONTEND_PASSWORD_RESET_URL")
 EXPRESS_REFRESH_URL = os.environ.get("EXPRESS_REFRESH_URL")
 

@@ -50,6 +50,24 @@ const seedPending = new Set();
 const seedFailed = new Set();
 const seedRetryTimers = new Map();
 
+// Rooms whose backing Django row can no longer be written: a persist returned a
+// terminal 4xx (e.g. the template/slideshow was deleted mid-session -> 404).
+// Retrying just loops the same 4xx every IDLE_MS forever, so write-back is
+// stopped for the room. Cleared on unload so a fresh join starts clean.
+const persistBlocked = new Set();
+
+// 4xx means the request itself won't succeed on retry, EXCEPT 408 (timeout) and
+// 429 (rate limit), which are transient. Everything else (network, 5xx) retries.
+function isTerminalPersistStatus(status) {
+  return (
+    typeof status === "number" &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
+}
+
 // docName -> promise of an in-progress unload (final flush). y-websocket
 // deletes the doc from its registry BEFORE the final flush settles, so a
 // quick re-join creates a fresh doc whose seed could race the old room's
@@ -146,7 +164,7 @@ function scheduleFlush(docName, ydoc) {
 async function flush(docName, ydoc) {
   const w = writers.get(docName);
   if (!w || w.flushing || !w.dirty) return;
-  if (seedFailed.has(docName)) return;
+  if (seedFailed.has(docName) || persistBlocked.has(docName)) return;
   if (seedPending.has(docName)) {
     // The doc doesn't contain the DB content yet; retry shortly.
     if (w.idleTimer) clearTimeout(w.idleTimer);
@@ -172,8 +190,20 @@ async function flush(docName, ydoc) {
     await p;
     w.lastSig = sig;
   } catch (err) {
-    console.error("[collab]", err.message);
-    w.dirty = true; // keep dirty so we retry
+    if (isTerminalPersistStatus(err.status)) {
+      // The row is gone/forbidden — looping the same 4xx wastes Django calls
+      // and never saves. Stop write-back for this room and leave it un-dirty.
+      persistBlocked.add(docName);
+      w.dirty = false;
+      console.error(
+        `[collab] persist of ${docName} hit terminal ${err.status}; ` +
+          `write-back STOPPED for this room (backing row deleted or ` +
+          `forbidden). Edits in this session will not be saved.`,
+      );
+    } else {
+      console.error("[collab]", err.message);
+      w.dirty = true; // keep dirty so we retry
+    }
   } finally {
     w.flushing = false;
     w.promise = null;
@@ -183,33 +213,37 @@ async function flush(docName, ydoc) {
   }
 }
 
+// Final shutdown flush for one writer: wait out any in-flight idle/max flush
+// (so two PATCHes for a room never overlap), THEN persist if the doc is still
+// or again dirty. Re-checking dirty after the await is essential — edits that
+// land while that in-flight PATCH ran only arm a 2s retry timer, which
+// process.exit() kills, so without this they'd be silently dropped.
+async function flushOnShutdown(docName, w) {
+  if (w.flushing && w.promise) await w.promise.catch(() => {});
+  if (!w.dirty || !w.ydoc) return;
+  if (seedFailed.has(docName) || seedPending.has(docName)) return;
+  if (persistBlocked.has(docName)) return;
+  const room = parseRoom(docName);
+  if (!room) return;
+  w.dirty = false;
+  const materialized = materializeSlides(w.ydoc);
+  const sig = materializeSignature(materialized);
+  if (sig === w.lastSig) return;
+  try {
+    await persistDoc(room, materialized);
+    w.lastSig = sig;
+  } catch (err) {
+    console.error(`[collab] shutdown flush of ${docName} failed:`, err.message);
+  }
+}
+
 // Best-effort flush of every dirty doc; used on SIGTERM/SIGINT so a redeploy
 // can't drop up to MAX_MS of edits from still-connected sessions.
 export async function flushAll() {
   const tasks = [];
   for (const [docName, w] of writers) {
     clearTimers(w);
-    if (w.flushing && w.promise) {
-      tasks.push(w.promise.catch(() => {}));
-      continue;
-    }
-    if (!w.dirty || !w.ydoc) continue;
-    if (seedFailed.has(docName) || seedPending.has(docName)) continue;
-    const room = parseRoom(docName);
-    if (!room) continue;
-    w.dirty = false;
-    const materialized = materializeSlides(w.ydoc);
-    const sig = materializeSignature(materialized);
-    if (sig === w.lastSig) continue;
-    tasks.push(
-      persistDoc(room, materialized)
-        .then(() => {
-          w.lastSig = sig;
-        })
-        .catch((err) =>
-          console.error(`[collab] shutdown flush of ${docName} failed:`, err.message),
-        ),
-    );
+    tasks.push(flushOnShutdown(docName, w));
   }
   await Promise.all(tasks);
 }
@@ -305,11 +339,16 @@ export async function setupPersistence() {
           if (w.flushing && w.promise) await w.promise.catch(() => {});
         }
         cancelSeedRetry(docName);
-        if (seedFailed.has(docName) || seedPending.has(docName)) {
+        if (
+          seedFailed.has(docName) ||
+          seedPending.has(docName) ||
+          persistBlocked.has(docName)
+        ) {
           // Room unloads now; a future join recreates the doc and retries
-          // the seed with a clean slate.
+          // the seed (or persist) with a clean slate.
           seedFailed.delete(docName);
           seedPending.delete(docName);
+          persistBlocked.delete(docName);
           writers.delete(docName);
           return;
         }
