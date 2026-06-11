@@ -14,8 +14,14 @@
 
 import { showToast } from "../../../../../utils/utils.js";
 import { gettext } from "../../../../../utils/locales.js";
+import { renderHooks } from "../renderHooks.js";
+import { store } from "../slideStore.js";
 
 let awareness = null;
+
+// Slide that was active when this client acquired its current lock; used to
+// auto-release when the user navigates to another slide.
+let lockAcquiredSlideId = null;
 
 // Deterministic, readable color from a string (stable per user name).
 function colorFromString(str) {
@@ -36,13 +42,23 @@ export function initLocks(awarenessHandle) {
   awareness.setLocalStateField("user", { name, color: colorFromString(name) });
 
   awareness.on("change", () => {
+    enforceLockTiebreak();
     refreshIndicators();
     renderPresence();
   });
-  document.addEventListener(
-    "content-engine:active-slide-changed",
-    refreshIndicators,
-  );
+  // Fires on every (non-preview) loadSlide, including same-slide re-renders
+  // triggered by remote changes — so release only when the slide actually
+  // changed, or every remote update would steal this client's own lock.
+  document.addEventListener("content-engine:active-slide-changed", (event) => {
+    const slideId = event?.detail?.slideId ?? null;
+    if (
+      awareness?.getLocalState()?.lockedElementId != null &&
+      slideId !== lockAcquiredSlideId
+    ) {
+      renderHooks.deselectElement();
+    }
+    refreshIndicators();
+  });
   // The binding emits this after re-rendering remote changes (which rebuilds
   // element DOM and would otherwise drop lock indicators).
   document.addEventListener("collab:rerendered", refreshIndicators);
@@ -120,12 +136,66 @@ function acquireLock(elementId) {
       return false;
     }
   }
+  lockAcquiredSlideId = store.slides?.[store.currentSlideIndex]?.id ?? null;
   return true;
+}
+
+// The synchronous scan in acquireLock can't see a simultaneous claim that
+// hasn't propagated yet, so both clients may believe they won. Re-validate on
+// every awareness change: if another client claims the same element with a
+// lower clientID, this client yields (deterministic, same rule on all peers).
+function enforceLockTiebreak() {
+  if (!awareness) return;
+  const myLock = awareness.getLocalState()?.lockedElementId;
+  if (myLock == null) return;
+  const mine = awareness.clientID;
+  for (const [clientId, state] of awareness.getStates()) {
+    if (clientId === mine) continue;
+    if (
+      state?.lockedElementId != null &&
+      String(state.lockedElementId) === String(myLock) &&
+      clientId < mine
+    ) {
+      renderHooks.deselectElement();
+      releaseLock();
+      showToast(
+        gettext("This element is being edited by ") +
+          (state.user?.name || gettext("another user")),
+        "Info",
+      );
+      return;
+    }
+  }
 }
 
 export function releaseLock() {
   if (!awareness) return;
   awareness.setLocalStateField("lockedElementId", null);
+  lockAcquiredSlideId = null;
+}
+
+// Guard for edit paths that mutate an element without selecting it first
+// (sidebar visibility toggle, z-order drag). Returns false + toasts when
+// another user holds the element's lock. No-op when collab is off.
+export function guardElementEdit(elData) {
+  if (!awareness || !elData) return true;
+  const owner = lockOwner(elData.id);
+  if (owner) {
+    showToast(
+      gettext("This element is being edited by ") + (owner.name || ""),
+      "Info",
+    );
+    return false;
+  }
+  return true;
+}
+
+// True if another user holds a lock on any element of `slide`. Used to block
+// slide-level operations (delete, reorder) that would destroy or recreate
+// elements mid-edit under the lock holder.
+export function slideHasLockedElements(slide) {
+  if (!awareness || !slide) return false;
+  return (slide.elements || []).some((el) => lockOwner(el.id));
 }
 
 // Selection guard for elementSelector.js. Blocks + toasts if the element is
@@ -149,7 +219,10 @@ function clearIndicators() {
     .forEach((b) => b.remove());
   document.querySelectorAll("[data-collab-locked]").forEach((el) => {
     el.style.outline = "";
-    el.style.pointerEvents = "";
+    // Restore the pre-lock inline value: selection-blocked elements carry
+    // their own pointer-events: none that must survive a lock/release cycle.
+    el.style.pointerEvents = el.dataset.collabPrevPointerEvents || "";
+    delete el.dataset.collabPrevPointerEvents;
     el.removeAttribute("data-collab-locked");
   });
 }
@@ -181,6 +254,9 @@ function refreshIndicators() {
     dom.style.outline = `2px solid ${color}`;
     // Block all interaction (click, dblclick-to-edit, drag) while another user
     // holds this element. The badge keeps pointer-events: none too.
+    if (dom.dataset.collabPrevPointerEvents === undefined) {
+      dom.dataset.collabPrevPointerEvents = dom.style.pointerEvents || "";
+    }
     dom.style.pointerEvents = "none";
 
     const badge = makeCircle(name, color, 20);

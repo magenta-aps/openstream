@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 // SPDX-License-Identifier: AGPL-3.0-only
 import Sortable from "sortablejs";
+import { slideHasLockedElements } from "./collab/collabLocks.js";
 import { store, syncIdCountersFromSlides } from "./slideStore.js";
 import { loadSlide } from "./renderSlide.js";
 import { setResolutionFromAspectRatio } from "./resolutionController.js";
@@ -666,6 +667,17 @@ function updateSlideNumbers() {
 }
 
 function reorderSlides(fromIndex, toIndex) {
+  // A reorder recreates slide Y.Maps in the shared doc, which would discard
+  // another collaborator's in-flight element edits; block while any element
+  // is locked by someone else.
+  if (store.slides.some((slide) => slideHasLockedElements(slide))) {
+    showToast(
+      gettext("Another user is editing an element on this slide."),
+      "Info",
+    );
+    updateSlideSelector();
+    return;
+  }
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
   store.slides.splice(toIndex, 0, movedSlide);
 
@@ -787,6 +799,14 @@ function deleteTemplateSlide(index) {
 }
 
 function deleteSlide(index) {
+  // Deleting a slide destroys elements another collaborator may be editing.
+  if (slideHasLockedElements(store.slides[index])) {
+    showToast(
+      gettext("Another user is editing an element on this slide."),
+      "Info",
+    );
+    return;
+  }
   // If in template editor mode, use the backend API
   if (
     queryParams.mode === "template_editor" ||
