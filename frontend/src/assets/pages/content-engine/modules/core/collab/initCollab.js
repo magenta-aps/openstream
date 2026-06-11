@@ -33,9 +33,11 @@ function attachCollabFeatures(ydoc, provider, awareness) {
 }
 
 export async function initCollabEditing(slideshowId) {
-  const { ydoc, provider, awareness } = await connectCollab(slideshowId);
+  const { ydoc, provider, awareness, timeline } =
+    await connectCollab(slideshowId);
 
   const m = materializeYDoc(ydoc);
+  timeline?.mark("materialized", `(${m.slides?.length ?? 0} slides)`);
   await applySlideshowData({
     mode: m.mode,
     name: m.name,
@@ -43,6 +45,7 @@ export async function initCollabEditing(slideshowId) {
     preview_height: m.preview_height,
     slideshow_data: { slides: m.slides },
   });
+  timeline?.mark("rendered");
 
   // Keep title-rename (HTTP PATCH of `name`) working without the autosave loop.
   setActiveSlideshowId(slideshowId);
@@ -50,6 +53,7 @@ export async function initCollabEditing(slideshowId) {
   // The provider keeps the connection alive via its own socket/timers; the
   // binding's observers retain the doc for the lifetime of the editor page.
   attachCollabFeatures(ydoc, provider, awareness);
+  timeline?.summary();
 }
 
 // Collaborative editing for a single template (org/global/suborg). One room
@@ -69,7 +73,7 @@ export async function initCollabTemplateEditing({
     localStorage.setItem("selectedBranchID", branchId);
   }
 
-  const { ydoc, provider, awareness } = await connectCollabTemplate(
+  const { ydoc, provider, awareness, timeline } = await connectCollabTemplate(
     scope,
     templateId,
   );
@@ -77,6 +81,7 @@ export async function initCollabTemplateEditing({
   // The doc holds the template's single slide; reconstruct a template-shaped
   // object so the existing template populate path renders it.
   const m = materializeYDoc(ydoc);
+  timeline?.mark("materialized", `(${m.slides?.length ?? 0} slides)`);
   await populateStoreFromTemplates({
     templates: [
       {
@@ -99,6 +104,8 @@ export async function initCollabTemplateEditing({
       }
     },
   });
+  timeline?.mark("rendered");
 
   attachCollabFeatures(ydoc, provider, awareness);
+  timeline?.summary();
 }
