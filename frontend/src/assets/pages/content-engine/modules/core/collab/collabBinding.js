@@ -170,8 +170,6 @@ export function startBinding(ydoc) {
 
   let applyingRemote = false;
   let debounceTimer = null;
-  // Last doc state we reconciled the store to, for field-level diffing.
-  let prevSnapshot = materializeYDoc(ydoc).slides;
 
   function pushLocalToY() {
     debounceTimer = null;
@@ -182,7 +180,6 @@ export function startBinding(ydoc) {
         preview_height: store.emulatedHeight,
       });
     }, LOCAL_ORIGIN);
-    prevSnapshot = materializeYDoc(ydoc).slides;
   }
 
   function onLocalChange() {
@@ -192,11 +189,33 @@ export function startBinding(ydoc) {
   }
 
   function applyRemote() {
+    // Merge any pending (debounced) local edits into the doc FIRST, so the
+    // snapshot applied below cannot revert them (the later debounce fire
+    // would be a no-op and the edit silently lost). Transacting inside an
+    // observer is supported by Yjs: the data change applies synchronously,
+    // only its events are deferred — and they carry LOCAL_ORIGIN, which the
+    // observer ignores.
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      ydoc.transact(() => {
+        reconcileSlidesArray(ydoc, plainSlides(), {
+          preview_width: store.emulatedWidth,
+          preview_height: store.emulatedHeight,
+        });
+      }, LOCAL_ORIGIN);
+    }
     applyingRemote = true;
     const resume = suspendPersistedStateNotifications();
     try {
       const data = materializeYDoc(ydoc);
       const newSlides = data.slides;
+      // Diff against what is currently rendered (the store), not a snapshot
+      // of the last reconcile: this re-renders exactly what the reconcile
+      // below mutates, and skips elements whose store state already matches
+      // the doc (e.g. our own just-flushed edits — re-rendering those would
+      // reset carets/selection mid-edit).
+      const oldSlides = plainSlides();
 
       const dimsChanged =
         (data.preview_width != null &&
@@ -207,24 +226,23 @@ export function startBinding(ydoc) {
       if (data.preview_height != null)
         store.emulatedHeight = data.preview_height;
 
-      const structural = isStructuralChange(store.slides, newSlides);
+      const structural = isStructuralChange(oldSlides, newSlides);
       // Elements removed from the current slide (null = the current slide's
       // identity changed, so a full reload is needed). Computed before
-      // reconcile so prevSnapshot still holds the old state.
+      // reconcile, while the store still holds the old state.
       const removedEls = structural
-        ? removedElementsOnCurrentSlide(prevSnapshot, newSlides)
+        ? removedElementsOnCurrentSlide(oldSlides, newSlides)
         : undefined;
       const changedElementIds = structural
         ? null
-        : changedElementIdsForCurrentSlide(prevSnapshot, newSlides);
+        : changedElementIdsForCurrentSlide(oldSlides, newSlides);
       const metaChanged =
-        !structural && anySlideMetaChanged(prevSnapshot, newSlides);
+        !structural && anySlideMetaChanged(oldSlides, newSlides);
       const visualChanged =
-        metaChanged && currentSlideVisualChanged(prevSnapshot, newSlides);
+        metaChanged && currentSlideVisualChanged(oldSlides, newSlides);
 
       reconcileStoreSlides(newSlides);
       syncIdCountersFromSlides();
-      prevSnapshot = newSlides;
 
       if (structural) {
         const cur = store.slides[store.currentSlideIndex];

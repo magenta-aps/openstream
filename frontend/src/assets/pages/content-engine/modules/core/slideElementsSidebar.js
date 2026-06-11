@@ -8,6 +8,10 @@ import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import {
+  guardElementEdit,
+  slideHasLockedElements,
+} from "./collab/collabLocks.js";
+import {
   replaceElementWithType,
   getAvailableElementTypes,
   isConversionSupported,
@@ -581,6 +585,12 @@ function setupVisibilityToggle({ button, elData, state }) {
       return;
     }
 
+    // Don't toggle an element another collaborator is editing.
+    if (!guardElementEdit(elData)) {
+      applyVisibilityButtonState(button, elData);
+      return;
+    }
+
     // Toggle visibility state (handle undefined as false)
     elData.isHidden = !(elData.isHidden === true);
 
@@ -1041,7 +1051,11 @@ function hidePopover(popover, state) {
 }
 
 function buildElementsMapForSortable(state) {
-  return buildElementsMap(state.slide);
+  // Keyed by String(id): dataset.elId is always a string, while element ids
+  // are UUID strings (collab) or legacy numbers.
+  const byId = new Map();
+  buildElementsMap(state.slide).forEach((el) => byId.set(String(el.id), el));
+  return byId;
 }
 
 function initSortable(container, state) {
@@ -1064,10 +1078,10 @@ function initSortable(container, state) {
         '[data-role="expand-collapse-all"], input, button, select, textarea', // Prevent dragging when interacting with form elements or expand/collapse button
       preventOnFilter: false, // Allow default behavior on filtered elements
       onMove(evt) {
-        const draggedId = parseInt(evt.dragged.dataset.elId, 10);
-        const relatedId = parseInt(evt.related?.dataset?.elId, 10);
+        const draggedId = evt.dragged.dataset.elId;
+        const relatedId = evt.related?.dataset?.elId;
 
-        if (Number.isNaN(draggedId) || Number.isNaN(relatedId)) {
+        if (!draggedId || !relatedId) {
           return true;
         }
 
@@ -1089,10 +1103,21 @@ function initSortable(container, state) {
       },
       onEnd() {
         const ids = Array.from(container.children)
-          .map((child) => parseInt(child.dataset.elId, 10))
-          .filter((id) => !Number.isNaN(id));
+          .map((child) => child.dataset.elId)
+          .filter((id) => id != null && id !== "");
 
         if (!ids.length || !state.slide) return;
+
+        // The z-order rewrite below touches every element in the slide;
+        // don't pull elements out from under another user's edit.
+        if (slideHasLockedElements(state.slide)) {
+          showToast(
+            gettext("Another user is editing an element on this slide."),
+            "Info",
+          );
+          state.rerender();
+          return;
+        }
 
         safePushCurrentSlideState();
 

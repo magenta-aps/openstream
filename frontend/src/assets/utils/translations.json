@@ -7535,6 +7535,12 @@
     "de": "einem anderen Benutzer",
     "no": "en annen bruker"
   },
+  "Another user is editing an element on this slide.": {
+    "da": "En anden bruger redigerer et element på dette slide.",
+    "sv": "En annan användare redigerar ett element på denna slide.",
+    "de": "Ein anderer Benutzer bearbeitet ein Element auf dieser Folie.",
+    "no": "En annen bruker redigerer et element på denne sliden."
+  },
   "Disconnected from the editing server — reconnecting… Changes are not being saved.": {
     "da": "Forbindelsen til redigeringsserveren blev afbrudt — genopretter… Ændringer gemmes ikke.",
     "sv": "Frånkopplad från redigeringsservern — återansluter… Ändringar sparas inte.",
