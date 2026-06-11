@@ -103,10 +103,10 @@ export function showToast(message, type = "Info") {
       <small>Just now</small>
       <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
     </div>
-    <div class="toast-body">
-      ${message}
-    </div>
+    <div class="toast-body"></div>
   `;
+  // textContent: messages interpolate user-provided values (template names).
+  toastEl.querySelector(".toast-body").textContent = message;
 
   // 3. Append the new toast to the container
   toastContainer.appendChild(toastEl);
