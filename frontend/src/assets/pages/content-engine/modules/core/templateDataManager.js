@@ -288,11 +288,11 @@ async function duplicateOrgTemplate(templateId) {
       body: {
         name: gettext("Copy of ") + originalTemplate.name,
         slide_data: originalTemplate.slide_data,
-        preview_width: originalTemplate.preview_width,
-        preview_height: originalTemplate.preview_height,
         aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
-        category_id: originalTemplate.category_id,
-        tags: originalTemplate.tags || [],
+        // GET returns nested read-only category/tags; the writable keys are
+        // category_id/tag_ids. (SlideTemplate has no preview_* fields.)
+        category_id: originalTemplate.category?.id ?? null,
+        tag_ids: (originalTemplate.tags || []).map((tag) => tag.id),
       },
       errorPrefix: "Failed to create duplicate template",
     },

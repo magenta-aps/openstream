@@ -18,6 +18,7 @@ import { setPersistence } from "y-websocket/bin/utils";
 import {
   SEED_ORIGIN,
   isEmpty,
+  materializeSignature,
   materializeSlides,
   parseRoom,
   seed,
@@ -30,9 +31,11 @@ const SEED_RETRY_MS = Number(process.env.SEED_RETRY_MS || 10000);
 const LEVELDB_PATH = process.env.LEVELDB_PATH || "";
 const LEVELDB_ORIGIN = "leveldb";
 
-// docName -> { idleTimer, maxTimer, flushing, dirty, ydoc, promise }
+// docName -> { idleTimer, maxTimer, flushing, dirty, ydoc, promise, lastSig }
 // `promise` is the in-flight persist; writeState/flushAll await it so two
 // PATCHes for the same room never overlap (they could land out of order).
+// `lastSig` is the signature of the last successfully persisted payload, used
+// to skip a redundant PATCH when the doc serializes to unchanged content.
 const writers = new Map();
 
 // Rooms whose seed load from Django hasn't completed yet. Write-back is gated
@@ -129,6 +132,7 @@ function scheduleFlush(docName, ydoc) {
       dirty: false,
       ydoc,
       promise: null,
+      lastSig: null,
     };
     writers.set(docName, w);
   }
@@ -154,10 +158,19 @@ async function flush(docName, ydoc) {
   clearTimers(w);
   w.flushing = true;
   w.dirty = false;
-  const p = persistDoc(room, materializeSlides(ydoc));
+  const materialized = materializeSlides(ydoc);
+  const sig = materializeSignature(materialized);
+  if (sig === w.lastSig) {
+    // Doc emitted updates but serializes to what Django already holds (e.g.
+    // idempotent reconciliation writes). Skip the PATCH and DB write entirely.
+    w.flushing = false;
+    return;
+  }
+  const p = persistDoc(room, materialized);
   w.promise = p;
   try {
     await p;
+    w.lastSig = sig;
   } catch (err) {
     console.error("[collab]", err.message);
     w.dirty = true; // keep dirty so we retry
@@ -185,10 +198,17 @@ export async function flushAll() {
     const room = parseRoom(docName);
     if (!room) continue;
     w.dirty = false;
+    const materialized = materializeSlides(w.ydoc);
+    const sig = materializeSignature(materialized);
+    if (sig === w.lastSig) continue;
     tasks.push(
-      persistDoc(room, materializeSlides(w.ydoc)).catch((err) =>
-        console.error(`[collab] shutdown flush of ${docName} failed:`, err.message),
-      ),
+      persistDoc(room, materialized)
+        .then(() => {
+          w.lastSig = sig;
+        })
+        .catch((err) =>
+          console.error(`[collab] shutdown flush of ${docName} failed:`, err.message),
+        ),
     );
   }
   await Promise.all(tasks);
@@ -280,11 +300,14 @@ export async function setupPersistence() {
         }
         const room = parseRoom(docName);
         if (room && w?.dirty) {
-          try {
-            await persistDoc(room, materializeSlides(ydoc));
-            console.info(`[collab] final flush of ${docName} on last disconnect`);
-          } catch (err) {
-            console.error("[collab] final flush failed:", err.message);
+          const materialized = materializeSlides(ydoc);
+          if (materializeSignature(materialized) !== w.lastSig) {
+            try {
+              await persistDoc(room, materialized);
+              console.info(`[collab] final flush of ${docName} on last disconnect`);
+            } catch (err) {
+              console.error("[collab] final flush failed:", err.message);
+            }
           }
         }
         writers.delete(docName);

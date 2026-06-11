@@ -379,19 +379,13 @@ function buildSlideActionButtons(slide, storeIndex, generalIndicatorClass) {
         showConfirmModal(
           gettext("Are you sure you want to delete this template?"),
           async () => {
+            // On success deleteTemplateOnBackend navigates to the template
+            // overview, so there is nothing to refresh or toast here.
             const success = await deleteTemplateOnBackend(
               currentSlide.templateId,
             );
-            if (success) {
-              if (store.slides.length === 0) {
-                document.querySelector(".preview-slide").innerHTML = "";
-              }
-              // fetchAllOrgTemplatesAndPopulateStore will be called by deleteTemplateOnBackend if successful
-              // No need to call it again here explicitly unless deleteTemplateOnBackend changes
-              showToast(
-                gettext("Template deleted and list refreshed."),
-                "Success",
-              );
+            if (success && store.slides.length === 0) {
+              document.querySelector(".preview-slide").innerHTML = "";
             }
           },
         );
