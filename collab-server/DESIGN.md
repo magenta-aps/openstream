@@ -177,6 +177,9 @@ Locks are advisory state in awareness, not in the persisted doc. To make concurr
 2. Read all awareness states; if any **other** client also claims `E`, the winner is the one with the **lowest `clientID`** (Yjs assigns a stable per-connection clientID). 
 3. If we lost, immediately clear our claim, deselect, and show "locked by <name>".
 4. If we won (or are sole claimant), proceed to edit.
+5. Because awareness propagates asynchronously, the synchronous scan in step 2 can miss a simultaneous claim. The tiebreak is therefore **re-validated on every awareness change**: if another client claims the same element with a lower `clientID`, this client yields (deselect + toast). The same rule runs on all peers, so exactly one winner remains.
+
+Locks also auto-release when the holder navigates to a different slide, and slide-level operations (delete, reorder) are blocked while another user holds a lock on an affected element.
 
 Contention here is rare (two people clicking the same element within the same ~200ms). This avoids a lock server and avoids stale locks. If we later want hard guarantees, promote locks to a `Y.Map("locks")` with a heartbeat + server-side reaper — noted as a possible future hardening, not needed for v1.
 
@@ -202,7 +205,7 @@ Why call Django rather than verify the JWT locally: although SimpleJWT is HS256 
 
 ### 8.2 Sidecar → Django (write-back and cold-start seed)
 - The sidecar holds the shared service secret `COLLAB_SERVER_API_KEY` (already in `collab-server/.env`, placeholder `1234`).
-- Write-back uses a dedicated endpoint **`PATCH /api/collab/persist/<slideshow_id>/`** guarded by header `X-COLLAB-KEY: <COLLAB_SERVER_API_KEY>`. Body: `{ slideshow_data: {slides}, preview_width, preview_height, last_editor_id? }`.
+- Write-back uses a dedicated endpoint **`PATCH /api/collab/persist/<slideshow_id>/`** guarded by header `X-COLLAB-KEY: <COLLAB_SERVER_API_KEY>`. Body: `{ slideshow_data: {slides}, preview_width, preview_height }`. (An earlier draft included `last_editor_id`; write-back attribution is not implemented.)
   - This is a service-to-service endpoint, intentionally separate from the user-facing `manage_content` so we don't entangle per-user auth with service writes. It writes `slideshow_data` (and dims) and lets `updated_at` auto-update.
 - Cold-start seed reads the current `slideshow_data`. Reuse `GET /api/manage_content/?id=...&branch_id=...` either with the same collab key (preferred) or by passing through the first joining user's token. Preferred: extend the collab endpoint with a `GET /api/collab/load/<id>/` so seed + persist share one auth path.
 
@@ -227,8 +230,9 @@ Built on `y-websocket`'s server utilities (the package ships a server helper) + 
 - **Room/doc registry**: map `slideshowId → { ydoc, awareness, leveldbPersistence, dirty, lastFlush, clientCount }`.
 - **Cold start**: when a room's doc is first created, load from `y-leveldb`; if absent/empty, `GET /api/collab/load/<id>/` and `seed()`. Guard with a per-room init promise so concurrent first-joiners don't double-seed.
 - **Persistence cache**: `y-leveldb` bound to each doc for crash recovery (so unflushed edits survive a sidecar restart).
-- **Debounced write-back**: on `ydoc.on('update', ...)` mark dirty; flush to Django when (a) idle for N seconds (e.g. 2s) or (b) a max interval elapsed (e.g. 10s) or (c) last client leaves. Serialize flushes per room (no overlapping PATCH). On PATCH failure, keep dirty and retry with backoff; surface status.
-- **Room teardown**: when `clientCount` hits 0, do a final flush, then after a grace period (e.g. 30–60s) unload the doc from memory (keep leveldb) to bound memory.
+- **Debounced write-back**: on `ydoc.on('update', ...)` mark dirty; flush to Django when (a) idle for N seconds (e.g. 2s) or (b) a max interval elapsed (e.g. 10s) or (c) last client leaves. Serialize flushes per room (no overlapping PATCH — the final flush awaits any in-flight idle/max flush). On PATCH failure, keep dirty and retry with backoff; surface status. Write-back is gated until the cold-start seed resolves, and a failed seed is retried while clients stay connected (write-back stays blocked until a retry succeeds, so an empty doc can never overwrite Django).
+- **Room teardown**: when `clientCount` hits 0, do a final flush and unload the doc immediately (y-websocket behavior). A re-join during the final flush awaits the previous incarnation's flush before seeding, so the stale write can't race the fresh seed (this replaces the grace-period idea from an earlier draft).
+- **Shutdown**: SIGTERM/SIGINT flushes every dirty doc before exit — the last-disconnect flush never fires for sessions that are still connected when the container stops.
 
 ### Health
 - `GET /healthz` for compose/orchestrator. Optional `/metrics` (rooms, clients, dirty count).

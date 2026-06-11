@@ -26,17 +26,32 @@ import { loadDoc, persistDoc } from "./django.js";
 
 const IDLE_MS = Number(process.env.WRITEBACK_IDLE_MS || 2000);
 const MAX_MS = Number(process.env.WRITEBACK_MAX_MS || 10000);
+const SEED_RETRY_MS = Number(process.env.SEED_RETRY_MS || 10000);
 const LEVELDB_PATH = process.env.LEVELDB_PATH || "";
 const LEVELDB_ORIGIN = "leveldb";
 
-// docName -> { idleTimer, maxTimer, flushing, dirty }
+// docName -> { idleTimer, maxTimer, flushing, dirty, ydoc, promise }
+// `promise` is the in-flight persist; writeState/flushAll await it so two
+// PATCHes for the same room never overlap (they could land out of order).
 const writers = new Map();
+
+// Rooms whose seed load from Django hasn't completed yet. Write-back is gated
+// until the seed resolves: flushing a doc that contains only client edits
+// (no DB content yet) would overwrite the real content in Django.
+const seedPending = new Set();
 
 // Rooms whose cold-start seed load from Django FAILED (as opposed to loading
 // an empty document). Persisting such a room would overwrite the real content
-// in Django with an empty/partial doc, so write-back is blocked until the
-// room is unloaded and a fresh join retries the seed.
+// in Django with an empty/partial doc, so write-back is blocked until a retry
+// succeeds (below) or the room is unloaded and a fresh join retries the seed.
 const seedFailed = new Set();
+const seedRetryTimers = new Map();
+
+// docName -> promise of an in-progress unload (final flush). y-websocket
+// deletes the doc from its registry BEFORE the final flush settles, so a
+// quick re-join creates a fresh doc whose seed could race the old room's
+// flush; bindState awaits this promise first.
+const unloading = new Map();
 
 function clearTimers(w) {
   if (w.idleTimer) {
@@ -47,6 +62,45 @@ function clearTimers(w) {
     clearTimeout(w.maxTimer);
     w.maxTimer = null;
   }
+}
+
+function cancelSeedRetry(docName) {
+  const t = seedRetryTimers.get(docName);
+  if (t) {
+    clearTimeout(t);
+    seedRetryTimers.delete(docName);
+  }
+}
+
+// While clients stay connected, keep retrying a failed seed so a transient
+// Django outage at room creation doesn't leave the session silently
+// non-persisting until everyone leaves.
+function scheduleSeedRetry(docName, ydoc) {
+  if (seedRetryTimers.has(docName)) return;
+  const t = setTimeout(async () => {
+    seedRetryTimers.delete(docName);
+    if (!seedFailed.has(docName)) return;
+    const room = parseRoom(docName);
+    if (!room) return;
+    const json = await loadDoc(room);
+    if (!json) {
+      scheduleSeedRetry(docName, ydoc);
+      return;
+    }
+    if (isEmpty(ydoc)) {
+      seed(ydoc, json);
+      seedFailed.delete(docName);
+      console.info(`[collab] seed retry succeeded for ${docName}`);
+    } else {
+      // Someone edited the unseeded doc; keep write-back blocked rather
+      // than risk overwriting Django with content built on an empty seed.
+      console.error(
+        `[collab] seed retry for ${docName}: doc was edited before the ` +
+          `seed arrived; write-back stays BLOCKED for this room`,
+      );
+    }
+  }, SEED_RETRY_MS);
+  seedRetryTimers.set(docName, t);
 }
 
 async function tryLoadLeveldb() {
@@ -65,41 +119,83 @@ async function tryLoadLeveldb() {
   }
 }
 
-export async function setupPersistence() {
-  const ldb = await tryLoadLeveldb();
+function scheduleFlush(docName, ydoc) {
+  let w = writers.get(docName);
+  if (!w) {
+    w = {
+      idleTimer: null,
+      maxTimer: null,
+      flushing: false,
+      dirty: false,
+      ydoc,
+      promise: null,
+    };
+    writers.set(docName, w);
+  }
+  w.dirty = true;
+  if (w.idleTimer) clearTimeout(w.idleTimer);
+  w.idleTimer = setTimeout(() => flush(docName, ydoc), IDLE_MS);
+  // Cap latency: guarantee a flush within MAX_MS even under continuous edits.
+  if (!w.maxTimer) w.maxTimer = setTimeout(() => flush(docName, ydoc), MAX_MS);
+}
 
-  function scheduleFlush(docName, ydoc) {
-    let w = writers.get(docName);
-    if (!w) {
-      w = { idleTimer: null, maxTimer: null, flushing: false, dirty: false };
-      writers.set(docName, w);
-    }
-    w.dirty = true;
+async function flush(docName, ydoc) {
+  const w = writers.get(docName);
+  if (!w || w.flushing || !w.dirty) return;
+  if (seedFailed.has(docName)) return;
+  if (seedPending.has(docName)) {
+    // The doc doesn't contain the DB content yet; retry shortly.
     if (w.idleTimer) clearTimeout(w.idleTimer);
     w.idleTimer = setTimeout(() => flush(docName, ydoc), IDLE_MS);
-    // Cap latency: guarantee a flush within MAX_MS even under continuous edits.
-    if (!w.maxTimer) w.maxTimer = setTimeout(() => flush(docName, ydoc), MAX_MS);
+    return;
   }
+  const room = parseRoom(docName);
+  if (!room) return;
+  clearTimers(w);
+  w.flushing = true;
+  w.dirty = false;
+  const p = persistDoc(room, materializeSlides(ydoc));
+  w.promise = p;
+  try {
+    await p;
+  } catch (err) {
+    console.error("[collab]", err.message);
+    w.dirty = true; // keep dirty so we retry
+  } finally {
+    w.flushing = false;
+    w.promise = null;
+    // Reschedule only if this entry is still live (writeState may have
+    // deleted it while the persist was in flight).
+    if (w.dirty && writers.get(docName) === w) scheduleFlush(docName, ydoc);
+  }
+}
 
-  async function flush(docName, ydoc) {
-    const w = writers.get(docName);
-    if (!w || w.flushing || !w.dirty) return;
-    if (seedFailed.has(docName)) return;
-    const room = parseRoom(docName);
-    if (!room) return;
+// Best-effort flush of every dirty doc; used on SIGTERM/SIGINT so a redeploy
+// can't drop up to MAX_MS of edits from still-connected sessions.
+export async function flushAll() {
+  const tasks = [];
+  for (const [docName, w] of writers) {
     clearTimers(w);
-    w.flushing = true;
-    w.dirty = false;
-    try {
-      await persistDoc(room, materializeSlides(ydoc));
-    } catch (err) {
-      console.error("[collab]", err.message);
-      w.dirty = true; // keep dirty so we retry
-    } finally {
-      w.flushing = false;
-      if (w.dirty) scheduleFlush(docName, ydoc);
+    if (w.flushing && w.promise) {
+      tasks.push(w.promise.catch(() => {}));
+      continue;
     }
+    if (!w.dirty || !w.ydoc) continue;
+    if (seedFailed.has(docName) || seedPending.has(docName)) continue;
+    const room = parseRoom(docName);
+    if (!room) continue;
+    w.dirty = false;
+    tasks.push(
+      persistDoc(room, materializeSlides(w.ydoc)).catch((err) =>
+        console.error(`[collab] shutdown flush of ${docName} failed:`, err.message),
+      ),
+    );
   }
+  await Promise.all(tasks);
+}
+
+export async function setupPersistence() {
+  const ldb = await tryLoadLeveldb();
 
   setPersistence({
     provider: ldb,
@@ -115,9 +211,18 @@ export async function setupPersistence() {
         scheduleFlush(docName, ydoc);
       });
 
+      // Gate write-back until the seed below resolves (see seedPending).
+      seedPending.add(docName);
+
       // bindState is not awaited by y-websocket; an unhandled throw here would
       // crash the process, so contain all failures.
       try {
+        // 0. If the previous incarnation of this room is still finishing its
+        // final flush, wait for it — otherwise the seed below could read
+        // Django before that flush lands and the stale write would win.
+        const pending = unloading.get(docName);
+        if (pending) await pending.catch(() => {});
+
         // 1. Restore from crash-cache if present.
         if (ldb) {
           try {
@@ -140,39 +245,54 @@ export async function setupPersistence() {
               console.info(`[collab] seeded ${docName} from Django`);
             } else {
               seedFailed.add(docName);
+              scheduleSeedRetry(docName, ydoc);
               console.error(
                 `[collab] seed load failed for ${docName}; write-back is ` +
                   `BLOCKED for this room to avoid overwriting Django with an ` +
-                  `empty doc (room reload will retry the seed)`,
+                  `empty doc (retrying every ${SEED_RETRY_MS}ms)`,
               );
             }
           }
         }
       } catch (err) {
         console.error(`[collab] bindState failed for ${docName}:`, err.message);
+      } finally {
+        seedPending.delete(docName);
       }
     },
 
-    writeState: async (docName, ydoc) => {
-      const w = writers.get(docName);
-      if (w) clearTimers(w);
-      if (seedFailed.has(docName)) {
-        // Room unloads now; a future join recreates the doc and retries the
-        // seed with a clean slate.
-        seedFailed.delete(docName);
-        writers.delete(docName);
-        return;
-      }
-      const room = parseRoom(docName);
-      if (room && w?.dirty) {
-        try {
-          await persistDoc(room, materializeSlides(ydoc));
-          console.info(`[collab] final flush of ${docName} on last disconnect`);
-        } catch (err) {
-          console.error("[collab] final flush failed:", err.message);
+    writeState: (docName, ydoc) => {
+      const p = (async () => {
+        const w = writers.get(docName);
+        if (w) {
+          clearTimers(w);
+          // Never overlap the final flush with an in-flight idle/max flush.
+          if (w.flushing && w.promise) await w.promise.catch(() => {});
         }
-      }
-      writers.delete(docName);
+        cancelSeedRetry(docName);
+        if (seedFailed.has(docName) || seedPending.has(docName)) {
+          // Room unloads now; a future join recreates the doc and retries
+          // the seed with a clean slate.
+          seedFailed.delete(docName);
+          seedPending.delete(docName);
+          writers.delete(docName);
+          return;
+        }
+        const room = parseRoom(docName);
+        if (room && w?.dirty) {
+          try {
+            await persistDoc(room, materializeSlides(ydoc));
+            console.info(`[collab] final flush of ${docName} on last disconnect`);
+          } catch (err) {
+            console.error("[collab] final flush failed:", err.message);
+          }
+        }
+        writers.delete(docName);
+      })().finally(() => {
+        if (unloading.get(docName) === p) unloading.delete(docName);
+      });
+      unloading.set(docName, p);
+      return p;
     },
   });
 
