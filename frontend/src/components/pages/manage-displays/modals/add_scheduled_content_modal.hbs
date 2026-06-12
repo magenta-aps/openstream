@@ -63,6 +63,14 @@
             rightType="datetime-local"
             rightLabel="End Date & Time"}}
         <div class="mb-3">
+            {{> base/form/label for="scheduledTimezone" text="Timezone"}}
+            {{#> base/form/dropdown id="scheduledTimezone"}}
+                <!-- Populated by JS with available timezones -->
+            {{/base/form/dropdown}}
+            <small
+                class="text-muted d-block">{% trans "Timezone the screen is in. Defaults to your current timezone." %}</small>
+        </div>
+        <div class="mb-3">
             {{> base/form/label for="scheduledDescription" text="Description (optional)"}}
             <textarea id="scheduledDescription" class="form-control"></textarea>
         </div>
