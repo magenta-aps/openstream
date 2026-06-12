@@ -12,12 +12,14 @@ from app.models import (
     Slideshow,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
+    SlideshowVersion,
     SubOrganisation,
 )
 from app.serializers import (
     GlobalSlideTemplateSerializer,
     SlideTemplateSerializer,
     SlideshowSerializer,
+    SlideshowVersionSerializer,
     SlideshowPlaylistSerializer,
     SlideshowPlaylistItemSerializer,
 )
@@ -97,6 +99,65 @@ class SlideshowCRUDView(APIView):
         slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
         slideshow.delete()
         return Response(status=204)
+
+
+class SlideshowPublishAPIView(APIView):
+    """Publish a slideshow's current working copy to the screens.
+
+    Snapshots the slideshow's current `slideshow_data` (the live copy the collab
+    sidecar autosaves) into a new immutable SlideshowVersion and points the
+    slideshow at it, so screens start showing this version. Anyone who can edit
+    the slideshow (branch access) may publish.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def post(self, request, branch, pk):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name=slideshow.name,
+            mode=slideshow.mode,
+            preview_width=slideshow.preview_width,
+            preview_height=slideshow.preview_height,
+            slideshow_data=slideshow.slideshow_data or {},
+            published_by=request.user,
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+
+        return Response(
+            SlideshowVersionSerializer(version).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SlideshowVersionAPIView(APIView):
+    """List a slideshow's published versions, or fetch one version's data.
+
+    - GET without version_id: lightweight list (no slide data) for the panel.
+    - GET with version_id: the full version incl. `slideshow_data`, used when
+      restoring it into the editor.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def get(self, request, branch, pk, version_id=None):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        if version_id is not None:
+            version = get_object_or_404(
+                SlideshowVersion, pk=version_id, slideshow=slideshow
+            )
+            return Response(
+                SlideshowVersionSerializer(version, context={"include_data": True}).data
+            )
+
+        versions = slideshow.versions.all()
+        return Response(SlideshowVersionSerializer(versions, many=True).data)
 
 
 class SlideshowPlaylistAPIView(APIView):

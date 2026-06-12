@@ -66,6 +66,16 @@ def cache_emergency_slideshow_groups(sender, instance, **kwargs):
     )
 
 
+# Slideshow fields that only affect the live working copy, not what screens
+# show. The collab sidecar persists these on every autosave; screens render the
+# published snapshot (see Slideshow.published_version), so a save touching only
+# these must NOT trigger a screen refresh. Publishing writes `published_version`
+# (not in this set), so it still notifies.
+_SLIDESHOW_WORKING_COPY_FIELDS = frozenset(
+    {"slideshow_data", "preview_width", "preview_height", "updated_at"}
+)
+
+
 @receiver(post_save, sender=Slideshow)
 @receiver(post_save, sender=SlideshowPlaylist)
 @receiver(post_save, sender=ScheduledContent)
@@ -83,6 +93,15 @@ def notify_express_of_change(sender, instance, **kwargs):
 
     if not express_refresh_url:
         return
+
+    # Skip working-copy-only Slideshow saves (collab autosave). Only changes to
+    # the published snapshot should refresh screens.
+    if sender is Slideshow:
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and set(update_fields).issubset(
+            _SLIDESHOW_WORKING_COPY_FIELDS
+        ):
+            return
 
     params = {"reason": sender.__name__, "object_id": instance.pk}
 
