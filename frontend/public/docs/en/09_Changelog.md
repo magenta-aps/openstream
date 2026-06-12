@@ -2,6 +2,17 @@
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
 <!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
+## [v. 7.1.0] - 12-06-2026
+- **Real-time collaborative editing:** You can now edit a slide together with your colleagues at the same time. You can see who else is in the editor, and an element that someone else is editing is locked so your changes don't collide. A connection-status banner tells you if you lose or regain your connection, and undo/redo takes other people's changes into account.
+
+- **Publish and version slideshows:** A slideshow now keeps a live working copy that is separate from what the screens show. Your edits only go live when you press **Publish**, so you can work on a slideshow without affecting the screens until you are ready. A new docked **Publish & Versions** panel shows when the slideshow was last published and keeps a list of earlier versions that you can restore at any time.
+
+- **Redesigned template editing:** Slide templates now open one at a time in their own editor, instead of editing all templates at once. The Manage Templates page has become an overview from which you open a single template, each template has its own address so you can link directly to it, and templates can be edited collaboratively just like slides.
+
+- **Timezones for scheduled and recurring content:** When you schedule content you can now choose which timezone it applies to, defaulting to your own. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are. The calendar shows the timezone of each entry.
+
+- **Various fixes:** A range of stability improvements and bug fixes, primarily around collaborative editing and saving.
+
 ## [v. 7.0.0] - 02-06-2026
 - **New look of the slide editor:** 
     - This introduces a new, updated design of the slide editor page. A new panel has been added next to the Layers panel on the right, called Element:
