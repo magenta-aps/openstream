@@ -77,6 +77,14 @@
                 rightLabel="Active Until"
                 rightSmall="optional"}}
         <div class="mb-3">
+            {{> base/form/label for="recurringTimezone" text="Timezone"}}
+            {{#> base/form/dropdown id="recurringTimezone"}}
+                <!-- Populated by JS with available timezones -->
+            {{/base/form/dropdown}}
+            <small
+                class="text-muted d-block">{% trans "Timezone the screen is in. Defaults to your current timezone." %}</small>
+        </div>
+        <div class="mb-3">
             {{> base/form/label for="recurringScheduledDescription" text="Description (optional)"}}
             <textarea id="recurringScheduledDescription" class="form-control"></textarea>
         </div>

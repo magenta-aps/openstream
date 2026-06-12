@@ -7744,5 +7744,17 @@
     "sv": "Redigeraren är inte ansluten för samarbete.",
     "de": "Der Editor ist nicht für die Zusammenarbeit verbunden.",
     "no": "Editoren er ikke koblet til for samarbeid."
+  },
+  "Timezone": {
+    "da": "Tidszone",
+    "sv": "Tidszon",
+    "de": "Zeitzone",
+    "no": "Tidssone"
+  },
+  "Timezone the screen is in. Defaults to your current timezone.": {
+    "da": "Tidszonen, som skærmen befinder sig i. Som standard bruges din nuværende tidszone.",
+    "sv": "Tidszonen som skärmen befinner sig i. Som standard används din nuvarande tidszon.",
+    "de": "Zeitzone, in der sich der Bildschirm befindet. Standardmäßig wird Ihre aktuelle Zeitzone verwendet.",
+    "no": "Tidssonen skjermen befinner seg i. Som standard brukes din nåværende tidssone."
   }
 }

@@ -1,5 +1,7 @@
 """Serializers for scheduling content."""
 
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from rest_framework import serializers
 
 from app.models import (
@@ -8,10 +10,23 @@ from app.models import (
     RecurringScheduledContent,
     ScheduledContent,
 )
-from app.utils import make_aware_if_needed
+from django.conf import settings
+
+from app.utils import localize_wallclock
 
 from .content import SlideshowPlaylistSerializer, SlideshowSerializer
 from .screens import DisplayWebsiteGroupSerializer
+
+
+def _validate_timezone_value(value):
+    """Reject anything that is not a known IANA timezone name."""
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise serializers.ValidationError(
+            f"'{value}' is not a valid IANA timezone."
+        ) from exc
+    return value
 
 
 class ScheduledContentSerializer(serializers.ModelSerializer):
@@ -39,6 +54,9 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
     class Meta:
         model = ScheduledContent
         fields = "__all__"
+
+    def validate_timezone(self, value):
+        return _validate_timezone_value(value)
 
     def validate(self, data):
         from django.core.exceptions import ValidationError
@@ -73,10 +91,23 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
             "combine_with_default",
             self.instance.combine_with_default if self.instance else True,
         )
+        tz_name = data.get(
+            "timezone",
+            self.instance.timezone if self.instance else settings.TIME_ZONE,
+        )
 
         if start_time and end_time and group:
-            start_time = make_aware_if_needed(start_time)
-            end_time = make_aware_if_needed(end_time)
+            # A wall-clock supplied in this request is expressed in the chosen
+            # timezone, not the server timezone DRF assumed when parsing the naive
+            # input. Re-localize it so the stored UTC instant is correct and write
+            # the corrected value back. Values taken from the existing instance are
+            # already correct absolute instants and must not be re-localized.
+            if "start_time" in data:
+                start_time = localize_wallclock(start_time, tz_name)
+                data["start_time"] = start_time
+            if "end_time" in data:
+                end_time = localize_wallclock(end_time, tz_name)
+                data["end_time"] = end_time
 
             try:
                 validate_scheduled_content(
@@ -122,6 +153,9 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
         model = RecurringScheduledContent
         fields = "__all__"
 
+    def validate_timezone(self, value):
+        return _validate_timezone_value(value)
+
     def validate(self, data):
         from django.core.exceptions import ValidationError
 
@@ -162,6 +196,10 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
             "combine_with_default",
             self.instance.combine_with_default if self.instance else True,
         )
+        tz_name = data.get(
+            "timezone",
+            self.instance.timezone if self.instance else settings.TIME_ZONE,
+        )
 
         if weekday is not None and start_time and end_time and group and active_from:
             try:
@@ -173,6 +211,7 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
                     active_until,
                     group,
                     combine_with_default,
+                    tz_name,
                     instance_id=self.instance.pk if self.instance else None,
                 )
             except ValidationError as exc:
