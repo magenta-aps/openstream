@@ -2,6 +2,17 @@
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
 <!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
+## [v. 7.1.0] - 12-06-2026
+- **Samtidig redigering i realtid:** Du kan nu redigere en slide sammen med dine kolleger på samme tid. Du kan se, hvem der ellers er i editoren, og et element, som en anden er i gang med at redigere, bliver låst, så jeres ændringer ikke støder sammen. En bjælke for forbindelsesstatus fortæller dig, hvis du mister eller genvinder din forbindelse, og fortryd/gentag tager højde for andres ændringer.
+
+- **Udgiv og versionér slideshows:** Et slideshow har nu en aktiv arbejdskopi, der er adskilt fra det, skærmene viser. Dine ændringer går først i luften, når du trykker **Udgiv**, så du kan arbejde på et slideshow uden at påvirke skærmene, før du er klar. Et nyt panel, **Udgiv & versioner**, viser, hvornår slideshowet sidst blev udgivet, og indeholder en liste over tidligere versioner, som du til enhver tid kan gendanne.
+
+- **Nyt design af skabelonredigering:** Slide-skabeloner åbnes nu én ad gangen i deres egen editor i stedet for at redigere alle skabeloner på én gang. Siden Administrer skabeloner er blevet en oversigt, hvorfra du åbner en enkelt skabelon, hver skabelon har sin egen adresse, så du kan linke direkte til den, og skabeloner kan redigeres samtidigt ligesom slides.
+
+- **Tidszoner for planlagt og tilbagevendende indhold:** Når du planlægger indhold, kan du nu vælge, hvilken tidszone det gælder i, med din egen som standard. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på posten, uanset hvor du selv befinder dig. Kalenderen viser tidszonen for hver post.
+
+- **Diverse rettelser:** En række stabilitetsforbedringer og fejlrettelser, primært omkring samtidig redigering og lagring.
+
 ## [v. 7.0.0] - 02-06-2026
 - **Nyt udseende af slide editoren:** 
     - Dette introducerer et nyt, opdateret design af slide editor siden. Et nyt panel er blevet tilføjet ved siden af lag panelet til højre, kaldet Element:    
