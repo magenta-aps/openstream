@@ -2698,11 +2698,172 @@ function toggleGroup(iconEl) {
 // initCalendar helpers
 // ---------------------------------------------------------------------------
 
-function buildCalendarEventTimeDisplay(startDate, endDate) {
+// ---------------------------------------------------------------------------
+// Timezone helpers
+// ---------------------------------------------------------------------------
+
+// Fallback list used only if Intl.supportedValuesOf("timeZone") is unavailable.
+const TZ_FALLBACK_LIST = [
+  "UTC",
+  "Europe/Copenhagen",
+  "Europe/London",
+  "Europe/Berlin",
+  "Europe/Paris",
+  "Europe/Madrid",
+  "Europe/Helsinki",
+  "America/New_York",
+  "America/Chicago",
+  "America/Denver",
+  "America/Los_Angeles",
+  "America/Sao_Paulo",
+  "Asia/Dubai",
+  "Asia/Kolkata",
+  "Asia/Shanghai",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+];
+
+function getAvailableTimezones() {
+  try {
+    if (typeof Intl.supportedValuesOf === "function") {
+      return Intl.supportedValuesOf("timeZone");
+    }
+  } catch {
+    /* ignore and fall back */
+  }
+  return [...TZ_FALLBACK_LIST];
+}
+
+function getClientTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+// Current UTC offset of a timezone, formatted as "UTC+02:00".
+// Cached per zone for the session (offsets only shift at DST boundaries).
+const tzOffsetLabelCache = new Map();
+function formatUTCOffset(tz) {
+  if (tzOffsetLabelCache.has(tz)) return tzOffsetLabelCache.get(tz);
+  let label;
+  try {
+    const offsetMin = Math.round(tzOffsetMillis(Date.now(), tz) / 60000);
+    const sign = offsetMin >= 0 ? "+" : "-";
+    const abs = Math.abs(offsetMin);
+    const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+    const mm = String(abs % 60).padStart(2, "0");
+    label = `UTC${sign}${hh}:${mm}`;
+  } catch {
+    label = "";
+  }
+  tzOffsetLabelCache.set(tz, label);
+  return label;
+}
+
+// Populate a <select> with IANA timezones, defaulting to `selected`
+// (or the client's timezone when not given). Each option shows the zone's
+// current UTC offset, e.g. "Europe/Copenhagen (UTC+02:00)".
+function populateTimezoneSelect(select, selected) {
+  if (!select) return;
+  const sel = selected || getClientTimezone();
+  const zones = getAvailableTimezones();
+  if (sel && !zones.includes(sel)) zones.unshift(sel);
+  select.innerHTML = "";
+  zones.forEach((tz) => {
+    const opt = document.createElement("option");
+    opt.value = tz;
+    const offset = formatUTCOffset(tz);
+    const name = tz.replace(/_/g, " ");
+    opt.textContent = offset ? `${name} (${offset})` : name;
+    if (tz === sel) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+
+// Short label for a tz badge, e.g. "America/New_York" -> "New York".
+function tzBadgeLabel(tz) {
+  if (!tz) return "";
+  const parts = tz.split("/");
+  return parts[parts.length - 1].replace(/_/g, " ");
+}
+
+// Format a Date's time-of-day as it appears in `tz` (24h HH:MM).
+function formatTimeInTz(date, tz) {
+  const opts = { hour: "2-digit", minute: "2-digit", hour12: false };
+  if (tz) opts.timeZone = tz;
+  return date.toLocaleTimeString("en-GB", opts);
+}
+
+// Format an absolute instant as a datetime-local value (YYYY-MM-DDTHH:mm)
+// expressed in `tz` (for populating edit inputs with the saved wall-clock).
+function formatForDatetimeLocalInTz(dateString, tz) {
+  if (!tz) return formatForDatetimeLocal(dateString);
+  const date = new Date(dateString);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t) => parts.find((p) => p.type === t)?.value;
+  let hour = get("hour");
+  if (hour === "24") hour = "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
+}
+
+// Offset (tz minus UTC) in milliseconds at the given instant.
+function tzOffsetMillis(utcMillis, tz) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(utcMillis));
+  const map = {};
+  parts.forEach((p) => {
+    map[p.type] = p.value;
+  });
+  const hour = map.hour === "24" ? "00" : map.hour;
+  const asUTC = Date.UTC(
+    Number(map.year),
+    Number(map.month) - 1,
+    Number(map.day),
+    Number(hour),
+    Number(map.minute),
+    Number(map.second),
+  );
+  return asUTC - utcMillis;
+}
+
+// Convert a wall-clock time in `tz` to the true absolute instant (Date).
+function zonedTimeToUTC(year, month, day, hour, minute, tz) {
+  if (!tz) {
+    return new Date(year, month - 1, day, hour, minute, 0, 0);
+  }
+  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  const offset = tzOffsetMillis(utcGuess, tz);
+  let result = new Date(utcGuess - offset);
+  // Refine once to handle DST boundaries.
+  const offset2 = tzOffsetMillis(result.getTime(), tz);
+  if (offset2 !== offset) {
+    result = new Date(utcGuess - offset2);
+  }
+  return result;
+}
+
+function buildCalendarEventTimeDisplay(startDate, endDate, tz) {
   const isSameDay = startDate.toDateString() === endDate.toDateString();
-  const timeOpts = { hour: "2-digit", minute: "2-digit", hour12: false };
-  const startTime = startDate.toLocaleTimeString("en-GB", timeOpts);
-  const endTime = endDate.toLocaleTimeString("en-GB", timeOpts);
+  const startTime = formatTimeInTz(startDate, tz);
+  const endTime = formatTimeInTz(endDate, tz);
 
   if (isSameDay) {
     // Single day: show only time with colon format
@@ -2711,6 +2872,7 @@ function buildCalendarEventTimeDisplay(startDate, endDate) {
 
   // Multi-day: show date and time with numeric format (without year)
   const dateOpts = { month: "2-digit", day: "2-digit" };
+  if (tz) dateOpts.timeZone = tz;
   return `${startDate.toLocaleDateString(calendarLocale, dateOpts)} ${startTime} — ${endDate.toLocaleDateString(calendarLocale, dateOpts)} ${endTime}`;
 }
 
@@ -2730,10 +2892,15 @@ function buildCalendarEventContent(arg) {
   const groupName = titleParts[0] || "";
   const contentName = titleParts[1] || "";
 
+  const eventTz = arg.event.extendedProps?.timezone || null;
   const timeDisplay = buildCalendarEventTimeDisplay(
     new Date(arg.event.start),
     new Date(arg.event.end),
+    eventTz,
   );
+  const tzBadge = eventTz
+    ? `<span style="white-space: nowrap; opacity: 0.9;"><span class="material-symbols-outlined" style="font-size: 13px; vertical-align: middle;">public</span> ${tzBadgeLabel(eventTz)}</span>`
+    : "";
 
   // Format the title with group on first line and content on second line
   const formattedTitle =
@@ -2757,6 +2924,7 @@ function buildCalendarEventContent(arg) {
                     ${timeDisplay}
                   </div>
                 </div>
+                ${tzBadge ? `<div class="px-1 pb-1" style="line-height: 1.1; text-align: left; font-size: 12px; opacity: 0.85;">${tzBadge}</div>` : ""}
           </div>      `
       : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
 
@@ -2784,6 +2952,7 @@ function buildCalendarEventContent(arg) {
                     ${timeDisplay}
                   </div>
                 </div>
+                ${tzBadge ? `<div class="px-1 pb-1" style="line-height: 1.1; text-align: left; font-size: 12px; opacity: 0.85;">${tzBadge}</div>` : ""}
           </div>      `
       : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
 
@@ -3250,6 +3419,7 @@ function createListEventElement(event) {
   const startDate = new Date(event.start);
   const endDate = new Date(event.end);
   const isRecurring = event.extendedProps?.isRecurring || false;
+  const eventTz = event.extendedProps?.timezone || null;
 
   // Check if this is a multi-day event and which day we're showing
   const isMultiDay = event._isMultiDay || false;
@@ -3261,43 +3431,31 @@ function createListEventElement(event) {
     eventDiv.setAttribute("data-multi-day", "true");
   }
 
-  // Format time based on multi-day status
+  // Date formatting options, expressed in the event's timezone when available.
+  const tzDateOpts = { month: "2-digit", day: "2-digit" };
+  if (eventTz) tzDateOpts.timeZone = eventTz;
+
+  // Format time based on multi-day status (times shown in the event's timezone)
   let timeString;
   if (isMultiDay) {
     if (isFirstDay && isLastDay) {
       // Single occurrence spanning multiple days - show full range
-      const startTime = startDate.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-      const endTime = endDate.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-      timeString = `${startDate.toLocaleDateString(calendarLocale, {
-        month: "2-digit",
-        day: "2-digit",
-      })} ${startTime} — ${endDate.toLocaleDateString(calendarLocale, {
-        month: "2-digit",
-        day: "2-digit",
-      })} ${endTime}`;
+      const startTime = formatTimeInTz(startDate, eventTz);
+      const endTime = formatTimeInTz(endDate, eventTz);
+      timeString = `${startDate.toLocaleDateString(
+        calendarLocale,
+        tzDateOpts,
+      )} ${startTime} — ${endDate.toLocaleDateString(
+        calendarLocale,
+        tzDateOpts,
+      )} ${endTime}`;
     } else if (isFirstDay) {
       // First day of multi-day event
-      const startTime = startDate.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
+      const startTime = formatTimeInTz(startDate, eventTz);
       timeString = `${startTime} — 23:59 (${gettext("continues")})`;
     } else if (isLastDay) {
       // Last day of multi-day event
-      const endTime = endDate.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
+      const endTime = formatTimeInTz(endDate, eventTz);
       timeString = `00:00 — ${endTime} (${gettext("ends")})`;
     } else {
       // Middle day of multi-day event
@@ -3305,16 +3463,8 @@ function createListEventElement(event) {
     }
   } else {
     // Single day event
-    const startTime = startDate.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-    const endTime = endDate.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
+    const startTime = formatTimeInTz(startDate, eventTz);
+    const endTime = formatTimeInTz(endDate, eventTz);
     timeString = `${startTime} — ${endTime}`;
   }
 
@@ -3364,6 +3514,13 @@ function createListEventElement(event) {
             isRecurring
               ? `<span class="badge bg-secondary me-1"><span class="material-symbols-outlined">autorenew</span> ${gettext(
                   "Recurring",
+                )}</span>`
+              : ""
+          }
+          ${
+            eventTz
+              ? `<span class="badge bg-info text-dark me-1"><span class="material-symbols-outlined">public</span> ${tzBadgeLabel(
+                  eventTz,
                 )}</span>`
               : ""
           }
@@ -3428,11 +3585,25 @@ function generateRecurringInstances(recurringEvent, startDate, endDate) {
         .split(":")
         .map(Number);
 
-      const startDateTime = new Date(currentDate);
-      startDateTime.setHours(startHour, startMinute, 0, 0);
-
-      const endDateTime = new Date(currentDate);
-      endDateTime.setHours(endHour, endMinute, 0, 0);
+      // Interpret the recurring wall-clock times in the entry's saved timezone
+      // so the calendar block lands at the true instant.
+      const tz = recurringEvent.timezone || null;
+      const startDateTime = zonedTimeToUTC(
+        currentDate.getFullYear(),
+        currentDate.getMonth() + 1,
+        currentDate.getDate(),
+        startHour,
+        startMinute,
+        tz,
+      );
+      const endDateTime = zonedTimeToUTC(
+        currentDate.getFullYear(),
+        currentDate.getMonth() + 1,
+        currentDate.getDate(),
+        endHour,
+        endMinute,
+        tz,
+      );
 
       // Find the group name for this recurring event
       const group = groupsData.find(
@@ -3460,6 +3631,7 @@ function generateRecurringInstances(recurringEvent, startDate, endDate) {
         is_recurring: true,
         weekday: recurringEvent.weekday,
         weekday_display: recurringEvent.weekday_display,
+        timezone: recurringEvent.timezone,
       };
       instances.push(instance);
     }
@@ -3500,6 +3672,7 @@ function getFilteredEvents() {
         isRecurring: false,
         eventData: ev,
         groupColor: group?.color || "#0000ff",
+        timezone: ev.timezone || null,
       },
     };
   });
@@ -3542,6 +3715,7 @@ function getFilteredEvents() {
             recurringId: instance.recurring_id,
             eventData: instance,
             groupColor: baseColor,
+            timezone: instance.timezone || null,
           },
         });
       });
@@ -3581,6 +3755,7 @@ async function saveScheduledContent() {
   let payload = {
     start_time: start,
     end_time: end,
+    timezone: document.getElementById("scheduledTimezone").value,
     display_website_group: parseInt(groupId),
     description: description,
     combine_with_default: combineToggleCreate.checked,
@@ -3646,6 +3821,9 @@ function openAddScheduledModal(startStr = "", endStr = "") {
   }
   document.getElementById("scheduledDescription").value = "";
 
+  // Default the timezone picker to the manager's current timezone.
+  populateTimezoneSelect(document.getElementById("scheduledTimezone"));
+
   syncDefaultToggleAndGroup();
   if (addScheduledModal) {
     addScheduledModal.show();
@@ -3708,13 +3886,17 @@ function openEditScheduledModal(eventId) {
     });
   }
 
-  // Format datetime values for datetime-local inputs
-  document.getElementById("editScheduledStart").value = formatForDatetimeLocal(
-    event.start_time,
+  // Populate the timezone picker with the saved timezone, then format the
+  // datetime values as the wall-clock in that timezone.
+  populateTimezoneSelect(
+    document.getElementById("editScheduledTimezone"),
+    event.timezone,
   );
-  document.getElementById("editScheduledEnd").value = formatForDatetimeLocal(
-    event.end_time,
-  );
+  const eventTz = event.timezone || getClientTimezone();
+  document.getElementById("editScheduledStart").value =
+    formatForDatetimeLocalInTz(event.start_time, eventTz);
+  document.getElementById("editScheduledEnd").value =
+    formatForDatetimeLocalInTz(event.end_time, eventTz);
   document.getElementById("editScheduledDescription").value =
     event.description || "";
 
@@ -3742,6 +3924,7 @@ async function updateScheduledContent() {
   let payload = {
     start_time: start,
     end_time: end,
+    timezone: document.getElementById("editScheduledTimezone").value,
     display_website_group: parseInt(groupId),
     description: description,
     combine_with_default: combineToggleEdit.checked,
@@ -3829,6 +4012,9 @@ function openAddRecurringScheduledModal() {
   document.getElementById("recurringScheduledDescription").value = "";
   document.getElementById("recurringWeekday").value = "0"; // Default to Monday
 
+  // Default the timezone picker to the manager's current timezone.
+  populateTimezoneSelect(document.getElementById("recurringTimezone"));
+
   addRecurringScheduledModal.show();
 }
 
@@ -3876,6 +4062,7 @@ async function saveRecurringScheduledContent() {
     start_time: startTime,
     end_time: endTime,
     active_from: activeFrom,
+    timezone: document.getElementById("recurringTimezone").value,
     display_website_group: parseInt(groupId),
     description: description,
     combine_with_default: document.getElementById(
@@ -3935,6 +4122,10 @@ function openEditRecurringScheduledModal(recurringId) {
     recurring.active_from;
   document.getElementById("editRecurringActiveUntil").value =
     recurring.active_until || "";
+  populateTimezoneSelect(
+    document.getElementById("editRecurringTimezone"),
+    recurring.timezone,
+  );
   document.getElementById("editRecurringScheduledDescription").value =
     recurring.description || "";
 
@@ -4030,6 +4221,7 @@ async function updateRecurringScheduledContent() {
     start_time: startTime,
     end_time: endTime,
     active_from: activeFrom,
+    timezone: document.getElementById("editRecurringTimezone").value,
     display_website_group: parseInt(groupId),
     description: description,
     combine_with_default: document.getElementById(
