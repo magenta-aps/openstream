@@ -339,6 +339,18 @@ class Slideshow(models.Model):
     # Track when this slideshow was last edited (auto-updated on save)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # The version currently released to screens. `slideshow_data` above is the
+    # live working copy (continuously autosaved by the collab sidecar); screens
+    # read from this published snapshot instead, so edits only go live on
+    # publish. Null until the slideshow has been published at least once.
+    published_version = models.ForeignKey(
+        "SlideshowVersion",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
     class Meta:
         ordering = ["name"]
 
@@ -349,6 +361,48 @@ class Slideshow(models.Model):
     def aspect_ratio(self):
         """Calculate and return the aspect ratio based on preview_width and preview_height."""
         return calculate_aspect_ratio(self.preview_width, self.preview_height)
+
+
+class SlideshowVersion(models.Model):
+    """An immutable published snapshot of a Slideshow.
+
+    Each publish creates one row capturing the working copy at that moment.
+    `Slideshow.published_version` points at the snapshot screens currently show;
+    older rows remain available for restore. Restoring copies a version's data
+    back into the live working copy (it does not change which version is
+    published until the user publishes again).
+    """
+
+    slideshow = models.ForeignKey(
+        Slideshow,
+        on_delete=models.CASCADE,
+        related_name="versions",
+    )
+    name = models.CharField(max_length=255)
+    mode = models.CharField(
+        max_length=20,
+        choices=SLIDESHOW_MODE_CHOICES,
+        default="slideshow",
+    )
+    preview_width = models.IntegerField(validators=[MinValueValidator(1)], default=1920)
+    preview_height = models.IntegerField(
+        validators=[MinValueValidator(1)], default=1080
+    )
+    slideshow_data = models.JSONField(default=dict, blank=True, null=True)
+    published_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="slideshow_versions_published",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} @ {self.created_at:%Y-%m-%d %H:%M}"
 
 
 class SlideTemplate(models.Model):

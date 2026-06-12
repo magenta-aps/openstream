@@ -12,6 +12,7 @@ from app.models import (
     Slideshow,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
+    SlideshowVersion,
     SlideTemplate,
     SubOrganisation,
     Tag,
@@ -118,8 +119,63 @@ class SlideshowSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+
+        # Screen-facing paths set published_only=True so displays render the
+        # last published snapshot instead of the live working copy. The
+        # screen-relevant fields are swapped for the published version's values;
+        # if nothing has been published yet, no slides are emitted.
+        if self.context.get("published_only", False):
+            version = instance.published_version
+            if version is not None:
+                ret["slideshow_data"] = version.slideshow_data or {"slides": []}
+                ret["mode"] = version.mode
+                ret["preview_width"] = version.preview_width
+                ret["preview_height"] = version.preview_height
+            else:
+                ret["slideshow_data"] = {"slides": []}
+
         include_slideshow_data = self.context.get("include_slideshow_data", True)
         if not include_slideshow_data:
+            ret.pop("slideshow_data", None)
+        return ret
+
+
+class SlideshowVersionSerializer(serializers.ModelSerializer):
+    """Serialize a published snapshot.
+
+    By default returns lightweight metadata for the versions list. Pass
+    `include_data=True` in the context to include the full `slideshow_data`
+    (used when restoring a version into the editor).
+    """
+
+    published_by = serializers.SerializerMethodField()
+    is_current = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SlideshowVersion
+        fields = [
+            "id",
+            "name",
+            "mode",
+            "preview_width",
+            "preview_height",
+            "slideshow_data",
+            "published_by",
+            "is_current",
+            "created_at",
+        ]
+
+    def get_published_by(self, obj):
+        if obj.published_by is None:
+            return None
+        return obj.published_by.get_full_name() or obj.published_by.get_username()
+
+    def get_is_current(self, obj):
+        return obj.slideshow.published_version_id == obj.id
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        if not self.context.get("include_data", False):
             ret.pop("slideshow_data", None)
         return ret
 

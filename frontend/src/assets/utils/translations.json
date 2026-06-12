@@ -7636,5 +7636,113 @@
     "sv": "Inga globala mallar tillgängliga att skapa från.",
     "de": "Keine globalen Vorlagen zum Erstellen verfügbar.",
     "no": "Ingen globale maler tilgjengelige å opprette fra."
+  },
+  "Failed to load versions: ": {
+    "da": "Kunne ikke indlæse versioner: ",
+    "sv": "Det gick inte att läsa in versioner: ",
+    "de": "Versionen konnten nicht geladen werden: ",
+    "no": "Kunne ikke laste inn versjoner: "
+  },
+  "Failed to publish: ": {
+    "da": "Kunne ikke udgive: ",
+    "sv": "Det gick inte att publicera: ",
+    "de": "Veröffentlichung fehlgeschlagen: ",
+    "no": "Kunne ikke publisere: "
+  },
+  "Failed to restore version: ": {
+    "da": "Kunne ikke gendanne version: ",
+    "sv": "Det gick inte att återställa versionen: ",
+    "de": "Version konnte nicht wiederhergestellt werden: ",
+    "no": "Kunne ikke gjenopprette versjon: "
+  },
+  "Last published": {
+    "da": "Senest udgivet",
+    "sv": "Senast publicerad",
+    "de": "Zuletzt veröffentlicht",
+    "no": "Sist publisert"
+  },
+  "Live": {
+    "da": "Live",
+    "sv": "Live",
+    "de": "Live",
+    "no": "Live"
+  },
+  "No versions have been published yet.": {
+    "da": "Der er endnu ikke udgivet nogen versioner.",
+    "sv": "Inga versioner har publicerats ännu.",
+    "de": "Es wurden noch keine Versionen veröffentlicht.",
+    "no": "Ingen versjoner er publisert ennå."
+  },
+  "Not published yet — screens show nothing until you publish.": {
+    "da": "Endnu ikke udgivet — skærmene viser intet, før du udgiver.",
+    "sv": "Inte publicerad ännu – skärmarna visar ingenting förrän du publicerar.",
+    "de": "Noch nicht veröffentlicht – die Bildschirme zeigen nichts an, bis Sie veröffentlichen.",
+    "no": "Ikke publisert ennå – skjermene viser ingenting før du publiserer."
+  },
+  "Publish & Versions": {
+    "da": "Udgivelse og versioner",
+    "sv": "Publicering och versioner",
+    "de": "Veröffentlichung und Versionen",
+    "no": "Publisering og versjoner"
+  },
+  "Publish to screens": {
+    "da": "Udgiv til skærme",
+    "sv": "Publicera till skärmar",
+    "de": "Auf Bildschirmen veröffentlichen",
+    "no": "Publiser til skjermer"
+  },
+  "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish.": {
+    "da": "Udgivelse frigiver det aktuelle slideshow til skærmene. Ændringer gemmes automatisk, men vises først, når du udgiver.",
+    "sv": "Publicering släpper det aktuella bildspelet till skärmarna. Ändringar sparas automatiskt men visas först när du publicerar.",
+    "de": "Beim Veröffentlichen wird die aktuelle Diashow für die Bildschirme freigegeben. Änderungen werden automatisch gespeichert, aber erst beim Veröffentlichen aktiv.",
+    "no": "Publisering frigir det gjeldende lysbildeshowet til skjermene. Endringer lagres automatisk, men vises først når du publiserer."
+  },
+  "Released versions": {
+    "da": "Udgivne versioner",
+    "sv": "Publicerade versioner",
+    "de": "Veröffentlichte Versionen",
+    "no": "Publiserte versjoner"
+  },
+  "Restore": {
+    "da": "Gendan",
+    "sv": "Återställ",
+    "de": "Wiederherstellen",
+    "no": "Gjenopprett"
+  },
+  "Restoring this version will replace your current slideshow and any unpublished work will be lost. Continue?": {
+    "da": "Gendannelse af denne version erstatter dit nuværende slideshow, og alt ikke-udgivet arbejde går tabt. Fortsæt?",
+    "sv": "Att återställa den här versionen ersätter ditt nuvarande bildspel och allt opublicerat arbete går förlorat. Fortsätta?",
+    "de": "Beim Wiederherstellen dieser Version wird Ihre aktuelle Diashow ersetzt und alle nicht veröffentlichten Änderungen gehen verloren. Fortfahren?",
+    "no": "Å gjenopprette denne versjonen erstatter det gjeldende lysbildeshowet, og alt upublisert arbeid går tapt. Fortsette?"
+  },
+  "Slideshow published to screens.": {
+    "da": "Slideshow udgivet til skærme.",
+    "sv": "Bildspel publicerat till skärmar.",
+    "de": "Diashow auf Bildschirmen veröffentlicht.",
+    "no": "Lysbildeshow publisert til skjermer."
+  },
+  "Version restored into the editor.": {
+    "da": "Version gendannet i editoren.",
+    "sv": "Versionen återställd i redigeraren.",
+    "de": "Version im Editor wiederhergestellt.",
+    "no": "Versjon gjenopprettet i editoren."
+  },
+  "by": {
+    "da": "af",
+    "sv": "av",
+    "de": "von",
+    "no": "av"
+  },
+  "Toggle publish sidebar": {
+    "da": "Vis/skjul udgivelsespanel",
+    "sv": "Visa/dölj publiceringspanel",
+    "de": "Veröffentlichungsleiste umschalten",
+    "no": "Vis/skjul publiseringspanel"
+  },
+  "Editor is not connected for collaboration.": {
+    "da": "Editoren er ikke forbundet til samarbejde.",
+    "sv": "Redigeraren är inte ansluten för samarbete.",
+    "de": "Der Editor ist nicht für die Zusammenarbeit verbunden.",
+    "no": "Editoren er ikke koblet til for samarbeid."
   }
 }
