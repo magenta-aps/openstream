@@ -48,6 +48,8 @@ from app.views.content import (
     SlideshowCRUDView,
     SlideshowPlaylistAPIView,
     SlideshowPlaylistItemAPIView,
+    SlideshowPublishAPIView,
+    SlideshowVersionAPIView,
     SuborgTemplateAPIView,
 )
 from app.views.documents import (
@@ -231,6 +233,21 @@ urlpatterns = [
         "api/manage_content/<int:pk>/",
         SlideshowCRUDView.as_view(),
         name="slideshow_detail_crud",
+    ),
+    path(
+        "api/manage_content/<int:pk>/publish/",
+        SlideshowPublishAPIView.as_view(),
+        name="slideshow_publish",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_versions",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/<int:version_id>/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_version_detail",
     ),
     path(
         "api/slideshow-playlists/",

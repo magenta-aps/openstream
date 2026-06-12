@@ -433,7 +433,8 @@ class GetActiveContentAPIView(APIView):
         """
         if content_type == "slideshow":
             return SlideshowSerializer(
-                content, context={"include_slideshow_data": True}
+                content,
+                context={"include_slideshow_data": True, "published_only": True},
             )
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
@@ -682,7 +683,11 @@ class BranchActiveContentAPIView(APIView):
                     "position": 0,
                     "slideshow_playlist": 1,
                     "slideshow": SlideshowSerializer(
-                        content, context={"include_slideshow_data": True}
+                        content,
+                        context={
+                            "include_slideshow_data": True,
+                            "published_only": True,
+                        },
                     ).data,
                 }
             ]

@@ -73,6 +73,7 @@ import {
 } from "./modules/core/slideElementsSidebar.js";
 import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
 import { initZoomController } from "./modules/utils/zoomController.js";
+import { initPublishVersions } from "./modules/core/publishVersions.js";
 import * as bootstrap from "bootstrap";
 
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
@@ -283,6 +284,7 @@ if (queryParams.mode === "edit") {
     initElementSettingsSidebar();
     initElementStyleSidebar();
     initCommonEditorFeatures();
+    initPublishVersions(queryParams.id);
   }
 }
 
