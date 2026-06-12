@@ -1111,6 +1111,14 @@ span {
   /* place to the right inside .slide-canvas flex layout */
 }
 
+/* Publish & versions panel width. Needs !important and extra specificity to
+   beat `.slide-right-sidebar:not(.element-edit-sidebar) { width: 11rem
+   !important }` (in _slide-elements-sidebar.scss). Scoped to :not(.collapsed)
+   so the collapsed rail rule (2rem !important) still wins when collapsed. */
+.slide-right-sidebar.publish-sidebar:not(.collapsed) {
+  width: 13rem !important;
+}
+
 /* Slide elements list inside the right sidebar */
 .slide-right-sidebar .sidebar-section {
   height: 100%;

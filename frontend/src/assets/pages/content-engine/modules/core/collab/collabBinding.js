@@ -164,6 +164,42 @@ function reconcileStoreSlides(newSlides) {
   store.slides = result;
 }
 
+// The currently-running binding, exposed so non-collab features (e.g. version
+// restore) can replace the whole document through the same write+apply path
+// remote edits use, instead of mutating store.slides directly.
+let activeBinding = null;
+
+/**
+ * Replace every slide in the shared document with `slides` (a plain array, e.g.
+ * a restored published version). Writes them into the Y.Doc under LOCAL_ORIGIN
+ * — so the change propagates to other editors and persists — then applies the
+ * doc back into the local store and re-renders. Keyed by slide id, so it is
+ * idempotent and never leaves stale slides behind. Returns false if no binding
+ * is active.
+ */
+export function replaceAllSlides(
+  slides,
+  { preview_width, preview_height } = {},
+) {
+  if (!activeBinding) return false;
+  const { ydoc, applyRemote, cancelPendingPush } = activeBinding;
+  // Drop any debounced local edit first. Restore deliberately discards
+  // unpublished work, and leaving it pending would make applyRemote() flush the
+  // old store back over the version we are about to write.
+  cancelPendingPush();
+  const plain = JSON.parse(JSON.stringify(slides || []));
+  ydoc.transact(() => {
+    reconcileSlidesArray(ydoc, plain, {
+      preview_width: preview_width ?? store.emulatedWidth,
+      preview_height: preview_height ?? store.emulatedHeight,
+    });
+  }, LOCAL_ORIGIN);
+  // The LOCAL_ORIGIN write above is ignored by the doc observer, so apply it to
+  // the local store/canvas explicitly (the same routine remote edits use).
+  applyRemote();
+  return true;
+}
+
 export function startBinding(ydoc) {
   const yslides = ydoc.getArray("slides");
   const ymeta = ydoc.getMap("meta");
@@ -297,10 +333,26 @@ export function startBinding(ydoc) {
   ymeta.observe(onRemote);
   const unsubscribeLocal = subscribeToPersistedStateChanges(onLocalChange);
 
+  // Expose this binding for external whole-document replacements (see
+  // replaceAllSlides). applyRemote materializes the doc into the store and
+  // re-renders; cancelPendingPush drops a debounced local edit so it can't be
+  // flushed over an external replacement.
+  activeBinding = {
+    ydoc,
+    applyRemote,
+    cancelPendingPush() {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+    },
+  };
+
   return function stopBinding() {
     if (debounceTimer) clearTimeout(debounceTimer);
     yslides.unobserveDeep(onRemote);
     ymeta.unobserve(onRemote);
     unsubscribeLocal();
+    activeBinding = null;
   };
 }
