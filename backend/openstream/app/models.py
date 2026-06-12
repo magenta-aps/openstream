@@ -2,6 +2,7 @@ import logging
 import os
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinLengthValidator, MinValueValidator
@@ -17,6 +18,12 @@ from .utils import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def default_content_timezone():
+    """Default IANA timezone for planned content (the server timezone)."""
+    return settings.TIME_ZONE
+
 
 ###############################################################################
 # Users
@@ -791,6 +798,11 @@ class ContentValidationMixin:
 class ScheduledContent(ContentValidationMixin, models.Model):
     start_time = models.DateTimeField(null=True, blank=True)
     end_time = models.DateTimeField(null=True, blank=True)
+    timezone = models.CharField(
+        max_length=64,
+        default=default_content_timezone,
+        help_text="IANA timezone the start/end wall-clock times are expressed in",
+    )
     combine_with_default = models.BooleanField(default=False)
     description = models.CharField(blank=True, null=True, max_length=2048)
     display_website_group = models.ForeignKey(
@@ -862,6 +874,11 @@ class RecurringScheduledContent(ContentValidationMixin, models.Model):
     )
     start_time = models.TimeField(help_text="Start time for the recurring event")
     end_time = models.TimeField(help_text="End time for the recurring event")
+    timezone = models.CharField(
+        max_length=64,
+        default=default_content_timezone,
+        help_text="IANA timezone the weekday/start/end times are evaluated in",
+    )
     combine_with_default = models.BooleanField(default=False)
     description = models.CharField(blank=True, null=True, max_length=2048)
     display_website_group = models.ForeignKey(
@@ -912,6 +929,7 @@ class RecurringScheduledContent(ContentValidationMixin, models.Model):
             self.active_until,
             self.display_website_group,
             self.combine_with_default,
+            self.timezone,
             instance_id=self.pk,
         )
 
