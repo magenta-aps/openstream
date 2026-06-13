@@ -41,122 +41,129 @@
         </div>
     </div>
 
-    <!-- Right sidebar: layers list -->
-    <div class="slide-right-sidebar" aria-hidden="true">
-        <!-- Collapse/expand handle -->
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle sidebar"
-            title="{% trans 'Toggle sidebar' %}">
-            <span class="collapse-icon">&gt;&gt;</span>
-        </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">layers</span>
-        <div class="sidebar-section">
-            <h6 class="mb-2 px-2 pt-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">layers</span>
-                {% trans "Layers" %}
-            </h6>
-            <div id="slide-elements-list" class="list-group list-group-flush small">
-                <!-- element rows inserted by JS -->
-            </div>
-        </div>
-    </div>
-
-    <!-- Right sidebar: unified element panel (type controls + styling + settings) -->
-    <div class="slide-right-sidebar element-edit-sidebar" aria-hidden="true">
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element sidebar"
-            title="{% trans 'Toggle element sidebar' %}">
-            <span class="collapse-icon">&gt;&gt;</span>
-        </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">tune</span>
-        <div class="sidebar-section p-2">
-            <h6 class="mb-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">tune</span>
-                {% trans "Element" %}
-            </h6>
-
-            <!-- Element type section -->
-            <button
-                class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
-                type="button" data-bs-toggle="collapse" data-bs-target="#element-type-section" aria-expanded="true"
-                aria-controls="element-type-section">
-                <span class="material-symbols-outlined" style="font-size:1rem"
-                    id="element-type-header-icon">category</span>
-                <small class="fw-semibold text-uppercase text-muted flex-grow-1 text-start"
-                    id="element-type-header-label">{% trans "Type" %}</small>
-                <span class="material-symbols-outlined section-toggle-icon" style="font-size:1rem">expand_more</span>
+    <!-- All right-side panels share a single container so they sit together and
+         can be capped/scrolled as a group when horizontal space runs out. -->
+    <div class="right-panels">
+        <!-- Right sidebar: layers list -->
+        <div class="slide-right-sidebar" aria-hidden="true">
+            <!-- Collapse/expand handle -->
+            <button type="button" class="sidebar-collapse-btn" aria-label="Toggle sidebar"
+                title="{% trans 'Toggle sidebar' %}">
+                <span class="collapse-icon">&gt;&gt;</span>
             </button>
-            <div class="collapse show" id="element-type-section">
-                <div id="element-type-empty-state" class="text-muted small py-2">
-                    {% trans "Select an element to view its options" %}</div>
-                <div id="element-type-toolbar-panel">
-                    {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/image-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/shape-element-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/mask-element-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/tiptap-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/embed-website-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/table-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/html-element-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/placeholder-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/video-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/box-element-toolbar }}
-                    {{> base/content-engine/element-type-toolbars/qrcode-toolbar }}
-                </div>
-            </div>
-
-            <hr class="element-panel-divider my-2">
-
-            <!-- Styling section -->
-            <button
-                class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
-                type="button" data-bs-toggle="collapse" data-bs-target="#element-style-section" aria-expanded="false"
-                aria-controls="element-style-section">
-                <span class="material-symbols-outlined" style="font-size:1rem">brush</span>
-                <small
-                    class="fw-semibold text-uppercase text-muted flex-grow-1 text-start">{% trans "Styling" %}</small>
-                <span class="material-symbols-outlined section-toggle-icon" style="font-size:1rem">expand_more</span>
-            </button>
-            <div class="collapse" id="element-style-section">
-                <div id="element-style-panel" class="small mb-2">
-                    <!-- styling inserted by JS -->
-                </div>
-            </div>
-
-            <hr class="element-panel-divider my-2">
-
-            <!-- Settings section -->
-            <button
-                class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
-                type="button" data-bs-toggle="collapse" data-bs-target="#element-settings-section" aria-expanded="false"
-                aria-controls="element-settings-section">
-                <span class="material-symbols-outlined" style="font-size:1rem">settings</span>
-                <small
-                    class="fw-semibold text-uppercase text-muted flex-grow-1 text-start">{% trans "Settings" %}</small>
-                <span class="material-symbols-outlined section-toggle-icon" style="font-size:1rem">expand_more</span>
-            </button>
-            <div class="collapse" id="element-settings-section">
-                <div id="element-settings-panel" class="small">
-                    <!-- settings inserted by JS -->
+            <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">layers</span>
+            <div class="sidebar-section">
+                <h6 class="mb-2 px-2 pt-2 d-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined sidebar-title-icon">layers</span>
+                    {% trans "Layers" %}
+                </h6>
+                <div id="slide-elements-list" class="list-group list-group-flush small">
+                    <!-- element rows inserted by JS -->
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Right sidebar: slide-wide settings (snapping & grid). Editor modes only;
+        <!-- Right sidebar: unified element panel (type controls + styling + settings) -->
+        <div class="slide-right-sidebar element-edit-sidebar" aria-hidden="true">
+            <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element sidebar"
+                title="{% trans 'Toggle element sidebar' %}">
+                <span class="collapse-icon">&gt;&gt;</span>
+            </button>
+            <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">tune</span>
+            <div class="sidebar-section p-2">
+                <h6 class="mb-2 d-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined sidebar-title-icon">tune</span>
+                    {% trans "Element" %}
+                </h6>
+
+                <!-- Element type section -->
+                <button
+                    class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
+                    type="button" data-bs-toggle="collapse" data-bs-target="#element-type-section" aria-expanded="true"
+                    aria-controls="element-type-section">
+                    <span class="material-symbols-outlined" style="font-size:1rem"
+                        id="element-type-header-icon">category</span>
+                    <small class="fw-semibold text-uppercase text-muted flex-grow-1 text-start"
+                        id="element-type-header-label">{% trans "Type" %}</small>
+                    <span class="material-symbols-outlined section-toggle-icon"
+                        style="font-size:1rem">expand_more</span>
+                </button>
+                <div class="collapse show" id="element-type-section">
+                    <div id="element-type-empty-state" class="text-muted small py-2">
+                        {% trans "Select an element to view its options" %}</div>
+                    <div id="element-type-toolbar-panel">
+                        {{> base/content-engine/element-type-toolbars/dynamic-content-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/image-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/shape-element-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/mask-element-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/tiptap-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/embed-website-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/table-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/html-element-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/placeholder-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/video-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/box-element-toolbar }}
+                        {{> base/content-engine/element-type-toolbars/qrcode-toolbar }}
+                    </div>
+                </div>
+
+                <hr class="element-panel-divider my-2">
+
+                <!-- Styling section -->
+                <button
+                    class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
+                    type="button" data-bs-toggle="collapse" data-bs-target="#element-style-section"
+                    aria-expanded="false" aria-controls="element-style-section">
+                    <span class="material-symbols-outlined" style="font-size:1rem">brush</span>
+                    <small
+                        class="fw-semibold text-uppercase text-muted flex-grow-1 text-start">{% trans "Styling" %}</small>
+                    <span class="material-symbols-outlined section-toggle-icon"
+                        style="font-size:1rem">expand_more</span>
+                </button>
+                <div class="collapse" id="element-style-section">
+                    <div id="element-style-panel" class="small mb-2">
+                        <!-- styling inserted by JS -->
+                    </div>
+                </div>
+
+                <hr class="element-panel-divider my-2">
+
+                <!-- Settings section -->
+                <button
+                    class="element-panel-section-header btn btn-link p-0 d-flex align-items-center gap-1 w-100 text-decoration-none text-reset"
+                    type="button" data-bs-toggle="collapse" data-bs-target="#element-settings-section"
+                    aria-expanded="false" aria-controls="element-settings-section">
+                    <span class="material-symbols-outlined" style="font-size:1rem">settings</span>
+                    <small
+                        class="fw-semibold text-uppercase text-muted flex-grow-1 text-start">{% trans "Settings" %}</small>
+                    <span class="material-symbols-outlined section-toggle-icon"
+                        style="font-size:1rem">expand_more</span>
+                </button>
+                <div class="collapse" id="element-settings-section">
+                    <div id="element-settings-panel" class="small">
+                        <!-- settings inserted by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right sidebar: slide-wide settings (snapping & grid). Editor modes only;
          revealed via JS once the snap controls mount. -->
-    <div class="slide-right-sidebar slide-settings-sidebar collapsed d-none" aria-hidden="true">
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle slide settings sidebar"
-            title="{% trans 'Toggle slide settings sidebar' %}">
-            <span class="collapse-icon">&gt;&gt;</span>
-        </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">grid_on</span>
-        <div class="sidebar-section p-2">
-            <h6 class="mb-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">grid_on</span>
-                {% trans "Slide Settings" %}
-            </h6>
-            <small class="fw-semibold text-uppercase text-muted">{% trans "Snapping & grid" %}</small>
-            <div id="slide-settings-panel" class="mt-2">
-                <!-- Snap & grid controls inserted by JS -->
+        <div class="slide-right-sidebar slide-settings-sidebar collapsed d-none" aria-hidden="true">
+            <button type="button" class="sidebar-collapse-btn" aria-label="Toggle slide settings sidebar"
+                title="{% trans 'Toggle slide settings sidebar' %}">
+                <span class="collapse-icon">&gt;&gt;</span>
+            </button>
+            <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">grid_on</span>
+            <div class="sidebar-section p-2">
+                <h6 class="mb-2 d-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined sidebar-title-icon">grid_on</span>
+                    {% trans "Slide Settings" %}
+                </h6>
+                <small class="fw-semibold text-uppercase text-muted">{% trans "Snapping & grid" %}</small>
+                <div id="slide-settings-panel" class="mt-2">
+                    <!-- Snap & grid controls inserted by JS -->
+                </div>
             </div>
         </div>
     </div>
