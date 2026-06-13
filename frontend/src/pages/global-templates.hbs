@@ -12,6 +12,10 @@
                     </button>
                     <hr>
                 </div>
+                <div id="categoriesFilterSection" class="d-none">
+                    <span class="fw-bold fs-medium">{% trans "Filter by Categories" %}</span>
+                    <div id="categoriesFilterContainer" class="my-2"></div>
+                </div>
             {{/inline}}
 
             <!-- Main Content Area -->
@@ -23,5 +27,7 @@
         <!-- ## MODALS ## -->
         {{> pages/manage-templates/modals/create-template-modal }}
         {{> pages/manage-templates/modals/delete-template-modal }}
+        {{> pages/manage-content/modals/category-modal }}
+        {{> pages/manage-content/modals/tags-modal }}
     {{/base/containers/main-container}}
 {{/base/containers/html-container}}

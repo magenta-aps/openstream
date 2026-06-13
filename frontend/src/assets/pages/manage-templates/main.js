@@ -18,6 +18,7 @@ import {
   autoHyphenate,
   createUrl,
   genericFetch,
+  getSelectedTagIds,
   initOrgUrlRouting,
   initSignOutButton,
   makeActiveInNav,
@@ -34,6 +35,7 @@ import {
   DISPLAYABLE_ASPECT_RATIOS,
   getResolutionForAspectRatio,
 } from "../../utils/availableAspectRatios";
+import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 
 const scope =
   queryParams.template_scope === "global"
@@ -47,6 +49,13 @@ const suborgId = window.SUB_ORG || "";
 let allTemplates = [];
 let sortBy = "name";
 let sortDir = "asc";
+
+// Category/tags are only available on org and suborg templates (SlideTemplate);
+// GlobalSlideTemplate has no such fields, so they are skipped in global scope.
+const supportsCategoriesTags = scope !== "global";
+let categoriesList = [];
+let tagsList = [];
+const selectedCategoryIds = new Set();
 
 const tableBody = document.querySelector("#manage-templates-table tbody");
 const emptyListAlert = document.getElementById("emptyListAlert");
@@ -125,6 +134,60 @@ async function fetchAllTemplates() {
 }
 
 // ---------------------------------------------------------------------------
+// Categories and tags (org/suborg scopes only)
+// ---------------------------------------------------------------------------
+
+async function fetchCategoriesAndTags() {
+  if (!supportsCategoriesTags) return;
+  try {
+    categoriesList =
+      (await genericFetch(
+        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      )) || [];
+    tagsList =
+      (await genericFetch(
+        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+      )) || [];
+  } catch (err) {
+    console.error("Error loading categories/tags:", err);
+    categoriesList = [];
+    tagsList = [];
+  }
+}
+
+function renderSidebarFilters() {
+  const container = document.getElementById("categoriesFilterContainer");
+  if (!container || !supportsCategoriesTags) return;
+  container.innerHTML = "";
+  categoriesList.forEach((cat) => {
+    const div = document.createElement("div");
+    div.className = "form-check";
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "form-check-input";
+    input.id = `categoryFilter_${cat.id}`;
+    input.value = cat.id;
+    input.checked = selectedCategoryIds.has(cat.id);
+    input.addEventListener("change", () => {
+      const val = parseInt(input.value, 10);
+      if (input.checked) selectedCategoryIds.add(val);
+      else selectedCategoryIds.delete(val);
+      applySearchFilterSort();
+    });
+
+    const label = document.createElement("label");
+    label.className = "form-check-label ms-1";
+    label.htmlFor = input.id;
+    label.textContent = cat.name;
+
+    div.appendChild(input);
+    div.appendChild(label);
+    container.appendChild(div);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Table rendering, search and sort
 // ---------------------------------------------------------------------------
 
@@ -168,6 +231,13 @@ function applySearchFilterSort() {
     );
   }
 
+  if (supportsCategoriesTags && selectedCategoryIds.size > 0) {
+    templates = templates.filter((t) => {
+      const catId = t.category?.id;
+      return catId && selectedCategoryIds.has(catId);
+    });
+  }
+
   templates = [...templates].sort((a, b) => {
     const aVal = templateSortValue(a);
     const bVal = templateSortValue(b);
@@ -204,10 +274,22 @@ function renderTemplatesTable(templates) {
 
     if (scope !== "global") {
       const catCell = row.insertCell();
-      catCell.textContent = t.category?.name || gettext("(None)");
+      catCell.innerHTML = `
+        <span>${t.category?.name || gettext("(None)")}</span>
+        <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
+           title="${gettext("Edit Category")}">edit</i>`;
+      catCell
+        .querySelector("i")
+        .addEventListener("click", () => showCategoryModal(t.id, t.category));
 
       const tagsCell = row.insertCell();
-      tagsCell.textContent = displayTagsFirst3(t.tags);
+      tagsCell.innerHTML = `
+        <span>${displayTagsFirst3(t.tags)}</span>
+        <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
+           title="${gettext("Edit Tags")}">edit</i>`;
+      tagsCell
+        .querySelector("i")
+        .addEventListener("click", () => showTagsModal(t.id, t.tags));
     }
 
     const aspectCell = row.insertCell();
@@ -391,6 +473,129 @@ document
   });
 
 // ---------------------------------------------------------------------------
+// Edit category / tags (org and suborg scopes)
+// ---------------------------------------------------------------------------
+
+const categoryModalEl = document.getElementById("categoryModal");
+const categoryModal = categoryModalEl
+  ? new bootstrap.Modal(categoryModalEl)
+  : null;
+const categoryForm = document.getElementById("categoryForm");
+const categorySelect = document.getElementById("categorySelect");
+
+const tagsModalEl = document.getElementById("tagsModal");
+const tagsModal = tagsModalEl ? new bootstrap.Modal(tagsModalEl) : null;
+const tagsForm = document.getElementById("tagsForm");
+const tagsCheckboxContainer = document.getElementById("tagsCheckboxContainer");
+
+let editingTemplateId = null;
+let editingTagIds = [];
+
+async function patchTemplate(id, partialData) {
+  try {
+    await genericFetch(templateEndpoint(id), "PATCH", partialData);
+    showToast(gettext("Template updated."), "Success");
+    await fetchAllTemplates();
+    applySearchFilterSort();
+  } catch (err) {
+    console.error("Error updating template:", err);
+    showToast(gettext("Failed to update template: ") + err.message, "Error");
+  }
+}
+
+function showCategoryModal(templateId, categoryObj) {
+  if (!categoryModal || !categorySelect) return;
+  editingTemplateId = templateId;
+
+  categorySelect.innerHTML = "";
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "";
+  noneOpt.textContent = gettext("(No Category)");
+  categorySelect.appendChild(noneOpt);
+
+  categoriesList.forEach((cat) => {
+    const opt = document.createElement("option");
+    opt.value = cat.id;
+    opt.textContent = cat.name;
+    categorySelect.appendChild(opt);
+  });
+
+  categorySelect.value = categoryObj ? String(categoryObj.id) : "";
+  categoryModal.show();
+}
+
+function handleCategoryFormSubmit(e) {
+  e.preventDefault();
+  if (!editingTemplateId) return;
+  const category_id = categorySelect.value
+    ? parseInt(categorySelect.value, 10)
+    : null;
+  categoryModal?.hide();
+  patchTemplate(editingTemplateId, { category_id });
+}
+
+function renderTagsCheckboxList() {
+  if (!tagsCheckboxContainer) return;
+  tagsCheckboxContainer.innerHTML = "";
+
+  if (tagsList.length === 0) {
+    tagsCheckboxContainer.classList.remove("border");
+    tagsCheckboxContainer.insertAdjacentHTML(
+      "beforeend",
+      `<div class="alert alert-primary text-center mx-0" role="alert">${gettext(
+        "No tags found",
+      )}</div>`,
+    );
+    return;
+  }
+  tagsCheckboxContainer.classList.add("border");
+
+  tagsList.forEach((tag) => {
+    const div = document.createElement("div");
+    div.className = "form-check mb-1";
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "form-check-input";
+    input.id = `templateTag_${tag.id}`;
+    input.value = tag.id;
+    input.checked = editingTagIds.includes(tag.id);
+    input.addEventListener("change", () => {
+      const val = parseInt(input.value, 10);
+      if (input.checked) {
+        if (!editingTagIds.includes(val)) editingTagIds.push(val);
+      } else {
+        editingTagIds = editingTagIds.filter((x) => x !== val);
+      }
+    });
+
+    const label = document.createElement("label");
+    label.className = "form-check-label ms-2";
+    label.htmlFor = input.id;
+    label.textContent = tag.name;
+
+    div.appendChild(input);
+    div.appendChild(label);
+    tagsCheckboxContainer.appendChild(div);
+  });
+}
+
+function showTagsModal(templateId, tagsArr) {
+  if (!tagsModal) return;
+  editingTemplateId = templateId;
+  editingTagIds = (tagsArr || []).map((t) => t.id);
+  renderTagsCheckboxList();
+  tagsModal.show();
+}
+
+function handleTagsFormSubmit(e) {
+  e.preventDefault();
+  if (!editingTemplateId) return;
+  tagsModal?.hide();
+  patchTemplate(editingTemplateId, { tag_ids: editingTagIds });
+}
+
+// ---------------------------------------------------------------------------
 // Create
 // ---------------------------------------------------------------------------
 
@@ -433,6 +638,31 @@ function populateCreateModalOptions() {
       .getElementById("createTemplateAspectWrapper")
       ?.classList.add("d-none");
   }
+
+  // Category/tags are not available for global templates.
+  if (!supportsCategoriesTags) {
+    document
+      .getElementById("createTemplateCategoryTagsWrapper")
+      ?.classList.add("d-none");
+  } else {
+    populateCreateCategoryOptions();
+  }
+}
+
+function populateCreateCategoryOptions() {
+  const catSelect = document.getElementById("createTemplateCategory");
+  if (!catSelect) return;
+  catSelect.innerHTML = "";
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "";
+  noneOpt.textContent = "(" + gettext("Nothing selected") + ")";
+  catSelect.appendChild(noneOpt);
+  categoriesList.forEach((cat) => {
+    const opt = document.createElement("option");
+    opt.value = cat.id;
+    opt.textContent = cat.name;
+    catSelect.appendChild(opt);
+  });
 }
 
 async function populateParentTemplateOptions() {
@@ -474,6 +704,14 @@ document
         return;
       }
     }
+    if (supportsCategoriesTags) {
+      // Re-initialize the tags dropdown so its selection and label reset.
+      initializeMultiSelectDropdown(
+        tagsList,
+        "tagsDropdownBtn",
+        "tagsDropdownMenu",
+      );
+    }
     createModal?.show();
   });
 
@@ -483,6 +721,15 @@ document
     e.preventDefault();
     const name = document.getElementById("createTemplateName")?.value.trim();
     if (!name) return;
+
+    // Category/tags chosen in the modal (org and suborg scopes only).
+    let categoryId = null;
+    let tagIds = [];
+    if (supportsCategoriesTags) {
+      const catValue = document.getElementById("createTemplateCategory")?.value;
+      categoryId = catValue ? parseInt(catValue, 10) : null;
+      tagIds = getSelectedTagIds();
+    }
 
     try {
       let created;
@@ -501,6 +748,15 @@ document
             name,
           },
         );
+        // The suborg create endpoint copies category/tags from the parent and
+        // ignores any sent in the body, so apply the chosen ones via PATCH.
+        if (categoryId !== null || tagIds.length > 0) {
+          await genericFetch(
+            `${BASE_URL}/api/suborg-templates/${created.id}/`,
+            "PATCH",
+            { category_id: categoryId, tag_ids: tagIds },
+          );
+        }
       } else {
         const aspectRatio =
           document.getElementById("createTemplateAspectRatio")?.value ||
@@ -524,7 +780,11 @@ document
             : await genericFetch(
                 `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
                 "POST",
-                payload,
+                {
+                  ...payload,
+                  category_id: categoryId,
+                  tag_ids: tagIds,
+                },
               );
       }
 
@@ -586,9 +846,15 @@ async function init() {
     await initSuborgChrome();
   }
 
+  await fetchCategoriesAndTags();
+
   populateCreateModalOptions();
   setupSearchAndSortListeners();
   updateSortIndicators();
+
+  renderSidebarFilters();
+  categoryForm?.addEventListener("submit", handleCategoryFormSubmit);
+  tagsForm?.addEventListener("submit", handleTagsFormSubmit);
 
   try {
     await fetchAllTemplates();
