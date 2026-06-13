@@ -278,36 +278,10 @@ function refreshIndicators() {
 
 // --- presence: connected-user avatars in the top bar ---
 
-function ensurePresenceContainer() {
-  let c = document.getElementById("collab-presence");
-  if (c) return c;
-  const bar = document.querySelector(".top-options-container");
-  if (!bar) return null;
-
-  // Own section with a separator, placed just before the Add Element button,
-  // keeping the normal left-to-right toolbar flow.
-  const anchor = document.getElementById("add-elements-container");
-  c = document.createElement("div");
-  c.id = "collab-presence";
-  c.className = "d-flex align-items-center";
-  c.style.paddingLeft = "10px";
-
-  const sep = document.createElement("div");
-  sep.className = "vr my-2";
-
-  if (anchor) {
-    bar.insertBefore(c, anchor);
-    bar.insertBefore(sep, anchor);
-  } else {
-    bar.appendChild(c);
-    bar.appendChild(sep);
-  }
-  return c;
-}
-
 function renderPresence() {
   if (!awareness) return;
-  const container = ensurePresenceContainer();
+  // The container lives in top-menu.hbs; we only populate the avatars here.
+  const container = document.getElementById("collab-presence");
   if (!container) return;
 
   // One avatar per connected user (dedupe by name; multiple tabs collapse).
