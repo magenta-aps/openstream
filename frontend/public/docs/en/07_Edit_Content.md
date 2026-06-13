@@ -40,7 +40,7 @@ It is possible to edit the name of a slide after it has been created. This is do
 ![Edit slide name](/docs/docs_images/en/edit_content_edit_name_en.png) 
 
 ## Elements
-There are several different types of elements that can be added to a slide. The selection can be found in the top toolbar under the "Add Elements". Clicking this will open a modal window, where each element is represented. By hovering your mouse over the icons, you can see the name of each element:
+There are several different types of elements that can be added to a slide. The top toolbar has quick-add buttons for the most common elements — **Textbox**, **Image**, **Video** and **Integration** — so you can add one with a single click. Next to them is a **More elements** button, which opens a modal window where every element type is represented. By hovering your mouse over the icons, you can see the name of each element:
 ![Add element window](/docs/docs_images/en/edit_content_add_element_en.png)   
 All elements will be introduced below:
 
@@ -241,6 +241,27 @@ In the top toolbar, a magenta colored play button is visible. This button allows
 The top toolbar also contains the undo/redo buttons. These buttons allow you to undo the last action (Left arrow) or redo the last undo (Right arrow).
 
 ## Automatic save
-Changes to the slide are automatically saved. This is also shown in the top toolbar, where the time of the last autosave is visible.  
+Changes to the slide are automatically saved as you work. The top toolbar shows a connection indicator and the autosave status, so you can see that your changes are being saved.
 
-**Note:** When changes are saved to a slideshow, they will be visible on all screens showing the current piece of content.
+**Note:** Autosave keeps a *working copy* of the slideshow. For slideshows, your edits do **not** appear on the screens until you publish them — see [Publish and versions](#713-publish-and-versions) below.
+
+## Collaborative editing
+You can edit a slide together with your colleagues at the same time. Everyone who has the same content open works on the same live document, and changes from others appear in your editor as they happen.
+
+- **Who is present:** The avatars of the other people currently in the editor are shown in the top toolbar, so you can see who you are working with.
+- **Element locking:** When someone is editing an element, that element is locked for everyone else. A locked element is shown with a colored outline and a badge with the editor's name, and it cannot be selected by others until they move on. This prevents two people from changing the same element at once and overwriting each other.
+- **Connection status:** A connection-status banner appears if you lose your connection to the editing server. While disconnected your changes are not being saved; once the connection is restored the banner disappears and your buffered changes are merged automatically.
+- **Undo/redo:** Undo and redo only affect your own actions and take other people's changes into account, so undoing your work does not roll back what a colleague did.
+
+Templates can be edited collaboratively in exactly the same way. See the [Templates chapter](#05_Templates).
+
+## Publish and versions
+A slideshow keeps a **live working copy** that is separate from what the screens show. Your edits are autosaved to the working copy continuously, but they only go live on the screens when you **publish**. This lets you work on a slideshow without affecting the screens until you are ready.
+
+Publishing is done from the docked **Publish & Versions** panel on the right side of the editor (open it with its toggle button). The panel shows:
+
+- **Publish status:** when the slideshow was last published.
+- **Publish to screens:** the button that releases the current working copy to all screens showing this slideshow.
+- **Released versions:** a list of previously published versions. You can **restore** an earlier version, which loads it back into the editor as the working copy. Restoring does not change what the screens show until you publish again.
+
+**Note:** Changes are only shown on the screens after you press **Publish to screens**.
