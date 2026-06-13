@@ -1563,9 +1563,36 @@ span {
 .preview-column {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
+  /* Grow to fill the space left of the panels, and shrink first (high shrink
+     factor) so the right-panels group keeps its natural width until the
+     preview hits its floor below. */
+  flex: 1 1000 auto;
+  /* Never let the right panels push the preview narrower than this — they cap
+     their own width and scroll instead (see .right-panels). */
+  min-width: 500px;
   min-height: 0;
+}
+
+/* All right-side panels share one container that sits to the right of the
+   preview column. It holds the panels side by side and takes their natural
+   combined width. It won't grow past that, and once the preview column reaches
+   its 700px min-width it stops getting wider and scrolls its panels
+   horizontally instead of squeezing the preview further. */
+.right-panels {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Panels keep their own widths inside the scroll container rather than being
+   compressed, so the container scrolls horizontally once it is capped. */
+.right-panels > .slide-right-sidebar {
+  flex: 0 0 auto;
 }
 
 /* preview-container fills all remaining space after top-menu and status bar */
