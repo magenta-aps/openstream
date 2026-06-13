@@ -1242,6 +1242,8 @@ span {
 .slide-settings-sidebar .snap-show-grid-label {
   justify-content: flex-start;
   gap: 0.4rem;
+  /* Sits at the bottom of the panel, below the margin inputs — separate it. */
+  margin-top: 0.85rem;
 }
 
 /* Slide elements list inside the right sidebar */
