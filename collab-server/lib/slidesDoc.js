@@ -40,11 +40,42 @@ export function parseRoom(docName) {
   return null;
 }
 
+// Drop array entries whose `id` already appeared (keeping the first); entries
+// without an id are left untouched. Yjs merges by internal CRDT identity, not
+// by our `id` field, so a doc that was seeded twice and then merged can hold
+// two distinct Y.Maps sharing one id. This collapses them — a defensive
+// backstop so a doubled doc is never materialized, persisted, or re-seeded.
+function dedupById(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const id = item == null ? undefined : item.id;
+    if (id != null) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+// Dedup slides by id and, within each surviving slide, dedup elements by id.
+function dedupSlidesById(slides) {
+  const deduped = dedupById(slides);
+  for (const slide of deduped) {
+    if (slide && Array.isArray(slide.elements)) {
+      slide.elements = dedupById(slide.elements);
+    }
+  }
+  return deduped;
+}
+
 // Raw materialization shared by both room types: { slides, preview_*, name }.
 export function materializeSlides(ydoc) {
   const meta = ydoc.getMap("meta");
   return {
-    slides: ydoc.getArray("slides").toJSON(),
+    slides: dedupSlidesById(ydoc.getArray("slides").toJSON()),
     preview_width: meta.get("preview_width") ?? null,
     preview_height: meta.get("preview_height") ?? null,
     name: meta.get("name") ?? null,
@@ -95,7 +126,7 @@ function appendSlide(yslides, slideObj) {
 
 // Populate an empty Y.Doc from a Django payload. No-op-safe on missing fields.
 export function seed(ydoc, json) {
-  const slides = Array.isArray(json?.slides) ? json.slides : [];
+  const slides = dedupSlidesById(Array.isArray(json?.slides) ? json.slides : []);
   ydoc.transact(() => {
     const yslides = ydoc.getArray("slides");
     for (const slideObj of slides) appendSlide(yslides, slideObj);
