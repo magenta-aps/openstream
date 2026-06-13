@@ -404,7 +404,7 @@ function getGridSpec() {
   const axis = (usable, count, gutter, origin) => {
     const n = Math.max(1, Math.round(Number(count)) || 1);
     if (n <= 1) {
-      const cell = Math.max(1, Math.floor(usable));
+      const cell = Math.max(1, usable);
       return { count: 1, gutter: 0, cell, pitch: cell, start: origin, origin };
     }
     // Gutters are injected only BETWEEN cells (never at the outer edges), so N
@@ -412,12 +412,18 @@ function getGridSpec() {
     // usable edge. Clamp the gutter so every cell stays at least 1px wide.
     const maxGutter = Math.max(0, Math.floor((usable - n) / (n - 1)));
     const g = Math.min(Math.max(0, Math.round(Number(gutter)) || 0), maxGutter);
-    const cell = Math.max(1, Math.floor((usable - (n - 1) * g) / n));
+    // Keep the pitch (and cell) as an exact fraction so the N cells tile the
+    // usable area with no leftover: N*pitch - gutter == usable. Snap positions
+    // and span sizes round the *cumulative* k*pitch (see snapSpanSize and the
+    // drag/keyboard snap), so the last cell lands flush on the far edge instead
+    // of a few px short — flooring here would leave up to N-1 px of edge slack.
+    const pitch = (usable + g) / n;
+    const cell = pitch - g;
     return {
       count: n,
       gutter: g,
       cell,
-      pitch: cell + g,
+      pitch,
       start: origin,
       origin,
     };
@@ -456,10 +462,13 @@ export function getSnapGutter() {
  * gutter-wide gap between them).
  */
 export function snapSpanSize(value, pitch, gutter) {
-  const step = Math.max(1, Math.round(Number(pitch)) || 1);
+  // Keep the (possibly fractional) pitch and round only the final cumulative
+  // span so k cells span exactly round(k*pitch) - gutter px; a full N-cell span
+  // then equals the usable width and sits flush against the far edge.
+  const step = Math.max(1, Number(pitch) || 1);
   const gap = Math.max(0, Math.round(Number(gutter)) || 0);
   const cells = Math.max(1, Math.round((value + gap) / step) || 1);
-  return Math.max(1, cells * step - gap);
+  return Math.max(1, Math.round(cells * step) - gap);
 }
 
 /**

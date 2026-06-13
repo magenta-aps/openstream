@@ -15,20 +15,19 @@ import { gettext } from "../../../../utils/locales.js";
 
 function getNextSnappedValue(current, direction, step, origin = 0) {
   if (direction === 0) return current;
-  const normalizedStep = Math.max(1, Math.round(Number(step)) || 1);
-  if (normalizedStep <= 1) {
+  const pitch = Number(step) || 1;
+  if (pitch <= 1) {
     return current + direction;
   }
 
   // Snap relative to the grid origin (the margin-inset edge), not absolute 0.
-  const rel = current - origin;
-  if (direction > 0) {
-    const nextIndex = Math.ceil((rel + 1) / normalizedStep);
-    return origin + nextIndex * normalizedStep;
-  }
-
-  const prevIndex = Math.floor((rel - 1) / normalizedStep);
-  return origin + prevIndex * normalizedStep;
+  // The pitch may be fractional, so step by whole cell indices and round the
+  // cumulative index*pitch — this tiles the usable area exactly so the last
+  // cell lands flush on the far edge instead of a few px short.
+  const idx = (current - origin) / pitch;
+  const nextIndex =
+    direction > 0 ? Math.floor(idx + 1e-6) + 1 : Math.ceil(idx - 1e-6) - 1;
+  return origin + Math.round(nextIndex * pitch);
 }
 
 /** Whether the event target is a text field where arrow keys should pass through. */
