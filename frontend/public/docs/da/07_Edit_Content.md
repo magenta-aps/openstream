@@ -216,22 +216,22 @@ Ved "Skift element type" kan du ændre elementets type (f.eks. fra et billede ti
 I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken i bunden, der kan ses her:   
 ![Slide menu](/docs/docs_images/da/edit_content_slide_menu_da.png)
 
-Her kan du skifte mellem "Fri" og "Snapping" indstillingerne, der bestemmer hvordan elementerne bevæger sig i slidet, når du rykker på dem. Du kan også skifte mellem "Fit" og "Zoom" tilstand, der bestemmer visningen af slidet.
+Menu-bjælken i bunden lader dig skifte mellem "Fit"- og "Zoom"-visning, der bestemmer, hvordan slidet vises. Markeringshåndtagene beholder samme størrelse på skærmen, uanset hvor langt du zoomer ind, så de er nemme at få fat i. Hvordan elementer *bevæger* sig, når du trækker i dem, styres fra panelet **Slideindstillinger**, som beskrives nedenfor.
 
-### Fri bevægelse
-Fri bevægelse giver dig mulighed for at bevæge elementerne frit rundt på slidet uden nogle restriktioner eller guidning. Det betyder, at elementer kan rykkes ud over slidets kant. Det giver dig frihed til at placere elementer frit og hurtigt.
+### Smarte justeringsguider
+Mens du trækker eller ændrer størrelse på et element, snapper det automatisk til kanterne og midten af de øvrige elementer — og til selve slidet — når de flugter. Der tegnes en guidelinje mellem de justerede bokse, så du tydeligt kan se, hvad elementet flugter med, ligesom du måske kender det fra værktøjer som Figma eller PowerPoint. Hold **Alt**-tasten nede, mens du trækker, for at omgå guiderne midlertidigt og placere elementet frit.
 
-### Snapping bevægelse
-Snapping bevægelse gør det nemmere for dig at placere elementer korrekt efter en ønsket struktur. Dette kan være ud fra et antal pixels eller et gitter med et bestemt antal rækker og kolonner. Klik på Snapping-knappen i bunden af slide-området for at skifte til denne bevægelse.
+### Snapping og gitter
+Hvordan elementer bevæger sig, når du trækker i dem, indstilles i panelet **Slideindstillinger**, som du åbner med dets knap i siden af editoren. Øverst vælger du bevægelsestilstanden:
 
-**Tip:** Ved at markere "Vis Gitter", vil du kunne se det gitter, der er gældende. Dette gitter vil ikke være synligt på skærmene, men er kun til hjælp i redigeringsprocessen.
-
-**Pixel**   
-Pixel er valgt som standard snapping. Her kan der vælges et ønsket antal pixel, der afgør hvor stor en afstand elementerne bevæger sig. Eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke elementet 120px ad gangen.
-
-**Gitter**   
-Ved gitter er det muligt at indstille slidet til at have et ønsket antal rækker og kolonner. Det gør det muligt at opsætte et slide efter en gitter-struktur, som eksempelvis kunne være 4x6, som vist her *(første værdi er kolonner, anden værdi er rækker)*:
+- **Fri:** Bevæg elementerne frit rundt på slidet uden restriktioner. Elementer kan placeres hvor som helst, også ud over slidets kant.
+- **Pixel-snap:** Elementerne bevæger sig i faste pixel-trin. Vælg trinstørrelsen — eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke det 120px ad gangen.
+- **Gitter:** Inddel slidet i et ønsket antal rækker og kolonner, og snap elementerne til dette gitter, eksempelvis 4x6 *(første værdi er kolonner, anden værdi er rækker)*:   
 ![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
+
+**Slidemargin:** Du kan sætte en margin i pixel på hver side af slidet. Elementerne snapper så inden for denne margin, hvilket hjælper med at holde dit indhold inden for et sikkert område væk fra kanterne.
+
+**Vis gitter:** Markér **Vis gitter** for at se det aktive gitter og margin under redigeringen. Gitteret er kun en hjælp i redigeringen — det vises aldrig på skærmene.
 
 ### Fit og Zoom visning
 Slidet vises som standard i "Fit"-visning, der viser hele slidet. Dog er det muligt at vise slidet i "Zoom"-tilstand, hvor det er muligt at zoome ind eller ud. Dette vælges i nederste menu-linje længst til højre.

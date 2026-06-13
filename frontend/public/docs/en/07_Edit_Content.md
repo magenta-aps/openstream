@@ -214,22 +214,22 @@ The 'Delete Element' button removes the element from the slide. It is also possi
 In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom, which can be seen here:   
 ![Slide menu](/docs/docs_images/en/edit_content_slide_menu_en.png)   
 
-Here you can switch between the "Free" and "Snapping" settings, which determine how the elements move in the slide when you move them. You can also switch between "Fit" and "Zoom" mode, which determines the display of the slide.
+The menu bar at the bottom lets you switch between "Fit" and "Zoom" view, which determines how the slide is displayed. The selection handles keep the same on-screen size no matter how far you zoom in, so they stay easy to grab. How elements *move* when you drag them is controlled from the **Slide Settings** panel, described below.
 
-### Free movement
-Free movement allows you to move the elements freely around the slide without any restrictions or guidance. This means that elements can be moved beyond the edge of the slide. It gives you the freedom to place elements freely and quickly.
+### Smart alignment guides
+While you drag or resize an element, it automatically snaps to the edges and centres of the other elements — and to the slide itself — when they line up. A guide line is drawn between the aligned boxes so you can see exactly what the element is lining up with, the same way you may know it from tools like Figma or PowerPoint. Hold down the **Alt** key while dragging to bypass the guides temporarily and place the element freely.
 
-### Snapping motion
-Snapping motion makes it easier for you to place elements correctly according to a desired structure. This can be based on a number of pixels or a grid with a certain number of rows and columns. Click the Snapping button at the bottom of the slide area to switch to this motion.
+### Snapping and grid
+How elements move when you drag them is set in the **Slide Settings** panel, which you open with its toggle button at the side of the editor. At the top you choose the movement mode:
 
-**Tip:** By checking "Show Grid" you will be able to see the grid that is active. This grid will not be visible on the screens, but is only to aid in the editing process.
+- **Free:** Move elements freely around the slide without any restrictions. Elements can be placed anywhere, even beyond the edge of the slide.
+- **Pixel Snap:** Elements move in fixed pixel steps. Choose the step size — for example a value of 20 moves an element 20px at a time, and 120 moves it 120px at a time.
+- **Grid:** Divide the slide into a chosen number of rows and columns and snap elements to that grid, for example 4x6 *(first value is columns, second value is rows)*:   
+![Grid movement](/docs/docs_images/en/edit_content_grid_en.png)  
 
-**Pixels**   
-Pixel is selected as the default snapping. Here, a desired number of pixels can be selected, which determines how far the elements move. For example, the value 20 will move an element 20px at a time, and 120 will move the element 120px at a time.
+**Slide margin:** You can set a margin in pixels on each side of the slide. Elements then snap inside this margin, which helps keep your content within a safe area away from the edges.
 
-**Grid**   
-With grids, it is possible to set the slide to have a desired number of rows and columns. It makes it possible to set up a slide according to a grid structure, which could for example be 4x6, as shown here *(first value is columns, second value is rows)*:   
-![Gitter movement](/docs/docs_images/en/edit_content_grid_en.png)  
+**Show grid:** Tick **Show grid** to see the active grid and margin while editing. The grid is only an editing aid — it is never shown on the screens.
 
 ### Fit and Zoom view
 By default, the slide is displayed in "Fit" view, which shows the entire slide. However, it is possible to show the slide in "Zoom" mode, where it is possible to zoom in or out. This is selected in the bottom menu bar on the far right.
