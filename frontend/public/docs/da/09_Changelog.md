@@ -11,6 +11,14 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 
 - **Tidszoner for planlagt og tilbagevendende indhold:** Når du planlægger indhold, kan du nu vælge, hvilken tidszone det gælder i, med din egen som standard. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på posten, uanset hvor du selv befinder dig. Kalenderen viser tidszonen for hver post.
 
+- **Hurtigere tilføjelse af elementer:** Værktøjslinjen i editoren har nu ét-kliks knapper til de mest brugte elementer — Tekstboks, Billede, Video og Integration — ved siden af den eksisterende **Flere elementer**-knap, så du kan tilføje et almindeligt element uden at åbne vælgeren.
+
+- **Smarte justeringsguider:** Når du trækker eller ændrer størrelse på et element, snapper det nu til kanterne og midten af de øvrige elementer og selve slidet, og guidelinjer viser, hvad det flugter med — ligesom i Figma eller PowerPoint. Hold **Alt** nede, mens du trækker, for at slå guiderne fra. Markeringshåndtagene beholder desuden samme størrelse på skærmen, uanset hvor langt du zoomer ind.
+
+- **Nyt panel til slideindstillinger:** Snap- og gitterkontrollerne ligger nu i deres eget panel, **Slideindstillinger**, hvor du vælger mellem **Fri**, **Pixel-snap** og **Gitter** bevægelse, sætter en **slidemargin** for at holde elementerne inden for et sikkert område og viser eller skjuler gitterlinjerne.
+
+- **Kategorier og tags til skabeloner:** Organisations- og underorganisationsskabeloner kan nu få en kategori og tags, ligesom indhold, hvilket gør dem nemmere at finde og filtrere på siden Administrer skabeloner.
+
 - **Diverse rettelser:** En række stabilitetsforbedringer og fejlrettelser, primært omkring samtidig redigering og lagring.
 
 ## [v. 7.0.0] - 02-06-2026

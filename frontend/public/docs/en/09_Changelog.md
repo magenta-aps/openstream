@@ -11,6 +11,14 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Timezones for scheduled and recurring content:** When you schedule content you can now choose which timezone it applies to, defaulting to your own. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are. The calendar shows the timezone of each entry.
 
+- **Quicker element adding:** The editor toolbar now has one-click buttons for the most common elements — Textbox, Image, Video and Integration — next to the existing **More elements** button, so you can add a common element without opening the picker.
+
+- **Smart alignment guides:** When you drag or resize an element it now snaps to the edges and centres of the other elements and the slide itself, with guide lines showing what it lines up with, much like in Figma or PowerPoint. Hold **Alt** while dragging to switch the guides off. Selection handles also stay the same size on screen no matter how far you zoom in.
+
+- **Reworked slide settings:** The snap and grid controls now live in their own **Slide Settings** panel, where you choose between **Free**, **Pixel Snap** and **Grid** movement, set a **slide margin** to keep elements within a safe area, and show or hide the grid lines.
+
+- **Categories and tags for templates:** Organisation and sub-organisation templates can now be given a category and tags, just like content, making them easier to find and filter on the Manage Templates page.
+
 - **Various fixes:** A range of stability improvements and bug fixes, primarily around collaborative editing and saving.
 
 ## [v. 7.0.0] - 02-06-2026
