@@ -56,11 +56,41 @@ export function jsonEqual(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+// Drop array entries whose `id` already appeared (keeping the first); entries
+// without an id are left untouched. Yjs merges by internal CRDT identity, not
+// by our `id` field, so a merge of two seeded states can leave two distinct
+// Y.Maps sharing one id. Deduping here means a doubled doc is never rendered;
+// reconcileMapArray heals the doc itself on the next local push.
+function dedupById(arr) {
+  if (!Array.isArray(arr)) return arr;
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const id = item == null ? undefined : item.id;
+    if (id != null) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+function dedupSlidesById(slides) {
+  const deduped = dedupById(slides);
+  for (const slide of deduped) {
+    if (slide && Array.isArray(slide.elements)) {
+      slide.elements = dedupById(slide.elements);
+    }
+  }
+  return deduped;
+}
+
 // Materialize the whole doc to the shape applySlideshowData() expects.
 export function materializeYDoc(ydoc) {
   const meta = ydoc.getMap("meta");
   return {
-    slides: ydoc.getArray("slides").toJSON(),
+    slides: dedupSlidesById(ydoc.getArray("slides").toJSON()),
     preview_width: meta.get("preview_width") ?? null,
     preview_height: meta.get("preview_height") ?? null,
     name: meta.get("name") ?? null,
@@ -115,8 +145,20 @@ function indexOfId(yarr, id) {
 // keyed by `id`: removes, inserts, reorders, and field-updates in place.
 function reconcileMapArray(yarr, items, populate) {
   const ids = new Set(items.map((it) => it.id));
-  for (let i = yarr.length - 1; i >= 0; i--) {
-    if (!ids.has(yarr.get(i).get("id"))) yarr.delete(i, 1);
+  // Remove entries not in the desired set, plus any duplicate-id entries
+  // (keeping the first occurrence). The duplicate removal heals a doc that a
+  // prior Yjs merge left with two Y.Maps sharing one id — which the
+  // index-of-first-id matching below could otherwise never collapse. Iterate
+  // forward, only advancing when an entry is kept, so deletions stay in sync.
+  const seen = new Set();
+  for (let i = 0; i < yarr.length; ) {
+    const id = yarr.get(i).get("id");
+    if (!ids.has(id) || seen.has(id)) {
+      yarr.delete(i, 1);
+    } else {
+      seen.add(id);
+      i++;
+    }
   }
   items.forEach((item, idx) => {
     const yi = indexOfId(yarr, item.id);
