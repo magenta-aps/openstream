@@ -126,6 +126,28 @@ function uuidv4() {
 store.newElementId = () => uuidv4();
 store.newSlideId = () => uuidv4();
 
+// Publish the current preview scale as a CSS custom property so chrome that
+// must keep a constant on-screen size (resize handles, drag indicator) can
+// counter-scale itself with transform: scale(1 / --ce-preview-scale).
+let _currentScale = 1;
+Object.defineProperty(store, "currentScale", {
+  get() {
+    return _currentScale;
+  },
+  set(value) {
+    _currentScale = value;
+    if (typeof document !== "undefined" && document.documentElement) {
+      const s = Number(value);
+      document.documentElement.style.setProperty(
+        "--ce-preview-scale",
+        Number.isFinite(s) && s > 0 ? String(s) : "1",
+      );
+    }
+  },
+  enumerable: true,
+  configurable: true,
+});
+
 let _selectedElement = null;
 
 Object.defineProperty(store, "selectedElement", {
