@@ -123,6 +123,9 @@ After a screen has been registered, it will automatically appear at the bottom o
 ![Recurring Content Button](/docs/docs_images/en/recurring_content_en.png)
 ![Recurring Content](/docs/docs_images/en/recurring_content_modal_en.png)
 
+#### Timezones
+When you create a scheduled or recurring playback, you can choose which **timezone** the times apply to. The field defaults to your own current timezone, so you usually do not need to change it. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are when you set it up. The calendar shows the timezone of each entry.
+
 ### Maintaining Displays
 - Existing events can be edited or deleted by clicking on them in the calendar. 
 - Select the same aspect ratio on the display and in the group, otherwise the program will block the operation.

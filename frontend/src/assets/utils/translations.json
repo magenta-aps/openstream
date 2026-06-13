@@ -3911,6 +3911,18 @@
     "de": "Vorlage erfolgreich gelöscht.",
     "no": "Malen ble slettet."
   },
+  "Template updated.": {
+    "da": "Skabelon opdateret.",
+    "sv": "Mallen uppdaterades.",
+    "de": "Vorlage aktualisiert.",
+    "no": "Malen ble oppdatert."
+  },
+  "Failed to update template: ": {
+    "da": "Kunne ikke opdatere skabelonen: ",
+    "sv": "Det gick inte att uppdatera mallen: ",
+    "de": "Vorlage konnte nicht aktualisiert werden: ",
+    "no": "Kunne ikke oppdatere malen: "
+  },
   "Exit": {
     "da": "Afslut",
     "sv": "Avsluta",
