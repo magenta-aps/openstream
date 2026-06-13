@@ -1,6 +1,39 @@
 {{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
 {{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 <div class="slide-canvas">
+    <!-- Left sidebar: publish & versions (slideshow-wide; sits next to the slides
+         panel since it concerns the whole slideshow, not the selected slide).
+         Slideshow edit mode only; shown via JS. -->
+    <div class="slide-right-sidebar publish-sidebar left-docked collapsed d-none" aria-hidden="true">
+        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle publish sidebar"
+            title="{% trans 'Toggle publish sidebar' %}">
+            <span class="collapse-icon">&gt;&gt;</span>
+        </button>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">publish</span>
+        <div class="sidebar-section p-2">
+            <h6 class="mb-2 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined sidebar-title-icon">publish</span>
+                {% trans "Publish & Versions" %}
+            </h6>
+            <p class="text-muted small mb-2">
+                {% trans "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish." %}
+            </p>
+            <div id="publishStatus" class="small mb-2"></div>
+            <button type="button" id="publishNowBtn"
+                class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-1 mb-2">
+                <i class="material-symbols-outlined">publish</i>
+                <span>{% trans "Publish to screens" %}</span>
+            </button>
+
+            <hr class="element-panel-divider my-2">
+
+            <small class="fw-semibold text-uppercase text-muted">{% trans "Released versions" %}</small>
+            <div id="versionList" class="version-list small mt-1">
+                <!-- Version rows are rendered dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
     <div class="preview-column">
         {{> base/content-engine/top-menu }}
         <div class="preview-container">
@@ -108,33 +141,22 @@
         </div>
     </div>
 
-    <!-- Right sidebar: publish & versions (slideshow edit mode only; shown via JS) -->
-    <div class="slide-right-sidebar publish-sidebar collapsed d-none" aria-hidden="true">
-        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle publish sidebar"
-            title="{% trans 'Toggle publish sidebar' %}">
+    <!-- Right sidebar: slide-wide settings (snapping & grid). Editor modes only;
+         revealed via JS once the snap controls mount. -->
+    <div class="slide-right-sidebar slide-settings-sidebar collapsed d-none" aria-hidden="true">
+        <button type="button" class="sidebar-collapse-btn" aria-label="Toggle slide settings sidebar"
+            title="{% trans 'Toggle slide settings sidebar' %}">
             <span class="collapse-icon">&gt;&gt;</span>
         </button>
-        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">publish</span>
+        <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">grid_on</span>
         <div class="sidebar-section p-2">
             <h6 class="mb-2 d-flex align-items-center gap-1">
-                <span class="material-symbols-outlined sidebar-title-icon">publish</span>
-                {% trans "Publish & Versions" %}
+                <span class="material-symbols-outlined sidebar-title-icon">grid_on</span>
+                {% trans "Slide Settings" %}
             </h6>
-            <p class="text-muted small mb-2">
-                {% trans "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish." %}
-            </p>
-            <div id="publishStatus" class="small mb-2"></div>
-            <button type="button" id="publishNowBtn"
-                class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-1 mb-2">
-                <i class="material-symbols-outlined">publish</i>
-                <span>{% trans "Publish to screens" %}</span>
-            </button>
-
-            <hr class="element-panel-divider my-2">
-
-            <small class="fw-semibold text-uppercase text-muted">{% trans "Released versions" %}</small>
-            <div id="versionList" class="version-list small mt-1">
-                <!-- Version rows are rendered dynamically via JS -->
+            <small class="fw-semibold text-uppercase text-muted">{% trans "Snapping & grid" %}</small>
+            <div id="slide-settings-panel" class="mt-2">
+                <!-- Snap & grid controls inserted by JS -->
             </div>
         </div>
     </div>

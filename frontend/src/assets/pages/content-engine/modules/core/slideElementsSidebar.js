@@ -1253,12 +1253,15 @@ function createExpandCollapseButton() {
 }
 
 function attachSidebarToggleHandler() {
-  const btn = document.querySelector(
-    ".slide-right-sidebar .sidebar-collapse-btn",
-  );
-  if (!btn) return;
-  const sidebar = btn.closest(".slide-right-sidebar");
+  // Scope to the layers sidebar (the one holding #slide-elements-list) rather
+  // than the first `.slide-right-sidebar` in the DOM — other sidebars (e.g. the
+  // left-docked publish panel) may now come earlier in document order.
+  const sidebar = document
+    .getElementById("slide-elements-list")
+    ?.closest(".slide-right-sidebar");
   if (!sidebar) return;
+  const btn = sidebar.querySelector(".sidebar-collapse-btn");
+  if (!btn) return;
   // prevent double attaching
   if (btn.__osToggleAttached) return;
   btn.__osToggleAttached = true;

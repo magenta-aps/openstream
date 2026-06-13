@@ -14,18 +14,6 @@
                     </div>
                 </div>
                 <div class="vr"></div>
-                <div id="last-changed-container">
-                    <div class="autosave-info d-flex align-items-center h-100">
-                        <span class="small d-flex flex-column justify-content-center lh-sm">
-                            <span class="d-flex align-items-center gap-1">
-                                <span id="autosave-status-dot" class="autosave-status-dot bg-success"></span>
-                                <span id="autosave-status-text">{% trans "Connected" %}</span>
-                            </span>
-                            <span id="autosave-subtext" class="text-muted">{% trans "Autosave On" %}</span>
-                        </span>
-                    </div>
-                </div>
-                <div class="vr"></div>
                 <div id="undo-redo-container" class="d-flex align-items-center h-100">
                     <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
                         data-bs-title='{% trans " Undo" %}' id="undoBtn">
@@ -70,7 +58,8 @@
                         class="btn border-secondary-light btn-sm d-flex align-items-center gap-1 border-2"
                         data-bs-toggle="tooltip" data-bs-title='{% trans "More elements" %}'>
                         <i class="material-symbols-outlined">add</i>
-                        <span>{% trans "More elements" %}</span>
+                        <span class="add-element-label-full">{% trans "More elements" %}</span>
+                        <span class="add-element-label-compact">{% trans "Add Element" %}</span>
                     </button>
                 </div>
             </div>

@@ -278,6 +278,120 @@ function refreshIndicators() {
 
 // --- presence: connected-user avatars in the top bar ---
 
+// Show this many individual avatars before collapsing the rest into a "+N"
+// overflow bubble that reveals the full list on click.
+const MAX_PRESENCE_AVATARS = 2;
+
+// Signature of the currently rendered user set, so we only rebuild the row when
+// users actually join/leave — not on every awareness change (lock/selection
+// updates fire constantly and would otherwise close the open overflow popover).
+let lastPresenceSig = null;
+
+function makePresenceAvatar(name, color) {
+  const avatar = makeCircle(name, color, 26);
+  avatar.className = "collab-presence-avatar";
+  Object.assign(avatar.style, {
+    marginLeft: "-6px",
+    border: "2px solid #fff",
+    boxSizing: "border-box",
+  });
+  return avatar;
+}
+
+// Dropdown listing every connected user, anchored under the overflow bubble.
+function makePresencePanel(entries) {
+  const panel = document.createElement("div");
+  panel.className = "collab-presence-panel";
+  Object.assign(panel.style, {
+    display: "none",
+    position: "absolute",
+    top: "calc(100% + 6px)",
+    left: "0",
+    minWidth: "180px",
+    maxHeight: "280px",
+    overflowY: "auto",
+    background: "#fff",
+    border: "1px solid rgba(0, 0, 0, 0.15)",
+    borderRadius: "6px",
+    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+    padding: "6px",
+    zIndex: "1050",
+  });
+
+  const heading = document.createElement("div");
+  heading.textContent = gettext("Connected users");
+  Object.assign(heading.style, {
+    fontSize: "11px",
+    fontWeight: "600",
+    textTransform: "uppercase",
+    color: "#6c757d",
+    padding: "2px 6px 6px",
+  });
+  panel.appendChild(heading);
+
+  entries.forEach(([name, color]) => {
+    const row = document.createElement("div");
+    Object.assign(row.style, {
+      display: "flex",
+      alignItems: "center",
+      gap: "8px",
+      padding: "4px 6px",
+      whiteSpace: "nowrap",
+    });
+    const label = document.createElement("span");
+    label.textContent = name;
+    label.style.fontSize = "13px";
+    row.appendChild(makeCircle(name, color, 22));
+    row.appendChild(label);
+    panel.appendChild(row);
+  });
+
+  return panel;
+}
+
+// The "+N" bubble plus its click-to-open list of all connected users.
+function makeOverflowBubble(allEntries, count) {
+  const wrapper = document.createElement("span");
+  wrapper.className = "collab-presence-overflow";
+  Object.assign(wrapper.style, {
+    position: "relative",
+    display: "inline-flex",
+  });
+
+  const bubble = makeCircle("", "#6c757d", 26);
+  bubble.textContent = `+${count}`;
+  bubble.title = gettext("Show all connected users");
+  bubble.className = "collab-presence-avatar collab-presence-more";
+  Object.assign(bubble.style, {
+    marginLeft: "-6px",
+    border: "2px solid #fff",
+    boxSizing: "border-box",
+    cursor: "pointer",
+    fontSize: "11px",
+  });
+
+  const panel = makePresencePanel(allEntries);
+  wrapper.appendChild(bubble);
+  wrapper.appendChild(panel);
+
+  bubble.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = panel.style.display === "none";
+    panel.style.display = willOpen ? "block" : "none";
+    if (willOpen) {
+      const closeOnOutside = (ev) => {
+        if (!wrapper.contains(ev.target)) {
+          panel.style.display = "none";
+          document.removeEventListener("click", closeOnOutside);
+        }
+      };
+      document.addEventListener("click", closeOnOutside);
+    }
+  });
+
+  return wrapper;
+}
+
 function renderPresence() {
   if (!awareness) return;
   // The container lives in top-menu.hbs; we only populate the avatars here.
@@ -291,15 +405,23 @@ function renderPresence() {
     if (u?.name) users.set(u.name, u.color);
   });
 
+  const entries = [...users.entries()];
+
+  // Skip the rebuild (and keep any open popover) when the user set is unchanged.
+  const sig = entries.map(([name, color]) => `${name}~${color}`).join("|");
+  if (sig === lastPresenceSig) return;
+  lastPresenceSig = sig;
+
   container.innerHTML = "";
-  users.forEach((color, name) => {
-    const avatar = makeCircle(name, color, 26);
-    avatar.className = "collab-presence-avatar";
-    Object.assign(avatar.style, {
-      marginLeft: "-6px",
-      border: "2px solid #fff",
-      boxSizing: "border-box",
-    });
-    container.appendChild(avatar);
-  });
+
+  entries
+    .slice(0, MAX_PRESENCE_AVATARS)
+    .forEach(([name, color]) =>
+      container.appendChild(makePresenceAvatar(name, color)),
+    );
+
+  const overflow = entries.length - MAX_PRESENCE_AVATARS;
+  if (overflow > 0) {
+    container.appendChild(makeOverflowBubble(entries, overflow));
+  }
 }

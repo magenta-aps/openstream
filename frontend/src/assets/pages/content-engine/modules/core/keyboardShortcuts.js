@@ -2,27 +2,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { getDragSnapSteps, constrainPosition } from "../config/gridConfig.js";
+import {
+  getDragSnapSteps,
+  getUsableArea,
+  getSnapOrigin,
+  getSnapGutter,
+  snapSpanSize,
+} from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { showToast } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Keyboard shortcuts: arrow keys to move selected element, Shift+arrow to resize.
 
-function getNextSnappedValue(current, direction, step) {
+function getNextSnappedValue(current, direction, step, origin = 0) {
   if (direction === 0) return current;
   const normalizedStep = Math.max(1, Math.round(Number(step)) || 1);
   if (normalizedStep <= 1) {
     return current + direction;
   }
 
+  // Snap relative to the grid origin (the margin-inset edge), not absolute 0.
+  const rel = current - origin;
   if (direction > 0) {
-    const nextIndex = Math.ceil((current + 1) / normalizedStep);
-    return nextIndex * normalizedStep;
+    const nextIndex = Math.ceil((rel + 1) / normalizedStep);
+    return origin + nextIndex * normalizedStep;
   }
 
-  const prevIndex = Math.floor((current - 1) / normalizedStep);
-  return prevIndex * normalizedStep;
+  const prevIndex = Math.floor((rel - 1) / normalizedStep);
+  return origin + prevIndex * normalizedStep;
 }
 
 /** Whether the event target is a text field where arrow keys should pass through. */
@@ -78,6 +86,11 @@ function resizeSelectedElement(key, selData, selEl, geom, snapX, snapY) {
   if (key === "ArrowDown") newH = geom.height + heightStep;
   if (key === "ArrowUp") newH = Math.max(1, geom.height - heightStep);
 
+  // In grid mode, land on a whole cell span so the gutter stays as a gap.
+  const { x: gutterX, y: gutterY } = getSnapGutter();
+  if (snapX > 1) newW = snapSpanSize(newW, snapX, gutterX);
+  if (snapY > 1) newH = snapSpanSize(newH, snapY, gutterY);
+
   // Constrain size so element doesn't overflow canvas
   newW = Math.min(newW, store.emulatedWidth - geom.x);
   newH = Math.min(newH, store.emulatedHeight - geom.y);
@@ -99,17 +112,24 @@ function moveSelectedElement(key, selData, selEl, geom, snapX, snapY) {
   let newX = geom.x;
   let newY = geom.y;
 
+  const area = getUsableArea();
+  const origin = getSnapOrigin();
+
   if (deltaX !== 0) {
-    newX = getNextSnappedValue(geom.x, deltaX, snapX);
+    newX = getNextSnappedValue(geom.x, deltaX, snapX, snapX > 1 ? origin.x : 0);
   }
   if (deltaY !== 0) {
-    newY = getNextSnappedValue(geom.y, deltaY, snapY);
+    newY = getNextSnappedValue(geom.y, deltaY, snapY, snapY > 1 ? origin.y : 0);
   }
 
-  // Constrain within grid
-  const constrained = constrainPosition(newX, newY, geom.width, geom.height);
-  newX = constrained.x;
-  newY = constrained.y;
+  // Constrain to the usable (margin-inset) area on snapped axes, otherwise to
+  // the full canvas — matching how dragging behaves.
+  const minX = snapX > 1 ? origin.x : 0;
+  const minY = snapY > 1 ? origin.y : 0;
+  const maxX = (snapX > 1 ? area.right : store.emulatedWidth) - geom.width;
+  const maxY = (snapY > 1 ? area.bottom : store.emulatedHeight) - geom.height;
+  newX = Math.max(minX, Math.min(newX, Math.max(minX, maxX)));
+  newY = Math.max(minY, Math.min(newY, Math.max(minY, maxY)));
 
   selData.gridX = newX;
   selData.gridY = newY;

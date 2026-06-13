@@ -5339,12 +5339,6 @@
     "de": "Raster",
     "no": "Rutenett"
   },
-  "Snap: On": {
-    "da": "Snap: Til",
-    "sv": "Snap: På",
-    "de": "Einrasten: Ein",
-    "no": "Snap: På"
-  },
   "Store": {
     "da": "Store",
     "sv": "Butik",
@@ -5476,18 +5470,6 @@
     "sv": "Inga evenemang",
     "de": "Keine Ereignisse",
     "no": "Ingen arrangementer"
-  },
-  "Snapping": {
-    "da": "Snapping",
-    "sv": "Snapping",
-    "de": "Einrasten",
-    "no": "Innrasting"
-  },
-  "Pixels": {
-    "da": "Pixels",
-    "sv": "Pixlar",
-    "de": "Pixel",
-    "no": "Piksler"
   },
   "Small": {
     "da": "Lille",
@@ -6107,12 +6089,6 @@
     "de": "Diashow auswählen",
     "no": "Velg Slideshow"
   },
-  "Show": {
-    "da": "Vis",
-    "sv": "Visa",
-    "de": "Anzeigen",
-    "no": "Vis"
-  },
   "Sides": {
     "da": "Sider",
     "sv": "Sidor",
@@ -6136,12 +6112,6 @@
     "sv": "Slideshows uppdaterade",
     "de": "Diashows aktualisiert",
     "no": "Slideshows oppdatert"
-  },
-  "Snap: Off": {
-    "da": "Snap: Fra",
-    "sv": "Snap: Av",
-    "de": "Einrasten: Aus",
-    "no": "Snap: Av"
   },
   "Sort by": {
     "da": "Sorter efter",
@@ -7792,5 +7762,83 @@
     "sv": "Ändringar sparas inte",
     "de": "Änderungen nicht gespeichert",
     "no": "Endringer ikke lagret"
+  },
+  "Add Element": {
+    "da": "Tilføj element",
+    "sv": "Lägg till element",
+    "de": "Element hinzufügen",
+    "no": "Legg til element"
+  },
+  "Cell spacing (px)": {
+    "da": "Celleafstand (px)",
+    "sv": "Cellavstånd (px)",
+    "de": "Zellenabstand (px)",
+    "no": "Celleavstand (px)"
+  },
+  "Columns": {
+    "da": "Kolonner",
+    "sv": "Kolumner",
+    "de": "Spalten",
+    "no": "Kolonner"
+  },
+  "Connected users": {
+    "da": "Tilsluttede brugere",
+    "sv": "Anslutna användare",
+    "de": "Verbundene Benutzer",
+    "no": "Tilkoblede brukere"
+  },
+  "Grid divisions": {
+    "da": "Gitterinddelinger",
+    "sv": "Rutnätsindelningar",
+    "de": "Rasterunterteilungen",
+    "no": "Rutenettinndelinger"
+  },
+  "Pixel Snap": {
+    "da": "Pixel-snap",
+    "sv": "Pixel-snap",
+    "de": "Pixel-Einrasten",
+    "no": "Piksel-innrasting"
+  },
+  "Show all connected users": {
+    "da": "Vis alle tilsluttede brugere",
+    "sv": "Visa alla anslutna användare",
+    "de": "Alle verbundenen Benutzer anzeigen",
+    "no": "Vis alle tilkoblede brukere"
+  },
+  "Show grid": {
+    "da": "Vis gitter",
+    "sv": "Visa rutnät",
+    "de": "Raster anzeigen",
+    "no": "Vis rutenett"
+  },
+  "Slide Settings": {
+    "da": "Slideindstillinger",
+    "sv": "Slideinställningar",
+    "de": "Folieneinstellungen",
+    "no": "Slideinnstillinger"
+  },
+  "Slide margin (px)": {
+    "da": "Slidemargin (px)",
+    "sv": "Slidemarginal (px)",
+    "de": "Folienrand (px)",
+    "no": "Slidemarg (px)"
+  },
+  "Snap step (cells)": {
+    "da": "Snap-trin (celler)",
+    "sv": "Snap-steg (celler)",
+    "de": "Einrast-Schritt (Zellen)",
+    "no": "Innrastingssteg (celler)"
+  },
+  "Snapping & grid": {
+    "da": "Snapping og gitter",
+    "sv": "Snapping och rutnät",
+    "de": "Einrasten & Raster",
+    "no": "Innrasting og rutenett"
+  },
+  "Toggle slide settings sidebar": {
+    "da": "Vis/skjul panel for slideindstillinger",
+    "sv": "Visa/dölj panel för slideinställningar",
+    "de": "Folieneinstellungen-Leiste umschalten",
+    "no": "Vis/skjul panel for slideinnstillinger"
   }
 }

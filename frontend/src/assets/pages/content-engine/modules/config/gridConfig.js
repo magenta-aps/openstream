@@ -29,6 +29,169 @@ export function updateSnapStepCSS() {
   const { x, y } = getDragSnapSteps();
   root.style.setProperty("--snap-step-x", x + "px");
   root.style.setProperty("--snap-step-y", y + "px");
+
+  // Cell size (pitch minus the gutter) so the overlay can draw a cell-end line
+  // and reveal the spacing. Without a grid spec (e.g. pixel mode) cell == step.
+  const spec = getGridSpec();
+  root.style.setProperty("--grid-cell-x", (spec ? spec.x.cell : x) + "px");
+  root.style.setProperty("--grid-cell-y", (spec ? spec.y.cell : y) + "px");
+
+  // Align the grid overlay to the snap origin (the usable-area edge; gutters
+  // sit only between cells) and expose the slide margin for the usable guide.
+  const m = getSlideMargin();
+  const origin = getSnapOrigin();
+  root.style.setProperty("--snap-origin-x", origin.x + "px");
+  root.style.setProperty("--snap-origin-y", origin.y + "px");
+  root.style.setProperty("--slide-margin-top", m.top + "px");
+  root.style.setProperty("--slide-margin-right", m.right + "px");
+  root.style.setProperty("--slide-margin-bottom", m.bottom + "px");
+  root.style.setProperty("--slide-margin-left", m.left + "px");
+
+  const hasMargin = Boolean(m.top || m.right || m.bottom || m.left);
+  // Grid lines only render while snapping is active; in Free mode the overlay
+  // shows just the margin boundary.
+  const snapActive = store.dragSnapSettings?.snapEnabled !== false;
+  document.querySelectorAll(".grid-container").forEach((gc) => {
+    gc.classList.toggle("has-slide-margin", hasMargin);
+    gc.classList.toggle("snap-active", snapActive);
+  });
+}
+
+/**
+ * The slide margin (px), sanitized and prevented from collapsing the usable
+ * area to nothing.
+ */
+export function getSlideMargin() {
+  const m = store.slideMargin || {};
+  const side = (v) => Math.max(0, Math.round(Number(v)) || 0);
+  let top = side(m.top);
+  let right = side(m.right);
+  let bottom = side(m.bottom);
+  let left = side(m.left);
+
+  const w = store.emulatedWidth || GRID_CONFIG.COLUMNS;
+  const h = store.emulatedHeight || GRID_CONFIG.ROWS;
+  if (left + right >= w) left = right = 0;
+  if (top + bottom >= h) top = bottom = 0;
+
+  return { top, right, bottom, left };
+}
+
+/**
+ * The usable (margin-inset) area in slide coordinates: snapping origin,
+ * far edges, and dimensions.
+ */
+export function getUsableArea() {
+  const w = store.emulatedWidth || GRID_CONFIG.COLUMNS;
+  const h = store.emulatedHeight || GRID_CONFIG.ROWS;
+  const m = getSlideMargin();
+  return {
+    left: m.left,
+    top: m.top,
+    right: w - m.right,
+    bottom: h - m.bottom,
+    width: Math.max(1, w - m.left - m.right),
+    height: Math.max(1, h - m.top - m.bottom),
+  };
+}
+
+/**
+ * Update the slide margin and refresh the grid overlay / snap steps. Accepts a
+ * partial of { top, right, bottom, left }.
+ */
+export function setSlideMargin(partial = {}) {
+  const current = store.slideMargin || { top: 0, right: 0, bottom: 0, left: 0 };
+  const next = { ...current };
+  for (const sideKey of ["top", "right", "bottom", "left"]) {
+    if (Object.prototype.hasOwnProperty.call(partial, sideKey)) {
+      next[sideKey] = Math.max(0, Math.round(Number(partial[sideKey])) || 0);
+    }
+  }
+  store.slideMargin = next;
+  updateSnapStepCSS();
+  persistSlideSettings();
+}
+
+// --- per-slide / per-template persistence of the slide settings -------------
+// The grid/margin *values* are saved on each slide (and template) so they
+// round-trip, but the selected snap *mode* (Free / Pixel Snap / Grid) is left
+// out on purpose — it stays a session-level choice.
+
+const clampPx = (v) => Math.max(0, Math.round(Number(v)) || 0);
+
+/** The persistable slide settings read from the current editor state. */
+function getSlideSettingsSnapshot() {
+  const s = store.dragSnapSettings || {};
+  const m = store.slideMargin || {};
+  const min1 = (v) =>
+    v == null ? null : Math.max(1, Math.round(Number(v)) || 1);
+  // Persist the snap step only when the user actually set it (not auto-derived);
+  // in Free mode the live `amount` is a temporary 1, so read the saved value.
+  const enabled = s.snapEnabled !== false;
+  const amount = s.isAuto
+    ? null
+    : min1(enabled ? s.amount : (s.savedAmount ?? s.amount));
+  return {
+    margin: {
+      top: clampPx(m.top),
+      right: clampPx(m.right),
+      bottom: clampPx(m.bottom),
+      left: clampPx(m.left),
+    },
+    amount,
+    columns: min1(s.amountX),
+    rows: min1(s.amountY),
+    columnSpacing: clampPx(s.spacingX),
+    rowSpacing: clampPx(s.spacingY),
+  };
+}
+
+/**
+ * Apply a slide's saved settings into the editor state. The snap mode
+ * (snapEnabled / unit) is intentionally left untouched. Missing fields reset to
+ * defaults so settings never leak between slides.
+ */
+export function applySlideSettings(settings) {
+  ensureDefaultSnapSettings();
+  const s = store.dragSnapSettings;
+  const src = settings && typeof settings === "object" ? settings : {};
+  const m = src.margin || {};
+
+  store.slideMargin = {
+    top: clampPx(m.top),
+    right: clampPx(m.right),
+    bottom: clampPx(m.bottom),
+    left: clampPx(m.left),
+  };
+
+  s.amountX =
+    src.columns != null
+      ? Math.max(1, Math.round(Number(src.columns)) || 1)
+      : null;
+  s.amountY =
+    src.rows != null ? Math.max(1, Math.round(Number(src.rows)) || 1) : null;
+  s.spacingX = clampPx(src.columnSpacing);
+  s.spacingY = clampPx(src.rowSpacing);
+
+  if (src.amount != null) {
+    s.amount = Math.max(1, Math.round(Number(src.amount)) || 1);
+    s.isAuto = false;
+  } else {
+    s.amount = getDefaultSnapAmount(
+      store.emulatedWidth || GRID_CONFIG.COLUMNS,
+      store.emulatedHeight || GRID_CONFIG.ROWS,
+    );
+    s.isAuto = true;
+  }
+
+  updateSnapStepCSS();
+}
+
+/** Save the current settings snapshot onto the active slide so it persists. */
+export function persistSlideSettings() {
+  const slide = store.slides?.[store.currentSlideIndex];
+  if (!slide) return;
+  slide.slideSettings = getSlideSettingsSnapshot();
 }
 
 /**
@@ -216,24 +379,89 @@ export function getDragSnapSteps() {
   const amount = Math.max(1, Math.round(Number(settings.amount)) || 1);
 
   if (settings.unit === "division") {
-    const amountX = Math.max(
-      1,
-      Math.round(Number(settings.amountX || amount)) || 1,
-    );
-    const amountY = Math.max(
-      1,
-      Math.round(Number(settings.amountY || amount)) || 1,
-    );
-    return {
-      x: Math.max(1, Math.floor(GRID_CONFIG.COLUMNS / amountX) || 1),
-      y: Math.max(1, Math.floor(GRID_CONFIG.ROWS / amountY) || 1),
-    };
+    // The pitch (column/row start spacing) already folds in the gutter, so
+    // position snapping stays uniform; element sizes use snapSpanSize().
+    const spec = getGridSpec();
+    return { x: spec.x.pitch, y: spec.y.pitch };
   }
 
   return {
     x: amount,
     y: amount,
   };
+}
+
+/**
+ * Per-axis grid geometry for division (Grid) mode: the cell count, the gutter
+ * between cells, the cell size, and the pitch (cell + gutter = the uniform
+ * start-to-start spacing). Returns null when not in grid mode.
+ */
+function getGridSpec() {
+  ensureDefaultSnapSettings();
+  const s = store.dragSnapSettings;
+  if (!s || s.snapEnabled === false || s.unit !== "division") {
+    return null;
+  }
+  const area = getUsableArea();
+  const axis = (usable, count, gutter, origin) => {
+    const n = Math.max(1, Math.round(Number(count)) || 1);
+    if (n <= 1) {
+      const cell = Math.max(1, Math.floor(usable));
+      return { count: 1, gutter: 0, cell, pitch: cell, start: origin, origin };
+    }
+    // Gutters are injected only BETWEEN cells (never at the outer edges), so N
+    // cells use N-1 gutters and the first/last cell sits flush against the
+    // usable edge. Clamp the gutter so every cell stays at least 1px wide.
+    const maxGutter = Math.max(0, Math.floor((usable - n) / (n - 1)));
+    const g = Math.min(Math.max(0, Math.round(Number(gutter)) || 0), maxGutter);
+    const cell = Math.max(1, Math.floor((usable - (n - 1) * g) / n));
+    return {
+      count: n,
+      gutter: g,
+      cell,
+      pitch: cell + g,
+      start: origin,
+      origin,
+    };
+  };
+  // Fall back to the default grid count (matching the panel's `amountX || 4`),
+  // NOT the pixel snap step — otherwise an unset slide renders e.g. a 20x20 grid.
+  return {
+    x: axis(area.width, s.amountX || 4, s.spacingX, area.left),
+    y: axis(area.height, s.amountY || 4, s.spacingY, area.top),
+  };
+}
+
+/**
+ * The snapping origin (left/top of the first cell) per axis — the usable-area
+ * edge. Gutters sit only between cells, so the first cell is flush to the edge.
+ */
+export function getSnapOrigin() {
+  const spec = getGridSpec();
+  if (!spec) {
+    const area = getUsableArea();
+    return { x: area.left, y: area.top };
+  }
+  return { x: spec.x.start, y: spec.y.start };
+}
+
+/** The effective (clamped) gutter px per axis; 0 outside grid mode. */
+export function getSnapGutter() {
+  const spec = getGridSpec();
+  if (!spec) return { x: 0, y: 0 };
+  return { x: spec.x.gutter, y: spec.y.gutter };
+}
+
+/**
+ * Snap a size to a whole number of grid cells, leaving the gutter as gaps:
+ * k cells span k*pitch - gutter px (so adjacent cell-sized elements have a
+ * gutter-wide gap between them).
+ */
+export function snapSpanSize(value, pitch, gutter) {
+  const step = Math.max(1, Math.round(Number(pitch)) || 1);
+  const gap = Math.max(0, Math.round(Number(gutter)) || 0);
+  const cells = Math.max(1, Math.round((value + gap) / step) || 1);
+  return Math.max(1, cells * step - gap);
 }
 
 /**
@@ -252,21 +480,6 @@ export function getMaxGridX(elementWidth) {
  */
 export function getMaxGridY(elementHeight) {
   return GRID_CONFIG.ROWS - elementHeight;
-}
-
-/**
- * Constrain element position within grid boundaries
- * @param {number} x - X position (0-based)
- * @param {number} y - Y position (0-based)
- * @param {number} width - Element width in grid cells
- * @param {number} height - Element height in grid cells
- * @returns {object} Constrained position {x, y}
- */
-export function constrainPosition(x, y, width, height) {
-  return {
-    x: Math.max(0, Math.min(x, getMaxGridX(width))),
-    y: Math.max(0, Math.min(y, getMaxGridY(height))),
-  };
 }
 
 /**
