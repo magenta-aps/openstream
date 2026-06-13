@@ -9,6 +9,12 @@ import {
   getSnapGutter,
   snapSpanSize,
 } from "../config/gridConfig.js";
+import {
+  collectAlignmentTargets,
+  snapToElements,
+  snapResizeToElements,
+  clearAlignmentGuides,
+} from "./alignmentGuides.js";
 
 /**
  * Convert a pointer event into grid coordinates relative to the element's
@@ -40,6 +46,9 @@ export function makeDraggable(el, dataObj) {
   let initialOffsetX, initialOffsetY;
   let startX, startY;
   let hasDragged = false; // flag to track if movement has occurred
+  // Snapshot of the boxes this element can align to, captured once per drag
+  // (the other elements don't move while this one is dragged).
+  let alignTargets = [];
 
   function dragMouseDown(e) {
     if (e.target.classList.contains("resize-handle")) return;
@@ -51,6 +60,7 @@ export function makeDraggable(el, dataObj) {
     }
 
     e.preventDefault();
+    alignTargets = collectAlignmentTargets(el);
     startX = e.clientX;
     startY = e.clientY;
     const { mouseX, mouseY } = getPointerGridPosition(e, el);
@@ -123,6 +133,22 @@ export function makeDraggable(el, dataObj) {
       newY = Math.max(origin.y, Math.min(newY, maxY));
     }
 
+    // Smart-guide snapping to other elements / slide edges. Applies per axis
+    // only where grid snapping isn't already active; hold Alt to bypass.
+    const aligned = snapToElements({
+      el,
+      x: newX,
+      y: newY,
+      width: currentWidth,
+      height: currentHeight,
+      snapX,
+      snapY,
+      disabled: e.altKey,
+      targets: alignTargets,
+    });
+    newX = aligned.x;
+    newY = aligned.y;
+
     el.style.left = newX + "px";
     el.style.top = newY + "px";
 
@@ -135,6 +161,8 @@ export function makeDraggable(el, dataObj) {
   function stopElementDrag() {
     document.removeEventListener("mousemove", elementDrag);
     document.removeEventListener("mouseup", stopElementDrag);
+
+    clearAlignmentGuides(el.parentElement);
 
     // Final position update for resize handle
     if (el._updateResizerPosition) {
@@ -236,6 +264,8 @@ function makeResizeHandlers(el, dataObj, options, ds) {
     ds.startBottom = ds.startTop + ds.startHeight;
     ds.activeDirection = direction || "se";
     ds.hasResized = false;
+    // Snapshot alignment targets once per resize gesture.
+    ds.alignTargets = collectAlignmentTargets(el);
     document.addEventListener("mousemove", resizeElement);
     document.addEventListener("mouseup", stopResize);
   }
@@ -352,10 +382,30 @@ function makeResizeHandlers(el, dataObj, options, ds) {
       const deltaX = Math.trunc((e.clientX - ds.startX) / store.currentScale);
       const deltaY = Math.trunc((e.clientY - ds.startY) / store.currentScale);
 
-      const { newLeft, newTop, newWidth, newHeight } = computeResizedGeometry(
-        deltaX,
-        deltaY,
-      );
+      const rawGeom = computeResizedGeometry(deltaX, deltaY);
+
+      // Smart-guide snapping of the moving edge(s) to other elements / slide
+      // edges; applies per axis where grid snapping isn't active. Alt bypasses.
+      const { x: snapX, y: snapY } = getDragSnapSteps();
+      const minHeight =
+        typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+      const snapped = snapResizeToElements({
+        el,
+        left: rawGeom.newLeft,
+        top: rawGeom.newTop,
+        width: rawGeom.newWidth,
+        height: rawGeom.newHeight,
+        direction: ds.activeDirection,
+        snapX,
+        snapY,
+        minHeight,
+        disabled: e.altKey,
+        targets: ds.alignTargets,
+      });
+      const newLeft = snapped.left;
+      const newTop = snapped.top;
+      const newWidth = snapped.width;
+      const newHeight = snapped.height;
 
       const didChange =
         newLeft !== getCurrentLeft() ||
@@ -386,6 +436,8 @@ function makeResizeHandlers(el, dataObj, options, ds) {
     document.removeEventListener("mousemove", resizeElement);
     document.removeEventListener("mouseup", stopResize);
 
+    clearAlignmentGuides(el.parentElement);
+
     if (ds.hasResized) {
       commitGridGeometry(el, dataObj);
     }
@@ -415,6 +467,7 @@ export function makeResizable(el, dataObj, options = {}) {
     startBottom: 0,
     activeDirection: "se",
     hasResized: false,
+    alignTargets: [],
   };
 
   const { initResize } = makeResizeHandlers(el, dataObj, options, ds);
