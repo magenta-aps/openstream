@@ -203,11 +203,13 @@ function createSnapControls() {
 
   showGridLabel.appendChild(showGridCheckbox);
   showGridLabel.appendChild(showGridText);
-  snapControlsContainer.appendChild(showGridLabel);
 
   panel.appendChild(snapControlsContainer);
 
   createMarginControls(panel);
+
+  // "Show grid" sits at the very bottom of the panel, below the margin inputs.
+  panel.appendChild(showGridLabel);
 
   // Reveal the docked sidebar (hidden by default so it never shows in the
   // slideshow player) and wire its collapse handle like the other sidebars.
