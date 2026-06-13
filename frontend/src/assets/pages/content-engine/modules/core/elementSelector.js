@@ -123,10 +123,14 @@ function createGradientWrapper(element) {
 
   const wrapper = document.createElement("div");
   wrapper.className = "gradient-border-wrapper";
+  // Counter the preview zoom on the outline width so the selection outline keeps
+  // a constant ~3px on-screen thickness and doesn't thin out when scaled down.
   wrapper.style.cssText = `
     position: absolute;
     pointer-events: none;
-    outline: 3px dashed yellow;
+    outline-style: dashed;
+    outline-color: yellow;
+    outline-width: max(1px, calc(3px / var(--ce-preview-scale, 1)));
     border-radius: inherit;
   `;
 
@@ -195,13 +199,31 @@ function createGradientWrapper(element) {
     !store.selectedElementData ||
     !isElementLocked(store.selectedElementData)
   ) {
+    // The rotate affordance (connector line + handle) lives in a group anchored
+    // at the element's top-centre and counter-scaled against the preview zoom,
+    // so the line length, gap and handle all keep a constant on-screen size and
+    // the line stays attached to the element at any zoom. transform-origin is
+    // the group's bottom-centre — the point that touches the element.
+    const rotateGroup = document.createElement("div");
+    rotateGroup.style.cssText = `
+      position: absolute;
+      left: 50%;
+      margin-left: -11px;
+      top: -46px;
+      width: 22px;
+      height: 46px;
+      pointer-events: none;
+      transform: scale(calc(1 / var(--ce-preview-scale, 1)));
+      transform-origin: bottom center;
+    `;
+
     const rotateLine = document.createElement("div");
     rotateLine.style.cssText = `
       position: absolute;
-      left: calc(50% - 1px);
-      top: -28px;
+      left: 10px;
+      top: 22px;
       width: 2px;
-      height: 28px;
+      height: 24px;
       background: #007bff;
       pointer-events: none;
     `;
@@ -211,11 +233,10 @@ function createGradientWrapper(element) {
     rotateHandle.title = "Drag to rotate (5° steps)";
     rotateHandle.style.cssText = `
       position: absolute;
-      left: 50%;
-      top: -62px;
-      transform: translateX(-50%);
-      width: 34px;
-      height: 34px;
+      left: 0;
+      top: 0;
+      width: 22px;
+      height: 22px;
       background: #fff;
       border: 2px solid #007bff;
       border-radius: 50%;
@@ -227,10 +248,11 @@ function createGradientWrapper(element) {
       user-select: none;
       box-shadow: 0 1px 4px rgba(0,0,0,0.2);
     `;
-    rotateHandle.innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;color:#007bff;line-height:1;pointer-events:none;">rotate_right</span>`;
+    rotateHandle.innerHTML = `<span class="material-symbols-outlined" style="font-size:14px;color:#007bff;line-height:1;pointer-events:none;">rotate_right</span>`;
 
-    wrapper.appendChild(rotateLine);
-    wrapper.appendChild(rotateHandle);
+    rotateGroup.appendChild(rotateLine);
+    rotateGroup.appendChild(rotateHandle);
+    wrapper.appendChild(rotateGroup);
     attachRotateHandle(rotateHandle, element);
   }
 

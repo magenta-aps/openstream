@@ -700,11 +700,6 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     return;
   }
 
-  const HANDLE_SIZE = 23;
-  const HALF_HANDLE_SIZE = HANDLE_SIZE / 2;
-  const DRAG_INDICATOR_SIZE = 28;
-  const HALF_DRAG_INDICATOR = DRAG_INDICATOR_SIZE / 2;
-
   const ensureHandlesInDom = () => {
     resizeHandles.forEach((handle) => {
       if (!handle.isConnected) {
@@ -768,10 +763,6 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     const height = container.offsetHeight;
     const parentWidth = container.parentNode.offsetWidth;
     const parentHeight = container.parentNode.offsetHeight;
-    const maxLeft = Math.max(parentWidth - HANDLE_SIZE, 0);
-    const maxTop = Math.max(parentHeight - HANDLE_SIZE, 0);
-    const indicatorMaxLeft = Math.max(parentWidth - DRAG_INDICATOR_SIZE, 0);
-    const indicatorMaxTop = Math.max(parentHeight - DRAG_INDICATOR_SIZE, 0);
 
     const elementZIndex = parseZIndex(container);
     const highestSlideZIndex = Math.max(elementZIndex, getHighestSlideZIndex());
@@ -780,48 +771,51 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     resizeHandles.forEach((handle) => {
       const direction = handle.dataset.resizeDirection || "se";
 
-      let handleLeft = baseLeft + width - HANDLE_SIZE;
-      let handleTop = baseTop + height - HANDLE_SIZE;
+      // Anchor each handle at its corner / edge-midpoint. CSS translate(-50%,
+      // -50%) then centres the handle on this point regardless of its size, so
+      // the handle's size can change freely without re-tuning offsets here.
+      let handleLeft = baseLeft + width;
+      let handleTop = baseTop + height;
 
       switch (direction) {
         case "nw":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop;
           break;
         case "n":
-          handleLeft = baseLeft + width / 2 - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width / 2;
+          handleTop = baseTop;
           break;
         case "ne":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop;
           break;
         case "e":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height / 2 - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop + height / 2;
           break;
         case "se":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop + height;
           break;
         case "s":
-          handleLeft = baseLeft + width / 2 - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width / 2;
+          handleTop = baseTop + height;
           break;
         case "sw":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop + height;
           break;
         case "w":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height / 2 - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop + height / 2;
           break;
         default:
           break;
       }
 
-      handleLeft = Math.min(Math.max(handleLeft, 0), maxLeft);
-      handleTop = Math.min(Math.max(handleTop, 0), maxTop);
+      handleLeft = Math.min(Math.max(handleLeft, 0), parentWidth);
+      handleTop = Math.min(Math.max(handleTop, 0), parentHeight);
 
       handle.style.left = Math.round(handleLeft) + "px";
       handle.style.top = Math.round(handleTop) + "px";
@@ -829,11 +823,17 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     });
 
     if (dragIndicator) {
-      let indicatorLeft = baseLeft + width / 2 - HALF_DRAG_INDICATOR;
-      let indicatorTop = baseTop + height / 2 - HALF_DRAG_INDICATOR;
-
-      indicatorLeft = Math.min(Math.max(indicatorLeft, 0), indicatorMaxLeft);
-      indicatorTop = Math.min(Math.max(indicatorTop, 0), indicatorMaxTop);
+      // Position by the element's centre point; CSS translate(-50%, -50%) then
+      // centres the indicator on it regardless of the indicator's size, so it
+      // stays perfectly centred at any size or zoom.
+      const indicatorLeft = Math.min(
+        Math.max(baseLeft + width / 2, 0),
+        parentWidth,
+      );
+      const indicatorTop = Math.min(
+        Math.max(baseTop + height / 2, 0),
+        parentHeight,
+      );
 
       dragIndicator.style.left = Math.round(indicatorLeft) + "px";
       dragIndicator.style.top = Math.round(indicatorTop) + "px";

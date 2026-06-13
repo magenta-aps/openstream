@@ -1723,22 +1723,33 @@ span {
    so the cell spacing (gutter) is visible as the gap between a cell-end line and
    the next column/row-start line. */
 .grid-container.show-grid.snap-active {
+  /* Counter the preview zoom so grid lines keep a constant ~2px on-screen width
+     and don't thin out / disappear when the slide is scaled down. */
+  --grid-line-w: max(1px, calc(2px / var(--ce-preview-scale, 1)));
   background-image:
-    linear-gradient(to right, rgba($black, 0.4) 2px, transparent 2px),
+    linear-gradient(
+      to right,
+      rgba($black, 0.4) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
     linear-gradient(
       to right,
       transparent var(--grid-cell-x, 0px),
       rgba($black, 0.2) var(--grid-cell-x, 0px),
-      rgba($black, 0.2) calc(var(--grid-cell-x, 0px) + 2px),
-      transparent calc(var(--grid-cell-x, 0px) + 2px)
+      rgba($black, 0.2) calc(var(--grid-cell-x, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-x, 0px) + var(--grid-line-w))
     ),
-    linear-gradient(to bottom, rgba($black, 0.4) 2px, transparent 2px),
+    linear-gradient(
+      to bottom,
+      rgba($black, 0.4) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
     linear-gradient(
       to bottom,
       transparent var(--grid-cell-y, 0px),
       rgba($black, 0.2) var(--grid-cell-y, 0px),
-      rgba($black, 0.2) calc(var(--grid-cell-y, 0px) + 2px),
-      transparent calc(var(--grid-cell-y, 0px) + 2px)
+      rgba($black, 0.2) calc(var(--grid-cell-y, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-y, 0px) + var(--grid-line-w))
     );
   background-size:
     var(--snap-step-x, 20px) 100%,
@@ -1764,6 +1775,29 @@ span {
   pointer-events: none;
 }
 
+/* Smart alignment guides: thin overlay lines drawn while dragging an element
+   when its edges/centre line up with another element or the slide. */
+.alignment-guides-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.alignment-guide {
+  position: absolute;
+  background: #ff3b5c;
+  pointer-events: none;
+}
+
+.alignment-guide--v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--h {
+  transform: translateY(-50%);
+}
+
 /* Slide-element styling */
 .slide-element {
   cursor: move;
@@ -1776,8 +1810,8 @@ span {
 
 .resize-handle {
   display: none;
-  width: 23px;
-  height: 23px;
+  width: 15px;
+  height: 15px;
   background: $white;
   border: 2px solid $neutral-blue;
   position: absolute;
@@ -1786,12 +1820,17 @@ span {
   box-shadow: 0 0 3px rgba($black, 0.35);
   z-index: 9999;
   border-radius: 50%;
+  /* The JS positions left/top at the handle's anchor point (corner / edge
+     midpoint); translate(-50%, -50%) centres the handle on it at any size, and
+     the counter-scale keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator {
   display: none;
-  width: 50px;
-  height: 50px;
+  width: 25px;
+  height: 25px;
   background: $white;
   border: 2px dashed $neutral-blue;
   position: absolute;
@@ -1803,11 +1842,15 @@ span {
   z-index: 10000;
   align-items: center;
   justify-content: center;
-  transform: translateX(-9px);
+  /* The JS positions left/top at the element centre; translate(-50%, -50%)
+     centres the indicator on that point at any size, and the counter-scale
+     keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator .material-symbols-outlined {
-  font-size: 40px;
+  font-size: 20px;
   line-height: 1;
 }
 
