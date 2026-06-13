@@ -7319,18 +7319,6 @@
     "de": "Elementleiste ein-/ausblenden",
     "no": "Vis/skjul elementpanel"
   },
-  " Add Element": {
-    "da": " Tilføj element",
-    "sv": " Lägg till element",
-    "de": " Element hinzufügen",
-    "no": " Legg til element"
-  },
-  "Add Element": {
-    "da": "Tilføj element",
-    "sv": "Lägg till element",
-    "de": "Element hinzufügen",
-    "no": "Legg til element"
-  },
   "Failed to select element type": {
     "da": "Kunne ikke vælge elementtype",
     "sv": "Det gick inte att välja elementtyp",
@@ -7372,6 +7360,12 @@
     "sv": "Beskär",
     "de": "Zuschneiden",
     "no": "Beskjær"
+  },
+  "Integration": {
+    "da": "Integration",
+    "sv": "Integration",
+    "de": "Integration",
+    "no": "Integrasjon"
   },
   "Integrations & Widgets": {
     "da": "Integrationer & Widgets",
@@ -7756,5 +7750,35 @@
     "sv": "Tidszonen som skärmen befinner sig i. Som standard används din nuvarande tidszon.",
     "de": "Zeitzone, in der sich der Bildschirm befindet. Standardmäßig wird Ihre aktuelle Zeitzone verwendet.",
     "no": "Tidssonen skjermen befinner seg i. Som standard brukes din nåværende tidssone."
+  },
+  "Autosave On": {
+    "da": "Autosave til",
+    "sv": "Autospara på",
+    "de": "Autospeichern an",
+    "no": "Autolagring på"
+  },
+  "Connected": {
+    "da": "Forbundet",
+    "sv": "Ansluten",
+    "de": "Verbunden",
+    "no": "Tilkoblet"
+  },
+  "More elements": {
+    "da": "Flere elementer",
+    "sv": "Fler element",
+    "de": "Weitere Elemente",
+    "no": "Flere elementer"
+  },
+  "Reconnecting…": {
+    "da": "Genopretter forbindelse…",
+    "sv": "Återansluter…",
+    "de": "Verbindung wird wiederhergestellt…",
+    "no": "Kobler til igjen…"
+  },
+  "Changes not saved": {
+    "da": "Ændringer ikke gemt",
+    "sv": "Ändringar sparas inte",
+    "de": "Änderungen nicht gespeichert",
+    "no": "Endringer ikke lagret"
   }
 }

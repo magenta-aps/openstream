@@ -1,25 +1,30 @@
 <div class="top-panel w-100">
-    <div class="top-panel-options bg-white">
-        <div class="top-options-container general-settings px-2 py-2 d-flex">
-            <div id="settings-and-play-btn-container">
-                <div class="d-flex align-items-center gap-3">
-                    <button data-bs-toggle="tooltip" data-bs-title='{% trans " Play Slideshow" %}' id="playBtn"
-                        class="btn btn-primary btn-sm d-flex align-items-center">
-                        <i class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">play_arrow</i>
-                    </button>
+    <div class="top-panel-options bg-white h-100">
+        <div class="top-options-container general-settings px-2 d-flex h-100">
+            <div class="d-flex h-100 gap-3">
+                <div class="py-2" id="settings-and-play-btn-container">
+                    <div class="d-flex align-items-center gap-3">
+                        <button data-bs-toggle="tooltip" data-bs-title='{% trans " Play Slideshow" %}' id="playBtn"
+                            class="btn btn-primary btn-sm d-flex align-items-center">
+                            <i class="material-symbols-outlined"
+                                style="font-variation-settings: 'FILL' 1">play_arrow</i>
+                        </button>
+                    </div>
                 </div>
-            </div>
-
-            <div id="last-changed-container">
-                <div class="autosave-info">
-                    <span class="text-muted small d-flex align-items-center">
-                        <i class="material-symbols-outlined text-secondary">sync</i>
-                    </span>
+                <div class="vr"></div>
+                <div id="last-changed-container">
+                    <div class="autosave-info d-flex align-items-center h-100">
+                        <span class="small d-flex flex-column justify-content-center lh-sm">
+                            <span class="d-flex align-items-center gap-1">
+                                <span id="autosave-status-dot" class="autosave-status-dot bg-success"></span>
+                                <span id="autosave-status-text">{% trans "Connected" %}</span>
+                            </span>
+                            <span id="autosave-subtext" class="text-muted">{% trans "Autosave On" %}</span>
+                        </span>
+                    </div>
                 </div>
-            </div>
-            <div class="vr my-2"></div>
-            <div id="undo-redo-container">
-                <div class="d-flex">
+                <div class="vr"></div>
+                <div id="undo-redo-container" class="d-flex align-items-center h-100">
                     <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
                         data-bs-title='{% trans " Undo" %}' id="undoBtn">
                         <i class="material-symbols-outlined">undo</i>
@@ -29,14 +34,41 @@
                         <i class="material-symbols-outlined">redo</i>
                     </button>
                 </div>
+                <div class="vr"></div>
+                <div id="collab-presence" class="d-flex align-items-center" style="padding-left: 10px;"></div>
             </div>
-            <div class="vr my-2"></div>
+
+            {{!-- Connected-user avatars are populated by collabLocks.js --}}
+
             <div id="add-elements-container" class="d-flex align-items-center">
-                <div class="d-flex align-items-center gap-3">
-                    <button id="add-element-btn" class="btn btn-secondary-accent btn-sm d-flex align-items-center gap-1"
-                        data-bs-toggle="tooltip" data-bs-title='{% trans " Add Element" %}'>
+                <div class="d-flex align-items-center gap-2 py-2">
+                    <button id="quick-add-textbox"
+                        class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
+                        data-element-type="tiptap-textbox" data-bs-toggle="tooltip"
+                        data-bs-title='{% trans "Textbox" %}'>
+                        <i class="material-symbols-outlined">text_fields</i>
+                    </button>
+                    <button id="quick-add-image"
+                        class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
+                        data-element-type="image" data-bs-toggle="tooltip" data-bs-title='{% trans "Image" %}'>
+                        <i class="material-symbols-outlined">image</i>
+                    </button>
+                    <button id="quick-add-video"
+                        class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
+                        data-element-type="video" data-bs-toggle="tooltip" data-bs-title='{% trans "Video" %}'>
+                        <i class="material-symbols-outlined">videocam</i>
+                    </button>
+                    <button id="quick-add-integration"
+                        class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
+                        data-element-type="dynamic-element" data-bs-toggle="tooltip"
+                        data-bs-title='{% trans "Integration" %}'>
+                        <i class="material-symbols-outlined">extension</i>
+                    </button>
+                    <button id="add-element-btn"
+                        class="btn border-secondary-light btn-sm d-flex align-items-center gap-1 border-2"
+                        data-bs-toggle="tooltip" data-bs-title='{% trans "More elements" %}'>
                         <i class="material-symbols-outlined">add</i>
-                        <span>{% trans "Add Element" %}</span>
+                        <span>{% trans "More elements" %}</span>
                     </button>
                 </div>
             </div>

@@ -37,9 +37,34 @@ function ensureBanner() {
   return banner;
 }
 
+// Update the inline top-menu indicator (replaces the old bare autosave icon).
+// Connected -> green dot + "Connected"; disconnected -> red dot + reconnecting.
+function setInlineStatus(connected) {
+  const text = document.getElementById("autosave-status-text");
+  const dot = document.getElementById("autosave-status-dot");
+  const subtext = document.getElementById("autosave-subtext");
+  if (text) {
+    text.textContent = connected
+      ? gettext("Connected")
+      : gettext("Reconnecting…");
+  }
+  if (dot) {
+    dot.classList.toggle("bg-success", connected);
+    dot.classList.toggle("bg-danger", !connected);
+  }
+  if (subtext) {
+    // Autosave only works while connected; reflect that in the subtext rather
+    // than leaving a misleading "Autosave On" under a "Reconnecting…" status.
+    subtext.textContent = connected
+      ? gettext("Autosave On")
+      : gettext("Changes not saved");
+  }
+}
+
 export function initConnectionStatus(provider) {
   const setConnected = (connected) => {
     ensureBanner().style.display = connected ? "none" : "block";
+    setInlineStatus(connected);
   };
 
   provider.on("status", (e) => setConnected(e.status === "connected"));
