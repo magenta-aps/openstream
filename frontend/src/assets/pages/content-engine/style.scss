@@ -2480,6 +2480,14 @@ span {
   white-space: nowrap !important;
 }
 
+.autosave-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 #aspect-ratio-label {
   display: none;
 }
