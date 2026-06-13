@@ -10,19 +10,17 @@ import {
   getCommonDivisors,
   getDefaultSnapAmount,
   updateSnapStepCSS,
+  setSlideMargin,
+  persistSlideSettings,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
-import {
-  createToggleButton,
-  createCoherentDropdown,
-  createDropdown,
-} from "./domUtils.js";
+import { createToggleButton, createDropdown } from "./domUtils.js";
+import { attachSidebarToggleHandler } from "../core/sidebarUtils.js";
 
 let statusBar = null;
 let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
-let snapModeToggle = null;
 
 // Zoom state
 let currentZoomMode = "fit"; // 'fit' or 'zoom'
@@ -61,7 +59,8 @@ function createStatusBar() {
     const rightSection = document.createElement("div");
     rightSection.className = "status-bar-right";
 
-    createSnapControls(leftSection);
+    createAutosaveStatus(leftSection);
+    createSnapControls();
     createZoomControls(rightSection);
 
     statusBar.appendChild(leftSection);
@@ -112,7 +111,23 @@ function ensureGridSizeSubscription() {
   });
 }
 
-function createSnapControls(rightSection) {
+// Connection / autosave indicator. Lives in the status bar (moved down from the
+// top menu to free up space there). The dot/text are updated live by
+// collabStatus.js, which finds them by id, so it works wherever they're mounted.
+function createAutosaveStatus(leftSection) {
+  const container = document.createElement("div");
+  container.id = "last-changed-container";
+  container.className = "autosave-info d-flex align-items-center gap-1";
+  container.innerHTML = `
+    <span id="autosave-status-dot" class="autosave-status-dot bg-success"></span>
+    <span id="autosave-status-text">${gettext("Connected")}</span>
+    <span class="text-muted">·&nbsp;<span id="autosave-subtext">${gettext(
+      "Autosave On",
+    )}</span></span>`;
+  leftSection.appendChild(container);
+}
+
+function createSnapControls() {
   if (
     queryParams.mode !== "edit" &&
     queryParams.mode !== "template_editor" &&
@@ -121,31 +136,49 @@ function createSnapControls(rightSection) {
     return;
   }
 
+  // The snap & grid controls live in the dedicated "Slide Settings" sidebar
+  // panel (slide-wide settings), not the status bar — the bar was too cramped
+  // to fit them when space was tight.
+  const panel = document.getElementById("slide-settings-panel");
+  if (!panel) {
+    return;
+  }
+
   snapControlsContainer = document.createElement("div");
   snapControlsContainer.className = "snap-controls";
 
-  // Snap toggle button (on/off)
-  const snapToggle = createToggleButton(
-    {
-      label: pgettext("unrestricted", "Free"),
-      fn: () => {
-        toggleSnapEnabled();
-        if (snapModeToggle) snapModeToggle.setDisabledState(true);
-      },
-    },
-    {
-      label: gettext("Snapping"),
-      fn: () => {
-        toggleSnapEnabled();
-        if (snapModeToggle) snapModeToggle.setDisabledState(false);
-      },
-    },
-  );
+  // Snap mode: Free / Pixel Snap / Grid as radio buttons, each on its own line.
+  const radioGroup = document.createElement("div");
+  radioGroup.className = "snap-mode-radios";
+  const modeOptions = [
+    { value: "free", label: pgettext("unrestricted", "Free") },
+    { value: "pixels", label: gettext("Pixel Snap") },
+    { value: "grid", label: gettext("Grid") },
+  ];
+  modeOptions.forEach(({ value, label }) => {
+    const row = document.createElement("label");
+    row.className = "snap-mode-radio";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "snap-mode";
+    input.value = value;
+    input.className = "form-check-input snap-mode-radio-input";
+    input.addEventListener("change", () => {
+      if (input.checked) applySnapMode(value);
+    });
+    const text = document.createElement("span");
+    text.textContent = label;
+    row.appendChild(input);
+    row.appendChild(text);
+    radioGroup.appendChild(row);
+  });
+  snapControlsContainer.appendChild(radioGroup);
 
+  // Amount controls for the active snapping mode (pixel step / grid divisions);
+  // rebuilt by updateSnapAmountOptions, and empty in Free mode.
   snapDropdownContainer = document.createElement("div");
   snapDropdownContainer.className = "snap-dropdown-container";
-
-  snapControlsContainer.appendChild(snapToggle.container);
+  snapControlsContainer.appendChild(snapDropdownContainer);
 
   // Show grid lines checkbox
   const showGridLabel = document.createElement("label");
@@ -166,26 +199,78 @@ function createSnapControls(rightSection) {
   });
 
   const showGridText = document.createElement("span");
-  showGridText.style.cssText = "display: inline-block; line-height: 1;";
-  showGridText.innerHTML = gettext("Show") + "<br>" + gettext("Grid");
+  showGridText.textContent = gettext("Show grid");
 
   showGridLabel.appendChild(showGridCheckbox);
   showGridLabel.appendChild(showGridText);
+  snapControlsContainer.appendChild(showGridLabel);
 
-  const snapOptionsContainer = document.createElement("div");
-  snapOptionsContainer.classList.add("snap-options-container");
-  snapOptionsContainer.appendChild(snapDropdownContainer);
-  snapOptionsContainer.appendChild(showGridLabel);
-  snapControlsContainer.appendChild(snapOptionsContainer);
+  panel.appendChild(snapControlsContainer);
 
-  rightSection.appendChild(snapControlsContainer);
+  createMarginControls(panel);
+
+  // Reveal the docked sidebar (hidden by default so it never shows in the
+  // slideshow player) and wire its collapse handle like the other sidebars.
+  const sidebar = panel.closest(".slide-settings-sidebar");
+  if (sidebar) {
+    sidebar.classList.remove("d-none");
+    attachSidebarToggleHandler(".slide-settings-sidebar");
+  }
+
   updateSnapAmountOptions();
   updateSnapControlsUI();
 }
 
+// Slide margin inputs (Top / Right / Bottom / Left), which inset the snap grid
+// and usable area from the slide edges.
+function createMarginControls(panel) {
+  const wrap = document.createElement("div");
+  wrap.className = "slide-margin-controls";
+
+  const heading = document.createElement("small");
+  heading.className = "snap-amount-label text-muted";
+  heading.textContent = gettext("Slide margin (px)");
+  wrap.appendChild(heading);
+
+  const sides = [
+    { key: "top", label: gettext("Top") },
+    { key: "right", label: gettext("Right") },
+    { key: "bottom", label: gettext("Bottom") },
+    { key: "left", label: gettext("Left") },
+  ];
+
+  sides.forEach(({ key, label }) => {
+    const row = document.createElement("div");
+    row.className = "snap-grid-row";
+
+    const rowLabel = document.createElement("span");
+    rowLabel.className = "snap-grid-row-label";
+    rowLabel.textContent = label;
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.className = "snap-grid-input slide-margin-input";
+    input.dataset.side = key;
+    input.value = store.slideMargin?.[key] ?? 0;
+    input.addEventListener("change", () => {
+      const val = Math.max(0, Math.round(Number(input.value)) || 0);
+      input.value = val;
+      setSlideMargin({ [key]: val });
+    });
+
+    row.appendChild(rowLabel);
+    row.appendChild(input);
+    wrap.appendChild(row);
+  });
+
+  panel.appendChild(wrap);
+}
+
 /**
- * Rebuilds the snap amount controls inside `snapDropdownContainer` based on
- * the current snap unit and grid dimensions.
+ * Rebuilds the amount controls inside `snapDropdownContainer` for the active
+ * snap mode: a pixel-step dropdown for Pixel Snap, or X/Y division inputs for
+ * Grid. Free mode shows no amount controls.
  *
  * @param {number} [columns] - Number of grid columns; defaults to `GRID_CONFIG.COLUMNS`.
  * @param {number} [rows] - Number of grid rows; defaults to `GRID_CONFIG.ROWS`.
@@ -200,121 +285,112 @@ function updateSnapAmountOptions(
     return;
   }
 
-  const isDivision = settings.unit === "division";
-  const isDisabled = settings.snapEnabled === false;
-
-  // Reorder Toggle Options so active mode appears first (shown as selected)
-  const pixelsOption = { name: gettext("Pixels"), value: "pixels" };
-  const gridOption = { name: gettext("Grid"), value: "grid" };
-  const toggleOptions = isDivision
-    ? [gridOption, pixelsOption]
-    : [pixelsOption, gridOption];
-
-  // Clear container
   snapDropdownContainer.innerHTML = "";
 
-  if (isDivision) {
-    // Grid mode: [Pixels/Grid toggle] [X input] [Y input] as one pill
-    const amountX = settings.amountX || 4;
-    const amountY = settings.amountY || 4;
+  // Free mode has no amount to configure.
+  if (settings.snapEnabled === false) {
+    return;
+  }
 
-    const coherentContainer = document.createElement("div");
-    coherentContainer.className = "os-dropdown-coherent";
+  const label = document.createElement("small");
+  label.className = "snap-amount-label text-muted";
 
-    const modeDropdown = createDropdown({
-      options: toggleOptions,
-      onUpdate: (_name, value) => {
-        if (value === "grid") {
-          setSnapSettings({ unit: "division" });
-        } else {
-          setSnapSettings({ unit: "cells" });
-        }
-      },
-      position: { row: "top", column: "center" },
-      isDisabled,
-    });
+  if (settings.unit === "division") {
+    // Grid: column/row counts plus the gutter (spacing) between cells, each on
+    // its own titled line.
+    const makeGridRow = (titleText, initialValue, onCommit, min = 1) => {
+      const row = document.createElement("div");
+      row.className = "snap-grid-row";
 
-    const makeGridInput = (initialValue, onCommit) => {
+      const rowLabel = document.createElement("span");
+      rowLabel.className = "snap-grid-row-label";
+      rowLabel.textContent = titleText;
+
       const input = document.createElement("input");
       input.type = "number";
       input.className = "snap-grid-input";
       input.value = initialValue;
-      input.min = "1";
-      input.disabled = isDisabled;
+      input.min = String(min);
       input.addEventListener("change", () => {
-        const val = sanitizeSnapAmount(input.value);
+        const val = Math.max(min, Math.round(Number(input.value)) || min);
         input.value = val;
         onCommit(val);
       });
-      return input;
+
+      row.appendChild(rowLabel);
+      row.appendChild(input);
+      return row;
     };
 
-    const xInput = makeGridInput(amountX, (val) =>
-      setSnapSettings({ unit: "division", amountX: val }),
+    label.textContent = gettext("Grid divisions");
+    snapDropdownContainer.appendChild(label);
+
+    const countGroup = document.createElement("div");
+    countGroup.className = "snap-amount-group snap-grid-inputs";
+    countGroup.appendChild(
+      makeGridRow(gettext("Columns"), settings.amountX || 4, (val) =>
+        setSnapSettings({ unit: "division", amountX: val }),
+      ),
     );
-    const yInput = makeGridInput(amountY, (val) =>
-      setSnapSettings({ unit: "division", amountY: val }),
+    countGroup.appendChild(
+      makeGridRow(gettext("Rows"), settings.amountY || 4, (val) =>
+        setSnapSettings({ unit: "division", amountY: val }),
+      ),
     );
+    snapDropdownContainer.appendChild(countGroup);
 
-    const axisSeparator = document.createElement("span");
-    axisSeparator.className =
-      "snap-grid-axis-separator material-symbols-outlined";
-    axisSeparator.textContent = "close";
-    axisSeparator.style.fontSize = "15px";
+    const spacingLabel = document.createElement("small");
+    spacingLabel.className = "snap-amount-label text-muted";
+    spacingLabel.textContent = gettext("Cell spacing (px)");
+    snapDropdownContainer.appendChild(spacingLabel);
 
-    coherentContainer.appendChild(modeDropdown.element);
-    coherentContainer.appendChild(xInput);
-    coherentContainer.appendChild(axisSeparator);
-    coherentContainer.appendChild(yInput);
-
-    snapModeToggle = {
-      container: coherentContainer,
-      setDisabledState: (disabled) => {
-        modeDropdown.setDisabledState(disabled);
-        xInput.disabled = disabled;
-        yInput.disabled = disabled;
-      },
-    };
-
-    snapDropdownContainer.appendChild(coherentContainer);
+    const spacingGroup = document.createElement("div");
+    spacingGroup.className = "snap-amount-group snap-grid-inputs";
+    spacingGroup.appendChild(
+      makeGridRow(
+        gettext("Columns"),
+        settings.spacingX || 0,
+        (val) => setSnapSettings({ unit: "division", spacingX: val }),
+        0,
+      ),
+    );
+    spacingGroup.appendChild(
+      makeGridRow(
+        gettext("Rows"),
+        settings.spacingY || 0,
+        (val) => setSnapSettings({ unit: "division", spacingY: val }),
+        0,
+      ),
+    );
+    snapDropdownContainer.appendChild(spacingGroup);
   } else {
-    // Pixels mode: [Pixels/Grid toggle] [amount dropdown]
+    // Pixel Snap: snap-step dropdown over the common grid divisors. The dropdown
+    // shows its first option, so put the current amount first.
+    label.textContent = gettext("Snap step (cells)");
+    snapDropdownContainer.appendChild(label);
+
     let optionValues = getCommonDivisors(columns, rows);
     if (!optionValues.length) optionValues = [1];
+    if (optionValues.includes(settings.amount)) {
+      optionValues = [
+        settings.amount,
+        ...optionValues.filter((v) => v !== settings.amount),
+      ];
+    }
 
-    const dropdownOptions = optionValues.map((val) => ({
-      name: val.toString(),
-      value: val.toString(),
-      default: val === settings.amount,
-    }));
-
-    snapModeToggle = createCoherentDropdown(
-      {
-        type: "reg",
-        options: toggleOptions,
-        onUpdate: (_name, value) => {
-          if (value === "grid") {
-            setSnapSettings({ unit: "division" });
-          } else {
-            setSnapSettings({ unit: "cells" });
-          }
-        },
-        position: { row: "top", column: "center" },
+    const dropdown = createDropdown({
+      classNames: ["snap-amount-group"],
+      options: optionValues.map((val) => ({
+        name: val.toString(),
+        value: val.toString(),
+      })),
+      onUpdate: (_name, value) => {
+        setSnapSettings({ unit: "cells", amount: sanitizeSnapAmount(value) });
       },
-      {
-        type: "alt",
-        displayMode: "reg",
-        options: dropdownOptions,
-        onUpdate: (_name, value) => {
-          const sanitizedValue = sanitizeSnapAmount(value);
-          setSnapSettings({ unit: "cells", amount: sanitizedValue });
-        },
-        position: { row: "top", column: "center" },
-      },
-      isDisabled,
-    );
+      position: { row: "top", column: "center" },
+    });
 
-    snapDropdownContainer.appendChild(snapModeToggle.container);
+    snapDropdownContainer.appendChild(dropdown.element);
   }
 }
 
@@ -368,41 +444,50 @@ function sanitizeSnapAmount(value) {
   return parsed;
 }
 
-function toggleSnapEnabled() {
+// Current snap mode derived from the store: "free", "pixels", or "grid".
+function getSnapMode() {
+  const s = store.dragSnapSettings;
+  if (!s || s.snapEnabled === false) return "free";
+  return s.unit === "division" ? "grid" : "pixels";
+}
+
+// Apply one of the three snap modes chosen via the radio buttons. Switching to
+// Free preserves the active snap settings so returning to a snapping mode
+// restores them (getCurrentSnapSettings reads these saved values).
+function applySnapMode(mode) {
   if (!store.dragSnapSettings) {
     getCurrentSnapSettings();
   }
+  const s = store.dragSnapSettings;
+  const wasFree = s.snapEnabled === false;
 
-  const wasEnabled = store.dragSnapSettings.snapEnabled !== false;
-
-  if (wasEnabled) {
-    // Turning snap OFF - save current settings and set to 1 cell
-    store.dragSnapSettings.savedUnit = store.dragSnapSettings.unit;
-    store.dragSnapSettings.savedAmount = store.dragSnapSettings.amount;
-    store.dragSnapSettings.savedAmountX = store.dragSnapSettings.amountX;
-    store.dragSnapSettings.savedAmountY = store.dragSnapSettings.amountY;
-    store.dragSnapSettings.snapEnabled = false;
-    store.dragSnapSettings.unit = "cells";
-    store.dragSnapSettings.amount = 1;
-  } else {
-    // Turning snap ON - restore previous settings
-    store.dragSnapSettings.snapEnabled = true;
-    if (store.dragSnapSettings.savedUnit) {
-      store.dragSnapSettings.unit = store.dragSnapSettings.savedUnit;
+  if (mode === "free") {
+    if (!wasFree) {
+      s.savedUnit = s.unit;
+      s.savedAmount = s.amount;
+      s.savedAmountX = s.amountX;
+      s.savedAmountY = s.amountY;
     }
-    if (store.dragSnapSettings.savedAmount) {
-      store.dragSnapSettings.amount = store.dragSnapSettings.savedAmount;
-    }
-    if (store.dragSnapSettings.savedAmountX) {
-      store.dragSnapSettings.amountX = store.dragSnapSettings.savedAmountX;
-    }
-    if (store.dragSnapSettings.savedAmountY) {
-      store.dragSnapSettings.amountY = store.dragSnapSettings.savedAmountY;
-    }
+    s.snapEnabled = false;
+    s.unit = "cells";
+    s.amount = 1;
+    updateSnapStepCSS();
+    updateSnapAmountOptions();
+    updateSnapControlsUI();
+    return;
   }
 
-  updateSnapStepCSS();
-  updateSnapControlsUI();
+  // Enabling a snapping mode — restore saved settings when coming from Free.
+  if (wasFree) {
+    s.snapEnabled = true;
+    if (s.savedUnit) s.unit = s.savedUnit;
+    if (s.savedAmount) s.amount = s.savedAmount;
+    if (s.savedAmountX) s.amountX = s.savedAmountX;
+    if (s.savedAmountY) s.amountY = s.savedAmountY;
+  }
+
+  // setSnapSettings normalizes amounts and refreshes the amount controls + UI.
+  setSnapSettings({ unit: mode === "grid" ? "division" : "cells" });
 }
 
 function getCurrentSnapSettings() {
@@ -452,6 +537,8 @@ function getCurrentSnapSettings() {
         store.dragSnapSettings.savedAmountX || store.dragSnapSettings.amountX,
       amountY:
         store.dragSnapSettings.savedAmountY || store.dragSnapSettings.amountY,
+      spacingX: store.dragSnapSettings.spacingX || 0,
+      spacingY: store.dragSnapSettings.spacingY || 0,
       snapEnabled: false,
     };
   }
@@ -461,6 +548,8 @@ function getCurrentSnapSettings() {
     amount: sanitizeSnapAmount(store.dragSnapSettings.amount),
     amountX: store.dragSnapSettings.amountX,
     amountY: store.dragSnapSettings.amountY,
+    spacingX: store.dragSnapSettings.spacingX || 0,
+    spacingY: store.dragSnapSettings.spacingY || 0,
     snapEnabled: true,
   };
 }
@@ -490,6 +579,18 @@ function setSnapSettings(partial = {}) {
       ? partial.amountY
       : current.amountY || targetDefault;
     next.amountY = sanitizeSnapAmount(rawY);
+
+    const sanitizeSpacing = (v) => Math.max(0, Math.round(Number(v)) || 0);
+    next.spacingX = sanitizeSpacing(
+      Object.prototype.hasOwnProperty.call(partial, "spacingX")
+        ? partial.spacingX
+        : current.spacingX,
+    );
+    next.spacingY = sanitizeSpacing(
+      Object.prototype.hasOwnProperty.call(partial, "spacingY")
+        ? partial.spacingY
+        : current.spacingY,
+    );
   }
 
   next.isAuto = false;
@@ -509,69 +610,21 @@ function setSnapSettings(partial = {}) {
   updateSnapStepCSS();
   updateSnapAmountOptions(GRID_CONFIG.COLUMNS, GRID_CONFIG.ROWS, next);
   updateSnapControlsUI();
+  // Save the (mode-independent) values onto the current slide / template.
+  persistSlideSettings();
 }
 
-/** Dim and disable (or restore) a snap control element based on snap state. */
-function setSnapControlEnabled(el, enabled) {
-  if (!el) return;
-  el.style.opacity = enabled ? "1" : "0.5";
-  el.style.pointerEvents = enabled ? "" : "none";
-}
-
-/** Reflect the snap on/off state on the toggle button's color, title, and icon. */
-function updateSnapToggleButton(snapEnabled) {
-  const toggleButton = snapControlsContainer.querySelector(
-    ".snap-toggle-button",
-  );
-  if (!toggleButton) return;
-
-  const toggleIcon = toggleButton.querySelector(".material-symbols-outlined");
-  toggleButton.style.background = snapEnabled
-    ? "var(--bs-primary)"
-    : "var(--bs-darker-gray)";
-  toggleButton.title = snapEnabled ? gettext("Snap: On") : gettext("Snap: Off");
-  if (toggleIcon) {
-    toggleIcon.textContent = snapEnabled ? "grid_on" : "grid_off";
-  }
-}
-
-/** Enable/disable the snap mode, amount, axis-separator, and show-grid controls. */
-function updateSnapDependentControls(snapEnabled) {
-  setSnapControlEnabled(
-    snapControlsContainer.querySelector(".snap-mode-toggle"),
-    snapEnabled,
-  );
-  setSnapControlEnabled(
-    snapControlsContainer.querySelector(".snap-amount-group"),
-    snapEnabled,
-  );
-
-  const axisSeparator = snapControlsContainer.querySelector(
-    ".snap-grid-axis-separator",
-  );
-  if (axisSeparator) {
-    axisSeparator.classList.toggle("disabled", !snapEnabled);
-  }
-
-  setSnapControlEnabled(
-    snapControlsContainer.querySelector(".snap-show-grid-label"),
-    snapEnabled,
-  );
-}
-
-/** When snap is turned off, also clear the show-grid checkbox and hide the grid. */
-function resetShowGridWhenSnapDisabled(snapEnabled) {
-  const showGridCheckbox = snapControlsContainer.querySelector(
-    ".snap-show-grid-checkbox",
-  );
-  if (!snapEnabled && showGridCheckbox?.checked) {
-    showGridCheckbox.checked = false;
-    store.showGrid = false;
-    const gridContainer = document.querySelector(
-      ".zoom-wrapper .grid-container",
-    );
-    if (gridContainer) gridContainer.classList.remove("show-grid");
-  }
+/**
+ * Refresh every Slide Settings panel control from the current store state.
+ * Called after a slide loads so the inputs reflect that slide's saved values.
+ */
+export function syncSlideSettingsControls() {
+  document.querySelectorAll(".slide-margin-input").forEach((input) => {
+    const side = input.dataset.side;
+    if (side) input.value = store.slideMargin?.[side] ?? 0;
+  });
+  updateSnapAmountOptions();
+  updateSnapControlsUI();
 }
 
 export function updateSnapControlsUI() {
@@ -579,11 +632,17 @@ export function updateSnapControlsUI() {
     return;
   }
 
-  const snapEnabled = store.dragSnapSettings?.snapEnabled !== false;
+  const mode = getSnapMode();
 
-  updateSnapToggleButton(snapEnabled);
-  updateSnapDependentControls(snapEnabled);
-  resetShowGridWhenSnapDisabled(snapEnabled);
+  // Reflect the active mode on the radio buttons.
+  snapControlsContainer
+    .querySelectorAll(".snap-mode-radio-input")
+    .forEach((input) => {
+      input.checked = input.value === mode;
+    });
+
+  // "Show grid" works in every mode — in Free it just shows the margins — so it
+  // is never disabled or cleared based on the snap mode.
 }
 
 /**

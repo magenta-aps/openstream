@@ -38,8 +38,13 @@ import { gettext } from "../../../../utils/locales.js";
 import {
   syncGridToCurrentSlide,
   getDefaultSnapSettings,
+  getSlideMargin,
+  applySlideSettings,
 } from "../config/gridConfig.js";
-import { updateSnapControlsUI } from "../utils/statusBar.js";
+import {
+  updateSnapControlsUI,
+  syncSlideSettingsControls,
+} from "../utils/statusBar.js";
 
 let backgroundFetchSequence = 0;
 
@@ -68,6 +73,17 @@ function applyGridContainerDimensions(gridContainer) {
   gridContainer.style.height = store.emulatedHeight + "px";
   if (store.showGrid) gridContainer.classList.add("show-grid");
   else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
+
+  // Show the usable-area boundary when a slide margin is set, and mark whether
+  // snapping is active (grid lines only draw then) — re-applied here since the
+  // grid container is rebuilt on slide navigation.
+  const m = getSlideMargin();
+  const hasMargin = Boolean(m.top || m.right || m.bottom || m.left);
+  gridContainer.classList.toggle("has-slide-margin", hasMargin);
+  gridContainer.classList.toggle(
+    "snap-active",
+    store.dragSnapSettings?.snapEnabled !== false,
+  );
 }
 
 export function loadSlide(
@@ -81,6 +97,11 @@ export function loadSlide(
   // Use lastSlideIndex if available, otherwise use currentSlideIndex
   if (!isPreviewMode) {
     initDragSnapSettings();
+    // Apply this slide's saved settings (margin, grid divisions, spacing, snap
+    // step) — the snap mode is left as the user's session choice — then refresh
+    // the Slide Settings panel to match.
+    applySlideSettings(slide?.slideSettings);
+    syncSlideSettingsControls();
   }
   // Sanitize all slides to ensure unique IDs and correct indices
   if (!isPreviewMode) {
