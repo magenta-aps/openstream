@@ -27,6 +27,18 @@
                     <!-- Options inserted dynamically -->
                 </select>
             </div>
+            <!-- CATEGORY & TAGS (org/suborg scopes; hidden for global by JS) -->
+            <div class="d-flex justify-content-between gap-4" id="createTemplateCategoryTagsWrapper">
+                <div class="mb-3 w-100">
+                    {{> base/form/label for="createTemplateCategory" text="Category"}}
+                    <select class="form-select" id="createTemplateCategory">
+                        <!-- (None) + categories inserted dynamically -->
+                    </select>
+                </div>
+                <div class="mb-3 w-100">
+                    {{> base/form/multi-select-dropdown dropdownBtnId="tagsDropdownBtn" dropdownMenuId="tagsDropdownMenu" selectAllCheckboxId="selectAllTagsCheckbox" labelText="Tags"}}
+                </div>
+            </div>
         {{/inline}}
 
         {{#*inline "footer"}}

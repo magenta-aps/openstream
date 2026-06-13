@@ -40,7 +40,7 @@ Det er muligt at redigere navnet på et slide efter oprettelsen. Dette gøres ve
 ![Rediger slide navn](/docs/docs_images/da/edit_content_edit_name_da.png) 
 
 ## Elementer
-Der findes flere forskellige typer af elementer, der kan tilføjes til et slide. Udvalget ses i den øverste værktøjslinje, under "Tilføj Elementer". Dette åbner et modal vindue, hvor hvert element er vist: 
+Der findes flere forskellige typer af elementer, der kan tilføjes til et slide. Den øverste værktøjslinje har hurtig-tilføj knapper til de mest brugte elementer — **Tekstboks**, **Billede**, **Video** og **Integration** — så du kan tilføje et med et enkelt klik. Ved siden af dem er en **Flere elementer** knap, der åbner et modal vindue, hvor hver elementtype er vist. Ved at holde musen over ikonerne kan du se navnet på hvert element: 
 ![Add element window](/docs/docs_images/da/edit_content_add_element_da.png)   
 Alle elementer vil herunder blive introduceret:   
 
@@ -243,6 +243,27 @@ I den øverste værktøjslinje ses en magenta farvet afspilnings-knap. Denne kna
 I øverste værktøjslinje findes også undo/redo, også kaldet fortryd/gentag, knapperne. Disse knapper gør det muligt at fortryde sidste handling (Venstre pil) eller gentage sidste fortrydelse (Højre pil).
 
 ## Automatisk gem
-Ændringer i slidet bliver automatisk gemt. Dette vises også i øverste værktøjslinje, hvor tidspunktet for sidste autogem er synligt.  
+Ændringer i slidet bliver automatisk gemt, mens du arbejder. Den øverste værktøjslinje viser en forbindelsesindikator og autogem-status, så du kan se, at dine ændringer bliver gemt.
 
-**OBS:** Når ændringer gemmes i et slideshow, vil de blive synlige på alle skærme, der viser det gældende stykke indhold.
+**OBS:** Autogem gemmer en *arbejdskopi* af slideshowet. For slideshows bliver dine ændringer **ikke** vist på skærmene, før du udgiver dem — se [Udgiv og versioner](#713-udgiv-og-versioner) herunder.
+
+## Samtidig redigering
+Du kan redigere et slide sammen med dine kolleger på samme tid. Alle, der har det samme indhold åbent, arbejder på det samme live-dokument, og ændringer fra andre dukker op i din editor, efterhånden som de sker.
+
+- **Hvem er til stede:** Avatarerne for de andre personer, der er i editoren lige nu, vises i den øverste værktøjslinje, så du kan se, hvem du arbejder sammen med.
+- **Låsning af elementer:** Når en anden redigerer et element, er det element låst for alle andre. Et låst element vises med et farvet omrids og et mærke med redaktørens navn, og det kan ikke vælges af andre, før de går videre. Det forhindrer, at to personer ændrer det samme element på én gang og overskriver hinanden.
+- **Forbindelsesstatus:** En bjælke for forbindelsesstatus dukker op, hvis du mister din forbindelse til redigeringsserveren. Mens du er afbrudt, bliver dine ændringer ikke gemt; når forbindelsen er genoprettet, forsvinder bjælken, og dine mellemlagrede ændringer bliver flettet ind automatisk.
+- **Fortryd/gentag:** Fortryd og gentag påvirker kun dine egne handlinger og tager højde for andres ændringer, så når du fortryder dit arbejde, rulles det, en kollega har lavet, ikke tilbage.
+
+Skabeloner kan redigeres samtidigt på præcis samme måde. Se [kapitlet Skabeloner](#05_Templates).
+
+## Udgiv og versioner
+Et slideshow har en **live arbejdskopi**, der er adskilt fra det, skærmene viser. Dine ændringer bliver løbende autogemt i arbejdskopien, men de går først i luften på skærmene, når du **udgiver**. Det gør, at du kan arbejde på et slideshow uden at påvirke skærmene, før du er klar.
+
+Udgivelse foregår fra det dockede **Udgiv & versioner** panel i højre side af editoren (åbn det med dets knap). Panelet viser:
+
+- **Udgivelsesstatus:** hvornår slideshowet sidst blev udgivet.
+- **Udgiv til skærme:** knappen, der frigiver den aktuelle arbejdskopi til alle skærme, der viser dette slideshow.
+- **Frigivne versioner:** en liste over tidligere udgivne versioner. Du kan **gendanne** en tidligere version, hvilket indlæser den tilbage i editoren som arbejdskopi. Gendannelse ændrer ikke, hvad skærmene viser, før du udgiver igen.
+
+**OBS:** Ændringer vises først på skærmene, efter du har trykket **Udgiv til skærme**.
