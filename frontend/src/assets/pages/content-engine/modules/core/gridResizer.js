@@ -125,12 +125,17 @@ export function makeDraggable(el, dataObj) {
     const origin = getSnapOrigin();
 
     if (snapX > 1) {
-      newX = origin.x + Math.round((newX - origin.x) / snapX) * snapX;
+      // Round the cumulative cell index * pitch (pitch may be fractional) so
+      // boundaries tile the usable area exactly and the far-edge clamp lands on
+      // a real grid line — otherwise leftover slack lets the element wiggle.
+      const kx = Math.round((newX - origin.x) / snapX);
+      newX = origin.x + Math.round(kx * snapX);
       const maxX = Math.max(origin.x, area.right - currentWidth);
       newX = Math.max(origin.x, Math.min(newX, maxX));
     }
     if (snapY > 1) {
-      newY = origin.y + Math.round((newY - origin.y) / snapY) * snapY;
+      const ky = Math.round((newY - origin.y) / snapY);
+      newY = origin.y + Math.round(ky * snapY);
       const maxY = Math.max(origin.y, area.bottom - currentHeight);
       newY = Math.max(origin.y, Math.min(newY, maxY));
     }

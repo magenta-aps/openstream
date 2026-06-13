@@ -1753,8 +1753,8 @@ span {
     linear-gradient(
       to right,
       transparent var(--grid-cell-x, 0px),
-      rgba($black, 0.2) var(--grid-cell-x, 0px),
-      rgba($black, 0.2) calc(var(--grid-cell-x, 0px) + var(--grid-line-w)),
+      rgba($black, 0.4) var(--grid-cell-x, 0px),
+      rgba($black, 0.4) calc(var(--grid-cell-x, 0px) + var(--grid-line-w)),
       transparent calc(var(--grid-cell-x, 0px) + var(--grid-line-w))
     ),
     linear-gradient(
@@ -1765,8 +1765,8 @@ span {
     linear-gradient(
       to bottom,
       transparent var(--grid-cell-y, 0px),
-      rgba($black, 0.2) var(--grid-cell-y, 0px),
-      rgba($black, 0.2) calc(var(--grid-cell-y, 0px) + var(--grid-line-w)),
+      rgba($black, 0.4) var(--grid-cell-y, 0px),
+      rgba($black, 0.4) calc(var(--grid-cell-y, 0px) + var(--grid-line-w)),
       transparent calc(var(--grid-cell-y, 0px) + var(--grid-line-w))
     );
   background-size:
