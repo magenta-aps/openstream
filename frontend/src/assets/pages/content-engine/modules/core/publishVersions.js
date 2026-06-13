@@ -211,7 +211,7 @@ export function initPublishVersions(id) {
 
   // Collapse handle behaves like the layers / element panels. Refresh the
   // versions list each time the panel is expanded.
-  attachSidebarToggleHandler(PUBLISH_SIDEBAR_SELECTOR);
+  attachSidebarToggleHandler(PUBLISH_SIDEBAR_SELECTOR, { leftDocked: true });
   const collapseBtn = sidebar?.querySelector(".sidebar-collapse-btn");
   if (collapseBtn) {
     collapseBtn.addEventListener("click", () => {

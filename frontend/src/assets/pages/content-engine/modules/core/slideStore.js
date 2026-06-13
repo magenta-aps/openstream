@@ -26,8 +26,10 @@ export const store = {
   dragSnapSettings: {
     unit: "cells", // "cells" or "pixels"
     amount: 1, // snap amount for uniform / pixel mode
-    amountX: null, // snap amount for X-axis in grid (cells) mode
-    amountY: null, // snap amount for Y-axis in grid (cells) mode
+    amountX: null, // number of columns in grid (division) mode
+    amountY: null, // number of rows in grid (division) mode
+    spacingX: 0, // gutter (px) between columns in grid mode
+    spacingY: 0, // gutter (px) between rows in grid mode
     snapEnabled: false,
     // Saved values restored when switching back from free mode
     savedUnit: null,
@@ -38,6 +40,9 @@ export const store = {
     isAuto: true, // true if grid size was set automatically
     appliedGridSignature: null, // signature of last auto-applied grid config
   },
+  // Slide margin (px, in slide coordinate space). Insets the snap grid / usable
+  // area from the slide edges, e.g. a 3x5 grid with 10px space to all sides.
+  slideMargin: { top: 0, right: 0, bottom: 0, left: 0 },
 
   selectedVideoId: null,
   selectedImgId: null,

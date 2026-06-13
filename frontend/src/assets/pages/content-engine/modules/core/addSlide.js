@@ -104,7 +104,8 @@ export function initAddSlide() {
         });
       }
 
-      // Snap settings are no longer saved per slide
+      // The slide's saved Slide Settings (margin/grid/spacing) ride along in the
+      // copied template slide_data, so a slide built from a template inherits them.
 
       store.slides.push(newSlide);
       store.currentSlideIndex = store.slides.length - 1;

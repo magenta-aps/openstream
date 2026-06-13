@@ -2,7 +2,13 @@ import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
-import { getDragSnapSteps } from "../config/gridConfig.js";
+import {
+  getDragSnapSteps,
+  getUsableArea,
+  getSnapOrigin,
+  getSnapGutter,
+  snapSpanSize,
+} from "../config/gridConfig.js";
 
 /**
  * Convert a pointer event into grid coordinates relative to the element's
@@ -76,12 +82,14 @@ export function makeDraggable(el, dataObj) {
     let currentHeight = parseInt(el.style.height) || dataObj.gridHeight;
 
     const { x: snapX, y: snapY } = getDragSnapSteps();
+    const { x: gutterX, y: gutterY } = getSnapGutter();
 
-    // Auto-snap size to nearest snap step so misaligned elements align on first drag
+    // Auto-snap size to whole cell spans so misaligned elements align on first
+    // drag (leaving the gutter as a gap between adjacent cells).
     if (snapX > 1) {
-      const snappedWidth = Math.max(
-        snapX,
-        Math.min(Math.round(currentWidth / snapX) * snapX, store.emulatedWidth),
+      const snappedWidth = Math.min(
+        snapSpanSize(currentWidth, snapX, gutterX),
+        store.emulatedWidth,
       );
       if (snappedWidth !== currentWidth) {
         currentWidth = snappedWidth;
@@ -89,12 +97,9 @@ export function makeDraggable(el, dataObj) {
       }
     }
     if (snapY > 1) {
-      const snappedHeight = Math.max(
-        snapY,
-        Math.min(
-          Math.round(currentHeight / snapY) * snapY,
-          store.emulatedHeight,
-        ),
+      const snappedHeight = Math.min(
+        snapSpanSize(currentHeight, snapY, gutterY),
+        store.emulatedHeight,
       );
       if (snappedHeight !== currentHeight) {
         currentHeight = snappedHeight;
@@ -102,14 +107,20 @@ export function makeDraggable(el, dataObj) {
       }
     }
 
-    const maxX = store.emulatedWidth - currentWidth;
-    const maxY = store.emulatedHeight - currentHeight;
+    // Snap to the grid origin (margin inset + centred half-gutter) and keep the
+    // element within the usable area on each snapped axis.
+    const area = getUsableArea();
+    const origin = getSnapOrigin();
 
     if (snapX > 1) {
-      newX = Math.max(0, Math.min(Math.round(newX / snapX) * snapX, maxX));
+      newX = origin.x + Math.round((newX - origin.x) / snapX) * snapX;
+      const maxX = Math.max(origin.x, area.right - currentWidth);
+      newX = Math.max(origin.x, Math.min(newX, maxX));
     }
     if (snapY > 1) {
-      newY = Math.max(0, Math.min(Math.round(newY / snapY) * snapY, maxY));
+      newY = origin.y + Math.round((newY - origin.y) / snapY) * snapY;
+      const maxY = Math.max(origin.y, area.bottom - currentHeight);
+      newY = Math.max(origin.y, Math.min(newY, maxY));
     }
 
     el.style.left = newX + "px";
@@ -290,15 +301,15 @@ function makeResizeHandlers(el, dataObj, options, ds) {
   // anchoring to the opposite edge for west/north resizes.
   function applySnapStepResize(geom, snapX, snapY) {
     let { newLeft, newTop, newWidth, newHeight } = geom;
+    const { x: gutterX, y: gutterY } = getSnapGutter();
 
     const adjustWidth = snapX > 1 && ds.activeDirection.match(/[ew]/);
     const adjustHeight = snapY > 1 && ds.activeDirection.match(/[ns]/);
 
     if (adjustWidth) {
-      const snappedWidth = Math.max(
-        snapX,
-        Math.round(newWidth / snapX) * snapX,
-      );
+      // Snap to whole cell spans so the element fills N cells (and their
+      // interior gutters), leaving gaps to neighbours.
+      const snappedWidth = snapSpanSize(newWidth, snapX, gutterX);
       if (ds.activeDirection.includes("w")) {
         newWidth = Math.min(snappedWidth, store.emulatedWidth);
         newLeft = Math.max(0, ds.startRight - newWidth);
@@ -308,10 +319,7 @@ function makeResizeHandlers(el, dataObj, options, ds) {
     }
 
     if (adjustHeight) {
-      const snappedHeight = Math.max(
-        snapY,
-        Math.round(newHeight / snapY) * snapY,
-      );
+      const snappedHeight = snapSpanSize(newHeight, snapY, gutterY);
       if (ds.activeDirection.includes("n")) {
         newHeight = Math.min(snappedHeight, store.emulatedHeight);
         newTop = Math.max(0, ds.startBottom - newHeight);
