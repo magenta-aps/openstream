@@ -23,6 +23,9 @@ export const store = {
   emulatedHeight: null,
   currentScale: 1,
   showGrid: false,
+  // Grid line colour for the "Show grid" overlay: "dark" or "light". A viewing
+  // preference (like showGrid), not persisted per slide.
+  gridLineColor: "dark",
   dragSnapSettings: {
     unit: "cells", // "cells" or "pixels"
     amount: 1, // snap amount for uniform / pixel mode

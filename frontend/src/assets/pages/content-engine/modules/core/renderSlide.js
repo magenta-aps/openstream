@@ -74,6 +74,10 @@ function applyGridContainerDimensions(gridContainer) {
   if (store.showGrid) gridContainer.classList.add("show-grid");
   else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
 
+  // Grid line colour preference (dark / light), re-applied here since the grid
+  // container is rebuilt on slide navigation.
+  gridContainer.classList.toggle("grid-light", store.gridLineColor === "light");
+
   // Show the usable-area boundary when a slide margin is set, and mark whether
   // snapping is active (grid lines only draw then) — re-applied here since the
   // grid container is rebuilt on slide navigation.
@@ -136,10 +140,10 @@ export function loadSlide(
   zoomWrapper.style.width = store.emulatedWidth + "px";
   zoomWrapper.style.height = store.emulatedHeight + "px";
 
-  // Apply background color to zoomWrapper
-  if (slide.backgroundColor) {
-    zoomWrapper.style.backgroundColor = slide.backgroundColor;
-  }
+  // Apply background color to zoomWrapper. Always assign (clearing when the
+  // slide has none) so a previous slide's colour never lingers on the shared
+  // zoom wrapper when switching to a slide without one.
+  zoomWrapper.style.backgroundColor = slide.backgroundColor || "";
 
   applyZoomWrapperBackground(zoomWrapper, slide);
 
@@ -1211,6 +1215,22 @@ function applyZoomWrapperBackground(zoomWrapper, slide) {
   } else {
     zoomWrapper.style.backgroundImage = "";
   }
+}
+
+/**
+ * Re-apply the current slide's background (colour + image) to the live canvas
+ * without re-rendering its elements. Used by the Slide Settings background
+ * controls so edits preview instantly. Defaults to the active slide.
+ */
+export function refreshSlideBackground(
+  slide = store.slides?.[store.currentSlideIndex],
+) {
+  if (!slide) return;
+  const zoomWrapper = document.querySelector(".preview-slide .zoom-wrapper");
+  if (!zoomWrapper) return;
+  zoomWrapper.style.backgroundColor = slide.backgroundColor || "";
+  applyZoomWrapperBackground(zoomWrapper, slide);
+  _syncSlideBgColorIcon(slide.backgroundColor);
 }
 
 /**
