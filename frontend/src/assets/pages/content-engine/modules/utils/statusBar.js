@@ -4,7 +4,13 @@
  * Status bar utility for showing information at the bottom of the content engine
  */
 
-import { queryParams } from "../../../../utils/utils.js";
+import {
+  queryParams,
+  selectedBranchID,
+  token,
+  showToast,
+} from "../../../../utils/utils.js";
+import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext, pgettext } from "../../../../utils/locales.js";
 import {
   GRID_CONFIG,
@@ -18,11 +24,39 @@ import {
 import { store } from "../core/slideStore.js";
 import { createToggleButton, createDropdown } from "./domUtils.js";
 import { attachSidebarToggleHandler } from "../core/sidebarUtils.js";
+import { showColorPalette } from "./colorUtils.js";
+import { displayMediaModal } from "../modals/mediaModal.js";
+// Imported lazily-used: refreshSlideBackground is only called inside event
+// handlers, so the renderSlide <-> statusBar import cycle resolves fine.
+import { refreshSlideBackground } from "../core/renderSlide.js";
 
 let statusBar = null;
 let unsubscribeGridChange = null;
 let snapControlsContainer = null;
 let snapDropdownContainer = null;
+
+// Slide background controls (colour + image), mounted at the top of the Slide
+// Settings panel. Kept at module scope so syncBackgroundControls() can refresh
+// them to the active slide's values when the user switches slides.
+let bgColorSwatch = null;
+let bgImageOptions = null;
+let bgImagePreview = null;
+let bgImageChooseBtn = null;
+let bgFitSelect = null;
+let bgRepeatSelect = null;
+let bgPositionSelect = null;
+
+// Defaults applied when a slide has an image but no explicit choice yet — match
+// the fallbacks used when the canvas renders the background (see renderSlide).
+const BG_DEFAULT_SIZE = "contain";
+const BG_DEFAULT_REPEAT = "no-repeat";
+const BG_DEFAULT_POSITION = "center";
+
+const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
+
+function getCurrentSlide() {
+  return store.slides?.[store.currentSlideIndex] || null;
+}
 
 // Zoom state
 let currentZoomMode = "fit"; // 'fit' or 'zoom'
@@ -146,6 +180,10 @@ function createSnapControls() {
     return;
   }
 
+  // Slide background (colour + image) sits at the top of the panel — it's the
+  // most prominent slide-wide setting.
+  createBackgroundControls(panel);
+
   snapControlsContainer = document.createElement("div");
   snapControlsContainer.className = "snap-controls";
 
@@ -206,12 +244,29 @@ function createSnapControls() {
   showGridLabel.appendChild(showGridCheckbox);
   showGridLabel.appendChild(showGridText);
 
+  // Grid line colour: dark lines (default) or white lines for dark backgrounds.
+  const gridLineColorRow = createSelectRow(
+    gettext("Grid lines"),
+    [
+      { value: "dark", label: gettext("Dark") },
+      { value: "light", label: gettext("Light") },
+    ],
+    (value) => {
+      store.gridLineColor = value;
+      applyGridLineColor();
+    },
+  );
+  gridLineColorRow.select.value = store.gridLineColor || "dark";
+  gridLineColorRow.row.classList.add("snap-grid-line-color-row");
+
   panel.appendChild(snapControlsContainer);
 
   createMarginControls(panel);
 
-  // "Show grid" sits at the very bottom of the panel, below the margin inputs.
+  // "Show grid" and its line-colour option sit at the very bottom of the panel,
+  // below the margin inputs.
   panel.appendChild(showGridLabel);
+  panel.appendChild(gridLineColorRow.row);
 
   // Reveal the docked sidebar (hidden by default so it never shows in the
   // slideshow player) and wire its collapse handle like the other sidebars.
@@ -223,6 +278,14 @@ function createSnapControls() {
 
   updateSnapAmountOptions();
   updateSnapControlsUI();
+}
+
+// Toggle white ("light") vs dark grid lines on the live grid overlay, per the
+// store's gridLineColor preference.
+function applyGridLineColor() {
+  document.querySelectorAll(".grid-container").forEach((gc) => {
+    gc.classList.toggle("grid-light", store.gridLineColor === "light");
+  });
 }
 
 // Slide margin inputs (Top / Right / Bottom / Left), which inset the snap grid
@@ -269,6 +332,250 @@ function createMarginControls(panel) {
   });
 
   panel.appendChild(wrap);
+}
+
+// --- Slide background controls ------------------------------------------------
+// The slide data model already carries backgroundColor / backgroundImage and the
+// image's backgroundSize / backgroundRepeat / backgroundPosition (rendered by
+// renderSlide and synced by the collab binding). These controls expose the
+// classic editor settings for them: a colour swatch and an image picker with
+// fit, repeat and position options.
+
+/** A titled <select> row matching the panel's snap-grid-row layout. */
+function createSelectRow(labelText, options, onChange) {
+  const row = document.createElement("div");
+  row.className = "snap-grid-row";
+
+  const label = document.createElement("span");
+  label.className = "snap-grid-row-label";
+  label.textContent = labelText;
+
+  const select = document.createElement("select");
+  select.className = "snap-grid-input slide-bg-select";
+  options.forEach(({ value, label: optLabel }) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = optLabel;
+    select.appendChild(opt);
+  });
+  select.addEventListener("change", () => onChange(select.value));
+
+  row.appendChild(label);
+  row.appendChild(select);
+  return { row, select };
+}
+
+function createBackgroundControls(panel) {
+  const wrap = document.createElement("div");
+  wrap.className = "slide-bg-controls";
+
+  const heading = document.createElement("small");
+  heading.className = "snap-amount-label text-muted";
+  heading.textContent = gettext("Background");
+  wrap.appendChild(heading);
+
+  // --- Background colour: a swatch that opens the shared colour palette. ---
+  const colorRow = document.createElement("div");
+  colorRow.className = "snap-grid-row";
+
+  const colorLabel = document.createElement("span");
+  colorLabel.className = "snap-grid-row-label";
+  colorLabel.textContent = gettext("Color");
+
+  bgColorSwatch = document.createElement("button");
+  bgColorSwatch.type = "button";
+  bgColorSwatch.className = "slide-bg-color-swatch";
+  bgColorSwatch.setAttribute("aria-label", gettext("Background color"));
+  bgColorSwatch.addEventListener("click", () => {
+    showColorPalette(
+      bgColorSwatch,
+      (color) => {
+        const slide = getCurrentSlide();
+        if (!slide) return;
+        // A null colour (the palette's "Remove Color") clears back to the
+        // transparent default.
+        slide.backgroundColor = color || "transparent";
+        updateBgColorSwatch(slide.backgroundColor);
+        refreshSlideBackground(slide);
+      },
+      { allowRemove: true },
+    );
+  });
+
+  colorRow.appendChild(colorLabel);
+  colorRow.appendChild(bgColorSwatch);
+  wrap.appendChild(colorRow);
+
+  // --- Background image: picker button + per-image fit/repeat/position. ---
+  bgImageChooseBtn = document.createElement("button");
+  bgImageChooseBtn.type = "button";
+  bgImageChooseBtn.className = "btn btn-sm btn-outline-primary w-100 mt-1";
+  bgImageChooseBtn.addEventListener("click", () => {
+    const slide = getCurrentSlide();
+    if (!slide) {
+      showToast(gettext("Please select a slide first!"), "Info");
+      return;
+    }
+    displayMediaModal(
+      1,
+      (imageId) => {
+        const target = getCurrentSlide();
+        if (!target || !imageId) return;
+        target.backgroundImage = imageId;
+        // Seed sensible defaults the first time an image is added.
+        if (!target.backgroundSize) target.backgroundSize = BG_DEFAULT_SIZE;
+        if (!target.backgroundRepeat)
+          target.backgroundRepeat = BG_DEFAULT_REPEAT;
+        if (!target.backgroundPosition)
+          target.backgroundPosition = BG_DEFAULT_POSITION;
+        syncBackgroundControls();
+        refreshSlideBackground(target);
+      },
+      { file_types: imageExtensionsList },
+      gettext("Background Image"),
+    );
+  });
+  wrap.appendChild(bgImageChooseBtn);
+
+  // Options shown only while an image is set: a thumbnail and the fit / repeat /
+  // position selects, plus a remove button.
+  bgImageOptions = document.createElement("div");
+  bgImageOptions.className = "slide-bg-image-options";
+
+  bgImagePreview = document.createElement("div");
+  bgImagePreview.className = "slide-bg-image-preview";
+  bgImageOptions.appendChild(bgImagePreview);
+
+  const fit = createSelectRow(
+    gettext("Fit"),
+    [
+      { value: "contain", label: gettext("Contain") },
+      { value: "cover", label: gettext("Cover") },
+      { value: "100% 100%", label: gettext("Stretch") },
+      { value: "auto", label: gettext("Original size") },
+    ],
+    (value) => updateBackgroundField("backgroundSize", value),
+  );
+  bgFitSelect = fit.select;
+  bgImageOptions.appendChild(fit.row);
+
+  const repeat = createSelectRow(
+    gettext("Repeat"),
+    [
+      { value: "no-repeat", label: gettext("No repeat") },
+      { value: "repeat", label: gettext("Tile") },
+      { value: "repeat-x", label: gettext("Tile horizontally") },
+      { value: "repeat-y", label: gettext("Tile vertically") },
+    ],
+    (value) => updateBackgroundField("backgroundRepeat", value),
+  );
+  bgRepeatSelect = repeat.select;
+  bgImageOptions.appendChild(repeat.row);
+
+  const position = createSelectRow(
+    gettext("Position"),
+    [
+      { value: "center", label: gettext("Center") },
+      { value: "top", label: gettext("Top") },
+      { value: "bottom", label: gettext("Bottom") },
+      { value: "left", label: gettext("Left") },
+      { value: "right", label: gettext("Right") },
+      { value: "top left", label: gettext("Top left") },
+      { value: "top right", label: gettext("Top right") },
+      { value: "bottom left", label: gettext("Bottom left") },
+      { value: "bottom right", label: gettext("Bottom right") },
+    ],
+    (value) => updateBackgroundField("backgroundPosition", value),
+  );
+  bgPositionSelect = position.select;
+  bgImageOptions.appendChild(position.row);
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "btn btn-sm btn-outline-danger w-100 mt-1";
+  removeBtn.innerHTML = `<i class="material-symbols-outlined align-middle me-1">no_photography</i>${gettext(
+    "Remove image",
+  )}`;
+  removeBtn.addEventListener("click", () => {
+    const slide = getCurrentSlide();
+    if (!slide) return;
+    delete slide.backgroundImage;
+    delete slide.backgroundSize;
+    delete slide.backgroundRepeat;
+    delete slide.backgroundPosition;
+    syncBackgroundControls();
+    refreshSlideBackground(slide);
+  });
+  bgImageOptions.appendChild(removeBtn);
+
+  wrap.appendChild(bgImageOptions);
+  panel.appendChild(wrap);
+
+  syncBackgroundControls();
+}
+
+/** Write a background field on the active slide and re-render it live. */
+function updateBackgroundField(field, value) {
+  const slide = getCurrentSlide();
+  if (!slide) return;
+  slide[field] = value;
+  refreshSlideBackground(slide);
+}
+
+/** Paint the colour swatch, using a checkerboard hint for transparent. */
+function updateBgColorSwatch(color) {
+  if (!bgColorSwatch) return;
+  const isTransparent = !color || color === "transparent";
+  bgColorSwatch.classList.toggle("is-transparent", isTransparent);
+  bgColorSwatch.style.backgroundColor = isTransparent ? "" : color;
+}
+
+/**
+ * Refresh the background controls from the active slide. Called when a slide
+ * loads (via syncSlideSettingsControls) and after the user edits the image.
+ */
+function syncBackgroundControls() {
+  if (!bgColorSwatch) return;
+  const slide = getCurrentSlide();
+
+  updateBgColorSwatch(slide?.backgroundColor);
+
+  const hasImage = Boolean(slide?.backgroundImage);
+  if (bgImageChooseBtn) {
+    bgImageChooseBtn.innerHTML = `<i class="material-symbols-outlined align-middle me-1">photo_library</i>${
+      hasImage ? gettext("Change image") : gettext("Add image")
+    }`;
+  }
+  if (bgImageOptions) {
+    bgImageOptions.classList.toggle("d-none", !hasImage);
+  }
+
+  if (hasImage) {
+    loadBgImagePreview(slide.backgroundImage);
+    if (bgFitSelect)
+      bgFitSelect.value = slide.backgroundSize || BG_DEFAULT_SIZE;
+    if (bgRepeatSelect)
+      bgRepeatSelect.value = slide.backgroundRepeat || BG_DEFAULT_REPEAT;
+    if (bgPositionSelect)
+      bgPositionSelect.value = slide.backgroundPosition || BG_DEFAULT_POSITION;
+  }
+}
+
+/** Fetch a file token and show the chosen image as the picker thumbnail. */
+function loadBgImagePreview(imageId) {
+  if (!bgImagePreview) return;
+  bgImagePreview.style.backgroundImage = "";
+  fetch(
+    `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&id=${queryParams.displayWebsiteId}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+    .then((r) => r.json())
+    .then((data) => {
+      if (data?.file_url && getCurrentSlide()?.backgroundImage === imageId) {
+        bgImagePreview.style.backgroundImage = `url(${data.file_url})`;
+      }
+    })
+    .catch((err) => console.error("Failed to load background preview:", err));
 }
 
 /**
@@ -629,6 +936,7 @@ export function syncSlideSettingsControls() {
   });
   updateSnapAmountOptions();
   updateSnapControlsUI();
+  syncBackgroundControls();
 }
 
 export function updateSnapControlsUI() {
