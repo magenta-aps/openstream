@@ -659,17 +659,10 @@ function updateSlideNumbers() {
 }
 
 function reorderSlides(fromIndex, toIndex) {
-  // A reorder recreates slide Y.Maps in the shared doc, which would discard
-  // another collaborator's in-flight element edits; block while any element
-  // is locked by someone else.
-  if (store.slides.some((slide) => slideHasLockedElements(slide))) {
-    showToast(
-      gettext("Another user is editing an element on this slide."),
-      "Info",
-    );
-    updateSlideSelector();
-    return;
-  }
+  // Slide order is carried by a per-slide `position` field, so a reorder only
+  // updates that scalar in the shared doc — it never recreates a slide's Y.Map
+  // and so cannot discard a collaborator's in-flight element edits. Hence no
+  // lock guard here (unlike slide deletion, which destroys elements).
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
   store.slides.splice(toIndex, 0, movedSlide);
 
