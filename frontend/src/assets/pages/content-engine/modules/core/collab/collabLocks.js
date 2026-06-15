@@ -264,11 +264,13 @@ function refreshIndicators() {
 
     const badge = makeCircle(name, color, 20);
     badge.className = "collab-lock-badge";
+    // Sit just inside the element's top-left corner: the element has
+    // overflow: hidden, so a badge placed above its edge (the natural spot)
+    // would be clipped and never render on the canvas.
     Object.assign(badge.style, {
       position: "absolute",
-      top: "0",
-      left: "0",
-      transform: "translate(-25%, -110%)",
+      top: "2px",
+      left: "2px",
       pointerEvents: "none",
       zIndex: "9999",
     });
