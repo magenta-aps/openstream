@@ -15,7 +15,7 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Smart alignment guides:** When you drag or resize an element it now snaps to the edges and centres of the other elements and the slide itself, with guide lines showing what it lines up with, much like in Figma or PowerPoint. Hold **Alt** while dragging to switch the guides off. Selection handles also stay the same size on screen no matter how far you zoom in.
 
-- **Reworked slide settings:** The snap and grid controls now live in their own **Slide Settings** panel, where you choose between **Free**, **Pixel Snap** and **Grid** movement, set a **slide margin** to keep elements within a safe area, and show or hide the grid lines.
+- **Reworked slide settings:** The snap and grid controls now live in their own **Slide Settings** panel, where you choose between **Free**, **Pixel Snap** and **Grid** movement, set a **slide margin** to keep elements within a safe area, and show or hide the grid lines. A new **Enable/Disable Margins** checkbox enforces the margin in every movement mode — including **Free** — so you can move elements freely while still keeping them inside the margin.
 
 - **Categories and tags for templates:** Organisation and sub-organisation templates can now be given a category and tags, just like content, making them easier to find and filter on the Manage Templates page.
 

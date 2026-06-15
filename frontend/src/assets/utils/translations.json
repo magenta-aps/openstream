@@ -5285,6 +5285,174 @@
     "de": "Maske",
     "no": "Maske"
   },
+  "Movement": {
+    "da": "Bevægelse",
+    "sv": "Rörelse",
+    "de": "Bewegung",
+    "no": "Bevegelse"
+  },
+  "Allowed movement modes": {
+    "da": "Tilladte bevægelsestilstande",
+    "sv": "Tillåtna rörelselägen",
+    "de": "Erlaubte Bewegungsmodi",
+    "no": "Tillatte bevegelsesmoduser"
+  },
+  "Template locks": {
+    "da": "Skabelonlåse",
+    "sv": "Mallås",
+    "de": "Vorlagensperren",
+    "no": "Mallåser"
+  },
+  "Margins": {
+    "da": "Margener",
+    "sv": "Marginaler",
+    "de": "Ränder",
+    "no": "Marger"
+  },
+  "Add image": {
+    "da": "Tilføj billede",
+    "sv": "Lägg till bild",
+    "de": "Bild hinzufügen",
+    "no": "Legg til bilde"
+  },
+  "Change image": {
+    "da": "Skift billede",
+    "sv": "Byt bild",
+    "de": "Bild ändern",
+    "no": "Bytt bilde"
+  },
+  "Remove image": {
+    "da": "Fjern billede",
+    "sv": "Ta bort bild",
+    "de": "Bild entfernen",
+    "no": "Fjern bilde"
+  },
+  "Background color": {
+    "da": "Baggrundsfarve",
+    "sv": "Bakgrundsfärg",
+    "de": "Hintergrundfarbe",
+    "no": "Bakgrunnsfarge"
+  },
+  "Grid lines": {
+    "da": "Gitterlinjer",
+    "sv": "Rutnätslinjer",
+    "de": "Rasterlinien",
+    "no": "Rutenettlinjer"
+  },
+  "Original size": {
+    "da": "Original størrelse",
+    "sv": "Originalstorlek",
+    "de": "Originalgröße",
+    "no": "Originalstørrelse"
+  },
+  "No repeat": {
+    "da": "Ingen gentagelse",
+    "sv": "Ingen upprepning",
+    "de": "Keine Wiederholung",
+    "no": "Ingen gjentakelse"
+  },
+  "Tile": {
+    "da": "Fliselæg",
+    "sv": "Sida vid sida",
+    "de": "Kacheln",
+    "no": "Flislegg"
+  },
+  "Tile horizontally": {
+    "da": "Fliselæg vandret",
+    "sv": "Sida vid sida horisontellt",
+    "de": "Horizontal kacheln",
+    "no": "Flislegg vannrett"
+  },
+  "Tile vertically": {
+    "da": "Fliselæg lodret",
+    "sv": "Sida vid sida vertikalt",
+    "de": "Vertikal kacheln",
+    "no": "Flislegg loddrett"
+  },
+  "Top left": {
+    "da": "Øverst til venstre",
+    "sv": "Uppe till vänster",
+    "de": "Oben links",
+    "no": "Øverst til venstre"
+  },
+  "Top right": {
+    "da": "Øverst til højre",
+    "sv": "Uppe till höger",
+    "de": "Oben rechts",
+    "no": "Øverst til høyre"
+  },
+  "Bottom left": {
+    "da": "Nederst til venstre",
+    "sv": "Nere till vänster",
+    "de": "Unten links",
+    "no": "Nederst til venstre"
+  },
+  "Bottom right": {
+    "da": "Nederst til højre",
+    "sv": "Nere till höger",
+    "de": "Unten rechts",
+    "no": "Nederst til høyre"
+  },
+  "Lock background color": {
+    "da": "Lås baggrundsfarve",
+    "sv": "Lås bakgrundsfärg",
+    "de": "Hintergrundfarbe sperren",
+    "no": "Lås bakgrunnsfarge"
+  },
+  "Lock background image": {
+    "da": "Lås baggrundsbillede",
+    "sv": "Lås bakgrundsbild",
+    "de": "Hintergrundbild sperren",
+    "no": "Lås bakgrunnsbilde"
+  },
+  "Force enable margins": {
+    "da": "Gennemtving margener",
+    "sv": "Tvinga marginaler",
+    "de": "Ränder erzwingen",
+    "no": "Tving marger"
+  },
+  "Lock margin settings": {
+    "da": "Lås margenindstillinger",
+    "sv": "Lås marginalinställningar",
+    "de": "Randeinstellungen sperren",
+    "no": "Lås marginnstillinger"
+  },
+  "Lock pixel snap step": {
+    "da": "Lås pixel-snap-trin",
+    "sv": "Lås pixel-snap-steg",
+    "de": "Pixel-Einrastschritt sperren",
+    "no": "Lås piksel-snap-trinn"
+  },
+  "Lock grid settings": {
+    "da": "Lås gitterindstillinger",
+    "sv": "Lås rutnätsinställningar",
+    "de": "Rastereinstellungen sperren",
+    "no": "Lås rutenettinnstillinger"
+  },
+  "This slide setting is enforced by the template.": {
+    "da": "Denne slideindstilling er fastlåst af skabelonen.",
+    "sv": "Den här slideinställningen styrs av mallen.",
+    "de": "Diese Folieneinstellung wird durch die Vorlage erzwungen.",
+    "no": "Denne slideinnstillingen styres av malen."
+  },
+  "Cannot unlock this slide setting - it is locked by the parent global template": {
+    "da": "Kan ikke låse denne slideindstilling op – den er låst af den overordnede globale skabelon",
+    "sv": "Kan inte låsa upp den här slideinställningen – den är låst av den överordnade globala mallen",
+    "de": "Diese Folieneinstellung kann nicht entsperrt werden – sie ist durch die übergeordnete globale Vorlage gesperrt",
+    "no": "Kan ikke låse opp denne slideinnstillingen – den er låst av den overordnede globale malen"
+  },
+  "This movement mode is disabled by the template.": {
+    "da": "Denne bevægelsestilstand er deaktiveret af skabelonen.",
+    "sv": "Det här rörelseläget är inaktiverat av mallen.",
+    "de": "Dieser Bewegungsmodus ist durch die Vorlage deaktiviert.",
+    "no": "Denne bevegelsesmodusen er deaktivert av malen."
+  },
+  "At least one movement mode must be allowed.": {
+    "da": "Mindst én bevægelsestilstand skal være tilladt.",
+    "sv": "Minst ett rörelseläge måste tillåtas.",
+    "de": "Mindestens ein Bewegungsmodus muss erlaubt sein.",
+    "no": "Minst én bevegelsesmodus må være tillatt."
+  },
   "Cover": {
     "da": "Dæk",
     "sv": "Täck",
@@ -7792,6 +7960,12 @@
     "sv": "Rutnätsindelningar",
     "de": "Rasterunterteilungen",
     "no": "Rutenettinndelinger"
+  },
+  "Enable/Disable Margins": {
+    "da": "Aktivér/deaktivér margener",
+    "sv": "Aktivera/inaktivera marginaler",
+    "de": "Ränder aktivieren/deaktivieren",
+    "no": "Aktiver/deaktiver marger"
   },
   "Pixel Snap": {
     "da": "Pixel-snap",

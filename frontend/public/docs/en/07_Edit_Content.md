@@ -227,7 +227,7 @@ How elements move when you drag them is set in the **Slide Settings** panel, whi
 - **Grid:** Divide the slide into a chosen number of rows and columns and snap elements to that grid, for example 4x6 *(first value is columns, second value is rows)*:   
 ![Grid movement](/docs/docs_images/en/edit_content_grid_en.png)  
 
-**Slide margin:** You can set a margin in pixels on each side of the slide. Elements then snap inside this margin, which helps keep your content within a safe area away from the edges.
+**Slide margin:** Tick **Enable/Disable Margins** to set a margin in pixels on each side of the slide and keep elements inside it. This works in every movement mode — including **Free** — so elements stay within a safe area away from the edges no matter how you move them. Untick it to disable the margin; the side values are remembered but have no effect while it is off.
 
 **Show grid:** Tick **Show grid** to see the active grid and margin while editing. The grid is only an editing aid — it is never shown on the screens.
 

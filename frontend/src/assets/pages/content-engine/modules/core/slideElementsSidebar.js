@@ -2,7 +2,6 @@ import { store } from "./slideStore.js";
 import { selectElement, deselectElement } from "./elementSelector.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { updateSlideElement } from "./renderSlide.js";
-import { queryParams } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
@@ -24,6 +23,11 @@ import {
   registerListener,
   attachSidebarToggleHandler as attachCollapsibleSidebarToggle,
 } from "./sidebarUtils.js";
+import {
+  isTemplateEditorMode,
+  isSuborgTemplatesMode,
+  isEditMode,
+} from "./settingsLockUtils.js";
 
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
@@ -54,18 +58,6 @@ function safeUpdateSlideElement(elData) {
   } catch (err) {
     console.warn("Failed to update slide element", err);
   }
-}
-
-function isTemplateEditorMode() {
-  return queryParams.mode === "template_editor";
-}
-
-function isSuborgTemplatesMode() {
-  return queryParams.mode === "suborg_templates";
-}
-
-function isEditMode() {
-  return queryParams.mode === "edit";
 }
 
 function isInteractiveEditMode() {
