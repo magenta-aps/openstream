@@ -19,6 +19,10 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Categories and tags for templates:** Organisation and sub-organisation templates can now be given a category and tags, just like content, making them easier to find and filter on the Manage Templates page.
 
+- **Sub-organisation settings:** Each sub-organisation now has its own **Suborg Settings** area, reached from the organisation overview. From there, sub-organisation and organisation administrators manage that sub-organisation's own templates, categories and tags, and media files in one place, with a shared navigation between the three pages.
+
+- **Separate categories and tags per area, and per sub-organisation:** Categories and tags are now kept separately for **Slideshows**, **Templates** and **Media**, each on its own tab, so every area has its own vocabulary. In addition to the organisation-wide categories and tags, each sub-organisation can define its own; organisation-level entries are still shown for reference.
+
 - **Various fixes:** A range of stability improvements and bug fixes, primarily around collaborative editing and saving.
 
 ## [v. 7.0.0] - 02-06-2026

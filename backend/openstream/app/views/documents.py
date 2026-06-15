@@ -4,6 +4,7 @@ import mimetypes
 from urllib.parse import urljoin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.core.signing import SignatureExpired, BadSignature, TimestampSigner
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
@@ -17,6 +18,8 @@ from app.models import (
     SlideshowPlayerAPIKey,
     Category,
     Tag,
+    TaxonomyDomain,
+    SubOrganisation,
 )
 from app.serializers import (
     DocumentSerializer,
@@ -44,9 +47,32 @@ class DocumentListView(APIView):
 
         # Fetch documents across all branches in the same organisation.
         # Organisations intentionally share media assets across branches, so access is org-wide here.
-        docs = Document.objects.filter(
-            branch__suborganisation__organisation=organisation
-        ).order_by("-uploaded_at")
+        docs = (
+            Document.objects.filter(branch__suborganisation__organisation=organisation)
+            .select_related("branch")
+            .order_by("-uploaded_at")
+        )
+
+        # When a suborg-scoped media page asks for it, default to that
+        # suborganisation's own media only. With include_shared=true also pull in
+        # the organisation's shared "Global" media (which lives in the dedicated
+        # Global suborganisation); those rows render read-only (see
+        # is_owned_by_branch below).
+        suborg = None
+        suborg_id = request.query_params.get("suborg_id")
+        if suborg_id:
+            suborg = SubOrganisation.objects.filter(
+                id=suborg_id, organisation=organisation
+            ).first()
+            if suborg:
+                include_shared = request.query_params.get("include_shared") == "true"
+                if include_shared:
+                    docs = docs.filter(
+                        Q(branch__suborganisation_id=suborg.id)
+                        | Q(branch__suborganisation__name__iexact="Global")
+                    )
+                else:
+                    docs = docs.filter(branch__suborganisation_id=suborg.id)
 
         # (Optional) Log the branch that was passed for auditing.
         logger.info(f"Document images fetched using branch id: {branch.id}")
@@ -121,7 +147,7 @@ class DocumentListView(APIView):
         serializer = DocumentSerializer(
             page_obj.object_list,
             many=True,
-            context={"request": request, "branch": branch},
+            context={"request": request, "branch": branch, "suborg": suborg},
         )
 
         data = {
@@ -176,11 +202,23 @@ class DocumentAPIView(APIView):
 
         # Get organisation from the branch instead of user
         organisation = branch.suborganisation.organisation
-        tags = Tag.objects.filter(id__in=tag_ids, organisation=organisation)
+        # Media tags available to this branch: organisation-level plus the
+        # branch's own suborganisation-level tags.
+        tags = Tag.objects.filter(
+            Q(organisation=organisation, suborganisation__isnull=True)
+            | Q(suborganisation=branch.suborganisation),
+            id__in=tag_ids,
+            domain=TaxonomyDomain.MEDIA,
+        )
 
         if category:
             try:
-                category = Category.objects.get(id=category, organisation=organisation)
+                category = Category.objects.get(
+                    Q(organisation=organisation, suborganisation__isnull=True)
+                    | Q(suborganisation=branch.suborganisation),
+                    id=category,
+                    domain=TaxonomyDomain.MEDIA,
+                )
             except Category.DoesNotExist:
                 return Response(
                     {"error": "Category not found in your organisation."},
@@ -234,7 +272,13 @@ class DocumentAPIView(APIView):
         if category:
             try:
                 category = Category.objects.get(
-                    id=category, organisation=branch.suborganisation.organisation
+                    Q(
+                        organisation=branch.suborganisation.organisation,
+                        suborganisation__isnull=True,
+                    )
+                    | Q(suborganisation=branch.suborganisation),
+                    id=category,
+                    domain=TaxonomyDomain.MEDIA,
                 )
             except Category.DoesNotExist:
                 return Response(
@@ -250,7 +294,14 @@ class DocumentAPIView(APIView):
 
         # Get organisation from the branch instead of user
         organisation = branch.suborganisation.organisation
-        tags = Tag.objects.filter(id__in=tag_ids, organisation=organisation)
+        # Media tags available to this branch: organisation-level plus the
+        # branch's own suborganisation-level tags.
+        tags = Tag.objects.filter(
+            Q(organisation=organisation, suborganisation__isnull=True)
+            | Q(suborganisation=branch.suborganisation),
+            id__in=tag_ids,
+            domain=TaxonomyDomain.MEDIA,
+        )
         doc.tags.set(tags)
 
         try:

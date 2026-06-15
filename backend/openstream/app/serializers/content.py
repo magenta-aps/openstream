@@ -16,9 +16,47 @@ from app.models import (
     SlideTemplate,
     SubOrganisation,
     Tag,
+    TaxonomyDomain,
 )
 
 from .organisation import OrganisationSerializer, SubOrganisationSerializer
+
+
+def _validate_unique_in_scope(model, instance, attrs):
+    """Enforce name uniqueness within the correct scope for Tag/Category.
+
+    Organisation-level rows (suborganisation is null) are unique per
+    (name, organisation, domain); suborganisation-level rows are unique per
+    (name, suborganisation, domain). Mirrors the model's partial constraints
+    so the client gets a clean validation error instead of an IntegrityError.
+    """
+
+    def current(field):
+        if field in attrs:
+            return attrs[field]
+        return getattr(instance, field, None)
+
+    name = current("name")
+    domain = current("domain")
+    suborganisation = current("suborganisation")
+    organisation = current("organisation")
+
+    queryset = model.objects.filter(name=name, domain=domain)
+    if suborganisation is not None:
+        queryset = queryset.filter(suborganisation=suborganisation)
+    else:
+        queryset = queryset.filter(
+            organisation=organisation, suborganisation__isnull=True
+        )
+    if instance is not None:
+        queryset = queryset.exclude(pk=instance.pk)
+
+    if queryset.exists():
+        label = model.__name__.lower()
+        raise serializers.ValidationError(
+            {"name": f"A {label} with this name already exists in this scope."}
+        )
+    return attrs
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -29,17 +67,33 @@ class CategorySerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    suborganisation = serializers.PrimaryKeyRelatedField(read_only=True)
+    suborganisation_id = serializers.PrimaryKeyRelatedField(
+        source="suborganisation",
+        queryset=SubOrganisation.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Category
-        fields = ["id", "name", "organisation", "organisation_id"]
-        validators = [
-            serializers.UniqueTogetherValidator(
-                queryset=Category.objects.all(),
-                fields=["name", "organisation"],
-                message="A category with this name already exists in your organisation.",
-            )
+        fields = [
+            "id",
+            "name",
+            "organisation",
+            "organisation_id",
+            "suborganisation",
+            "suborganisation_id",
+            "domain",
         ]
+        # Uniqueness is enforced by validate() below (scope-aware); disable
+        # DRF's auto-generated UniqueTogetherValidators, which would otherwise
+        # mark suborganisation_id required for the partial constraints.
+        validators = []
+
+    def validate(self, attrs):
+        return _validate_unique_in_scope(Category, self.instance, attrs)
 
     def to_representation(self, instance):
         """Customize the output representation."""
@@ -57,17 +111,33 @@ class TagSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    suborganisation = serializers.PrimaryKeyRelatedField(read_only=True)
+    suborganisation_id = serializers.PrimaryKeyRelatedField(
+        source="suborganisation",
+        queryset=SubOrganisation.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Tag
-        fields = ["id", "name", "organisation", "organisation_id"]
-        validators = [
-            serializers.UniqueTogetherValidator(
-                queryset=Tag.objects.all(),
-                fields=["name", "organisation"],
-                message="A tag with this name already exists in your organisation.",
-            )
+        fields = [
+            "id",
+            "name",
+            "organisation",
+            "organisation_id",
+            "suborganisation",
+            "suborganisation_id",
+            "domain",
         ]
+        # Uniqueness is enforced by validate() below (scope-aware); disable
+        # DRF's auto-generated UniqueTogetherValidators, which would otherwise
+        # mark suborganisation_id required for the partial constraints.
+        validators = []
+
+    def validate(self, attrs):
+        return _validate_unique_in_scope(Tag, self.instance, attrs)
 
     def to_representation(self, instance):
         """Customize the output representation."""
@@ -82,14 +152,14 @@ class SlideshowSerializer(serializers.ModelSerializer):
     tags = TagSerializer(many=True, read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
         source="category",
-        queryset=Category.objects.all(),
+        queryset=Category.objects.filter(domain=TaxonomyDomain.SLIDESHOW),
         write_only=True,
         allow_null=True,
         required=False,
     )
     tag_ids = serializers.PrimaryKeyRelatedField(
         source="tags",
-        queryset=Tag.objects.all(),
+        queryset=Tag.objects.filter(domain=TaxonomyDomain.SLIDESHOW),
         many=True,
         write_only=True,
         required=False,
@@ -193,14 +263,14 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
 
     category_id = serializers.PrimaryKeyRelatedField(
         source="category",
-        queryset=Category.objects.all(),
+        queryset=Category.objects.filter(domain=TaxonomyDomain.TEMPLATE),
         write_only=True,
         allow_null=True,
         required=False,
     )
     tag_ids = serializers.PrimaryKeyRelatedField(
         source="tags",
-        queryset=Tag.objects.all(),
+        queryset=Tag.objects.filter(domain=TaxonomyDomain.TEMPLATE),
         many=True,
         write_only=True,
         required=False,
