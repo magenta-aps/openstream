@@ -298,6 +298,20 @@ export function startBinding(ydoc) {
       reconcileStoreSlides(newSlides);
       syncIdCountersFromSlides();
 
+      // If the element this client had selected was removed by the applied
+      // change (version restore, an undone add, …), drop the now-dangling
+      // selection so its toolbars/handles don't linger and its lock is
+      // released. deselectElement no-ops when nothing is selected.
+      const sel = store.selectedElementData;
+      if (
+        sel &&
+        !store.slides.some((s) =>
+          (s.elements || []).some((e) => e.id === sel.id),
+        )
+      ) {
+        renderHooks.deselectElement();
+      }
+
       if (structural) {
         const cur = store.slides[store.currentSlideIndex];
         if (removedEls === null) {
