@@ -111,6 +111,11 @@ class Branch(models.Model):
     suborganisation = models.ForeignKey(
         SubOrganisation, related_name="branches", on_delete=models.CASCADE
     )
+    # Each suborganisation has exactly one "shared assets" branch (named
+    # "<Suborg> - Shared Assets"). It holds the suborg's shared templates' media
+    # and its shared media library, and is identified by this flag rather than by
+    # name so it survives suborg renames.
+    is_shared_assets = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.suborganisation.organisation.name} / {self.suborganisation.name} / {self.name}"
@@ -118,6 +123,13 @@ class Branch(models.Model):
     class Meta:
         # Ensure branch names are unique within the same suborganisation
         unique_together = (("suborganisation", "name"),)
+        constraints = [
+            models.UniqueConstraint(
+                condition=models.Q(("is_shared_assets", True)),
+                fields=("suborganisation",),
+                name="unique_shared_assets_branch_per_suborganisation",
+            ),
+        ]
 
 
 class BranchURLCollectionItem(models.Model):
@@ -238,14 +250,39 @@ class OrganisationMembership(models.Model):
 ###############################################################################
 
 
+class TaxonomyDomain(models.TextChoices):
+    """The kind of entity a Category or Tag belongs to.
+
+    Tags and categories are scoped to a single domain so each entity type
+    (slideshows, templates, media files) has its own independent vocabulary.
+    """
+
+    SLIDESHOW = "slideshow", "Slideshow"
+    TEMPLATE = "template", "Template"
+    MEDIA = "media", "Media"
+
+
 class Category(models.Model):
     """
-    A simple Category to be optionally assigned to a Slideshow.
+    A simple Category to be optionally assigned to a Slideshow, template, or
+    media file. Scoped to a single domain (see TaxonomyDomain).
     """
 
     name = models.CharField(max_length=100, validators=[MinLengthValidator(1)])
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    # When set, the category belongs to a single suborganisation (and its
+    # branches). When null, it is an organisation-level category available to
+    # every suborganisation. Suborg-level rows also store ``organisation`` (the
+    # parent) so a single org-scoped query can return both tiers.
+    suborganisation = models.ForeignKey(
+        SubOrganisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    domain = models.CharField(
+        max_length=20,
+        choices=TaxonomyDomain.choices,
+        default=TaxonomyDomain.SLIDESHOW,
     )
 
     def __str__(self):
@@ -254,21 +291,37 @@ class Category(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["name", "organisation"],
+                fields=["name", "organisation", "domain"],
+                condition=models.Q(suborganisation__isnull=True),
                 name="unique_category_name_per_organisation",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["name", "suborganisation", "domain"],
+                condition=models.Q(suborganisation__isnull=False),
+                name="unique_category_name_per_suborganisation",
+            ),
         ]
 
 
 class Tag(models.Model):
     """
-    A simple Tag to be optionally assigned to a Slideshow.
-    One Slideshow can have multiple Tags.
+    A simple Tag to be optionally assigned to a Slideshow, template, or media
+    file. Scoped to a single domain (see TaxonomyDomain).
+    One entity can have multiple Tags.
     """
 
     name = models.CharField(max_length=100, validators=[MinLengthValidator(1)])
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    # See Category.suborganisation: null = organisation-level, set = suborg-level.
+    suborganisation = models.ForeignKey(
+        SubOrganisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    domain = models.CharField(
+        max_length=20,
+        choices=TaxonomyDomain.choices,
+        default=TaxonomyDomain.SLIDESHOW,
     )
 
     def __str__(self):
@@ -277,8 +330,15 @@ class Tag(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["name", "organisation"], name="unique_tag_name_per_organisation"
-            )
+                fields=["name", "organisation", "domain"],
+                condition=models.Q(suborganisation__isnull=True),
+                name="unique_tag_name_per_organisation",
+            ),
+            models.UniqueConstraint(
+                fields=["name", "suborganisation", "domain"],
+                condition=models.Q(suborganisation__isnull=False),
+                name="unique_tag_name_per_suborganisation",
+            ),
         ]
 
 

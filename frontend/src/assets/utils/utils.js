@@ -728,13 +728,15 @@ export async function updateTagSearchSuggestions(
   suggestionContainer,
   inputField,
   callBack,
+  domain = "",
 ) {
   if (!query) {
     suggestionContainer.classList.add("d-none");
     return;
   }
+  const domainParam = domain ? `&domain=${domain}` : "";
   const searchResults = await genericFetch(
-    `/api/tags/list/?search_query=${query}`,
+    `/api/tags/list/?search_query=${query}${domainParam}`,
   );
   // const suggestions = document.getElementById("tagSuggestions");
 

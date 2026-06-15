@@ -5,8 +5,22 @@
     {{#> base/containers/main-container }}
 
         <section class="p-5 d-flex flex-column h-100">
-            <h1 class="mb-4">{% trans "Manage Categories and Tags" %}</h1>
-            <p>{% trans "Add, edit, or delete tags and categories for your organisation." %}</p>
+            <h1 class="mb-4" id="page-title">{% trans "Manage Categories and Tags" %}</h1>
+            <p id="page-subtitle">
+                {% trans "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories." %}
+            </p>
+            <ul class="nav nav-tabs mb-4" id="domain-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" type="button"
+                        data-domain="slideshow">{% trans "Slideshows" %}</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" type="button" data-domain="template">{% trans "Templates" %}</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" type="button" data-domain="media">{% trans "Media" %}</button>
+                </li>
+            </ul>
             <div class="d-flex flex-column flex-md-row justify-content-evenly gap-5 flex-grow-1">
                 <!-- Categories Section -->
                 <div class="w-100 d-flex flex-column gap-2">

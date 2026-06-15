@@ -18,8 +18,9 @@
 
 .media-box {
   width: 200px;
-  height: 200px;
-  display: inline-block;
+  height: 236px;
+  display: flex;
+  flex-direction: column;
   border-radius: 6px;
   padding: 8px;
   border: 1px solid $gray;
@@ -31,6 +32,12 @@
   margin-bottom: 0.5rem;
 }
 
+// In suborg scope each tile shows an extra branch label under the title, so the
+// tile needs to be a line taller to keep the preview and actions from spilling.
+.media-box.has-branch {
+  height: 256px;
+}
+
 .media-box.pseudo-item {
   visibility: hidden;
 }
@@ -38,12 +45,21 @@
 .preview-container {
   height: 150px;
   width: 100%;
+  flex: 0 0 auto;
   background-color: $lightest-gray;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   position: relative;
+}
+
+// Info area fills the rest of the tile; the actions row (mt-auto in markup)
+// is pushed to the bottom and right-aligned, leaving the full tile width for
+// the title and branch label above it.
+.media-info {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .preview-container img,

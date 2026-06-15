@@ -13,6 +13,7 @@ import {
   parentOrgID,
   createUrl,
   selectedBranchID,
+  selectedSubOrgID,
   showToast,
   token,
   updateNavbarBranchName,
@@ -284,11 +285,11 @@ async function loadReferenceData() {
   try {
     const [categories = [], tags = []] = await Promise.all([
       genericFetch(
-        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=slideshow${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
         "GET",
       ),
       genericFetch(
-        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=slideshow${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
         "GET",
       ),
     ]);

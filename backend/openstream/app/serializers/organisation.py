@@ -53,4 +53,11 @@ class BranchSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Branch
-        fields = ["id", "name", "suborganisation", "suborganisation_id"]
+        fields = [
+            "id",
+            "name",
+            "suborganisation",
+            "suborganisation_id",
+            "is_shared_assets",
+        ]
+        read_only_fields = ["is_shared_assets"]

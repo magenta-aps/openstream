@@ -6,6 +6,7 @@ import { fetchUnifiedTemplates } from "./unifiedTemplateBrowser.js";
 import {
   autoHyphenate,
   parentOrgID,
+  selectedSubOrgID,
   showToast,
   token,
   queryParams,
@@ -607,7 +608,7 @@ async function fetchTagsForDropdown(
  */
 async function fetchTags() {
   const tagsList = await genericFetch(
-    `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+    `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=template${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
   );
 
   return tagsList;
@@ -619,7 +620,7 @@ async function fetchTags() {
  */
 async function fetchCategories() {
   const categoriesList = await genericFetch(
-    `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+    `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=template${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
   );
 
   return categoriesList;

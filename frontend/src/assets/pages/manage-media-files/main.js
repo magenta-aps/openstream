@@ -10,6 +10,8 @@ import {
   showToast,
   genericFetch,
   selectedBranchID,
+  selectedSubOrgID,
+  getSubOrgName,
   addDebounceEventListenerToElements,
   addTagToDisplay,
   createCheckboxDropdown,
@@ -18,7 +20,9 @@ import {
   getSelectedExtensions,
   initSignOutButton,
   initOrgUrlRouting,
+  queryParams,
 } from "../../utils/utils";
+import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -47,11 +51,95 @@ document.addEventListener("DOMContentLoaded", async function () {
   makeActiveInNav("/manage-media-files");
   initOrgUrlRouting();
   await validateToken();
-  updateNavbarBranchName();
+  // In suborg scope applySuborgChrome() labels the switcher with the suborg
+  // name; skip the branch-name fetch so it doesn't race and overwrite it with
+  // the entry branch's name.
+  if (!selectedSubOrgID) {
+    updateNavbarBranchName();
+  }
   updateNavbarUsername();
+  await applySuborgChrome();
   await initPage();
   initSignOutButton();
 });
+
+// In suborg scope, populate the branch filter with the suborg's own branches
+// (friendly-named) so the user can narrow the pooled media list by owner.
+function createSuborgBranchFilter() {
+  if (!isSuborgScope || !mediaBranchEl) return;
+  const suborgBranches = associatedBranches
+    .filter((b) => String(b.suborganisation?.id) === String(selectedSubOrgID))
+    .map((b) => ({ id: b.id, name: friendlyBranchName(b.name) }));
+  if (suborgBranches.length === 0) return;
+
+  createCheckboxDropdown(
+    mediaBranchEl,
+    gettext("Branch"),
+    suborgBranches,
+    false,
+  );
+  addDebounceEventListenerToElements(
+    mediaBranchEl.querySelectorAll("input"),
+    updateFilteringDebounce,
+  );
+  document
+    .getElementById("media-branch-filter-group")
+    ?.classList.remove("d-none");
+}
+
+// In suborg scope this page is reached from select-sub-org, so trim the
+// org-level global-settings navbar and label the page with the suborg, mirroring
+// the suborg tags/templates pages.
+async function applySuborgChrome() {
+  if (!isSuborgScope) return;
+
+  // Show the shared suborg-settings navbar (Templates / Tags & Categories /
+  // Media Files), with this page's link active.
+  await applySuborgSettingsNav("media");
+
+  const intro = document.querySelector("#sidebar-content > p");
+  if (intro) {
+    intro.textContent = gettext(
+      "Media files belonging to this suborganisation's branches. Upload, edit, or clean up files here.",
+    );
+
+    // Toggle to additionally show the organisation's shared (Global) media,
+    // which is read-only here. Off by default.
+    const toggleWrap = document.createElement("div");
+    toggleWrap.className = "form-check mt-2";
+    const toggle = document.createElement("input");
+    toggle.className = "form-check-input";
+    toggle.type = "checkbox";
+    toggle.id = "show-shared-media-toggle";
+    const label = document.createElement("label");
+    label.className = "form-check-label";
+    label.htmlFor = toggle.id;
+    label.textContent = gettext("Show shared (global) media");
+    toggle.addEventListener("change", () => {
+      showSharedMedia = toggle.checked;
+      loadMediaFiles(1);
+    });
+    toggleWrap.appendChild(toggle);
+    toggleWrap.appendChild(label);
+    intro.insertAdjacentElement("afterend", toggleWrap);
+  }
+
+  try {
+    const suborgName = await getSubOrgName(selectedSubOrgID);
+    if (suborgName) {
+      const title = document.querySelector(".page-title");
+      if (title) {
+        title.textContent = `${gettext("Media Management")} – ${suborgName}`;
+      }
+      const branchNameEl = document.getElementById("branch-name");
+      if (branchNameEl) {
+        branchNameEl.innerText = suborgName;
+      }
+    }
+  } catch (error) {
+    console.error("Failed to load suborganisation name:", error);
+  }
+}
 
 // Global variables
 let currentPage = 1;
@@ -61,6 +149,27 @@ let associatedBranches = [];
 let globalBranchId = null;
 let currentlyEditingMedia = null;
 const currentMediaTags = new Set();
+
+// When entered from the Suborg Settings area (scope=suborg) this manages a
+// single suborganisation's media (pooled across its branches) instead of the
+// whole organisation. The list is scoped with suborg_id, and edit/delete act on
+// each document's own branch since the pool spans branches. Global Settings runs
+// in the "Global" suborg's context, so a suborg in the URL alone isn't enough.
+const isSuborgScope =
+  queryParams.scope === "suborg" && Boolean(selectedSubOrgID);
+// In suborg scope the list shows only the suborg's own media by default; the
+// "show shared" toggle additionally pulls in the org's read-only Global media.
+let showSharedMedia = false;
+
+// Branch to use for an edit/delete operation. Org-wide management keeps the
+// historical behaviour (the entry branch); suborg management targets the
+// document's own branch so any branch in the suborg can be cleaned up.
+function branchForMedia(media) {
+  if (isSuborgScope && media && media.branch) {
+    return media.branch;
+  }
+  return selectedBranchID;
+}
 
 // Constants
 const videoExtensionsList = ["mp4", "webm", "gif"];
@@ -91,6 +200,24 @@ const mediaTagsWrapperEl = document.querySelector("#media-tags-wrapper");
 const mediaCategoryEl = document.querySelector("#media-category-wrapper");
 const mediaGrid = document.getElementById("mediaGrid");
 const pageSizeEl = document.querySelector("#resultsPerPageDropdown");
+const mediaBranchEl = document.querySelector("#media-branch-wrapper");
+
+// Friendly display name for the shared Global branch, used in the suborg branch
+// filter and the per-tile owner label. Other branches (including each suborg's
+// "<Suborg> - Shared Assets" branch) already have human-readable names.
+function friendlyBranchName(name) {
+  const n = (name || "").toLowerCase();
+  if (n === "global") return gettext("Organisation (shared)");
+  return name;
+}
+
+// Owning-branch label for a document id, resolved against the fetched branches.
+function branchLabelForMedia(branchId) {
+  const branch = associatedBranches.find(
+    (b) => String(b.id) === String(branchId),
+  );
+  return branch ? friendlyBranchName(branch.name) : "";
+}
 
 // Initialize Bootstrap components
 const bsPreviewModal = bootstrap.Modal.getOrCreateInstance(previewMediaModalEl);
@@ -139,6 +266,10 @@ async function initPage() {
     associatedBranches = [];
   }
 
+  // In suborg scope, offer a branch filter so the pooled list isn't
+  // overwhelming and each file's owning branch is clear.
+  createSuborgBranchFilter();
+
   initEventListeners();
   // Calculate how many media items fit in the current viewport and set the
   // page size automatically so pagination matches the visible grid.
@@ -157,7 +288,7 @@ function calculateAndSetPageSize() {
 
   // Create a temporary element to measure real rendered size (including padding/border)
   const temp = document.createElement("div");
-  temp.className = "media-box";
+  temp.className = isSuborgScope ? "media-box has-branch" : "media-box";
   temp.style.visibility = "hidden";
   document.body.appendChild(temp);
 
@@ -240,6 +371,12 @@ async function loadMediaFiles(page = 1) {
       branch_id: selectedBranchID,
       page: String(page),
       page_size,
+      ...(isSuborgScope
+        ? {
+            suborg_id: selectedSubOrgID,
+            ...(showSharedMedia ? { include_shared: "true" } : {}),
+          }
+        : {}),
     });
     currentPage = data?.current_page ?? currentPage;
 
@@ -271,7 +408,7 @@ function renderMediaGrid(mediaFiles) {
 
   mediaFiles.forEach((file) => {
     const mediaBox = document.createElement("div");
-    mediaBox.className = "media-box";
+    mediaBox.className = isSuborgScope ? "media-box has-branch" : "media-box";
 
     // Conditional rendering for image vs video preview
     let previewHTML;
@@ -292,9 +429,14 @@ function renderMediaGrid(mediaFiles) {
 
     // Create the info section
     const infoHTML = `
-      <div class="media-info d-flex gap-1 align-items-center mt-2">
-        <p class="media-title flex-grow-1 m-0" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
-        <div class="media-actions">
+      <div class="media-info d-flex flex-column mt-2">
+        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
+        ${
+          isSuborgScope
+            ? `<small class="text-muted d-block text-truncate" title="${branchLabelForMedia(file.branch)}">${branchLabelForMedia(file.branch)}</small>`
+            : ""
+        }
+        <div class="media-actions d-flex justify-content-end mt-auto">
           ${
             file.is_owned_by_branch
               ? `
@@ -375,7 +517,9 @@ function renderMediaGrid(mediaFiles) {
   if (remainingItems > 0) {
     for (let i = 0; i < remainingItems; i++) {
       const pseudoBox = document.createElement("div");
-      pseudoBox.className = "media-box pseudo-item";
+      pseudoBox.className = isSuborgScope
+        ? "media-box pseudo-item has-branch"
+        : "media-box pseudo-item";
       mediaGrid.appendChild(pseudoBox);
     }
   }
@@ -541,8 +685,17 @@ function createExtensionSelect() {
 }
 
 function getFilters() {
-  // Always show only Global branch media
-  const branches = globalBranchId ? [globalBranchId] : [];
+  // Org scope: restrict to the Global branch (the global media library).
+  // Suborg scope: use the branch filter selection (empty = all the suborg's
+  // branches, via the backend's suborg_id scoping). Forcing the Global branch
+  // here would intersect to nothing with the suborg filter.
+  const branches = isSuborgScope
+    ? mediaBranchEl
+      ? getSelectedExtensions(mediaBranchEl)
+      : []
+    : globalBranchId
+      ? [globalBranchId]
+      : [];
   const categories = getSelectedExtensions(mediaCategoryEl);
   const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
     (value) => value.toLowerCase(),
@@ -757,7 +910,7 @@ async function confirmDeleteMedia() {
     try {
       showLoadingOverlay(true);
       await genericFetch(
-        `${BASE_URL}/api/documents/${currentlyEditingMedia.id}/?branch_id=${selectedBranchID}`,
+        `${BASE_URL}/api/documents/${currentlyEditingMedia.id}/?branch_id=${branchForMedia(currentlyEditingMedia)}`,
         "DELETE",
       );
       showToast(gettext("Media successfully deleted"), "Success");
@@ -829,7 +982,7 @@ async function editMediaSubmit(event) {
       await handleEditSubmit(
         editMediaElements,
         {
-          branch_id: selectedBranchID,
+          branch_id: branchForMedia(currentlyEditingMedia),
         },
         currentMediaTags,
         currentlyEditingMedia,

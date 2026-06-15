@@ -10,6 +10,7 @@ import {
   searchItems,
   token,
   selectedBranchID,
+  selectedSubOrgID,
   showToast,
   parentOrgID,
   genericFetch,
@@ -606,12 +607,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 async function fetchCategories() {
   return await genericFetch(
-    `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+    `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=slideshow${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
   );
 }
 async function fetchTags() {
   tagsList = await genericFetch(
-    `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+    `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=slideshow${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
   );
   miniSearchTags.removeAll();
   miniSearchTags.addAll(tagsList);

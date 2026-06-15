@@ -5,6 +5,20 @@
 
 /* Manage Tags and Categories Page Styles */
 
+/* The global navbar rule (.nav-link.active) fills active links with a dark
+   $secondary-tab background using !important. On this white page the domain
+   tabs inherit that background, so force readable text colours here. */
+#domain-tabs {
+  .nav-link {
+    color: $secondary;
+  }
+
+  .nav-link:hover,
+  .nav-link.active {
+    color: $white !important;
+  }
+}
+
 /* Table styling */
 .table td {
   vertical-align: middle;

@@ -3,6 +3,7 @@
 import {
   genericFetch,
   selectedBranchID,
+  selectedSubOrgID,
   showToast,
   parentOrgID,
   addDebounceEventListenerToElements,
@@ -769,8 +770,30 @@ async function createUploadedBySelect() {
   const currentBranch = associatedBranches.find(
     (b) => String(b.id) === String(selectedBranchID),
   );
+  const currentSuborgId = currentBranch?.suborganisation?.id;
 
-  // Create priority branches section (Global + Current if different)
+  // The current suborg's "<Suborg> - Shared Assets" branch (suborg logos and
+  // shared template media), identified by the is_shared_assets flag.
+  const sharedAssetsBranch = associatedBranches.find(
+    (b) =>
+      b.is_shared_assets &&
+      currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId),
+  );
+
+  // Only offer branches relevant to the current suborganisation, plus the
+  // organisation-wide Global branch. Other suborgs' branches are never shown
+  // here — listing them only cluttered the picker (and made the shared-assets
+  // branches of every suborg appear identical).
+  const inScope = (b) =>
+    (globalBranch && String(b.id) === String(globalBranch.id)) ||
+    (currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId));
+  const scopedBranches = associatedBranches.filter(inScope);
+
+  // Create priority branches section: Global (org logos), the shared-assets
+  // branch (suborg logos) and the current branch (branch-specific media), all
+  // selected by default so the common sources are immediately available.
   let priorityBranches = [];
   const otherBranches = [];
 
@@ -779,22 +802,28 @@ async function createUploadedBySelect() {
     priorityBranches.push(globalBranch);
   }
 
-  // Add current branch if it exists and is different from Global
+  // Add the shared-assets branch if it exists and isn't already the Global branch
+  if (
+    sharedAssetsBranch &&
+    (!globalBranch || String(sharedAssetsBranch.id) !== String(globalBranch.id))
+  ) {
+    priorityBranches.push(sharedAssetsBranch);
+  }
+
+  // Add current branch if it exists and is different from the above
   if (
     currentBranch &&
-    (!globalBranch || String(currentBranch.id) !== String(globalBranch.id))
+    !priorityBranches.some((b) => String(b.id) === String(currentBranch.id))
   ) {
     priorityBranches.push(currentBranch);
   }
 
-  // Add remaining branches to other section
-  associatedBranches.forEach((branch) => {
-    const isGlobal =
-      globalBranch && String(branch.id) === String(globalBranch.id);
-    const isCurrent =
-      currentBranch && String(branch.id) === String(currentBranch.id);
-
-    if (!isGlobal && !isCurrent) {
+  // Add remaining in-scope branches to other section
+  scopedBranches.forEach((branch) => {
+    const isPriority = priorityBranches.some(
+      (b) => String(b.id) === String(branch.id),
+    );
+    if (!isPriority) {
       otherBranches.push(branch);
     }
   });
@@ -1149,7 +1178,7 @@ export async function refreshCategories() {
   let categories;
   try {
     categories = await genericFetch(
-      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (error) {
     console.error("Failed to fetch categories:", error);
@@ -1391,7 +1420,7 @@ export async function refreshModalTags() {
   let tags;
   try {
     tags = await genericFetch(
-      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (e) {
     console.error("Failed to fetch tags for modal:", e);
@@ -1679,6 +1708,7 @@ function initEventListeners() {
                 tagInput.focus();
                 tagInput.select();
               },
+              "media",
             );
           } else {
             console.warn(
