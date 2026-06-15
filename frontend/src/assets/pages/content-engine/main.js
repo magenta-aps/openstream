@@ -30,6 +30,7 @@ import {
 } from "./modules/core/elementSelector.js";
 import { makeDraggable, makeResizable } from "./modules/core/gridResizer.js";
 import { updateSlideSelector } from "./modules/core/slideSelector.js";
+import { updateSlideshowTitleDisplay } from "./modules/core/slideshowDataManager.js";
 import { playSlideshow } from "./modules/core/slideshowPlayer.js";
 import { addLockIndicatorsToElements } from "./modules/element_formatting/lockElement.js";
 import { buildTemplateListUrl } from "./modules/core/templateEditorNavigation.js";
@@ -98,6 +99,7 @@ registerRenderHooks({
   updateSlideSelector,
   playSlideshow,
   addLockIndicatorsToElements,
+  updateSlideshowTitle: updateSlideshowTitleDisplay,
 });
 
 // Initialize status bar

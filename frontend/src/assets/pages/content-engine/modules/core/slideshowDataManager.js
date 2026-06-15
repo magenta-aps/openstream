@@ -13,6 +13,7 @@ import { openAddSlideModal } from "../modals/unifiedTemplateBrowser.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { suspendPersistedStateNotifications } from "./persistedStateObserver.js";
+import { setDocName } from "./collab/collabBinding.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
@@ -127,6 +128,21 @@ export function setActiveSlideshowId(slideshowId) {
   activeSlideshowId = slideshowId;
 }
 
+/**
+ * Reflect a slideshow rename in the editor title, used to apply a
+ * collaborator's rename live (wired in via renderHooks.updateSlideshowTitle).
+ * Skips while the local user is mid-rename (an <input> is open) so we never
+ * clobber their in-progress edit. Mirrors the formatting applySlideshowData
+ * uses for the initial title.
+ */
+export function updateSlideshowTitleDisplay(name) {
+  if (name == null) return;
+  const titleEl = document.querySelector("#contentEngineTitle");
+  if (!titleEl || titleEl.querySelector("input")) return;
+  const next = autoHyphenate(name);
+  if (titleEl.innerHTML !== next) titleEl.innerHTML = next;
+}
+
 function initEditableSlideshowTitle() {
   const titleEl = document.querySelector("#contentEngineTitle");
   if (!titleEl || titleEl._editableAttached) return;
@@ -160,6 +176,11 @@ function initEditableSlideshowTitle() {
       titleEl.innerHTML = autoHyphenate(newName);
       try {
         await renameSlideshowViaApi(activeSlideshowId, newName);
+        // Mirror the new name into the shared doc so other collaborators see
+        // it live (Django stays the source of truth via the PATCH above). The
+        // doc owns content; this carries the name as a live-notify channel.
+        // No-op when collab is not active.
+        setDocName(newName);
       } catch (err) {
         titleEl.innerHTML = autoHyphenate(currentText);
         showToast(

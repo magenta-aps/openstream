@@ -200,6 +200,24 @@ export function replaceAllSlides(
   return true;
 }
 
+/**
+ * Mirror the slideshow name into the shared doc's meta so a rename propagates
+ * to other collaborators (Django remains the persistence source of truth via
+ * the rename PATCH; this is just the live-notify channel). Written under
+ * LOCAL_ORIGIN, so this client's observer ignores it — the local title is
+ * already updated by the inline editor. Returns false if no binding is active.
+ */
+export function setDocName(name) {
+  if (!activeBinding || name == null) return false;
+  const { ydoc } = activeBinding;
+  const ymeta = ydoc.getMap("meta");
+  if (ymeta.get("name") === name) return true;
+  ydoc.transact(() => {
+    ymeta.set("name", name);
+  }, LOCAL_ORIGIN);
+  return true;
+}
+
 export function startBinding(ydoc) {
   const yslides = ydoc.getArray("slides");
   const ymeta = ydoc.getMap("meta");
@@ -314,6 +332,10 @@ export function startBinding(ydoc) {
         }
       }
       if (dimsChanged) scaleAllSlides();
+      // Reflect a collaborator's slideshow rename in the editor title. The
+      // hook diffs and no-ops when unchanged or while the local user is
+      // mid-rename, so calling it on every remote change is cheap.
+      renderHooks.updateSlideshowTitle(data.name);
     } catch (err) {
       console.error("[collab] failed to apply remote change:", err);
     } finally {

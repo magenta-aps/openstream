@@ -23,6 +23,7 @@ export const renderHooks = {
   updateSlideSelector: () => {},
   playSlideshow: async () => {},
   addLockIndicatorsToElements: () => {},
+  updateSlideshowTitle: () => {},
 };
 
 /**
