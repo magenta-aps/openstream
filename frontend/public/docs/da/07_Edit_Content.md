@@ -229,7 +229,7 @@ Hvordan elementer bevæger sig, når du trækker i dem, indstilles i panelet **S
 - **Gitter:** Inddel slidet i et ønsket antal rækker og kolonner, og snap elementerne til dette gitter, eksempelvis 4x6 *(første værdi er kolonner, anden værdi er rækker)*:   
 ![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
 
-**Slidemargin:** Du kan sætte en margin i pixel på hver side af slidet. Elementerne snapper så inden for denne margin, hvilket hjælper med at holde dit indhold inden for et sikkert område væk fra kanterne.
+**Slidemargin:** Markér **Aktivér/deaktivér margener** for at sætte en margin i pixel på hver side af slidet og holde elementerne inden for den. Det virker i alle bevægelsestilstande — også **Fri** — så elementerne bliver inden for et sikkert område væk fra kanterne, uanset hvordan du flytter dem. Fjern markeringen for at slå marginen fra; sideværdierne huskes, men har ingen effekt, mens den er slået fra.
 
 **Vis gitter:** Markér **Vis gitter** for at se det aktive gitter og margin under redigeringen. Gitteret er kun en hjælp i redigeringen — det vises aldrig på skærmene.
 

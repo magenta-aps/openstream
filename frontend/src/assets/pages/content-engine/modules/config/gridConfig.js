@@ -56,10 +56,21 @@ export function updateSnapStepCSS() {
 }
 
 /**
+ * Whether the slide margin is enabled. When on, elements are kept inside the
+ * margin in every snap mode (Free, Pixel Snap and Grid); when off the margin
+ * has no effect. Toggled by the "Enable/Disable Margins" checkbox.
+ */
+export function isMarginEnforced() {
+  return store.enforceMargin === true;
+}
+
+/**
  * The slide margin (px), sanitized and prevented from collapsing the usable
- * area to nothing.
+ * area to nothing. Returns zero margins when the margin is disabled, so the
+ * grid, usable area and clamps all behave as if no margin were set.
  */
 export function getSlideMargin() {
+  if (!isMarginEnforced()) return { top: 0, right: 0, bottom: 0, left: 0 };
   const m = store.slideMargin || {};
   const side = (v) => Math.max(0, Math.round(Number(v)) || 0);
   let top = side(m.top);
@@ -110,6 +121,15 @@ export function setSlideMargin(partial = {}) {
   persistSlideSettings();
 }
 
+/**
+ * Enable or disable enforcement of the slide margin and refresh the overlay.
+ */
+export function setMarginEnforced(enabled) {
+  store.enforceMargin = Boolean(enabled);
+  updateSnapStepCSS();
+  persistSlideSettings();
+}
+
 // --- per-slide / per-template persistence of the slide settings -------------
 // The grid/margin *values* are saved on each slide (and template) so they
 // round-trip, but the selected snap *mode* (Free / Pixel Snap / Grid) is left
@@ -136,6 +156,7 @@ function getSlideSettingsSnapshot() {
       bottom: clampPx(m.bottom),
       left: clampPx(m.left),
     },
+    marginEnabled: store.enforceMargin === true,
     amount,
     columns: min1(s.amountX),
     rows: min1(s.amountY),
@@ -161,6 +182,12 @@ export function applySlideSettings(settings) {
     bottom: clampPx(m.bottom),
     left: clampPx(m.left),
   };
+
+  // Older slides have no `marginEnabled` flag; treat a non-zero margin as
+  // enabled so their existing behaviour is preserved.
+  const hasMargin = Boolean(m.top || m.right || m.bottom || m.left);
+  store.enforceMargin =
+    src.marginEnabled != null ? Boolean(src.marginEnabled) : hasMargin;
 
   s.amountX =
     src.columns != null
