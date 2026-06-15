@@ -98,6 +98,10 @@ const VISUAL_SLIDE_KEYS = [
   "backgroundSize",
   "backgroundRepeat",
   "backgroundPosition",
+  // Margin / grid / snap settings: applied to the live grid, margin inset and
+  // Slide Settings panel only inside loadSlide (via applySlideSettings), so a
+  // remote change must reload the current slide to take effect on this client.
+  "slideSettings",
 ];
 
 // A slide's non-element, non-local fields (name, duration, activation, bg, ...).
