@@ -33,119 +33,43 @@ let teardownStickyHeader = null;
 let destroyMarquee = null;
 let firstRender = true;
 
-//*** ICS parsing ***//
+//*** Event mapping ***//
 
 /**
- * Unfolds folded lines in ICS content
- * @param {string} raw
- * @returns {string}
+ * Converts a server-side event (from /api/calendar-ics/) into the shape that
+ * renderEvents expects. The backend has already parsed the ICS file and
+ * expanded recurring events, so dates only need to be turned into Date objects.
+ *
+ * For all-day events the backend sends date-only strings ("YYYY-MM-DD") with an
+ * inclusive end date; we build them as local midnight to match the day-bucketing
+ * in renderEvents. Timed events arrive as full ISO 8601 strings (with offset).
+ *
+ * @param {Object} e - Server event: { summary, location, allDay, start, end }
+ * @returns {ICSEvent}
  */
-function unfoldLines(raw) {
-  return raw
-    .replace(/\r\n[ \t]/g, "")
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n");
-}
+function mapServerEvent(e) {
+  const event = {
+    summary: e.summary || "",
+    location: e.location || "",
+    dtstartAllDay: e.allDay,
+    dtendAllDay: e.allDay,
+  };
 
-/**
- * Unescapes a value from ICS format
- * @param {string} value
- * @returns {string}
- */
-function unescapeValue(value) {
-  return value
-    .replace(/\\n/gi, "\n")
-    .replace(/\\,/g, ",")
-    .replace(/\\;/g, ";")
-    .replace(/\\\\/g, "\\");
-}
-
-/**
- * Parses a date from ICS format
- * @param {string} rawValue
- * @returns {Date}
- */
-function parseICSDate(rawValue) {
-  // rawValue may include TZID param: "TZID=Europe/Copenhagen:20260424T100000"
-  // or just the value part after the colon in the original line
-  const valueStr = rawValue.includes(":")
-    ? rawValue.split(":").pop()
-    : rawValue;
-
-  const string = valueStr.trim();
-  if (string.length === 8) {
-    // DATE: YYYYMMDD (all-day event)
-    const year = parseInt(string.slice(0, 4), 10);
-    const month = parseInt(string.slice(4, 6), 10) - 1;
-    const day = parseInt(string.slice(6, 8), 10);
-    return new Date(year, month, day, 0, 0, 0, 0);
-  }
-  if (string.length >= 15) {
-    // DATE-TIME: YYYYMMDDTHHmmss[Z] (event with time)
-    const iso = `${string.slice(0, 4)}-${string.slice(4, 6)}-${string.slice(6, 8)}T${string.slice(9, 11)}:${string.slice(11, 13)}:${string.slice(13, 15)}${string.endsWith("Z") ? "Z" : ""}`;
-    return new Date(iso);
-  }
-  return null;
-}
-
-/**
- * Parses ICS content into an array of events
- * @param {string} raw
- * @returns {ICSEvent[]}
- */
-function parseICS(raw) {
-  const content = unfoldLines(raw);
-  const lines = content.split("\n");
-
-  const events = [];
-  /** @type {ICSEvent} */
-  let current = null;
-
-  for (const line of lines) {
-    if (line === "BEGIN:VEVENT") {
-      current = {};
-    } else if (line === "END:VEVENT") {
-      if (current) {
-        // For all-day events, DTEND is exclusive (next day), so subtract 1 day for display
-        if (current.dtstartAllDay && current.dtend) {
-          current.dtend = new Date(
-            current.dtend.getTime() - 24 * 60 * 60 * 1000,
-          );
-          current.dtendAllDay = true;
-        }
-        events.push(current);
-      }
-      current = null;
-    } else if (current) {
-      const colonIdx = line.indexOf(":");
-      if (colonIdx === -1) continue;
-
-      // Key may include parameters: DTSTART;TZID=Europe/Copenhagen:...
-      const fullKey = line.slice(0, colonIdx);
-      const baseKey = fullKey.split(";")[0].toUpperCase();
-      const params = fullKey.slice(baseKey.length); // Everything after the base key
-      const value = line.slice(colonIdx + 1);
-      const isDateOnly = params.includes("VALUE=DATE");
-
-      switch (baseKey) {
-        case "SUMMARY":
-          current.summary = unescapeValue(value);
-          break;
-        case "DTSTART":
-          current.dtstart = parseICSDate(value, isDateOnly);
-          current.dtstartAllDay = isDateOnly;
-          break;
-        case "DTEND":
-          current.dtend = parseICSDate(value, isDateOnly);
-          break;
-        case "LOCATION":
-          current.location = unescapeValue(value);
-          break;
-      }
+  if (e.allDay) {
+    const [y, m, d] = e.start.split("-").map(Number);
+    event.dtstart = new Date(y, m - 1, d, 0, 0, 0, 0);
+    if (e.end) {
+      const [ey, em, ed] = e.end.split("-").map(Number);
+      event.dtend = new Date(ey, em - 1, ed, 0, 0, 0, 0);
+    } else {
+      event.dtend = null;
     }
+  } else {
+    event.dtstart = new Date(e.start);
+    event.dtend = e.end ? new Date(e.end) : null;
   }
 
-  return events;
+  return event;
 }
 
 //*** Rendering ***//
@@ -410,7 +334,9 @@ async function fetchAndRender() {
   }
 
   try {
-    const url = `${BASE_URL}/api/calendar-ics/?url=${encodeURIComponent(config.icsUrl)}`;
+    // The backend parses the ICS file and expands recurring events within the
+    // maxDays window, so we pass maxDays along and consume the resulting events.
+    const url = `${BASE_URL}/api/calendar-ics/?url=${encodeURIComponent(config.icsUrl)}&maxDays=${config.maxDays}`;
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -420,23 +346,6 @@ async function fetchAndRender() {
     }
 
     const data = await response.json();
-    const raw = data.ics_content || "";
-
-    // Parse and filter events to only include events within the maxDays window
-    const now = new Date();
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
-    const endDate = new Date(today);
-    endDate.setDate(endDate.getDate() + config.maxDays);
-
-    const events = parseICS(raw)
-      .filter((e) => {
-        if (!e.dtstart) return false;
-        // Exclude events that start after the maxDays window
-        if (e.dtstart >= endDate) return false;
-        return true;
-      })
-      .sort((a, b) => a.dtstart - b.dtstart);
 
     // Check if data has changed since last time and only render if so
     const isUpdated = typeof data.updated === "boolean" ? data.updated : true;
@@ -444,6 +353,10 @@ async function fetchAndRender() {
       console.log("ICS data has not changed since last fetch, skipping render");
       return;
     }
+
+    const events = (data.events || [])
+      .map(mapServerEvent)
+      .sort((a, b) => a.dtstart - b.dtstart);
 
     renderEvents(events);
     firstRender = false;
