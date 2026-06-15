@@ -7,7 +7,7 @@ import json
 import threading
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -15,7 +15,9 @@ from zoneinfo import ZoneInfo
 import feedparser
 import pandas as pd
 import pytz
+import recurring_ical_events
 import requests
+from icalendar import Calendar
 from django.apps import apps
 from django.conf import settings
 from django.core.cache import cache
@@ -1142,3 +1144,66 @@ def fetch_ics_data(url):
         return None, {"error": f"Unexpected error: {str(e)}"}
     finally:
         _dns_override.map = None
+
+
+def expand_ics_events(ics_content, window_start, window_end):
+    """Parse ICS content and expand recurring events into concrete occurrences.
+
+    Uses the `recurring-ical-events` library to handle RRULE/RDATE/EXDATE and
+    single-occurrence overrides, returning all occurrences that overlap the
+    [window_start, window_end) range as plain, JSON-serialisable dicts.
+
+    Each event dict has:
+      summary, location: str
+      allDay: bool
+      start, end: ISO 8601 strings. For all-day events these are date-only
+        ("YYYY-MM-DD") and `end` is the inclusive last day (the ICS exclusive
+        DTEND is shifted back by one day to match how the frontend renders).
+
+    @param ics_content: Raw ICS text.
+    @param window_start: datetime.date marking the start of the display window.
+    @param window_end: datetime.date marking the (exclusive) end of the window.
+    @returns: list[dict] sorted ascending by start.
+    """
+    calendar = Calendar.from_ical(ics_content)
+    occurrences = recurring_ical_events.of(calendar).between(window_start, window_end)
+
+    events = []
+    for component in occurrences:
+        start = component.start
+        end = component.end
+        if start is None:
+            continue
+
+        # All-day events use date objects; timed events use datetime objects.
+        all_day = isinstance(start, date) and not isinstance(start, datetime)
+
+        if all_day:
+            start_str = start.isoformat()
+            if end is not None:
+                # ICS DTEND is exclusive for all-day events; shift back a day
+                # so the frontend's inclusive day-bucketing renders it correctly.
+                end_str = (end - timedelta(days=1)).isoformat()
+            else:
+                end_str = start_str
+        else:
+            start_str = start.isoformat()
+            end_str = end.isoformat() if end is not None else None
+
+        events.append(
+            {
+                "summary": str(component.get("SUMMARY", "")),
+                "location": str(component.get("LOCATION", "")),
+                "allDay": all_day,
+                "start": start_str,
+                "end": end_str,
+            }
+        )
+
+    # Normalise all-day (date-only) and timed (datetime) starts to a common,
+    # sortable string so mixed event types order correctly.
+    def _sort_key(event):
+        return event["start"] if "T" in event["start"] else event["start"] + "T00:00:00"
+
+    events.sort(key=_sort_key)
+    return events
