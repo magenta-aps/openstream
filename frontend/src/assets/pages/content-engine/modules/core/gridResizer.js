@@ -10,6 +10,7 @@ import {
   getSnapOrigin,
   getSnapGutter,
   snapSpanSize,
+  isMarginEnforced,
 } from "../config/gridConfig.js";
 import {
   collectAlignmentTargets,
@@ -156,6 +157,15 @@ export function makeDraggable(el, dataObj) {
     newX = aligned.x;
     newY = aligned.y;
 
+    // When the margin is enforced, keep the element inside it (the usable area)
+    // regardless of snap mode — applied last so guides can't nudge it out.
+    if (isMarginEnforced()) {
+      const maxX = Math.max(area.left, area.right - currentWidth);
+      const maxY = Math.max(area.top, area.bottom - currentHeight);
+      newX = Math.max(area.left, Math.min(newX, maxX));
+      newY = Math.max(area.top, Math.min(newY, maxY));
+    }
+
     el.style.left = newX + "px";
     el.style.top = newY + "px";
 
@@ -278,8 +288,17 @@ function makeResizeHandlers(el, dataObj, options, ds) {
   }
 
   // Resize by the pointer delta along the active edge(s) and clamp to the
-  // canvas. `snapping` enables the keep-inside-canvas clamps.
+  // bounds. `snapping` enables the keep-inside-bounds clamps; when the margin is
+  // enforced the bounds are the slide margin (usable area) rather than the canvas.
   function computeRawResize(deltaX, deltaY, snapping, minHeight) {
+    const margin = isMarginEnforced();
+    const area = getUsableArea();
+    const minX = margin ? area.left : 0;
+    const minY = margin ? area.top : 0;
+    const maxX = margin ? area.right : store.emulatedWidth;
+    const maxY = margin ? area.bottom : store.emulatedHeight;
+    const clamp = snapping || margin;
+
     let newLeft = ds.startLeft;
     let newTop = ds.startTop;
     let newWidth = ds.startWidth;
@@ -287,45 +306,40 @@ function makeResizeHandlers(el, dataObj, options, ds) {
 
     if (ds.activeDirection.includes("e")) {
       newWidth = Math.max(1, ds.startWidth + deltaX);
-      if (snapping && newLeft + newWidth > store.emulatedWidth) {
-        newWidth = store.emulatedWidth - newLeft;
+      if (clamp && newLeft + newWidth > maxX) {
+        newWidth = maxX - newLeft;
       }
     }
 
     if (ds.activeDirection.includes("s")) {
       newHeight = Math.max(minHeight, ds.startHeight + deltaY);
-      if (snapping && newTop + newHeight > store.emulatedHeight) {
-        newHeight = store.emulatedHeight - newTop;
+      if (clamp && newTop + newHeight > maxY) {
+        newHeight = maxY - newTop;
       }
     }
 
     if (ds.activeDirection.includes("w")) {
-      newLeft = snapping
-        ? Math.max(0, Math.min(ds.startLeft + deltaX, ds.startRight - 1))
+      newLeft = clamp
+        ? Math.max(minX, Math.min(ds.startLeft + deltaX, ds.startRight - 1))
         : Math.min(ds.startLeft + deltaX, ds.startRight - 1);
       newWidth = ds.startRight - newLeft;
     }
 
     if (ds.activeDirection.includes("n")) {
-      newTop = snapping
+      newTop = clamp
         ? Math.max(
-            0,
+            minY,
             Math.min(ds.startTop + deltaY, ds.startBottom - minHeight),
           )
         : Math.min(ds.startTop + deltaY, ds.startBottom - minHeight);
       newHeight = ds.startBottom - newTop;
     }
 
-    if (snapping) {
-      newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
-      newHeight = Math.max(
-        minHeight,
-        Math.min(newHeight, store.emulatedHeight),
-      );
-      if (newLeft + newWidth > store.emulatedWidth)
-        newLeft = store.emulatedWidth - newWidth;
-      if (newTop + newHeight > store.emulatedHeight)
-        newTop = store.emulatedHeight - newHeight;
+    if (clamp) {
+      newWidth = Math.max(1, Math.min(newWidth, maxX - minX));
+      newHeight = Math.max(minHeight, Math.min(newHeight, maxY - minY));
+      if (newLeft + newWidth > maxX) newLeft = maxX - newWidth;
+      if (newTop + newHeight > maxY) newTop = maxY - newHeight;
     } else {
       newWidth = Math.max(1, newWidth);
       newHeight = Math.max(minHeight, newHeight);

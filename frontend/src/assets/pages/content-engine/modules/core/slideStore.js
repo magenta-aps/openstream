@@ -48,6 +48,9 @@ export const store = {
   // Slide margin (px, in slide coordinate space). Insets the snap grid / usable
   // area from the slide edges, e.g. a 3x5 grid with 10px space to all sides.
   slideMargin: { top: 0, right: 0, bottom: 0, left: 0 },
+  // Whether the slide margin is enforced; when off the margin has no effect.
+  // Toggled by the "Enable/Disable Margins" checkbox, persisted per slide.
+  enforceMargin: false,
 
   selectedVideoId: null,
   selectedImgId: null,
