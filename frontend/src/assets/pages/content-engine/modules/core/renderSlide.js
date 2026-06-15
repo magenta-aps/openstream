@@ -248,6 +248,29 @@ export function updateSlideElement(elementData) {
   _renderSlideElement(elementData, false, gridContainer);
 }
 
+/**
+ * Update only an element's position/size/stacking on its existing DOM node,
+ * without rebuilding it. Used for remote (collab) edits that changed nothing
+ * but geometry: a full updateSlideElement() recreates the node, which reloads
+ * an iframe/embed/video element's content on the other clients. Returns false
+ * if the node isn't present (caller should fall back to updateSlideElement).
+ */
+export function updateSlideElementGeometry(elementData) {
+  if (!elementData || !elementData.id) return false;
+  const previewSlide = document.querySelector(".preview-slide");
+  const gridContainer = previewSlide?.querySelector(
+    ".zoom-wrapper .grid-container",
+  );
+  const node = gridContainer?.querySelector(`#el-${elementData.id}`);
+  if (!node) return false;
+  node.style.left = elementData.gridX + "px";
+  node.style.top = elementData.gridY + "px";
+  node.style.width = elementData.gridWidth + "px";
+  node.style.height = elementData.gridHeight + "px";
+  _renderZIndex(node, elementData);
+  return true;
+}
+
 export function scaleSlide(previewContainer) {
   const zoomInfo = getCurrentZoomInfo();
 
