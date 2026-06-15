@@ -270,6 +270,9 @@ export function startBinding(ydoc) {
       // the doc (e.g. our own just-flushed edits — re-rendering those would
       // reset carets/selection mid-edit).
       const oldSlides = plainSlides();
+      // Remember which slide this client is viewing so a remote add/remove/
+      // reorder can keep it in view by id rather than by positional index.
+      const prevSlideId = oldSlides[store.currentSlideIndex]?.id ?? null;
 
       const dimsChanged =
         (data.preview_width != null &&
@@ -313,6 +316,18 @@ export function startBinding(ydoc) {
       }
 
       if (structural) {
+        // A remote add/remove/reorder shifts positional indices; keep viewing
+        // the same slide by id instead of whatever now sits at the old index.
+        // If our slide was removed, clamp to the nearest valid index.
+        const sameIdx =
+          prevSlideId == null
+            ? -1
+            : store.slides.findIndex((s) => s.id === prevSlideId);
+        store.currentSlideIndex =
+          sameIdx !== -1
+            ? sameIdx
+            : Math.min(store.currentSlideIndex, store.slides.length - 1);
+
         const cur = store.slides[store.currentSlideIndex];
         if (removedEls === null) {
           // Current slide itself changed (slide added/removed/reordered) —
