@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
 # SPDX-License-Identifier: AGPL-3.0-only
 from datetime import datetime, timedelta, timezone as dt_timezone
+from django.utils import timezone as dj_timezone
 from django.utils.text import slugify
 import hashlib
 import logging
@@ -43,6 +44,7 @@ from app.services import (
     DMI_WEATHER_LOCATIONS,
     fetch_rss_data,
     fetch_ics_data,
+    expand_ics_events,
 )
 
 
@@ -830,29 +832,58 @@ class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Number of days to expand events for, clamped to match the frontend.
+        try:
+            max_days = int(request.query_params.get("maxDays", 7))
+        except (TypeError, ValueError):
+            max_days = 7
+        max_days = max(1, min(365, max_days))
+
         url_hash = hashlib.sha256(url.encode()).hexdigest()[:16]
         content_cache_key = f"ics_content_{url_hash}"
         hash_cache_key = f"ics_hash_{url_hash}"
 
+        # The raw ICS is cached (not the expanded events): caching the source
+        # keeps change-detection valid and lets the day-window roll over without
+        # serving stale occurrences.
         cached_content = cache.get(content_cache_key)
         if cached_content is not None:
+            ics_content = cached_content
+            is_updated = False
+            from_cache = True
+        else:
+            ics_content, error = fetch_ics_data(url)
+            if error:
+                return Response(error, status=status.HTTP_502_BAD_GATEWAY)
+
+            # Compute hash of the content to detect changes
+            new_hash = hashlib.sha256(ics_content.encode()).hexdigest()
+            last_hash = cache.get(hash_cache_key)
+            is_updated = last_hash is None or new_hash != last_hash
+
+            cache.set(content_cache_key, ics_content, ICS_CACHE_TTL)
+            # Store the hash indefinitely (no TTL) so we can detect changes across restarts
+            cache.set(hash_cache_key, new_hash)
+            from_cache = False
+
+        # Expand recurring events into concrete occurrences within the window.
+        today = dj_timezone.localdate()
+        # The expansion window is anchored to the SERVER's date (dj_timezone.localdate(),
+        # i.e. the TIME_ZONE setting), but the frontend buckets events into day columns
+        # using the CLIENT's local date. If a player's browser is in a different timezone,
+        # its "today" can differ from the server's by at most one calendar day (max offset
+        # on Earth is +/-14h < 24h). We pad the window by +/-1 day so every event the client
+        # could place in a visible column is guaranteed to be in the response; the frontend
+        # then decides which events actually fall within its local day range.
+        window_start = today - timedelta(days=1)
+        window_end = today + timedelta(days=max_days + 1)
+        try:
+            events = expand_ics_events(ics_content, window_start, window_end)
+        except Exception as exc:
+            logger.warning("Failed to expand ICS events for %s: %s", url, exc)
             return Response(
-                {"ics_content": cached_content, "updated": False, "cached": True}
+                {"error": "Failed to parse calendar data"},
+                status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        ics_content, error = fetch_ics_data(url)
-        if error:
-            return Response(error, status=status.HTTP_502_BAD_GATEWAY)
-
-        # Compute hash of the content to detect changes
-        new_hash = hashlib.sha256(ics_content.encode()).hexdigest()
-        last_hash = cache.get(hash_cache_key)
-        is_updated = last_hash is None or new_hash != last_hash
-
-        cache.set(content_cache_key, ics_content, ICS_CACHE_TTL)
-        # Store the hash indefinitely (no TTL) so we can detect changes across restarts
-        cache.set(hash_cache_key, new_hash)
-
-        return Response(
-            {"ics_content": ics_content, "updated": is_updated, "cached": False}
-        )
+        return Response({"events": events, "updated": is_updated, "cached": from_cache})
