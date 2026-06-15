@@ -21,6 +21,7 @@ import {
   loadSlide,
   scaleAllSlides,
   updateSlideElement,
+  updateSlideElementGeometry,
 } from "../renderSlide.js";
 import { renderHooks } from "../renderHooks.js";
 import { getElementEditorDisposer } from "../../elements/elementRendererRegistry.js";
@@ -76,6 +77,31 @@ function changedElementIdsForCurrentSlide(oldSlides, newSlides) {
   (newSlide.elements || []).forEach((ne) => {
     if (!jsonEqual(oldById.get(ne.id), ne)) changed.add(ne.id);
   });
+  return changed;
+}
+
+// Element fields that map to the container's position/size/stacking only, and
+// can be applied to the existing DOM node without rebuilding it. A remote edit
+// that changed nothing else is updated in place so an iframe/embed/video
+// element doesn't reload on this client (see updateSlideElementGeometry).
+const GEOMETRY_ONLY_KEYS = new Set([
+  "gridX",
+  "gridY",
+  "gridWidth",
+  "gridHeight",
+  "zIndex",
+]);
+
+// True if oldEl and newEl differ ONLY in geometry/stacking fields (and at least
+// one such field actually changed).
+function onlyGeometryChanged(oldEl, newEl) {
+  let changed = false;
+  const keys = new Set([...Object.keys(oldEl), ...Object.keys(newEl)]);
+  for (const k of keys) {
+    if (jsonEqual(oldEl[k], newEl[k])) continue;
+    if (!GEOMETRY_ONLY_KEYS.has(k)) return false;
+    changed = true;
+  }
   return changed;
 }
 
@@ -350,8 +376,21 @@ export function startBinding(ydoc) {
       } else {
         if (changedElementIds && changedElementIds.size) {
           const cur = store.slides[store.currentSlideIndex];
+          const oldCur = oldSlides[store.currentSlideIndex];
+          const oldById = new Map(
+            (oldCur?.elements || []).map((e) => [e.id, e]),
+          );
           (cur?.elements || []).forEach((el) => {
-            if (changedElementIds.has(el.id)) updateSlideElement(el);
+            if (!changedElementIds.has(el.id)) return;
+            const oldEl = oldById.get(el.id);
+            // A move/resize/restack-only change updates the existing node's
+            // geometry in place; recreating it (updateSlideElement) would reload
+            // an iframe/embed/video element's content. Any other field change
+            // falls back to a full re-render.
+            if (oldEl && onlyGeometryChanged(oldEl, el)) {
+              if (updateSlideElementGeometry(el)) return;
+            }
+            updateSlideElement(el);
           });
         }
         if (metaChanged) {
