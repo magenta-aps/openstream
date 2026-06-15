@@ -9,7 +9,6 @@ import { isElementLocked } from "../element_formatting/lockElement.js";
 import {
   guardElementEdit,
   isElementLockedByOther,
-  slideHasLockedElements,
 } from "./collab/collabLocks.js";
 import {
   replaceElementWithType,
@@ -732,7 +731,7 @@ function setupAlwaysOnTopToggle({ checkbox, elData, state }) {
   });
 }
 
-function recalculateAlwaysOnTopZIndices(elements) {
+function recalculateAlwaysOnTopZIndices(elements, shouldSkip) {
   if (!Array.isArray(elements)) return [];
 
   const alwaysOnTopElements = elements
@@ -758,6 +757,10 @@ function recalculateAlwaysOnTopZIndices(elements) {
     const offset = perPriorityOffsets.get(tier) || 0;
     perPriorityOffsets.set(tier, offset + 1);
     const newZIndex = base + offset + 1;
+
+    // Don't restack an element another collaborator is editing; keep its
+    // zIndex (the offset slot above is still consumed so the rest stay unique).
+    if (shouldSkip && shouldSkip(element)) return;
 
     if ((Number(element.zIndex) || 0) !== newZIndex) {
       element.zIndex = newZIndex;
@@ -1128,17 +1131,6 @@ function initSortable(container, state) {
 
         if (!ids.length || !state.slide) return;
 
-        // The z-order rewrite below touches every element in the slide;
-        // don't pull elements out from under another user's edit.
-        if (slideHasLockedElements(state.slide)) {
-          showToast(
-            gettext("Another user is editing an element on this slide."),
-            "Info",
-          );
-          state.rerender();
-          return;
-        }
-
         safePushCurrentSlideState();
 
         const elementsMap = buildElementsMapForSortable(state);
@@ -1147,6 +1139,12 @@ function initSortable(container, state) {
         ids.forEach((id, index) => {
           const element = elementsMap.get(id);
           if (!element) return;
+
+          // The z-order rewrite touches every element on the slide. Skip any
+          // element another collaborator is editing — restacking it would be a
+          // concurrent write to a locked element. The rest still reorder; the
+          // locked element keeps its current zIndex until its editor releases.
+          if (isElementLockedByOther(element)) return;
 
           const newZIndex = ids.length - index;
           if ((Number(element.zIndex) || 0) !== newZIndex) {
@@ -1157,6 +1155,7 @@ function initSortable(container, state) {
 
         const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(
           state.elements,
+          isElementLockedByOther,
         );
         alwaysOnTopUpdates.forEach((element) => {
           changedElements.set(element.id, element);
