@@ -1,7 +1,7 @@
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
-import { queryParams } from "../../../../utils/utils.js";
+import { queryParams, shouldBlockDelete } from "../../../../utils/utils.js";
 import {
   hideResizeHandles,
   removeGradientWrapper,
@@ -12,14 +12,6 @@ let deleteLock = false;
 
 export function initDeleteElement() {
   document.addEventListener("keydown", handleDeleteKeydown);
-}
-
-/** Whether focus is in a text field, where Delete/Backspace should edit text. */
-function isTypingTarget(activeElement) {
-  return Boolean(
-    activeElement &&
-      (activeElement.tagName === "INPUT" || activeElement.isContentEditable),
-  );
 }
 
 /** Remove the element from the store: from every slide if persistent, else the current slide. */
@@ -95,7 +87,9 @@ function handleDeleteKeydown(e) {
     return;
   }
 
-  if (isTypingTarget(document.activeElement)) {
+  // Only yield to fields where Delete/Backspace edit text; a focused slider,
+  // checkbox or button doesn't use Delete, so let it remove the element.
+  if (shouldBlockDelete(document.activeElement)) {
     return;
   }
 
