@@ -105,6 +105,21 @@ function onlyGeometryChanged(oldEl, newEl) {
   return changed;
 }
 
+// Re-render one element that a remote change modified. A move/resize/restack-
+// only change updates the existing node's geometry in place (recreating it
+// would reload an iframe/embed/video element's content); any other field
+// change falls back to a full re-render.
+function rerenderChangedElement(oldEl, el) {
+  if (
+    oldEl &&
+    onlyGeometryChanged(oldEl, el) &&
+    updateSlideElementGeometry(el)
+  ) {
+    return;
+  }
+  updateSlideElement(el);
+}
+
 // Elements present on the current slide before but gone after. Returns null if
 // the slide at the current index is no longer the same slide (identity change),
 // signalling the caller to do a full canvas reload instead of surgical removal.
@@ -382,17 +397,27 @@ export function startBinding(ydoc) {
           );
           (cur?.elements || []).forEach((el) => {
             if (!changedElementIds.has(el.id)) return;
-            const oldEl = oldById.get(el.id);
-            // A move/resize/restack-only change updates the existing node's
-            // geometry in place; recreating it (updateSlideElement) would reload
-            // an iframe/embed/video element's content. Any other field change
-            // falls back to a full re-render.
-            if (oldEl && onlyGeometryChanged(oldEl, el)) {
-              if (updateSlideElementGeometry(el)) return;
-            }
-            updateSlideElement(el);
+            rerenderChangedElement(oldById.get(el.id), el);
           });
         }
+        // Persistent elements live on one slide but render on every slide's
+        // canvas, so the current-slide diff above misses edits to them when we
+        // are viewing a different slide. Re-render any persistent element that
+        // changed on another slide.
+        const curId = store.slides[store.currentSlideIndex]?.id;
+        const oldAllById = new Map();
+        oldSlides.forEach((s) =>
+          (s.elements || []).forEach((e) => oldAllById.set(e.id, e)),
+        );
+        store.slides.forEach((s) => {
+          if (s.id === curId) return; // current slide handled above
+          (s.elements || []).forEach((el) => {
+            if (!el.isPersistent) return;
+            const oldEl = oldAllById.get(el.id);
+            if (jsonEqual(oldEl, el)) return;
+            rerenderChangedElement(oldEl, el);
+          });
+        });
         if (metaChanged) {
           // Slide name/duration/badges live in the slide selector.
           renderHooks.updateSlideSelector();
