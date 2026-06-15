@@ -1029,3 +1029,85 @@ export function comparePositionThenName(a, b) {
   if (posA !== posB) return posA - posB;
   return a.name.localeCompare(b.name);
 }
+
+// Per-<input>-type policy for editor keyboard shortcuts. Each row says whether a
+// focused control of that type should block the move and delete shortcuts — i.e.
+// whether the control consumes those keys itself:
+//   - arrows: arrow keys move a caret / step a value / nudge a slider here.
+//   - del:    Delete/Backspace edit the field's text here.
+// Toggles and buttons (checkbox, radio, …) use neither, so they block nothing —
+// that's what lets a settings checkbox holding focus stop swallowing shortcuts.
+const INPUT_KEY_RULES = [
+  // type              arrows  del
+  // Text-entry fields: caret navigation (arrows) + text editing (Delete) both.
+  { type: "text", arrows: true, del: true },
+  { type: "search", arrows: true, del: true },
+  { type: "url", arrows: true, del: true },
+  { type: "tel", arrows: true, del: true },
+  { type: "email", arrows: true, del: true },
+  { type: "password", arrows: true, del: true },
+  { type: "number", arrows: true, del: true },
+  // Segmented date/time editors: arrows step the focused segment, Delete/
+  // Backspace clears it — so both keys belong to the control.
+  { type: "date", arrows: true, del: true },
+  { type: "time", arrows: true, del: true },
+  { type: "datetime-local", arrows: true, del: true },
+  { type: "month", arrows: true, del: true },
+  { type: "week", arrows: true, del: true },
+  // Slider and radio group: arrows adjust/navigate, Delete does nothing.
+  { type: "range", arrows: true, del: false },
+  { type: "radio", arrows: true, del: false },
+  // Activated by space/enter (toggles, buttons, the color swatch, file picker):
+  // neither arrows nor Delete do anything, so they must not block shortcuts.
+  { type: "checkbox", arrows: false, del: false },
+  { type: "color", arrows: false, del: false },
+  { type: "button", arrows: false, del: false },
+  { type: "submit", arrows: false, del: false },
+  { type: "reset", arrows: false, del: false },
+  { type: "image", arrows: false, del: false },
+  { type: "file", arrows: false, del: false },
+];
+
+const INPUT_KEY_RULE_BY_TYPE = new Map(
+  INPUT_KEY_RULES.map((rule) => [rule.type, rule]),
+);
+
+// <textarea> and contenteditable are full text editors: both keys edit content.
+const TEXT_EDITOR_RULE = { arrows: true, del: true };
+
+// <select>: arrows change the selected option; Delete does nothing.
+const SELECT_RULE = { arrows: true, del: false };
+
+// Unknown/unlisted <input> types render as a text input per the HTML spec, so
+// treat them as text-editing (block both) rather than risk a stray move/delete.
+const INPUT_RULE_DEFAULT = TEXT_EDITOR_RULE;
+
+// Non-field targets (canvas, body, …) capture nothing.
+const NO_BLOCK_RULE = { arrows: false, del: false };
+
+/**
+ * Resolve the key-blocking policy for the currently focused node: which editor
+ * shortcuts it consumes and so must not fire on the canvas. <textarea> and
+ * contenteditable are text editors; <select> navigates with arrows; <input>
+ * uses the per-type table above; anything else blocks nothing.
+ */
+function resolveKeyRule(node) {
+  if (!node) return NO_BLOCK_RULE;
+  if (node.isContentEditable) return TEXT_EDITOR_RULE;
+  if (node.tagName === "TEXTAREA") return TEXT_EDITOR_RULE;
+  if (node.tagName === "SELECT") return SELECT_RULE;
+  if (node.tagName === "INPUT") {
+    return INPUT_KEY_RULE_BY_TYPE.get(node.type) || INPUT_RULE_DEFAULT;
+  }
+  return NO_BLOCK_RULE;
+}
+
+/** True when `node` consumes arrow keys, so the move shortcut must yield to it. */
+export function shouldBlockArrowKeys(node) {
+  return resolveKeyRule(node).arrows;
+}
+
+/** True when `node` edits text with Delete/Backspace, so the delete shortcut must yield to it. */
+export function shouldBlockDelete(node) {
+  return resolveKeyRule(node).del;
+}
