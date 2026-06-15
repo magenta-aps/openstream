@@ -7,6 +7,7 @@ import {
   removeGradientWrapper,
   resetElementToolbarIndicators,
 } from "./elementSelector.js";
+import { releaseLock } from "./collab/collabLocks.js";
 
 let deleteLock = false;
 
@@ -75,6 +76,14 @@ function clearSelectionAfterDelete() {
 
   store.selectedElement = null;
   store.selectedElementData = null;
+
+  // Collab: drop this client's lock on the just-deleted element. The delete
+  // path clears selection directly (not via deselectElement), so without this
+  // the lock would survive in awareness and re-attach to the element if it is
+  // restored by undo — leaving it shown as locked to other users. No-op when
+  // collab is off.
+  releaseLock();
+
   document
     .querySelectorAll(".element-type-toolbar")
     .forEach((toolbar) => toolbar.classList.replace("d-flex", "d-none"));
