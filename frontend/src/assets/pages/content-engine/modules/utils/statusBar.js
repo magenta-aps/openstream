@@ -17,6 +17,7 @@ import {
   getDefaultSnapAmount,
   updateSnapStepCSS,
   setSlideMargin,
+  setMarginEnforced,
   persistSlideSettings,
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
@@ -24,6 +25,17 @@ import { createToggleButton, createDropdown } from "./domUtils.js";
 import { attachSidebarToggleHandler } from "../core/sidebarUtils.js";
 import { showColorPalette } from "./colorUtils.js";
 import { displayMediaModal } from "../modals/mediaModal.js";
+import {
+  isTemplateAuthoringMode,
+  isSlideSettingLocked,
+  guardSlideSetting,
+  setSlideLock,
+  getSlideLock,
+  hasParentSlideLock,
+  getAllowedMovementModes,
+  isMovementModeAllowed,
+  MOVEMENT_MODES,
+} from "../core/settingsLockUtils.js";
 // Imported lazily-used: refreshSlideBackground is only called inside event
 // handlers, so the renderSlide <-> statusBar import cycle resolves fine.
 import { refreshSlideBackground } from "../core/renderSlide.js";
@@ -40,9 +52,17 @@ let bgColorSwatch = null;
 let bgImageOptions = null;
 let bgImagePreview = null;
 let bgImageChooseBtn = null;
+let bgRemoveBtn = null;
 let bgFitSelect = null;
 let bgRepeatSelect = null;
 let bgPositionSelect = null;
+
+// Template-lock authoring controls (only built in template_editor /
+// suborg_templates modes). `lockToggles` maps a setting key to its checkbox so
+// applyAuthoringLockDisabledState() can re-sync them per slide;
+// `movementModeCheckboxes` are the "Allowed movement modes" boxes.
+const lockToggles = {};
+let movementModeCheckboxes = [];
 
 // Defaults applied when a slide has an image but no explicit choice yet — match
 // the fallbacks used when the canvas renders the background (see renderSlide).
@@ -54,6 +74,18 @@ const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
 
 function getCurrentSlide() {
   return store.slides?.[store.currentSlideIndex] || null;
+}
+
+/**
+ * Commit a snap-amount change (pixel step or grid divisions/spacing) unless the
+ * template locks it. Guards only the *value* writes, not the mode switch
+ * (applySnapMode sets the unit directly), so switching modes still works.
+ */
+function commitSnapSetting(lockKey, partial) {
+  const slide = getCurrentSlide();
+  if (!guardSlideSetting(slide, lockKey, () => updateSnapAmountOptions()))
+    return;
+  setSnapSettings(partial);
 }
 
 // Zoom state
@@ -161,6 +193,285 @@ function createAutosaveStatus(leftSection) {
   leftSection.appendChild(container);
 }
 
+/** A section heading for the Slide Settings panel, used to group the controls. */
+function createSectionTitle(text) {
+  const title = document.createElement("div");
+  title.className = "slide-settings-section-title";
+  title.textContent = text;
+  return title;
+}
+
+/**
+ * A small "lock this setting" switch shown only while authoring a template.
+ * Toggling it records/removes a lock on the current slide (`slide.settingsLocks`)
+ * via setSlideLock; in a suborg template a parent-inherited lock can't be undone.
+ * Returns null outside template-authoring modes so callers can skip appending.
+ */
+function createSectionLockToggle(key, labelText) {
+  if (!isTemplateAuthoringMode()) return null;
+
+  const label = document.createElement("label");
+  label.className = "slide-setting-lock-toggle";
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "form-check-input";
+  checkbox.dataset.lockKey = key;
+
+  const icon = document.createElement("span");
+  icon.className = "material-symbols-outlined small-icon";
+  icon.textContent = "lock_person";
+
+  const text = document.createElement("span");
+  text.textContent = labelText;
+
+  checkbox.addEventListener("change", () => {
+    const slide = getCurrentSlide();
+    if (!slide) return;
+    if (hasParentSlideLock(slide, key) && !checkbox.checked) {
+      checkbox.checked = true;
+      showToast(
+        gettext(
+          "Cannot unlock this slide setting - it is locked by the parent global template",
+        ),
+        "Warning",
+      );
+      return;
+    }
+    setSlideLock(slide, key, checkbox.checked);
+    applyAuthoringLockDisabledState();
+  });
+
+  lockToggles[key] = checkbox;
+  label.appendChild(checkbox);
+  label.appendChild(icon);
+  label.appendChild(text);
+  return label;
+}
+
+/**
+ * The "Allowed movement modes" authoring control: a checkbox per movement mode
+ * (Free / Pixel Snap / Grid) restricting which radios an end-user may pick.
+ * Checking all three means "no restriction" (the lock is removed). Shown only
+ * while authoring a template.
+ */
+function createAllowedModesControl() {
+  if (!isTemplateAuthoringMode()) return null;
+
+  const wrap = document.createElement("div");
+  wrap.className = "slide-allowed-modes";
+
+  const heading = document.createElement("div");
+  heading.className = "slide-setting-lock-heading";
+  const icon = document.createElement("span");
+  icon.className = "material-symbols-outlined small-icon";
+  icon.textContent = "lock_person";
+  const headingText = document.createElement("span");
+  headingText.textContent = gettext("Allowed movement modes");
+  heading.appendChild(icon);
+  heading.appendChild(headingText);
+  wrap.appendChild(heading);
+
+  const labels = {
+    free: pgettext("unrestricted", "Free"),
+    pixels: gettext("Pixel Snap"),
+    grid: gettext("Grid"),
+  };
+
+  movementModeCheckboxes = [];
+  MOVEMENT_MODES.forEach((mode) => {
+    const row = document.createElement("label");
+    row.className = "slide-allowed-mode-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "form-check-input";
+    checkbox.value = mode;
+    checkbox.addEventListener("change", onAllowedModeChange);
+    const text = document.createElement("span");
+    text.textContent = labels[mode];
+    row.appendChild(checkbox);
+    row.appendChild(text);
+    wrap.appendChild(row);
+    movementModeCheckboxes.push(checkbox);
+  });
+
+  return wrap;
+}
+
+function onAllowedModeChange() {
+  const slide = getCurrentSlide();
+  if (!slide) return;
+  if (hasParentSlideLock(slide, "movementModes")) {
+    syncAllowedModesControl();
+    showToast(
+      gettext(
+        "Cannot unlock this slide setting - it is locked by the parent global template",
+      ),
+      "Warning",
+    );
+    return;
+  }
+  const checked = movementModeCheckboxes
+    .filter((cb) => cb.checked)
+    .map((cb) => cb.value);
+  if (!checked.length) {
+    // At least one mode must stay available — revert this uncheck.
+    syncAllowedModesControl();
+    showToast(gettext("At least one movement mode must be allowed."), "Info");
+    return;
+  }
+  if (checked.length === MOVEMENT_MODES.length) {
+    setSlideLock(slide, "movementModes", false);
+  } else {
+    setSlideLock(slide, "movementModes", true, { allowed: checked });
+  }
+  syncAllowedModesControl();
+}
+
+/** Re-sync the "Allowed movement modes" checkboxes from the current slide. */
+function syncAllowedModesControl() {
+  if (!movementModeCheckboxes.length) return;
+  const slide = getCurrentSlide();
+  const allowed = getAllowedMovementModes(slide);
+  const parentLocked = hasParentSlideLock(slide, "movementModes");
+  movementModeCheckboxes.forEach((cb) => {
+    cb.checked = allowed.includes(cb.value);
+    cb.disabled = parentLocked;
+  });
+}
+
+/**
+ * Re-sync every authoring lock toggle from the current slide: reflect the saved
+ * lock state and disable toggles whose lock is inherited from the parent
+ * template (immutable in a suborg template). No-op outside authoring modes.
+ */
+function applyAuthoringLockDisabledState() {
+  if (!isTemplateAuthoringMode()) return;
+  const slide = getCurrentSlide();
+  Object.entries(lockToggles).forEach(([key, checkbox]) => {
+    if (!checkbox) return;
+    checkbox.checked = !!getSlideLock(slide, key)?.locked;
+    checkbox.disabled = hasParentSlideLock(slide, key);
+  });
+  syncAllowedModesControl();
+}
+
+/**
+ * Enforce the current slide's locks on the panel controls (edit + suborg modes;
+ * a no-op in template_editor since isSlideSettingLocked returns false there).
+ * Runs after the value-sync so it can disable freshly-rebuilt amount controls.
+ */
+function applyEnforcementState() {
+  const slide = getCurrentSlide();
+
+  if (bgColorSwatch) {
+    bgColorSwatch.disabled = isSlideSettingLocked(slide, "bgColor");
+  }
+  const imageLocked = isSlideSettingLocked(slide, "bgImage");
+  [
+    bgImageChooseBtn,
+    bgRemoveBtn,
+    bgFitSelect,
+    bgRepeatSelect,
+    bgPositionSelect,
+  ].forEach((el) => {
+    if (el) el.disabled = imageLocked;
+  });
+
+  // Movement-mode radios: disable any mode not allowed; force-switch the session
+  // mode if the current one is disallowed.
+  const movementEnforced = isSlideSettingLocked(slide, "movementModes");
+  const radios = snapControlsContainer
+    ? snapControlsContainer.querySelectorAll(".snap-mode-radio-input")
+    : [];
+  radios.forEach((radio) => {
+    radio.disabled =
+      movementEnforced && !isMovementModeAllowed(slide, radio.value);
+  });
+  if (movementEnforced && !isMovementModeAllowed(slide, getSnapMode())) {
+    const allowed = getAllowedMovementModes(slide);
+    if (allowed.length) applySnapMode(allowed[0]);
+  }
+
+  // Pixel-step / grid-division amount controls: disable when the mode currently
+  // shown is locked.
+  const mode = getSnapMode();
+  let amountLocked = false;
+  if (mode === "grid") amountLocked = isSlideSettingLocked(slide, "grid");
+  else if (mode === "pixels")
+    amountLocked = isSlideSettingLocked(slide, "pixelSnap");
+  if (snapDropdownContainer) {
+    snapDropdownContainer.classList.toggle("locked-by-template", amountLocked);
+    snapDropdownContainer
+      .querySelectorAll("input, select, button")
+      .forEach((el) => {
+        el.disabled = amountLocked;
+      });
+  }
+}
+
+/**
+ * The collapsible "Template locks" section, appended at the bottom of the panel
+ * in template-authoring modes only. Gathers every lock control (previously
+ * scattered through the other sections) into one place so the panel stays
+ * uncluttered for normal editing. Default collapsed (native <details>).
+ */
+function createLockSection(panel) {
+  if (!isTemplateAuthoringMode()) return;
+
+  const details = document.createElement("details");
+  details.className = "slide-settings-section slide-locks-section";
+
+  const summary = document.createElement("summary");
+  summary.className = "slide-settings-section-title slide-locks-summary";
+  const summaryIcon = document.createElement("span");
+  summaryIcon.className = "material-symbols-outlined small-icon";
+  summaryIcon.textContent = "lock";
+  const summaryText = document.createElement("span");
+  summaryText.textContent = gettext("Template locks");
+  const chevron = document.createElement("span");
+  chevron.className =
+    "material-symbols-outlined small-icon slide-locks-chevron";
+  chevron.textContent = "expand_more";
+  summary.appendChild(summaryIcon);
+  summary.appendChild(summaryText);
+  summary.appendChild(chevron);
+  details.appendChild(summary);
+
+  const body = document.createElement("div");
+  body.className = "slide-locks-body";
+
+  const addGroup = (label, ...controls) => {
+    const groupLabel = document.createElement("div");
+    groupLabel.className = "slide-locks-group-label";
+    groupLabel.textContent = label;
+    body.appendChild(groupLabel);
+    controls.forEach((control) => {
+      if (control) body.appendChild(control);
+    });
+  };
+
+  addGroup(
+    gettext("Background"),
+    createSectionLockToggle("bgColor", gettext("Lock background color")),
+    createSectionLockToggle("bgImage", gettext("Lock background image")),
+  );
+  addGroup(
+    gettext("Margins"),
+    createSectionLockToggle("forceMargins", gettext("Force enable margins")),
+    createSectionLockToggle("marginValues", gettext("Lock margin settings")),
+  );
+  addGroup(
+    gettext("Movement"),
+    createAllowedModesControl(),
+    createSectionLockToggle("pixelSnap", gettext("Lock pixel snap step")),
+    createSectionLockToggle("grid", gettext("Lock grid settings")),
+  );
+
+  details.appendChild(body);
+  panel.appendChild(details);
+}
+
 function createSnapControls() {
   if (
     queryParams.mode !== "edit" &&
@@ -183,7 +494,8 @@ function createSnapControls() {
   createBackgroundControls(panel);
 
   snapControlsContainer = document.createElement("div");
-  snapControlsContainer.className = "snap-controls";
+  snapControlsContainer.className = "snap-controls slide-settings-section";
+  snapControlsContainer.appendChild(createSectionTitle(gettext("Movement")));
 
   // Snap mode: Free / Pixel Snap / Grid as radio buttons, each on its own line.
   const radioGroup = document.createElement("div");
@@ -217,6 +529,12 @@ function createSnapControls() {
   snapDropdownContainer = document.createElement("div");
   snapDropdownContainer.className = "snap-dropdown-container";
   snapControlsContainer.appendChild(snapDropdownContainer);
+
+  // Grid display section: toggle the grid overlay and its line colour.
+  const gridDisplaySection = document.createElement("div");
+  gridDisplaySection.className =
+    "slide-settings-section slide-grid-display-controls";
+  gridDisplaySection.appendChild(createSectionTitle(gettext("Grid")));
 
   // Show grid lines checkbox
   const showGridLabel = document.createElement("label");
@@ -257,14 +575,16 @@ function createSnapControls() {
   gridLineColorRow.select.value = store.gridLineColor || "dark";
   gridLineColorRow.row.classList.add("snap-grid-line-color-row");
 
+  gridDisplaySection.appendChild(showGridLabel);
+  gridDisplaySection.appendChild(gridLineColorRow.row);
+
+  // Panel sections, top to bottom: Background, Movement, Margin, Grid display —
+  // each visually separated (see .slide-settings-section). The template-lock
+  // controls live in their own collapsible section at the bottom.
   panel.appendChild(snapControlsContainer);
-
   createMarginControls(panel);
-
-  // "Show grid" and its line-colour option sit at the very bottom of the panel,
-  // below the margin inputs.
-  panel.appendChild(showGridLabel);
-  panel.appendChild(gridLineColorRow.row);
+  panel.appendChild(gridDisplaySection);
+  createLockSection(panel);
 
   // Reveal the docked sidebar (hidden by default so it never shows in the
   // slideshow player) and wire its collapse handle like the other sidebars.
@@ -276,6 +596,9 @@ function createSnapControls() {
 
   updateSnapAmountOptions();
   updateSnapControlsUI();
+  // Reflect the initial slide's locks on the freshly-built panel.
+  applyAuthoringLockDisabledState();
+  applyEnforcementState();
 }
 
 // Toggle white ("light") vs dark grid lines on the live grid overlay, per the
@@ -287,15 +610,31 @@ function applyGridLineColor() {
 }
 
 // Slide margin inputs (Top / Right / Bottom / Left), which inset the snap grid
-// and usable area from the slide edges.
+// and usable area from the slide edges. A checkbox enables/disables the margin
+// independently of the snap mode: when enabled, elements are kept inside the
+// margin in every mode (Free, Pixel Snap and Grid); when disabled it has no
+// effect and the side inputs are greyed out.
 function createMarginControls(panel) {
   const wrap = document.createElement("div");
-  wrap.className = "slide-margin-controls";
+  wrap.className = "slide-margin-controls slide-settings-section";
 
-  const heading = document.createElement("small");
-  heading.className = "snap-amount-label text-muted";
-  heading.textContent = gettext("Slide margin (px)");
-  wrap.appendChild(heading);
+  wrap.appendChild(createSectionTitle(gettext("Slide margin (px)")));
+
+  // Enable/disable the margin. Stored alongside the margin values per slide.
+  const enableLabel = document.createElement("label");
+  enableLabel.className = "snap-margin-enable-label";
+
+  const enableCheckbox = document.createElement("input");
+  enableCheckbox.type = "checkbox";
+  enableCheckbox.className = "form-check-input snap-margin-enable-checkbox";
+  enableCheckbox.checked = store.enforceMargin === true;
+
+  const enableText = document.createElement("span");
+  enableText.textContent = gettext("Enable/Disable Margins");
+
+  enableLabel.appendChild(enableCheckbox);
+  enableLabel.appendChild(enableText);
+  wrap.appendChild(enableLabel);
 
   const sides = [
     { key: "top", label: gettext("Top") },
@@ -303,6 +642,8 @@ function createMarginControls(panel) {
     { key: "bottom", label: gettext("Bottom") },
     { key: "left", label: gettext("Left") },
   ];
+
+  const marginInputs = [];
 
   sides.forEach(({ key, label }) => {
     const row = document.createElement("div");
@@ -318,7 +659,15 @@ function createMarginControls(panel) {
     input.className = "snap-grid-input slide-margin-input";
     input.dataset.side = key;
     input.value = store.slideMargin?.[key] ?? 0;
+    input.disabled = store.enforceMargin !== true;
     input.addEventListener("change", () => {
+      const slide = getCurrentSlide();
+      if (
+        !guardSlideSetting(slide, "marginValues", () => {
+          input.value = store.slideMargin?.[key] ?? 0;
+        })
+      )
+        return;
       const val = Math.max(0, Math.round(Number(input.value)) || 0);
       input.value = val;
       setSlideMargin({ [key]: val });
@@ -327,6 +676,21 @@ function createMarginControls(panel) {
     row.appendChild(rowLabel);
     row.appendChild(input);
     wrap.appendChild(row);
+    marginInputs.push(input);
+  });
+
+  enableCheckbox.addEventListener("change", () => {
+    const slide = getCurrentSlide();
+    if (
+      !guardSlideSetting(slide, "forceMargins", () => {
+        enableCheckbox.checked = store.enforceMargin === true;
+      })
+    )
+      return;
+    setMarginEnforced(enableCheckbox.checked);
+    marginInputs.forEach((input) => {
+      input.disabled = !enableCheckbox.checked;
+    });
   });
 
   panel.appendChild(wrap);
@@ -365,12 +729,9 @@ function createSelectRow(labelText, options, onChange) {
 
 function createBackgroundControls(panel) {
   const wrap = document.createElement("div");
-  wrap.className = "slide-bg-controls";
+  wrap.className = "slide-bg-controls slide-settings-section";
 
-  const heading = document.createElement("small");
-  heading.className = "snap-amount-label text-muted";
-  heading.textContent = gettext("Background");
-  wrap.appendChild(heading);
+  wrap.appendChild(createSectionTitle(gettext("Background")));
 
   // --- Background colour: a swatch that opens the shared colour palette. ---
   const colorRow = document.createElement("div");
@@ -390,6 +751,12 @@ function createBackgroundControls(panel) {
       (color) => {
         const slide = getCurrentSlide();
         if (!slide) return;
+        if (
+          !guardSlideSetting(slide, "bgColor", () =>
+            updateBgColorSwatch(slide.backgroundColor),
+          )
+        )
+          return;
         // A null colour (the palette's "Remove Color") clears back to the
         // transparent default.
         slide.backgroundColor = color || "transparent";
@@ -414,6 +781,7 @@ function createBackgroundControls(panel) {
       showToast(gettext("Please select a slide first!"), "Info");
       return;
     }
+    if (!guardSlideSetting(slide, "bgImage")) return;
     displayMediaModal(
       1,
       (imageId) => {
@@ -488,15 +856,16 @@ function createBackgroundControls(panel) {
   bgPositionSelect = position.select;
   bgImageOptions.appendChild(position.row);
 
-  const removeBtn = document.createElement("button");
-  removeBtn.type = "button";
-  removeBtn.className = "btn btn-sm btn-outline-danger w-100 mt-1";
-  removeBtn.innerHTML = `<i class="material-symbols-outlined align-middle me-1">no_photography</i>${gettext(
+  bgRemoveBtn = document.createElement("button");
+  bgRemoveBtn.type = "button";
+  bgRemoveBtn.className = "btn btn-sm btn-outline-danger w-100 mt-1";
+  bgRemoveBtn.innerHTML = `<i class="material-symbols-outlined align-middle me-1">no_photography</i>${gettext(
     "Remove image",
   )}`;
-  removeBtn.addEventListener("click", () => {
+  bgRemoveBtn.addEventListener("click", () => {
     const slide = getCurrentSlide();
     if (!slide) return;
+    if (!guardSlideSetting(slide, "bgImage")) return;
     delete slide.backgroundImage;
     delete slide.backgroundSize;
     delete slide.backgroundRepeat;
@@ -504,7 +873,7 @@ function createBackgroundControls(panel) {
     syncBackgroundControls();
     refreshSlideBackground(slide);
   });
-  bgImageOptions.appendChild(removeBtn);
+  bgImageOptions.appendChild(bgRemoveBtn);
 
   wrap.appendChild(bgImageOptions);
   panel.appendChild(wrap);
@@ -516,6 +885,7 @@ function createBackgroundControls(panel) {
 function updateBackgroundField(field, value) {
   const slide = getCurrentSlide();
   if (!slide) return;
+  if (!guardSlideSetting(slide, "bgImage", syncBackgroundControls)) return;
   slide[field] = value;
   refreshSlideBackground(slide);
 }
@@ -638,12 +1008,12 @@ function updateSnapAmountOptions(
     countGroup.className = "snap-amount-group snap-grid-inputs";
     countGroup.appendChild(
       makeGridRow(gettext("Columns"), settings.amountX || 4, (val) =>
-        setSnapSettings({ unit: "division", amountX: val }),
+        commitSnapSetting("grid", { unit: "division", amountX: val }),
       ),
     );
     countGroup.appendChild(
       makeGridRow(gettext("Rows"), settings.amountY || 4, (val) =>
-        setSnapSettings({ unit: "division", amountY: val }),
+        commitSnapSetting("grid", { unit: "division", amountY: val }),
       ),
     );
     snapDropdownContainer.appendChild(countGroup);
@@ -659,7 +1029,7 @@ function updateSnapAmountOptions(
       makeGridRow(
         gettext("Columns"),
         settings.spacingX || 0,
-        (val) => setSnapSettings({ unit: "division", spacingX: val }),
+        (val) => commitSnapSetting("grid", { unit: "division", spacingX: val }),
         0,
       ),
     );
@@ -667,7 +1037,7 @@ function updateSnapAmountOptions(
       makeGridRow(
         gettext("Rows"),
         settings.spacingY || 0,
-        (val) => setSnapSettings({ unit: "division", spacingY: val }),
+        (val) => commitSnapSetting("grid", { unit: "division", spacingY: val }),
         0,
       ),
     );
@@ -694,7 +1064,10 @@ function updateSnapAmountOptions(
         value: val.toString(),
       })),
       onUpdate: (_name, value) => {
-        setSnapSettings({ unit: "cells", amount: sanitizeSnapAmount(value) });
+        commitSnapSetting("pixelSnap", {
+          unit: "cells",
+          amount: sanitizeSnapAmount(value),
+        });
       },
       position: { row: "top", column: "center" },
     });
@@ -762,8 +1135,24 @@ function getSnapMode() {
 
 // Apply one of the three snap modes chosen via the radio buttons. Switching to
 // Free preserves the active snap settings so returning to a snapping mode
-// restores them (getCurrentSnapSettings reads these saved values).
+// restores them (getCurrentSnapSettings reads these saved values). The slide
+// margin is independent of the mode — see the "keep within margin" checkbox.
 function applySnapMode(mode) {
+  // Block movement modes the template disallows (the radio is also disabled in
+  // enforcement, but guard here since applySnapMode is the single entry point).
+  const slide = getCurrentSlide();
+  if (
+    isSlideSettingLocked(slide, "movementModes") &&
+    !isMovementModeAllowed(slide, mode)
+  ) {
+    showToast(
+      gettext("This movement mode is disabled by the template."),
+      "Info",
+    );
+    updateSnapControlsUI();
+    return;
+  }
+
   if (!store.dragSnapSettings) {
     getCurrentSnapSettings();
   }
@@ -928,13 +1317,38 @@ function setSnapSettings(partial = {}) {
  * Called after a slide loads so the inputs reflect that slide's saved values.
  */
 export function syncSlideSettingsControls() {
+  const slide = getCurrentSlide();
+
+  // "Force enable margins": coerce the margin on before reading enforced state.
+  if (
+    isSlideSettingLocked(slide, "forceMargins") &&
+    store.enforceMargin !== true
+  ) {
+    setMarginEnforced(true);
+  }
+
+  const enforced = store.enforceMargin === true;
+  const marginValuesLocked = isSlideSettingLocked(slide, "marginValues");
+  const forceMargins = isSlideSettingLocked(slide, "forceMargins");
+
   document.querySelectorAll(".slide-margin-input").forEach((input) => {
     const side = input.dataset.side;
     if (side) input.value = store.slideMargin?.[side] ?? 0;
+    input.disabled = !enforced || marginValuesLocked;
   });
+  document
+    .querySelectorAll(".snap-margin-enable-checkbox")
+    .forEach((checkbox) => {
+      checkbox.checked = enforced;
+      checkbox.disabled = forceMargins;
+    });
   updateSnapAmountOptions();
   updateSnapControlsUI();
   syncBackgroundControls();
+
+  // Re-sync the authoring toggles and apply enforcement for the current slide.
+  applyAuthoringLockDisabledState();
+  applyEnforcementState();
 }
 
 export function updateSnapControlsUI() {

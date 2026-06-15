@@ -15,7 +15,7 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 
 - **Smarte justeringsguider:** Når du trækker eller ændrer størrelse på et element, snapper det nu til kanterne og midten af de øvrige elementer og selve slidet, og guidelinjer viser, hvad det flugter med — ligesom i Figma eller PowerPoint. Hold **Alt** nede, mens du trækker, for at slå guiderne fra. Markeringshåndtagene beholder desuden samme størrelse på skærmen, uanset hvor langt du zoomer ind.
 
-- **Nyt panel til slideindstillinger:** Snap- og gitterkontrollerne ligger nu i deres eget panel, **Slideindstillinger**, hvor du vælger mellem **Fri**, **Pixel-snap** og **Gitter** bevægelse, sætter en **slidemargin** for at holde elementerne inden for et sikkert område og viser eller skjuler gitterlinjerne.
+- **Nyt panel til slideindstillinger:** Snap- og gitterkontrollerne ligger nu i deres eget panel, **Slideindstillinger**, hvor du vælger mellem **Fri**, **Pixel-snap** og **Gitter** bevægelse, sætter en **slidemargin** for at holde elementerne inden for et sikkert område og viser eller skjuler gitterlinjerne. Et nyt afkrydsningsfelt **Aktivér/deaktivér margener** håndhæver marginen i alle bevægelsestilstande — også **Fri** — så du kan bevæge elementerne frit, mens de stadig holdes inden for marginen.
 
 - **Kategorier og tags til skabeloner:** Organisations- og underorganisationsskabeloner kan nu få en kategori og tags, ligesom indhold, hvilket gør dem nemmere at finde og filtrere på siden Administrer skabeloner.
 

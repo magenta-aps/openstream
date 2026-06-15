@@ -6,6 +6,7 @@ import {
   getSnapOrigin,
   getSnapGutter,
   snapSpanSize,
+  isMarginEnforced,
 } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { showToast } from "../../../../utils/utils.js";
@@ -119,12 +120,15 @@ function moveSelectedElement(key, selData, selEl, geom, snapX, snapY) {
     newY = getNextSnappedValue(geom.y, deltaY, snapY, snapY > 1 ? origin.y : 0);
   }
 
-  // Constrain to the usable (margin-inset) area on snapped axes, otherwise to
-  // the full canvas — matching how dragging behaves.
-  const minX = snapX > 1 ? origin.x : 0;
-  const minY = snapY > 1 ? origin.y : 0;
-  const maxX = (snapX > 1 ? area.right : store.emulatedWidth) - geom.width;
-  const maxY = (snapY > 1 ? area.bottom : store.emulatedHeight) - geom.height;
+  // Constrain to the usable (margin-inset) area when snapping or when the margin
+  // is enforced, otherwise to the full canvas — matching how dragging behaves.
+  const marginClamp = isMarginEnforced();
+  const clampX = snapX > 1 || marginClamp;
+  const clampY = snapY > 1 || marginClamp;
+  const minX = clampX ? origin.x : 0;
+  const minY = clampY ? origin.y : 0;
+  const maxX = (clampX ? area.right : store.emulatedWidth) - geom.width;
+  const maxY = (clampY ? area.bottom : store.emulatedHeight) - geom.height;
   newX = Math.max(minX, Math.min(newX, Math.max(minX, maxX)));
   newY = Math.max(minY, Math.min(newY, Math.max(minY, maxY)));
 
