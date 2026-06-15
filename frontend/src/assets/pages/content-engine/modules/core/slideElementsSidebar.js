@@ -708,20 +708,13 @@ function setupBlockSelectToggle({ checkbox, elData, state }) {
     state,
     prop: "isSelectionBlocked",
     apply: (shouldBlock) => {
+      // Keep the element selected so the author can finish configuring it. The
+      // block only prevents *future* selection from the canvas/sidebar (enforced
+      // by isSelectionBlocked in elementSelector). Deselecting here would tear
+      // down the settings panel on the next render cycle — which reads
+      // store.selectedElementData — and silently drop any settings the author
+      // changed afterwards, leaving the element in a mixed state.
       elData.isSelectionBlocked = shouldBlock;
-
-      if (
-        shouldBlock &&
-        store.selectedElementData &&
-        store.selectedElementData.id === elData.id
-      ) {
-        window.selectedElementForUpdate = null;
-        store.selectedElement = null;
-        store.selectedElementData = null;
-        document
-          .querySelectorAll(".gradient-border-wrapper")
-          .forEach((node) => node.remove());
-      }
     },
   });
 }
