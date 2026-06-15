@@ -19,9 +19,13 @@ import {
   showToast,
   genericFetch,
   parentOrgID,
+  selectedSubOrgID,
+  getSubOrgName,
   initSignOutButton,
   initOrgUrlRouting,
+  queryParams,
 } from "../../utils/utils";
+import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import { BASE_URL } from "../../utils/constants";
 
 /**
@@ -62,9 +66,29 @@ const deleteConfirmModal = new bootstrap.Modal(
 const deleteItemName = document.getElementById("delete-item-name");
 const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
 
+// DOM Elements - Domain Tabs
+const domainTabButtons = document.querySelectorAll(
+  "#domain-tabs [data-domain]",
+);
+
 // Data and State
 let itemToDelete = null;
 let deleteType = null; // "category" or "tag"
+// The taxonomy domain currently shown. Tags and categories are scoped per
+// domain, so every fetch/create/delete is qualified with this value.
+let activeDomain = "slideshow";
+
+// When opened in a suborganisation context (e.g. via the "Manage Tags &
+// Categories" button on the select-sub-org page) we manage that suborg's own
+// vocabulary and show inherited organisation-level rows read-only.
+// Suborg scope is entered only from the Suborg Settings area (scope=suborg),
+// not merely when a suborg is in the URL — Global Settings runs in the "Global"
+// suborg's context and must stay organisation-level here.
+const isSuborgScope =
+  queryParams.scope === "suborg" && Boolean(selectedSubOrgID);
+// Suffix appended to every taxonomy request. In suborg scope the API returns
+// organisation-level rows plus this suborg's own rows.
+const scopeQuery = isSuborgScope ? `&suborg_id=${selectedSubOrgID}` : "";
 
 // Initialize the page
 document.addEventListener("DOMContentLoaded", async () => {
@@ -73,14 +97,56 @@ document.addEventListener("DOMContentLoaded", async () => {
   makeActiveInNav("/manage-categories-and-tags");
   initOrgUrlRouting();
   await validateToken();
-  updateNavbarBranchName();
+  // In suborg scope applySuborgChrome() labels the switcher with the suborg
+  // name; skip the branch-name fetch so it doesn't race and overwrite it.
+  if (!selectedSubOrgID) {
+    updateNavbarBranchName();
+  }
   updateNavbarUsername();
+  await applySuborgChrome();
   // Fetch data
   await Promise.all([fetchCategories(), fetchTags()]);
 
   // Set up event listeners
   setupEventListeners();
 });
+
+// In suborg scope this page is reached from the select-sub-org screen, so the
+// org-level global-settings navbar doesn't fit. Mirror manage-templates'
+// suborg chrome: keep only the relevant nav links, show the suborganisation
+// name instead of a branch, and retitle the page.
+async function applySuborgChrome() {
+  if (!isSuborgScope) return;
+
+  // Show the shared suborg-settings navbar (Templates / Tags & Categories /
+  // Media Files), with this page's link active.
+  await applySuborgSettingsNav("tags");
+
+  const subtitle = document.getElementById("page-subtitle");
+  if (subtitle) {
+    subtitle.textContent = gettext(
+      "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page.",
+    );
+  }
+
+  try {
+    const suborgName = await getSubOrgName(selectedSubOrgID);
+    if (suborgName) {
+      const title = document.getElementById("page-title");
+      if (title) {
+        title.textContent = `${gettext("Manage Categories and Tags")} – ${suborgName}`;
+      }
+      // The global-settings navbar shows a branch switcher; in suborg scope
+      // repurpose its label to the suborganisation name.
+      const branchNameEl = document.getElementById("branch-name");
+      if (branchNameEl) {
+        branchNameEl.innerText = suborgName;
+      }
+    }
+  } catch (error) {
+    console.error("Failed to load suborganisation name:", error);
+  }
+}
 
 // Fetch all categories from the API
 async function fetchCategories() {
@@ -95,7 +161,7 @@ async function fetchCategories() {
     }
 
     const categories = await genericFetch(
-      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
     );
     renderCategories(categories);
   } catch (error) {
@@ -119,7 +185,7 @@ async function fetchTags() {
     }
 
     const tags = await genericFetch(
-      `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
     );
     renderTags(tags);
   } catch (error) {
@@ -142,6 +208,22 @@ function setupEventListeners() {
 
   // Delete confirmation
   confirmDeleteBtn.addEventListener("click", confirmDelete);
+
+  // Domain tabs: switch the active domain and reload both lists
+  domainTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const domain = btn.dataset.domain;
+      if (domain === activeDomain) return;
+      activeDomain = domain;
+      domainTabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      // Reset the loading/empty state before refetching
+      categoriesLoading.classList.remove("d-none");
+      noCategoriesAlert.classList.add("d-none");
+      tagsLoading.classList.remove("d-none");
+      noTagsAlert.classList.add("d-none");
+      Promise.all([fetchCategories(), fetchTags()]);
+    });
+  });
 }
 
 // Show the add category modal
@@ -198,7 +280,7 @@ async function saveCategory() {
     } else {
       // Create new category
       await genericFetch(
-        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
         "POST",
         JSON.stringify({ name: categoryName, organisation_id: parentOrgID }),
       );
@@ -238,7 +320,7 @@ async function saveTag() {
       showToast(gettext("Tag updated successfully"), "Success");
     } else {
       await genericFetch(
-        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
         "POST",
         JSON.stringify({ name: tagName, organisation_id: parentOrgID }),
       );
@@ -301,7 +383,7 @@ async function confirmDelete() {
 
 // Build a table row for an item (tag or category) with a name cell and an
 // actions cell containing edit/delete buttons wired to the given handlers.
-function createItemRow(item, onEdit, onDelete) {
+function createItemRow(item, onEdit, onDelete, readOnly = false) {
   const row = document.createElement("tr");
 
   const nameCell = document.createElement("td");
@@ -309,6 +391,18 @@ function createItemRow(item, onEdit, onDelete) {
 
   const actionsCell = document.createElement("td");
   actionsCell.className = "action-cell-td";
+
+  // Inherited organisation-level rows are shown for context but managed only
+  // from the organisation-level page, so they get a badge instead of actions.
+  if (readOnly) {
+    const badge = document.createElement("span");
+    badge.className = "badge bg-light text-secondary border";
+    badge.textContent = gettext("Organisation");
+    actionsCell.appendChild(badge);
+    row.appendChild(nameCell);
+    row.appendChild(actionsCell);
+    return row;
+  }
 
   const editBtn = document.createElement("button");
   editBtn.className =
@@ -349,10 +443,12 @@ function renderCategories(categories) {
   noCategoriesAlert.classList.add("d-none");
 
   categories.forEach((category) => {
+    const inherited = isSuborgScope && !category.suborganisation;
     const row = createItemRow(
       category,
       () => showEditCategoryModal(category),
       () => showDeleteConfirmation(category, "category"),
+      inherited,
     );
 
     // Add row to table
@@ -377,10 +473,12 @@ function renderTags(tags) {
   noTagsAlert.classList.add("d-none");
 
   tags.forEach((tag) => {
+    const inherited = isSuborgScope && !tag.suborganisation;
     const row = createItemRow(
       tag,
       () => showEditTagModal(tag),
       () => showDeleteConfirmation(tag, "tag"),
+      inherited,
     );
 
     // Add row to table

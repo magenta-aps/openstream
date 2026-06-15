@@ -479,12 +479,6 @@
     "de": "Kategorien und Tags verwalten",
     "no": "Administrer kategorier og tagger"
   },
-  "Add, edit, or delete tags and categories for your organisation.": {
-    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation.",
-    "sv": "Lägg till, redigera eller ta bort taggar och kategorier för din organisation.",
-    "de": "Tags und Kategorien für Ihre Organisation hinzufügen, bearbeiten oder löschen.",
-    "no": "Legg til, rediger eller slett tagger og kategorier for organisasjonen din."
-  },
   "Categories": {
     "da": "Kategorier",
     "sv": "Kategorier",
@@ -8014,5 +8008,71 @@
     "sv": "Visa/dölj panel för slideinställningar",
     "de": "Folieneinstellungen-Leiste umschalten",
     "no": "Vis/skjul panel for slideinnstillinger"
+  },
+  "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories.": {
+    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation. Hvert område nedenfor har sine egne separate tags og kategorier.",
+    "sv": "Lägg till, redigera eller ta bort taggar och kategorier för din organisation. Varje område nedan har sina egna separata taggar och kategorier.",
+    "de": "Fügen Sie Tags und Kategorien für Ihre Organisation hinzu, bearbeiten oder löschen Sie sie. Jeder Bereich unten hat seine eigenen separaten Tags und Kategorien.",
+    "no": "Legg til, rediger eller slett tagger og kategorier for organisasjonen din. Hvert område nedenfor har sine egne separate tagger og kategorier."
+  },
+  "Global": {
+    "da": "Global",
+    "sv": "Global",
+    "de": "Global",
+    "no": "Global"
+  },
+  "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page.": {
+    "da": "Administrer denne underorganisations egne tags og kategorier. Poster på organisationsniveau vises til reference og kan kun redigeres fra organisationssiden.",
+    "sv": "Hantera denna underorganisations egna taggar och kategorier. Poster på organisationsnivå visas som referens och kan endast redigeras från organisationssidan.",
+    "de": "Verwalten Sie die eigenen Tags und Kategorien dieser Unterorganisation. Einträge auf Organisationsebene werden als Referenz angezeigt und können nur auf der Organisationsseite bearbeitet werden.",
+    "no": "Administrer denne underorganisasjonens egne tagger og kategorier. Oppføringer på organisasjonsnivå vises som referanse og kan bare redigeres fra organisasjonssiden."
+  },
+  "Media": {
+    "da": "Medier",
+    "sv": "Media",
+    "de": "Medien",
+    "no": "Media"
+  },
+  "Media files belonging to this suborganisation's branches. Upload, edit, or clean up files here.": {
+    "da": "Mediefiler, der tilhører denne underorganisations afdelinger. Upload, rediger eller ryd op i filer her.",
+    "sv": "Mediefiler som tillhör denna underorganisations avdelningar. Ladda upp, redigera eller rensa filer här.",
+    "de": "Mediendateien, die zu den Niederlassungen dieser Unterorganisation gehören. Laden Sie hier Dateien hoch, bearbeiten oder bereinigen Sie sie.",
+    "no": "Mediefiler som tilhører denne underorganisasjonens avdelinger. Last opp, rediger eller rydd opp i filer her."
+  },
+  "Organisation": {
+    "da": "Organisation",
+    "sv": "Organisation",
+    "de": "Organisation",
+    "no": "Organisasjon"
+  },
+  "Organisation (shared)": {
+    "da": "Organisation (delt)",
+    "sv": "Organisation (delad)",
+    "de": "Organisation (geteilt)",
+    "no": "Organisasjon (delt)"
+  },
+  "Show global templates": {
+    "da": "Vis globale skabeloner",
+    "sv": "Visa globala mallar",
+    "de": "Globale Vorlagen anzeigen",
+    "no": "Vis globale maler"
+  },
+  "Show shared (global) media": {
+    "da": "Vis delte (globale) medier",
+    "sv": "Visa delade (globala) media",
+    "de": "Geteilte (globale) Medien anzeigen",
+    "no": "Vis delte (globale) medier"
+  },
+  "Slideshows": {
+    "da": "Slideshows",
+    "sv": "Slideshows",
+    "de": "Diashows",
+    "no": "Slideshows"
+  },
+  "Suborg Settings": {
+    "da": "Underorganisationsindstillinger",
+    "sv": "Inställningar för underorganisation",
+    "de": "Unterorganisationseinstellungen",
+    "no": "Innstillinger for underorganisasjon"
   }
 }

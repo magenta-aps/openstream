@@ -32,6 +32,43 @@ from app.permissions import (
 )
 
 
+def shared_assets_branch_name(suborg):
+    """Display name for a suborganisation's shared-assets branch."""
+    return f"{suborg.name} - Shared Assets"
+
+
+def ensure_shared_assets_branch(suborg):
+    """
+    Return the suborganisation's shared-assets branch, creating it if missing
+    and keeping its name in sync with the suborganisation name.
+
+    The branch is identified by the is_shared_assets flag, not its name, so the
+    name is only cosmetic. If a user happens to have created an ordinary branch
+    with the same name, we avoid the (suborganisation, name) collision rather
+    than fail — the desired name is applied only when it is free.
+    """
+    branch = suborg.branches.filter(is_shared_assets=True).first()
+    desired_name = shared_assets_branch_name(suborg)
+
+    def name_is_free(exclude_pk=None):
+        qs = suborg.branches.filter(name=desired_name)
+        if exclude_pk is not None:
+            qs = qs.exclude(pk=exclude_pk)
+        return not qs.exists()
+
+    if branch is None:
+        name = desired_name if name_is_free() else f"{desired_name} ({suborg.id})"
+        branch = Branch.objects.create(
+            suborganisation=suborg,
+            name=name,
+            is_shared_assets=True,
+        )
+    elif branch.name != desired_name and name_is_free(exclude_pk=branch.pk):
+        branch.name = desired_name
+        branch.save(update_fields=["name"])
+    return branch
+
+
 class OrganisationAPIView(APIView):
     """
     API view for listing organisations.
@@ -161,6 +198,8 @@ class SubOrganisationListCreateAPIView(APIView):
             )
 
         new_suborg = serializer.save()
+        # Every suborganisation gets exactly one shared-assets branch.
+        ensure_shared_assets_branch(new_suborg)
         return Response(SubOrganisationSerializer(new_suborg).data, status=201)
 
 
@@ -185,6 +224,8 @@ class SubOrganisationDetailAPIView(APIView):
                 return Response({"error": "Cannot change organisation."}, status=400)
 
             updated = serializer.save()
+            # Keep the shared-assets branch name in sync with the suborg name.
+            ensure_shared_assets_branch(updated)
             return Response(SubOrganisationSerializer(updated).data, status=200)
         return Response(serializer.errors, status=400)
 
