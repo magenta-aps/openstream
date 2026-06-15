@@ -970,6 +970,17 @@ function setupLinkSelect({ select, elData }) {
   registerListener(select, "click", stopEventPropagation);
   registerListener(select, "change", (event) => {
     event.stopPropagation();
+
+    // Don't retarget the link of an element another collaborator is editing;
+    // this row control bypasses the canvas selection lock (cf. rename/visibility).
+    if (!guardElementEdit(elData)) {
+      select.value =
+        elData.goToSlideIndex != null
+          ? String(elData.goToSlideIndex)
+          : "Open page by clicking ..";
+      return;
+    }
+
     safePushCurrentSlideState();
 
     const selectedValue = select.value;
