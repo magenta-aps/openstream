@@ -86,11 +86,32 @@ function dedupSlidesById(slides) {
   return deduped;
 }
 
+// Slide display order is carried by a per-slide `position` field rather than by
+// the slides Y.Array order, so a reorder never has to move (and thus recreate)
+// a slide's Y.Map — which would discard a collaborator's in-flight element
+// edits. Sort a materialized array into display order; a stable sort keeps the
+// existing order for any slide missing a numeric position (legacy / seeding).
+// MUST match the server's slidesDoc.js sort so persisted Django order agrees.
+function sortSlidesByPosition(slides) {
+  return slides
+    .map((slide, index) => ({ slide, index }))
+    .sort((a, b) => {
+      const pa =
+        typeof a.slide?.position === "number" ? a.slide.position : a.index;
+      const pb =
+        typeof b.slide?.position === "number" ? b.slide.position : b.index;
+      return pa - pb || a.index - b.index;
+    })
+    .map((entry) => entry.slide);
+}
+
 // Materialize the whole doc to the shape applySlideshowData() expects.
 export function materializeYDoc(ydoc) {
   const meta = ydoc.getMap("meta");
   return {
-    slides: dedupSlidesById(ydoc.getArray("slides").toJSON()),
+    slides: sortSlidesByPosition(
+      dedupSlidesById(ydoc.getArray("slides").toJSON()),
+    ),
     preview_width: meta.get("preview_width") ?? null,
     preview_height: meta.get("preview_height") ?? null,
     name: meta.get("name") ?? null,
@@ -183,10 +204,42 @@ function reconcileElementsArray(yelements, elements) {
   reconcileMapArray(yelements, elements, populateElementMap);
 }
 
+// Reconcile the slides Y.Array by id WITHOUT reordering it: remove absent /
+// duplicate-id entries, append new slides, and field-update existing ones in
+// place. Display order is written into each slide's `position` field (from the
+// desired array index), so a reorder only updates that scalar and never
+// recreates a slide's Y.Map — preserving the element Y.Maps a collaborator may
+// be editing. (Elements within a slide still reconcile order-sensitively.)
+function reconcileSlidesNoMove(yarr, slides) {
+  const ids = new Set(slides.map((s) => s.id));
+  const seen = new Set();
+  for (let i = 0; i < yarr.length; ) {
+    const id = yarr.get(i).get("id");
+    if (!ids.has(id) || seen.has(id)) {
+      yarr.delete(i, 1);
+    } else {
+      seen.add(id);
+      i++;
+    }
+  }
+  slides.forEach((slide, idx) => {
+    const desired =
+      slide.position === idx ? slide : { ...slide, position: idx };
+    const yi = indexOfId(yarr, slide.id);
+    if (yi === -1) {
+      const yslide = new Y.Map();
+      yarr.push([yslide]);
+      populateSlideMap(yslide, desired);
+    } else {
+      populateSlideMap(yarr.get(yi), desired);
+    }
+  });
+}
+
 // Reconcile the entire store.slides array into the doc. Caller wraps this in a
 // ydoc.transact(..., LOCAL_ORIGIN).
 export function reconcileSlidesArray(ydoc, slides, meta) {
-  reconcileMapArray(ydoc.getArray("slides"), slides, populateSlideMap);
+  reconcileSlidesNoMove(ydoc.getArray("slides"), slides);
   const ymeta = ydoc.getMap("meta");
   if (
     meta.preview_width != null &&
