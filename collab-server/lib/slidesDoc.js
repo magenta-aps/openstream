@@ -71,11 +71,30 @@ function dedupSlidesById(slides) {
   return deduped;
 }
 
+// Slide display order is carried by a per-slide `position` field rather than by
+// the slides Y.Array order, so a reorder never moves (and thus recreates) a
+// slide's Y.Map. Sort a materialized array into display order before it is
+// persisted back to Django, so non-collab consumers (player, previews) read
+// the correct order. Stable: slides missing a numeric position keep array
+// order. MUST match the frontend collabYjs.js sortSlidesByPosition.
+function sortByPosition(slides) {
+  return slides
+    .map((slide, index) => ({ slide, index }))
+    .sort((a, b) => {
+      const pa =
+        typeof a.slide?.position === "number" ? a.slide.position : a.index;
+      const pb =
+        typeof b.slide?.position === "number" ? b.slide.position : b.index;
+      return pa - pb || a.index - b.index;
+    })
+    .map((entry) => entry.slide);
+}
+
 // Raw materialization shared by both room types: { slides, preview_*, name }.
 export function materializeSlides(ydoc) {
   const meta = ydoc.getMap("meta");
   return {
-    slides: dedupSlidesById(ydoc.getArray("slides").toJSON()),
+    slides: sortByPosition(dedupSlidesById(ydoc.getArray("slides").toJSON())),
     preview_width: meta.get("preview_width") ?? null,
     preview_height: meta.get("preview_height") ?? null,
     name: meta.get("name") ?? null,
@@ -107,10 +126,11 @@ function appendElement(yelements, elObj) {
   for (const [k, v] of Object.entries(elObj)) yel.set(k, v);
 }
 
-function appendSlide(yslides, slideObj) {
+function appendSlide(yslides, slideObj, index) {
   const yslide = new Y.Map();
   yslides.push([yslide]);
   let elements = null;
+  let hasPosition = false;
   for (const [k, v] of Object.entries(slideObj)) {
     if (LOCAL_ONLY_KEYS.has(k)) continue;
     if (k === "elements" && Array.isArray(v)) {
@@ -118,20 +138,28 @@ function appendSlide(yslides, slideObj) {
       yslide.set("elements", elements);
       for (const elObj of v) appendElement(elements, elObj);
     } else {
+      if (k === "position") hasPosition = true;
       yslide.set(k, v);
     }
   }
   if (elements === null) yslide.set("elements", new Y.Array());
+  // Display order is carried by `position`; assign it from seed order when the
+  // persisted Django payload predates positional ordering, so the doc always
+  // has a position to sort by.
+  if (!hasPosition) yslide.set("position", index);
 }
 
 // Populate an empty Y.Doc from a Django payload. No-op-safe on missing fields.
 export function seed(ydoc, json) {
-  const slides = dedupSlidesById(Array.isArray(json?.slides) ? json.slides : []);
+  const slides = dedupSlidesById(
+    Array.isArray(json?.slides) ? json.slides : [],
+  );
   ydoc.transact(() => {
     const yslides = ydoc.getArray("slides");
-    for (const slideObj of slides) appendSlide(yslides, slideObj);
+    slides.forEach((slideObj, index) => appendSlide(yslides, slideObj, index));
     const meta = ydoc.getMap("meta");
-    if (json?.preview_width != null) meta.set("preview_width", json.preview_width);
+    if (json?.preview_width != null)
+      meta.set("preview_width", json.preview_width);
     if (json?.preview_height != null)
       meta.set("preview_height", json.preview_height);
     if (json?.name != null) meta.set("name", json.name);

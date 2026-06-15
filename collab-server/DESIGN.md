@@ -69,9 +69,9 @@ Y.Doc
 │    ├─ slideshowMode   : string
 │    └─ name            : string            (optional; rename can stay an HTTP PATCH)
 │
-└─ Y.Array "slides"                          (order = slide order)
+└─ Y.Array "slides"                          (membership only; NOT display order)
      └─ Y.Map (one per slide)
-          ├─ id, name, type, duration, backgroundColor
+          ├─ id, position, name, type, duration, backgroundColor
           ├─ activationEnabled, activationDate, deactivationDate
           └─ Y.Array "elements"
                └─ Y.Map (one per element)
@@ -81,6 +81,9 @@ Y.Doc
                     ├─ html, textColor, fontSize, fontFamily
                     └─ borderData, boxShadowData, mirror, ...  (JSON-ish subobjects)
 ```
+
+### Slide order (`position`)
+Display order is carried by a per-slide **`position`** field, **not** by the `slides` Y.Array order. Yjs has no in-place array move, so reordering by array position would require delete+recreate of a slide's `Y.Map` (and its element `Y.Map`s), discarding a collaborator's in-flight edits. Instead, reorder only updates the `position` scalar; the Y.Array keeps slides in insertion order. Both `materializeSlides` (server) and `sortSlidesByPosition` (frontend `collabYjs.js`) sort by `position` so persisted Django order matches display order for non-collab consumers (player, previews). `seed` assigns `position` from seed order when a legacy Django payload lacks it.
 
 ### Not in the doc (local-only, never synced)
 - `undoStack` / `redoStack` (see §6 undo).
