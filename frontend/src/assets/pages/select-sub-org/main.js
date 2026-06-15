@@ -29,9 +29,12 @@ let currentSelectedUserId = null;
 let isSuborgAdmin = false;
 const organisationIdCache = new Map();
 
-// Helper function to filter out suborg_templates branches (magic branches used for template management)
+// Hide each suborg's "<Suborg> - Shared Assets" branch from the branch lists on
+// this page (the card branch table, employee branch-assignment selects, etc.).
+// It's an asset bucket managed via Suborg Settings, not a branch you make
+// slideshows in.
 function filterVisibleBranches(branches) {
-  return branches.filter((branch) => !branch.name.includes("suborg_templates"));
+  return branches.filter((branch) => !branch.is_shared_assets);
 }
 
 // Mark an input invalid and show an inline error message, creating the
@@ -961,22 +964,14 @@ function appendGlobalTemplatesButton(suborg) {
   return true;
 }
 
-// Find the suborg_templates branch id, creating it via API when missing (admins only).
-async function ensureTemplateBranch(suborg) {
-  for (const branch of suborg.branches) {
-    if (branch.name === "suborg_templates") {
-      return branch.id;
-    }
-  }
-  if (isActingUserOrgAdmin || suborg.user_role === "suborg_admin") {
-    const suborgBranch = await createBranch(suborg.id, "suborg_templates");
-    return suborgBranch.id;
-  }
-  return null;
+// The suborg's shared-assets branch id (created with the suborganisation, so it
+// is normally always present in the branch list).
+function getSharedAssetsBranchId(suborg) {
+  return suborg.branches?.find((branch) => branch.is_shared_assets)?.id ?? null;
 }
 
 // Build the card header element containing the suborg title and action buttons.
-function buildSuborgCardHeader(suborg, templateBranchId) {
+function buildSuborgCardHeader(suborg, sharedBranchId) {
   const isAdmin = isActingUserOrgAdmin || suborg.user_role === "suborg_admin";
 
   const cardHeader = document.createElement("div");
@@ -990,19 +985,23 @@ function buildSuborgCardHeader(suborg, templateBranchId) {
   const suborgButtonsContainer = document.createElement("div");
   suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
 
-  // Manage Templates button (for org_admin or suborg_admin)
+  // Suborg Settings button (for org_admin or suborg_admin). Opens the suborg
+  // settings area: the reused manage-templates / tags & categories / media-files
+  // pages behind a shared three-item navbar. We land on the Templates tab. Both
+  // Templates and Media operate on the suborg's single "<Suborg> - Shared
+  // Assets" branch (sharedBranchId).
   if (isAdmin) {
-    const manageTemplatesBtn = document.createElement("button");
-    manageTemplatesBtn.className =
+    const suborgSettingsBtn = document.createElement("button");
+    suborgSettingsBtn.className =
       "btn btn-sm btn-secondary me-2 d-flex align-items-center";
-    manageTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">note_stack</span>&nbsp;${gettext(
-      "Manage Templates",
+    suborgSettingsBtn.innerHTML = `<span class="material-symbols-outlined">settings</span>&nbsp;${gettext(
+      "Suborg Settings",
     )}`;
-    manageTemplatesBtn.onclick = function (e) {
+    suborgSettingsBtn.onclick = function (e) {
       e.stopPropagation();
-      window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${templateBranchId}/manage-templates?mode=suborg_templates`;
+      window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${sharedBranchId}/manage-templates?mode=suborg_templates&scope=suborg`;
     };
-    suborgButtonsContainer.appendChild(manageTemplatesBtn);
+    suborgButtonsContainer.appendChild(suborgSettingsBtn);
   }
 
   // Add branch button (for org_admin or suborg_admin)
@@ -1201,12 +1200,12 @@ function buildSuborgCardBody(suborg) {
 }
 
 // Render a single suborg as a full card and append it to the container.
-async function renderSuborgCard(suborg, container) {
-  const templateBranchId = await ensureTemplateBranch(suborg);
+function renderSuborgCard(suborg, container) {
+  const sharedBranchId = getSharedAssetsBranchId(suborg);
 
   const card = document.createElement("div");
   card.className = "mb-4";
-  card.appendChild(buildSuborgCardHeader(suborg, templateBranchId));
+  card.appendChild(buildSuborgCardHeader(suborg, sharedBranchId));
   card.appendChild(buildSuborgCardBody(suborg));
   container.appendChild(card);
 }
@@ -1223,7 +1222,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
     return;
   }
 
-  suborgsToRender.forEach(async (suborg) => {
+  suborgsToRender.forEach((suborg) => {
     if (suborg.name === "Global") {
       appendGlobalSettingsButton(suborg);
       // Do not render the Global suborganisation as a normal card/list item.
@@ -1235,7 +1234,7 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
         return;
       }
     }
-    await renderSuborgCard(suborg, container);
+    renderSuborgCard(suborg, container);
   });
 }
 

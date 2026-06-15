@@ -1,42 +1,33 @@
-// Suborg template support: media operations in the suborg template editor
-// run against a dedicated 'suborg_templates' branch, created on demand.
+// Suborg template support: media operations in the suborg template editor run
+// against the suborg's "<Suborg> - Shared Assets" branch (the shared bucket for
+// suborg template media and the suborg media library), identified by the
+// is_shared_assets flag.
 
 import { BASE_URL } from "../../../../utils/constants.js";
 import { templateApiRequest } from "./templateDataManager.js";
 
 /**
- * Check if a 'suborg_templates' branch exists for the suborg, create it if not
- * Returns the branch ID to use for media operations
+ * Resolve the suborg's shared-assets branch id (used for media operations).
+ * The branch is created together with the suborganisation, so it should always
+ * exist; throws if it cannot be found.
  */
 export async function ensureSuborgTemplatesBranch(suborgIdToUse) {
   try {
-    // First, fetch all branches for the suborg to check if 'suborg_templates' exists
     const branches = await templateApiRequest(
       `${BASE_URL}/api/branches/?suborg_id=${suborgIdToUse}`,
       { errorPrefix: "Failed to fetch branches" },
     );
 
-    // Check if 'suborg_templates' branch already exists
-    const existingBranch = branches.find(
-      (branch) => branch.name.toLowerCase() === "suborg_templates",
-    );
-
-    if (existingBranch) {
-      return existingBranch.id;
+    const sharedBranch = branches.find((branch) => branch.is_shared_assets);
+    if (sharedBranch) {
+      return sharedBranch.id;
     }
 
-    // If not found, create the branch
-    const newBranch = await templateApiRequest(`${BASE_URL}/api/branches/`, {
-      method: "POST",
-      body: {
-        name: "suborg_templates",
-        suborg_id: suborgIdToUse,
-      },
-      errorPrefix: "Failed to create branch",
-    });
-    return newBranch.id;
+    throw new Error(
+      `No shared-assets branch found for suborganisation ${suborgIdToUse}`,
+    );
   } catch (err) {
-    console.error("Error ensuring suborg_templates branch:", err);
+    console.error("Error resolving shared-assets branch:", err);
     throw err;
   }
 }

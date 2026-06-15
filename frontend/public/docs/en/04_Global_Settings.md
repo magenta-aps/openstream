@@ -49,6 +49,8 @@ Colors can be edited or deleted via the action buttons *(Pencil icon)*.
 
 On this page, organization administrators can set up the available categories and tags in the system. Tags are used, for example, in slideshows and uploaded images. Users in the system can only select tags or categories defined here. Each piece of content or image can have one category, but can have multiple tags.
 
+Categories and tags are organised into three separate areas, shown as tabs at the top of the page: **Slideshows**, **Templates** and **Media**. Each area keeps its own categories and tags — those created under **Slideshows** apply to content, those under **Templates** apply to templates, and those under **Media** apply to uploaded media files. Switch tabs to manage each area separately.
+
 To add a category, press **+ Add Category**. Enter the name of the category and press Save. The same goes for tags. To edit a tag or category, press 'Edit' and a dialog box will open where you can enter the new name. To delete a category or tag, press 'Delete'.  
 
 ![Categories and tags](/docs/docs_images/en/manage_tags_and_cats_en.png)

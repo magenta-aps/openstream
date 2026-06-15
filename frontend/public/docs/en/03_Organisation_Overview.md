@@ -12,12 +12,15 @@ As an **employee**, the overview of the branches you are associated with is disp
 
 ## Sub-organization administrator view
 
-As a **sub-organization administrator**, you have full access to all branches within your sub-organization as well as the option to create sub-organization templates. Your administrative rights include:
+As a **sub-organization administrator**, you have full access to all branches within your sub-organization as well as its own settings. Your administrative rights include:
 * Changing the name of the sub-organization.
 * Creation of new branches.
 * Changing the names of branches.
 * Deletion of existing branches.
 * Creation of sub-organization templates *(Read more about these in the chapter on [Templates](#05_Templates)).*
+* Managing the sub-organization's own categories and tags and its media files.
+
+Templates, categories and tags, and media files for a sub-organization are reached from the **Suborg Settings** button on the sub-organization. This opens a dedicated area with its own navigation between the three pages. Categories and tags are kept separately for Slideshows, Templates and Media, and apply only within this sub-organization (the organization-wide categories and tags are still shown for reference).
 
 ![View for an sub-organization administrator](/docs/docs_images/en/suborg_admin_en_select_sub_org.png)
 

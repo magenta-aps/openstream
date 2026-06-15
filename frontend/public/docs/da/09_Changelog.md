@@ -19,6 +19,10 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 
 - **Kategorier og tags til skabeloner:** Organisations- og underorganisationsskabeloner kan nu få en kategori og tags, ligesom indhold, hvilket gør dem nemmere at finde og filtrere på siden Administrer skabeloner.
 
+- **Underorganisationsindstillinger:** Hver underorganisation har nu sit eget **Underorganisationsindstillinger**-område, som tilgås fra organisationsoverblikket. Herfra kan underorganisations- og organisationsadministratorer administrere underorganisationens egne skabeloner, kategorier og tags samt mediefiler ét sted med en fælles navigation mellem de tre sider.
+
+- **Separate kategorier og tags pr. område og pr. underorganisation:** Kategorier og tags holdes nu adskilt for **Slideshows**, **Skabeloner** og **Medier**, hver på sin egen fane, så hvert område har sit eget ordforråd. Ud over organisationens fælles kategorier og tags kan hver underorganisation definere sine egne; poster på organisationsniveau vises stadig til reference.
+
 - **Diverse rettelser:** En række stabilitetsforbedringer og fejlrettelser, primært omkring samtidig redigering og lagring.
 
 ## [v. 7.0.0] - 02-06-2026
