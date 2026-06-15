@@ -11,7 +11,7 @@ import {
   isMarginEnforced,
 } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
-import { showToast } from "../../../../utils/utils.js";
+import { showToast, shouldBlockArrowKeys } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Keyboard shortcuts: arrow keys to move selected element, Shift+arrow to resize.
@@ -31,15 +31,6 @@ function getNextSnappedValue(current, direction, step, origin = 0) {
   const nextIndex =
     direction > 0 ? Math.floor(idx + 1e-6) + 1 : Math.ceil(idx - 1e-6) - 1;
   return origin + Math.round(nextIndex * pitch);
-}
-
-/** Whether the event target is a text field where arrow keys should pass through. */
-function isEditingTextTarget(target) {
-  return Boolean(
-    target &&
-      target.matches &&
-      target.matches("input, textarea, [contenteditable]"),
-  );
 }
 
 /** Toast the user that the selected element is locked (non-fatal if it fails). */
@@ -144,8 +135,9 @@ function moveSelectedElement(key, selData, selEl, geom, snapX, snapY) {
 }
 
 document.addEventListener("keydown", (e) => {
-  // Ignore when editing text or in input controls
-  if (isEditingTextTarget(e.target)) return;
+  // Ignore when focus is in a field that uses arrow keys itself (text inputs,
+  // number/range/date controls, contenteditable) — but not toggles/buttons.
+  if (shouldBlockArrowKeys(e.target)) return;
 
   const selData = store.selectedElementData;
   const selEl = store.selectedElement;
