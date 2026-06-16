@@ -8,6 +8,7 @@ import {
   resetElementToolbarIndicators,
 } from "./elementSelector.js";
 import { cloneElementToCurrentSlide } from "./duplicateElement.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 import {
   createContextMenuContainer,
   appendContextMenuOptions,
@@ -172,6 +173,9 @@ function createElementContextMenu(e, element, dataObj) {
         if (elementToRemove) {
           elementToRemove.remove();
         }
+
+        // Destroy the element's editor instance (tiptap) so it isn't leaked.
+        getElementEditorDisposer(dataObj.type)?.(dataObj.id);
 
         try {
           deselectElement();
