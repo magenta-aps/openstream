@@ -8,6 +8,7 @@ import {
   resetElementToolbarIndicators,
 } from "./elementSelector.js";
 import { releaseLock } from "./collab/collabLocks.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 
 let deleteLock = false;
 
@@ -137,6 +138,9 @@ function handleDeleteKeydown(e) {
     cleanupElementNode(elementNode);
     elementNode.remove();
   }
+
+  // Destroy the element's editor instance (tiptap) so it isn't leaked.
+  getElementEditorDisposer(elementToDelete.type)?.(elementToDelete.id);
 
   clearSelectionAfterDelete();
 }
