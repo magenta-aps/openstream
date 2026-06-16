@@ -1263,6 +1263,29 @@ export function refreshSlideBackground(
 }
 
 /**
+ * Attach the grid-container's empty-space click handlers exactly once per node.
+ * The grid container is reused across slide reloads (only its children are
+ * cleared), so binding these on every reload would stack duplicate listeners.
+ */
+function attachGridClickHandlers(gridContainer) {
+  if (gridContainer.__gridClickHandlersAttached) return;
+  gridContainer.__gridClickHandlersAttached = true;
+
+  gridContainer.addEventListener("click", (event) => {
+    // Only deselect if clicking directly on the grid container (empty space),
+    // not on child elements.
+    if (event.target === gridContainer) {
+      renderHooks.deselectElement();
+    }
+  });
+  gridContainer.addEventListener("click", () => {
+    document.querySelectorAll(".popover").forEach((popover) => {
+      popover.style.display = "none";
+    });
+  });
+}
+
+/**
  * Find or (re)create the grid container inside the zoom wrapper, clearing or
  * fading out existing elements as the reload flags dictate, and attach the
  * empty-space click handlers. Returns the grid container element.
@@ -1324,18 +1347,8 @@ function prepareGridContainer(
     // ALWAYS set grid dimensions after finding/creating/clearing
     applyGridContainerDimensions(gridContainer);
 
-    // Attach listeners only when creating/clearing the grid
-    gridContainer.addEventListener("click", (event) => {
-      // Only deselect if clicking directly on the grid container (empty space), not on child elements
-      if (event.target === gridContainer) {
-        renderHooks.deselectElement();
-      }
-    });
-    gridContainer.addEventListener("click", () => {
-      document.querySelectorAll(".popover").forEach((popover) => {
-        popover.style.display = "none";
-      });
-    });
+    // Attach empty-space click handlers (once per grid-container node).
+    attachGridClickHandlers(gridContainer);
   } else if (!gridContainer) {
     // If it's the same slide, no completeReload, but grid is missing (shouldn't happen often)
     gridContainer = document.createElement("div");
@@ -1345,17 +1358,8 @@ function prepareGridContainer(
     // ALWAYS set grid dimensions after finding/creating
     applyGridContainerDimensions(gridContainer);
 
-    // Add listeners here too
-    gridContainer.addEventListener("click", () => {
-      renderHooks.hideElementToolbars();
-      window.selectedElementForUpdate = null;
-      store.selectedElement = null;
-    });
-    gridContainer.addEventListener("click", () => {
-      document.querySelectorAll(".popover").forEach((popover) => {
-        popover.style.display = "none";
-      });
-    });
+    // Attach empty-space click handlers (once per grid-container node).
+    attachGridClickHandlers(gridContainer);
   } else {
     // If gridContainer exists and it's the same slide, still update its dimensions and grid class
     applyGridContainerDimensions(gridContainer);
