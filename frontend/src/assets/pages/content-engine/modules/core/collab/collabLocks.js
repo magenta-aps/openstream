@@ -78,8 +78,8 @@ function initial(name) {
 
 // A colored circle showing a user's initial. Shared by canvas badge, sidebar
 // row, and the top-bar presence row.
-function makeCircle(name, color, size) {
-  const el = document.createElement("span");
+function makeCircle(name, color, size, tag = "span") {
+  const el = document.createElement(tag);
   el.textContent = initial(name);
   el.title = name || "";
   Object.assign(el.style, {
@@ -93,7 +93,12 @@ function makeCircle(name, color, size) {
     color: "#fff",
     font: `bold ${Math.round(size * 0.5)}px sans-serif`,
     flex: "0 0 auto",
+    // Reset native button chrome so a button renders as a clean circle.
+    padding: "0",
+    appearance: "none",
+    WebkitAppearance: "none",
   });
+  if (tag === "button") el.type = "button";
   return el;
 }
 
@@ -300,15 +305,23 @@ function makePresenceAvatar(name, color) {
   return avatar;
 }
 
-// Dropdown listing every connected user, anchored under the overflow bubble.
+// Unique id per panel so the bubble can target it via the native popover API.
+let presencePanelSeq = 0;
+
+// Dropdown listing every connected user. Rendered as a native popover so the
+// browser promotes it to the top layer — it can never be clipped or hidden
+// behind other UI regardless of z-index or ancestor stacking contexts.
 function makePresencePanel(entries) {
   const panel = document.createElement("div");
   panel.className = "collab-presence-panel";
+  panel.id = `collab-presence-panel-${presencePanelSeq++}`;
+  // "auto" gives us free light-dismiss: outside click and Escape close it.
+  panel.popover = "auto";
   Object.assign(panel.style, {
-    display: "none",
-    position: "absolute",
-    top: "calc(100% + 6px)",
-    left: "0",
+    // Top-layer popovers are out of normal flow; anchor explicitly on open.
+    position: "fixed",
+    inset: "auto",
+    margin: "0",
     minWidth: "180px",
     maxHeight: "280px",
     overflowY: "auto",
@@ -317,7 +330,6 @@ function makePresencePanel(entries) {
     borderRadius: "6px",
     boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
     padding: "6px",
-    zIndex: "1050",
   });
 
   const heading = document.createElement("div");
@@ -360,7 +372,7 @@ function makeOverflowBubble(allEntries, count) {
     display: "inline-flex",
   });
 
-  const bubble = makeCircle("", "#6c757d", 26);
+  const bubble = makeCircle("", "#6c757d", 26, "button");
   bubble.textContent = `+${count}`;
   bubble.title = gettext("Show all connected users");
   bubble.className = "collab-presence-avatar collab-presence-more";
@@ -373,22 +385,28 @@ function makeOverflowBubble(allEntries, count) {
   });
 
   const panel = makePresencePanel(allEntries);
+  bubble.setAttribute("popovertarget", panel.id);
   wrapper.appendChild(bubble);
   wrapper.appendChild(panel);
 
-  bubble.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const willOpen = panel.style.display === "none";
-    panel.style.display = willOpen ? "block" : "none";
-    if (willOpen) {
-      const closeOnOutside = (ev) => {
-        if (!wrapper.contains(ev.target)) {
-          panel.style.display = "none";
-          document.removeEventListener("click", closeOnOutside);
-        }
-      };
-      document.addEventListener("click", closeOnOutside);
-    }
+  // Anchor the panel under the bubble each time it opens. Native popover
+  // toggling (open/close/light-dismiss) is handled by the browser via the
+  // popovertarget association above. We set the anchor point in "beforetoggle"
+  // (before paint, so no flash) and clamp to the viewport in "toggle", once the
+  // panel is laid out and offsetWidth is known.
+  panel.addEventListener("beforetoggle", (e) => {
+    if (e.newState !== "open") return;
+    const rect = bubble.getBoundingClientRect();
+    panel.style.left = `${rect.left}px`;
+    panel.style.top = `${rect.bottom + 6}px`;
+  });
+  panel.addEventListener("toggle", (e) => {
+    if (e.newState !== "open") return;
+    const margin = 8;
+    const rect = bubble.getBoundingClientRect();
+    // Clamp horizontally so the panel never spills off the viewport edge.
+    const maxLeft = window.innerWidth - panel.offsetWidth - margin;
+    panel.style.left = `${Math.max(margin, Math.min(rect.left, maxLeft))}px`;
   });
 
   return wrapper;
