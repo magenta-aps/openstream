@@ -988,6 +988,16 @@ function populateLinkDropdown(dataObj) {
 
 export function deselectElement() {
   if (store.selectedElement || store.selectedElementData) {
+    // Let the element's own editor finalize cleanly (tiptap: setEditable(false)
+    // + commit content) rather than only force-clearing contentEditable on the
+    // DOM below, which leaves the editor's internal editable state out of sync.
+    // Mirrors the finalize the "select a different element" path already runs;
+    // no-op when not editing or for element types without an editor.
+    const previousData = store.selectedElementData;
+    if (previousData) {
+      getElementEditorFinalizer(previousData.type)?.(previousData.id);
+    }
+
     // Exit edit mode for any currently contentEditable elements before deselecting
     const activeEditableElements = document.querySelectorAll(
       '[contenteditable="true"]',
