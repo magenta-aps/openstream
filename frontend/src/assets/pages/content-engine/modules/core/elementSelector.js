@@ -479,7 +479,7 @@ function showSelectionOverlays(el, dataObj) {
     el._updateResizerPosition();
   }
 
-  const shouldShowControls = !isElementLocked(dataObj);
+  const shouldShowControls = !isElementLocked(dataObj) && !dataObj.isHidden;
   resizeHandles.forEach((handle) => {
     handle.style.display = shouldShowControls ? "block" : "none";
   });
@@ -701,7 +701,9 @@ function showElementToolbarForType(el, dataObj) {
   setToolbarGeneralVisibility("visible");
   updateTypeHeader(handler.icon, handler.label());
   handler.setup?.(el, dataObj);
-  applySelectionOutline(el);
+  // Skip the on-canvas outline/gradient chrome for hidden elements; it would
+  // otherwise float over the invisible element (see showSelectionOverlays).
+  if (!dataObj.isHidden) applySelectionOutline(el);
 }
 
 /**
