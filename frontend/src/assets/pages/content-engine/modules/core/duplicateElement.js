@@ -11,8 +11,11 @@ import { gettext } from "../../../../utils/locales.js";
 
 /**
  * Clone an element's data onto the current slide, slightly offset, and select
- * the new element. `transform` lets callers adjust the cloned element before
- * it is added to the slide.
+ * the new element. Every clone path — toolbar/Ctrl+D duplicate, right-click
+ * "Duplicate Element", and Ctrl+V / "Paste Element" — goes through here, so the
+ * copy is consistently raised to a fresh top-most z-index with its visibility
+ * flag initialized. `transform` lets callers further adjust the cloned element
+ * before it is added to the slide.
  */
 export function cloneElementToCurrentSlide(sourceData, transform = null) {
   pushCurrentSlideState();
@@ -34,6 +37,12 @@ export function cloneElementToCurrentSlide(sourceData, transform = null) {
   newElement.isPersistent = false;
   // Reset lock state for the cloned element
   newElement.isLocked = false;
+  // Initialize visibility state if not present
+  if (newElement.isHidden === undefined) {
+    newElement.isHidden = false;
+  }
+  // Raise the copy to the top, considering all persistent elements
+  newElement.zIndex = getNewZIndex();
 
   if (transform) {
     transform(newElement);
@@ -56,14 +65,7 @@ function duplicateElement() {
     return;
   }
 
-  cloneElementToCurrentSlide(store.selectedElementData, (newElement) => {
-    // Initialize visibility state if not present
-    if (newElement.isHidden === undefined) {
-      newElement.isHidden = false;
-    }
-    // Set new zIndex considering all persistent elements
-    newElement.zIndex = getNewZIndex();
-  });
+  cloneElementToCurrentSlide(store.selectedElementData);
 }
 
 export function initDuplicateElement() {
