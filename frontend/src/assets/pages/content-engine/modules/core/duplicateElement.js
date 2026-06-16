@@ -92,12 +92,22 @@ export function initDuplicateElement() {
         e.preventDefault();
         duplicateElement();
       } else if (e.key === "c" || e.key === "C") {
-        e.preventDefault();
         if (store.selectedElementData) {
+          // Keep the element-copy buffer in sync exactly as before.
           window.copiedElementData = JSON.parse(
             JSON.stringify(store.selectedElementData),
           );
+          // Only swallow the keystroke (blocking the browser's native copy)
+          // when there's no text selection to copy; otherwise let the browser
+          // copy the selected text too (e.g. the slide title).
+          const hasTextSelection =
+            (window.getSelection?.()?.toString() || "").length > 0;
+          if (!hasTextSelection) {
+            e.preventDefault();
+          }
         }
+        // With no element selected we no longer preventDefault, so native text
+        // copy works again.
       } else if (e.key === "v" || e.key === "V") {
         e.preventDefault();
         if (window.copiedElementData) {
