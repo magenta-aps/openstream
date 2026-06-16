@@ -243,6 +243,10 @@ export function updateSlideElement(elementData) {
   // Remove the old element DOM node if it exists
   const oldElement = gridContainer.querySelector(`#el-${elementData.id}`);
   if (oldElement) {
+    // Tear down its resize-handle siblings + MutationObserver first; otherwise
+    // they orphan in the grid container and the observer leaks (same cleanup
+    // the delete path runs via cleanupElementNode).
+    oldElement._cleanupResizeHandles?.();
     oldElement.remove();
   }
 
