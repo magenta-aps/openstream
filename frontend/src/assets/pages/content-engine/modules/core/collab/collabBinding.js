@@ -132,6 +132,24 @@ function removedElementsOnCurrentSlide(oldSlides, newSlides) {
   return (oldSlide.elements || []).filter((e) => !newIds.has(e.id));
 }
 
+// Persistent elements live on one slide but render on EVERY slide's canvas, so a
+// remote delete of a persistent element on a slide this client isn't viewing
+// leaves an orphan node here: removedElementsOnCurrentSlide (current slide only)
+// misses it and loadSlide never removes orphans. Return any persistent element
+// present before but gone from the whole document now, so the caller can drop
+// its DOM node regardless of which slide is in view.
+function removedPersistentElements(oldSlides, newSlides) {
+  const newIds = new Set();
+  newSlides.forEach((s) => (s.elements || []).forEach((e) => newIds.add(e.id)));
+  const removed = [];
+  oldSlides.forEach((s) =>
+    (s.elements || []).forEach((e) => {
+      if (e.isPersistent && !newIds.has(e.id)) removed.push(e);
+    }),
+  );
+  return removed;
+}
+
 // Slide-level fields that affect the canvas (vs. just the slide selector).
 const VISUAL_SLIDE_KEYS = [
   "backgroundColor",
@@ -335,6 +353,12 @@ export function startBinding(ydoc) {
       const removedEls = structural
         ? removedElementsOnCurrentSlide(oldSlides, newSlides)
         : undefined;
+      // Persistent elements deleted on a slide we aren't viewing still render
+      // (orphaned) on the current canvas; collect them so the surgical path can
+      // remove their nodes too. Computed before reconcile, across all slides.
+      const removedPersistentEls = structural
+        ? removedPersistentElements(oldSlides, newSlides)
+        : undefined;
       const changedElementIds = structural
         ? null
         : changedElementIdsForCurrentSlide(oldSlides, newSlides);
@@ -382,6 +406,13 @@ export function startBinding(ydoc) {
           // Same slide: remove deleted elements' DOM (loadSlide skips existing
           // and never removes orphans), then render any newly-added elements.
           removedEls.forEach((el) => {
+            document.getElementById("el-" + el.id)?.remove();
+            getElementEditorDisposer(el.type)?.(el.id);
+          });
+          // Also drop any persistent element deleted on another slide — its
+          // orphaned node lingers here otherwise (see removedPersistentElements).
+          // Overlap with removedEls is harmless: both removals are idempotent.
+          removedPersistentEls.forEach((el) => {
             document.getElementById("el-" + el.id)?.remove();
             getElementEditorDisposer(el.type)?.(el.id);
           });
