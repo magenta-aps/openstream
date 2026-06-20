@@ -61,7 +61,9 @@ function addImageElementToSlide(imageId) {
     window.selectedElementForUpdate.element.content = imageId;
     const img = window.selectedElementForUpdate.container.querySelector("img");
     applyImageSourceFromId(img, imageId);
-    window.selectedElementForUpdate = null;
+    // Leave selectedElementForUpdate pointing at the still-selected element so
+    // its toolbar controls (align/sizing/change/image-editor) keep working after
+    // a source swap. handleAddImage nulls it itself before adding a NEW element.
   } else {
     if (store.currentSlideIndex === -1) {
       showToast(gettext("Please select a slide first!"), "Info");
