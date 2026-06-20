@@ -567,6 +567,31 @@ export function startBinding(ydoc) {
             rerenderChangedElement(oldEl, el);
           });
         });
+        // An element un-pinned remotely (persistent -> non-persistent) stops
+        // rendering on every canvas, but its orphaned node lingers here: the
+        // loop above skips it (!isPersistent), the current-slide diff misses it
+        // (it lives on another slide), and its node still carries is-persistent
+        // so loadSlide's cleanup spares it too. Drop the node for any element
+        // that was persistent before and no longer renders on this canvas.
+        const newAllById = new Map();
+        store.slides.forEach((s) =>
+          (s.elements || []).forEach((e) => newAllById.set(e.id, e)),
+        );
+        const curElems = store.slides[store.currentSlideIndex]?.elements || [];
+        oldAllById.forEach((oldEl, id) => {
+          if (!oldEl.isPersistent) return;
+          const newEl = newAllById.get(id);
+          if (!newEl || newEl.isPersistent) return; // gone (structural) or still pinned
+          // Still legitimately rendered here? On the current slide (handled by
+          // the current-slide diff), or an unpinned element whose origin is the
+          // current slide. Otherwise its node is an orphan — remove it.
+          const rendersHere =
+            curElems.some((e) => e.id === id) ||
+            newEl.originSlideIndex === store.currentSlideIndex;
+          if (rendersHere) return;
+          document.getElementById("el-" + id)?.remove();
+          getElementEditorDisposer(oldEl.type)?.(id);
+        });
         if (metaChanged) {
           // Slide name/duration/badges live in the slide selector.
           renderHooks.updateSlideSelector();
