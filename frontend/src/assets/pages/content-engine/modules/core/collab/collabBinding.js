@@ -281,22 +281,128 @@ export function setDocName(name) {
   return true;
 }
 
+// --- 3-way merge for the mid-debounce flush ---
+//
+// When a remote change arrives while a local edit is still debounced, the flush
+// must push ONLY the local user's pending changes — pushing the whole store
+// would overwrite the collaborator's edit that just landed in the doc. Merge
+// three states keyed by id: `base` (the doc state we last synced), `local` (the
+// current store, carrying the pending edit), and `remote` (the current doc,
+// carrying the incoming change). Per-element locking makes this conflict-free:
+// the local user can only have edited elements no one else holds, so "local
+// wins where it changed vs base, else keep remote" never fights a concurrent
+// edit to the same element. A null base degrades to "local wins everywhere"
+// (the previous whole-store behaviour), which is a safe fallback.
+function locallyChanged(localVal, baseVal) {
+  return !jsonEqual(localVal, baseVal);
+}
+
+function mergeElements(base, local, remote) {
+  const baseById = new Map((base || []).map((e) => [e.id, e]));
+  const remoteById = new Map((remote || []).map((e) => [e.id, e]));
+  const result = [];
+  const taken = new Set();
+
+  // Walk local order (preserves local reorders/adds; drops local deletes).
+  (local || []).forEach((le) => {
+    const be = baseById.get(le.id);
+    const re = remoteById.get(le.id);
+    if (re === undefined) {
+      // Not in remote: locally added (absent from base) -> keep; otherwise
+      // remotely deleted -> honour that delete unless we changed it locally.
+      if (be === undefined || locallyChanged(le, be)) result.push(le);
+    } else {
+      // In both: our edit wins only where we changed it vs base; else remote.
+      result.push(locallyChanged(le, be) ? le : re);
+    }
+    taken.add(le.id);
+  });
+
+  // Append remote-added elements we don't have, so a remote add isn't dropped.
+  (remote || []).forEach((re) => {
+    if (taken.has(re.id) || baseById.has(re.id)) return;
+    result.push(re);
+  });
+
+  return result;
+}
+
+// Field-level merge of a slide's non-element keys: keep the local value only
+// where we changed it vs base; otherwise keep remote's.
+function mergeSlideMeta(merged, base, local) {
+  const keys = new Set([
+    ...Object.keys(base || {}),
+    ...Object.keys(local || {}),
+  ]);
+  keys.forEach((k) => {
+    if (k === "elements") return;
+    const lv = local ? local[k] : undefined;
+    const bv = base ? base[k] : undefined;
+    if (!locallyChanged(lv, bv)) return;
+    if (lv === undefined) delete merged[k];
+    else merged[k] = lv;
+  });
+}
+
+function mergeLocalChanges(base, local, remote) {
+  const baseById = new Map((base || []).map((s) => [s.id, s]));
+  const remoteById = new Map((remote || []).map((s) => [s.id, s]));
+  const result = [];
+  const taken = new Set();
+
+  (local || []).forEach((ls) => {
+    const bs = baseById.get(ls.id);
+    const rs = remoteById.get(ls.id);
+    if (rs === undefined) {
+      // Locally added -> keep; remotely deleted -> drop unless changed locally.
+      if (bs === undefined || locallyChanged(ls, bs)) result.push(ls);
+    } else {
+      const merged = { ...rs };
+      merged.elements = mergeElements(
+        bs ? bs.elements : [],
+        ls.elements || [],
+        rs.elements || [],
+      );
+      mergeSlideMeta(merged, bs, ls);
+      result.push(merged);
+    }
+    taken.add(ls.id);
+  });
+
+  // Append remote-added slides we don't have, so a remote add isn't dropped.
+  (remote || []).forEach((rs) => {
+    if (taken.has(rs.id) || baseById.has(rs.id)) return;
+    result.push(rs);
+  });
+
+  return result;
+}
+
 export function startBinding(ydoc) {
   const yslides = ydoc.getArray("slides");
   const ymeta = ydoc.getMap("meta");
 
   let applyingRemote = false;
   let debounceTimer = null;
+  // Plain snapshot of the doc state this client last synced (after each push or
+  // apply). Diffing the store against it isolates the local user's pending
+  // changes for the mid-debounce flush (see mergeLocalChanges). Initialised to
+  // the doc we just loaded — the store was populated from the same doc, so they
+  // start in agreement.
+  let lastSynced = materializeYDoc(ydoc).slides;
 
   function pushLocalToY() {
     debounceTimer = null;
     if (applyingRemote) return;
+    const slides = plainSlides();
     ydoc.transact(() => {
-      reconcileSlidesArray(ydoc, plainSlides(), {
+      reconcileSlidesArray(ydoc, slides, {
         preview_width: store.emulatedWidth,
         preview_height: store.emulatedHeight,
       });
     }, LOCAL_ORIGIN);
+    // Doc and store now agree; these plain slides become the next merge base.
+    lastSynced = slides;
   }
 
   function onLocalChange() {
@@ -308,15 +414,23 @@ export function startBinding(ydoc) {
   function applyRemote() {
     // Merge any pending (debounced) local edits into the doc FIRST, so the
     // snapshot applied below cannot revert them (the later debounce fire
-    // would be a no-op and the edit silently lost). Transacting inside an
-    // observer is supported by Yjs: the data change applies synchronously,
-    // only its events are deferred — and they carry LOCAL_ORIGIN, which the
-    // observer ignores.
+    // would be a no-op and the edit silently lost). Push ONLY the local
+    // delta (a 3-way merge against lastSynced), not the whole store — a
+    // whole-store flush would overwrite the collaborator's change that just
+    // landed in the doc, reverting their edit. Transacting inside an observer
+    // is supported by Yjs: the data change applies synchronously, only its
+    // events are deferred — and they carry LOCAL_ORIGIN, which the observer
+    // ignores.
     if (debounceTimer) {
       clearTimeout(debounceTimer);
       debounceTimer = null;
+      const merged = mergeLocalChanges(
+        lastSynced,
+        plainSlides(),
+        materializeYDoc(ydoc).slides,
+      );
       ydoc.transact(() => {
-        reconcileSlidesArray(ydoc, plainSlides(), {
+        reconcileSlidesArray(ydoc, merged, {
           preview_width: store.emulatedWidth,
           preview_height: store.emulatedHeight,
         });
@@ -369,6 +483,10 @@ export function startBinding(ydoc) {
 
       reconcileStoreSlides(newSlides);
       syncIdCountersFromSlides();
+      // Store and doc now agree; record the merged state as the next base for
+      // the local-delta flush. Cloned because reconcileStoreSlides may adopt
+      // newSlides objects into the store (where they get proxied/mutated).
+      lastSynced = JSON.parse(JSON.stringify(newSlides));
 
       // If the element this client had selected was removed by the applied
       // change (version restore, an undone add, …), drop the now-dangling
