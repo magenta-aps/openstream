@@ -41,7 +41,9 @@ function addVideoElementToSlide(videoId) {
         { once: true },
       );
     }
-    window.selectedElementForUpdate = null;
+    // Leave selectedElementForUpdate pointing at the still-selected element so
+    // its toolbar controls (align/sizing/change) keep working after a source
+    // swap. handleAddVideo nulls it itself before adding a NEW element.
   } else {
     if (store.currentSlideIndex === -1) {
       showToast(gettext("Please select a slide first!"), "Error");
