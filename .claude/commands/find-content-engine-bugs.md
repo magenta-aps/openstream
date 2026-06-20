@@ -40,6 +40,95 @@ The editor spans three layers — check all of them when hunting:
 
 ---
 
+## Architecture facts & known non-bugs (read this first)
+
+A previous hunt burned time on dead ends these facts rule out. Read them before
+flagging anything that touches IDs, undo, the collab merge, or toolbars.
+
+### IDs are UUIDs (per client) — collisions are not a bug
+- `store.newElementId()` / `store.newSlideId()` return `crypto.randomUUID()`
+  (with `getRandomValues`, then `Math.random`, fallbacks for non-secure-context
+  HTTP). Every client mints its own UUIDs, so two collaborators creating
+  elements at the same time **cannot** collide. Don't flag "concurrent inserts
+  share an id."
+- `slideIdCounter` / `elementIdCounter` + `syncIdCountersFromSlides()` are
+  **legacy**, kept only to tolerate reading pre-collab numeric-id data. With UUID
+  ids `Number(id)` is `NaN`, so those counters can go `NaN` — harmless, because
+  nothing mints from them anymore. Not a bug.
+
+### The editor is ALWAYS collaborative
+- All three edit modes (`edit`, `template_editor`, `suborg_templates`) boot
+  through `initCollabEditing` / `initCollabTemplateEditing`. There is no
+  non-collab editing path.
+- So `pushCurrentSlideState()` (the per-slide `undoStack`/`redoStack` snapshots)
+  **always no-ops** in the editor — undo/redo is backed by `Y.UndoManager`
+  (`collabUndo.js`). Don't flag "pushes a redundant undo snapshot before a guard
+  returns" / undo-stack pollution: those stacks are dead in collab.
+
+### Collab merge & sync model
+- **Local→Y** is debounced (`LOCAL_DEBOUNCE_MS`) and reconciles the store into
+  the doc; **Y→Local** applies remote changes in place (identity-preserved by
+  id). Awareness-only locks (one writer per element, auto-release on disconnect)
+  make element edits conflict-free.
+- **Slide order rides a per-slide `position` field, not Y.Array order** — a
+  reorder updates that scalar so a slide's Y.Map is never recreated (preserving a
+  collaborator's in-flight element edits). `materializeYDoc` sorts by `position`
+  and this MUST match the server's `slidesDoc.js` sort.
+- The mid-debounce flush pushes only the **local delta** (a 3-way merge vs a
+  `lastSynced` base), not the whole store. Don't "simplify" it back to a
+  whole-store push — that reverts a collaborator's concurrent edit.
+
+### Reproducing collab live-edits by hand
+- A drag/resize commits geometry to the store **only on mouse-up**
+  (`commitGridGeometry`) — it does NOT keep the debounce window open. To hold a
+  debounce open for a race repro, **type in a tiptap text element** (its
+  `update`/`transaction` handlers write the store on every keystroke). For a
+  sequential two-window repro, temporarily bump `LOCAL_DEBOUNCE_MS` (and revert
+  before committing).
+
+### Persistent elements render on every slide
+- A persistent element lives on ONE slide in `store.slides` but renders onto
+  **every** slide's canvas (`renderPersistentAndUnpinnedElements`, node id
+  `el-<id>`). In editor mode only the current slide's canvas is in the DOM.
+  "Unpinned" elements also render on their origin slide.
+- `loadSlide` **never removes orphan nodes**, and `prepareGridContainer` only
+  clears `.slide-element:not(.is-persistent)` (a full `innerHTML` wipe happens
+  only on `forceCompleteReload`). So removing/relocating an element needs an
+  explicit `getElementById("el-"+id)?.remove()` — this was the root of the
+  persistent-element ghost bugs.
+
+### `pointer-events: none` gates right-click / selection
+- Both collab-locked elements and `isSelectionBlocked` elements get
+  `pointer-events: none`, so they are not right-clickable or selectable. That
+  rules out a whole class of "the context menu acts on a locked/blocked element"
+  findings — the event never reaches the node.
+
+### `window.selectedElementForUpdate` is polymorphic
+- `elementSelector.selectElement` (and `elementTypeConverter`) set it to a
+  `{ element, container }` object, but `frontendSlideTypeModal` and the
+  dynamic-element converter path set it to a **raw DOM node**. Code that calls
+  `.querySelector(...)` on it only works in the DOM-node form, and `.element`
+  only exists in the object form — check which shape a path produces before
+  assuming a bug (a tempting-but-wrong iframe finding came from this).
+
+### Toolbar sync is registry-driven and can drift from markup
+- Per-type toolbar setup runs on selection via `getElementToolbarSetup(type)` /
+  `ELEMENT_TOOLBAR_HANDLERS[type].setup`. When a toolbar's controls don't reflect
+  the selected element, suspect **JS ↔ `.hbs` selector drift** (a renamed
+  `id`/`name`/`title`) before logic. Title-based selectors (`[title="..."]`)
+  also silently break under translation.
+
+### Accepted non-bugs (don't re-flag)
+- Template **rename** doesn't propagate live to collaborators — accepted
+  tradeoff.
+- Monaco is **bundled** (not a CDN), so the HTML element's textarea fallback path
+  is effectively dead code — bugs in it aren't reproducible.
+- The Integrations & Widgets modal not running `cleanupFormEventListeners` on a
+  native X/Cancel/Escape close is a **known, accepted non-bug** — it self-heals
+  on reopen (only an idle Clock preview interval lingers while closed).
+
+---
+
 ## Step 0 — pick ONE domain
 
 Ask the user which domain to hunt in (use the AskUserQuestion tool). Hunt only
