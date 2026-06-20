@@ -801,78 +801,42 @@ function clearPreviousSelectionArtifacts(el) {
  * fit mode, stroke width, and alignment radios) with the selected shape.
  */
 function setupShapeToolbar(shapeToolbar, dataObj) {
-  // --- Update fill button border to current fill.
-  const fillBtn = shapeToolbar.querySelector(
-    'button[title="Change Fill Color"]',
-  );
-  if (fillBtn) {
+  // Reflect the selected shape's state on the toolbar controls. Query by id to
+  // match the current markup (shape-element-toolbar.hbs): the old title-based
+  // swatch lookups broke under translation, and the fit-mode/align/stroke-width
+  // blocks queried controls that no longer exist (name="fitModeRadio", etc.), so
+  // the sizing radios and outline toggle never re-synced on selection.
+
+  // Fill + outline color swatches (shown as the button's border).
+  const fillBtn = shapeToolbar.querySelector("#shape-fill-btn");
+  if (fillBtn && dataObj.fill) {
     fillBtn.style.border = `3px solid ${dataObj.fill}`;
   }
-
-  // --- Update outline button border.
-  const outlineBtn = shapeToolbar.querySelector(
-    'button[title="Change Outline Color"]',
-  );
-  if (outlineBtn) {
+  const outlineBtn = shapeToolbar.querySelector("#shape-outline-btn");
+  if (outlineBtn && dataObj.stroke) {
     outlineBtn.style.border = `3px solid ${dataObj.stroke}`;
   }
 
-  // --- Update shape type buttons active state.
-  shapeToolbar.querySelectorAll(".shape-type-btn").forEach((btn) => {
-    if (btn.title === dataObj.shape) {
-      btn.classList.add("active");
-    } else {
-      btn.classList.remove("active");
-    }
-  });
-
-  // --- Update fit mode radio group.
-  shapeToolbar
-    .querySelectorAll('input[name="fitModeRadio"]')
-    .forEach((radio) => {
-      if (radio.value === dataObj.fitMode) {
-        radio.checked = true;
-        radio.parentElement.classList.add("active");
-      } else {
-        radio.checked = false;
-        radio.parentElement.classList.remove("active");
-      }
-    });
-
-  // --- Update stroke width input.
-  // (Assuming you've added an <input type="range" class="stroke-width-input" ...> control.)
-  const strokeWidthInput = shapeToolbar.querySelector(
-    "input.stroke-width-input",
+  // Outline visibility toggle (active state + icon).
+  const outlineToggleBtn = shapeToolbar.querySelector(
+    "#shape-outline-toggle-btn",
   );
-  if (strokeWidthInput) {
-    strokeWidthInput.value = dataObj.strokeWidth;
+  if (outlineToggleBtn) {
+    const enabled = dataObj.useOutline !== false;
+    outlineToggleBtn.classList.toggle("active", enabled);
+    const icon = outlineToggleBtn.querySelector(".material-symbols-outlined");
+    if (icon) icon.textContent = enabled ? "visibility" : "visibility_off";
   }
 
-  // --- Update horizontal alignment controls.
-  shapeToolbar
-    .querySelectorAll('input[name="hAlignRadio"]')
-    .forEach((radio) => {
-      if (radio.value === dataObj.alignment.h) {
-        radio.checked = true;
-        radio.parentElement.classList.add("active");
-      } else {
-        radio.checked = false;
-        radio.parentElement.classList.remove("active");
-      }
-    });
-
-  // --- Update vertical alignment controls.
-  shapeToolbar
-    .querySelectorAll('input[name="vAlignRadio"]')
-    .forEach((radio) => {
-      if (radio.value === dataObj.alignment.v) {
-        radio.checked = true;
-        radio.parentElement.classList.add("active");
-      } else {
-        radio.checked = false;
-        radio.parentElement.classList.remove("active");
-      }
-    });
+  // Fit-mode radios (scale / stretch).
+  const fitMode = dataObj.fitMode || "scale";
+  shapeToolbar.querySelectorAll('input[name="shapeSize"]').forEach((radio) => {
+    const active = radio.value === fitMode;
+    radio.checked = active;
+    shapeToolbar
+      .querySelector(`label[for="${radio.id}"]`)
+      ?.classList.toggle("active", active);
+  });
 }
 
 /**
