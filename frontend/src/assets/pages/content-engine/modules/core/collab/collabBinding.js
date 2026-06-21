@@ -120,14 +120,19 @@ function rerenderChangedElement(oldEl, el) {
   updateSlideElement(el);
 }
 
-// Elements present on the current slide before but gone after. Returns null if
-// the slide at the current index is no longer the same slide (identity change),
-// signalling the caller to do a full canvas reload instead of surgical removal.
+// Elements present on the current slide before but gone after. Match the
+// current slide by id, NOT positional index: a remote reorder/delete shifts
+// indices (that's the whole point of the position model), so indexing by the
+// old index would see a different slide and force a needless full reload that
+// destroys the element the user is editing. Returns null only when the current
+// slide was actually removed from the doc — that's when a full reload (to show
+// a different slide) is genuinely needed.
 function removedElementsOnCurrentSlide(oldSlides, newSlides) {
-  const idx = store.currentSlideIndex;
-  const oldSlide = oldSlides[idx];
-  const newSlide = newSlides[idx];
-  if (!oldSlide || !newSlide || oldSlide.id !== newSlide.id) return null;
+  const curId = oldSlides[store.currentSlideIndex]?.id;
+  if (curId == null) return null;
+  const oldSlide = oldSlides.find((s) => s.id === curId);
+  const newSlide = newSlides.find((s) => s.id === curId);
+  if (!newSlide) return null;
   const newIds = new Set((newSlide.elements || []).map((e) => e.id));
   return (oldSlide.elements || []).filter((e) => !newIds.has(e.id));
 }
@@ -514,6 +519,12 @@ export function startBinding(ydoc) {
           sameIdx !== -1
             ? sameIdx
             : Math.min(store.currentSlideIndex, store.slides.length - 1);
+        // The slide didn't change, only its index did. Tell loadSlide it's the
+        // same slide so it refreshes in place (skipping existing nodes) rather
+        // than fade-clearing the canvas — otherwise prepareGridContainer, seeing
+        // currentSlideIndex !== lastSlideIndex, would drop the element the user
+        // is editing. The force-reload path below ignores this anyway.
+        store.lastSlideIndex = store.currentSlideIndex;
 
         const cur = store.slides[store.currentSlideIndex];
         if (removedEls === null) {
