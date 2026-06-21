@@ -70,6 +70,7 @@ let _undoPushed = false; // true once undo state has been pushed for this editin
 let pendingElementData = null; // element waiting for Monaco to finish loading
 let _popoutWindow = null; // reference to the popped-out editor window
 let _broadcastChannel = null; // BroadcastChannel for popout sync
+let _ignoreEditorChange = false; // suppress the change handler for a programmatic setValue (popout sync)
 
 /*********************************
  *  DEFAULT CONTENT              *
@@ -242,6 +243,11 @@ function popoutHtmlEditor() {
     if (event.data.type === "content-changed") {
       if (htmlEditor) {
         const pos = htmlEditor.getPosition();
+        // The pop-out is the source of truth here, so apply its content to the
+        // (hidden) toolbar editor without re-running onEditorChange — otherwise
+        // we'd echo a stale content-update back and clobber the user's
+        // in-flight typing in the pop-out.
+        _ignoreEditorChange = true;
         htmlEditor.setValue(event.data.content);
         if (pos) htmlEditor.setPosition(pos);
       }
@@ -333,7 +339,18 @@ function createEditor(monacoInstance) {
   });
 
   htmlEditor.setValue(getElementContent(pendingElementData));
-  htmlEditor.onDidChangeModelContent(debounce(onEditorChange, 200));
+
+  const debouncedEditorChange = debounce(onEditorChange, 200);
+  htmlEditor.onDidChangeModelContent(() => {
+    // Skip changes we applied ourselves to sync the pop-out (see the
+    // content-changed handler). Mirrors the pop-out editor's own ignoreChange
+    // guard; setValue fires this synchronously, so the flag is consumed here.
+    if (_ignoreEditorChange) {
+      _ignoreEditorChange = false;
+      return;
+    }
+    debouncedEditorChange();
+  });
 }
 
 function initMonacoEditor() {
