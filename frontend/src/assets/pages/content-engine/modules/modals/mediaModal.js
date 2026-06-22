@@ -11,6 +11,8 @@ import {
   debounce,
   getSelectedExtensions,
   promptDelete,
+  showMediaInfoPopover,
+  showMediaUsageBlockedPopover,
   updateTagSearchSuggestions,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -399,10 +401,15 @@ function buildMediaActionButtonHTML(file) {
                       <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
                     </button>
                   </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
                 </ul>
             </div>`;
   }
-  // Show preview action btn only
+  // Read-only file: preview and info only
   return `<div class="dropdown">
                 <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <span class="material-symbols-outlined">more_horiz</span>
@@ -411,6 +418,11 @@ function buildMediaActionButtonHTML(file) {
                   <li class="mt-2">
                     <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
                       <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
                     </button>
                   </li>
                 </ul>
@@ -470,6 +482,12 @@ function buildMediaBox(file) {
     e.stopPropagation();
     currentlyEditingMedia = file;
     openPreviewMediaModal();
+  });
+
+  const infoBtn = mediaBox.querySelector(".info-media-btn");
+  infoBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showMediaInfoPopover(file.id, selectedBranchID);
   });
 
   return mediaBox;
@@ -1187,6 +1205,7 @@ export async function refreshCategories() {
 }
 
 async function confirmDeleteMedia() {
+  const title = currentlyEditingMedia?.title;
   try {
     const path = createMediaSubmitURL(
       {
@@ -1201,7 +1220,11 @@ async function confirmDeleteMedia() {
     // Refresh the list modal with the stored callback and filters
     await displayMediaModal(1, currentOnSelectCallback, currentInitialFilters);
   } catch (e) {
-    showToast(e.error, "Error");
+    if (e && e.usage) {
+      showMediaUsageBlockedPopover(title, e.usage);
+    } else {
+      showToast(e.error, "Error");
+    }
   }
 }
 
