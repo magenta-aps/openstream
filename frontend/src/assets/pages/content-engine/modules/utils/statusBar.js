@@ -127,6 +127,7 @@ function createStatusBar() {
 
     createAutosaveStatus(leftSection);
     createSnapControls();
+    createSmartGuidesToggle(rightSection);
     createZoomControls(rightSection);
 
     statusBar.appendChild(leftSection);
@@ -1375,6 +1376,61 @@ export function updateSnapControlsUI() {
 function showStatusBar() {
   const bar = createStatusBar();
   bar.classList.add("show");
+}
+
+/**
+ * Smart-guides toggle for the status bar. Flips the editor-wide
+ * `store.smartGuidesEnabled` preference that gates the red alignment guides /
+ * snapping while dragging or resizing elements (see gridResizer + the snap
+ * functions in alignmentGuides.js). Only shown in edit modes, like the zoom
+ * controls.
+ */
+function createSmartGuidesToggle(rightSection) {
+  if (
+    queryParams.mode !== "edit" &&
+    queryParams.mode !== "template_editor" &&
+    queryParams.mode !== "suborg_templates"
+  ) {
+    return;
+  }
+
+  // A labelled switch reads clearly as on/off and signals it's toggleable —
+  // far better than a flat icon button that only changes shade.
+  const wrap = document.createElement("label");
+  wrap.className = "smart-guides-toggle form-check form-switch";
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = "form-check-input";
+  input.setAttribute("role", "switch");
+  input.checked = store.smartGuidesEnabled !== false;
+
+  const icon = document.createElement("span");
+  icon.className = "material-symbols-outlined smart-guides-toggle-icon";
+  icon.textContent = "straighten";
+
+  const text = document.createElement("span");
+  text.className = "smart-guides-toggle-text";
+  text.textContent = gettext("Smart guides");
+
+  const sync = () => {
+    const on = input.checked;
+    wrap.classList.toggle("is-on", on);
+    wrap.title = on
+      ? gettext("Smart guides are on — hold Alt to bypass while dragging")
+      : gettext("Smart guides are off — elements won't snap to others");
+  };
+
+  input.addEventListener("change", () => {
+    store.smartGuidesEnabled = input.checked;
+    sync();
+  });
+
+  wrap.appendChild(input);
+  wrap.appendChild(icon);
+  wrap.appendChild(text);
+  sync();
+  rightSection.appendChild(wrap);
 }
 
 /**

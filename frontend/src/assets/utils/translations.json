@@ -8110,5 +8110,23 @@
     "sv": "…och %(count)s till",
     "de": "…und %(count)s weitere",
     "no": "…og %(count)s til"
+  },
+  "Smart guides": {
+    "da": "Smarte hjælpelinjer",
+    "sv": "Smarta hjälplinjer",
+    "de": "Intelligente Hilfslinien",
+    "no": "Smarte hjelpelinjer"
+  },
+  "Smart guides are on — hold Alt to bypass while dragging": {
+    "da": "Smarte hjælpelinjer er slået til — hold Alt nede for at omgå dem under træk",
+    "sv": "Smarta hjälplinjer är på — håll ned Alt för att kringgå dem vid dragning",
+    "de": "Intelligente Hilfslinien sind aktiviert — Alt gedrückt halten, um sie beim Ziehen zu umgehen",
+    "no": "Smarte hjelpelinjer er på — hold Alt nede for å omgå dem under draing"
+  },
+  "Smart guides are off — elements won't snap to others": {
+    "da": "Smarte hjælpelinjer er slået fra — elementer fastgøres ikke til andre",
+    "sv": "Smarta hjälplinjer är av — element fäster inte mot andra",
+    "de": "Intelligente Hilfslinien sind deaktiviert — Elemente rasten nicht an anderen ein",
+    "no": "Smarte hjelpelinjer er av — elementer festes ikke til andre"
   }
 }
