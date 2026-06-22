@@ -15,7 +15,11 @@ from app.models import (
     Branch,
     DisplayWebsite,
     Document,
+    GlobalSlideTemplate,
+    Slideshow,
     SlideshowPlayerAPIKey,
+    SlideshowVersion,
+    SlideTemplate,
     Category,
     Tag,
     TaxonomyDomain,
@@ -34,6 +38,135 @@ from app.permissions import (
     get_org_from_user,
     handle_branch_request,
 )
+
+# Slide elements that can point at a media Document, and the element fields
+# (inside a slide's "elements" list) that hold the Document id:
+#   - image / video elements store the id in "content"
+#   - mask elements store the source image in "maskSourceId" and the masked
+#     image/video in "contentMediaId"
+DOCUMENT_REFERENCE_FIELDS = ("content", "maskSourceId", "contentMediaId")
+
+# Cap how many names we list in the "can't delete" message so it stays readable.
+MAX_USAGE_NAMES = 10
+
+
+def _slide_references_document(slide, id_variants):
+    """True if any element in a single slide references the document id."""
+    if not isinstance(slide, dict):
+        return False
+    for element in slide.get("elements") or []:
+        if not isinstance(element, dict):
+            continue
+        for field in DOCUMENT_REFERENCE_FIELDS:
+            if element.get(field) in id_variants:
+                return True
+    return False
+
+
+def _slide_data_references_document(slide_data, id_variants):
+    """True if this slide_data blob references the document id.
+
+    Slideshows wrap their slides in a "slides" list; a template's slide_data is
+    a single slide object (its own "elements", no "slides" wrapper), so handle
+    both shapes.
+    """
+    if not isinstance(slide_data, dict):
+        return False
+    slides = slide_data.get("slides")
+    if not isinstance(slides, list):
+        slides = [slide_data]
+    return any(_slide_references_document(slide, id_variants) for slide in slides)
+
+
+def _slideshow_location(slideshow):
+    """Human-readable "Suborg / Branch" locator for a slideshow."""
+    branch = slideshow.branch
+    if branch is None:
+        return ""
+    suborg = getattr(branch, "suborganisation", None)
+    suborg_name = getattr(suborg, "name", None)
+    if suborg_name:
+        return f"{suborg_name} / {branch.name}"
+    return branch.name
+
+
+def _slide_template_location(template):
+    """Describe a SlideTemplate's scope: org-wide or a specific suborg."""
+    suborg = template.suborganisation
+    if suborg is not None:
+        return f"Suborganisation template · {suborg.name}"
+    return "Organisation template"
+
+
+def find_document_usage(document):
+    """Find slideshows and templates that reference ``document``.
+
+    Document references live as ids inside slide JSON rather than as DB
+    relations, so we scan the slide blobs in the document's organisation.
+    Returns ``(slideshows, templates)`` as ordered, de-duplicated lists of
+    ``{"name": ..., "detail": ...}`` dicts, where ``detail`` locates the item
+    (suborg/branch for slideshows; org/suborg/global scope for templates).
+    Published versions are checked too: a document removed from a working copy
+    may still be live on screens via its published snapshot.
+    """
+    # Ids can appear as ints (org slideshows/templates) or strings; match both.
+    id_variants = {document.id, str(document.id)}
+
+    suborganisation = getattr(document.branch, "suborganisation", None)
+    organisation = getattr(suborganisation, "organisation", None)
+
+    slideshows = []
+    seen_slideshow_ids = set()
+
+    slideshow_qs = Slideshow.objects.select_related("branch__suborganisation")
+    version_qs = SlideshowVersion.objects.select_related(
+        "slideshow__branch__suborganisation"
+    )
+    template_qs = SlideTemplate.objects.select_related("suborganisation")
+    if organisation is not None:
+        slideshow_qs = slideshow_qs.filter(
+            branch__suborganisation__organisation=organisation
+        )
+        version_qs = version_qs.filter(
+            slideshow__branch__suborganisation__organisation=organisation
+        )
+        template_qs = template_qs.filter(organisation=organisation)
+
+    for slideshow in slideshow_qs:
+        if _slide_data_references_document(slideshow.slideshow_data, id_variants):
+            slideshows.append(
+                {"name": slideshow.name, "detail": _slideshow_location(slideshow)}
+            )
+            seen_slideshow_ids.add(slideshow.id)
+
+    for version in version_qs:
+        if version.slideshow_id in seen_slideshow_ids:
+            continue
+        if _slide_data_references_document(version.slideshow_data, id_variants):
+            slideshows.append(
+                {
+                    "name": version.slideshow.name,
+                    "detail": _slideshow_location(version.slideshow),
+                }
+            )
+            seen_slideshow_ids.add(version.slideshow_id)
+
+    templates = []
+    for template in template_qs:
+        if _slide_data_references_document(template.slide_data, id_variants):
+            templates.append(
+                {
+                    "name": template.name,
+                    "detail": _slide_template_location(template),
+                }
+            )
+
+    # Global (org-less) templates are managed centrally and shared everywhere.
+    for template in GlobalSlideTemplate.objects.only("id", "name", "slide_data"):
+        if _slide_data_references_document(template.slide_data, id_variants):
+            templates.append({"name": template.name, "detail": "Global template"})
+
+    return slideshows, templates
 
 
 class DocumentListView(APIView):
@@ -181,6 +314,44 @@ class DocumentAPIView(APIView):
             doc = get_object_or_404(Document.objects.only("id", "title"), **lookup)
             return Response({"id": doc.id, "title": doc.title}, status=200)
 
+        if request.query_params.get("info") == "true":
+            doc = get_object_or_404(
+                Document.objects.select_related("branch__suborganisation"),
+                **lookup,
+            )
+            branch_obj = doc.branch
+            suborg = getattr(branch_obj, "suborganisation", None)
+            org = getattr(suborg, "organisation", None)
+            # file.size hits storage (a HEAD request against MinIO); only do it
+            # here, on demand, never on the list endpoint. Tolerate failures.
+            try:
+                file_size = doc.file.size if doc.file else None
+            except Exception:
+                file_size = None
+            slideshows, templates = find_document_usage(doc)
+            return Response(
+                {
+                    "id": doc.id,
+                    "title": doc.title,
+                    "file_name": (doc.file.name or "").rsplit("/", 1)[-1],
+                    "file_type": doc.file_type,
+                    "file_size": file_size,
+                    "uploaded_at": doc.uploaded_at,
+                    "organisation": getattr(org, "name", None),
+                    "suborganisation": getattr(suborg, "name", None),
+                    "branch": getattr(branch_obj, "name", None),
+                    # Where this file is used; same shape as the delete-blocked
+                    # 409 payload so the frontend can reuse its renderer.
+                    "usage": {
+                        "slideshows": slideshows[:MAX_USAGE_NAMES],
+                        "slideshows_total": len(slideshows),
+                        "templates": templates[:MAX_USAGE_NAMES],
+                        "templates_total": len(templates),
+                    },
+                },
+                status=200,
+            )
+
         doc = get_object_or_404(Document, **lookup)
         serializer = DocumentSerializer(
             doc, context={"request": request, "branch": branch}
@@ -324,6 +495,28 @@ class DocumentAPIView(APIView):
     @handle_branch_request
     def delete(self, request, branch, document_id):
         doc = get_object_or_404(Document, id=document_id, branch=branch)
+
+        slideshows, templates = find_document_usage(doc)
+        if slideshows or templates:
+            return Response(
+                {
+                    # Short prose fallback for any caller that doesn't render
+                    # the structured `usage` payload below.
+                    "error": (f'"{doc.title}" is still in use and can\'t be deleted.'),
+                    "usage": {
+                        "title": doc.title,
+                        # Each entry is {"name", "detail"}. Cap the listed items
+                        # so the payload/UI stays small; the *_total counts let
+                        # the UI show "and N more".
+                        "slideshows": slideshows[:MAX_USAGE_NAMES],
+                        "slideshows_total": len(slideshows),
+                        "templates": templates[:MAX_USAGE_NAMES],
+                        "templates_total": len(templates),
+                    },
+                },
+                status=409,
+            )
+
         doc.delete()
         return Response({"message": "Document deleted"}, status=204)
 
