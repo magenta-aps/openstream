@@ -94,6 +94,17 @@ export function hexToRGBA(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+// Hex (RGBA) value for a fully transparent color. Valid both as a CSS color and
+// as a qrcode `color.light` (the QR library reads the alpha channel), so the
+// "Transparent" palette option can hand the same value to either consumer.
+const TRANSPARENT_COLOR = "#00000000";
+
+export function isTransparentColor(value) {
+  if (typeof value !== "string") return false;
+  const v = value.trim().toLowerCase();
+  return v === "transparent" || v === "#00000000" || v === "#0000";
+}
+
 export function showColorPalette(button, callback, options = {}) {
   // Remove any existing palettes first
   document
@@ -166,6 +177,45 @@ export function showColorPalette(button, callback, options = {}) {
     });
     palette.appendChild(colorItem);
   });
+
+  if (options.allowTransparent) {
+    // A "Transparent" entry (checkerboard swatch) for backgrounds that should
+    // let what's behind them show through. Hands back TRANSPARENT_COLOR, valid
+    // as both a CSS color and a qrcode light color.
+    const transparentLink = document.createElement("a");
+    transparentLink.href = "#";
+    transparentLink.className =
+      "list-group-item list-group-item-action d-flex align-items-center";
+    transparentLink.style.cursor = "pointer";
+
+    const swatch = document.createElement("span");
+    swatch.style.display = "inline-block";
+    swatch.style.width = "20px";
+    swatch.style.height = "20px";
+    swatch.style.marginRight = "10px";
+    swatch.style.flexShrink = "0";
+    swatch.style.border = "1px solid #ccc";
+    swatch.style.backgroundImage =
+      "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)";
+    swatch.style.backgroundSize = "10px 10px";
+    swatch.style.backgroundPosition = "0 0, 0 5px, 5px -5px, -5px 0";
+
+    const label = document.createElement("span");
+    label.textContent = gettext("Transparent");
+    label.style.fontWeight = "bold";
+
+    transparentLink.appendChild(swatch);
+    transparentLink.appendChild(label);
+    transparentLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      callback(TRANSPARENT_COLOR);
+      if (document.body.contains(palette)) {
+        document.body.removeChild(palette);
+      }
+    });
+    palette.appendChild(transparentLink);
+  }
 
   if (options.allowRemove) {
     // Add a "Remove Color" option
