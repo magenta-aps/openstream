@@ -4733,35 +4733,11 @@
     "de": "Vordergrund",
     "no": "Forgrunn"
   },
-  "Quality": {
-    "da": "Kvalitet",
-    "sv": "Kvalitet",
-    "de": "Qualität",
-    "no": "Kvalitet"
-  },
-  "Low": {
-    "da": "Lav",
-    "sv": "Låg",
-    "de": "Niedrig",
-    "no": "Lav"
-  },
   "Medium": {
     "da": "Medium",
     "sv": "Medel",
     "de": "Mittel",
     "no": "Middels"
-  },
-  "High": {
-    "da": "Høj",
-    "sv": "Hög",
-    "de": "Hoch",
-    "no": "Høy"
-  },
-  "Ultra": {
-    "da": "Ultra",
-    "sv": "Ultra",
-    "de": "Ultra",
-    "no": "Ultra"
   },
   "Aspect ratio": {
     "da": "Størrelsesforhold",
@@ -8074,5 +8050,11 @@
     "sv": "Inställningar för underorganisation",
     "de": "Unterorganisationseinstellungen",
     "no": "Innstillinger for underorganisasjon"
+  },
+  "Transparent": {
+    "da": "Gennemsigtig",
+    "sv": "Transparent",
+    "de": "Transparent",
+    "no": "Gjennomsiktig"
   }
 }

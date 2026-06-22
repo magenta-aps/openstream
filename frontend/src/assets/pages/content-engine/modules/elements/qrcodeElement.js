@@ -10,7 +10,26 @@ import {
   getCenteredPosition,
 } from "../config/gridConfig.js";
 import QRCode from "qrcode";
-import { showColorPalette } from "../utils/colorUtils.js";
+import { showColorPalette, isTransparentColor } from "../utils/colorUtils.js";
+
+// Render a QR color button's swatch: a checkerboard when the value is
+// transparent (so "no background" reads clearly), otherwise a solid fill.
+const CHECKERBOARD_SWATCH =
+  "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)";
+
+function applyQrColorButton(btn, color) {
+  if (!btn) return;
+  if (isTransparentColor(color)) {
+    btn.style.backgroundColor = "transparent";
+    btn.style.backgroundImage = CHECKERBOARD_SWATCH;
+    btn.style.backgroundSize = "8px 8px";
+    btn.style.backgroundPosition = "0 0, 0 4px, 4px -4px, -4px 0";
+  } else {
+    btn.style.backgroundImage = "none";
+    btn.style.backgroundColor = color;
+  }
+  btn.dataset.color = color;
+}
 
 function addQRCodeElementToSlide(url = "") {
   pushCurrentSlideState();
@@ -71,8 +90,7 @@ export function setupQRCodeToolbar(element) {
 
   if (lightColorBtn) {
     const light = element.qrOptions?.color?.light || "#FFFFFF";
-    lightColorBtn.style.backgroundColor = light;
-    lightColorBtn.dataset.color = light;
+    applyQrColorButton(lightColorBtn, light);
   }
 
   if (marginSelect) {
@@ -191,16 +209,20 @@ function initQRCodeEventListeners() {
         window.selectedElementForUpdate &&
         window.selectedElementForUpdate.element.type === "qrcode"
       ) {
-        showColorPalette(lightBtn, (chosenColor) => {
-          if (chosenColor) {
-            pushCurrentSlideState();
-            const elementData = window.selectedElementForUpdate.element;
-            elementData.qrOptions.color.light = chosenColor;
-            lightBtn.style.backgroundColor = chosenColor;
-            const container = window.selectedElementForUpdate.container;
-            _renderQRCode(elementData, container);
-          }
-        });
+        showColorPalette(
+          lightBtn,
+          (chosenColor) => {
+            if (chosenColor) {
+              pushCurrentSlideState();
+              const elementData = window.selectedElementForUpdate.element;
+              elementData.qrOptions.color.light = chosenColor;
+              applyQrColorButton(lightBtn, chosenColor);
+              const container = window.selectedElementForUpdate.container;
+              _renderQRCode(elementData, container);
+            }
+          },
+          { allowTransparent: true },
+        );
       }
     });
   }
