@@ -1337,12 +1337,6 @@
     "de": "Keine Mediendateien gefunden",
     "no": "Ingen mediefiler funnet"
   },
-  "Not editable": {
-    "da": "Ikke redigerbar",
-    "sv": "Inte redigerbar",
-    "de": "Nicht bearbeitbar",
-    "no": "Kan ikke redigeres"
-  },
   "Preview Media": {
     "da": "Forhåndsvisning af Medie",
     "sv": "Förhandsgranska media",
@@ -8056,5 +8050,65 @@
     "sv": "Transparent",
     "de": "Transparent",
     "no": "Gjennomsiktig"
+  },
+  "\"%(title)s\" is still being used. Remove it from the items below first, then try deleting again.": {
+    "da": "\"%(title)s\" er stadig i brug. Fjern den fra punkterne nedenfor først, og prøv derefter at slette igen.",
+    "sv": "\"%(title)s\" används fortfarande. Ta bort den från objekten nedan först och försök sedan radera igen.",
+    "de": "\"%(title)s\" wird noch verwendet. Entfernen Sie sie zuerst aus den untenstehenden Elementen und versuchen Sie dann erneut zu löschen.",
+    "no": "\"%(title)s\" er fortsatt i bruk. Fjern den fra elementene nedenfor først, og prøv deretter å slette igjen."
+  },
+  "Failed to load file info": {
+    "da": "Kunne ikke indlæse filinformation",
+    "sv": "Det gick inte att läsa in filinformation",
+    "de": "Dateiinformationen konnten nicht geladen werden",
+    "no": "Kunne ikke laste filinformasjon"
+  },
+  "File information": {
+    "da": "Filinformation",
+    "sv": "Filinformation",
+    "de": "Dateiinformationen",
+    "no": "Filinformasjon"
+  },
+  "Not used in any slideshows or templates.": {
+    "da": "Bruges ikke i nogen slideshows eller skabeloner.",
+    "sv": "Används inte i några slideshows eller mallar.",
+    "de": "Wird in keinen Diashows oder Vorlagen verwendet.",
+    "no": "Brukes ikke i noen slideshows eller maler."
+  },
+  "Read-only": {
+    "da": "Skrivebeskyttet",
+    "sv": "Skrivskyddad",
+    "de": "Schreibgeschützt",
+    "no": "Skrivebeskyttet"
+  },
+  "Show info": {
+    "da": "Vis info",
+    "sv": "Visa info",
+    "de": "Info anzeigen",
+    "no": "Vis info"
+  },
+  "This file can't be deleted": {
+    "da": "Denne fil kan ikke slettes",
+    "sv": "Den här filen kan inte raderas",
+    "de": "Diese Datei kann nicht gelöscht werden",
+    "no": "Denne filen kan ikke slettes"
+  },
+  "Uploaded": {
+    "da": "Uploadet",
+    "sv": "Uppladdad",
+    "de": "Hochgeladen",
+    "no": "Lastet opp"
+  },
+  "Used in": {
+    "da": "Bruges i",
+    "sv": "Används i",
+    "de": "Verwendet in",
+    "no": "Brukes i"
+  },
+  "…and %(count)s more": {
+    "da": "…og %(count)s mere",
+    "sv": "…och %(count)s till",
+    "de": "…und %(count)s weitere",
+    "no": "…og %(count)s til"
   }
 }
