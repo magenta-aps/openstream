@@ -151,7 +151,7 @@ export function makeDraggable(el, dataObj) {
       height: currentHeight,
       snapX,
       snapY,
-      disabled: e.altKey,
+      disabled: e.altKey || store.smartGuidesEnabled === false,
       targets: alignTargets,
     });
     newX = aligned.x;
@@ -420,7 +420,7 @@ function makeResizeHandlers(el, dataObj, options, ds) {
         snapX,
         snapY,
         minHeight,
-        disabled: e.altKey,
+        disabled: e.altKey || store.smartGuidesEnabled === false,
         targets: ds.alignTargets,
       });
       const newLeft = snapped.left;

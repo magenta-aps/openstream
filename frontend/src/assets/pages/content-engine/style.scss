@@ -317,6 +317,56 @@ body.player-mode .persistent-elements-container {
   min-width: 0;
 }
 
+// Smart-guides on/off switch. A labelled toggle switch so the state (and that
+// it's switchable) is obvious. Neutralises Bootstrap's .form-check block layout
+// so the switch, icon and label sit on one flex row inside the status bar.
+.smart-guides-toggle.form-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--bs-darker-gray);
+  transition: background 0.15s ease;
+
+  // Nested (higher specificity) so these beat Bootstrap's .form-switch
+  // .form-check-input float / negative-margin layout regardless of CSS order.
+  .form-check-input {
+    float: none;
+    margin: 0;
+    width: 2em;
+    height: 1em;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .smart-guides-toggle-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .smart-guides-toggle-text {
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  // Active state: darker, bolder label (the switch itself turns primary/blue
+  // via Bootstrap's :checked styling).
+  &.is-on {
+    color: var(--bs-darkest-gray);
+    font-weight: 600;
+  }
+}
+
 .snap-controls {
   display: flex;
   align-items: center;
