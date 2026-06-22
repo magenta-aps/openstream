@@ -26,6 +26,10 @@ export const store = {
   // Grid line colour for the "Show grid" overlay: "dark" or "light". A viewing
   // preference (like showGrid), not persisted per slide.
   gridLineColor: "dark",
+  // "Smart guides": red alignment guides + snapping to other elements/slide
+  // edges while dragging/resizing. An editor-wide session preference (like
+  // showGrid), toggled from the status bar; not persisted per slide.
+  smartGuidesEnabled: true,
   dragSnapSettings: {
     unit: "cells", // "cells" or "pixels"
     amount: 1, // snap amount for uniform / pixel mode
