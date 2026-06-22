@@ -885,7 +885,7 @@ function applyEmbedWebsiteAudioState(el, dataObj) {
 }
 
 /**
- * Populate the QR code toolbar inputs (URL, colors, size, margin) from the
+ * Populate the QR code toolbar inputs (URL, colors, margin) from the
  * element data and run the element-specific toolbar setup.
  */
 function populateQrcodeToolbar(dataObj) {
@@ -893,7 +893,6 @@ function populateQrcodeToolbar(dataObj) {
   const urlInput = document.getElementById("qrcode-url-input");
   const darkColorInput = document.getElementById("qrcode-dark-color");
   const lightColorInput = document.getElementById("qrcode-light-color");
-  const sizeSelect = document.getElementById("qrcode-size-select");
   const marginSelect = document.getElementById("qrcode-margin-select");
 
   if (urlInput) urlInput.value = dataObj.content || "";
@@ -901,7 +900,6 @@ function populateQrcodeToolbar(dataObj) {
     darkColorInput.value = dataObj.qrOptions?.color?.dark || "#000000";
   if (lightColorInput)
     lightColorInput.value = dataObj.qrOptions?.color?.light || "#ffffff";
-  if (sizeSelect) sizeSelect.value = dataObj.qrOptions?.width || "300";
   if (marginSelect) marginSelect.value = dataObj.qrOptions?.margin || "2";
 
   // Also update the visible toolbar controls (button borders, dataset) via the element-specific setup
