@@ -29,7 +29,6 @@ function addQRCodeElementToSlide(url = "") {
     backgroundColor: "transparent",
     zIndex: getNewZIndex(),
     qrOptions: {
-      width: 300,
       margin: 0,
       color: {
         dark: "#000000",
@@ -55,7 +54,6 @@ export function setupQRCodeToolbar(element) {
   const urlInput = document.getElementById("qrcode-url-input");
   const darkColorBtn = document.getElementById("qrcode-dark-btn");
   const lightColorBtn = document.getElementById("qrcode-light-btn");
-  const sizeSelect = document.getElementById("qrcode-size-select");
   const marginSelect = document.getElementById("qrcode-margin-select");
 
   if (urlInput) {
@@ -73,10 +71,6 @@ export function setupQRCodeToolbar(element) {
     const light = element.qrOptions?.color?.light || "#FFFFFF";
     lightColorBtn.style.backgroundColor = light;
     lightColorBtn.dataset.color = light;
-  }
-
-  if (sizeSelect) {
-    sizeSelect.value = element.qrOptions?.width || 300;
   }
 
   if (marginSelect) {
@@ -141,24 +135,6 @@ function initQRCodeEventListeners() {
         pushCurrentSlideState();
         window.selectedElementForUpdate.element.qrOptions.color.light =
           e.target.value;
-        const container = window.selectedElementForUpdate.container;
-        _renderQRCode(window.selectedElementForUpdate.element, container);
-      }
-    });
-  }
-
-  // QR Code size options
-  const sizeSelect = document.getElementById("qrcode-size-select");
-  if (sizeSelect) {
-    sizeSelect.addEventListener("change", (e) => {
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.type === "qrcode"
-      ) {
-        pushCurrentSlideState();
-        window.selectedElementForUpdate.element.qrOptions.width = parseInt(
-          e.target.value,
-        );
         const container = window.selectedElementForUpdate.container;
         _renderQRCode(window.selectedElementForUpdate.element, container);
       }
