@@ -140,6 +140,14 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.RunPython(split_by_domain, collapse_domains),
+        # The data migration above re-points FK/M2M relations, which queues
+        # deferred constraint-trigger events on app_category/app_tag. Postgres
+        # refuses to ALTER TABLE (the AddConstraint operations below) while
+        # those events are pending, so flush them first.
+        migrations.RunSQL(
+            "SET CONSTRAINTS ALL IMMEDIATE",
+            reverse_sql=migrations.RunSQL.noop,
+        ),
         migrations.AddConstraint(
             model_name="category",
             constraint=models.UniqueConstraint(
