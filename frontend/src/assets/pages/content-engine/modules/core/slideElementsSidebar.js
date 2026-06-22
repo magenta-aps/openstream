@@ -781,7 +781,10 @@ function adjustAlwaysOnTopZIndex(elData, elements, shouldBeAlwaysOnTop) {
     }
   }
 
-  const updatedElements = recalculateAlwaysOnTopZIndices(elements);
+  const updatedElements = recalculateAlwaysOnTopZIndices(
+    elements,
+    isElementLockedByOther,
+  );
   updatedElements
     .filter((element) => element.id !== elData.id)
     .forEach((element) => {
