@@ -124,6 +124,336 @@ export function showToast(message, type = "Info") {
   toast.show();
 }
 
+/**
+ * Builds one "Slideshows (N)" / "Templates (N)" section for the
+ * media-usage popover. Returns null when there's nothing to show.
+ *
+ * @param {string} label
+ * @param {string} icon material-symbols icon name
+ * @param {Array<{name: string, detail?: string} | string>} items
+ * @param {number} total full count (may exceed items.length)
+ * @returns {HTMLElement | null}
+ */
+function buildUsageSection(label, icon, items, total) {
+  if (!total) return null;
+
+  const section = document.createElement("div");
+  section.className = "media-usage-section mb-3";
+
+  const heading = document.createElement("div");
+  heading.className = "d-flex align-items-center gap-2 fw-semibold mb-1";
+  const headingIcon = document.createElement("span");
+  headingIcon.className = "material-symbols-outlined";
+  headingIcon.style.fontSize = "20px";
+  headingIcon.textContent = icon;
+  const headingText = document.createElement("span");
+  headingText.textContent = `${label} (${total})`;
+  heading.append(headingIcon, headingText);
+  section.appendChild(heading);
+
+  const list = document.createElement("ul");
+  list.className = "list-group list-group-flush";
+  list.style.maxHeight = "180px";
+  list.style.overflowY = "auto";
+  items.forEach((item) => {
+    // Items are { name, detail }; tolerate a bare string too.
+    const name = typeof item === "string" ? item : item.name;
+    const detail = typeof item === "string" ? "" : item.detail;
+
+    const li = document.createElement("li");
+    li.className = "list-group-item px-2 py-1 border-0";
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "small fw-medium";
+    // textContent: names are user-provided, never inject as HTML.
+    nameEl.textContent = name;
+    li.appendChild(nameEl);
+
+    if (detail) {
+      const detailEl = document.createElement("div");
+      detailEl.className = "text-muted";
+      detailEl.style.fontSize = "0.75rem";
+      detailEl.textContent = detail;
+      li.appendChild(detailEl);
+    }
+
+    list.appendChild(li);
+  });
+
+  const remaining = total - items.length;
+  if (remaining > 0) {
+    const li = document.createElement("li");
+    li.className =
+      "list-group-item px-2 py-1 border-0 small text-muted fst-italic";
+    li.textContent = gettext("…and %(count)s more").replace(
+      "%(count)s",
+      remaining,
+    );
+    list.appendChild(li);
+  }
+  section.appendChild(list);
+  return section;
+}
+
+/**
+ * Show a native (top-layer) popover explaining that a media file can't be
+ * deleted because it's still referenced, with a structured list of the
+ * slideshows and templates that use it.
+ *
+ * @param {string} title the media file's title
+ * @param {{
+ *   slideshows?: Array<{name: string, detail?: string}>, slideshows_total?: number,
+ *   templates?: Array<{name: string, detail?: string}>, templates_total?: number,
+ * }} usage structured usage payload from the 409 response
+ */
+export function showMediaUsageBlockedPopover(title, usage = {}) {
+  const slideshows = usage.slideshows || [];
+  const templates = usage.templates || [];
+  const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
+  const templatesTotal = usage.templates_total ?? templates.length;
+
+  const popoverId = "media-usage-blocked-popover";
+  let popover = document.getElementById(popoverId);
+  if (!popover) {
+    popover = document.createElement("div");
+    popover.id = popoverId;
+    popover.setAttribute("popover", "auto");
+    popover.className = "media-usage-popover shadow-lg";
+    Object.assign(popover.style, {
+      width: "min(420px, 92vw)",
+      maxWidth: "92vw",
+      padding: "1.25rem",
+      border: "none",
+      borderRadius: "0.75rem",
+      background: "#fff",
+      color: "inherit",
+    });
+    document.body.appendChild(popover);
+  }
+  popover.innerHTML = "";
+
+  // Header: warning icon, title, close button.
+  const header = document.createElement("div");
+  header.className = "d-flex align-items-start gap-2 mb-2";
+
+  const headerIcon = document.createElement("span");
+  headerIcon.className = "material-symbols-outlined text-warning";
+  headerIcon.style.fontSize = "28px";
+  headerIcon.textContent = "block";
+
+  const headerText = document.createElement("div");
+  headerText.className = "flex-grow-1";
+  const headerTitle = document.createElement("div");
+  headerTitle.className = "fw-bold";
+  headerTitle.textContent = gettext("This file can't be deleted");
+  const headerSubtitle = document.createElement("p");
+  headerSubtitle.className = "mb-0 text-muted small";
+  headerSubtitle.textContent = gettext(
+    '"%(title)s" is still being used. Remove it from the items below first, then try deleting again.',
+  ).replace("%(title)s", title || "");
+  headerText.append(headerTitle, headerSubtitle);
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn-close";
+  closeBtn.setAttribute("aria-label", gettext("Close"));
+  closeBtn.setAttribute("popovertarget", popoverId);
+  closeBtn.setAttribute("popovertargetaction", "hide");
+
+  header.append(headerIcon, headerText, closeBtn);
+  popover.appendChild(header);
+
+  const hr = document.createElement("hr");
+  hr.className = "my-2";
+  popover.appendChild(hr);
+
+  const slideshowSection = buildUsageSection(
+    gettext("Slideshows"),
+    "slideshow",
+    slideshows,
+    slideshowsTotal,
+  );
+  if (slideshowSection) popover.appendChild(slideshowSection);
+
+  const templateSection = buildUsageSection(
+    gettext("Templates"),
+    "dashboard",
+    templates,
+    templatesTotal,
+  );
+  if (templateSection) popover.appendChild(templateSection);
+
+  popover.showPopover();
+}
+
+/**
+ * Format a byte count as a human-readable size (e.g. "1.4 MB").
+ * @param {number | null | undefined} bytes
+ * @returns {string | null} null when the size is unknown
+ */
+function formatFileSize(bytes) {
+  if (bytes == null || Number.isNaN(bytes)) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  return `${value.toFixed(1)} ${units[i]}`;
+}
+
+/**
+ * Build one "label / value" row for the media-info popover. Skips rows with no
+ * value so empty metadata doesn't render.
+ *
+ * @param {string} label
+ * @param {string | null | undefined} value
+ * @returns {HTMLElement | null}
+ */
+function buildInfoRow(label, value) {
+  if (value == null || value === "") return null;
+
+  const row = document.createElement("div");
+  row.className = "d-flex justify-content-between gap-3 py-1";
+
+  const labelEl = document.createElement("span");
+  labelEl.className = "text-muted small flex-shrink-0";
+  labelEl.textContent = label;
+
+  const valueEl = document.createElement("span");
+  valueEl.className = "small fw-medium text-end text-break";
+  // textContent: values are user-/storage-provided, never inject as HTML.
+  valueEl.textContent = value;
+
+  row.append(labelEl, valueEl);
+  return row;
+}
+
+/**
+ * Fetch a media file's metadata and show it in a native (top-layer) popover:
+ * file name, type, size, upload time and its organisation/suborg/branch.
+ *
+ * @param {number|string} mediaId the Document id
+ * @param {number|string} branchId branch id used for the authorised lookup
+ */
+export async function showMediaInfoPopover(mediaId, branchId) {
+  let info;
+  try {
+    info = await genericFetch(
+      `${BASE_URL}/api/documents/${mediaId}/?info=true&branch_id=${branchId}`,
+    );
+  } catch (e) {
+    showToast(e.error || gettext("Failed to load file info"), "Error");
+    return;
+  }
+  if (!info) return;
+
+  const popoverId = "media-info-popover";
+  let popover = document.getElementById(popoverId);
+  if (!popover) {
+    popover = document.createElement("div");
+    popover.id = popoverId;
+    popover.setAttribute("popover", "auto");
+    popover.className = "media-info-popover shadow-lg";
+    Object.assign(popover.style, {
+      width: "min(380px, 92vw)",
+      maxWidth: "92vw",
+      padding: "1.25rem",
+      border: "none",
+      borderRadius: "0.75rem",
+      background: "#fff",
+      color: "inherit",
+    });
+    document.body.appendChild(popover);
+  }
+  popover.innerHTML = "";
+
+  // Header: info icon, title, close button.
+  const header = document.createElement("div");
+  header.className = "d-flex align-items-center gap-2 mb-2";
+
+  const headerIcon = document.createElement("span");
+  headerIcon.className = "material-symbols-outlined text-primary";
+  headerIcon.style.fontSize = "26px";
+  headerIcon.textContent = "info";
+
+  const headerTitle = document.createElement("div");
+  headerTitle.className = "fw-bold flex-grow-1";
+  headerTitle.textContent = info.title || gettext("File information");
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn-close";
+  closeBtn.setAttribute("aria-label", gettext("Close"));
+  closeBtn.setAttribute("popovertarget", popoverId);
+  closeBtn.setAttribute("popovertargetaction", "hide");
+
+  header.append(headerIcon, headerTitle, closeBtn);
+  popover.appendChild(header);
+
+  const hr = document.createElement("hr");
+  hr.className = "my-2";
+  popover.appendChild(hr);
+
+  const uploadedAt = info.uploaded_at
+    ? new Date(info.uploaded_at).toLocaleString()
+    : null;
+
+  const rows = [
+    buildInfoRow(gettext("File name"), info.file_name),
+    buildInfoRow(gettext("Type"), info.file_type),
+    buildInfoRow(gettext("Size"), formatFileSize(info.file_size)),
+    buildInfoRow(gettext("Uploaded"), uploadedAt),
+    buildInfoRow(gettext("Organisation"), info.organisation),
+    buildInfoRow(gettext("Suborganisation"), info.suborganisation),
+    buildInfoRow(gettext("Branch"), info.branch),
+  ].filter(Boolean);
+  rows.forEach((row) => popover.appendChild(row));
+
+  // "Used in" section — reuses the same renderer as the delete-blocked popover.
+  const usage = info.usage || {};
+  const slideshows = usage.slideshows || [];
+  const templates = usage.templates || [];
+  const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
+  const templatesTotal = usage.templates_total ?? templates.length;
+
+  const usageHr = document.createElement("hr");
+  usageHr.className = "my-2";
+  popover.appendChild(usageHr);
+
+  const usageHeading = document.createElement("div");
+  usageHeading.className = "fw-semibold small mb-2";
+  usageHeading.textContent = gettext("Used in");
+  popover.appendChild(usageHeading);
+
+  if (!slideshowsTotal && !templatesTotal) {
+    const none = document.createElement("p");
+    none.className = "text-muted small fst-italic mb-0";
+    none.textContent = gettext("Not used in any slideshows or templates.");
+    popover.appendChild(none);
+  } else {
+    const slideshowSection = buildUsageSection(
+      gettext("Slideshows"),
+      "slideshow",
+      slideshows,
+      slideshowsTotal,
+    );
+    if (slideshowSection) popover.appendChild(slideshowSection);
+
+    const templateSection = buildUsageSection(
+      gettext("Templates"),
+      "dashboard",
+      templates,
+      templatesTotal,
+    );
+    if (templateSection) popover.appendChild(templateSection);
+  }
+
+  popover.showPopover();
+}
+
 export async function signOut() {
   // Fetch signout-tokens
   const signout_params = new URLSearchParams({ org: window.ORG_NAME });

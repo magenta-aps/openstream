@@ -21,6 +21,8 @@ import {
   initSignOutButton,
   initOrgUrlRouting,
   queryParams,
+  showMediaInfoPopover,
+  showMediaUsageBlockedPopover,
 } from "../../utils/utils";
 import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import * as bootstrap from "bootstrap";
@@ -456,6 +458,11 @@ function renderMediaGrid(mediaFiles) {
                     </button>
                   </li>
                   <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
                     <button class="btn btn-danger btn-sm d-flex gap-1 align-items-center delete-media-btn">
                       <span class="material-symbols-outlined">delete</span> ${gettext("Delete")}
                     </button>
@@ -463,9 +470,20 @@ function renderMediaGrid(mediaFiles) {
                 </ul>
               </div>
               `
-              : `<button class="btn btn-secondary btn-sm" disabled title="${gettext("Not editable")}">
-              <span class="material-symbols-outlined">lock</span>
-            </button>`
+              : `
+              <div class="dropdown">
+                <button class="btn btn-secondary btn-sm py-0 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${gettext("Read-only")}">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li>
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+              `
           }
         </div>
       </div>`;
@@ -507,6 +525,13 @@ function renderMediaGrid(mediaFiles) {
         confirmDeleteMedia();
       });
     }
+
+    // Available on every tile (owned and read-only/shared media alike).
+    const infoBtn = mediaBox.querySelector(".info-media-btn");
+    infoBtn?.addEventListener("click", () => {
+      currentlyEditingMedia = file;
+      showMediaInfoPopover(file.id, branchForMedia(file));
+    });
 
     mediaGrid.appendChild(mediaBox);
   });
@@ -926,7 +951,11 @@ async function confirmDeleteMedia() {
       // Refresh the media grid
       await loadMediaFiles(currentPage);
     } catch (e) {
-      showToast(e.error || gettext("Failed to delete media"), "Error");
+      if (e && e.usage) {
+        showMediaUsageBlockedPopover(title, e.usage);
+      } else {
+        showToast(e.error || gettext("Failed to delete media"), "Error");
+      }
     } finally {
       showLoadingOverlay(false);
     }
