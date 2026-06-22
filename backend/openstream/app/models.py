@@ -1157,9 +1157,23 @@ class Document(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        # Delete the file from storage
+        # Several Document rows can point at the same stored object: uploading
+        # the same image twice (identical bytes + name) yields an identical
+        # hashed filename that the storage backend de-duplicates, so both rows
+        # share one physical file. Only remove that file once no *other*
+        # Document still references it — otherwise deleting one row would
+        # orphan the others (DB entry intact, underlying file gone).
+        shared_file = None
         if self.file:
-            self.file.delete(save=False)
+            file_name = self.file.name
+            others_reference_file = (
+                Document.objects.filter(file=file_name).exclude(pk=self.pk).exists()
+            )
+            if not others_reference_file:
+                shared_file = self.file
+
+        if shared_file:
+            shared_file.delete(save=False)
         super().delete(*args, **kwargs)
 
 
