@@ -311,6 +311,9 @@ async function deleteDisplay() {
           },
         );
         if (res.ok) {
+          // Drop the deleted display from the selection so it can't linger as
+          // a ghost id (wrong context-menu count / false "could not delete").
+          selectedDisplayIds.delete(Number(displayId));
           await refreshData();
           if (editDisplayModal) {
             editDisplayModal.hide();
