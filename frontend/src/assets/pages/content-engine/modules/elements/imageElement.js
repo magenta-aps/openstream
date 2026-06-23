@@ -27,7 +27,7 @@ import {
 } from "../utils/mediaElementUtils.js";
 
 // Define image extensions list locally
-const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp", "gif"];
 
 /**
  * Fetch the file URL for an image document and apply it to the given <img>.

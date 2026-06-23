@@ -81,7 +81,7 @@ const validExtensions = [
   { value: "WebM" },
 ];
 
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
 
 /**
  * Render a media file preview (video or image) into the given container.
@@ -672,8 +672,8 @@ function createExtensionSelect() {
 
   extensionSelectEl.innerHTML = "";
 
-  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP"];
-  const videoExtensions = ["MP4", "WebM", "GIF"];
+  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
+  const videoExtensions = ["MP4", "WebM"];
 
   // Filter extensions based on current media type
   let filteredExtensions = [...validExtensions];
