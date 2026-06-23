@@ -3,10 +3,7 @@ import {
   selectedBranchID,
   token,
 } from "../../../../utils/utils.js";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../../../utils/constants.js";
+import { BASE_URL, POLLING_URL } from "../../../../utils/constants.js";
 import { _renderBackgroundColor } from "../element_formatting/backgroundColor.js";
 import { _renderBorder } from "../element_formatting/border.js";
 import { _renderBorderRadius } from "../element_formatting/borderRadius.js";
@@ -602,7 +599,7 @@ function initLiveReload() {
   }
 
   // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = new EventSource(POLLING_URL);
   sseConnection = eventSource;
 
   // Check connection status
