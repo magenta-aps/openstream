@@ -1405,10 +1405,6 @@ function createSmartGuidesToggle(rightSection) {
   input.setAttribute("role", "switch");
   input.checked = store.smartGuidesEnabled !== false;
 
-  const icon = document.createElement("span");
-  icon.className = "material-symbols-outlined smart-guides-toggle-icon";
-  icon.textContent = "straighten";
-
   const text = document.createElement("span");
   text.className = "smart-guides-toggle-text";
   text.textContent = gettext("Smart guides");
@@ -1427,7 +1423,6 @@ function createSmartGuidesToggle(rightSection) {
   });
 
   wrap.appendChild(input);
-  wrap.appendChild(icon);
   wrap.appendChild(text);
   sync();
   rightSection.appendChild(wrap);
