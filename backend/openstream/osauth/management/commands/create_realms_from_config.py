@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from app.models import Branch, Organisation, OrganisationMembership, SubOrganisation
+from app.views.organisation import ensure_shared_assets_branch
 
 logger = getLogger("django.management.cmd")
 
@@ -110,6 +111,11 @@ class Command(BaseCommand):
                 suborg_name,
                 "created" if suborg_created else "already exists",
             )
+
+            # Every suborganisation needs exactly one shared-assets branch (for
+            # shared media and templates), mirroring the UI's suborg-creation
+            # flow. Idempotent, so it also repairs suborgs created before this.
+            ensure_shared_assets_branch(suborg)
 
             for branch_name in suborg_config.get("branches", []):
                 if not str(branch_name).strip():
