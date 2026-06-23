@@ -3240,7 +3240,10 @@ function toggleView() {
   } else {
     // Switch to calendar view
     currentView = "calendar";
-    calendarContainer.style.display = "block";
+    // Clear the inline display instead of forcing "block" so FullCalendar's
+    // own ".fc { display: flex }" root styling is restored (an inline "block"
+    // would override it and break the liquid-height flex column).
+    calendarContainer.style.display = "";
     listContainer.style.display = "none";
     if (calendar) {
       // FullCalendar needs an explicit re-render after being hidden
