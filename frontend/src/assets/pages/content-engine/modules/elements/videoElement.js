@@ -15,7 +15,7 @@ import {
   updateMediaAlignmentButtons,
   updateMediaSizingButtons,
 } from "../utils/mediaElementUtils.js";
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
 // Filters for the unified media modal when picking a video
 const videoFilters = { file_types: videoExtensionsList };
 

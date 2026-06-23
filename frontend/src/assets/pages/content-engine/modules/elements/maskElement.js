@@ -24,8 +24,8 @@ import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
 import * as bootstrap from "bootstrap";
 
 const MASK_SOURCE_EXTENSIONS = ["png", "svg"];
-const MASK_IMAGE_EXTENSIONS = ["png", "jpeg", "jpg", "svg", "webp"];
-const MASK_VIDEO_EXTENSIONS = ["mp4", "webm", "gif"];
+const MASK_IMAGE_EXTENSIONS = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
+const MASK_VIDEO_EXTENSIONS = ["mp4", "webm"];
 
 const DEFAULT_MASK_COLOR = "#ffffff";
 const DEFAULT_MASK_FIT = "contain";

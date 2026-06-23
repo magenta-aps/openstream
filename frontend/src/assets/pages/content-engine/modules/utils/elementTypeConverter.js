@@ -411,7 +411,15 @@ function handleMediaSelection(element, elementType) {
 
   if (elementType === "image") {
     // Import callback and extensions from imageElement
-    const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+    const imageExtensionsList = [
+      "png",
+      "jpeg",
+      "jpg",
+      "svg",
+      "pdf",
+      "webp",
+      "gif",
+    ];
 
     // Create a callback that updates the element
     const updateImageCallback = (imageId) => {
@@ -443,7 +451,7 @@ function handleMediaSelection(element, elementType) {
     );
   } else if (elementType === "video") {
     // Import callback and extensions from videoElement
-    const videoExtensionsList = ["mp4", "webm", "gif"];
+    const videoExtensionsList = ["mp4", "webm"];
 
     // Create a callback that updates the element
     const updateVideoCallback = (videoId) => {
