@@ -1235,15 +1235,13 @@ export function initOrgUrlRouting() {
     )
       return;
 
-    const linksToHideInProd = ["/emergency-slideshows", "/template-store"];
-    // Hide specific links in production environment only
-    if (window.location.hostname === "openstream.dk") {
-      if (
-        linksToHideInProd.some((hiddenPath) => a.pathname.includes(hiddenPath))
-      ) {
-        a.classList.add("d-none");
-        return;
-      }
+    // Soft-hide pages configured via the HIDE_PAGES env var (injected into
+    // OPENSTREAM_CONTEXT). These are only hidden from the nav; the pages remain
+    // reachable via direct URL.
+    const hidePages = window.OPENSTREAM_CONTEXT?.hidePages ?? [];
+    if (hidePages.length > 0 && hidePages.some((p) => a.pathname.includes(p))) {
+      a.classList.add("d-none");
+      return;
     }
 
     const path = a.pathname;

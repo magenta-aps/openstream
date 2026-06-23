@@ -8,7 +8,7 @@
 import { WebsocketProvider } from "y-websocket";
 import { Y, isDocEmpty } from "./collabYjs.js";
 import { createTimeline } from "./collabTiming.js";
-import { deriveCollabServiceFromHostname } from "../../../../../utils/constants.js";
+import { COLLAB_URL } from "../../../../../utils/constants.js";
 import { token, selectedBranchID } from "../../../../../utils/utils.js";
 
 // How long to wait after initial sync for the server-side seed (a Django round
@@ -44,7 +44,7 @@ function waitForSeedOrTimeout(ydoc) {
 // slow to authenticate, so a tight timeout would spuriously fail the connect.
 function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
   const ydoc = new Y.Doc();
-  const wsBase = deriveCollabServiceFromHostname();
+  const wsBase = COLLAB_URL;
   const timeline = createTimeline(roomName);
   const provider = new WebsocketProvider(wsBase, roomName, ydoc, { params });
 
