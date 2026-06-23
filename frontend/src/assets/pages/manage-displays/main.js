@@ -572,7 +572,15 @@ async function deleteGroup() {
           },
         );
         if (res.ok) {
+          // Drop the deleted group from the selection before refetching:
+          // the scheduled/recurring-content endpoints 404 when asked for a
+          // group id that no longer exists, which would silently leave the
+          // calendar showing the deleted group's events as "Unknown Group".
+          selectedGroupIds = selectedGroupIds.filter(
+            (id) => id !== Number(groupId),
+          );
           await refreshData();
+          await refreshCalendarEvents();
           if (editGroupModal) {
             editGroupModal.hide();
           }
