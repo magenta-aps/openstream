@@ -130,6 +130,113 @@ function buildHorizontal(value, movingRect, targets) {
   return { type: "h", pos: value, start, end };
 }
 
+/** Whether two boxes overlap on the vertical axis (share a horizontal band). */
+function overlapsV(a, b) {
+  return a.top < b.bottom && b.top < a.bottom;
+}
+/** Whether two boxes overlap on the horizontal axis (share a vertical band). */
+function overlapsH(a, b) {
+  return a.left < b.right && b.left < a.right;
+}
+
+/**
+ * The boundary edges that flank `box` on one axis — the values its two gaps are
+ * measured against. On each side this is the inner edge of the closest element
+ * sharing a band with the box, or, when there's no such element, the slide wall
+ * on that side. Returns the lower (left/top) and upper (right/bottom) edge
+ * positions, or null on a side with neither.
+ */
+function sideNeighbours(box, targets, axis) {
+  const slide = targets.find((t) => t.isSlide);
+  let lower = null; // left (x) or top (y) boundary value
+  let upper = null; // right (x) or bottom (y) boundary value
+
+  targets.forEach((t) => {
+    if (t.isSlide) return;
+    if (axis === "x") {
+      if (!overlapsV(box, t)) return;
+      if (t.right <= box.left + NEAR) {
+        if (lower === null || t.right > lower) lower = t.right;
+      } else if (t.left >= box.right - NEAR) {
+        if (upper === null || t.left < upper) upper = t.left;
+      }
+    } else {
+      if (!overlapsH(box, t)) return;
+      if (t.bottom <= box.top + NEAR) {
+        if (lower === null || t.bottom > lower) lower = t.bottom;
+      } else if (t.top >= box.bottom - NEAR) {
+        if (upper === null || t.top < upper) upper = t.top;
+      }
+    }
+  });
+
+  // Fall back to the slide wall on whichever side has no element neighbour, so
+  // an element can be evenly spaced between an element and a wall, or centred
+  // between the two walls.
+  if (slide) {
+    if (axis === "x") {
+      if (lower === null) lower = slide.left;
+      if (upper === null) upper = slide.right;
+    } else {
+      if (lower === null) lower = slide.top;
+      if (upper === null) upper = slide.bottom;
+    }
+  }
+
+  return { lower, upper };
+}
+
+/**
+ * Equal-spacing ("distribute / centre between") snap on one axis: if `box` has a
+ * boundary on each side (element or slide wall), find the offset that makes the
+ * gap to the left equal the gap to the right (i.e. centres the box in the space
+ * between them). Returns the smallest such offset within `threshold`, or null.
+ */
+function spacingSnap(box, targets, axis, threshold) {
+  const { lower, upper } = sideNeighbours(box, targets, axis);
+  if (lower === null || upper === null) return null;
+
+  const size = axis === "x" ? box.right - box.left : box.bottom - box.top;
+  if (upper - lower <= size) return null; // box wouldn't fit between
+
+  const centre = (lower + upper) / 2;
+  const delta = centre - (axis === "x" ? box.cx : box.cy);
+  if (Math.abs(delta) > threshold) return null;
+  return { ad: Math.abs(delta), delta };
+}
+
+/**
+ * Build the spacing markers to draw when `box` is evenly spaced between its two
+ * boundaries on `axis` — two measurement segments (with end caps) showing the
+ * equal gap on each side. Returns [] when the gaps aren't (within NEAR) equal.
+ */
+function buildSpacingGuides(box, targets, axis) {
+  const { lower, upper } = sideNeighbours(box, targets, axis);
+  if (lower === null || upper === null) return [];
+
+  if (axis === "x") {
+    const leftGap = box.left - lower;
+    const rightGap = upper - box.right;
+    if (leftGap <= NEAR || rightGap <= NEAR) return [];
+    if (Math.abs(leftGap - rightGap) > NEAR) return [];
+    const y = box.cy;
+    return [
+      { type: "space-h", pos: y, a: lower, b: box.left },
+      { type: "space-h", pos: y, a: box.right, b: upper },
+    ];
+  }
+
+  const topGap = box.top - lower;
+  const botGap = upper - box.bottom;
+  if (topGap <= NEAR || botGap <= NEAR) return [];
+  if (Math.abs(topGap - botGap) > NEAR) return [];
+  const x = box.cx;
+  return [
+    { type: "space-v", pos: x, a: lower, b: box.top },
+    { type: "space-v", pos: x, a: box.bottom, b: upper },
+  ];
+}
+
 function getGuideLayer(parent) {
   let layer = parent.querySelector(":scope > .alignment-guides-layer");
   if (!layer) {
@@ -150,25 +257,67 @@ export function clearAlignmentGuides(parent) {
 function renderGuides(parent, guides) {
   const layer = getGuideLayer(parent);
   layer.innerHTML = "";
-  // Keep the line ~1 screen-pixel thick regardless of the preview zoom.
+  // Keep the line ~2 screen-pixels thick regardless of the preview zoom, matching
+  // the grid overlay (max(1px, 2px / scale)). A 1px line anti-aliases to a barely
+  // visible hairline once the slide is scaled down to fit, so 2px is the floor.
   const scale = store.currentScale || 1;
-  const thickness = Math.max(1, 1 / scale);
+  const thickness = Math.max(1, 2 / scale);
+  // End-cap length for spacing markers, ~9 screen pixels at any zoom.
+  const cap = 9 / scale;
 
   guides.forEach((g) => {
+    if (g.type === "v" || g.type === "h") {
+      const line = document.createElement("div");
+      line.className = `alignment-guide alignment-guide--${g.type}`;
+      if (g.type === "v") {
+        line.style.left = g.pos + "px";
+        line.style.top = g.start + "px";
+        line.style.height = g.end - g.start + "px";
+        line.style.width = thickness + "px";
+      } else {
+        line.style.top = g.pos + "px";
+        line.style.left = g.start + "px";
+        line.style.width = g.end - g.start + "px";
+        line.style.height = thickness + "px";
+      }
+      layer.appendChild(line);
+      return;
+    }
+
+    // Equal-spacing marker: a measurement segment with a tick at each end.
+    const a = Math.min(g.a, g.b);
+    const b = Math.max(g.a, g.b);
     const line = document.createElement("div");
     line.className = `alignment-guide alignment-guide--${g.type}`;
-    if (g.type === "v") {
-      line.style.left = g.pos + "px";
-      line.style.top = g.start + "px";
-      line.style.height = g.end - g.start + "px";
-      line.style.width = thickness + "px";
-    } else {
+    if (g.type === "space-h") {
+      line.style.left = a + "px";
       line.style.top = g.pos + "px";
-      line.style.left = g.start + "px";
-      line.style.width = g.end - g.start + "px";
+      line.style.width = b - a + "px";
       line.style.height = thickness + "px";
+    } else {
+      line.style.top = a + "px";
+      line.style.left = g.pos + "px";
+      line.style.height = b - a + "px";
+      line.style.width = thickness + "px";
     }
     layer.appendChild(line);
+
+    [a, b].forEach((end) => {
+      const tick = document.createElement("div");
+      tick.className = "alignment-guide alignment-guide--space-cap";
+      if (g.type === "space-h") {
+        tick.style.left = end + "px";
+        tick.style.top = g.pos + "px";
+        tick.style.width = thickness + "px";
+        tick.style.height = cap + "px";
+      } else {
+        tick.style.top = end + "px";
+        tick.style.left = g.pos + "px";
+        tick.style.height = thickness + "px";
+        tick.style.width = cap + "px";
+      }
+      layer.appendChild(tick);
+    });
   });
 }
 
@@ -207,11 +356,30 @@ export function snapToElements({
   let snappedX = x;
   let snappedY = y;
 
+  // The proposed box, used for equal-spacing (centre-between) detection.
+  const proposed = {
+    left: x,
+    top: y,
+    right: x + width,
+    bottom: y + height,
+    cx: x + width / 2,
+    cy: y + height / 2,
+  };
+
   if (considerX) {
     const movingVals = [x, x + width / 2, x + width];
     const targetVals = [];
     targets.forEach((t) => targetVals.push(t.left, t.cx, t.right));
-    const best = bestSnap(movingVals, targetVals, threshold);
+    const edge = bestSnap(movingVals, targetVals, threshold);
+    const space = spacingSnap(proposed, targets, "x", threshold);
+    // Prefer whichever pull is stronger (closest) when both are in range.
+    const best = !edge
+      ? space
+      : !space
+        ? edge
+        : space.ad < edge.ad
+          ? space
+          : edge;
     if (best) snappedX = x + best.delta;
   }
 
@@ -219,7 +387,15 @@ export function snapToElements({
     const movingVals = [y, y + height / 2, y + height];
     const targetVals = [];
     targets.forEach((t) => targetVals.push(t.top, t.cy, t.bottom));
-    const best = bestSnap(movingVals, targetVals, threshold);
+    const edge = bestSnap(movingVals, targetVals, threshold);
+    const space = spacingSnap(proposed, targets, "y", threshold);
+    const best = !edge
+      ? space
+      : !space
+        ? edge
+        : space.ad < edge.ad
+          ? space
+          : edge;
     if (best) snappedY = y + best.delta;
   }
 
@@ -262,6 +438,12 @@ export function snapToElements({
       });
     });
   }
+
+  // Equal-spacing markers: drawn whenever the box ends up evenly spaced between
+  // its two boundaries on an axis — elements and/or the slide walls (whether
+  // reached via spacing-snap or by chance).
+  if (considerX) guides.push(...buildSpacingGuides(movingRect, targets, "x"));
+  if (considerY) guides.push(...buildSpacingGuides(movingRect, targets, "y"));
 
   if (guides.length) renderGuides(parent, guides);
 

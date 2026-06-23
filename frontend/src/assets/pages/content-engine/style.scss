@@ -2094,6 +2094,21 @@ $grid-overlay-z: 900;
   transform: translateY(-50%);
 }
 
+/* Equal-spacing markers: shown when an element is evenly spaced between its two
+   boundaries (other elements and/or the slide walls). A measurement segment per
+   gap, centred on the element, with a small perpendicular tick at each end. */
+.alignment-guide--space-h {
+  transform: translateY(-50%);
+}
+
+.alignment-guide--space-v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--space-cap {
+  transform: translate(-50%, -50%);
+}
+
 /* Slide-element styling */
 .slide-element {
   cursor: move;
