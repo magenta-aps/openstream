@@ -1439,3 +1439,72 @@ export function shouldBlockArrowKeys(node) {
 export function shouldBlockDelete(node) {
   return resolveKeyRule(node).del;
 }
+
+/**
+ * Build a kebab (⋮) dropdown holding a row's secondary actions, keeping the
+ * actions column narrow. Tables typically live in an overflow:auto scroll
+ * wrapper that would clip a normally-positioned menu, so the dropdown is
+ * initialised with Popper's fixed strategy to escape it.
+ *
+ * @param {Array<{icon: string, label: string, iconColor?: string, onClick: () => void}>} items
+ * @returns {HTMLElement}
+ */
+export function buildActionsMenu(items) {
+  const wrap = document.createElement("div");
+  wrap.className = "dropdown d-inline-block";
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "btn btn-secondary btn-sm";
+  toggle.setAttribute("data-bs-toggle", "dropdown");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.innerHTML = '<i class="material-symbols-outlined">more_vert</i>';
+  wrap.appendChild(toggle);
+
+  const menu = document.createElement("ul");
+  menu.className = "dropdown-menu dropdown-menu-end";
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dropdown-item d-flex align-items-center gap-2";
+    const colorStyle = item.iconColor
+      ? ` style="color: ${item.iconColor}"`
+      : "";
+    btn.innerHTML = `<i class="material-symbols-outlined"${colorStyle}>${item.icon}</i>${item.label}`;
+    btn.addEventListener("click", item.onClick);
+    li.appendChild(btn);
+    menu.appendChild(li);
+  });
+  wrap.appendChild(menu);
+
+  new bootstrap.Dropdown(toggle, {
+    popperConfig: (defaultConfig) => ({ ...defaultConfig, strategy: "fixed" }),
+  });
+
+  return wrap;
+}
+
+/**
+ * Scroll a table row into view inside its .table-scroll container, offsetting
+ * for the sticky header so the row isn't left tucked underneath it. Only scrolls
+ * when the row is actually obscured (above the header or below the fold).
+ */
+export function scrollRowIntoViewBelowHeader(row) {
+  const scroller = row.closest(".table-scroll");
+  if (!scroller) {
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const headerHeight = scroller.querySelector("thead")?.offsetHeight ?? 0;
+  const rowRect = row.getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+
+  let delta = 0;
+  if (rowRect.top < scrollerRect.top + headerHeight) {
+    delta = rowRect.top - (scrollerRect.top + headerHeight);
+  } else if (rowRect.bottom > scrollerRect.bottom) {
+    delta = rowRect.bottom - scrollerRect.bottom;
+  }
+  if (delta !== 0) scroller.scrollBy({ top: delta, behavior: "smooth" });
+}
