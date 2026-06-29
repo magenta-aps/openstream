@@ -16,6 +16,7 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
   autoHyphenate,
+  buildActionsMenu,
   createMiniSearchInstance,
   createUrl,
   genericFetch,
@@ -24,6 +25,7 @@ import {
   initSignOutButton,
   makeActiveInNav,
   parentOrgID,
+  scrollRowIntoViewBelowHeader,
   searchItems,
   selectedSubOrgID,
   queryParams,
@@ -87,6 +89,15 @@ let filteredParentTemplates = [];
 let selectedParentTemplate = null;
 const parentSort = { column: null, order: "asc" };
 let parentPreviewHandle = null;
+let templatePreviewHandle = null;
+// The template the preview panel is selected on, and the one currently loaded in
+// the iframe — tracked so re-renders (search / sort / rename) keep the selection
+// instead of snapping back to the first row, and don't needlessly reload.
+let selectedTemplateId = null;
+let previewedTemplateId = null;
+// Set when an action (e.g. rename) may move the selected row under the current
+// sort; consumed by the next render to scroll that row back into view.
+let scrollToSelectedAfterRender = false;
 const parentMiniSearcher = createMiniSearchInstance(
   ["name", "category", "tags"],
   { extractField: customTagsExtractField },
@@ -326,12 +337,35 @@ function renderTemplatesTable(templates) {
   }
   emptyListAlert.classList.add("d-none");
 
+  // Keep the previously-selected template previewed across re-renders; fall back
+  // to the first row on initial load or when that template is no longer listed.
+  const templateToPreview =
+    templates.find((t) => t.id === selectedTemplateId) || templates[0];
+
   templates.forEach((t) => {
     // In suborg scope a template with no suborganisation is an inherited global
     // template, shown for reference only and not editable here.
     const isInheritedGlobal = scope === "suborg" && t.suborganisation === null;
 
     const row = tableBody.insertRow();
+
+    // Clicking anywhere on the row previews it, except on the interactive
+    // controls inside (links, action buttons, the inline edit icons), which
+    // keep their own behaviour.
+    row.style.cursor = "pointer";
+    row.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, i")) return;
+      renderTemplatePreviewPanel(t, row);
+    });
+    // Double-clicking the row opens the editor, same as the "Open" button.
+    row.addEventListener("dblclick", (e) => {
+      if (e.target.closest("a, button, i")) return;
+      window.location.href = editorUrlFor(t.id);
+    });
+
+    if (t === templateToPreview) {
+      renderTemplatePreviewPanel(t, row);
+    }
 
     const nameCell = row.insertCell();
     const nameLink = document.createElement("a");
@@ -344,6 +378,15 @@ function renderTemplatesTable(templates) {
       badge.className = "badge bg-light text-secondary border ms-2";
       badge.textContent = gettext("Global");
       nameCell.appendChild(badge);
+    } else {
+      // Inherited globals are read-only, so only own templates get a rename icon.
+      const editIcon = document.createElement("i");
+      editIcon.className = "material-symbols-outlined ms-1";
+      editIcon.style.cursor = "pointer";
+      editIcon.title = gettext("Edit Name");
+      editIcon.textContent = "edit";
+      editIcon.addEventListener("click", () => renameTemplate(t.id, t.name));
+      nameCell.appendChild(editIcon);
     }
 
     if (scope !== "global") {
@@ -377,27 +420,78 @@ function renderTemplatesTable(templates) {
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
-    openBtn.textContent = gettext("Open");
+    openBtn.innerHTML = `<span class="material-symbols-outlined">file_open</span> ${gettext("Open")}`;
     openBtn.href = editorUrlFor(t.id);
     actionsCell.appendChild(openBtn);
 
+    // The secondary actions live behind a kebab menu to keep the column narrow.
+    const menuItems = [
+      {
+        icon: "visibility",
+        label: gettext("Preview"),
+        onClick: () => renderTemplatePreviewPanel(t, row),
+      },
+    ];
     // Inherited global templates are read-only: no duplicate/delete here.
     if (!isInheritedGlobal) {
-      const duplicateBtn = document.createElement("button");
-      duplicateBtn.className = "btn btn-secondary btn-sm me-2";
-      duplicateBtn.innerHTML = `<i class="material-symbols-outlined">file_copy</i> ${gettext("Duplicate")}`;
-      duplicateBtn.addEventListener("click", () => duplicateTemplate(t));
-      actionsCell.appendChild(duplicateBtn);
-
-      const deleteBtn = document.createElement("button");
-      deleteBtn.className = "btn btn-secondary btn-sm";
-      deleteBtn.innerHTML = `<i class="material-symbols-outlined" style="color: var(--error-red)">delete</i> ${gettext(
-        "Delete",
-      )}`;
-      deleteBtn.addEventListener("click", () => openDeleteTemplateModal(t));
-      actionsCell.appendChild(deleteBtn);
+      menuItems.push(
+        {
+          icon: "file_copy",
+          label: gettext("Duplicate"),
+          onClick: () => duplicateTemplate(t),
+        },
+        {
+          icon: "delete",
+          iconColor: "var(--error-red)",
+          label: gettext("Delete"),
+          onClick: () => openDeleteTemplateModal(t),
+        },
+      );
     }
+    actionsCell.appendChild(buildActionsMenu(menuItems));
   });
+
+  // After an action that may have re-sorted the selected row (e.g. rename),
+  // bring it back into view.
+  if (scrollToSelectedAfterRender) {
+    scrollToSelectedAfterRender = false;
+    const selectedRow = tableBody.querySelector("tr.template-selected");
+    if (selectedRow) scrollRowIntoViewBelowHeader(selectedRow);
+  }
+}
+
+function renderTemplatePreviewPanel(t, row) {
+  selectedTemplateId = t.id;
+
+  const namePreview = document.getElementById("templateNamePreview");
+  const categoryPreview = document.getElementById("templateCategoryPreview");
+  const tagsPreview = document.getElementById("templateTagsPreview");
+  const aspectPreview = document.getElementById("templateAspectPreview");
+
+  namePreview.textContent = t.name;
+  categoryPreview.textContent = t.category?.name || gettext("(None)");
+  tagsPreview.textContent = displayTagsFirst3(t.tags);
+  aspectPreview.textContent = t.aspect_ratio || DEFAULT_ASPECT_RATIO;
+
+  // Only (re)load the iframe when the previewed template actually changes, so a
+  // re-render that keeps the same selection (e.g. after a rename) doesn't flash
+  // the spinner. mountRenderPreview overlays a spinner that clears when the
+  // render route signals it has painted; tear down the previous iframe first.
+  if (previewedTemplateId !== t.id) {
+    const container = document.getElementById("templatePreview");
+    const url = buildRenderUrl({ type: "template", scope: "org", id: t.id });
+    if (templatePreviewHandle) templatePreviewHandle.destroy();
+    templatePreviewHandle = mountRenderPreview(container, url);
+    previewedTemplateId = t.id;
+  }
+
+  // Highlight the previewed row (clear any prior selection first).
+  if (row) {
+    tableBody
+      .querySelectorAll("tr.template-selected")
+      .forEach((r) => r.classList.remove("template-selected"));
+    row.classList.add("template-selected");
+  }
 }
 
 function handleSortClick(columnKey) {
@@ -584,6 +678,37 @@ async function patchTemplate(id, partialData) {
     showToast(gettext("Failed to update template: ") + err.message, "Error");
   }
 }
+
+const renameModalEl = document.getElementById("renameModal");
+const renameModal = renameModalEl ? new bootstrap.Modal(renameModalEl) : null;
+const renameForm = document.getElementById("renameForm");
+const renameInput = document.getElementById("renameInput");
+
+let renamingTemplateId = null;
+let currentNameForRename = "";
+
+function renameTemplate(id, currentName) {
+  if (!renameModal || !renameInput) return;
+  renamingTemplateId = id;
+  currentNameForRename = currentName;
+  renameInput.value = currentName;
+  renameModal.show();
+}
+
+renameForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const newName = renameInput.value.trim();
+  if (!newName || newName === currentNameForRename) {
+    renameModal.hide();
+    return;
+  }
+  // Select the renamed template so the re-render previews it and the scroll
+  // below lands on it (renaming via the pencil doesn't otherwise select a row).
+  selectedTemplateId = renamingTemplateId;
+  scrollToSelectedAfterRender = true;
+  patchTemplate(renamingTemplateId, { name: newName });
+  renameModal.hide();
+});
 
 function showCategoryModal(templateId, categoryObj) {
   if (!categoryModal || !categorySelect) return;
