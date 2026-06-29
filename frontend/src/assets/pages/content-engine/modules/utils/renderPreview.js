@@ -8,24 +8,25 @@
 
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
-import { parentOrgID } from "../../../../utils/utils.js";
+import { createUrl } from "../../../../utils/utils.js";
 
 /**
  * Build the same-origin URL for the render route.
  *
- * The path is org-prefixed (`/{org}/open-screen`) so the render page receives
- * org context (window.ORG_NAME). The font and slide-type APIs require it — the
- * same way the editor resolves them — and it's still a root-relative frontend
- * path (NOT the API BASE_URL), so it stays same-origin and shares the parent's
- * localStorage token. branch_id is still passed explicitly because the render
- * page has no branch/suborg segment in its URL.
+ * The path inherits the embedding page's org / suborg / branch prefix (via
+ * createUrl), so the render page receives the same window.ORG_NAME /
+ * window.SUB_ORG / window.BRANCH context the editor has. That's required to
+ * resolve org-scoped resources (fonts, slide types) AND branch-scoped ones
+ * (document images), exactly the way the editor resolves them. It stays a
+ * root-relative frontend path (NOT the API BASE_URL), so it remains same-origin
+ * and shares the parent's localStorage token.
  *
  * @param {object} opts
  * @param {"slideshow"|"template"} opts.type
  * @param {number|string} opts.id
  * @param {number|string} [opts.versionId] - render a published version (slideshow only)
  * @param {"org"|"suborg"|"global"} [opts.scope] - template source (template only)
- * @param {number|string} [opts.branchId] - required for slideshows
+ * @param {number|string} [opts.branchId] - slideshow branch (also carried in the path)
  * @returns {string}
  */
 export function buildRenderUrl({ type, id, versionId, scope, branchId }) {
@@ -37,10 +38,9 @@ export function buildRenderUrl({ type, id, versionId, scope, branchId }) {
   if (versionId != null) params.set("versionId", String(versionId));
   if (scope) params.set("scope", scope);
   if (branchId) params.set("branch_id", String(branchId));
-  // Org-prefix so window.ORG_NAME is populated on the render page (required by
-  // the font + slide-type endpoints). Falls back to the bare org-less route.
-  const prefix = parentOrgID ? `/${encodeURIComponent(parentOrgID)}` : "";
-  return `${prefix}/open-screen?${params.toString()}`;
+  // includeSubOrg + includeBranch so the render page inherits the parent's full
+  // path context (window.SUB_ORG / window.BRANCH) — needed for document images.
+  return createUrl(`/open-screen?${params.toString()}`, true, true);
 }
 
 // Spinner has no useful signal until the render route paints, so don't leave it

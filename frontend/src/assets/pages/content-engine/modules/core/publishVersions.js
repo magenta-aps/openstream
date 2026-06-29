@@ -116,7 +116,7 @@ function renderVersionList(versions) {
     )}${liveBadge}</div>${by}`;
 
     const actions = document.createElement("div");
-    actions.className = "d-flex gap-2 flex-shrink-0";
+    actions.className = "d-flex gap-2 flex-shrink-0 flex-column";
 
     const previewBtn = document.createElement("button");
     previewBtn.type = "button";

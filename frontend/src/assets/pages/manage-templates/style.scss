@@ -88,3 +88,39 @@ td i {
   display: flex !important;
   flex: 1;
 }
+
+/* Suborg "Add Template" modal: a large canvas (90vw x 90vh) for the
+   parent-template browser + live preview. Applied to .modal-dialog in JS. */
+.create-template-dialog-lg {
+  width: 90vw;
+  max-width: 90vw;
+  height: 90vh;
+  margin: 5vh auto;
+
+  .modal-content {
+    height: 100%;
+  }
+
+  /* Each panel scrolls on its own; the body itself doesn't. */
+  .modal-body {
+    overflow: hidden;
+  }
+
+  .create-template-body-row,
+  #createTemplateBrowserPanel {
+    height: 100%;
+  }
+
+  /* The results table fills the remaining left-panel height and scrolls. */
+  .parent-template-table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* The new-template details panel scrolls if it grows tall. */
+  #createTemplateDetailsPanel {
+    height: 100%;
+    overflow-y: auto;
+  }
+}
