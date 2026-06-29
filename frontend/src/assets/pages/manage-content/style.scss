@@ -86,6 +86,22 @@ th.sortable:hover {
   text-align: center;
 }
 
+/* Actions column: size to its content (Open + kebab) and never shrink/wrap,
+   letting the other columns absorb the remaining width. */
+#manage-content-table th:last-child,
+#manage-content-table td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Highlight the row whose slideshow is currently shown in the preview panel.
+   .table-striped paints cell backgrounds with an inset box-shadow that reads
+   --bs-table-bg-state before the striped --bs-table-bg-type, so overriding the
+   state variable on the cells is the only thing that reliably beats the stripes. */
+#manage-content-table tbody tr.content-selected > * {
+  --bs-table-bg-state: #{$secondary-accent};
+}
+
 /* Make the table header sticky so it doesn't scroll with the body */
 #manage-content-table thead th {
   position: sticky;

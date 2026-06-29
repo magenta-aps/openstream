@@ -21,6 +21,8 @@ import {
   initOrgUrlRouting,
   createUrl,
   getSelectedTagIds,
+  buildActionsMenu,
+  scrollRowIntoViewBelowHeader,
 } from "../../utils/utils";
 
 updateNavbarUsername();
@@ -39,6 +41,10 @@ import {
   setResolutionOptionDataAttributes,
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
+import {
+  buildRenderUrl,
+  mountRenderPreview,
+} from "../content-engine/modules/utils/renderPreview";
 
 translateHTML();
 
@@ -199,6 +205,16 @@ const slideshowsTableBody = document
   .getElementById("manage-content-table")
   .getElementsByTagName("tbody")[0];
 const emptyListAlert = document.getElementById("emptyListAlert");
+
+let slideshowPreviewHandle = null;
+// The slideshow the preview panel is selected on, and the one currently loaded
+// in the iframe — tracked so re-renders (search / sort / rename) keep the
+// selection instead of snapping back to the first row, and don't needlessly reload.
+let selectedSlideshowId = null;
+let previewedSlideshowId = null;
+// Set when an action (e.g. rename) may move the selected row under the current
+// sort; consumed by the next render to scroll that row back into view.
+let scrollToSelectedAfterRender = false;
 
 const categoriesFilterContainer = document.getElementById(
   "categoriesFilterContainer",
@@ -826,8 +842,32 @@ function renderSlideshowsTable(slideshows) {
     return;
   }
   emptyListAlert.classList.add("d-none");
+
+  // Keep the previously-selected slideshow previewed across re-renders; fall back
+  // to the first row on initial load or when that slideshow is no longer listed.
+  const slideshowToPreview =
+    slideshows.find((ss) => ss.id === selectedSlideshowId) || slideshows[0];
+
   slideshows.forEach((ss) => {
     const row = slideshowsTableBody.insertRow();
+
+    // Clicking anywhere on the row previews it, except on the interactive
+    // controls inside (links, action buttons, the inline edit icons), which
+    // keep their own behaviour.
+    row.style.cursor = "pointer";
+    row.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, i")) return;
+      renderSlideshowPreviewPanel(ss, row);
+    });
+    // Double-clicking the row opens the editor, same as the "Open" button.
+    row.addEventListener("dblclick", (e) => {
+      if (e.target.closest("a, button, i")) return;
+      window.location.href = `/edit-content?id=${ss.id}&mode=edit`;
+    });
+
+    if (ss === slideshowToPreview) {
+      renderSlideshowPreviewPanel(ss, row);
+    }
 
     const nameCell = row.insertCell();
     const legacyBadge = ss.is_legacy
@@ -888,25 +928,83 @@ function renderSlideshowsTable(slideshows) {
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
-    openBtn.innerHTML = gettext("Open");
+    openBtn.innerHTML = `<span class="material-symbols-outlined">file_open</span> ${gettext("Open")}`;
     openBtn.href = `/edit-content?id=${ss.id}&mode=edit`;
     actionsCell.appendChild(openBtn);
-    const duplicateBtn = document.createElement("button");
-    duplicateBtn.className = "btn btn-secondary btn-sm me-2";
-    duplicateBtn.innerHTML = `<i class="material-symbols-outlined">file_copy</i> ${gettext("Duplicate")}`;
-    duplicateBtn.addEventListener("click", () => duplicateSlideshow(ss.id));
-    actionsCell.appendChild(duplicateBtn);
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className = "btn btn-secondary btn-sm";
-    deleteBtn.innerHTML = `<i class="material-symbols-outlined" style="color: var(--error-red)">delete</i> ${gettext(
-      "Delete",
-    )}`;
-    deleteBtn.addEventListener("click", () => {
-      openDeleteSlideshowModal(ss.id, ss.name); // eslint-disable-line no-undef
-    });
-    actionsCell.appendChild(deleteBtn);
+    // The secondary actions live behind a kebab menu to keep the column narrow.
+    actionsCell.appendChild(
+      buildActionsMenu([
+        {
+          icon: "visibility",
+          label: gettext("Preview"),
+          onClick: () => renderSlideshowPreviewPanel(ss, row),
+        },
+        {
+          icon: "file_copy",
+          label: gettext("Duplicate"),
+          onClick: () => duplicateSlideshow(ss.id),
+        },
+        {
+          icon: "delete",
+          iconColor: "var(--error-red)",
+          label: gettext("Delete"),
+          onClick: () => openDeleteSlideshowModal(ss.id, ss.name), // eslint-disable-line no-undef
+        },
+      ]),
+    );
   });
+
+  // After an action that may have re-sorted the selected row (e.g. rename),
+  // bring it back into view.
+  if (scrollToSelectedAfterRender) {
+    scrollToSelectedAfterRender = false;
+    const selectedRow = slideshowsTableBody.querySelector(
+      "tr.content-selected",
+    );
+    if (selectedRow) scrollRowIntoViewBelowHeader(selectedRow);
+  }
+}
+
+function renderSlideshowPreviewPanel(ss, row) {
+  selectedSlideshowId = ss.id;
+
+  const namePreview = document.getElementById("slideshowNamePreview");
+  const modePreview = document.getElementById("slideshowModePreview");
+  const categoryPreview = document.getElementById("slideshowCategoryPreview");
+  const tagsPreview = document.getElementById("slideshowTagsPreview");
+  const aspectPreview = document.getElementById("slideshowAspectPreview");
+
+  namePreview.textContent = ss.name;
+  modePreview.textContent =
+    ss.mode === "interactive" ? gettext("Interactive") : gettext("Slideshow");
+  categoryPreview.textContent = ss.category?.name || gettext("(None)");
+  tagsPreview.textContent = displayTagsFirst3(ss.tags || []);
+  aspectPreview.textContent = getAspectRatioInfo(ss)?.ratioText || "-";
+
+  // Only (re)load the iframe when the previewed slideshow actually changes, so a
+  // re-render that keeps the same selection (e.g. after a rename) doesn't flash
+  // the spinner. mountRenderPreview overlays a spinner that clears when the
+  // render route signals it has painted; tear down the previous iframe first.
+  if (previewedSlideshowId !== ss.id) {
+    const container = document.getElementById("slideshowPreview");
+    const url = buildRenderUrl({
+      type: "slideshow",
+      id: ss.id,
+      branchId: selectedBranchID,
+    });
+    if (slideshowPreviewHandle) slideshowPreviewHandle.destroy();
+    slideshowPreviewHandle = mountRenderPreview(container, url);
+    previewedSlideshowId = ss.id;
+  }
+
+  // Highlight the previewed row (clear any prior selection first).
+  if (row) {
+    slideshowsTableBody
+      .querySelectorAll("tr.content-selected")
+      .forEach((r) => r.classList.remove("content-selected"));
+    row.classList.add("content-selected");
+  }
 }
 
 async function duplicateSlideshow(id) {
@@ -958,6 +1056,10 @@ renameForm.addEventListener("submit", function (e) {
     renameModal.hide();
     return;
   }
+  // Select the renamed slideshow so the re-render previews it and the scroll
+  // below lands on it (renaming via the pencil doesn't otherwise select a row).
+  selectedSlideshowId = currentlyRenamingSlideshowId;
+  scrollToSelectedAfterRender = true;
   patchSlideshow(currentlyRenamingSlideshowId, { name: newName });
   renameModal.hide();
 });

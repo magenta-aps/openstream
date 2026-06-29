@@ -8170,5 +8170,23 @@
     "sv": "Förhandsgranskning av vald mall",
     "de": "Vorschau der ausgewählten Vorlage",
     "no": "Forhåndsvisning av valgt mal"
+  },
+  "Enter new template name...": {
+    "da": "Indtast nyt skabelonnavn...",
+    "sv": "Ange nytt mallnamn...",
+    "de": "Neuen Vorlagennamen eingeben...",
+    "no": "Skriv inn nytt malnavn..."
+  },
+  "Please provide a new name for the template.": {
+    "da": "Angiv et nyt navn til skabelonen.",
+    "sv": "Ange ett nytt namn för mallen.",
+    "de": "Bitte geben Sie einen neuen Namen für die Vorlage an.",
+    "no": "Angi et nytt navn for malen."
+  },
+  "Rename Template": {
+    "da": "Omdøb skabelon",
+    "sv": "Byt namn på mall",
+    "de": "Vorlage umbenennen",
+    "no": "Gi nytt navn til mal"
   }
 }
