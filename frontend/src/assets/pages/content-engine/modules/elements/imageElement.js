@@ -10,8 +10,7 @@ import { loadSlide } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
-import { openImageEditorForElement } from "../modals/imageEditorModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
@@ -142,7 +141,12 @@ function initImageEventListeners() {
       window.selectedElementForUpdate &&
       window.selectedElementForUpdate.element.type === "image"
     ) {
-      openImageEditorForElement(window.selectedElementForUpdate);
+      // Lazily pull in the image editor modal (react + filerobot) only when the
+      // user actually opens it, so it never loads on the render/preview path.
+      const selected = window.selectedElementForUpdate;
+      import("../modals/imageEditorModal.js").then((m) =>
+        m.openImageEditorForElement(selected),
+      );
     } else {
       showToast(gettext("Please select an image element first!"), "Info");
     }
