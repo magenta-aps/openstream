@@ -20,6 +20,7 @@ import { initDeselectElement } from "./modules/core/deselectElement.js";
 import { initDuplicateElement } from "./modules/core/duplicateElement.js";
 import {
   initSlideshowPlayerMode,
+  initRenderMode,
   scaleAllSlides,
 } from "./modules/core/renderSlide.js";
 import { registerRenderHooks } from "./modules/core/renderHooks.js";
@@ -456,6 +457,12 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
 if (queryParams.mode === "slideshow-player") {
   initSlideshowPlayerMode();
   // Font loading is now handled inside _startSlideshowPlayer to ensure better timing
+}
+
+if (queryParams.mode === "render") {
+  // Standalone, embeddable render of a slideshow/version/template. Runs in its
+  // own document (an <iframe>) so it never shares state with an editor page.
+  initRenderMode();
 }
 
 if (
