@@ -1637,7 +1637,13 @@ export function setZoom(mode, level = 100) {
  * Initialize the status bar (call this when the content engine loads)
  */
 export function initStatusBar() {
-  if (queryParams.mode !== "slideshow-player") {
+  // The status bar is editor chrome. Skip it for the non-editor views — the
+  // screen player and the standalone render route (mode=render, embedded in an
+  // iframe) — otherwise it briefly flashes before playback hides the chrome.
+  if (
+    queryParams.mode !== "slideshow-player" &&
+    queryParams.mode !== "render"
+  ) {
     createStatusBar();
     // Auto-show the status bar when initialized
     setTimeout(() => showStatusBar(), 100);
