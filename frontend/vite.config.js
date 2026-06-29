@@ -33,15 +33,12 @@ export default defineConfig({
       'monaco-editor/esm/vs/editor/editor.worker'
     ]
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          monaco: ['monaco-editor']
-        }
-      }
-    }
-  },
+  // Monaco is imported only via a dynamic import (see htmlElement.js ->
+  // monacoSetup.js), so Rollup already splits it into its own lazily-loaded
+  // chunk. A manualChunks entry for it is unnecessary here and previously
+  // pulled Vite's shared __vitePreload helper into the monaco chunk, which made
+  // every page (including the lean render/preview iframes) statically download
+  // the multi-MB monaco bundle.
   server: {
     host: true, 
     port: 4174,  

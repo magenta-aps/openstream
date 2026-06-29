@@ -178,7 +178,11 @@ let selectedFilesArray = [];
 function createMediaModal(modalID, formID, onOpen) {
   const modal = document.getElementById(modalID);
   if (!modal) {
-    console.error(`Could not find media modal with id: ${formID}`);
+    // The media modals are not present on every page (e.g. the standalone
+    // render route renders slides in an iframe with no editor chrome). A
+    // genuinely-absent modal is a legitimate state, so return quietly rather
+    // than logging an error. Misconfigured-but-present modals are still caught
+    // by the field-validation check below.
     return null;
   }
 
