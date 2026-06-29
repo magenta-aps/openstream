@@ -3,16 +3,21 @@
 // mode BEFORE importing anything heavy, so each mode only pays for the code it
 // needs.
 //
-// In particular, ?mode=render (the preview iframes embedded in the editors)
-// loads renderMain.js — a slim, render-only entry — instead of the full editor
-// bundle. Because each iframe is its own JS realm that re-parses/compiles/
-// executes its entry, keeping that entry small is what makes the previews fast
-// (and fixes the Firefox-vs-Chrome gap). All editing modes load editorMain.js,
-// which is the former main.js, behaviour-for-behaviour unchanged.
+// The read-only modes get slim, editor-free entries instead of the full
+// bundle:
+//   ?mode=render           -> renderMain.js (preview iframes in the editors)
+//   ?mode=slideshow-player -> playerMain.js (on-prem display player)
+// Because a render iframe is its own JS realm that must re-parse/compile/
+// execute its entry, keeping it small is what makes previews fast (and fixes
+// the Firefox-vs-Chrome gap); the player benefits at boot/memory on low-power
+// signage hardware. All editing modes load editorMain.js, which is the former
+// main.js, behaviour-for-behaviour unchanged.
 import { queryParams } from "../../utils/utils.js";
 
 if (queryParams.mode === "render") {
   await import("./renderMain.js");
+} else if (queryParams.mode === "slideshow-player") {
+  await import("./playerMain.js");
 } else {
   await import("./editorMain.js");
 }

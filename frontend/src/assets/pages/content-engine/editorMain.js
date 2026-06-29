@@ -18,10 +18,7 @@ import { initContextMenu } from "./modules/core/contextMenu.js";
 import { initDeleteElement } from "./modules/core/deleteElement.js";
 import { initDeselectElement } from "./modules/core/deselectElement.js";
 import { initDuplicateElement } from "./modules/core/duplicateElement.js";
-import {
-  initSlideshowPlayerMode,
-  scaleAllSlides,
-} from "./modules/core/renderSlide.js";
+import { scaleAllSlides } from "./modules/core/renderSlide.js";
 import { registerRenderHooks } from "./modules/core/renderHooks.js";
 import {
   selectElement,
@@ -453,11 +450,6 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
       )}</p>`;
     }
   }
-}
-
-if (queryParams.mode === "slideshow-player") {
-  initSlideshowPlayerMode();
-  // Font loading is now handled inside _startSlideshowPlayer to ensure better timing
 }
 
 if (
