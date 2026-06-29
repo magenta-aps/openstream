@@ -1,6 +1,6 @@
-import { loadSlide, scaleSlide } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { getCurrentAspectRatio } from "../core/resolutionController.js";
+import { buildRenderUrl, mountRenderPreview } from "../utils/renderPreview.js";
 import {
   createMiniSearchInstance,
   searchItems,
@@ -204,29 +204,26 @@ function sortAndRenderTemplates() {
   );
 }
 
+let currentTemplatePreview = null;
+
 export function loadUnifiedTemplatePreview(template) {
   const previewContainer = document.getElementById("unifiedTemplatePreview");
-  previewContainer.innerHTML = ""; // Clear the outer container first
 
-  const wrapper = document.createElement("div");
-  wrapper.classList.add("template-preview-wrapper");
-
-  previewContainer.appendChild(wrapper);
-
-  const previewSlide = document.createElement("div");
-  previewSlide.classList.add("preview-slide");
-  previewSlide.id = "template-slide-preview"; // Unique ID for the template preview slide div
-  previewSlide.style.transform = ""; // Reset transform before loading
-  wrapper.appendChild(previewSlide);
-
-  // Load the slide content into the specific previewSlide div
-  // Pass the unique ID selector as the target
-  loadSlide(template.slide_data, "#template-slide-preview", true, true, {
-    previewMode: true,
-  }); // Render in isolated preview mode
-
-  // Scale the content based on the wrapper container
-  scaleSlide(wrapper);
+  // Render the template through the standalone render route in an <iframe>.
+  // Previously this called loadSlide() directly in the editor's document, which
+  // shared the editor's store (emulated size), font registry and background-
+  // colour toolbar icon — so previewing a template corrupted the slideshow
+  // being edited. The iframe gives the preview its own isolated document, with a
+  // spinner until it reports the first slide is painted.
+  //
+  // Picker templates are SlideTemplate rows in the user's own org, so the
+  // org-scope detail endpoint (authorized by org membership) can always load
+  // them, including suborg-specific ones.
+  if (currentTemplatePreview) currentTemplatePreview.destroy();
+  currentTemplatePreview = mountRenderPreview(
+    previewContainer,
+    buildRenderUrl({ type: "template", scope: "org", id: template.id }),
+  );
 }
 
 // Function to open the add slide modal programmatically

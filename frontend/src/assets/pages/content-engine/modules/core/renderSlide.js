@@ -32,6 +32,7 @@ import {
   applyFitDimensions,
 } from "../utils/zoomController.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getResolutionForAspectRatio } from "../../../../utils/availableAspectRatios.js";
 import {
   syncGridToCurrentSlide,
   getDefaultSnapSettings,
@@ -483,10 +484,9 @@ async function fetchActiveContent(apiKey) {
   }
 }
 
-async function _startSlideshowPlayer() {
-  const apiKey = queryParams.apiKey;
-
-  // Re-fetch and ensure fonts are ready BEFORE loading any content
+// Load and warm up fonts before rendering any content. Shared by the screen
+// player and the standalone render route.
+async function ensureFontsReady() {
   const { fetchAndInitializeFonts, waitForFontsReady } = await import(
     "../utils/fontUtils.js"
   );
@@ -504,12 +504,12 @@ async function _startSlideshowPlayer() {
 
   // Extra buffer for font processing
   await new Promise((resolve) => setTimeout(resolve, 500));
+}
 
-  await fetchActiveContent(apiKey);
-
-  // Start SSE listener before entering potentially long-running playback loops
-  initLiveReload();
-
+// Render whatever is currently in store.slides: interactive decks enter the
+// interactive player, linear decks auto-advance through playSlideshow. Shared
+// by the screen player and the standalone render route.
+async function startPlaybackFromStore() {
   if (store.slideshowMode === "interactive") {
     if (store.slides.length > 0) {
       store.currentSlideIndex = 0;
@@ -518,8 +518,7 @@ async function _startSlideshowPlayer() {
       // playback share the same behavior.
       try {
         const previewContainer = document.querySelector(".preview-container");
-        // store state centrally on slide store
-        const _playerMode = enterPlayerMode(previewContainer);
+        enterPlayerMode(previewContainer);
         if (previewContainer) scaleSlide(previewContainer);
       } catch (e) {
         console.warn("Failed to enter player mode:", e);
@@ -527,12 +526,171 @@ async function _startSlideshowPlayer() {
     }
   } else {
     // Not interactive mode: ensure any player-mode class is removed
-
     if (store.slides.length > 0) {
       await renderHooks.playSlideshow(false);
     }
   }
   renderPersistentElements();
+}
+
+async function _startSlideshowPlayer() {
+  const apiKey = queryParams.apiKey;
+
+  // Re-fetch and ensure fonts are ready BEFORE loading any content
+  await ensureFontsReady();
+
+  await fetchActiveContent(apiKey);
+
+  // Start SSE listener before entering potentially long-running playback loops
+  initLiveReload();
+
+  await startPlaybackFromStore();
+}
+
+// ---------------------------------------------------------------------------
+// Standalone render route (main.js: mode=render)
+//
+// Renders a single slideshow or template — the live working copy, a published
+// version, or a template — into the player canvas. It is meant to be embedded
+// in an <iframe>, so it runs in its own document and never shares the editor's
+// `store`/DOM/font state (which is what made the in-process template preview
+// interfere with the slideshow being edited). Selection is by query param:
+//
+//   ?mode=render&type=slideshow&id=<id>                 live working copy
+//   ?mode=render&type=slideshow&id=<id>&versionId=<n>   a published version
+//   ?mode=render&type=template&scope=org|suborg|global&id=<id>
+//
+// Auth is the bearer token from localStorage (shared with the parent on the
+// same origin). branch_id is passed explicitly because this page has no org
+// context in its URL, so `selectedBranchID` is empty here.
+// ---------------------------------------------------------------------------
+export async function initRenderMode() {
+  // Match the screen player's full-window stage; scaleSlide fits the content's
+  // native resolution into it.
+  store.emulatedWidth = window.innerWidth;
+  store.emulatedHeight = window.innerHeight;
+  const previewContainer = document.querySelector(".preview-container");
+  if (previewContainer) previewContainer.style.background = "unset";
+
+  // Tell the embedding page (if any) once the first slide is on screen, so it
+  // can hide its loading spinner. loadSlide fires this event for every
+  // non-preview slide load; the first one means content has been rendered.
+  document.addEventListener(
+    "content-engine:active-slide-changed",
+    () => {
+      // playSlideshow scales the first slide ~100ms after loading it; wait past
+      // that so the spinner only clears once the content is scaled to fit.
+      setTimeout(() => postRenderStatus("ready"), 250);
+    },
+    { once: true },
+  );
+
+  await ensureFontsReady();
+
+  const loaded = await fetchRenderContent();
+  if (!loaded) return; // a fetch failure already posted "error"
+
+  if (store.slides.length === 0) {
+    // Nothing to render — reveal the (empty) stage instead of spinning forever.
+    postRenderStatus("ready");
+    return;
+  }
+
+  await startPlaybackFromStore();
+}
+
+// Notify the embedding page of load status (the render route runs inside an
+// <iframe>). Same-origin, so the parent can scope messages to this frame.
+function postRenderStatus(status) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(
+      { source: "openstream-render", status },
+      window.location.origin,
+    );
+  }
+}
+
+// Map the render-route query params to a backend endpoint, load the content
+// into the slide store, and set the emulated resolution. Returns false (after
+// showing an inline message) when nothing could be loaded.
+async function fetchRenderContent() {
+  const branchId = queryParams.branch_id || selectedBranchID;
+  const isTemplate = queryParams.type === "template";
+
+  let url;
+  if (isTemplate) {
+    const endpoint =
+      queryParams.scope === "global"
+        ? "global-templates"
+        : queryParams.scope === "suborg"
+          ? "suborg-templates"
+          : "slide-templates";
+    url = `${BASE_URL}/api/${endpoint}/${queryParams.id}/`;
+  } else if (queryParams.versionId) {
+    url = `${BASE_URL}/api/manage_content/${queryParams.id}/versions/${queryParams.versionId}/?branch_id=${branchId}`;
+  } else {
+    url = `${BASE_URL}/api/manage_content/?id=${queryParams.id}&branch_id=${branchId}`;
+  }
+
+  let data;
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: buildAuthHeaders(),
+    });
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${await response.text()}`);
+    }
+    data = await response.json();
+  } catch (err) {
+    console.error("Render fetch failed:", err);
+    showRenderError();
+    return false;
+  }
+
+  let slides;
+  if (isTemplate) {
+    const slide = data.slide_data || {};
+    slides = [slide];
+    // Templates are a single, non-advancing slide.
+    store.slideshowMode = "slideshow";
+    // Global templates carry explicit dimensions; org/suborg templates only
+    // carry an aspect ratio (mirrors how the template editor sizes its canvas).
+    if (data.preview_width && data.preview_height) {
+      store.emulatedWidth = data.preview_width;
+      store.emulatedHeight = data.preview_height;
+    } else {
+      const { width, height } = getResolutionForAspectRatio(
+        data.aspect_ratio || slide.aspect_ratio,
+      );
+      store.emulatedWidth = width;
+      store.emulatedHeight = height;
+    }
+  } else {
+    const slideshowData = data.slideshow_data || {};
+    slides = Array.isArray(slideshowData.slides) ? slideshowData.slides : [];
+    store.slideshowMode = data.mode || slideshowData.mode || "slideshow";
+    store.emulatedWidth = data.preview_width || 1920;
+    store.emulatedHeight = data.preview_height || 1080;
+  }
+
+  // Deep clone so we never mutate the fetched payload, then reuse the player's
+  // id sanitization (unique slide/element ids + origin slide index stamping).
+  const allSlides = JSON.parse(JSON.stringify(slides));
+  sanitizeCollectedSlides(allSlides);
+  store.slides.length = 0;
+  store.slides.push(...allSlides);
+  return true;
+}
+
+function showRenderError() {
+  postRenderStatus("error");
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide) {
+    previewSlide.innerHTML = `<p style="color:#fff;font-family:sans-serif;padding:2rem;text-align:center;">${gettext(
+      "Couldn't load this preview.",
+    )}</p>`;
+  }
 }
 
 let sseConnection = null;
