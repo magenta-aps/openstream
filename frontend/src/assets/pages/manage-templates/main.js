@@ -16,6 +16,7 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
   autoHyphenate,
+  createMiniSearchInstance,
   createUrl,
   genericFetch,
   getSelectedTagIds,
@@ -23,6 +24,7 @@ import {
   initSignOutButton,
   makeActiveInNav,
   parentOrgID,
+  searchItems,
   selectedSubOrgID,
   queryParams,
   showToast,
@@ -38,6 +40,22 @@ import {
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
+import {
+  customTagsExtractField,
+  buildTemplateSearchIndex,
+  renderCategoryFilters,
+  getSelectedCategoryFilterIds,
+  renderTagsFilters,
+  getSelectedTagFilters,
+  templateMatchesTags,
+  sortFilteredTemplates,
+  renderTemplateTable,
+  attachSortHandlers,
+} from "../content-engine/modules/modals/unifiedModalHelpers";
+import {
+  buildRenderUrl,
+  mountRenderPreview,
+} from "../content-engine/modules/utils/renderPreview";
 
 const scope =
   queryParams.template_scope === "global"
@@ -61,6 +79,18 @@ const supportsCategoriesTags = scope !== "global";
 let categoriesList = [];
 let tagsList = [];
 const selectedCategoryIds = new Set();
+
+// Parent-template browser state (suborg create modal): the global templates a
+// new suborg template can be based on, with search / filter / preview.
+let parentTemplates = [];
+let filteredParentTemplates = [];
+let selectedParentTemplate = null;
+const parentSort = { column: null, order: "asc" };
+let parentPreviewHandle = null;
+const parentMiniSearcher = createMiniSearchInstance(
+  ["name", "category", "tags"],
+  { extractField: customTagsExtractField },
+);
 
 const tableBody = document.querySelector("#manage-templates-table tbody");
 const emptyListAlert = document.getElementById("emptyListAlert");
@@ -683,12 +713,25 @@ function populateCreateModalOptions() {
   // Suborg templates are instantiated from a global parent template; the
   // aspect ratio comes from the parent.
   if (scope === "suborg") {
+    // Reveal the base-template browser, its preview and the "New template"
+    // heading; the aspect ratio is inherited from the parent, so it's hidden.
     document
-      .getElementById("createTemplateParentWrapper")
+      .getElementById("createTemplateBrowserPanel")
       ?.classList.remove("d-none");
+    document
+      .getElementById("createTemplatePreviewWrapper")
+      ?.classList.remove("d-none");
+    document.getElementById("newTemplateHeading")?.classList.remove("d-none");
     document
       .getElementById("createTemplateAspectWrapper")
       ?.classList.add("d-none");
+    // The browser + preview needs a large modal (90vw x 90vh).
+    createModalEl
+      ?.querySelector(".modal-dialog")
+      ?.classList.add("create-template-dialog-lg");
+    setupParentTemplateBrowser();
+    // Tear down the preview iframe whenever the modal closes.
+    createModalEl?.addEventListener("hidden.bs.modal", clearParentSelection);
   }
 
   // Category/tags are not available for global templates.
@@ -717,29 +760,150 @@ function populateCreateCategoryOptions() {
   });
 }
 
-async function populateParentTemplateOptions() {
-  const parentSelect = document.getElementById("createTemplateParent");
-  if (!parentSelect) return;
-  // Suborg templates are instantiated from the ORGANISATION's templates
-  // ("global" from the suborg's perspective) — not from GlobalSlideTemplate,
-  // which only super-admins may list.
-  const parentTemplates =
+// Wire the static parts of the parent-template browser once: the search box and
+// the sortable column headers. Filter checkboxes and table rows are (re)built
+// per modal open in loadParentTemplates().
+function setupParentTemplateBrowser() {
+  const searchEl = document.getElementById("parentTemplateSearch");
+  if (searchEl) {
+    searchEl.placeholder = gettext("Search templates...");
+    searchEl.addEventListener("input", applyParentFilters);
+  }
+  attachSortHandlers(
+    document,
+    parentSort,
+    (newSort) => {
+      // Mutate in place so attachSortHandlers keeps reading the live sort state.
+      parentSort.column = newSort.column;
+      parentSort.order = newSort.order;
+      renderParentTemplateTable();
+    },
+    "#parentTemplateTable th[data-sort]",
+  );
+}
+
+// Fetch the global templates a suborg template can be based on and render the
+// search index, category/tag filters and table. Suborg templates are
+// instantiated from the ORGANISATION's templates ("global" from the suborg's
+// perspective) — not from GlobalSlideTemplate, which only super-admins may list.
+async function loadParentTemplates() {
+  parentTemplates =
     (await genericFetch(
       `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
     )) || [];
-  parentSelect.innerHTML = "";
-  parentTemplates.forEach((t) => {
-    const option = document.createElement("option");
-    option.value = t.id;
-    option.textContent = t.name;
-    parentSelect.appendChild(option);
-  });
+
+  clearParentSelection();
+
   if (parentTemplates.length === 0) {
     showToast(
       gettext("No global templates available to create from."),
       "Warning",
     );
   }
+
+  buildTemplateSearchIndex(parentMiniSearcher, parentTemplates);
+  renderCategoryFilters(document, parentTemplates, {
+    sidebarSelector: "#parentTemplateCategoryFilter",
+    checkboxClass: "parent-category-filter",
+    idPrefix: "parent-cat-",
+    onChangeCallback: applyParentFilters,
+  });
+  renderTagsFilters(document, parentTemplates, {
+    containerSelector: "#parentTemplateTagFilter",
+    checkboxClass: "parent-tag-filter",
+    idPrefix: "parent-tag-",
+    onChangeCallback: applyParentFilters,
+  });
+
+  // Render the (unfiltered) list and reset the filter-button labels.
+  applyParentFilters();
+}
+
+// Apply the search query + category/tag filters, refresh the filter-button
+// counts, then re-render the table.
+function applyParentFilters() {
+  const query =
+    document.getElementById("parentTemplateSearch")?.value.toLowerCase() || "";
+  const searchResults = searchItems(query, parentTemplates, parentMiniSearcher);
+  const selectedCats = getSelectedCategoryFilterIds(
+    document,
+    "parent-category-filter",
+  );
+  const selectedTags = getSelectedTagFilters(document, "parent-tag-filter");
+
+  updateFilterButtonLabel("parentCategoryFilterBtn", selectedCats.length);
+  updateFilterButtonLabel("parentTagFilterBtn", selectedTags.length);
+
+  filteredParentTemplates = searchResults.filter(
+    (t) =>
+      (selectedCats.length === 0 || selectedCats.includes(t.category?.id)) &&
+      templateMatchesTags(t, selectedTags),
+  );
+  renderParentTemplateTable();
+}
+
+// Show how many filters are active on a filter dropdown button, e.g.
+// "Category" -> "Category (2)". The base label sits in a .parent-filter-label
+// span so the dropdown caret is preserved.
+function updateFilterButtonLabel(btnId, count) {
+  const labelEl = document.querySelector(`#${btnId} .parent-filter-label`);
+  if (!labelEl) return;
+  const base = labelEl.dataset.baseLabel || labelEl.textContent.trim();
+  labelEl.dataset.baseLabel = base;
+  labelEl.textContent = count > 0 ? `${base} (${count})` : base;
+}
+
+function renderParentTemplateTable() {
+  filteredParentTemplates = sortFilteredTemplates(
+    filteredParentTemplates,
+    parentSort,
+  );
+  renderTemplateTable(
+    document,
+    filteredParentTemplates,
+    (template) => selectParentTemplate(template),
+    {
+      tableSelector: "#parentTemplateTable tbody",
+      noResultsSelector: "#parentNoTemplates",
+      noResultsMessage: gettext("No templates found."),
+      showAspectRatio: true,
+    },
+  );
+  // Keep the chosen row highlighted after a re-sort / re-filter.
+  if (selectedParentTemplate) highlightParentRow(selectedParentTemplate.id);
+}
+
+// Select a parent template: highlight its row and show it in the iframe preview.
+function selectParentTemplate(template) {
+  selectedParentTemplate = template;
+  highlightParentRow(template.id);
+
+  if (parentPreviewHandle) parentPreviewHandle.destroy();
+  parentPreviewHandle = mountRenderPreview(
+    document.getElementById("parentTemplatePreview"),
+    buildRenderUrl({ type: "template", scope: "org", id: template.id }),
+  );
+}
+
+function highlightParentRow(id) {
+  document
+    .querySelectorAll("#parentTemplateTable tbody tr")
+    .forEach((row) =>
+      row.classList.toggle(
+        "table-active",
+        row.getAttribute("data-template-id") === String(id),
+      ),
+    );
+}
+
+function clearParentSelection() {
+  selectedParentTemplate = null;
+  if (parentPreviewHandle) {
+    parentPreviewHandle.destroy();
+    parentPreviewHandle = null;
+  }
+  const previewEl = document.getElementById("parentTemplatePreview");
+  if (previewEl) previewEl.innerHTML = "";
 }
 
 document
@@ -749,7 +913,7 @@ document
     form?.reset();
     if (scope === "suborg") {
       try {
-        await populateParentTemplateOptions();
+        await loadParentTemplates();
       } catch (err) {
         console.error("Error loading global templates:", err);
         showToast(gettext("Error loading templates: ") + err.message, "Error");
@@ -786,8 +950,7 @@ document
     try {
       let created;
       if (scope === "suborg") {
-        const parentId = document.getElementById("createTemplateParent")?.value;
-        if (!parentId) {
+        if (!selectedParentTemplate) {
           showToast(gettext("Please select a global template."), "Warning");
           return;
         }
@@ -796,7 +959,7 @@ document
           "POST",
           {
             suborg_id: parseInt(suborgId, 10),
-            parent_template_id: parseInt(parentId, 10),
+            parent_template_id: selectedParentTemplate.id,
             name,
           },
         );

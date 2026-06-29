@@ -7673,12 +7673,6 @@
     "de": "Möchten Sie die Vorlage wirklich löschen",
     "no": "Er du sikker på at du vil slette malen"
   },
-  "Based on global template": {
-    "da": "Baseret på global skabelon",
-    "sv": "Baserad på global mall",
-    "de": "Basierend auf globaler Vorlage",
-    "no": "Basert på global mal"
-  },
   "Confirm Delete Template": {
     "da": "Bekræft Sletning af Skabelon",
     "sv": "Bekräfta borttagning av mall",
@@ -8128,5 +8122,53 @@
     "sv": "Smarta hjälplinjer är av — element fäster inte mot andra",
     "de": "Intelligente Hilfslinien sind deaktiviert — Elemente rasten nicht an anderen ein",
     "no": "Smarte hjelpelinjer er av — elementer festes ikke til andre"
+  },
+  "Aspect": {
+    "da": "Format",
+    "sv": "Format",
+    "de": "Format",
+    "no": "Format"
+  },
+  "Couldn't load this preview.": {
+    "da": "Kunne ikke indlæse forhåndsvisningen.",
+    "sv": "Det gick inte att läsa in förhandsvisningen.",
+    "de": "Vorschau konnte nicht geladen werden.",
+    "no": "Kunne ikke laste forhåndsvisningen."
+  },
+  "Loading…": {
+    "da": "Indlæser…",
+    "sv": "Laddar…",
+    "de": "Lädt…",
+    "no": "Laster…"
+  },
+  "Search templates...": {
+    "da": "Søg efter skabeloner...",
+    "sv": "Sök mallar...",
+    "de": "Vorlagen suchen...",
+    "no": "Søk maler..."
+  },
+  "Base template": {
+    "da": "Basisskabelon",
+    "sv": "Basmall",
+    "de": "Basisvorlage",
+    "no": "Basismal"
+  },
+  "New template": {
+    "da": "Ny skabelon",
+    "sv": "Ny mall",
+    "de": "Neue Vorlage",
+    "no": "Ny mal"
+  },
+  "Search and pick the template to copy.": {
+    "da": "Søg og vælg skabelonen, der skal kopieres.",
+    "sv": "Sök och välj mallen som ska kopieras.",
+    "de": "Suchen und wählen Sie die zu kopierende Vorlage.",
+    "no": "Søk og velg malen som skal kopieres."
+  },
+  "Preview of selected template": {
+    "da": "Forhåndsvisning af valgt skabelon",
+    "sv": "Förhandsgranskning av vald mall",
+    "de": "Vorschau der ausgewählten Vorlage",
+    "no": "Forhåndsvisning av valgt mal"
   }
 }
