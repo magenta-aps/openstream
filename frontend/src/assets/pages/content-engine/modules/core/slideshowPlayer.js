@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleSlide } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
 import { queryParams } from "../../../../utils/utils.js";
-import { hideElementToolbars, hideResizeHandles } from "./elementSelector.js";
+// Slide-selector and element-selection UI are editor-only. Reaching them
+// through renderHooks (no-ops unless the editor registers them) keeps the
+// slideSelector subtree — Sortable, templateDataManager, etc. — off the
+// render path, which only needs playSlideshow to draw slides.
+import { renderHooks } from "./renderHooks.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "./videoCacheManager.js";
 import * as bootstrap from "bootstrap";
@@ -19,8 +22,8 @@ export async function playSlideshow(showInfoBox = true) {
     el.style.visibility = "hidden";
   });
 
-  hideResizeHandles();
-  hideElementToolbars();
+  renderHooks.hideResizeHandles();
+  renderHooks.hideElementToolbars();
 
   // Get all elements with tooltips
   const tooltipTriggerList = [].slice.call(
@@ -195,7 +198,7 @@ export async function playSlideshow(showInfoBox = true) {
   scaleSlide(previewContainer);
   if (store.slides[store.currentSlideIndex]) {
     loadSlide(store.slides[store.currentSlideIndex], undefined, true);
-    updateSlideSelector(); // Update the slide selector to show the correct active slide
+    renderHooks.updateSlideSelector(); // Update the slide selector to show the correct active slide
   }
 }
 

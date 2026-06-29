@@ -6,7 +6,7 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "./domUtils.js";
 import { getDefaultFont } from "./fontUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
   token,

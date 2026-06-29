@@ -17,26 +17,6 @@ import {
   getDefaultElementSize,
   getCenteredPosition,
 } from "../config/gridConfig.js";
-import loader from "@monaco-editor/loader";
-import * as monaco from "monaco-editor";
-import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-import cssWorker from "monaco-editor/esm/vs/language/css/css.worker?worker";
-import htmlWorker from "monaco-editor/esm/vs/language/html/html.worker?worker";
-import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
-
-self.MonacoEnvironment = {
-  getWorker(_, label) {
-    if (label === "css" || label === "scss" || label === "less")
-      return new cssWorker();
-    if (label === "html" || label === "handlebars" || label === "razor")
-      return new htmlWorker();
-    if (label === "typescript" || label === "javascript") return new tsWorker();
-    return new editorWorker();
-  },
-};
-
-loader.config({ monaco });
-
 function debounce(fn, delay = 300) {
   let handle;
   return (...args) => {
@@ -48,17 +28,11 @@ function debounce(fn, delay = 300) {
 /*********************************
  *  MONACO LOADER (singleton)    *
  *********************************/
-let _monacoPromise = null;
+// Monaco (and its language workers) live in monacoSetup.js and are pulled in
+// lazily the first time the editor is opened, so the large monaco chunk never
+// loads on the render path / preview iframes.
 function loadMonaco() {
-  if (_monacoPromise) return _monacoPromise;
-  _monacoPromise = loader
-    .init()
-    .then((m) => m)
-    .catch((err) => {
-      console.error("Monaco failed to load:", err);
-      return undefined;
-    });
-  return _monacoPromise;
+  return import("./monacoSetup.js").then((m) => m.loadMonaco());
 }
 
 /*********************************

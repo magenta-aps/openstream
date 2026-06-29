@@ -18,6 +18,7 @@ export const renderHooks = {
   selectElement: () => {},
   deselectElement: () => {},
   hideElementToolbars: () => {},
+  hideResizeHandles: () => {},
   makeDraggable: () => {},
   makeResizable: () => {},
   updateSlideSelector: () => {},

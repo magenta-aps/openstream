@@ -18,7 +18,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide, updateSlideElement } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 import { getShapeSVG, shapeMap, SHAPE_LABELS } from "./shapeElement.js";

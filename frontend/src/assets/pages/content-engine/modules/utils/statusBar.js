@@ -26,7 +26,7 @@ import { store } from "../core/slideStore.js";
 import { createToggleButton, createDropdown } from "./domUtils.js";
 import { attachSidebarToggleHandler } from "../core/sidebarUtils.js";
 import { showColorPalette } from "./colorUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import {
   isTemplateAuthoringMode,
   isSlideSettingLocked,
