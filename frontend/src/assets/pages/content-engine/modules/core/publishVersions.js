@@ -56,20 +56,29 @@ async function fetchVersions() {
 
 function renderStatus(versions) {
   const statusEl = document.getElementById("publishStatus");
-  if (!statusEl) return;
+  const topStatusEl = document.getElementById("topPublishStatus");
   const current = versions.find((v) => v.is_current);
+
   if (!current) {
-    statusEl.innerHTML = `<span class="text-warning d-inline-flex align-items-center gap-1"><i class="material-symbols-outlined fs-6">warning</i>${gettext(
-      "Not published yet — screens show nothing until you publish.",
-    )}</span>`;
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="text-warning d-inline-flex align-items-center gap-1"><i class="material-symbols-outlined fs-6">warning</i>${gettext(
+        "Not published yet — screens show nothing until you publish.",
+      )}</span>`;
+    }
+    if (topStatusEl) topStatusEl.innerHTML = "";
     return;
   }
+
+  const timestamp = formatTimestamp(current.created_at);
   const by = current.published_by
     ? ` ${gettext("by")} ${escapeHTML(current.published_by)}`
     : "";
-  statusEl.innerHTML = `${gettext("Last published")}: ${formatTimestamp(
-    current.created_at,
-  )}${by}`;
+  if (statusEl) {
+    statusEl.innerHTML = `${gettext("Last published")}: ${timestamp}${by}`;
+  }
+  if (topStatusEl) {
+    topStatusEl.innerHTML = `${gettext("Last published")}:<br>${timestamp}`;
+  }
 }
 
 function renderVersionList(versions) {
@@ -223,4 +232,8 @@ export function initPublishVersions(id) {
   if (publishNowBtn) {
     publishNowBtn.addEventListener("click", publishNow);
   }
+
+  // Populate the top-bar "Last published" status immediately (the sidebar list
+  // otherwise only refreshes when the panel is expanded).
+  refreshPanel();
 }
