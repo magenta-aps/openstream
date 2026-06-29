@@ -26,6 +26,10 @@ import {
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import {
+  buildRenderUrl,
+  openRenderPreviewModal,
+} from "../utils/renderPreview.js";
 
 let slideshowId = null;
 
@@ -111,14 +115,36 @@ function renderVersionList(versions) {
       version.created_at,
     )}${liveBadge}</div>${by}`;
 
+    const actions = document.createElement("div");
+    actions.className = "d-flex gap-2 flex-shrink-0";
+
+    const previewBtn = document.createElement("button");
+    previewBtn.type = "button";
+    previewBtn.className = "btn btn-outline-secondary btn-sm";
+    previewBtn.textContent = gettext("Preview");
+    previewBtn.addEventListener("click", () =>
+      openRenderPreviewModal(
+        buildRenderUrl({
+          type: "slideshow",
+          id: slideshowId,
+          versionId: version.id,
+          branchId: selectedBranchID,
+        }),
+        `${gettext("Preview")} — ${formatTimestamp(version.created_at)}`,
+      ),
+    );
+
     const restoreBtn = document.createElement("button");
     restoreBtn.type = "button";
     restoreBtn.className = "btn btn-outline-secondary btn-sm";
     restoreBtn.textContent = gettext("Restore");
     restoreBtn.addEventListener("click", () => confirmRestore(version.id));
 
+    actions.appendChild(previewBtn);
+    actions.appendChild(restoreBtn);
+
     row.appendChild(info);
-    row.appendChild(restoreBtn);
+    row.appendChild(actions);
     listEl.appendChild(row);
   });
 }
