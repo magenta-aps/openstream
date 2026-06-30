@@ -11,15 +11,11 @@
         <div class="sidebar-section p-2">
             <h6 class="mb-2 d-flex align-items-center gap-1">
                 <span class="material-symbols-outlined sidebar-title-icon">publish</span>
-                {% trans "Publish & Versions" %}
+                {% trans "Version history" %}
             </h6>
-            <p class="text-muted small mb-2">
-                {% trans "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish." %}
-            </p>
-            <div id="publishStatus" class="small mb-2"></div>
+            <div id="publishStatus" class="small"></div>
 
-            <small class="fw-semibold text-uppercase text-muted">{% trans "Released versions" %}</small>
-            <div id="versionList" class="version-list small mt-1">
+            <div id="versionList" class="version-list small">
                 <!-- Version rows are rendered dynamically via JS -->
             </div>
         </div>
