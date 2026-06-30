@@ -1,28 +1,61 @@
-{{#> base/modal/modal id="addModal" classHeader="bg-primary text-white" }}
+{{#> base/modal/modal id="addModal" size="modal-xl" classHeader="bg-primary text-white" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Select a Slideshow"}}
         {{> base/modal/modal-header-close dark=true }}
     {{/inline}}
 
     {{#*inline "body"}}
-        <div class="mb-3" id="playlist-aspect-ratio-info" style="display: none;">
-            <div class="alert alert-info mb-3">
+        <div class="mb-3 d-none" id="playlist-aspect-ratio-info">
+            <div class="alert alert-info mb-0 py-2">
                 <i class="material-symbols-outlined me-2">info</i>
-                <strong>Playlist Aspect Ratio:</strong> <span id="modal-playlist-aspect-ratio"></span><br>
-                <small>Only showing slideshows with matching aspect ratio</small>
+                <strong>Playlist aspect ratio:</strong> <span id="modal-playlist-aspect-ratio"></span>
+                <small class="d-block">Only slideshows with this aspect ratio are shown.</small>
             </div>
         </div>
-        {{> base/form/label for="slideshow-select" text="Choose a Slideshow:"}}
-        {{#> base/form/dropdown id="slideshow-select"}}
-            {{> base/form/dropdown-option value="" text="Select a slideshow" disabled=true selected=true}}
-        {{/base/form/dropdown}}
-        <small class="text-muted" id="slideshow-aspect-ratio-indicator" style="display: none;">
-            Showing slideshows with aspect ratio: <span class="fw-bold" id="slideshow-aspect-ratio-value"></span>
-        </small>
+
+        <div class="d-flex gap-3" style="min-height: 26rem;">
+            <!-- Left: search + category filter + results table -->
+            <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+                <div class="d-flex gap-2 mb-3">
+                    <input type="search" id="slideshow-search" class="form-control" placeholder="Search by name or tag…"
+                        autocomplete="off">
+                    <select id="slideshow-category-filter" class="form-select" style="max-width: 14rem;">
+                        <option value="">All categories</option>
+                    </select>
+                </div>
+                <div class="table-responsive rounded border flex-grow-1" style="overflow-y: auto; max-height: 26rem;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="sticky-top bg-white">
+                            <tr>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Tags</th>
+                                <th>Aspect Ratio</th>
+                            </tr>
+                        </thead>
+                        <tbody id="slideshow-results-body">
+                            <!-- Slideshow rows inserted dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <small class="text-muted mt-2" id="slideshow-results-count"></small>
+            </div>
+
+            <!-- Right: live preview of the selected slideshow -->
+            <div class="flex-shrink-0" style="width: 22rem;">
+                <h6 class="text-muted mb-2">Preview</h6>
+                <div id="addSlideshowPreview"
+                    style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: .5rem;">
+                </div>
+                <small class="text-muted d-block mt-2" id="add-slideshow-preview-hint">
+                    Select a slideshow to preview it.
+                </small>
+            </div>
+        </div>
     {{/inline}}
 
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close btn-text="Close"}}
-        {{> base/modal/modal-footer-save id="save-slideshow-btn" btn-text="Save changes"}}
+        {{> base/modal/modal-footer-save id="save-slideshow-btn" btn-text="Add to playlist"}}
     {{/inline}}
 {{/base/modal/modal}}
