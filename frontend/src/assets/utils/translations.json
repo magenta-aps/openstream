@@ -7781,12 +7781,6 @@
     "de": "Noch nicht veröffentlicht – die Bildschirme zeigen nichts an, bis Sie veröffentlichen.",
     "no": "Ikke publisert ennå – skjermene viser ingenting før du publiserer."
   },
-  "Publish & Versions": {
-    "da": "Udgivelse og versioner",
-    "sv": "Publicering och versioner",
-    "de": "Veröffentlichung und Versionen",
-    "no": "Publisering og versjoner"
-  },
   "Publish to screens": {
     "da": "Udgiv til skærme",
     "sv": "Publicera till skärmar",
@@ -7798,12 +7792,6 @@
     "sv": "Publicering släpper det aktuella bildspelet till skärmarna. Ändringar sparas automatiskt men visas först när du publicerar.",
     "de": "Beim Veröffentlichen wird die aktuelle Diashow für die Bildschirme freigegeben. Änderungen werden automatisch gespeichert, aber erst beim Veröffentlichen aktiv.",
     "no": "Publisering frigir det gjeldende lysbildeshowet til skjermene. Endringer lagres automatisk, men vises først når du publiserer."
-  },
-  "Released versions": {
-    "da": "Udgivne versioner",
-    "sv": "Publicerade versioner",
-    "de": "Veröffentlichte Versionen",
-    "no": "Publiserte versjoner"
   },
   "Restore": {
     "da": "Gendan",
@@ -7828,12 +7816,6 @@
     "sv": "Versionen återställd i redigeraren.",
     "de": "Version im Editor wiederhergestellt.",
     "no": "Versjon gjenopprettet i editoren."
-  },
-  "by": {
-    "da": "af",
-    "sv": "av",
-    "de": "von",
-    "no": "av"
   },
   "Toggle publish sidebar": {
     "da": "Vis/skjul udgivelsespanel",
@@ -8194,5 +8176,11 @@
     "sv": "Spelas nu",
     "de": "Wird gerade abgespielt",
     "no": "Spilles nå"
+  },
+    "Version history": {
+    "da": "Versionshistorik",
+    "sv": "Versionshistorik",
+    "de": "Versionsverlauf",
+    "no": "Versjonshistorikk"
   }
 }
