@@ -74,11 +74,8 @@ function renderStatus(versions) {
   }
 
   const timestamp = formatTimestamp(current.created_at);
-  const by = current.published_by
-    ? ` ${gettext("by")} ${escapeHTML(current.published_by)}`
-    : "";
   if (statusEl) {
-    statusEl.innerHTML = `${gettext("Last published")}: ${timestamp}${by}`;
+    statusEl.innerHTML = "";
   }
   if (topStatusEl) {
     topStatusEl.innerHTML = `${gettext("Last published")}:<br>${timestamp}`;
@@ -106,14 +103,14 @@ function renderVersionList(versions) {
     const info = document.createElement("div");
     info.className = "small";
     const liveBadge = version.is_current
-      ? ` <span class="badge bg-success">${gettext("Live")}</span>`
+      ? `<div class="mb-1"><span class="badge bg-success" style="font-size: 0.8rem;">${gettext("Live")}</span></div>`
       : "";
     const by = version.published_by
       ? `<div class="text-muted">${escapeHTML(version.published_by)}</div>`
       : "";
-    info.innerHTML = `<div>${formatTimestamp(
+    info.innerHTML = `${liveBadge}<div class="fw-bold">${formatTimestamp(
       version.created_at,
-    )}${liveBadge}</div>${by}`;
+    )}</div>${by}`;
 
     const actions = document.createElement("div");
     actions.className = "d-flex gap-2 flex-shrink-0 flex-column";

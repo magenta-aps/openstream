@@ -16,7 +16,18 @@
                             class="btn btn-primary btn-sm d-flex align-items-center">
                             <i class="material-symbols-outlined">publish</i>
                         </button>
-                        <div id="topPublishStatus" class="text-muted lh-sm" style="font-size: 0.7rem;"></div>
+                        <div class="d-flex align-items-center gap-1">
+                            <div id="topPublishStatus" class="text-muted lh-sm" style="font-size: 0.7rem;"></div>
+                            <button type="button" id="publishInfoBtn"
+                                class="btn btn-sm d-flex align-items-center p-0 border-0 text-muted"
+                                style="anchor-name: --publish-info-anchor;" popovertarget="publishInfoPopover">
+                                <i class="material-symbols-outlined" style="font-size: 1.1rem;">info</i>
+                            </button>
+                        </div>
+                        <div id="publishInfoPopover" popover class="text-muted small p-2"
+                            style="position-anchor: --publish-info-anchor; position-area: bottom span-right; margin: 0; max-width: 18rem;">
+                            {% trans "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish." %}
+                        </div>
                     </div>
                 </div>
                 <div class="vr"></div>
