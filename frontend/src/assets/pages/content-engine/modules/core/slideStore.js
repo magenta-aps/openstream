@@ -66,6 +66,15 @@ export const store = {
   playerModeState: null,
   // Resolver for slideshow exit when info box is not used
   resolveSlideshowExit: null,
+  // Bumped by stopPlayback() every time the standalone render route switches
+  // (or stops) what it's showing. A single persistent preview <iframe> renders
+  // many slideshows over its lifetime; a running playSlideshow loop captures the
+  // generation it started under and bails the moment this moves past it, so
+  // switching content can't stack overlapping loops fighting over the DOM.
+  playbackGeneration: 0,
+  // The countdown setInterval id for the current slide, tracked so stopPlayback()
+  // can clear it when a switch interrupts a slide mid-countdown.
+  countdownInterval: null,
 };
 
 /**

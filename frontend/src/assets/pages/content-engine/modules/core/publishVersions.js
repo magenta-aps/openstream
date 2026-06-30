@@ -27,8 +27,8 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
-  buildRenderUrl,
-  openRenderPreviewModal,
+  openRenderPreviewPopover,
+  prewarmRenderPreviewPopover,
 } from "../utils/renderPreview.js";
 
 let slideshowId = null;
@@ -120,13 +120,13 @@ function renderVersionList(versions) {
     previewBtn.className = "btn btn-outline-secondary btn-sm";
     previewBtn.textContent = gettext("Preview");
     previewBtn.addEventListener("click", () =>
-      openRenderPreviewModal(
-        buildRenderUrl({
+      openRenderPreviewPopover(
+        {
           type: "slideshow",
           id: slideshowId,
           versionId: version.id,
           branchId: selectedBranchID,
-        }),
+        },
         `${gettext("Preview")} — ${formatTimestamp(version.created_at)}`,
       ),
     );
@@ -247,7 +247,12 @@ export function initPublishVersions(id) {
   const collapseBtn = sidebar?.querySelector(".sidebar-collapse-btn");
   if (collapseBtn) {
     collapseBtn.addEventListener("click", () => {
-      if (!sidebar.classList.contains("collapsed")) refreshPanel();
+      if (!sidebar.classList.contains("collapsed")) {
+        refreshPanel();
+        // The panel just opened and a version preview may be moments away — boot
+        // the preview renderer now (in the background) so opening it is instant.
+        prewarmRenderPreviewPopover();
+      }
     });
   }
 

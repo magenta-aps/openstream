@@ -6,7 +6,6 @@
 // page runs in an <iframe> so it renders with its own document/store and never
 // interferes with the editor that embeds it.
 
-import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
 import { createUrl } from "../../../../utils/utils.js";
 
@@ -43,31 +42,50 @@ export function buildRenderUrl({ type, id, versionId, scope, branchId }) {
   return createUrl(`/open-screen?${params.toString()}`, true, true);
 }
 
-/**
- * Build the same-origin URL for previewing what a display is currently playing
- * (content-engine main.js, mode=screen-preview). Embedded in the manage-displays
- * edit modal.
- *
- * Deliberately carries NO apiKey: the preview runs as the logged-in user (the
- * render page authenticates the active-content fetch with the bearer token,
- * shared on the same origin) and writes nothing to localStorage, so it can't
- * pollute the parent's storage the way the screen player would. Like
- * buildRenderUrl, it inherits the parent's org/suborg/branch path context.
- *
- * @param {number|string} displayWebsiteId
- * @returns {string}
- */
-export function buildScreenPreviewUrl(displayWebsiteId) {
-  const params = new URLSearchParams({
-    mode: "screen-preview",
-    displayWebsiteId: String(displayWebsiteId),
-  });
-  return createUrl(`/open-screen?${params.toString()}`, true, true);
-}
-
 // Spinner has no useful signal until the render route paints, so don't leave it
 // up forever if the iframe never reports back.
 const SPINNER_FALLBACK_MS = 20000;
+
+// --- Shared scaffolding for the two mount helpers below ---------------------
+
+// Clear `container` and make it the positioning context for an absolutely
+// positioned iframe + overlay.
+function prepareContainer(container) {
+  container.innerHTML = "";
+  if (getComputedStyle(container).position === "static") {
+    container.style.position = "relative";
+  }
+}
+
+// The render <iframe>: fills its container, black while it paints.
+function createPreviewIframe() {
+  const iframe = document.createElement("iframe");
+  iframe.title = gettext("Preview");
+  iframe.style.cssText =
+    "position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;";
+  return iframe;
+}
+
+// A centered loading spinner that fills the container (visible by default).
+function createSpinnerOverlay() {
+  const spinner = document.createElement("div");
+  spinner.style.cssText =
+    "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;";
+  spinner.innerHTML = `<div class="spinner-border text-light" role="status"><span class="visually-hidden">${gettext(
+    "Loading…",
+  )}</span></div>`;
+  return spinner;
+}
+
+// True if `event` is a postMessage from the render route running in `iframe`
+// (same-origin + our protocol). Both mount helpers gate their handlers on this.
+function isRenderMessage(event, iframe) {
+  return (
+    event.origin === window.location.origin &&
+    event.source === iframe.contentWindow &&
+    event.data?.source === "openstream-render"
+  );
+}
 
 /**
  * Mount the render route in an <iframe> inside `container`, with a centered
@@ -82,22 +100,9 @@ const SPINNER_FALLBACK_MS = 20000;
  * @returns {{ iframe: HTMLIFrameElement, destroy: () => void }}
  */
 export function mountRenderPreview(container, renderUrl) {
-  container.innerHTML = "";
-  if (getComputedStyle(container).position === "static") {
-    container.style.position = "relative";
-  }
-
-  const iframe = document.createElement("iframe");
-  iframe.title = gettext("Preview");
-  iframe.style.cssText =
-    "position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;";
-
-  const spinner = document.createElement("div");
-  spinner.style.cssText =
-    "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;";
-  spinner.innerHTML = `<div class="spinner-border text-light" role="status"><span class="visually-hidden">${gettext(
-    "Loading…",
-  )}</span></div>`;
+  prepareContainer(container);
+  const iframe = createPreviewIframe();
+  const spinner = createSpinnerOverlay();
 
   let fallbackTimer;
   let done = false;
@@ -111,10 +116,7 @@ export function mountRenderPreview(container, renderUrl) {
   }
 
   function onMessage(event) {
-    if (event.origin !== window.location.origin) return;
-    if (event.source !== iframe.contentWindow) return;
-    if (event.data?.source !== "openstream-render") return;
-    finish();
+    if (isRenderMessage(event, iframe)) finish();
   }
 
   window.addEventListener("message", onMessage);
@@ -135,46 +137,179 @@ export function mountRenderPreview(container, renderUrl) {
 }
 
 /**
- * Open a shared modal that embeds the render route. The iframe is torn down on
- * close so any videos / live iframes inside stop running.
+ * Mount the render route ONCE in a long-lived <iframe> inside `container`, then
+ * drive what it shows by postMessage. Unlike mountRenderPreview — which reloads
+ * the whole renderer (parse/compile/execute the bundle + reload fonts/settings)
+ * on every content change — this boots the renderer a single time and asks it
+ * to re-render via show(); switching previews then costs only a fetch, not a
+ * full bootstrap. The render page must be in service mode (?mode=render&service=1).
  *
- * @param {string} renderUrl - from buildRenderUrl()
- * @param {string} [title]
+ * @param {HTMLElement} container - a sized box; cleared and made the positioning
+ *   context for the iframe + its (initially hidden) spinner overlay.
+ * @returns {{
+ *   iframe: HTMLIFrameElement,
+ *   show: (content: object) => void,
+ *   stop: () => void,
+ *   destroy: () => void,
+ * }} show(content) renders a descriptor ({type,id,versionId,scope,branchId});
+ *   stop() halts playback (call when the preview is hidden); destroy() removes it.
  */
-export function openRenderPreviewModal(renderUrl, title) {
-  let modalEl = document.getElementById("renderPreviewModal");
-  if (!modalEl) {
-    modalEl = document.createElement("div");
-    modalEl.id = "renderPreviewModal";
-    modalEl.className = "modal fade";
-    modalEl.tabIndex = -1;
-    modalEl.innerHTML = `
-      <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title"></h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${gettext(
-              "Close",
-            )}"></button>
-          </div>
-          <div class="modal-body p-0">
-            <div class="render-preview-stage" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;"></div>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(modalEl);
+export function mountPersistentRenderPreview(container) {
+  prepareContainer(container);
+  const iframe = createPreviewIframe();
+  // Hidden until a show() is in flight; re-shown per switch (mountRenderPreview's
+  // spinner instead clears once, for the iframe's single load).
+  const spinner = createSpinnerOverlay();
+  spinner.style.display = "none";
+
+  let gen = 0; // bumped on every show(); echoed by the iframe in its "ready"
+  let readyForData = false;
+  let pendingContent = null; // a show() that landed before the iframe booted
+  let fallbackTimer;
+
+  function showSpinner() {
+    spinner.style.display = "flex";
+    clearTimeout(fallbackTimer);
+    fallbackTimer = setTimeout(hideSpinner, SPINNER_FALLBACK_MS);
+  }
+  function hideSpinner() {
+    spinner.style.display = "none";
+    clearTimeout(fallbackTimer);
   }
 
-  modalEl.querySelector(".modal-title").textContent =
-    title || gettext("Preview");
+  function postToFrame(message) {
+    iframe.contentWindow?.postMessage(
+      { source: "openstream-render-host", ...message },
+      window.location.origin,
+    );
+  }
 
-  const stage = modalEl.querySelector(".render-preview-stage");
-  const handle = mountRenderPreview(stage, renderUrl);
+  function onMessage(event) {
+    if (!isRenderMessage(event, iframe)) return;
+    if (event.data.status === "ready-for-data") {
+      readyForData = true;
+      if (pendingContent) {
+        const content = pendingContent;
+        pendingContent = null;
+        postToFrame({ type: "show", gen, content });
+      }
+      return;
+    }
+    // "ready"/"error": clear the spinner only for the current generation, so a
+    // late signal from a superseded switch can't unhide a newer one's spinner.
+    if (event.data.gen === gen) hideSpinner();
+  }
 
-  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-  modal.show();
+  window.addEventListener("message", onMessage);
 
-  modalEl.addEventListener("hidden.bs.modal", () => handle.destroy(), {
-    once: true,
+  iframe.src = createUrl("/open-screen?mode=render&service=1", true, true);
+  container.appendChild(iframe);
+  container.appendChild(spinner);
+
+  return {
+    iframe,
+    show(content) {
+      gen++;
+      showSpinner();
+      if (readyForData) {
+        postToFrame({ type: "show", gen, content });
+      } else {
+        // Boot not finished — remember the latest request, flush on ready-for-data.
+        pendingContent = content;
+      }
+    },
+    stop() {
+      pendingContent = null; // cancel a not-yet-flushed show (closed before boot)
+      hideSpinner();
+      postToFrame({ type: "stop" });
+    },
+    destroy() {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(fallbackTimer);
+      iframe.src = "about:blank";
+      iframe.remove();
+    },
+  };
+}
+
+// Lazily-created singleton popover + its persistent render iframe.
+let previewPopoverHandle = null;
+
+/**
+ * Show the render-route preview in a top-layer popover (Popover API). The
+ * popover element and its persistent render iframe are created once and reused:
+ * opening just brings it to the top layer and posts the new content; closing
+ * (button, Esc, or click-outside) stops playback so the hidden iframe isn't
+ * advancing slides / playing video in the background. Replaces the old
+ * Bootstrap-modal preview, which re-bootstrapped the renderer on every open.
+ *
+ * @param {object} content - descriptor for the render route (see show()).
+ * @param {string} [title]
+ */
+export function openRenderPreviewPopover(content, title) {
+  const { popover, titleEl, preview } = getRenderPreviewPopover();
+  titleEl.textContent = title || gettext("Preview");
+  popover.showPopover();
+  preview.show(content);
+}
+
+/**
+ * Create the popover and start its render iframe booting in the background
+ * (hidden), without showing it — so the renderer is ready (or warming) by the
+ * time the user opens a preview, making the first open feel instant too.
+ * Idempotent. Call on a signal that a preview is likely soon (e.g. the
+ * version-history panel being opened).
+ */
+export function prewarmRenderPreviewPopover() {
+  getRenderPreviewPopover();
+}
+
+function getRenderPreviewPopover() {
+  if (previewPopoverHandle) return previewPopoverHandle;
+
+  const popover = document.createElement("div");
+  popover.id = "renderPreviewPopover";
+  // "auto" gives light-dismiss (Esc + click outside) and top-layer stacking.
+  popover.setAttribute("popover", "auto");
+  popover.style.cssText =
+    "position:fixed;inset:0;margin:auto;width:min(92vw, calc(88vh * 16 / 9));" +
+    "max-width:92vw;border:0;padding:0;background:transparent;overflow:visible;";
+  popover.innerHTML = `
+    <div style="display:flex;flex-direction:column;background:#1e1e1e;border-radius:.5rem;overflow:hidden;box-shadow:0 1rem 3rem rgba(0,0,0,.5);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .25rem .5rem .75rem;color:#fff;">
+        <h5 class="render-preview-title" style="margin:0;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></h5>
+        <button type="button" class="btn-close btn-close-white flex-shrink-0" aria-label="${gettext(
+          "Close",
+        )}"></button>
+      </div>
+      <div class="render-preview-stage" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;"></div>
+    </div>`;
+
+  // Dim the page behind the popover's top layer.
+  if (!document.getElementById("renderPreviewPopoverStyle")) {
+    const style = document.createElement("style");
+    style.id = "renderPreviewPopoverStyle";
+    style.textContent =
+      "#renderPreviewPopover::backdrop{background:rgba(0,0,0,.5);}";
+    document.head.appendChild(style);
+  }
+
+  document.body.appendChild(popover);
+
+  const titleEl = popover.querySelector(".render-preview-title");
+  const stage = popover.querySelector(".render-preview-stage");
+  const preview = mountPersistentRenderPreview(stage);
+
+  popover
+    .querySelector(".btn-close")
+    .addEventListener("click", () => popover.hidePopover());
+
+  // Stop playback whenever the popover closes (button, Esc, click-outside) so
+  // the hidden iframe doesn't keep advancing slides / playing video.
+  popover.addEventListener("toggle", (event) => {
+    if (event.newState === "closed") preview.stop();
   });
+
+  previewPopoverHandle = { popover, titleEl, preview };
+  return previewPopoverHandle;
 }
