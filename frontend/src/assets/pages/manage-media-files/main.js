@@ -172,7 +172,7 @@ function branchForMedia(media) {
 }
 
 // Constants
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
 const validExtensions = [
   { value: "PNG" },
   { value: "JPEG" },
