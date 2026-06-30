@@ -23,6 +23,7 @@ export const renderHooks = {
   makeResizable: () => {},
   updateSlideSelector: () => {},
   playSlideshow: async () => {},
+  stopPlayback: () => {},
   addLockIndicatorsToElements: () => {},
   updateSlideshowTitle: () => {},
 };

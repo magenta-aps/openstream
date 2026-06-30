@@ -21,8 +21,6 @@ if (queryParams.mode === "render") {
   await import("./renderMain.js");
 } else if (queryParams.mode === "slideshow-player") {
   await import("./playerMain.js");
-} else if (queryParams.mode === "screen-preview") {
-  await import("./screenPreviewMain.js");
 } else {
   await import("./editorMain.js");
 }

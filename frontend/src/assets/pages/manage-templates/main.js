@@ -57,6 +57,7 @@ import {
 import {
   buildRenderUrl,
   mountRenderPreview,
+  mountPersistentRenderPreview,
 } from "../content-engine/modules/utils/renderPreview";
 
 const scope =
@@ -473,15 +474,17 @@ function renderTemplatePreviewPanel(t, row) {
   tagsPreview.textContent = displayTagsFirst3(t.tags);
   aspectPreview.textContent = t.aspect_ratio || DEFAULT_ASPECT_RATIO;
 
-  // Only (re)load the iframe when the previewed template actually changes, so a
-  // re-render that keeps the same selection (e.g. after a rename) doesn't flash
-  // the spinner. mountRenderPreview overlays a spinner that clears when the
-  // render route signals it has painted; tear down the previous iframe first.
+  // Only re-render when the previewed template actually changes, so a re-render
+  // that keeps the same selection (e.g. after a rename) doesn't flash the
+  // spinner. The render iframe is mounted once (it boots the renderer a single
+  // time); subsequent selections just postMessage the new content into it.
   if (previewedTemplateId !== t.id) {
-    const container = document.getElementById("templatePreview");
-    const url = buildRenderUrl({ type: "template", scope: "org", id: t.id });
-    if (templatePreviewHandle) templatePreviewHandle.destroy();
-    templatePreviewHandle = mountRenderPreview(container, url);
+    if (!templatePreviewHandle) {
+      templatePreviewHandle = mountPersistentRenderPreview(
+        document.getElementById("templatePreview"),
+      );
+    }
+    templatePreviewHandle.show({ type: "template", scope: "org", id: t.id });
     previewedTemplateId = t.id;
   }
 

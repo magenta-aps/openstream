@@ -31,10 +31,7 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
-import {
-  buildScreenPreviewUrl,
-  mountRenderPreview,
-} from "../content-engine/modules/utils/renderPreview.js";
+import { mountPersistentRenderPreview } from "../content-engine/modules/utils/renderPreview.js";
 
 // -------------------------
 // LOCALE SETUP
@@ -783,16 +780,20 @@ function openEditDisplayModal(groupId, displayId) {
   populateEditDisplayGroupSelect(display, groupId);
   populateEditDisplayUrlField(display);
 
-  // Mount a live, read-only preview of what the display is currently playing.
-  // Runs as the logged-in user (no apiKey in the URL) so it authenticates with
-  // the bearer token and never writes to the shared localStorage.
+  // Show a live, read-only preview of what the display is currently playing in
+  // the persistent render iframe (booted once, then driven by postMessage, so
+  // reopening the modal doesn't re-bootstrap the renderer). Runs as the
+  // logged-in user (no apiKey) so it authenticates with the bearer token and
+  // never writes to the shared localStorage.
   const previewContainer = document.getElementById("displayPreview");
   if (previewContainer) {
-    if (displayPreviewHandle) displayPreviewHandle.destroy();
-    displayPreviewHandle = mountRenderPreview(
-      previewContainer,
-      buildScreenPreviewUrl(display.id),
-    );
+    if (!displayPreviewHandle) {
+      displayPreviewHandle = mountPersistentRenderPreview(previewContainer);
+    }
+    displayPreviewHandle.show({
+      kind: "screen-preview",
+      displayWebsiteId: display.id,
+    });
   }
 
   if (editDisplayModal) {
@@ -4675,13 +4676,22 @@ document.addEventListener("DOMContentLoaded", async function () {
   const editDisplayEl = document.getElementById("editDisplayModal");
   if (editDisplayEl) {
     editDisplayModal = new bootstrap.Modal(editDisplayEl);
-    // Tear down the preview iframe when the modal closes so its video / network
-    // activity stops instead of lingering in the background.
+
+    // Pre-mount the persistent preview iframe now (hidden inside the modal) so
+    // the renderer boots in the background; by the time the user opens a
+    // display's preview it's ready, making even the first open feel instant.
+    const displayPreviewContainer = document.getElementById("displayPreview");
+    if (displayPreviewContainer && !displayPreviewHandle) {
+      displayPreviewHandle = mountPersistentRenderPreview(
+        displayPreviewContainer,
+      );
+    }
+
+    // Stop playback when the modal closes so its video / timers don't keep
+    // running in the background — but keep the iframe mounted so reopening the
+    // modal (for this or another display) doesn't re-bootstrap the renderer.
     editDisplayEl.addEventListener("hidden.bs.modal", () => {
-      if (displayPreviewHandle) {
-        displayPreviewHandle.destroy();
-        displayPreviewHandle = null;
-      }
+      if (displayPreviewHandle) displayPreviewHandle.stop();
     });
   }
 

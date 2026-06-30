@@ -25,7 +25,7 @@ import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
 // indicators) are called through renderHooks to avoid import cycles — they are
 // wired in at startup by registerRenderHooks() in main.js.
 import { renderHooks } from "./renderHooks.js";
-import { enterPlayerMode } from "./playerMode.js";
+import { enterPlayerMode, refreshPlayerModeSize } from "./playerMode.js";
 import { store } from "./slideStore.js";
 import {
   updateAllSlidesZoom,
@@ -616,104 +616,191 @@ export async function initRenderMode() {
   const previewContainer = document.querySelector(".preview-container");
   if (previewContainer) previewContainer.style.background = "unset";
 
-  // Tell the embedding page (if any) once the first slide is on screen, so it
-  // can hide its loading spinner. loadSlide fires this event for every
-  // non-preview slide load; the first one means content has been rendered.
-  document.addEventListener(
-    "content-engine:active-slide-changed",
-    () => {
-      // playSlideshow scales the first slide ~100ms after loading it; wait past
-      // that so the spinner only clears once the content is scaled to fit.
-      setTimeout(() => postRenderStatus("ready"), 250);
-    },
-    { once: true },
-  );
+  // Keep the content fitted to the stage across size changes — see
+  // observeStageResize. Matters for the persistent service iframe, which can be
+  // handed content while hidden / mid-animation and outlives window resizes.
+  observeStageResize();
 
+  // Fonts + text-formatting defaults are loaded once here (renderMain.js) before
+  // any content renders; in service mode that bootstrap is then reused across
+  // every switch instead of being repaid per preview.
   await ensureFontsReady();
 
-  const loaded = await fetchRenderContent();
-  if (!loaded) return; // a fetch failure already posted "error"
+  if (queryParams.service) {
+    // Persistent "service" mode: the renderer is booted once inside a long-lived
+    // <iframe> and then driven entirely by postMessage from the embedding page,
+    // re-rendering on each message without re-paying the bootstrap cost. See
+    // mountPersistentRenderPreview() in utils/renderPreview.js.
+    initRenderService();
+    return;
+  }
+
+  // One-shot URL-driven mode (back-compat): the selection comes from the query
+  // string and the page renders it once. Used by direct render-route links and
+  // any embed that still mounts a full render URL via mountRenderPreview().
+  await renderContent(contentFromQueryParams());
+}
+
+// The content descriptor for the one-shot URL path; the message-driven path
+// receives the same shape directly from the host page.
+function contentFromQueryParams() {
+  return {
+    type: queryParams.type,
+    id: queryParams.id,
+    versionId: queryParams.versionId,
+    scope: queryParams.scope,
+    branchId: queryParams.branch_id,
+  };
+}
+
+// Announce readiness, then render on every "show" and tear down on "stop" (the
+// preview was hidden) so off-screen videos/timers don't keep running.
+function initRenderService() {
+  postRenderStatus("ready-for-data");
+  window.addEventListener("message", (event) => {
+    // Same-origin only, and only our host protocol.
+    if (event.origin !== window.location.origin) return;
+    if (event.data?.source !== "openstream-render-host") return;
+    const { type, gen, content } = event.data;
+    if (type === "show" && content) {
+      void renderContent(content, gen);
+    } else if (type === "stop") {
+      renderHooks.stopPlayback();
+      clearStage();
+    }
+  });
+}
+
+// Stop whatever is playing, fetch the requested content, and start playback —
+// all inside the already-booted renderer. `hostGen` (when present) is echoed in
+// the "ready" signal so the host can ignore stale frames from rapid switching.
+async function renderContent(content, hostGen) {
+  // Halt any in-progress playback and clear the stage + slide store so the
+  // previous content can't keep advancing, leave element/video nodes behind, or
+  // be (re)rendered if this request loads nothing.
+  renderHooks.stopPlayback();
+  clearStage();
+  store.slides.length = 0;
+  const myGeneration = store.playbackGeneration;
+
+  // Tell the host once the first slide of THIS request is painted.
+  armReadyOnce(hostGen, myGeneration);
+
+  if (content.kind === "screen-preview") {
+    // Live preview of what a display is currently playing (manage-displays).
+    // The display id normally rides in the URL; in service mode it arrives per
+    // message, so publish it on queryParams where fetchActiveContent AND the
+    // background-image file-token URLs both read it. fetchActiveContent writes
+    // the store directly (it's shared with the screen player), so the
+    // generation check below — not a pre-commit drop — guards a stale switch.
+    queryParams.displayWebsiteId = content.displayWebsiteId;
+    await fetchActiveContent(undefined, { embedded: true });
+    if (myGeneration !== store.playbackGeneration) return;
+  } else {
+    const parsed = await fetchSlides(content);
+    // Superseded while fetching (a newer "show"/"stop" arrived) — drop this
+    // result so a slow fetch can't clobber newer content.
+    if (myGeneration !== store.playbackGeneration) return;
+    if (!parsed) {
+      showRenderError(hostGen);
+      return;
+    }
+    applyParsedSlides(parsed);
+  }
+
+  // The persistent iframe stays in player mode across switches; refresh the
+  // size captured at first entry so content of a different resolution scales
+  // and centers correctly.
+  if (store.playerModeState) refreshPlayerModeSize();
 
   if (store.slides.length === 0) {
     // Nothing to render — reveal the (empty) stage instead of spinning forever.
-    postRenderStatus("ready");
+    postRenderStatus("ready", hostGen);
     return;
   }
 
   await startPlaybackFromStore();
 }
 
-// Lean read-only preview of what a display is currently playing (main.js:
-// mode=screen-preview). Embedded in the manage-displays edit modal as a
-// same-origin <iframe>. Unlike the screen player (initSlideshowPlayerMode) it
-// authenticates with the logged-in user's bearer token instead of an apiKey and
-// writes nothing to localStorage, so it can't pollute the parent's storage.
-export async function initScreenPreviewMode() {
-  // Match the screen player's full-window stage; scaleSlide fits the content's
-  // native resolution into it.
-  store.emulatedWidth = window.innerWidth;
-  store.emulatedHeight = window.innerHeight;
-  const previewContainer = document.querySelector(".preview-container");
-  if (previewContainer) previewContainer.style.background = "unset";
-
-  // Tell the embedding modal once the first slide is on screen, so it can hide
-  // its loading spinner (same handshake as initRenderMode).
+// Arm a one-shot "ready" signal for the current render generation. loadSlide
+// dispatches active-slide-changed for every non-preview load; the first one
+// means content is on screen. playSlideshow scales it ~100ms later, so wait
+// past that before clearing the host's spinner. Stale generations (a newer
+// switch already took over) skip posting.
+function armReadyOnce(hostGen, myGeneration) {
   document.addEventListener(
     "content-engine:active-slide-changed",
     () => {
-      setTimeout(() => postRenderStatus("ready"), 250);
+      if (store.playbackGeneration !== myGeneration) return;
+      setTimeout(() => {
+        if (store.playbackGeneration === myGeneration) {
+          postRenderStatus("ready", hostGen);
+        }
+      }, 250);
     },
     { once: true },
   );
+}
 
-  await ensureFontsReady();
+// Empty the preview stage so a switch doesn't briefly show the previous slide
+// and so its element/video nodes are dropped from the DOM. loadSlide recreates
+// the zoom wrapper on the next render.
+function clearStage() {
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide) previewSlide.innerHTML = "";
+}
 
-  // No apiKey -> buildAuthHeaders falls back to the user's bearer token. The
-  // embedded flag keeps a missing display group from redirecting the iframe to
-  // the connect-screen page.
-  await fetchActiveContent(undefined, { embedded: true });
-
-  if (store.slides.length === 0) {
-    // Nothing playing (or no branch access) — reveal the empty stage instead of
-    // spinning forever.
-    postRenderStatus("ready");
-    return;
-  }
-
-  await startPlaybackFromStore();
+// Re-fit the current slide whenever the stage changes size. computeFitScale
+// measures the container once at render time; that's fine for an iframe created
+// at its final size, but the persistent service iframe can render while it's
+// still hidden / mid-animation (e.g. inside a modal that's opening) — measuring
+// ~0 and locking in a tiny scale — and it survives later window resizes. A
+// ResizeObserver re-scales on every nonzero size change so the fit self-heals.
+function observeStageResize() {
+  const previewContainer = document.querySelector(".preview-container");
+  if (!previewContainer || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver((entries) => {
+    const rect = entries[0]?.contentRect;
+    if (rect && rect.width > 0 && rect.height > 0 && store.slides.length > 0) {
+      scaleSlide(previewContainer);
+    }
+  });
+  observer.observe(previewContainer);
 }
 
 // Notify the embedding page of load status (the render route runs inside an
 // <iframe>). Same-origin, so the parent can scope messages to this frame.
-function postRenderStatus(status) {
+function postRenderStatus(status, gen) {
   if (window.parent && window.parent !== window) {
     window.parent.postMessage(
-      { source: "openstream-render", status },
+      { source: "openstream-render", status, gen },
       window.location.origin,
     );
   }
 }
 
-// Map the render-route query params to a backend endpoint, load the content
-// into the slide store, and set the emulated resolution. Returns false (after
-// showing an inline message) when nothing could be loaded.
-async function fetchRenderContent() {
-  const branchId = queryParams.branch_id || selectedBranchID;
-  const isTemplate = queryParams.type === "template";
+// Map a content descriptor to its backend endpoint and return the parsed slides
+// + resolution + mode, WITHOUT touching the store (so a stale fetch can be
+// dropped before it mutates anything). Returns null on failure; the caller
+// decides whether to surface the error (a superseded fetch stays silent).
+async function fetchSlides(content) {
+  const branchId =
+    content.branchId || queryParams.branch_id || selectedBranchID;
+  const isTemplate = content.type === "template";
 
   let url;
   if (isTemplate) {
     const endpoint =
-      queryParams.scope === "global"
+      content.scope === "global"
         ? "global-templates"
-        : queryParams.scope === "suborg"
+        : content.scope === "suborg"
           ? "suborg-templates"
           : "slide-templates";
-    url = `${BASE_URL}/api/${endpoint}/${queryParams.id}/`;
-  } else if (queryParams.versionId) {
-    url = `${BASE_URL}/api/manage_content/${queryParams.id}/versions/${queryParams.versionId}/?branch_id=${branchId}`;
+    url = `${BASE_URL}/api/${endpoint}/${content.id}/`;
+  } else if (content.versionId) {
+    url = `${BASE_URL}/api/manage_content/${content.id}/versions/${content.versionId}/?branch_id=${branchId}`;
   } else {
-    url = `${BASE_URL}/api/manage_content/?id=${queryParams.id}&branch_id=${branchId}`;
+    url = `${BASE_URL}/api/manage_content/?id=${content.id}&branch_id=${branchId}`;
   }
 
   let data;
@@ -728,47 +815,54 @@ async function fetchRenderContent() {
     data = await response.json();
   } catch (err) {
     console.error("Render fetch failed:", err);
-    showRenderError();
-    return false;
+    return null;
   }
 
-  let slides;
   if (isTemplate) {
     const slide = data.slide_data || {};
-    slides = [slide];
-    // Templates are a single, non-advancing slide.
-    store.slideshowMode = "slideshow";
     // Global templates carry explicit dimensions; org/suborg templates only
     // carry an aspect ratio (mirrors how the template editor sizes its canvas).
+    let emulatedWidth, emulatedHeight;
     if (data.preview_width && data.preview_height) {
-      store.emulatedWidth = data.preview_width;
-      store.emulatedHeight = data.preview_height;
+      emulatedWidth = data.preview_width;
+      emulatedHeight = data.preview_height;
     } else {
-      const { width, height } = getResolutionForAspectRatio(
-        data.aspect_ratio || slide.aspect_ratio,
-      );
-      store.emulatedWidth = width;
-      store.emulatedHeight = height;
+      ({ width: emulatedWidth, height: emulatedHeight } =
+        getResolutionForAspectRatio(data.aspect_ratio || slide.aspect_ratio));
     }
-  } else {
-    const slideshowData = data.slideshow_data || {};
-    slides = Array.isArray(slideshowData.slides) ? slideshowData.slides : [];
-    store.slideshowMode = data.mode || slideshowData.mode || "slideshow";
-    store.emulatedWidth = data.preview_width || 1920;
-    store.emulatedHeight = data.preview_height || 1080;
+    // Templates are a single, non-advancing slide.
+    return {
+      slides: [slide],
+      slideshowMode: "slideshow",
+      emulatedWidth,
+      emulatedHeight,
+    };
   }
 
-  // Deep clone so we never mutate the fetched payload, then reuse the player's
-  // id sanitization (unique slide/element ids + origin slide index stamping).
-  const allSlides = JSON.parse(JSON.stringify(slides));
+  const slideshowData = data.slideshow_data || {};
+  return {
+    slides: Array.isArray(slideshowData.slides) ? slideshowData.slides : [],
+    slideshowMode: data.mode || slideshowData.mode || "slideshow",
+    emulatedWidth: data.preview_width || 1920,
+    emulatedHeight: data.preview_height || 1080,
+  };
+}
+
+// Load parsed slides into the store: set the emulated resolution + mode, then
+// deep clone (never mutate the fetched payload) and reuse the player's id
+// sanitization (unique slide/element ids + origin slide index stamping).
+function applyParsedSlides(parsed) {
+  store.slideshowMode = parsed.slideshowMode;
+  store.emulatedWidth = parsed.emulatedWidth;
+  store.emulatedHeight = parsed.emulatedHeight;
+  const allSlides = JSON.parse(JSON.stringify(parsed.slides));
   sanitizeCollectedSlides(allSlides);
   store.slides.length = 0;
   store.slides.push(...allSlides);
-  return true;
 }
 
-function showRenderError() {
-  postRenderStatus("error");
+function showRenderError(gen) {
+  postRenderStatus("error", gen);
   const previewSlide = document.querySelector(".preview-slide");
   if (previewSlide) {
     previewSlide.innerHTML = `<p style="color:#fff;font-family:sans-serif;padding:2rem;text-align:center;">${gettext(

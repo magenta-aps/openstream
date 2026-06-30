@@ -41,10 +41,7 @@ import {
   setResolutionOptionDataAttributes,
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
-import {
-  buildRenderUrl,
-  mountRenderPreview,
-} from "../content-engine/modules/utils/renderPreview";
+import { mountPersistentRenderPreview } from "../content-engine/modules/utils/renderPreview";
 
 translateHTML();
 
@@ -989,19 +986,21 @@ function renderSlideshowPreviewPanel(ss, row) {
   tagsPreview.textContent = displayTagsFirst3(ss.tags || []);
   aspectPreview.textContent = getAspectRatioInfo(ss)?.ratioText || "-";
 
-  // Only (re)load the iframe when the previewed slideshow actually changes, so a
-  // re-render that keeps the same selection (e.g. after a rename) doesn't flash
-  // the spinner. mountRenderPreview overlays a spinner that clears when the
-  // render route signals it has painted; tear down the previous iframe first.
+  // Only re-render when the previewed slideshow actually changes, so a re-render
+  // that keeps the same selection (e.g. after a rename) doesn't flash the
+  // spinner. The render iframe is mounted once (it boots the renderer a single
+  // time); subsequent selections just postMessage the new content into it.
   if (previewedSlideshowId !== ss.id) {
-    const container = document.getElementById("slideshowPreview");
-    const url = buildRenderUrl({
+    if (!slideshowPreviewHandle) {
+      slideshowPreviewHandle = mountPersistentRenderPreview(
+        document.getElementById("slideshowPreview"),
+      );
+    }
+    slideshowPreviewHandle.show({
       type: "slideshow",
       id: ss.id,
       branchId: selectedBranchID,
     });
-    if (slideshowPreviewHandle) slideshowPreviewHandle.destroy();
-    slideshowPreviewHandle = mountRenderPreview(container, url);
     previewedSlideshowId = ss.id;
   }
 

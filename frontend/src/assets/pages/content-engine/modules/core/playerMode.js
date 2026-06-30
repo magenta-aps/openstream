@@ -89,6 +89,14 @@ function hideOverlayElements() {
 
 export function enterPlayerMode(previewContainer) {
   try {
+    // Idempotent: a persistent render-preview iframe re-enters player mode on
+    // every content switch. Without this guard the second entry would capture
+    // the already-player-mode inline styles as "original", so a later exit would
+    // restore to the wrong (player-mode) styles. Already in player mode → no-op.
+    if (store?.playerModeState) {
+      return store.playerModeState;
+    }
+
     document.body.classList.add("player-mode");
 
     const hiddenEls = hideEditorChrome();
@@ -132,6 +140,25 @@ export function enterPlayerMode(previewContainer) {
     console.warn("enterPlayerMode failed:", e);
     return null;
   }
+}
+
+/**
+ * Re-apply the emulated slide size to the player-mode preview elements using
+ * the CURRENT store dimensions. The persistent render-preview iframe stays in
+ * player mode across content switches (enterPlayerMode is idempotent), so when
+ * it switches to content of a different resolution the size captured at first
+ * entry would be stale — the centered scaling (translate(-50%,-50%)) depends on
+ * the preview slide's own size, so refresh it. No-op if not in player mode.
+ */
+export function refreshPlayerModeSize() {
+  const previewContainer = store?.playerModeState?.previewContainer;
+  if (!previewContainer) return;
+  const previewSlide = previewContainer.querySelector(".preview-slide");
+  const zoomWrapper = previewContainer.querySelector(".zoom-wrapper");
+  const gridContainer = zoomWrapper?.querySelector(".grid-container");
+  applyEmulatedSize(previewSlide);
+  applyEmulatedSize(zoomWrapper);
+  applyEmulatedSize(gridContainer);
 }
 
 export function exitPlayerMode() {
