@@ -60,22 +60,33 @@ script-src="/src/assets/pages/slideshow-playlists/main.js" }}
                         <hr>
                     </div>
 
-                    <div id="edit-section" style="box-shadow: 1px 1px 10px 5px rgba(72, 99, 115, 0.12);"
-                        class="table-responsive rounded">
-                        <table class="table rounded" id="slideshow-playlist-table">
-                            <thead class="sticky-top bg-white">
-                                <tr>
-                                    <th style="width: 1.5rem;"></th>
-                                    <!-- drag handle column -->
-                                    <th>{% trans "Slideshow" %}</th>
-                                    <th>{% trans "Position" %}</th>
-                                    <th style="width: 7rem">{% trans "Actions" %}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <!-- Slideshow rows will be dynamically inserted here -->
-                            </tbody>
-                        </table>
+                    <div class="d-flex gap-3 flex-grow-1" style="min-height: 0;">
+                        <div id="edit-section" style="box-shadow: 1px 1px 10px 5px rgba(72, 99, 115, 0.12);"
+                            class="table-responsive rounded flex-grow-1">
+                            <table class="table rounded" id="slideshow-playlist-table">
+                                <thead class="sticky-top bg-white">
+                                    <tr>
+                                        <th style="width: 1.5rem;"></th>
+                                        <!-- drag handle column -->
+                                        <th>{% trans "Slideshow" %}</th>
+                                        <th>{% trans "Position" %}</th>
+                                        <th style="width: 7rem">{% trans "Actions" %}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Slideshow rows will be dynamically inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Live preview of the selected playlist: its slideshows played
+                             one after another, via the persistent render iframe. -->
+                        <div id="playlist-preview-panel" class="d-none flex-shrink-0" style="width: 22rem;">
+                            <h6 class="text-muted mb-2">{% trans "Preview" %}</h6>
+                            <div id="playlistPreview"
+                                style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: .5rem;">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
