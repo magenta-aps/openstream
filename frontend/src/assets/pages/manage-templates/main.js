@@ -420,7 +420,7 @@ function renderTemplatesTable(templates) {
     const actionsCell = row.insertCell();
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
-    openBtn.innerHTML = `<span class="material-symbols-outlined">file_open</span> ${gettext("Open")}`;
+    openBtn.innerHTML = `${gettext("Open")}`;
     openBtn.href = editorUrlFor(t.id);
     actionsCell.appendChild(openBtn);
 
