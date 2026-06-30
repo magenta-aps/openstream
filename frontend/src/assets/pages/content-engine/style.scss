@@ -974,6 +974,11 @@ span {
 
 .slide-right-sidebar.collapsed {
   width: 2rem !important;
+  /* The expanded panel scrolls vertically (overflow: hidden auto !important).
+     In the 2rem collapsed rail that scrollbar gutter eats horizontal space and
+     forces the still-laid-out (visibility: hidden) content to overflow
+     sideways, which looks broken in Chromium. Suppress it while collapsed. */
+  overflow: hidden !important;
 }
 
 .slide-right-sidebar .sidebar-section {
