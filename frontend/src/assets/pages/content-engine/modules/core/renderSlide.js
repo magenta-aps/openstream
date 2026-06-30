@@ -695,7 +695,10 @@ async function renderContent(content, hostGen) {
     await fetchActiveContent(undefined, { embedded: true });
     if (myGeneration !== store.playbackGeneration) return;
   } else {
-    const parsed = await fetchSlides(content);
+    const parsed =
+      content.kind === "playlist"
+        ? await fetchPlaylistSlides(content.playlistId)
+        : await fetchSlides(content);
     // Superseded while fetching (a newer "show"/"stop" arrived) — drop this
     // result so a slow fetch can't clobber newer content.
     if (myGeneration !== store.playbackGeneration) return;
@@ -857,6 +860,39 @@ function applyParsedSlides(parsed) {
   sanitizeCollectedSlides(allSlides);
   store.slides.length = 0;
   store.slides.push(...allSlides);
+}
+
+// Fetch a playlist's ordered slideshows and flatten them into one linear deck,
+// for the slideshow-playlists preview. The playlist-items endpoint already
+// returns each item carrying its slideshow's slideshow_data — the same
+// {items:[{slideshow:{...}}]} shape get-active-content produces for a playlist
+// — so reuse collectActiveContentSlides (concatenates the slideshows in order
+// and re-bases goToSlideIndex across the combined deck). Returns null on
+// failure; the caller surfaces the error. Always linear ("slideshow") so the
+// preview plays the slideshows through, one after another.
+async function fetchPlaylistSlides(playlistId) {
+  let items;
+  try {
+    const response = await fetch(
+      `${BASE_URL}/api/slideshow-playlist-items/?playlist_id=${playlistId}`,
+      { method: "GET", headers: buildAuthHeaders() },
+    );
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${await response.text()}`);
+    }
+    items = await response.json();
+  } catch (err) {
+    console.error("Render fetch failed:", err);
+    return null;
+  }
+
+  const first = Array.isArray(items) ? items[0]?.slideshow : null;
+  return {
+    slides: collectActiveContentSlides({ items }),
+    slideshowMode: "slideshow",
+    emulatedWidth: first?.preview_width || 1920,
+    emulatedHeight: first?.preview_height || 1080,
+  };
 }
 
 function showRenderError(gen) {

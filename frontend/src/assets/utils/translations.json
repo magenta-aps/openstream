@@ -197,12 +197,6 @@
     "de": "Diashow auswählen",
     "no": "Velg et Slideshow"
   },
-  "Choose a Slideshow:": {
-    "da": "Vælg en Slideshow:",
-    "sv": "Välj ett Slideshow:",
-    "de": "Diashow auswählen:",
-    "no": "Velg et Slideshow:"
-  },
   "Select a slideshow": {
     "da": "Vælg en slideshow",
     "sv": "Välj ett slideshow",
@@ -4823,12 +4817,6 @@
     "de": "Seitenverhältnis auswählen",
     "no": "Velg størrelsesforhold"
   },
-  "No slideshows available": {
-    "da": "Ingen slideshows tilgængelige",
-    "sv": "Inga Slideshows tillgängliga",
-    "de": "Keine Diashows verfügbar",
-    "no": "Ingen Slideshows tilgjengelige"
-  },
   "Organisation id missing": {
     "da": "Organisations-id mangler",
     "sv": "Organisations-ID saknas",
@@ -6845,12 +6833,6 @@
     "de": "Am häufigsten",
     "no": "Mest vanlig"
   },
-  "No slideshows available with aspect ratio": {
-    "da": "Ingen slideshows tilgængelige med billedformat",
-    "sv": "Inga bildspel tillgängliga med bildförhållande",
-    "de": "Keine Diashows mit Seitenverhältnis verfügbar",
-    "no": "Ingen lysbildefremvisninger tilgjengelig med sideforhold"
-  },
   "Octagon": {
     "da": "Ottekant",
     "sv": "Oktagon",
@@ -8177,10 +8159,28 @@
     "de": "Wird gerade abgespielt",
     "no": "Spilles nå"
   },
-    "Version history": {
+  "Version history": {
     "da": "Versionshistorik",
     "sv": "Versionshistorik",
     "de": "Versionsverlauf",
     "no": "Versjonshistorikk"
+  },
+  "All categories": {
+    "da": "Alle kategorier",
+    "sv": "Alla kategorier",
+    "de": "Alle Kategorien",
+    "no": "Alle kategorier"
+  },
+  "No matching slideshows": {
+    "da": "Ingen matchende slideshows",
+    "sv": "Inga matchande slideshows",
+    "de": "Keine passenden Slideshows",
+    "no": "Ingen matchende slideshows"
+  },
+  "slideshows": {
+    "da": "slideshows",
+    "sv": "slideshows",
+    "de": "Slideshows",
+    "no": "slideshows"
   }
 }

@@ -20,6 +20,7 @@ import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
 } from "../../utils/availableAspectRatios";
+import { mountPersistentRenderPreview } from "../content-engine/modules/utils/renderPreview";
 
 translateHTML();
 populatePlaylistAspectRatioSelect();
@@ -34,6 +35,15 @@ let currentSlideshowPlaylistId = null;
 let currentSlideshowPlaylist = null; // Store the full playlist object
 let playlistToRenameId = null;
 let initialSelectedPlaylistId = null;
+let playlistPreviewHandle = null;
+
+// "Add to playlist" modal state.
+let allModalSlideshows = []; // candidates for the current playlist (aspect-filtered)
+let selectedAddSlideshowId = null;
+let addSlideshowPreviewHandle = null;
+// Sentinel for the "uncategorised" choice in the category filter (distinct from
+// "" = all categories).
+const UNCATEGORISED = "__uncategorised__";
 
 function populatePlaylistAspectRatioSelect() {
   const aspectRatioSelect = document.getElementById("playlist-aspect-ratio");
@@ -384,6 +394,8 @@ function hideEditSection() {
     .getElementById("no-selection")
     .classList.replace("d-none", "d-block");
 
+  hidePlaylistPreview();
+
   // Clear query param when nothing is selected
   setPlaylistQueryParam(null);
 }
@@ -402,6 +414,31 @@ function setPlaylistQueryParam(id) {
   }
 }
 
+// Live preview of the selected playlist, rendered in a persistent iframe that
+// plays its slideshows one after another. The iframe is mounted once (it boots
+// the renderer a single time) and re-shown whenever the items load or change
+// (select / reorder / add / remove), so the preview always matches the table.
+function showPlaylistPreview() {
+  if (!currentSlideshowPlaylistId) return;
+  const panel = document.getElementById("playlist-preview-panel");
+  const container = document.getElementById("playlistPreview");
+  if (!panel || !container) return;
+  panel.classList.remove("d-none");
+  if (!playlistPreviewHandle) {
+    playlistPreviewHandle = mountPersistentRenderPreview(container);
+  }
+  playlistPreviewHandle.show({
+    kind: "playlist",
+    playlistId: currentSlideshowPlaylistId,
+  });
+}
+
+function hidePlaylistPreview() {
+  const panel = document.getElementById("playlist-preview-panel");
+  if (panel) panel.classList.add("d-none");
+  if (playlistPreviewHandle) playlistPreviewHandle.stop();
+}
+
 async function fetchSlideshowPlaylistItems() {
   if (!currentSlideshowPlaylistId) return;
   try {
@@ -412,6 +449,9 @@ async function fetchSlideshowPlaylistItems() {
     if (!res.ok) throw new Error();
 
     renderSlideshowPlaylistItems(await res.json());
+    // Reflect the just-loaded order in the preview (covers select + reorder +
+    // add + remove, which all re-fetch the items).
+    showPlaylistPreview();
   } catch (error) {
     console.error("Failed to fetch playlist items:", error);
     showToast(gettext("Failed to fetch playlist items."), "Error");
@@ -527,86 +567,158 @@ async function fetchSlideshows() {
     );
     if (!res.ok) throw new Error();
     const data = await res.json();
-    populateSlideshowSelect(
-      data.filter((s) => s.mode.toLowerCase() !== "interactive"),
-    );
+    // Playlists play linear slideshows, so interactive content isn't offered;
+    // a playlist also enforces one aspect ratio, so only matching slideshows are
+    // shown (the search + category filters narrow within these).
+    let slideshows = data.filter((s) => s.mode.toLowerCase() !== "interactive");
+    const ratio = currentSlideshowPlaylist?.aspect_ratio;
+    if (ratio) slideshows = slideshows.filter((s) => s.aspect_ratio === ratio);
+    allModalSlideshows = slideshows;
+
+    updateModalAspectRatioInfo();
+    populateCategoryFilter(allModalSlideshows);
+    renderSlideshowResults();
   } catch {
     showToast(gettext("Failed to fetch slideshows"), "Error");
   }
 }
 
-function populateSlideshowSelect(slideshows) {
-  const select = document.getElementById("slideshow-select");
-  select.innerHTML = "";
-
-  // Get aspect ratio indicator elements
-  const playlistAspectRatioInfo = document.getElementById(
-    "playlist-aspect-ratio-info",
-  );
-  const modalPlaylistAspectRatio = document.getElementById(
-    "modal-playlist-aspect-ratio",
-  );
-  const slideshowAspectRatioIndicator = document.getElementById(
-    "slideshow-aspect-ratio-indicator",
-  );
-  const slideshowAspectRatioValue = document.getElementById(
-    "slideshow-aspect-ratio-value",
-  );
-
-  // Show playlist aspect ratio info if available
-  if (currentSlideshowPlaylist && currentSlideshowPlaylist.aspect_ratio) {
-    modalPlaylistAspectRatio.textContent =
-      currentSlideshowPlaylist.aspect_ratio;
-    playlistAspectRatioInfo.style.display = "block";
-
-    slideshowAspectRatioValue.textContent =
-      currentSlideshowPlaylist.aspect_ratio;
-    slideshowAspectRatioIndicator.style.display = "block";
+// Show/hide the banner noting which aspect ratio the results are limited to.
+function updateModalAspectRatioInfo() {
+  const info = document.getElementById("playlist-aspect-ratio-info");
+  const ratio = currentSlideshowPlaylist?.aspect_ratio;
+  if (ratio) {
+    document.getElementById("modal-playlist-aspect-ratio").textContent = ratio;
+    info.classList.remove("d-none");
   } else {
-    playlistAspectRatioInfo.style.display = "none";
-    slideshowAspectRatioIndicator.style.display = "none";
+    info.classList.add("d-none");
   }
+}
 
-  // Filter slideshows by current playlist's aspect ratio
-  let filteredSlideshows = slideshows;
-  if (currentSlideshowPlaylist && currentSlideshowPlaylist.aspect_ratio) {
-    filteredSlideshows = slideshows.filter(
-      (s) => s.aspect_ratio === currentSlideshowPlaylist.aspect_ratio,
-    );
-  }
+// Fill the category dropdown from the distinct categories among the available
+// slideshows, plus a "(None)" bucket when some are uncategorised. Keeps the
+// current choice if it's still offered.
+function populateCategoryFilter(slideshows) {
+  const select = document.getElementById("slideshow-category-filter");
+  const previous = select.value;
+  const names = [
+    ...new Set(slideshows.map((s) => s.category?.name).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b));
 
-  if (filteredSlideshows.length === 0) {
-    const noMatchOption = document.createElement("option");
-    noMatchOption.value = "";
-    noMatchOption.disabled = true;
-    noMatchOption.selected = true;
-    noMatchOption.textContent = currentSlideshowPlaylist
-      ? gettext("No slideshows available with aspect ratio") +
-        " " +
-        currentSlideshowPlaylist.aspect_ratio
-      : gettext("No slideshows available");
-    select.appendChild(noMatchOption);
-    return;
-  }
-
-  const defaultOption = document.createElement("option");
-  defaultOption.value = "";
-  defaultOption.disabled = true;
-  defaultOption.selected = true;
-  defaultOption.textContent = gettext("Select a slideshow");
-  select.appendChild(defaultOption);
-
-  filteredSlideshows.forEach((s) => {
+  select.innerHTML = `<option value="">${gettext("All categories")}</option>`;
+  names.forEach((name) => {
     const opt = document.createElement("option");
-    opt.value = s.id;
-    opt.textContent = `${s.name} (${s.aspect_ratio})`;
+    opt.value = name;
+    opt.textContent = name;
     select.appendChild(opt);
   });
+  if (slideshows.some((s) => !s.category)) {
+    const opt = document.createElement("option");
+    opt.value = UNCATEGORISED;
+    opt.textContent = gettext("(None)");
+    select.appendChild(opt);
+  }
+  if ([...select.options].some((o) => o.value === previous)) {
+    select.value = previous;
+  }
+}
+
+// Render the results table for the current search + category filters. Clears a
+// selection that the filters have hidden.
+function renderSlideshowResults() {
+  const tbody = document.getElementById("slideshow-results-body");
+  const search = document
+    .getElementById("slideshow-search")
+    .value.trim()
+    .toLowerCase();
+  const category = document.getElementById("slideshow-category-filter").value;
+
+  const results = allModalSlideshows.filter((s) => {
+    if (search) {
+      const inName = s.name.toLowerCase().includes(search);
+      const inTags = (s.tags || []).some((t) =>
+        t.name.toLowerCase().includes(search),
+      );
+      if (!inName && !inTags) return false;
+    }
+    if (category === UNCATEGORISED) return !s.category;
+    if (category) return s.category?.name === category;
+    return true;
+  });
+
+  tbody.innerHTML = "";
+  if (results.length === 0) {
+    const cell = tbody.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.className = "text-center text-muted py-4";
+    cell.textContent = gettext("No matching slideshows");
+  }
+  results.forEach((s) => {
+    const row = tbody.insertRow();
+    row.style.cursor = "pointer";
+    row.dataset.id = s.id;
+    if (String(s.id) === String(selectedAddSlideshowId)) {
+      row.classList.add("table-active");
+    }
+    row.insertCell().textContent = s.name;
+    row.insertCell().textContent = s.category?.name || gettext("(None)");
+    const tagsCell = row.insertCell();
+    (s.tags || []).forEach((t) => {
+      const badge = document.createElement("span");
+      badge.className = "badge bg-light-gray text-dark fw-normal me-1";
+      badge.textContent = t.name;
+      tagsCell.appendChild(badge);
+    });
+    row.insertCell().textContent = s.aspect_ratio || "-";
+    row.addEventListener("click", () => selectAddSlideshow(s, row));
+  });
+
+  document.getElementById("slideshow-results-count").textContent =
+    `${results.length} ${gettext("slideshows")}`;
+
+  // Drop a selection the filters have hidden.
+  if (
+    selectedAddSlideshowId != null &&
+    !results.some((s) => String(s.id) === String(selectedAddSlideshowId))
+  ) {
+    clearAddSlideshowSelection();
+  }
+}
+
+// Select a row: highlight it, preview the slideshow, and enable Save.
+function selectAddSlideshow(slideshow, row) {
+  selectedAddSlideshowId = slideshow.id;
+  document
+    .querySelectorAll("#slideshow-results-body tr.table-active")
+    .forEach((r) => r.classList.remove("table-active"));
+  row.classList.add("table-active");
+
+  document.getElementById("add-slideshow-preview-hint").classList.add("d-none");
+  const container = document.getElementById("addSlideshowPreview");
+  if (!addSlideshowPreviewHandle) {
+    addSlideshowPreviewHandle = mountPersistentRenderPreview(container);
+  }
+  addSlideshowPreviewHandle.show({
+    type: "slideshow",
+    id: slideshow.id,
+    branchId: selectedBranchID,
+  });
+
+  document.getElementById("save-slideshow-btn").disabled = false;
+}
+
+function clearAddSlideshowSelection() {
+  selectedAddSlideshowId = null;
+  document.getElementById("save-slideshow-btn").disabled = true;
+  document
+    .getElementById("add-slideshow-preview-hint")
+    .classList.remove("d-none");
+  if (addSlideshowPreviewHandle) addSlideshowPreviewHandle.stop();
 }
 
 async function saveSelectedSlideshow() {
-  const slideshowId = document.getElementById("slideshow-select").value;
-  if (!currentSlideshowPlaylistId) return;
+  const slideshowId = selectedAddSlideshowId;
+  if (!currentSlideshowPlaylistId || slideshowId == null) return;
   try {
     const res = await fetch(
       `${BASE_URL}/api/slideshow-playlist-items/?branch_id=${selectedBranchID}`,
@@ -668,19 +780,44 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("click", saveSelectedSlideshow);
 
   document
+    .getElementById("slideshow-search")
+    .addEventListener("input", renderSlideshowResults);
+  document
+    .getElementById("slideshow-category-filter")
+    .addEventListener("change", renderSlideshowResults);
+
+  document
     .getElementById("add-playlist-form")
     .addEventListener("submit", (e) => e.preventDefault());
   document
     .getElementById("rename-playlist-form")
     .addEventListener("submit", (e) => e.preventDefault());
 
-  document.getElementById("addModal").addEventListener("show.bs.modal", (e) => {
+  const addModalEl = document.getElementById("addModal");
+  addModalEl.addEventListener("show.bs.modal", (e) => {
     if (!currentSlideshowPlaylistId) {
       e.preventDefault();
       showToast(gettext("Please select a playlist first."), "Warning");
-    } else {
-      fetchSlideshows();
+      return;
     }
+    // Start each open from a clean filter + selection state.
+    document.getElementById("slideshow-search").value = "";
+    document.getElementById("slideshow-category-filter").value = "";
+    clearAddSlideshowSelection();
+    fetchSlideshows();
+  });
+  // Boot the preview renderer once the modal is visible, so previewing the
+  // first selected slideshow is instant.
+  addModalEl.addEventListener("shown.bs.modal", () => {
+    const container = document.getElementById("addSlideshowPreview");
+    if (container && !addSlideshowPreviewHandle) {
+      addSlideshowPreviewHandle = mountPersistentRenderPreview(container);
+    }
+  });
+  // Stop the preview (and reset selection) when the modal closes so it isn't
+  // playing in the background.
+  addModalEl.addEventListener("hidden.bs.modal", () => {
+    clearAddSlideshowSelection();
   });
 
   if (queryParams.createPlaylist === "true") {
