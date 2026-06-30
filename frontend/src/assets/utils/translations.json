@@ -8188,5 +8188,11 @@
     "sv": "Byt namn på mall",
     "de": "Vorlage umbenennen",
     "no": "Gi nytt navn til mal"
+  },
+  "Currently playing": {
+    "da": "Afspilles nu",
+    "sv": "Spelas nu",
+    "de": "Wird gerade abgespielt",
+    "no": "Spilles nå"
   }
 }

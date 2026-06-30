@@ -36,7 +36,7 @@ from app.permissions import (
     handle_branch_request,
     HasAPIKeyOrIsAuthenticated,
 )
-from app.services import filter_active_recurring
+from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
 
@@ -519,6 +519,10 @@ class GetActiveContentAPIView(APIView):
                 "org_id": dw.branch.suborganisation.organisation.id,
                 "suborg_id": dw.branch.suborganisation.id,
                 "branch_id": dw.branch.id,
+                # Seconds until the active content set next changes due to a
+                # scheduled boundary (None when nothing is scheduled). The screen
+                # uses this to reload precisely at the transition.
+                "next_change_in_seconds": compute_next_change_seconds(dwg, tz_now),
             }
 
         tz_now = timezone.now()

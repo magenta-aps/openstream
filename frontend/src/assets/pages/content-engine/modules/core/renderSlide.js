@@ -320,6 +320,38 @@ export function scaleAllSlides() {
   });
 }
 
+// One-shot timer that reloads the screen exactly when its next planned content
+// transition is due. Independent of (and additive to) the periodic 30-minute
+// refresh — whichever fires first reloads, re-fetches active content, and the
+// timers are re-armed fresh.
+let nextChangeReloadTimeout = null;
+
+// Arm a reload for the next scheduled boundary reported by get-active-content.
+// `seconds` is computed server-side (relative, so a skewed display clock can't
+// throw it off). Boundaries beyond the 30-minute periodic refresh are skipped —
+// that refresh will reload and re-arm before they arrive.
+function scheduleNextChangeReload(seconds) {
+  if (nextChangeReloadTimeout) {
+    clearTimeout(nextChangeReloadTimeout);
+    nextChangeReloadTimeout = null;
+  }
+  if (
+    typeof seconds !== "number" ||
+    !Number.isFinite(seconds) ||
+    seconds <= 0
+  ) {
+    return;
+  }
+  if (seconds > 30 * 60) {
+    return;
+  }
+  nextChangeReloadTimeout = setTimeout(() => {
+    if (navigator.onLine) {
+      location.reload();
+    }
+  }, seconds * 1000);
+}
+
 export function initSlideshowPlayerMode() {
   function autoRefreshEvery(minutes) {
     const interval = minutes * 60 * 1000;
@@ -358,6 +390,7 @@ function buildSlideshowPlayerMetadata(data) {
     branch_id: data.branch_id,
     suborg_id: data.suborg_id,
     org_id: data.org_id,
+    next_change_in_seconds: data.next_change_in_seconds,
   };
 }
 
@@ -544,6 +577,13 @@ async function _startSlideshowPlayer() {
   await ensureFontsReady();
 
   await fetchActiveContent(apiKey);
+
+  // Reload precisely when the next planned content transition is due, so
+  // scheduled/recurring content appears and clears on time rather than waiting
+  // for the periodic 30-minute refresh.
+  scheduleNextChangeReload(
+    store.slideshowPlayerMetaData?.next_change_in_seconds,
+  );
 
   // Start SSE listener before entering potentially long-running playback loops
   initLiveReload();
