@@ -860,7 +860,14 @@ function renderSlideshowsTable(slideshows) {
     // Double-clicking the row opens the editor, same as the "Open" button.
     row.addEventListener("dblclick", (e) => {
       if (e.target.closest("a, button, i")) return;
-      window.location.href = `/edit-content?id=${ss.id}&mode=edit`;
+      // createUrl carries the org/suborg/branch path prefix. The "Open" anchor
+      // gets that prefix from initOrgUrlRouting, but a direct location.href
+      // assignment bypasses it, so build the prefixed URL explicitly here.
+      window.location.href = createUrl(
+        `/edit-content?id=${ss.id}&mode=edit`,
+        true,
+        true,
+      );
     });
 
     if (ss === slideshowToPreview) {
