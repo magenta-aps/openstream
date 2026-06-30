@@ -31,6 +31,10 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
+import {
+  buildScreenPreviewUrl,
+  mountRenderPreview,
+} from "../content-engine/modules/utils/renderPreview.js";
 
 // -------------------------
 // LOCALE SETUP
@@ -59,6 +63,9 @@ let addGroupModal,
   addRecurringScheduledModal,
   editRecurringScheduledModal;
 let apiKey = null;
+// Handle for the live "currently playing" preview iframe in the edit-display
+// modal; torn down when the modal closes so its video/network activity stops.
+let displayPreviewHandle = null;
 
 // Multi-select state for displays
 let selectedDisplayIds = new Set();
@@ -775,6 +782,18 @@ function openEditDisplayModal(groupId, displayId) {
   populateEditAspectRatioField(display, groupId);
   populateEditDisplayGroupSelect(display, groupId);
   populateEditDisplayUrlField(display);
+
+  // Mount a live, read-only preview of what the display is currently playing.
+  // Runs as the logged-in user (no apiKey in the URL) so it authenticates with
+  // the bearer token and never writes to the shared localStorage.
+  const previewContainer = document.getElementById("displayPreview");
+  if (previewContainer) {
+    if (displayPreviewHandle) displayPreviewHandle.destroy();
+    displayPreviewHandle = mountRenderPreview(
+      previewContainer,
+      buildScreenPreviewUrl(display.id),
+    );
+  }
 
   if (editDisplayModal) {
     editDisplayModal.show();
@@ -4656,6 +4675,14 @@ document.addEventListener("DOMContentLoaded", async function () {
   const editDisplayEl = document.getElementById("editDisplayModal");
   if (editDisplayEl) {
     editDisplayModal = new bootstrap.Modal(editDisplayEl);
+    // Tear down the preview iframe when the modal closes so its video / network
+    // activity stops instead of lingering in the background.
+    editDisplayEl.addEventListener("hidden.bs.modal", () => {
+      if (displayPreviewHandle) {
+        displayPreviewHandle.destroy();
+        displayPreviewHandle = null;
+      }
+    });
   }
 
   const addScheduledEl = document.getElementById("addScheduledModal");

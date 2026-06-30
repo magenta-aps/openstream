@@ -10,6 +10,12 @@
         <input type="hidden" id="editDisplayGroupId">
         <input type="hidden" id="editDisplayId">
         <div class="mb-3">
+            <label class="form-label">{% trans "Currently playing" %}</label>
+            <div id="displayPreview" class="rounded shadow-sm"
+                style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden;">
+            </div>
+        </div>
+        <div class="mb-3">
             {{> base/form/label for="editDisplayName" text="Display Name"}}
             {{> base/form/input type="text" id="editDisplayName"}}
             {{> base/form/invalid-feedback id="editDisplayNameFeedback" text="Please enter a valid display name"}}

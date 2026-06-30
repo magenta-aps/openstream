@@ -445,7 +445,7 @@ function sanitizeCollectedSlides(allSlides) {
 // Fetch the active content for this display website, populate the slide store,
 // and stash live-update metadata. Redirects to the connect-screen when no
 // display group is associated.
-async function fetchActiveContent(apiKey) {
+async function fetchActiveContent(apiKey, { embedded = false } = {}) {
   try {
     const headers = buildAuthHeaders(apiKey);
 
@@ -456,7 +456,9 @@ async function fetchActiveContent(apiKey) {
     if (!response.ok) {
       console.error("Failed to fetch data", response.status);
       const errorData = await response.json();
-      if (errorData.detail === "No display_website_group found.") {
+      // Embedded previews (manage-displays modal) must not navigate the iframe
+      // away to the connect-screen page — they just show an empty stage.
+      if (errorData.detail === "No display_website_group found." && !embedded) {
         redirectToConnectScreen();
       }
       return;
@@ -594,6 +596,46 @@ export async function initRenderMode() {
 
   if (store.slides.length === 0) {
     // Nothing to render — reveal the (empty) stage instead of spinning forever.
+    postRenderStatus("ready");
+    return;
+  }
+
+  await startPlaybackFromStore();
+}
+
+// Lean read-only preview of what a display is currently playing (main.js:
+// mode=screen-preview). Embedded in the manage-displays edit modal as a
+// same-origin <iframe>. Unlike the screen player (initSlideshowPlayerMode) it
+// authenticates with the logged-in user's bearer token instead of an apiKey and
+// writes nothing to localStorage, so it can't pollute the parent's storage.
+export async function initScreenPreviewMode() {
+  // Match the screen player's full-window stage; scaleSlide fits the content's
+  // native resolution into it.
+  store.emulatedWidth = window.innerWidth;
+  store.emulatedHeight = window.innerHeight;
+  const previewContainer = document.querySelector(".preview-container");
+  if (previewContainer) previewContainer.style.background = "unset";
+
+  // Tell the embedding modal once the first slide is on screen, so it can hide
+  // its loading spinner (same handshake as initRenderMode).
+  document.addEventListener(
+    "content-engine:active-slide-changed",
+    () => {
+      setTimeout(() => postRenderStatus("ready"), 250);
+    },
+    { once: true },
+  );
+
+  await ensureFontsReady();
+
+  // No apiKey -> buildAuthHeaders falls back to the user's bearer token. The
+  // embedded flag keeps a missing display group from redirecting the iframe to
+  // the connect-screen page.
+  await fetchActiveContent(undefined, { embedded: true });
+
+  if (store.slides.length === 0) {
+    // Nothing playing (or no branch access) — reveal the empty stage instead of
+    // spinning forever.
     postRenderStatus("ready");
     return;
   }

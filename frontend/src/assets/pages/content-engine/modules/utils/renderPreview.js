@@ -43,6 +43,28 @@ export function buildRenderUrl({ type, id, versionId, scope, branchId }) {
   return createUrl(`/open-screen?${params.toString()}`, true, true);
 }
 
+/**
+ * Build the same-origin URL for previewing what a display is currently playing
+ * (content-engine main.js, mode=screen-preview). Embedded in the manage-displays
+ * edit modal.
+ *
+ * Deliberately carries NO apiKey: the preview runs as the logged-in user (the
+ * render page authenticates the active-content fetch with the bearer token,
+ * shared on the same origin) and writes nothing to localStorage, so it can't
+ * pollute the parent's storage the way the screen player would. Like
+ * buildRenderUrl, it inherits the parent's org/suborg/branch path context.
+ *
+ * @param {number|string} displayWebsiteId
+ * @returns {string}
+ */
+export function buildScreenPreviewUrl(displayWebsiteId) {
+  const params = new URLSearchParams({
+    mode: "screen-preview",
+    displayWebsiteId: String(displayWebsiteId),
+  });
+  return createUrl(`/open-screen?${params.toString()}`, true, true);
+}
+
 // Spinner has no useful signal until the render route paints, so don't leave it
 // up forever if the iframe never reports back.
 const SPINNER_FALLBACK_MS = 20000;
