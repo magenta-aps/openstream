@@ -60,6 +60,100 @@ def filter_active_recurring(recurring_qs, tz_now):
             yield rsc
 
 
+def next_recurring_boundary(rsc, tz_now):
+    """Return the next aware datetime > ``tz_now`` at which ``rsc``'s active
+    state flips — i.e. its weekly window opens or closes — or None if there is
+    no further occurrence within its active range.
+
+    Wall-clock times and "today" are evaluated in the entry's own saved
+    timezone, mirroring :func:`filter_active_recurring`.
+    """
+    try:
+        local = tz_now.astimezone(ZoneInfo(rsc.timezone))
+    except Exception:
+        local = timezone.localtime(tz_now)
+    local_today = local.date()
+
+    active_now = (
+        rsc.weekday == local.weekday()
+        and rsc.start_time <= local.time() <= rsc.end_time
+        and rsc.active_from <= local_today
+        and (rsc.active_until is None or rsc.active_until >= local_today)
+    )
+    if active_now:
+        # The window is open; it next changes when it closes today.
+        return localize_wallclock(
+            datetime.combine(local_today, rsc.end_time), rsc.timezone
+        )
+
+    # Otherwise the next change is the next time the window opens.
+    start_date = max(local_today, rsc.active_from)
+    days_ahead = (rsc.weekday - start_date.weekday() + 7) % 7
+    candidate = start_date + timedelta(days=days_ahead)
+    candidate_start = localize_wallclock(
+        datetime.combine(candidate, rsc.start_time), rsc.timezone
+    )
+    if candidate_start <= tz_now:
+        candidate = candidate + timedelta(days=7)
+        candidate_start = localize_wallclock(
+            datetime.combine(candidate, rsc.start_time), rsc.timezone
+        )
+
+    if rsc.active_until and candidate > rsc.active_until:
+        return None
+    return candidate_start
+
+
+def compute_next_change_seconds(dwg, tz_now):
+    """Seconds from ``tz_now`` until the active content set for ``dwg`` next
+    changes because of a scheduled boundary (a one-off window opening/closing or
+    a recurring window opening/closing), or None when nothing is scheduled to
+    change.
+
+    Screens use this to schedule a precise reload at the next planned
+    transition, instead of waiting for the periodic safety-net refresh.
+    """
+    ScheduledContent = apps.get_model("app", "ScheduledContent")
+    RecurringScheduledContent = apps.get_model("app", "RecurringScheduledContent")
+
+    candidates = []
+
+    # One-off content active right now closes at its end_time.
+    candidates.extend(
+        ScheduledContent.objects.filter(
+            display_website_group=dwg,
+            start_time__lte=tz_now,
+            end_time__gte=tz_now,
+        ).values_list("end_time", flat=True)
+    )
+
+    # The soonest one-off content starting in the future opens at its start_time.
+    next_future_start = (
+        ScheduledContent.objects.filter(
+            display_website_group=dwg, start_time__gt=tz_now
+        )
+        .order_by("start_time")
+        .values_list("start_time", flat=True)
+        .first()
+    )
+    if next_future_start:
+        candidates.append(next_future_start)
+
+    # Each recurring entry contributes its next open/close boundary.
+    for rsc in RecurringScheduledContent.objects.filter(display_website_group=dwg):
+        boundary = next_recurring_boundary(rsc, tz_now)
+        if boundary is not None:
+            candidates.append(boundary)
+
+    future = [c for c in candidates if c and c > tz_now]
+    if not future:
+        return None
+    delta = (min(future) - tz_now).total_seconds()
+    # Round up so the reload never fires before the boundary (firing a hair
+    # early would just re-fetch the old content and reload again).
+    return max(1, int(delta) + (1 if delta > int(delta) else 0))
+
+
 def validate_scheduled_content(
     start_time, end_time, display_website_group, combine_with_default, instance_id=None
 ):
