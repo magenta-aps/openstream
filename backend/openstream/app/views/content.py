@@ -56,8 +56,18 @@ class SlideshowCRUDView(APIView):
         include_data = (
             request.query_params.get("includeSlideshowData", "true").lower() == "true"
         )
+        # `?published_only=true` returns each slideshow's published snapshot
+        # instead of the live working copy — used by previews that show what a
+        # screen would actually render (e.g. the slideshow picker on the playlists
+        # page). Defaults to the working copy, so existing callers are unchanged.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
 
-        context = {"include_slideshow_data": include_data}
+        context = {
+            "include_slideshow_data": include_data,
+            "published_only": published_only,
+        }
 
         if slideshow_id:
             ss = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
@@ -227,7 +237,17 @@ class SlideshowPlaylistItemAPIView(APIView):
                 {"detail": "Not allowed to view this playlist."}, status=403
             )
 
-        ser = SlideshowPlaylistItemSerializer(items, many=True)
+        # The playlist editor lists items by name, but the playlist preview needs
+        # the *published* slideshow snapshots (what screens actually render), not
+        # the live working copies. `?published_only=true` swaps each item's
+        # slideshow_data for its published version (empty if never published),
+        # matching get-active-content.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
+        ser = SlideshowPlaylistItemSerializer(
+            items, many=True, context={"published_only": published_only}
+        )
         return Response(ser.data)
 
     def post(self, request):
