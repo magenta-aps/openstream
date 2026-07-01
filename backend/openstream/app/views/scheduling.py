@@ -40,6 +40,21 @@ from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
 
+# Serializer contexts that make the active-content endpoints emit each
+# slideshow's *published* snapshot (what screens render) instead of the live
+# working copy. Shared by both active-content views below so they stay in sync;
+# the playlist context propagates through the item serializer down to the nested
+# SlideshowSerializer.
+PUBLISHED_SLIDESHOW_CONTEXT = {
+    "include_slideshow_data": True,
+    "published_only": True,
+}
+PUBLISHED_PLAYLIST_CONTEXT = {
+    "include_slides": True,
+    **PUBLISHED_SLIDESHOW_CONTEXT,
+}
+
+
 class DisplayWebsiteAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -436,13 +451,10 @@ class GetActiveContentAPIView(APIView):
         Serialize content using the appropriate serializer.
         """
         if content_type == "slideshow":
-            return SlideshowSerializer(
-                content,
-                context={"include_slideshow_data": True, "published_only": True},
-            )
+            return SlideshowSerializer(content, context=PUBLISHED_SLIDESHOW_CONTEXT)
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context={"include_slides": True}
+                content, context=PUBLISHED_PLAYLIST_CONTEXT
             )
         return None
 
@@ -686,17 +698,13 @@ class BranchActiveContentAPIView(APIView):
                     "position": 0,
                     "slideshow_playlist": 1,
                     "slideshow": SlideshowSerializer(
-                        content,
-                        context={
-                            "include_slideshow_data": True,
-                            "published_only": True,
-                        },
+                        content, context=PUBLISHED_SLIDESHOW_CONTEXT
                     ).data,
                 }
             ]
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context={"include_slides": True}
+                content, context=PUBLISHED_PLAYLIST_CONTEXT
             ).data.get("items", [])
         return []
 

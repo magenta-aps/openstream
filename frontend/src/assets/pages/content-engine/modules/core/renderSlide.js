@@ -803,7 +803,10 @@ async function fetchSlides(content) {
   } else if (content.versionId) {
     url = `${BASE_URL}/api/manage_content/${content.id}/versions/${content.versionId}/?branch_id=${branchId}`;
   } else {
-    url = `${BASE_URL}/api/manage_content/?id=${content.id}&branch_id=${branchId}`;
+    // publishedOnly previews (e.g. the playlists slideshow picker) render the
+    // published snapshot — what a screen plays — not the live working copy.
+    const publishedParam = content.publishedOnly ? "&published_only=true" : "";
+    url = `${BASE_URL}/api/manage_content/?id=${content.id}&branch_id=${branchId}${publishedParam}`;
   }
 
   let data;
@@ -867,16 +870,18 @@ function applyParsedSlides(parsed) {
 // Fetch a playlist's ordered slideshows and flatten them into one linear deck,
 // for the slideshow-playlists preview. The playlist-items endpoint already
 // returns each item carrying its slideshow's slideshow_data — the same
-// {items:[{slideshow:{...}}]} shape get-active-content produces for a playlist
-// — so reuse collectActiveContentSlides (concatenates the slideshows in order
-// and re-bases goToSlideIndex across the combined deck). Returns null on
-// failure; the caller surfaces the error. Always linear ("slideshow") so the
-// preview plays the slideshows through, one after another.
+// {items:[{slideshow:{...}}]} shape get-active-content produces for a playlist.
+// Request published_only=true so the preview renders each slideshow's published
+// snapshot — exactly what a screen plays — instead of the live working copy.
+// Reuse collectActiveContentSlides (concatenates the slideshows in order and
+// re-bases goToSlideIndex across the combined deck). Returns null on failure;
+// the caller surfaces the error. Always linear ("slideshow") so the preview
+// plays the slideshows through, one after another.
 async function fetchPlaylistSlides(playlistId) {
   let items;
   try {
     const response = await fetch(
-      `${BASE_URL}/api/slideshow-playlist-items/?playlist_id=${playlistId}`,
+      `${BASE_URL}/api/slideshow-playlist-items/?playlist_id=${playlistId}&published_only=true`,
       { method: "GET", headers: buildAuthHeaders() },
     );
     if (!response.ok) {
