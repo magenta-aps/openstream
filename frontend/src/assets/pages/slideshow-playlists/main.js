@@ -702,6 +702,9 @@ function selectAddSlideshow(slideshow, row) {
     type: "slideshow",
     id: slideshow.id,
     branchId: selectedBranchID,
+    // Playlists play published versions, so preview the published snapshot here
+    // too — matching what this slideshow will look like on a screen.
+    publishedOnly: true,
   });
 
   document.getElementById("save-slideshow-btn").disabled = false;
