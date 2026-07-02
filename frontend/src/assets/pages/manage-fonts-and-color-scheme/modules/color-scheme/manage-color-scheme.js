@@ -11,7 +11,7 @@ import { BASE_URL } from "../../../../utils/constants";
 import {
   buildReorderUpdates,
   applyReorderUpdates,
-} from "../shared/sortingUtils.js";
+} from "../../../../utils/sortingUtils.js";
 
 let colors = [];
 let colorBeingEdited = null;

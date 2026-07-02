@@ -17,7 +17,7 @@ import {
 import {
   buildReorderUpdates,
   applyReorderUpdates,
-} from "../shared/sortingUtils.js";
+} from "../../../../utils/sortingUtils.js";
 
 // Global variables
 let fonts = [];

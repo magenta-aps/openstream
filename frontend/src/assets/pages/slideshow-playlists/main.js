@@ -15,6 +15,7 @@ import {
 } from "../../utils/utils";
 import { translateHTML, gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
+import { buildReorderUpdates } from "../../utils/sortingUtils.js";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -465,11 +466,8 @@ function renderSlideshowPlaylistItems(items) {
 }
 
 async function updatePositions() {
-  const rows = document.querySelectorAll("#slideshow-playlist-table tbody tr");
-  const updates = Array.from(rows).map((r, i) => ({
-    id: r.dataset.id,
-    position: i + 1,
-  }));
+  const tbody = document.querySelector("#slideshow-playlist-table tbody");
+  const updates = buildReorderUpdates(tbody);
   try {
     await Promise.all(updates.map(updatePosition));
     await fetchSlideshowPlaylistItems();
