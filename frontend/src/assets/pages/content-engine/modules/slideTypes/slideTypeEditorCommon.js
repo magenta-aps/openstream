@@ -33,21 +33,3 @@ export async function fetchSlideTypeJson(path, errorLabel) {
 
   return response.json();
 }
-
-/**
- * Shared DOM setter methods for slide-type form objects. Spread into the
- * slide type definition to provide setElementValue/setElementChecked.
- */
-export const elementValueSetters = {
-  setElementValue(selector, value) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
-  },
-
-  setElementChecked(selector, checked) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.checked = checked;
-  },
-};
