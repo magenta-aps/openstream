@@ -1788,16 +1788,34 @@ span {
   }
 }
 
-/* Ensure slide-canvas lays out preview and right sidebar side-by-side */
+/* The slide-canvas stacks three full-width rows: the top bar, the body row
+   (left sidebar + preview + right panels), and the status bar. */
 .slide-canvas {
-  flex-direction: row;
-
-  /* override earlier column so children are horizontal */
+  flex-direction: column;
   align-items: stretch;
 }
 
+/* Top bar: full width above the panels, keeping its natural (content) height. */
+.slide-canvas > .top-panel {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* Body row: lays out the left sidebar, preview column and right panels
+   side-by-side, filling the space between the top bar and the status bar. */
+.slide-canvas-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 /* Reserve space for the right sidebar so preview-container doesn't overlap */
-.slide-canvas > .preview-container {
+.slide-canvas-body > .preview-container {
   /* Take remaining space left of the sidebar */
   width: calc(100% - 10rem);
   min-width: 0;
