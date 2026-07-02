@@ -15,6 +15,7 @@ stages:
   - test
   - build
   - release
+  - deploy
 
 variables:
   DOCKERFILE: $CI_PROJECT_DIR/backend/docker/Dockerfile
@@ -265,3 +266,30 @@ Release Polling Server latest tag:
       --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
       "docker://${POLLING_IMAGE_SHA}"
       "docker://${POLLING_RELEASE_IMAGE_LATEST}"
+
+############
+#  Deploy  #
+############
+
+# Note: deploy stage is inherited/extended
+
+openstream testing update version salt:
+  extends: [.rules:semver-all, .config:endpoint-with-tag]
+  needs: [Release versioned tag]
+  when: manual
+  variables:
+    ENDPOINT: os2bpc/salt/openstream-update-test
+
+openstream staging update version salt:
+  extends: [.rules:semver-all, .config:endpoint-with-tag]
+  needs: [Release versioned tag]
+  when: manual
+  variables:
+    ENDPOINT: os2bpc/salt/openstream-update-staging
+
+openstream prod update version salt:
+  extends: [.rules:semver-core, .config:endpoint-with-tag]
+  needs: [Release latest tag]
+  when: manual
+  variables:
+    ENDPOINT: os2bpc/salt/openstream-update-production
