@@ -110,6 +110,24 @@ export function getElementChecked(id) {
   return document.getElementById(id)?.checked || false;
 }
 
+/**
+ * Shared DOM setter methods for slide-type form objects. Spread into the
+ * slide type definition to provide setElementValue/setElementChecked.
+ */
+export const elementValueSetters = {
+  setElementValue(selector, value) {
+    const element =
+      document.getElementById(selector) || document.querySelector(selector);
+    if (element) element.value = value;
+  },
+
+  setElementChecked(selector, checked) {
+    const element =
+      document.getElementById(selector) || document.querySelector(selector);
+    if (element) element.checked = checked;
+  },
+};
+
 export function validateRequired(fields, fieldLabels) {
   for (const [fieldName, value] of Object.entries(fields)) {
     if (!value || value.toString().trim() === "") {

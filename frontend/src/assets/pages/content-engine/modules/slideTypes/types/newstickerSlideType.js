@@ -5,6 +5,7 @@
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
+  elementValueSetters,
   generateSlideUrl,
   getDefaultSlideSettings,
   getElementChecked,
@@ -12,10 +13,7 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
-import {
-  elementValueSetters,
-  fetchSlideTypeJson,
-} from "../slideTypeEditorCommon.js";
+import { fetchSlideTypeJson } from "../slideTypeEditorCommon.js";
 
 export const NewstickerSlideType = {
   name: gettext("Newsticker"),
