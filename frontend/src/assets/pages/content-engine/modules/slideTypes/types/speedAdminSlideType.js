@@ -5,12 +5,12 @@
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
+  fetchSlideTypeJson,
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
-import { fetchSlideTypeJson } from "../slideTypeEditorCommon.js";
 
 export const SpeedAdminSlideType = {
   name: gettext("Speed Admin"),
