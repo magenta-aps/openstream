@@ -134,35 +134,17 @@ function createStatusBar() {
     statusBar.appendChild(rightSection);
   }
 
-  // Ensure preview area is wrapped so the status bar can sit below it
+  // The status bar spans the full width below all the panels, so it's a direct
+  // child of the slide-canvas column (which stacks the top bar, the body row of
+  // panels, and this bar). Appending last places it at the bottom.
   const slideCanvas = document.querySelector(".slide-canvas");
   if (slideCanvas) {
-    // Look for an existing preview-column wrapper
-    let previewColumn = slideCanvas.querySelector(".preview-column");
-    const previewContainer = slideCanvas.querySelector(".preview-container");
-
-    if (!previewColumn) {
-      // Create a column wrapper that stacks the preview and status bar
-      previewColumn = document.createElement("div");
-      previewColumn.className = "preview-column";
-      // Move preview-container into the new column if present
-      if (previewContainer) {
-        slideCanvas.insertBefore(previewColumn, previewContainer);
-        previewColumn.appendChild(previewContainer);
-      } else {
-        slideCanvas.appendChild(previewColumn);
-      }
+    if (!slideCanvas.contains(statusBar)) {
+      slideCanvas.appendChild(statusBar);
     }
-
-    // Append status bar to the preview column so it fills the width
-    if (previewColumn && !previewColumn.contains(statusBar)) {
-      previewColumn.appendChild(statusBar);
-    }
-  } else {
+  } else if (document.body && !document.body.contains(statusBar)) {
     // Fallback: append directly to body
-    if (document.body && !document.body.contains(statusBar)) {
-      document.body.appendChild(statusBar);
-    }
+    document.body.appendChild(statusBar);
   }
 
   return statusBar;
