@@ -241,6 +241,25 @@ const renderSingleTemplateChrome = () => {
   sectionButtons.appendChild(wrapper);
 };
 
+// Global-template editing reuses the /edit-template page, which ships the org
+// global-settings navbar (Fonts, Categories, Media, Store, …). Those are
+// organisation settings and irrelevant to org-less global templates, so replace
+// the nav links with a single "Global Templates" entry — mirroring
+// navbar_global_templates.hbs — pointing back to the global-templates overview.
+// The href is already org/suborg/branch-prefixed by buildTemplateListUrl, so
+// initOrgUrlRouting leaves it untouched.
+const renderGlobalTemplatesNav = () => {
+  const navList = document.querySelector("#navigation .navbar-nav");
+  if (!navList) return;
+  navList.innerHTML = `
+    <li class="nav-item me-2 active">
+      <a href="${buildTemplateListUrl()}" class="nav-link d-flex align-items-center px-2 active">
+        <span class="material-symbols-outlined text-white">public</span>
+        <span class="navbar-text ms-1">${gettext("Global Templates")}</span>
+      </a>
+    </li>`;
+};
+
 const isGlobalTemplateScope = queryParams.template_scope === "global";
 
 if (queryParams.mode === "edit") {
@@ -295,6 +314,11 @@ if (queryParams.mode === "template_editor" && !queryParams.template_id) {
 
 if (queryParams.mode === "template_editor" && queryParams.template_id) {
   activeNavLink = "/manage-templates?mode=template_editor";
+  // Global templates aren't organisation settings; swap the org global-settings
+  // navbar for the single "Global Templates" link.
+  if (isGlobalTemplateScope) {
+    renderGlobalTemplatesNav();
+  }
   const navbar = document.getElementById("navbar");
 
   const settingsAndPlayContainer = document.getElementById(
