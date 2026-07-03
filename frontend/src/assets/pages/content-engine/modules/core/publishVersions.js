@@ -24,7 +24,10 @@ import {
   showToast,
   token,
 } from "../../../../utils/utils.js";
-import { BASE_URL } from "../../../../utils/constants.js";
+import {
+  BASE_URL,
+  createLiveReloadEventSource,
+} from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
   openRenderPreviewPopover,
@@ -34,6 +37,13 @@ import {
 let slideshowId = null;
 
 const PUBLISH_SIDEBAR_SELECTOR = ".publish-sidebar";
+
+// Live-reload channel so this panel reflects publishes made by other editors
+// of the same slideshow. Without it the version list only reloads on mount, on
+// expand, or after a local action, so a peer's publish stays hidden until a
+// manual refresh.
+let versionsSseConnection = null;
+let versionsSseReconnectTimeout = null;
 
 function versionsBaseUrl() {
   return `${BASE_URL}/api/manage_content/${slideshowId}`;
@@ -229,6 +239,47 @@ async function restoreVersion(versionId) {
   }
 }
 
+// Subscribe to the polling-server SSE stream and refresh the panel whenever a
+// change to *this* slideshow is broadcast. A publish saves the slideshow's
+// `published_version`, which the backend broadcasts as a `{model:"Slideshow",
+// id:<pk>}` event. Autosaves of the working copy (including restores, which
+// write slide content through the collab binding) are suppressed server-side,
+// so this does not fire on every edit.
+function initVersionsLiveReload() {
+  if (versionsSseConnection) {
+    versionsSseConnection.close();
+    versionsSseConnection = null;
+  }
+  if (versionsSseReconnectTimeout) {
+    clearTimeout(versionsSseReconnectTimeout);
+    versionsSseReconnectTimeout = null;
+  }
+
+  const eventSource = createLiveReloadEventSource();
+  versionsSseConnection = eventSource;
+
+  eventSource.addEventListener("custom-event", (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    // The Slideshow signal identifies the object via `data.id` (the pk); it
+    // does not send a separate slideshowId param.
+    if (data.model === "Slideshow" && String(data.id) === String(slideshowId)) {
+      refreshPanel();
+    }
+  });
+
+  eventSource.addEventListener("error", () => {
+    eventSource.close();
+    versionsSseReconnectTimeout = setTimeout(() => {
+      initVersionsLiveReload();
+    }, 10000);
+  });
+}
+
 /**
  * Wire up the publish/versions panel for a slideshow. Call once after the
  * collab editor has connected (slideshow edit mode only).
@@ -264,4 +315,7 @@ export function initPublishVersions(id) {
   // Populate the top-bar "Last published" status immediately (the sidebar list
   // otherwise only refreshes when the panel is expanded).
   refreshPanel();
+
+  // Keep the panel in sync with publishes/restores from other editors.
+  initVersionsLiveReload();
 }
