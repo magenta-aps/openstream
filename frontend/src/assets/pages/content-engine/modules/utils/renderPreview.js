@@ -146,6 +146,11 @@ export function mountRenderPreview(container, renderUrl) {
  *
  * @param {HTMLElement} container - a sized box; cleared and made the positioning
  *   context for the iframe + its (initially hidden) spinner overlay.
+ * @param {object} [opts]
+ * @param {"org"|"global"} [opts.fontScope] - which font set the renderer loads
+ *   at boot. Global templates use the global static-manifest fonts (not the
+ *   org's custom fonts), selected via special_save exactly as the editor does;
+ *   fonts are loaded once at boot, so this must be set before the first show().
  * @returns {{
  *   iframe: HTMLIFrameElement,
  *   show: (content: object) => void,
@@ -154,7 +159,7 @@ export function mountRenderPreview(container, renderUrl) {
  * }} show(content) renders a descriptor ({type,id,versionId,scope,branchId});
  *   stop() halts playback (call when the preview is hidden); destroy() removes it.
  */
-export function mountPersistentRenderPreview(container) {
+export function mountPersistentRenderPreview(container, { fontScope } = {}) {
   prepareContainer(container);
   const iframe = createPreviewIframe();
   // Hidden until a show() is in flight; re-shown per switch (mountRenderPreview's
@@ -202,7 +207,14 @@ export function mountPersistentRenderPreview(container) {
 
   window.addEventListener("message", onMessage);
 
-  iframe.src = createUrl("/open-screen?mode=render&service=1", true, true);
+  // Global templates render with the global static-manifest fonts; the render
+  // route reads that scope from special_save (fontUtils.js), same as the editor.
+  const serviceParams = "mode=render&service=1";
+  const bootUrl =
+    fontScope === "global"
+      ? `/open-screen?${serviceParams}&special_save=true`
+      : `/open-screen?${serviceParams}`;
+  iframe.src = createUrl(bootUrl, true, true);
   container.appendChild(iframe);
   container.appendChild(spinner);
 
