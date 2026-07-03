@@ -480,11 +480,15 @@ function renderTemplatePreviewPanel(t, row) {
   // time); subsequent selections just postMessage the new content into it.
   if (previewedTemplateId !== t.id) {
     if (!templatePreviewHandle) {
+      // Global templates use the global static-manifest fonts, not the org's
+      // custom fonts; boot the render service in that font scope so previewed
+      // text renders with the correct fonts (matches the editor's special_save).
       templatePreviewHandle = mountPersistentRenderPreview(
         document.getElementById("templatePreview"),
+        { fontScope: scope === "global" ? "global" : "org" },
       );
     }
-    templatePreviewHandle.show({ type: "template", scope: "org", id: t.id });
+    templatePreviewHandle.show({ type: "template", scope, id: t.id });
     previewedTemplateId = t.id;
   }
 
