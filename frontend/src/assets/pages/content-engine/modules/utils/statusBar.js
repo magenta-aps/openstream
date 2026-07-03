@@ -688,10 +688,12 @@ function createMarginControls(panel) {
 // classic editor settings for them: a colour swatch and an image picker with
 // fit, repeat and position options.
 
-/** A titled <select> row matching the panel's snap-grid-row layout. */
+/** A titled <select> row matching the panel's snap-grid-row layout. The
+ * `snap-grid-row-select` modifier stacks the dropdown beneath its label so the
+ * full option text stays visible and long translated labels have room to wrap. */
 function createSelectRow(labelText, options, onChange) {
   const row = document.createElement("div");
-  row.className = "snap-grid-row";
+  row.className = "snap-grid-row snap-grid-row-select";
 
   const label = document.createElement("span");
   label.className = "snap-grid-row-label";
