@@ -315,39 +315,10 @@ function clearTableCellEditIndicators() {
 }
 
 /**
- * Reset highlight borders on the element toolbar buttons and clear table
- * cell edit indicators (used when an element is deleted/deselected).
+ * Clear table cell edit indicators (used when an element is deleted/deselected).
  */
 export function resetElementToolbarIndicators() {
-  const elementBgColorBtn = document.querySelector(
-    '#selected-element-toolbar button[title="Background Color"]',
-  );
-  if (elementBgColorBtn) elementBgColorBtn.style.border = "";
-
-  const borderBtn = document.querySelector(
-    '#selected-element-toolbar button[title="Border"]',
-  );
-  if (borderBtn) borderBtn.style.border = "";
-
   clearTableCellEditIndicators();
-}
-
-// --- Attach one listener to the dropdown so we only do it once.
-const linkDropdown = document.getElementById("elementLinkDropdown");
-if (linkDropdown) {
-  linkDropdown.addEventListener("change", (e) => {
-    // If there's a selected element, store its new link
-    if (store.selectedElementData) {
-      pushCurrentSlideState(); // optionally track undo
-      const chosenIndex = parseInt(e.target.value, 10);
-      if (!isNaN(chosenIndex)) {
-        store.selectedElementData.goToSlideIndex = chosenIndex;
-      } else {
-        // e.g. if user chooses “Open page by clicking ..” (empty value), remove the index
-        delete store.selectedElementData.goToSlideIndex;
-      }
-    }
-  });
 }
 
 /**
@@ -504,17 +475,11 @@ export function selectElement(
 
   showSelectionOverlays(el, dataObj);
 
-  // Reflect the selected element's current formatting on the toolbar buttons.
-  applyFormattingButtonBorders(el, dataObj);
-
   // Deselect previous text, etc.
   clearPreviousSelectionArtifacts(el);
 
   // ### Show relevant toolbars
   showElementToolbarForType(el, dataObj);
-
-  // ### Setup the Link Dropdown (instead of the "Change Link" button):
-  populateLinkDropdown(dataObj);
 }
 
 /** Reveal a toolbar by toggling its Bootstrap d-none/d-flex classes. */
@@ -671,57 +636,6 @@ function showElementToolbarForType(el, dataObj) {
   updateTypeHeader(handler.icon, handler.label());
   handler.setup?.(el, dataObj);
   applySelectionOutline(el);
-}
-
-/**
- * Reflect the selected element's current formatting (background, border,
- * border-radius, box-shadow) on the corresponding toolbar buttons' borders.
- */
-function applyFormattingButtonBorders(el, dataObj) {
-  // ### Initialize values for the general element formatting
-  const elementBgColorBtn = document.getElementById(
-    "selected-element-background-color",
-  );
-  if (elementBgColorBtn) {
-    if (el.style.backgroundColor) {
-      elementBgColorBtn.style.border = "5px solid " + el.style.backgroundColor;
-    } else {
-      elementBgColorBtn.style.removeProperty("border");
-    }
-  }
-
-  const borderBtn = document.getElementById("selected-element-border");
-  if (borderBtn) {
-    if (dataObj.border && typeof dataObj.border === "string") {
-      let parts = dataObj.border.split(" ");
-      borderBtn.style.border = "5px solid " + (parts[2] || "");
-    } else {
-      borderBtn.style.border = "";
-    }
-  }
-
-  const borderRadiusBtn = document.getElementById(
-    "selected-element-border-radius",
-  );
-  if (borderRadiusBtn) {
-    if (dataObj.borderRadius) {
-      borderRadiusBtn.style.border = "3px solid #007bff";
-    } else {
-      borderRadiusBtn.style.border = "";
-    }
-  }
-
-  const boxShadowBtn = document.getElementById("selected-element-boxshadow");
-  if (boxShadowBtn) {
-    if (dataObj.boxShadowData) {
-      boxShadowBtn.style.border = `3px solid ${dataObj.boxShadowData.color}`;
-    } else if (dataObj.boxShadow) {
-      // Legacy support
-      boxShadowBtn.style.border = "5px solid " + dataObj.boxShadow;
-    } else {
-      boxShadowBtn.style.border = "";
-    }
-  }
 }
 
 /**
@@ -912,44 +826,6 @@ function populateQrcodeToolbar(dataObj) {
     getElementToolbarSetup(dataObj.type)?.(dataObj);
   } catch (err) {
     console.warn("Non-fatal: failed to set up QR code toolbar:", err);
-  }
-}
-
-/**
- * Rebuild the "go to slide" link dropdown from the current slides and select
- * the element's configured target. The dropdown is kept hidden/disabled here.
- */
-function populateLinkDropdown(dataObj) {
-  if (linkDropdown) {
-    // Clear existing options except “Open page by clicking ..”
-    linkDropdown
-      .querySelectorAll("option:not([value=''])")
-      .forEach((opt) => opt.remove());
-
-    // Populate with slides from store
-    const noLinkOpt = document.createElement("option");
-    noLinkOpt.value = "Open page by clicking .."; // numeric index
-    noLinkOpt.textContent = gettext("Open page by clicking ..");
-    linkDropdown.appendChild(noLinkOpt);
-
-    store.slides.forEach((slide, index) => {
-      const opt = document.createElement("option");
-      opt.value = index; // numeric index
-      opt.textContent = `${index + 1}: ${slide.name}`;
-      linkDropdown.appendChild(opt);
-    });
-
-    // If the element has a goToSlideIndex, select it
-    if (typeof dataObj.goToSlideIndex === "number") {
-      linkDropdown.value = dataObj.goToSlideIndex;
-    } else {
-      // If Open page by clicking .., ensure “Open page by clicking ..” (empty) is selected
-      linkDropdown.value = "Open page by clicking ..";
-    }
-
-    // Show/hide or enable/disable based on slideshowMode
-    linkDropdown.style.display = "none";
-    linkDropdown.disabled = true;
   }
 }
 
