@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Helpers for a suborganisation's single "<Suborg> - Shared Assets" branch.
 //
 // This branch holds the suborg's shared-template media and its shared media

@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Dependency-inversion seam for collaborative undo/redo.
 //
 // undoRedo.js is always loaded and must not statically import Yjs (that would

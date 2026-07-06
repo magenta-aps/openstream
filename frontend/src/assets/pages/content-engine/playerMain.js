@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Lean entry for the on-prem display player (?mode=slideshow-player), reached
 // from connect-screen / manage-displays. Like renderMain.js it renders content
 // read-only and deliberately leaves out the editor (sidebars, modals, undo/

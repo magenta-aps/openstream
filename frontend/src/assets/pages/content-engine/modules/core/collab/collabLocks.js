@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Element locking + presence via Yjs awareness (Phase 4).
 //
 // Locks are advisory and live ONLY in awareness (never in the persisted doc),

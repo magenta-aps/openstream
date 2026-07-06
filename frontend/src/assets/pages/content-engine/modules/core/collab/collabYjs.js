@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Shared Yjs helpers for the content-engine collaborative binding.
 //
 // Y.Doc structure (must match collab-server/lib/slidesDoc.js):

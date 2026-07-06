@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // All HTTP calls from the sidecar to Django live here.
 //   - authorize*: per-WebSocket-join check, with the END USER's JWT.
 //   - load* / persist*: service-to-service seed & write-back,
