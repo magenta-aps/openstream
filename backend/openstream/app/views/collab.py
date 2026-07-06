@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Endpoints supporting the collab-server sidecar (multiplayer editing).
 
 See collab-server/DESIGN.md. This module currently exposes the connection

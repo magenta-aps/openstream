@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Collaborative undo/redo backed by Y.UndoManager.
 //
 // The manager tracks only LOCAL_ORIGIN transactions (the ones this client's

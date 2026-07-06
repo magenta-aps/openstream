@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Shared "Suborg Settings" navigation.
 //
 // The manage-templates, manage-media-files and manage-categories-and-tags pages

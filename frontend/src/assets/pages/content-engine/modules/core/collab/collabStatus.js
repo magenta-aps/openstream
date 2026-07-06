@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Connection-status banner for collaborative editing. The sidecar is required
 // for editing; if the WebSocket drops, y-websocket auto-reconnects and Yjs
 // merges buffered edits on reconnect, but the user needs to know their changes

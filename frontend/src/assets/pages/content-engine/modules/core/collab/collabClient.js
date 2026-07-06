@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Owns the WebSocket connection to the collab-server sidecar: creates the
 // Y.Doc + provider for a slideshow room and exposes a "ready" promise that
 // resolves once the server has synced (and seeded) the document.

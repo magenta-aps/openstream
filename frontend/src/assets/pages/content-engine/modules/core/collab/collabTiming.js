@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Lightweight connect-timeline logger to diagnose slow room joins.
 //
 // One timeline is created per room join in collabClient.connectRoom and carried

@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Monaco editor bootstrap, isolated in its own module so the (large) monaco
 // chunk and its language workers are only pulled in when the HTML element
 // editor is actually opened. Importing this module has the side effect of

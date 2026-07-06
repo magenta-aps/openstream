@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Canonical Y.Doc <-> Django JSON conversion for a slideshow.
 //
 // Y.Doc structure (see collab-server/DESIGN.md §4):

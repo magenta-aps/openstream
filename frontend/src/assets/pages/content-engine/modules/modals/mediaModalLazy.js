@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Lazy entry point for the media modal. The modal is editor-only (replace/add
 // media, set slide background, type conversion), but several modules that open
 // it are also reachable from the read-only render path through their element

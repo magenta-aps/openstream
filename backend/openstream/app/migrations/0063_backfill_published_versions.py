@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Backfill an initial published version for every existing slideshow.
 
 Before this feature, screens read the live working copy (`slideshow_data`)

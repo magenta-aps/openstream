@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Orchestrates collaborative editing for one slideshow:
 //   connect -> (server seeds from Django) -> apply the synced doc into the
 //   store and render it -> start the two-way binding.

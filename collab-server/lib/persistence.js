@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Persistence for the collab-server, wired into y-websocket via setPersistence:
 //   - bindState  : runs when a room's Y.Doc is created -> restore + seed + watch.
 //   - writeState : runs when the last client leaves    -> final flush + cleanup.

@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Two-way binding between the local plain-JS store (store.slides) and the
 // shared Y.Doc:
 //   - Local -> Y: on any store mutation (the existing persisted-state observer),
