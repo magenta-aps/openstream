@@ -1,11 +1,7 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https: //magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { BASE_URL } from "../../../../../utils/constants";
 import { gettext, translateHTML } from "../../../../../utils/locales";
 import {
   escapeHTML,
-  shouldUseApiKeyInSlideTypeIframe,
   SKIP_SEPARATOR,
   splitSkipValuesStrict,
 } from "../../../../../utils/utils";
@@ -14,6 +10,7 @@ import {
   getDefaultSlideSettings,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils";
+import { buildDdfAuthHeaders } from "./ddfEventsShared";
 
 /**
  * @typedef {Object} DomCtx
@@ -697,28 +694,11 @@ export const DDFOpeningHoursSlideType = {
     return libraryName.toLowerCase().trim();
   },
 
-  buildAuthHeaders() {
-    const headers = {};
-    const useApiKey = shouldUseApiKeyInSlideTypeIframe();
-    const apiKey = localStorage.getItem("apiKey");
-    const token = localStorage.getItem("accessToken");
-
-    if (useApiKey && apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    } else if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    } else if (apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    }
-
-    return headers;
-  },
-
   async fetchLibrariesData() {
     if (this._municipalitiesData) return this._municipalitiesData;
 
     try {
-      const headers = this.buildAuthHeaders();
+      const headers = buildDdfAuthHeaders();
       headers["Content-Type"] = "application/json";
 
       const response = await fetch(`${BASE_URL}/api/ddf/options`, {

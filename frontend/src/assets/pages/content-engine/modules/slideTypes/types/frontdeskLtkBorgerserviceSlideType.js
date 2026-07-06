@@ -1,13 +1,11 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * frontdeskLtkBorgerserviceSlideType.js
  * Frontdesk LTK Borgerservice queue display slide type definition
  ************************************************************/
 
-import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
+  fetchSlideTypeJson,
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
@@ -30,23 +28,10 @@ export const FrontdeskLtkBorgerserviceSlideType = {
     if (this._apiKey) return this._apiKey;
 
     try {
-      const token = localStorage.getItem("accessToken");
-      const response = await fetch(
-        `${BASE_URL}/api/frontdesk_ltk_borgerservice_api_key`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
+      const data = await fetchSlideTypeJson(
+        "/api/frontdesk_ltk_borgerservice_api_key",
+        "API key",
       );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch API key: ${response.statusText}`);
-      }
-
-      const data = await response.json();
       this._apiKey = data.apiKey;
       return this._apiKey;
     } catch (error) {

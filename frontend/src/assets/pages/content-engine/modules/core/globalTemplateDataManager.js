@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -9,6 +7,7 @@ import {
   getResolutionForAspectRatio,
 } from "../../../../utils/availableAspectRatios.js";
 import { populateStoreFromTemplates } from "./templateDataManager.js";
+import { registerTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 
 function buildAuthHeaders() {
   const headers = { "Content-Type": "application/json" };
@@ -50,7 +49,13 @@ async function ensureGlobalTemplatePermissions() {
   }
 }
 
-export async function fetchAllGlobalTemplatesAndPopulateStore(
+// Allow templateDataManager.js to refresh the global template list after
+// duplicate/delete without importing this module (avoids a circular import).
+registerTemplateRefreshHandler("global", (templateIdToPreserve) =>
+  fetchAllGlobalTemplatesAndPopulateStore(templateIdToPreserve),
+);
+
+async function fetchAllGlobalTemplatesAndPopulateStore(
   templateIdToPreserve = null,
 ) {
   try {

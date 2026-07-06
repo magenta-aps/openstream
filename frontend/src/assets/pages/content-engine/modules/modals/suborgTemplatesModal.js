@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   showToast,
   token,
@@ -10,10 +8,12 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
+import { fetchAllSuborgTemplatesAndPopulateStore } from "../core/suborgTemplateDataManager.js";
 import {
-  fetchAllSuborgTemplatesAndPopulateStore,
   setResolutionFromAspectRatio,
-} from "../core/suborgTemplateDataManager.js";
+  updateResolutionModalSelection,
+  updateAspectRatioDisplay,
+} from "../core/resolutionController.js";
 import { scaleAllSlides } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { updateAllSlidesZoom } from "../utils/zoomController.js";
@@ -34,6 +34,7 @@ import {
   attachSortHandlers,
   ensureInitialTemplateSelection as ensureInitialTemplateSelectionHelper,
   initFilterCollapseIcons,
+  templateMatchesTags,
 } from "./unifiedModalHelpers.js";
 
 const modalId = "unifiedSlideModal";
@@ -73,7 +74,8 @@ function selectTemplate(template, modal) {
     renderPreviewCallback: (modal, template) =>
       renderTemplatePreview(modal, template, {
         previewSlideId: "suborg-template-preview",
-        setResolutionCallback: setResolutionFromAspectRatio,
+        setResolutionCallback: (aspectRatio) =>
+          setResolutionFromAspectRatio(aspectRatio, { syncGrid: true }),
       }),
   });
   selectedTemplate = newState.selectedTemplate;
@@ -109,13 +111,7 @@ function applyTemplateFilters(modal) {
       return false;
     }
 
-    const passesTagFilter =
-      !selectedTags.length ||
-      (template.tags || []).some((tag) => {
-        const tagId = typeof tag === "string" ? tag : String(tag.id);
-        const tagName = typeof tag === "string" ? tag : tag.name;
-        return selectedTags.includes(tagId) || selectedTags.includes(tagName);
-      });
+    const passesTagFilter = templateMatchesTags(template, selectedTags);
 
     if (!passesTagFilter) {
       return false;
@@ -213,13 +209,9 @@ function restoreResolution(resolution) {
   store.emulatedHeight = resolution.height;
   syncGridToCurrentSlide();
 
-  // Import and call the same update functions that setResolutionFromAspectRatio calls
-  setTimeout(async () => {
+  // Call the same update functions that setResolutionFromAspectRatio calls
+  setTimeout(() => {
     try {
-      // Dynamically import the functions we need to avoid circular imports
-      const { updateResolutionModalSelection, updateAspectRatioDisplay } =
-        await import("../core/suborgTemplateDataManager.js");
-
       updateResolutionModalSelection(resolution.width, resolution.height);
       updateAspectRatioDisplay();
       scaleAllSlides();

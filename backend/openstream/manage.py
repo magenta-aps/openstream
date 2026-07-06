@@ -1,7 +1,5 @@
 #!/usr/bin/env python
 
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 
 """Django's command-line utility for administrative tasks."""
 import os

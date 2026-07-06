@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { translateHTML } from "../../utils/locales";
 import {
@@ -26,9 +24,11 @@ import {
   createUploadEditModals,
   handleEditSubmit,
   handleUploadSubmit,
+  initPatternToggleButtons,
   refreshCategories,
   refreshModalTags,
   removeTagFromMedia,
+  renderMediaPreviewContent,
   syncFileTitleAndInput,
   updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModal.js";
@@ -474,20 +474,7 @@ function openEditMediaModal() {
 }
 
 function openPreviewMediaModal() {
-  if (
-    videoExtensionsList.includes(
-      currentlyEditingMedia["file_type"]?.toLowerCase(),
-    )
-  ) {
-    previewContainer.innerHTML = `
-      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
-        <source src="${currentlyEditingMedia["file_url"]}" type="video/${currentlyEditingMedia["file_type"]?.toLowerCase()}">
-        ${gettext("Your browser does not support the video tag.")}
-      </video>`;
-  } else {
-    previewContainer.innerHTML = `
-      <img src="${currentlyEditingMedia["file_url"]}" alt="${currentlyEditingMedia["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
-  }
+  renderMediaPreviewContent(previewContainer, currentlyEditingMedia);
 
   bsPreviewModal.show();
 }
@@ -531,36 +518,7 @@ function initEventListeners() {
   titleInput?.addEventListener("input", updateFilteringDebounce);
 
   // Background Pattern on Media preview (in mediaGrid and media_preview_modal) Toggle Buttons
-  const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
-  const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
-
-  lightPatternBtns?.forEach((btn) => {
-    btn.addEventListener("change", () => {
-      if (btn.checked) {
-        mediaGrid?.classList.remove("checkerboard-dark");
-        mediaGrid?.classList.add("checkerboard-light");
-        previewContainer?.classList.remove("checkerboard-dark");
-        previewContainer?.classList.add("checkerboard-light");
-
-        // Make every lightPattern button be checked
-        lightPatternBtns.forEach((b) => (b.checked = true));
-      }
-    });
-  });
-
-  darkPatternBtns?.forEach((btn) => {
-    btn.addEventListener("change", () => {
-      if (btn.checked) {
-        mediaGrid?.classList.remove("checkerboard-light");
-        mediaGrid?.classList.add("checkerboard-dark");
-        previewContainer?.classList.remove("checkerboard-light");
-        previewContainer?.classList.add("checkerboard-dark");
-
-        // Make every darkPattern button be checked
-        darkPatternBtns.forEach((b) => (b.checked = true));
-      }
-    });
-  });
+  initPatternToggleButtons(mediaGrid, previewContainer);
 }
 
 // ============ FILTER FUNCTIONS ============

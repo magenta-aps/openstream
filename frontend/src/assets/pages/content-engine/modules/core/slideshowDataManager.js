@@ -1,15 +1,13 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
+import { renderHooks } from "./renderHooks.js";
 import {
   autoHyphenate,
   selectedBranchID,
   showToast,
   token,
 } from "../../../../utils/utils.js";
-import { openAddSlideModal } from "./addSlide.js";
+import { openAddSlideModal } from "../modals/unifiedTemplateBrowser.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import {
@@ -18,6 +16,7 @@ import {
 } from "./persistedStateObserver.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
+import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
 import {
   SPECIAL_SAVE_ENABLED,
   resolveSlidesForSpecialSave,
@@ -76,11 +75,6 @@ export async function fetchSlideshow(slideshowId) {
         store.slides.forEach((s) => {
           if (!s.undoStack) s.undoStack = [];
           if (!s.redoStack) s.redoStack = [];
-        });
-
-        store.slides.forEach((s) => {
-          if (!s.undoStack) s.undoStack = [];
-          if (!s.redoStack) s.redoStack = [];
 
           // --> ADDED: Default activation properties <--
           if (typeof s.activationEnabled === "undefined") {
@@ -104,27 +98,7 @@ export async function fetchSlideshow(slideshowId) {
 
         // Restore html, css, js fields for HTML elements from the combined content
         store.slides.forEach((slide) => {
-          slide.elements.forEach((element) => {
-            if (element.type === "html" && element.content) {
-              try {
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(
-                  element.content,
-                  "text/html",
-                );
-                element.html = doc.body.innerHTML.trim();
-                const styleEl = doc.querySelector("style");
-                element.css = styleEl ? styleEl.textContent : "";
-                const scriptEl = doc.querySelector("script");
-                element.js = scriptEl ? scriptEl.textContent : "";
-              } catch (e) {
-                console.error("Failed to parse HTML element content", e);
-                element.html = element.html || "";
-                element.css = element.css || "";
-                element.js = element.js || "";
-              }
-            }
-          });
+          slide.elements.forEach((element) => splitHtmlElementContent(element));
         });
 
         await registerFontsFromSlides(store.slides);
@@ -160,7 +134,7 @@ export async function fetchSlideshow(slideshowId) {
         }, 100); // Small delay to ensure DOM is ready
       }
 
-      updateSlideSelector();
+      renderHooks.updateSlideSelector();
     } finally {
       resumePersistedNotifications();
     }

@@ -1,10 +1,5 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../utils/constants";
+import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 import { translateHTML, gettext } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
 
@@ -118,6 +113,69 @@ async function createScreen() {
 }
 
 /**
+ * Build the open-screen redirect URL for an assigned screen.
+ */
+function buildRedirectUrl(checkScreenId) {
+  return (
+    `/open-screen?displayWebsiteId=${checkScreenId}&apiKey=${apiKey}&mode=slideshow-player` +
+    `${hostname ? `&hostname=${hostname}` : ""}` +
+    `${uid ? `&uid=${uid}` : ""}`
+  );
+}
+
+/**
+ * Handle a 200-OK response from the group-assignment check.
+ * Returns true when a redirect is triggered, false otherwise.
+ */
+async function handleOkResponse(response, checkScreenId) {
+  const data = await parseJsonSafe(response);
+  if (data && data.__rawText) {
+    console.warn(
+      "checkForGroupAssignment: server returned non-JSON response:",
+      data.__rawText,
+    );
+    // Treat as not assigned so we show registration and continue polling
+    return false;
+  }
+  if (data && data.groupId) {
+    // Redirect to the open-screen URL when a group is assigned.
+    window.location.href = buildRedirectUrl(checkScreenId);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Handle a 404 response: the stored screenId is stale.
+ * Creates a new screen, updates the module-level screenId, and shows registration.
+ */
+async function handleStaleScreen() {
+  // Screen not found — stale screenId (e.g. from a different branch in localStorage).
+  // Create a new screen and update the module-level screenId so subsequent SSE
+  // calls use the correct id instead of the stale one.
+  const newScreenId = await createScreen();
+  screenId = newScreenId;
+  localStorage.setItem("screenId", newScreenId);
+  showRegistration(newScreenId);
+  return false;
+}
+
+/**
+ * Handle an unexpected (non-ok, non-404) response: log and throw.
+ */
+async function handleErrorResponse(response) {
+  const parsed = await parseJsonSafe(response);
+  const raw =
+    parsed && parsed.__rawText
+      ? parsed.__rawText
+      : JSON.stringify(parsed || {});
+  console.error("checkForGroupAssignment failed (raw):", raw);
+  const message =
+    parsed && parsed.error ? parsed.error : `HTTP ${response.status}`;
+  throw new Error(message);
+}
+
+/**
  * Check if screen is assigned to a group
  */
 async function checkForGroupAssignment(checkScreenId) {
@@ -131,41 +189,11 @@ async function checkForGroupAssignment(checkScreenId) {
     const response = await fetch(checkUrl.toString(), { method: "GET" });
 
     if (response.ok) {
-      const data = await parseJsonSafe(response);
-      if (data && data.__rawText) {
-        console.warn(
-          "checkForGroupAssignment: server returned non-JSON response:",
-          data.__rawText,
-        );
-        // Treat as not assigned so we show registration and continue polling
-        return false;
-      }
-
-      if (data && data.groupId) {
-        // Redirect to the open-screen URL when a group is assigned.
-        window.location.href = `/open-screen?displayWebsiteId=${checkScreenId}&apiKey=${apiKey}&mode=slideshow-player${hostname ? `&hostname=${hostname}` : ""}${uid ? `&uid=${uid}` : ""}`;
-        return true;
-      }
-      return false;
+      return await handleOkResponse(response, checkScreenId);
     } else if (response.status === 404) {
-      // Screen not found — stale screenId (e.g. from a different branch in localStorage).
-      // Create a new screen and update the module-level screenId so subsequent SSE
-      // calls use the correct id instead of the stale one.
-      const newScreenId = await createScreen();
-      screenId = newScreenId;
-      localStorage.setItem("screenId", newScreenId);
-      showRegistration(newScreenId);
-      return false;
+      return await handleStaleScreen();
     } else {
-      const parsed = await parseJsonSafe(response);
-      const raw =
-        parsed && parsed.__rawText
-          ? parsed.__rawText
-          : JSON.stringify(parsed || {});
-      console.error("checkForGroupAssignment failed (raw):", raw);
-      const message =
-        parsed && parsed.error ? parsed.error : `HTTP ${response.status}`;
-      throw new Error(message);
+      return await handleErrorResponse(response);
     }
   } catch (error) {
     console.error("Error checking group assignment:", error);
@@ -208,16 +236,9 @@ async function initializeScreen() {
 }
 
 function initLiveReload() {
-  console.log("Initializing live reload via SSE");
-  // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = createLiveReloadEventSource();
 
-  // Check connection status
-  eventSource.onopen = () => {
-    console.log("[sse] connection established at", new Date().toISOString());
-  };
-
-  // 2. Listen for the "custom-event" sent by channel.broadcast()
+  // Listen for the "custom-event" sent by channel.broadcast()
   eventSource.addEventListener("custom-event", (event) => {
     const data = JSON.parse(event.data);
 
@@ -229,11 +250,6 @@ function initLiveReload() {
       checkForGroupAssignment(screenId);
     }
   });
-
-  // Handle errors (like server going down)
-  eventSource.onerror = (err) => {
-    console.error("[sse] error", err);
-  };
 }
 
 // Start the initialization process when the page loads

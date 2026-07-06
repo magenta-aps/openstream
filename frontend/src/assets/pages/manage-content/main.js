@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
@@ -19,6 +17,7 @@ import {
   setupDeleteConfirmation,
   initOrgUrlRouting,
   createUrl,
+  getSelectedTagIds,
 } from "../../utils/utils";
 
 updateNavbarUsername();
@@ -34,6 +33,7 @@ import {
   findAspectRatioValueByDimensions,
   getAspectRatiosByOrientation,
   getResolutionForAspectRatio,
+  setResolutionOptionDataAttributes,
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 
@@ -239,16 +239,8 @@ let currentlyEditingSlideshowId = null;
 /* =============================================================================
    1) Initialization: fetch data, set up event listeners
 ============================================================================= */
-document.addEventListener("DOMContentLoaded", async () => {
-  initOrgUrlRouting();
-  initSignOutButton();
-  categoriesList = await fetchCategories();
-  await fetchTags();
-  await fetchAllSlideshows();
 
-  renderSidebarFilters();
-  applySearchFilterSort();
-
+function setupSearchAndSortListeners() {
   searchInput.addEventListener("input", (e) => {
     rawSearchQuery = normalizeSearchTerm(e.target.value);
     searchQuery = rawSearchQuery.toLowerCase();
@@ -262,7 +254,171 @@ document.addEventListener("DOMContentLoaded", async () => {
   thCategory.addEventListener("click", () => handleSortClick("category"));
   thTags.addEventListener("click", () => handleSortClick("tags"));
   thAspect?.addEventListener("click", () => handleSortClick("aspect_ratio"));
+}
 
+function renderAspectRatioSelection() {
+  const containers = document.querySelectorAll(".js-aspect-ratio-options");
+
+  containers.forEach((container) => {
+    const orientation = container.getAttribute("data-orientation");
+    let ratios;
+    if (orientation === ORIENTATION.LANDSCAPE) {
+      ratios = getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
+    } else if (orientation === ORIENTATION.PORTRAIT) {
+      ratios = getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
+    } else if (orientation === ORIENTATION.SQUARE) {
+      ratios = getAspectRatiosByOrientation(ORIENTATION.SQUARE);
+    } else {
+      ratios = DISPLAYABLE_ASPECT_RATIOS;
+    }
+
+    container.innerHTML = "";
+
+    ratios.forEach((ratio) => {
+      const wrapper = document.createElement("div");
+      wrapper.className =
+        "resolution-option-wrapper d-flex flex-column align-items-center";
+
+      if (ratio.note) {
+        const note = document.createElement("div");
+        note.className =
+          "resolution-option-note text-darker-gray small text-center";
+        note.textContent = ratio.note;
+        wrapper.appendChild(note);
+      }
+
+      const option = document.createElement("div");
+      option.className =
+        "create-resolution-option d-flex justify-content-center align-items-center border border-gray rounded-1 bg-white fs-6";
+      setResolutionOptionDataAttributes(option, ratio);
+      option.style.width = `${ratio.smallMenuPreviewWidth}px`;
+      option.style.height = `${ratio.smallMenuPreviewHeight}px`;
+      option.title = ratio.label;
+      option.textContent = ratio.value;
+
+      wrapper.appendChild(option);
+      container.appendChild(wrapper);
+
+      wrapper.addEventListener("click", (event) => {
+        if (event.target !== option) {
+          option.click();
+        }
+      });
+    });
+
+    // Hide the entire aspect ratio section if there are no ratios to display
+    const aspectRatioContainer = container.closest(".js-aspect-ratio-options");
+    if (aspectRatioContainer) {
+      aspectRatioContainer.classList.toggle("d-none", ratios.length === 0);
+    }
+  });
+}
+
+function initializeAspectRatioSelection(aspectRatioRef) {
+  const aspectRatioOptions = document.querySelectorAll(
+    ".create-resolution-option",
+  );
+
+  aspectRatioOptions.forEach((option) => {
+    option.addEventListener("click", () => {
+      // Remove active class from all options
+      aspectRatioOptions.forEach((opt) => {
+        opt.classList.remove("active");
+        opt.querySelector("i")?.remove();
+      });
+
+      // Add active class to clicked option
+      option.classList.add("active");
+      const checkedIcon = document.createElement("i");
+      checkedIcon.className = "material-symbols-outlined me-1 fs-5";
+      checkedIcon.textContent = "check_circle";
+      option.insertBefore(checkedIcon, option.firstChild);
+
+      // Store selected aspect ratio
+      aspectRatioRef.value = {
+        width: parseInt(option.getAttribute("data-width")),
+        height: parseInt(option.getAttribute("data-height")),
+        ratio: option.getAttribute("data-ratio"),
+      };
+    });
+  });
+}
+
+function resetAspectRatioSelection(aspectRatioRef) {
+  document.querySelectorAll(".create-resolution-option").forEach((opt) => {
+    opt.classList.remove("active");
+    opt.querySelector("i")?.remove();
+  });
+  aspectRatioRef.value = null;
+}
+
+function openCreateSlideshowModal(
+  aspectRatioRef,
+  createSlideshowName,
+  createSlideshowMode,
+  createSlideshowCategory,
+  createSlideshowModal,
+) {
+  createSlideshowName.value =
+    gettext("New content") + ` ${allSlideshows.length + 1}`;
+  setTimeout(() => {
+    createSlideshowName.focus();
+  }, 500); // Focus on name input after modal opens
+
+  createSlideshowMode.value = "slideshow";
+
+  // Reset aspect ratio selection - default to configured default
+  resetAspectRatioSelection(aspectRatioRef);
+  const defaultOption = document.querySelector(
+    `.create-resolution-option[data-ratio="${DEFAULT_ASPECT_RATIO}"]`,
+  );
+  if (defaultOption) {
+    defaultOption.classList.add("active");
+    // Add icon to indicate selection
+    const checkedIcon = document.createElement("i");
+    checkedIcon.className = "material-symbols-outlined me-1 fs-5";
+    checkedIcon.textContent = "check_circle";
+
+    defaultOption.insertBefore(checkedIcon, defaultOption.firstChild);
+    aspectRatioRef.value = {
+      width: parseInt(defaultOption.getAttribute("data-width")),
+      height: parseInt(defaultOption.getAttribute("data-height")),
+      ratio: defaultOption.getAttribute("data-ratio"),
+    };
+  } else {
+    const resolution = getResolutionForAspectRatio(DEFAULT_ASPECT_RATIO);
+    aspectRatioRef.value = {
+      width: resolution.width,
+      height: resolution.height,
+      ratio: DEFAULT_ASPECT_RATIO,
+    };
+  }
+
+  createSlideshowCategory.innerHTML = "";
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "";
+  noneOpt.textContent = "(" + gettext("Nothing selected") + ")";
+  noneOpt.className = "text-darker-gray";
+  createSlideshowCategory.appendChild(noneOpt);
+
+  categoriesList.forEach((cat) => {
+    const opt = document.createElement("option");
+    opt.value = cat.id;
+    opt.textContent = cat.name;
+    createSlideshowCategory.appendChild(opt);
+  });
+
+  // Initialize tags dropdown
+  initializeMultiSelectDropdown(
+    tagsList,
+    "tagsDropdownBtn",
+    "tagsDropdownMenu",
+  );
+
+  createSlideshowModal.show();
+}
+
+function initCreateSlideshowModal(aspectRatioRef) {
   const createSlideshowModalEl = document.getElementById(
     "createSlideshowModal",
   );
@@ -275,10 +431,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     "createSlideshowCategory",
   );
 
-  // Initialize aspect ratio selection
-  let selectedAspectRatio = null;
   renderAspectRatioSelection();
-  initializeAspectRatioSelection();
+  initializeAspectRatioSelection(aspectRatioRef);
 
   createSlideshowMode.addEventListener("input", (e) => {
     document
@@ -287,194 +441,42 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   createSlideshowButton.addEventListener("click", () => {
-    openCreateSlideshowModal();
+    openCreateSlideshowModal(
+      aspectRatioRef,
+      createSlideshowName,
+      createSlideshowMode,
+      createSlideshowCategory,
+      createSlideshowModal,
+    );
   });
 
-  function openCreateSlideshowModal() {
-    {
-      createSlideshowName.value =
-        gettext("New content") + ` ${allSlideshows.length + 1}`;
-      setTimeout(() => {
-        createSlideshowName.focus();
-      }, 500); // Focus on name input after modal opens
-
-      createSlideshowMode.value = "slideshow";
-
-      // Reset aspect ratio selection - default to configured default
-      resetAspectRatioSelection();
-      const defaultOption = document.querySelector(
-        `.create-resolution-option[data-ratio="${DEFAULT_ASPECT_RATIO}"]`,
-      );
-      if (defaultOption) {
-        defaultOption.classList.add("active");
-        // Add icon to indicate selection
-        const checkedIcon = document.createElement("i");
-        checkedIcon.className = "material-symbols-outlined me-1 fs-5";
-        checkedIcon.textContent = "check_circle";
-
-        defaultOption.insertBefore(checkedIcon, defaultOption.firstChild);
-        selectedAspectRatio = {
-          width: parseInt(defaultOption.getAttribute("data-width")),
-          height: parseInt(defaultOption.getAttribute("data-height")),
-          ratio: defaultOption.getAttribute("data-ratio"),
-        };
-      } else {
-        const resolution = getResolutionForAspectRatio(DEFAULT_ASPECT_RATIO);
-        selectedAspectRatio = {
-          width: resolution.width,
-          height: resolution.height,
-          ratio: DEFAULT_ASPECT_RATIO,
-        };
-      }
-
-      createSlideshowCategory.innerHTML = "";
-      const noneOpt = document.createElement("option");
-      noneOpt.value = "";
-      noneOpt.textContent = "(" + gettext("Nothing selected") + ")";
-      noneOpt.className = "text-darker-gray";
-      createSlideshowCategory.appendChild(noneOpt);
-
-      categoriesList.forEach((cat) => {
-        const opt = document.createElement("option");
-        opt.value = cat.id;
-        opt.textContent = cat.name;
-        createSlideshowCategory.appendChild(opt);
-      });
-
-      // Initialize tags dropdown
-      initializeMultiSelectDropdown(
-        tagsList,
-        "tagsDropdownBtn",
-        "tagsDropdownMenu",
-      );
-
-      createSlideshowModal.show();
-    }
-  }
-
   if (queryParams.createSlideshow === "true") {
-    openCreateSlideshowModal();
-  }
-
-  function renderAspectRatioSelection() {
-    const containers = document.querySelectorAll(".js-aspect-ratio-options");
-
-    containers.forEach((container) => {
-      const orientation = container.getAttribute("data-orientation");
-      let ratios;
-      if (orientation === ORIENTATION.LANDSCAPE) {
-        ratios = getAspectRatiosByOrientation(ORIENTATION.LANDSCAPE);
-      } else if (orientation === ORIENTATION.PORTRAIT) {
-        ratios = getAspectRatiosByOrientation(ORIENTATION.PORTRAIT);
-      } else if (orientation === ORIENTATION.SQUARE) {
-        ratios = getAspectRatiosByOrientation(ORIENTATION.SQUARE);
-      } else {
-        ratios = DISPLAYABLE_ASPECT_RATIOS;
-      }
-
-      container.innerHTML = "";
-
-      ratios.forEach((ratio) => {
-        const wrapper = document.createElement("div");
-        wrapper.className =
-          "resolution-option-wrapper d-flex flex-column align-items-center";
-
-        if (ratio.note) {
-          const note = document.createElement("div");
-          note.className =
-            "resolution-option-note text-darker-gray small text-center";
-          note.textContent = ratio.note;
-          wrapper.appendChild(note);
-        }
-
-        const option = document.createElement("div");
-        option.className =
-          "create-resolution-option d-flex justify-content-center align-items-center border border-gray rounded-1 bg-white fs-6";
-        option.setAttribute("data-width", ratio.width);
-        option.setAttribute("data-height", ratio.height);
-        option.setAttribute("data-ratio", ratio.value);
-        option.setAttribute(
-          "data-small-preview-width",
-          ratio.smallMenuPreviewWidth,
-        );
-        option.setAttribute(
-          "data-small-preview-height",
-          ratio.smallMenuPreviewHeight,
-        );
-        option.setAttribute(
-          "data-medium-preview-width",
-          ratio.mediumMenuPreviewWidth,
-        );
-        option.setAttribute(
-          "data-medium-preview-height",
-          ratio.mediumMenuPreviewHeight,
-        );
-        option.style.width = `${ratio.smallMenuPreviewWidth}px`;
-        option.style.height = `${ratio.smallMenuPreviewHeight}px`;
-        option.title = ratio.label;
-        option.textContent = ratio.value;
-
-        wrapper.appendChild(option);
-        container.appendChild(wrapper);
-
-        wrapper.addEventListener("click", (event) => {
-          if (event.target !== option) {
-            option.click();
-          }
-        });
-      });
-
-      // Hide the entire aspect ratio section if there are no ratios to display
-      const aspectRatioContainer = container.closest(
-        ".js-aspect-ratio-options",
-      );
-      if (aspectRatioContainer) {
-        aspectRatioContainer.classList.toggle("d-none", ratios.length === 0);
-      }
-    });
-  }
-
-  function initializeAspectRatioSelection() {
-    const aspectRatioOptions = document.querySelectorAll(
-      ".create-resolution-option",
+    openCreateSlideshowModal(
+      aspectRatioRef,
+      createSlideshowName,
+      createSlideshowMode,
+      createSlideshowCategory,
+      createSlideshowModal,
     );
-
-    aspectRatioOptions.forEach((option) => {
-      option.addEventListener("click", () => {
-        // Remove active class from all options
-        aspectRatioOptions.forEach((opt) => {
-          opt.classList.remove("active");
-          opt.querySelector("i")?.remove();
-        });
-
-        // Add active class to clicked option
-        option.classList.add("active");
-        const checkedIcon = document.createElement("i");
-        checkedIcon.className = "material-symbols-outlined me-1 fs-5";
-        checkedIcon.textContent = "check_circle";
-        option.insertBefore(checkedIcon, option.firstChild);
-
-        // Store selected aspect ratio
-        selectedAspectRatio = {
-          width: parseInt(option.getAttribute("data-width")),
-          height: parseInt(option.getAttribute("data-height")),
-          ratio: option.getAttribute("data-ratio"),
-        };
-      });
-    });
   }
 
-  function resetAspectRatioSelection() {
-    document.querySelectorAll(".create-resolution-option").forEach((opt) => {
-      opt.classList.remove("active");
-      opt.querySelector("i")?.remove();
-    });
-    selectedAspectRatio = null;
-  }
+  return {
+    createSlideshowForm,
+    createSlideshowName,
+    createSlideshowMode,
+    createSlideshowCategory,
+    createSlideshowModal,
+  };
+}
 
-  categoryForm.addEventListener("submit", handleCategoryFormSubmit);
-  tagsForm.addEventListener("submit", handleTagsFormSubmit);
-
+function initCreateSlideshowFormSubmit(
+  createSlideshowForm,
+  createSlideshowName,
+  createSlideshowMode,
+  createSlideshowCategory,
+  createSlideshowModal,
+  aspectRatioRef,
+) {
   const slideshowCreatedModalEl = document.getElementById(
     "slideshowCreatedModal",
   );
@@ -494,22 +496,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     const categoryValue = createSlideshowCategory.value;
     const category_id = categoryValue ? parseInt(categoryValue, 10) : null;
 
-    const tag_ids = [];
-    const tagCheckboxes = document.querySelectorAll(
-      ".dropdownCheckboxesContainer input[type='checkbox']",
-    );
-    tagCheckboxes.forEach((cb) => {
-      if (cb.checked) {
-        tag_ids.push(parseInt(cb.dataset.valueId, 10));
-      }
-    });
+    const tag_ids = getSelectedTagIds();
 
     if (!name) {
       showToast(gettext("Please provide a slideshow name."), "Info");
       return;
     }
 
-    if (!selectedAspectRatio) {
+    if (!aspectRatioRef.value) {
       showToast(gettext("Please select an aspect ratio."), "Info");
       return;
     }
@@ -517,8 +511,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const bodyData = {
       name,
       mode,
-      preview_width: selectedAspectRatio.width,
-      preview_height: selectedAspectRatio.height,
+      preview_width: aspectRatioRef.value.width,
+      preview_height: aspectRatioRef.value.height,
     };
     if (category_id) {
       bodyData.category_id = category_id;
@@ -569,6 +563,43 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast(err.message, "Error");
     }
   });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  initOrgUrlRouting();
+  initSignOutButton();
+  categoriesList = await fetchCategories();
+  await fetchTags();
+  await fetchAllSlideshows();
+
+  renderSidebarFilters();
+  applySearchFilterSort();
+
+  setupSearchAndSortListeners();
+
+  // aspectRatioRef is a mutable container so helpers can read/write the
+  // selected aspect ratio without needing to return it through the call stack.
+  const aspectRatioRef = { value: null };
+
+  const {
+    createSlideshowForm,
+    createSlideshowName,
+    createSlideshowMode,
+    createSlideshowCategory,
+    createSlideshowModal,
+  } = initCreateSlideshowModal(aspectRatioRef);
+
+  categoryForm.addEventListener("submit", handleCategoryFormSubmit);
+  tagsForm.addEventListener("submit", handleTagsFormSubmit);
+
+  initCreateSlideshowFormSubmit(
+    createSlideshowForm,
+    createSlideshowName,
+    createSlideshowMode,
+    createSlideshowCategory,
+    createSlideshowModal,
+    aspectRatioRef,
+  );
 });
 
 async function fetchCategories() {
@@ -683,36 +714,7 @@ function applySearchFilterSort() {
     filtered = reorderSlideshowsByQuery(filtered, rawSearchQuery);
   } else {
     filtered.sort((a, b) => {
-      let valA;
-      let valB;
-      if (sortBy === "tags") {
-        const aCount = a.tags?.length || 0;
-        const bCount = b.tags?.length || 0;
-        if (aCount !== bCount) {
-          valA = aCount;
-          valB = bCount;
-        } else {
-          valA = a.tags?.map((t) => t.name.toLowerCase()).join(",") || "";
-          valB = b.tags?.map((t) => t.name.toLowerCase()).join(",") || "";
-        }
-      } else if (sortBy === "category") {
-        valA = a.category?.name?.toLowerCase() || "";
-        valB = b.category?.name?.toLowerCase() || "";
-      } else if (sortBy === "aspect_ratio") {
-        // We want a stable sort by numeric ratio (width/height) if available, otherwise fallback to string
-        const aW = a.preview_width || 0;
-        const aH = a.preview_height || 0;
-        const bW = b.preview_width || 0;
-        const bH = b.preview_height || 0;
-        const aRatio = aW && aH ? aW / aH : 0;
-        const bRatio = bW && bH ? bW / bH : 0;
-        valA = String(aRatio).toLowerCase();
-        valB = String(bRatio).toLowerCase();
-      } else {
-        valA = a[sortBy]?.toLowerCase() || "";
-        valB = b[sortBy]?.toLowerCase() || "";
-      }
-
+      const [valA, valB] = getSlideshowSortValues(a, b, sortBy);
       if (valA < valB) return sortDir === "asc" ? -1 : 1;
       if (valA > valB) return sortDir === "asc" ? 1 : -1;
       return 0;
@@ -721,6 +723,52 @@ function applySearchFilterSort() {
 
   renderSlideshowsTable(filtered);
   updateSortIndicators(skipSorting);
+}
+
+/**
+ * Compute the comparable [valA, valB] pair for two slideshows under the active
+ * sort column (tags by count then name, category, numeric aspect ratio, or a
+ * lowercased string field).
+ */
+/** Sort key for the tags column: by tag count, tie-broken by joined tag names. */
+function getTagsSortValues(a, b) {
+  const aCount = a.tags?.length || 0;
+  const bCount = b.tags?.length || 0;
+  if (aCount !== bCount) {
+    return [aCount, bCount];
+  }
+  return [
+    a.tags?.map((t) => t.name.toLowerCase()).join(",") || "",
+    b.tags?.map((t) => t.name.toLowerCase()).join(",") || "",
+  ];
+}
+
+/** Sort key for the aspect-ratio column: numeric width/height ratio as a string. */
+function getAspectRatioSortValues(a, b) {
+  // We want a stable sort by numeric ratio (width/height) if available, otherwise fallback to string
+  const aW = a.preview_width || 0;
+  const aH = a.preview_height || 0;
+  const bW = b.preview_width || 0;
+  const bH = b.preview_height || 0;
+  const aRatio = aW && aH ? aW / aH : 0;
+  const bRatio = bW && bH ? bW / bH : 0;
+  return [String(aRatio).toLowerCase(), String(bRatio).toLowerCase()];
+}
+
+function getSlideshowSortValues(a, b, sortBy) {
+  if (sortBy === "tags") {
+    return getTagsSortValues(a, b);
+  }
+  if (sortBy === "category") {
+    return [
+      a.category?.name?.toLowerCase() || "",
+      b.category?.name?.toLowerCase() || "",
+    ];
+  }
+  if (sortBy === "aspect_ratio") {
+    return getAspectRatioSortValues(a, b);
+  }
+  return [a[sortBy]?.toLowerCase() || "", b[sortBy]?.toLowerCase() || ""];
 }
 
 function updateSortIndicators(onlyReset) {

@@ -1,10 +1,34 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { selectElement } from "./elementSelector.js";
 import { getDragSnapSteps } from "../config/gridConfig.js";
+
+/**
+ * Convert a pointer event into grid coordinates relative to the element's
+ * parent, accounting for the current preview scale.
+ */
+function getPointerGridPosition(e, el) {
+  const containerRect = el.parentElement.getBoundingClientRect();
+
+  const mouseX = Math.floor(
+    (e.clientX - containerRect.left) / store.currentScale,
+  );
+  const mouseY = Math.floor(
+    (e.clientY - containerRect.top) / store.currentScale,
+  );
+  return { mouseX, mouseY };
+}
+
+/**
+ * Persist the element's current inline geometry back onto its data object.
+ */
+function commitGridGeometry(el, dataObj) {
+  dataObj.gridX = parseInt(el.style.left) || 0;
+  dataObj.gridY = parseInt(el.style.top) || 0;
+  dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
+  dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+}
 
 export function makeDraggable(el, dataObj) {
   let initialOffsetX, initialOffsetY;
@@ -23,14 +47,7 @@ export function makeDraggable(el, dataObj) {
     e.preventDefault();
     startX = e.clientX;
     startY = e.clientY;
-    const containerRect = el.parentElement.getBoundingClientRect();
-
-    const mouseX = Math.floor(
-      (e.clientX - containerRect.left) / store.currentScale,
-    );
-    const mouseY = Math.floor(
-      (e.clientY - containerRect.top) / store.currentScale,
-    );
+    const { mouseX, mouseY } = getPointerGridPosition(e, el);
     const currentLeft = parseInt(el.style.left) || 0;
     const currentTop = parseInt(el.style.top) || 0;
     initialOffsetX = mouseX - currentLeft;
@@ -51,14 +68,7 @@ export function makeDraggable(el, dataObj) {
         hasDragged = true;
       }
     }
-    const containerRect = el.parentElement.getBoundingClientRect();
-
-    const mouseX = Math.floor(
-      (e.clientX - containerRect.left) / store.currentScale,
-    );
-    const mouseY = Math.floor(
-      (e.clientY - containerRect.top) / store.currentScale,
-    );
+    const { mouseX, mouseY } = getPointerGridPosition(e, el);
     let newX = mouseX - initialOffsetX;
     let newY = mouseY - initialOffsetY;
 
@@ -121,10 +131,7 @@ export function makeDraggable(el, dataObj) {
     }
 
     if (hasDragged) {
-      dataObj.gridX = parseInt(el.style.left) || 0;
-      dataObj.gridY = parseInt(el.style.top) || 0;
-      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
-      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+      commitGridGeometry(el, dataObj);
 
       requestAnimationFrame(() => {
         if (document.body.contains(el)) {
@@ -152,27 +159,21 @@ export function makeDraggable(el, dataObj) {
   }
 }
 
-export function makeResizable(el, dataObj, options = {}) {
-  const handles = Array.isArray(el._resizeHandles)
-    ? el._resizeHandles
-    : el._resizeHandle
-      ? [el._resizeHandle]
-      : Array.from(el.querySelectorAll(".resize-handle"));
+/**
+ * Collect the resize handle elements attached to `el` using the same priority
+ * order that makeResizable has always used.
+ */
+function collectResizeHandles(el) {
+  if (Array.isArray(el._resizeHandles)) return el._resizeHandles;
+  if (el._resizeHandle) return [el._resizeHandle];
+  return Array.from(el.querySelectorAll(".resize-handle"));
+}
 
-  if (!handles.length) return;
-
-  let animationFrameId = null;
-  let startX,
-    startY,
-    startWidth,
-    startHeight,
-    startLeft,
-    startTop,
-    startRight,
-    startBottom,
-    activeDirection;
-  let hasResized = false;
-
+/**
+ * Return getters for the element's current inline geometry, falling back to
+ * the dataObj values when the inline style is absent.
+ */
+function makeGeometryGetters(el, dataObj) {
   const getCurrentLeft = () => {
     const parsed = parseInt(el.style.left, 10);
     return Number.isFinite(parsed) ? parsed : dataObj.gridX || 0;
@@ -193,6 +194,18 @@ export function makeResizable(el, dataObj, options = {}) {
     return Number.isFinite(parsed) ? parsed : dataObj.gridHeight || 1;
   };
 
+  return { getCurrentLeft, getCurrentTop, getCurrentWidth, getCurrentHeight };
+}
+
+/**
+ * Build the three mouse-event handlers (initResize / resizeElement / stopResize)
+ * that share the mutable drag-state object `ds`.  Returns them as a plain
+ * object so makeResizable can bind them to the handles.
+ */
+function makeResizeHandlers(el, dataObj, options, ds) {
+  const { getCurrentLeft, getCurrentTop, getCurrentWidth, getCurrentHeight } =
+    makeGeometryGetters(el, dataObj);
+
   function initResize(e, direction) {
     // Prevent resizing if element is locked
     if (isElementLocked(dataObj)) {
@@ -202,111 +215,139 @@ export function makeResizable(el, dataObj, options = {}) {
 
     e.stopPropagation();
     e.preventDefault();
-    startX = e.clientX;
-    startY = e.clientY;
-    startWidth = getCurrentWidth();
-    startHeight = getCurrentHeight();
-    startLeft = getCurrentLeft();
-    startTop = getCurrentTop();
-    startRight = startLeft + startWidth;
-    startBottom = startTop + startHeight;
-    activeDirection = direction || "se";
-    hasResized = false;
+    ds.startX = e.clientX;
+    ds.startY = e.clientY;
+    ds.startWidth = getCurrentWidth();
+    ds.startHeight = getCurrentHeight();
+    ds.startLeft = getCurrentLeft();
+    ds.startTop = getCurrentTop();
+    ds.startRight = ds.startLeft + ds.startWidth;
+    ds.startBottom = ds.startTop + ds.startHeight;
+    ds.activeDirection = direction || "se";
+    ds.hasResized = false;
     document.addEventListener("mousemove", resizeElement);
     document.addEventListener("mouseup", stopResize);
   }
 
-  function resizeElement(e) {
-    if (animationFrameId) {
-      cancelAnimationFrame(animationFrameId);
+  // Resize by the pointer delta along the active edge(s) and clamp to the
+  // canvas. `snapping` enables the keep-inside-canvas clamps.
+  function computeRawResize(deltaX, deltaY, snapping, minHeight) {
+    let newLeft = ds.startLeft;
+    let newTop = ds.startTop;
+    let newWidth = ds.startWidth;
+    let newHeight = ds.startHeight;
+
+    if (ds.activeDirection.includes("e")) {
+      newWidth = Math.max(1, ds.startWidth + deltaX);
+      if (snapping && newLeft + newWidth > store.emulatedWidth) {
+        newWidth = store.emulatedWidth - newLeft;
+      }
     }
-    animationFrameId = requestAnimationFrame(() => {
-      const deltaX = Math.trunc((e.clientX - startX) / store.currentScale);
-      const deltaY = Math.trunc((e.clientY - startY) / store.currentScale);
 
-      let newLeft = startLeft;
-      let newTop = startTop;
-      let newWidth = startWidth;
-      let newHeight = startHeight;
-
-      const { x: snapX, y: snapY } = getDragSnapSteps();
-      const snapping = snapX > 1 || snapY > 1;
-
-      if (activeDirection.includes("e")) {
-        newWidth = Math.max(1, startWidth + deltaX);
-        if (snapping && newLeft + newWidth > store.emulatedWidth) {
-          newWidth = store.emulatedWidth - newLeft;
-        }
+    if (ds.activeDirection.includes("s")) {
+      newHeight = Math.max(minHeight, ds.startHeight + deltaY);
+      if (snapping && newTop + newHeight > store.emulatedHeight) {
+        newHeight = store.emulatedHeight - newTop;
       }
+    }
 
-      // If the element defines a getMinHeight function, use it; otherwise default to 1
-      const minHeight =
-        typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+    if (ds.activeDirection.includes("w")) {
+      newLeft = snapping
+        ? Math.max(0, Math.min(ds.startLeft + deltaX, ds.startRight - 1))
+        : Math.min(ds.startLeft + deltaX, ds.startRight - 1);
+      newWidth = ds.startRight - newLeft;
+    }
 
-      if (activeDirection.includes("s")) {
-        newHeight = Math.max(minHeight, startHeight + deltaY);
-        if (snapping && newTop + newHeight > store.emulatedHeight) {
-          newHeight = store.emulatedHeight - newTop;
-        }
-      }
+    if (ds.activeDirection.includes("n")) {
+      newTop = snapping
+        ? Math.max(
+            0,
+            Math.min(ds.startTop + deltaY, ds.startBottom - minHeight),
+          )
+        : Math.min(ds.startTop + deltaY, ds.startBottom - minHeight);
+      newHeight = ds.startBottom - newTop;
+    }
 
-      if (activeDirection.includes("w")) {
-        newLeft = snapping
-          ? Math.max(0, Math.min(startLeft + deltaX, startRight - 1))
-          : Math.min(startLeft + deltaX, startRight - 1);
-        newWidth = startRight - newLeft;
-      }
+    if (snapping) {
+      newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
+      newHeight = Math.max(
+        minHeight,
+        Math.min(newHeight, store.emulatedHeight),
+      );
+      if (newLeft + newWidth > store.emulatedWidth)
+        newLeft = store.emulatedWidth - newWidth;
+      if (newTop + newHeight > store.emulatedHeight)
+        newTop = store.emulatedHeight - newHeight;
+    } else {
+      newWidth = Math.max(1, newWidth);
+      newHeight = Math.max(minHeight, newHeight);
+    }
 
-      if (activeDirection.includes("n")) {
-        newTop = snapping
-          ? Math.max(0, Math.min(startTop + deltaY, startBottom - minHeight))
-          : Math.min(startTop + deltaY, startBottom - minHeight);
-        newHeight = startBottom - newTop;
-      }
+    return { newLeft, newTop, newWidth, newHeight };
+  }
 
-      if (snapping) {
-        newWidth = Math.max(1, Math.min(newWidth, store.emulatedWidth));
-        newHeight = Math.max(
-          minHeight,
-          Math.min(newHeight, store.emulatedHeight),
-        );
-        if (newLeft + newWidth > store.emulatedWidth)
-          newLeft = store.emulatedWidth - newWidth;
-        if (newTop + newHeight > store.emulatedHeight)
-          newTop = store.emulatedHeight - newHeight;
+  // Round the resized geometry to whole grid steps when grid snapping is on,
+  // anchoring to the opposite edge for west/north resizes.
+  function applySnapStepResize(geom, snapX, snapY) {
+    let { newLeft, newTop, newWidth, newHeight } = geom;
+
+    const adjustWidth = snapX > 1 && ds.activeDirection.match(/[ew]/);
+    const adjustHeight = snapY > 1 && ds.activeDirection.match(/[ns]/);
+
+    if (adjustWidth) {
+      const snappedWidth = Math.max(
+        snapX,
+        Math.round(newWidth / snapX) * snapX,
+      );
+      if (ds.activeDirection.includes("w")) {
+        newWidth = Math.min(snappedWidth, store.emulatedWidth);
+        newLeft = Math.max(0, ds.startRight - newWidth);
       } else {
-        newWidth = Math.max(1, newWidth);
-        newHeight = Math.max(minHeight, newHeight);
+        newWidth = Math.min(snappedWidth, store.emulatedWidth - newLeft);
       }
+    }
 
-      const adjustWidth = snapX > 1 && activeDirection.match(/[ew]/);
-      const adjustHeight = snapY > 1 && activeDirection.match(/[ns]/);
-
-      if (adjustWidth) {
-        const snappedWidth = Math.max(
-          snapX,
-          Math.round(newWidth / snapX) * snapX,
-        );
-        if (activeDirection.includes("w")) {
-          newWidth = Math.min(snappedWidth, store.emulatedWidth);
-          newLeft = Math.max(0, startRight - newWidth);
-        } else {
-          newWidth = Math.min(snappedWidth, store.emulatedWidth - newLeft);
-        }
+    if (adjustHeight) {
+      const snappedHeight = Math.max(
+        snapY,
+        Math.round(newHeight / snapY) * snapY,
+      );
+      if (ds.activeDirection.includes("n")) {
+        newHeight = Math.min(snappedHeight, store.emulatedHeight);
+        newTop = Math.max(0, ds.startBottom - newHeight);
+      } else {
+        newHeight = Math.min(snappedHeight, store.emulatedHeight - newTop);
       }
+    }
 
-      if (adjustHeight) {
-        const snappedHeight = Math.max(
-          snapY,
-          Math.round(newHeight / snapY) * snapY,
-        );
-        if (activeDirection.includes("n")) {
-          newHeight = Math.min(snappedHeight, store.emulatedHeight);
-          newTop = Math.max(0, startBottom - newHeight);
-        } else {
-          newHeight = Math.min(snappedHeight, store.emulatedHeight - newTop);
-        }
-      }
+    return { newLeft, newTop, newWidth, newHeight };
+  }
+
+  // Compute the element's new geometry for the given pointer delta.
+  function computeResizedGeometry(deltaX, deltaY) {
+    const { x: snapX, y: snapY } = getDragSnapSteps();
+    const snapping = snapX > 1 || snapY > 1;
+
+    // If the element defines a getMinHeight function, use it; otherwise default to 1
+    const minHeight =
+      typeof options.getMinHeight === "function" ? options.getMinHeight() : 1;
+
+    const rawGeom = computeRawResize(deltaX, deltaY, snapping, minHeight);
+    return applySnapStepResize(rawGeom, snapX, snapY);
+  }
+
+  function resizeElement(e) {
+    if (ds.animationFrameId) {
+      cancelAnimationFrame(ds.animationFrameId);
+    }
+    ds.animationFrameId = requestAnimationFrame(() => {
+      const deltaX = Math.trunc((e.clientX - ds.startX) / store.currentScale);
+      const deltaY = Math.trunc((e.clientY - ds.startY) / store.currentScale);
+
+      const { newLeft, newTop, newWidth, newHeight } = computeResizedGeometry(
+        deltaX,
+        deltaY,
+      );
 
       const didChange =
         newLeft !== getCurrentLeft() ||
@@ -314,9 +355,9 @@ export function makeResizable(el, dataObj, options = {}) {
         newWidth !== getCurrentWidth() ||
         newHeight !== getCurrentHeight();
 
-      if (!hasResized && didChange) {
+      if (!ds.hasResized && didChange) {
         pushCurrentSlideState();
-        hasResized = true;
+        ds.hasResized = true;
       }
 
       if (!didChange) return;
@@ -333,21 +374,42 @@ export function makeResizable(el, dataObj, options = {}) {
   }
 
   function stopResize() {
-    cancelAnimationFrame(animationFrameId);
+    cancelAnimationFrame(ds.animationFrameId);
     document.removeEventListener("mousemove", resizeElement);
     document.removeEventListener("mouseup", stopResize);
 
-    if (hasResized) {
-      dataObj.gridX = parseInt(el.style.left) || 0;
-      dataObj.gridY = parseInt(el.style.top) || 0;
-      dataObj.gridWidth = parseInt(el.style.width) || dataObj.gridWidth;
-      dataObj.gridHeight = parseInt(el.style.height) || dataObj.gridHeight;
+    if (ds.hasResized) {
+      commitGridGeometry(el, dataObj);
     }
 
     if (el._updateResizerPosition) {
       el._updateResizerPosition();
     }
   }
+
+  return { initResize };
+}
+
+export function makeResizable(el, dataObj, options = {}) {
+  const handles = collectResizeHandles(el);
+  if (!handles.length) return;
+
+  // Mutable drag state shared across all resize handlers for this element.
+  const ds = {
+    animationFrameId: null,
+    startX: 0,
+    startY: 0,
+    startWidth: 0,
+    startHeight: 0,
+    startLeft: 0,
+    startTop: 0,
+    startRight: 0,
+    startBottom: 0,
+    activeDirection: "se",
+    hasResized: false,
+  };
+
+  const { initResize } = makeResizeHandlers(el, dataObj, options, ds);
 
   handles.forEach((handle) => {
     const direction = handle.dataset?.resizeDirection || "se";

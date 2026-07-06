@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // -------------------------------------------------------------
 // FONT UTILITIES
 // Handles fetching and managing custom fonts across the application
@@ -527,6 +524,42 @@ async function verifyFontsActuallyWork() {
   }
 }
 
+const FONT_CHECK_SIZES = ["12px", "16px", "20px"];
+
+function checkOneFontReadiness(fontName) {
+  try {
+    const ready = FONT_CHECK_SIZES.every((size) =>
+      document.fonts.check(`${size} "${fontName}"`),
+    );
+    return { name: fontName, ready };
+  } catch (e) {
+    console.warn(`Error checking font "${fontName}":`, e);
+    return { name: fontName, ready: false, error: e.message };
+  }
+}
+
+function checkAllFontsReadiness(fonts) {
+  const results = [];
+  let allReady = true;
+
+  for (const font of fonts) {
+    if (!font.name) continue;
+    const result = checkOneFontReadiness(font.name);
+    results.push(result);
+    if (!result.ready) allReady = false;
+  }
+
+  return { allReady, results };
+}
+
+function haveResultsChanged(prev, curr) {
+  return prev.length === 0 || JSON.stringify(curr) !== JSON.stringify(prev);
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Wait for fonts to be fully ready for use
  * @param {number} maxWaitMs - Maximum time to wait in milliseconds
@@ -543,47 +576,10 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
   let lastCheckResults = [];
 
   while (Date.now() - startTime < maxWaitMs) {
-    let allReady = true;
-    const currentResults = [];
+    const { allReady, results } = checkAllFontsReadiness(fonts);
 
-    for (const font of fonts) {
-      if (!font.name) continue;
-
-      try {
-        // Use a more specific font check that's more likely to detect loading state changes
-        const testSizes = ["12px", "16px", "20px"];
-        let fontReady = true;
-
-        for (const size of testSizes) {
-          const isReady = document.fonts.check(`${size} "${font.name}"`);
-          if (!isReady) {
-            fontReady = false;
-            break;
-          }
-        }
-
-        currentResults.push({ name: font.name, ready: fontReady });
-
-        if (!fontReady) {
-          allReady = false;
-        }
-      } catch (e) {
-        console.warn(`Error checking font "${font.name}":`, e);
-        currentResults.push({
-          name: font.name,
-          ready: false,
-          error: e.message,
-        });
-        allReady = false;
-      }
-    }
-
-    // Log detailed results on first check or when results change
-    if (
-      lastCheckResults.length === 0 ||
-      JSON.stringify(currentResults) !== JSON.stringify(lastCheckResults)
-    ) {
-      lastCheckResults = currentResults;
+    if (haveResultsChanged(lastCheckResults, results)) {
+      lastCheckResults = results;
     }
 
     if (allReady) {
@@ -599,7 +595,7 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
     }
 
     // Wait before next check
-    await new Promise((resolve) => setTimeout(resolve, checkInterval));
+    await sleepMs(checkInterval);
   }
 
   const waitTime = Date.now() - startTime;
@@ -836,4 +832,21 @@ if (typeof window !== "undefined") {
       });
     });
   };
+}
+
+/**
+ * Find the largest font-size (in px) used in an HTML string.
+ * Falls back to `fallbackSizePx` when no font-size is found.
+ */
+export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
+  let max = 0;
+  for (const m of matches) {
+    const val = parseFloat(m[1]);
+    if (val > max) max = val;
+  }
+  if (max === 0 && fallbackSizePx > 0) {
+    max = fallbackSizePx;
+  }
+  return max;
 }

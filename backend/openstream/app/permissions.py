@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
-
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework.permissions import BasePermission

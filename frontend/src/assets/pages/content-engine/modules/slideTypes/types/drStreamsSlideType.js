@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * drStreamsSlideType.js
  * DR Video Streams slide type definition
@@ -9,6 +7,7 @@ import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
+  getElementValue,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
@@ -90,8 +89,6 @@ export const DrStreamsSlideType = {
   },
 
   extractFormData() {
-    const getElementValue = (id) => document.getElementById(id)?.value || "";
-
     const channelUrl = getElementValue("choose-channel");
     const muteCheckbox = document.getElementById("mute-toggle");
 

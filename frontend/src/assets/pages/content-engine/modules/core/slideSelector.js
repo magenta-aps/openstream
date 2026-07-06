@@ -1,9 +1,13 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import Sortable from "sortablejs";
-import { store } from "./slideStore.js";
+import { store, syncIdCountersFromSlides } from "./slideStore.js";
 import { loadSlide } from "./renderSlide.js";
-import { getCurrentAspectRatio } from "./addSlide.js";
+import { setResolutionFromAspectRatio } from "./resolutionController.js";
+import { isSlideActive } from "./slideActivation.js";
+import {
+  createContextMenuContainer,
+  appendContextMenuOptions,
+  showContextMenu,
+} from "./contextMenuUtils.js";
 import * as bootstrap from "bootstrap";
 import {
   hideElementToolbars,
@@ -28,7 +32,6 @@ import {
   initTemplateEditor,
 } from "./templateDataManager.js"; // Removed fetchAllOrgTemplatesAndPopulateStore, added initTemplateEditor
 import { gettext } from "../../../../utils/locales.js";
-import { getResolutionForAspectRatio } from "../../../../utils/availableAspectRatios.js";
 import {
   applyTemplateFilters,
   hasActiveTemplateFilters,
@@ -38,78 +41,11 @@ import {
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
-/**
- * Set the resolution based on aspect ratio and update resolution modal
- */
-function setResolutionFromAspectRatio(aspectRatio) {
-  const { width, height } = getResolutionForAspectRatio(aspectRatio);
-  store.emulatedWidth = width;
-  store.emulatedHeight = height;
-
-  // Update resolution modal to show the correct active option
-  updateResolutionModalSelection(width, height);
-
-  // Update the aspect ratio display in the UI
-  updateAspectRatioDisplay();
-
-  // Trigger zoom adjustment to fit the new aspect ratio
-  setTimeout(async () => {
-    const { scaleAllSlides } = await import("./renderSlide.js");
-    const { updateAllSlidesZoom } = await import("../utils/zoomController.js");
-    scaleAllSlides();
-    updateAllSlidesZoom();
-  }, 50);
-}
-
-/**
- * Update the resolution modal to show the correct active selection
- */
-function updateResolutionModalSelection(width, height) {
-  const options = document.querySelectorAll(".resolution-option");
-  options.forEach((option) => {
-    const optionWidth = parseInt(option.getAttribute("data-width"), 10);
-    const optionHeight = parseInt(option.getAttribute("data-height"), 10);
-
-    if (optionWidth === width && optionHeight === height) {
-      option.classList.add("active");
-    } else {
-      option.classList.remove("active");
-    }
-  });
-}
-
-/**
- * Update the aspect ratio display in the UI
- */
-function updateAspectRatioDisplay() {
-  const currentAspectRatio = getCurrentAspectRatio();
-  const aspectRatioElement = document.getElementById("aspect-ratio");
-  const aspectRatioValueElement = document.getElementById("aspect-ratio-value");
-
-  if (aspectRatioElement) {
-    aspectRatioElement.innerText = currentAspectRatio;
-  }
-  if (aspectRatioValueElement) {
-    aspectRatioValueElement.innerText = currentAspectRatio;
-  }
-}
-
 // Add function to create slide context menu
 function createSlideContextMenu(e, slideIndex) {
   e.preventDefault();
 
-  const menu = document.createElement("div");
-  menu.className = "custom-context-menu";
-  menu.style.position = "absolute";
-  menu.style.top = e.clientY + "px";
-  menu.style.left = e.clientX + "px";
-  menu.style.backgroundColor = "#fff";
-  menu.style.border = "1px solid #ccc";
-  menu.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
-  menu.style.zIndex = "10000";
-  menu.style.padding = "5px";
-  menu.style.minWidth = "120px";
-  menu.style.borderRadius = "4px";
+  const menu = createContextMenuContainer(e, { borderRadius: "4px" });
 
   // Different labels based on editor mode
   const isTemplateEditor =
@@ -146,47 +82,395 @@ function createSlideContextMenu(e, slideIndex) {
     },
   ];
 
-  options.forEach((opt) => {
-    const item = document.createElement("div");
-    item.style.padding = "8px 12px";
-    item.style.cursor = "pointer";
-    item.style.display = "flex";
-    item.style.alignItems = "center";
-    item.style.gap = "8px";
+  appendContextMenuOptions(menu, options, { hoverColor: "#f8f9fa" });
+  showContextMenu(menu, () => menu.remove());
+}
 
-    const icon = document.createElement("i");
-    icon.className = "material-symbols-outlined";
-    icon.style.fontSize = "16px";
-    icon.textContent = opt.icon;
+/** Inject the one-time aspect-ratio CSS used by template slide rows. */
+function ensureAspectRatioStyles() {
+  if (document.querySelector("#aspect-ratio-styles")) {
+    return;
+  }
+  const styleElement = document.createElement("style");
+  styleElement.id = "aspect-ratio-styles";
+  styleElement.textContent = `
+        .aspect-ratios {
+          font-size: 0.8rem;
+          opacity: 0.8;
+          text-overflow: ellipsis;
+          max-width: 100%;
+        }
+      `;
+  document.head.appendChild(styleElement);
+}
 
-    const text = document.createElement("span");
-    text.textContent = opt.label;
+/** Build the slide-name cell: name, optional aspect-ratio/badges, and inline rename. */
+function buildSlideNameDiv(slide) {
+  const slideNameDiv = document.createElement("div");
+  slideNameDiv.classList.add("slide-name");
+  const slideNameStrong = document.createElement("span");
+  slideNameStrong.innerHTML = autoHyphenate(slide.name);
+  slideNameDiv.appendChild(slideNameStrong);
 
-    item.appendChild(icon);
-    item.appendChild(text);
+  // Add aspect ratio display for templates
+  const isTemplateMode =
+    queryParams.mode === "template_editor" ||
+    queryParams.mode === "suborg_templates";
+  if (isTemplateMode && slide.aspect_ratio) {
+    const aspectRatioDiv = document.createElement("div");
+    aspectRatioDiv.classList.add(
+      "aspect-ratios",
+      "small",
+      "text-muted",
+      "mt-1",
+    );
+    aspectRatioDiv.innerHTML = `<i class="material-symbols-outlined" style="font-size: 12px; vertical-align: middle;">aspect_ratio</i> ${slide.aspect_ratio}`;
+    slideNameDiv.appendChild(aspectRatioDiv);
+  }
 
-    item.addEventListener("mouseenter", () => {
-      item.style.backgroundColor = "#f8f9fa";
+  // Add indicator for suborg-specific templates
+  if (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate) {
+    const suborgBadge = document.createElement("span");
+    suborgBadge.classList.add("badge", "bg-info", "ms-2", "small");
+    suborgBadge.textContent = "SubOrg";
+    suborgBadge.style.fontSize = "10px";
+    slideNameDiv.appendChild(suborgBadge);
+  } else if (
+    queryParams.mode === "suborg_templates" &&
+    slide.isGlobalTemplate
+  ) {
+    const globalBadge = document.createElement("span");
+    globalBadge.classList.add("badge", "bg-secondary", "ms-2", "small");
+    globalBadge.textContent = "Global";
+    globalBadge.style.fontSize = "10px";
+    slideNameDiv.appendChild(globalBadge);
+  }
+
+  slideNameDiv.addEventListener("click", () => {
+    if (slideNameDiv.querySelector("input")) return;
+
+    const currentName = slide.name;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = currentName;
+    input.style.width = "100%";
+    slideNameDiv.innerHTML = "";
+    slideNameDiv.appendChild(input);
+    input.focus();
+    input.select(); // Select all text for easy editing
+
+    // Stop propagation on input to prevent slide selection
+    input.addEventListener("click", (e) => {
+      e.stopPropagation();
     });
-    item.addEventListener("mouseleave", () => {
-      item.style.backgroundColor = "#fff";
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        const newName = input.value.trim();
+        if (newName) {
+          slide.name = newName;
+          updateSlideSelector();
+        } else {
+          alert(gettext("Please enter a valid slide name."));
+        }
+      }
     });
-    item.addEventListener("click", opt.action);
-    menu.appendChild(item);
+    input.addEventListener("blur", function () {
+      const newName = input.value.trim();
+      if (newName) {
+        slide.name = newName;
+      }
+      updateSlideSelector();
+    });
   });
 
-  document.body.appendChild(menu);
+  return slideNameDiv;
+}
 
-  setTimeout(() => {
-    function removeMenu(ev) {
-      if (!menu.contains(ev.target)) {
-        menu.remove();
-        document.removeEventListener("click", removeMenu);
-      }
+/** Build the duration cell (tooltip-wrapped) with inline numeric edit. */
+function buildSlideDurationWrapper(slide) {
+  const slideDurationDiv = document.createElement("div");
+  slideDurationDiv.classList.add(
+    "slide-duration",
+    "pe-2",
+    "d-flex",
+    "align-items-center",
+  );
+
+  // Create outer tooltip wrapper for duration
+  const durationTooltipWrapper = document.createElement("div");
+  durationTooltipWrapper.setAttribute("data-bs-toggle", "tooltip");
+  durationTooltipWrapper.setAttribute(
+    "data-bs-title",
+    gettext("Angiv varighed for slide i sekunder"),
+  );
+
+  slideDurationDiv.innerHTML = `<i class="material-symbols-outlined" style="color: var(--secondary);">timer</i>&nbsp;${slide.duration}s`;
+  durationTooltipWrapper.appendChild(slideDurationDiv);
+
+  slideDurationDiv.addEventListener("click", () => {
+    if (slideDurationDiv.querySelector("input")) return;
+
+    // Force hide tooltip when editing starts
+    const tooltipInstance = bootstrap.Tooltip.getInstance(
+      durationTooltipWrapper,
+    );
+    if (tooltipInstance) {
+      tooltipInstance.hide();
+      tooltipInstance.disable(); // Also disable it to prevent it from showing again
     }
 
-    document.addEventListener("click", removeMenu);
-  }, 0);
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.value = slide.duration;
+    input.style.width = "60px";
+    slideDurationDiv.innerHTML = "";
+
+    slideDurationDiv.appendChild(input);
+    input.focus();
+    input.select(); // Select all text for easy editing
+
+    // Stop propagation on input to prevent slide selection
+    input.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+
+    // Re-enable tooltip when editing is done
+    const finishEditing = () => {
+      if (tooltipInstance) {
+        tooltipInstance.enable();
+      }
+    };
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        const newDuration = parseInt(input.value, 10);
+        if (newDuration > 0) {
+          slide.duration = newDuration;
+          finishEditing();
+          updateSlideSelector();
+        } else {
+          alert(gettext("Please enter a valid duration."));
+        }
+      }
+    });
+    input.addEventListener("blur", function () {
+      const newDuration = parseInt(input.value, 10);
+      if (newDuration > 0) {
+        slide.duration = newDuration;
+      }
+      finishEditing();
+      updateSlideSelector();
+    });
+  });
+
+  return durationTooltipWrapper;
+}
+
+/** Build the per-slide action buttons (activation calendar, template edit/delete). */
+function buildSlideActionButtons(slide, storeIndex, generalIndicatorClass) {
+  const slideDetailsButtons = document.createElement("div");
+  slideDetailsButtons.className = "d-flex justify-content-between";
+
+  // Create outer tooltip wrapper for calendar button
+  const calendarTooltipWrapper = document.createElement("div");
+  calendarTooltipWrapper.setAttribute("data-bs-toggle", "tooltip");
+  calendarTooltipWrapper.setAttribute(
+    "data-bs-title",
+    gettext("Advanced Slide Planning"),
+  );
+
+  const calendarButton = document.createElement("button");
+  calendarButton.classList.add(
+    "btn",
+    generalIndicatorClass, // Use the determined class
+    "btn-sm",
+    "me-2",
+    "btn-secondary",
+  );
+  calendarButton.innerHTML = `<i class="material-symbols-outlined" style="vertical-align:middle; color: var(--secondary);">edit_calendar</i>`;
+
+  calendarTooltipWrapper.appendChild(calendarButton);
+
+  calendarButton.addEventListener("click", () => {
+    openActivationModal(storeIndex);
+  });
+
+  if (
+    queryParams.mode !== "template_editor" &&
+    queryParams.mode !== "suborg_templates" &&
+    store.slideshowMode !== "interactive"
+  ) {
+    slideDetailsButtons.appendChild(calendarTooltipWrapper);
+  }
+  const saveAsTemplateBtn = document.createElement("button");
+  saveAsTemplateBtn.classList.add("btn", "btn-primary", "btn-sm", "me-2");
+
+  saveAsTemplateBtn.innerHTML =
+    '<i class="material-symbols-outlined" style="vertical-align:middle;">share</i>';
+  saveAsTemplateBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openSaveAsTemplateModal(storeIndex);
+  });
+
+  if (
+    queryParams.mode === "template_editor" ||
+    queryParams.mode === "suborg_templates"
+  ) {
+    saveAsTemplateBtn.innerHTML =
+      '<i class="material-symbols-outlined" style="vertical-align:middle;">content_copy</i>';
+    saveAsTemplateBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openSaveAsTemplateModal(storeIndex);
+    });
+  }
+
+  //slideDetailsButtons.appendChild(saveAsTemplateBtn);
+
+  // Removed duplicate and delete buttons from here
+
+  if (
+    queryParams.mode === "template_editor" ||
+    queryParams.mode === "suborg_templates"
+  ) {
+    // Only show edit button for suborg templates in suborg_templates mode, or all templates in template_editor mode
+    const canEdit =
+      queryParams.mode === "template_editor" ||
+      (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate);
+
+    if (canEdit) {
+      const editTemplateMetadataBtn = document.createElement("button");
+      editTemplateMetadataBtn.classList.add(
+        "btn",
+        "btn-outline-info",
+        "btn-sm",
+        "me-2",
+      );
+      editTemplateMetadataBtn.innerHTML =
+        '<i class="material-symbols-outlined" style="vertical-align:middle;">edit_note</i>';
+      editTemplateMetadataBtn.title = gettext("Edit Template Details");
+      editTemplateMetadataBtn.addEventListener("click", () => {
+        openEditTemplateMetadataModal(storeIndex);
+      });
+      slideDetailsButtons.appendChild(editTemplateMetadataBtn);
+    }
+
+    // Only show delete button for templates that can be deleted
+    const canDelete =
+      queryParams.mode === "template_editor" ||
+      (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate);
+
+    if (canDelete) {
+      const deleteTemplateBtn = document.createElement("button");
+      deleteTemplateBtn.classList.add(
+        "btn",
+        "btn-outline-danger",
+        "btn-sm",
+        "me-2",
+      );
+      deleteTemplateBtn.innerHTML =
+        '<i class="material-symbols-outlined" style="vertical-align:middle;">delete</i>';
+      deleteTemplateBtn.addEventListener("click", async (e) => {
+        // Added event arg e
+        e.stopPropagation(); // Prevent slide selection
+        const currentSlide = store.slides[storeIndex];
+        if (!currentSlide || !currentSlide.templateId) {
+          showToast(
+            gettext("Error: Cannot delete template. Template ID is missing."),
+            "Error",
+          );
+          return;
+        }
+
+        showConfirmModal(
+          gettext("Are you sure you want to delete this template?"),
+          async () => {
+            const success = await deleteTemplateOnBackend(
+              currentSlide.templateId,
+            );
+            if (success) {
+              if (store.slides.length === 0) {
+                document.querySelector(".preview-slide").innerHTML = "";
+              }
+              // fetchAllOrgTemplatesAndPopulateStore will be called by deleteTemplateOnBackend if successful
+              // No need to call it again here explicitly unless deleteTemplateOnBackend changes
+              showToast(
+                gettext("Template deleted and list refreshed."),
+                "Success",
+              );
+            }
+          },
+        );
+      });
+      slideDetailsButtons.appendChild(deleteTemplateBtn); // Moved this line
+    }
+  }
+
+  return slideDetailsButtons;
+}
+
+/** Wire the slide row's click-to-navigate behavior (with interactive-mode debounce). */
+function attachSlideNavigation(slideItem, slide, storeIndex) {
+  slideItem.addEventListener("click", () => {
+    // Don't reload the slide if it's the active slide
+    if (store.currentSlideIndex === storeIndex) {
+      return;
+    }
+
+    // If we're in interactive slideshow preview, prevent changing pages
+    // more often than once every 2 seconds to avoid rendering bugs.
+    if (
+      store.slideshowMode === "interactive" &&
+      queryParams.mode === "slideshowPlayer"
+    ) {
+      try {
+        const now = Date.now();
+        if (
+          window.__os_lastInteractivePageChangeAt &&
+          now - window.__os_lastInteractivePageChangeAt < 1000
+        ) {
+          // Gentle feedback to the user
+          try {
+            showToast(gettext("Please wait before changing page."), "Info");
+          } catch {
+            // intentional
+          }
+          return;
+        }
+        window.__os_lastInteractivePageChangeAt = now;
+      } catch {
+        // ignore debounce errors and allow navigation
+      }
+    }
+    // Only deselect elements if we're changing to a different slide
+    if (store.currentSlideIndex !== storeIndex) {
+      // Deselect any currently selected elements
+      hideElementToolbars();
+      hideResizeHandles();
+      removeGradientWrapper(store.selectedElement);
+      store.selectedElement = null;
+      store.selectedElementData = null;
+      window.selectedElementForUpdate = null;
+    }
+
+    // Track the previous slide index before switching
+    store.lastSlideIndex = store.currentSlideIndex;
+    store.currentSlideIndex = storeIndex;
+
+    // For template mode, set resolution based on template's aspect ratio
+    if (
+      (store.editorMode === "template_editor" ||
+        store.editorMode === "suborg_templates") &&
+      slide.aspect_ratio
+    ) {
+      setResolutionFromAspectRatio(slide.aspect_ratio);
+    }
+
+    loadSlide(slide, undefined, undefined, true);
+
+    updateSlideSelector();
+  });
 }
 
 export function updateSlideSelector() {
@@ -214,52 +498,12 @@ export function updateSlideSelector() {
     slideItem.classList.add("slide-item");
     slideItem.dataset.index = storeIndex;
 
-    let isActive = true;
     let generalIndicatorClass; // For the button
     if (slide.activationEnabled) {
       generalIndicatorClass = "btn-success"; // Base color when feature is ON
 
       // Use the exact same logic as the slideshow player
-      const now = new Date();
-      const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-      const currentTime =
-        now.getHours().toString().padStart(2, "0") +
-        ":" +
-        now.getMinutes().toString().padStart(2, "0");
-      const currentDateString = now.toISOString().split("T")[0];
-
-      if (slide.recurringActivation && slide.recurringActivation.enabled) {
-        // Check recurring activation
-        const recurring = slide.recurringActivation;
-        isActive = false; // Default to inactive for recurring
-
-        // Check if any intervals match the current day and time
-        if (recurring.intervals && recurring.intervals.length > 0) {
-          for (const interval of recurring.intervals) {
-            if (
-              interval.day === currentDay &&
-              currentTime >= interval.startTime &&
-              currentTime <= interval.endTime
-            ) {
-              isActive = true;
-              break;
-            }
-          }
-        }
-      } else {
-        // Check one-time activation (existing logic)
-        if (slide.activationDate && currentDateString < slide.activationDate) {
-          isActive = false;
-        }
-        if (
-          slide.deactivationDate &&
-          currentDateString > slide.deactivationDate
-        ) {
-          isActive = false;
-        }
-      }
-
-      if (!isActive) {
+      if (!isSlideActive(slide)) {
         slideItem.classList.add("inactive-slide"); // Add class for styling inactive slides
         generalIndicatorClass = "btn-secondary"; // Grey out button if inactive NOW
       }
@@ -283,20 +527,7 @@ export function updateSlideSelector() {
     previewBox.style.border = "1px solid #303331";
     previewBox.style.marginBottom = "4px";
 
-    // Add CSS for aspect ratio display
-    const styleElement = document.createElement("style");
-    if (!document.querySelector("#aspect-ratio-styles")) {
-      styleElement.id = "aspect-ratio-styles";
-      styleElement.textContent = `
-        .aspect-ratios {
-          font-size: 0.8rem;
-          opacity: 0.8;
-          text-overflow: ellipsis;
-          max-width: 100%;
-        }
-      `;
-      document.head.appendChild(styleElement);
-    }
+    ensureAspectRatioStyles();
 
     const slideDetails = document.createElement("div");
     slideDetails.classList.add(
@@ -306,298 +537,15 @@ export function updateSlideSelector() {
       "justify-content-between",
     );
 
-    const slideNameDiv = document.createElement("div");
-    slideNameDiv.classList.add("slide-name");
-    const slideNameStrong = document.createElement("span");
-    slideNameStrong.innerHTML = autoHyphenate(slide.name);
-    slideNameDiv.appendChild(slideNameStrong);
+    const slideNameDiv = buildSlideNameDiv(slide);
 
-    // Add aspect ratio display for templates
-    const isTemplateMode =
-      queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates";
-    if (isTemplateMode && slide.aspect_ratio) {
-      const aspectRatioDiv = document.createElement("div");
-      aspectRatioDiv.classList.add(
-        "aspect-ratios",
-        "small",
-        "text-muted",
-        "mt-1",
-      );
-      aspectRatioDiv.innerHTML = `<i class="material-symbols-outlined" style="font-size: 12px; vertical-align: middle;">aspect_ratio</i> ${slide.aspect_ratio}`;
-      slideNameDiv.appendChild(aspectRatioDiv);
-    }
+    const durationTooltipWrapper = buildSlideDurationWrapper(slide);
 
-    // Add indicator for suborg-specific templates
-    if (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate) {
-      const suborgBadge = document.createElement("span");
-      suborgBadge.classList.add("badge", "bg-info", "ms-2", "small");
-      suborgBadge.textContent = "SubOrg";
-      suborgBadge.style.fontSize = "10px";
-      slideNameDiv.appendChild(suborgBadge);
-    } else if (
-      queryParams.mode === "suborg_templates" &&
-      slide.isGlobalTemplate
-    ) {
-      const globalBadge = document.createElement("span");
-      globalBadge.classList.add("badge", "bg-secondary", "ms-2", "small");
-      globalBadge.textContent = "Global";
-      globalBadge.style.fontSize = "10px";
-      slideNameDiv.appendChild(globalBadge);
-    }
-
-    slideNameDiv.addEventListener("click", () => {
-      if (slideNameDiv.querySelector("input")) return;
-
-      const currentName = slide.name;
-      const input = document.createElement("input");
-      input.type = "text";
-      input.value = currentName;
-      input.style.width = "100%";
-      slideNameDiv.innerHTML = "";
-      slideNameDiv.appendChild(input);
-      input.focus();
-      input.select(); // Select all text for easy editing
-
-      // Stop propagation on input to prevent slide selection
-      input.addEventListener("click", (e) => {
-        e.stopPropagation();
-      });
-      // Allow mousedown for text selection - don't stop propagation
-
-      input.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          const newName = input.value.trim();
-          if (newName) {
-            slide.name = newName;
-            updateSlideSelector();
-          } else {
-            alert(gettext("Please enter a valid slide name."));
-          }
-        }
-      });
-      input.addEventListener("blur", function () {
-        const newName = input.value.trim();
-        if (newName) {
-          slide.name = newName;
-        }
-        updateSlideSelector();
-      });
-    });
-
-    const slideDurationDiv = document.createElement("div");
-    slideDurationDiv.classList.add(
-      "slide-duration",
-      "pe-2",
-      "d-flex",
-      "align-items-center",
+    const slideDetailsButtons = buildSlideActionButtons(
+      slide,
+      storeIndex,
+      generalIndicatorClass,
     );
-
-    // Create outer tooltip wrapper for duration
-    const durationTooltipWrapper = document.createElement("div");
-    durationTooltipWrapper.setAttribute("data-bs-toggle", "tooltip");
-    durationTooltipWrapper.setAttribute(
-      "data-bs-title",
-      gettext("Angiv varighed for slide i sekunder"),
-    );
-
-    slideDurationDiv.innerHTML = `<i class="material-symbols-outlined" style="color: var(--secondary);">timer</i>&nbsp;${slide.duration}s`;
-    durationTooltipWrapper.appendChild(slideDurationDiv);
-
-    slideDurationDiv.addEventListener("click", () => {
-      if (slideDurationDiv.querySelector("input")) return;
-
-      // Force hide tooltip when editing starts
-      const tooltipInstance = bootstrap.Tooltip.getInstance(
-        durationTooltipWrapper,
-      );
-      if (tooltipInstance) {
-        tooltipInstance.hide();
-        tooltipInstance.disable(); // Also disable it to prevent it from showing again
-      }
-
-      const input = document.createElement("input");
-      input.type = "number";
-      input.min = "1";
-      input.value = slide.duration;
-      input.style.width = "60px";
-      slideDurationDiv.innerHTML = "";
-
-      slideDurationDiv.appendChild(input);
-      input.focus();
-      input.select(); // Select all text for easy editing
-
-      // Stop propagation on input to prevent slide selection
-      input.addEventListener("click", (e) => {
-        e.stopPropagation();
-      });
-      // Allow mousedown for text selection
-
-      // Re-enable tooltip when editing is done
-      const finishEditing = () => {
-        if (tooltipInstance) {
-          tooltipInstance.enable();
-        }
-      };
-
-      input.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
-          const newDuration = parseInt(input.value, 10);
-          if (newDuration > 0) {
-            slide.duration = newDuration;
-            finishEditing();
-            updateSlideSelector();
-          } else {
-            alert(gettext("Please enter a valid duration."));
-          }
-        }
-      });
-      input.addEventListener("blur", function () {
-        const newDuration = parseInt(input.value, 10);
-        if (newDuration > 0) {
-          slide.duration = newDuration;
-        }
-        finishEditing();
-        updateSlideSelector();
-      });
-    });
-
-    const slideDetailsButtons = document.createElement("div");
-    slideDetailsButtons.className = "d-flex justify-content-between";
-
-    // Create outer tooltip wrapper for calendar button
-    const calendarTooltipWrapper = document.createElement("div");
-    calendarTooltipWrapper.setAttribute("data-bs-toggle", "tooltip");
-    calendarTooltipWrapper.setAttribute(
-      "data-bs-title",
-      gettext("Advanced Slide Planning"),
-    );
-
-    const calendarButton = document.createElement("button");
-    calendarButton.classList.add(
-      "btn",
-      generalIndicatorClass, // Use the determined class
-      "btn-sm",
-      "me-2",
-      "btn-secondary",
-    );
-    calendarButton.innerHTML = `<i class="material-symbols-outlined" style="vertical-align:middle; color: var(--secondary);">edit_calendar</i>`;
-
-    calendarTooltipWrapper.appendChild(calendarButton);
-
-    calendarButton.addEventListener("click", () => {
-      openActivationModal(storeIndex);
-    });
-
-    if (
-      queryParams.mode !== "template_editor" &&
-      queryParams.mode !== "suborg_templates" &&
-      store.slideshowMode !== "interactive"
-    ) {
-      slideDetailsButtons.appendChild(calendarTooltipWrapper);
-    }
-    const saveAsTemplateBtn = document.createElement("button");
-    saveAsTemplateBtn.classList.add("btn", "btn-primary", "btn-sm", "me-2");
-
-    saveAsTemplateBtn.innerHTML =
-      '<i class="material-symbols-outlined" style="vertical-align:middle;">share</i>';
-    saveAsTemplateBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      openSaveAsTemplateModal(storeIndex);
-    });
-
-    if (
-      queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates"
-    ) {
-      saveAsTemplateBtn.innerHTML =
-        '<i class="material-symbols-outlined" style="vertical-align:middle;">content_copy</i>';
-      saveAsTemplateBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openSaveAsTemplateModal(storeIndex);
-      });
-    }
-
-    //slideDetailsButtons.appendChild(saveAsTemplateBtn);
-
-    // Removed duplicate and delete buttons from here
-
-    if (
-      queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates"
-    ) {
-      // Only show edit button for suborg templates in suborg_templates mode, or all templates in template_editor mode
-      const canEdit =
-        queryParams.mode === "template_editor" ||
-        (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate);
-
-      if (canEdit) {
-        const editTemplateMetadataBtn = document.createElement("button");
-        editTemplateMetadataBtn.classList.add(
-          "btn",
-          "btn-outline-info",
-          "btn-sm",
-          "me-2",
-        );
-        editTemplateMetadataBtn.innerHTML =
-          '<i class="material-symbols-outlined" style="vertical-align:middle;">edit_note</i>';
-        editTemplateMetadataBtn.title = gettext("Edit Template Details");
-        editTemplateMetadataBtn.addEventListener("click", () => {
-          openEditTemplateMetadataModal(storeIndex);
-        });
-        slideDetailsButtons.appendChild(editTemplateMetadataBtn);
-      }
-
-      // Only show delete button for templates that can be deleted
-      const canDelete =
-        queryParams.mode === "template_editor" ||
-        (queryParams.mode === "suborg_templates" && slide.isSuborgTemplate);
-
-      if (canDelete) {
-        const deleteTemplateBtn = document.createElement("button");
-        deleteTemplateBtn.classList.add(
-          "btn",
-          "btn-outline-danger",
-          "btn-sm",
-          "me-2",
-        );
-        deleteTemplateBtn.innerHTML =
-          '<i class="material-symbols-outlined" style="vertical-align:middle;">delete</i>';
-        deleteTemplateBtn.addEventListener("click", async (e) => {
-          // Added event arg e
-          e.stopPropagation(); // Prevent slide selection
-          const currentSlide = store.slides[storeIndex];
-          if (!currentSlide || !currentSlide.templateId) {
-            showToast(
-              gettext("Error: Cannot delete template. Template ID is missing."),
-              "Error",
-            );
-            return;
-          }
-
-          showConfirmModal(
-            gettext("Are you sure you want to delete this template?"),
-            async () => {
-              const success = await deleteTemplateOnBackend(
-                currentSlide.templateId,
-              );
-              if (success) {
-                if (store.slides.length === 0) {
-                  document.querySelector(".preview-slide").innerHTML = "";
-                }
-                // fetchAllOrgTemplatesAndPopulateStore will be called by deleteTemplateOnBackend if successful
-                // No need to call it again here explicitly unless deleteTemplateOnBackend changes
-                showToast(
-                  gettext("Template deleted and list refreshed."),
-                  "Success",
-                );
-              }
-            },
-          );
-        });
-        slideDetailsButtons.appendChild(deleteTemplateBtn); // Moved this line
-      }
-    }
 
     slideDetails.appendChild(slideNameDiv);
 
@@ -629,65 +577,7 @@ export function updateSlideSelector() {
       window.__os_lastInteractivePageChangeAt = 0;
     }
 
-    slideItem.addEventListener("click", () => {
-      // Don't reload the slide if it's the active slide
-      if (store.currentSlideIndex === storeIndex) {
-        return;
-      }
-
-      // If we're in interactive slideshow preview, prevent changing pages
-      // more often than once every 2 seconds to avoid rendering bugs.
-      if (
-        store.slideshowMode === "interactive" &&
-        queryParams.mode === "slideshowPlayer"
-      ) {
-        try {
-          const now = Date.now();
-          if (
-            window.__os_lastInteractivePageChangeAt &&
-            now - window.__os_lastInteractivePageChangeAt < 1000
-          ) {
-            // Gentle feedback to the user
-            try {
-              showToast(gettext("Please wait before changing page."), "Info");
-            } catch {
-              // intentional
-            }
-            return;
-          }
-          window.__os_lastInteractivePageChangeAt = now;
-        } catch {
-          // ignore debounce errors and allow navigation
-        }
-      }
-      // Only deselect elements if we're changing to a different slide
-      if (store.currentSlideIndex !== storeIndex) {
-        // Deselect any currently selected elements
-        hideElementToolbars();
-        hideResizeHandles();
-        removeGradientWrapper(store.selectedElement);
-        store.selectedElement = null;
-        store.selectedElementData = null;
-        window.selectedElementForUpdate = null;
-      }
-
-      // Track the previous slide index before switching
-      store.lastSlideIndex = store.currentSlideIndex;
-      store.currentSlideIndex = storeIndex;
-
-      // For template mode, set resolution based on template's aspect ratio
-      if (
-        (store.editorMode === "template_editor" ||
-          store.editorMode === "suborg_templates") &&
-        slide.aspect_ratio
-      ) {
-        setResolutionFromAspectRatio(slide.aspect_ratio);
-      }
-
-      loadSlide(slide, undefined, undefined, true);
-
-      updateSlideSelector();
-    });
+    attachSlideNavigation(slideItem, slide, storeIndex);
 
     // Add context menu event listener
     slideItem.addEventListener("contextmenu", (e) => {
@@ -866,28 +756,7 @@ function duplicateSlide(slideIndex) {
   const newSlide = JSON.parse(JSON.stringify(originalSlide));
 
   // Ensure slide and element ID counters are up-to-date
-  let maxSlideId = 0;
-  store.slides.forEach((s) => {
-    if (s.id > maxSlideId) {
-      maxSlideId = s.id;
-    }
-  });
-  store.slideIdCounter = Math.max(store.slideIdCounter || 1, maxSlideId + 1);
-
-  let maxElementId = 0;
-  store.slides.forEach((s) => {
-    if (s.elements && Array.isArray(s.elements)) {
-      s.elements.forEach((element) => {
-        if (element.id > maxElementId) {
-          maxElementId = element.id;
-        }
-      });
-    }
-  });
-  store.elementIdCounter = Math.max(
-    store.elementIdCounter || 1,
-    maxElementId + 1,
-  );
+  syncIdCountersFromSlides();
 
   newSlide.id = store.slideIdCounter++;
   newSlide.name = gettext("Copy of ") + originalSlide.name;
@@ -905,50 +774,68 @@ function duplicateSlide(slideIndex) {
   updateSlideSelector();
 }
 
+/** Clear the preview area and reset the title when no slides remain. */
+function clearPreviewWhenEmpty() {
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide)
+    previewSlide.innerHTML =
+      '<p class="text-center text-muted mt-5 no-content-placeholder">' +
+      gettext("No slides available.") +
+      "</p>";
+
+  const slideshowNameEl = document.getElementById("slideshow-name");
+  if (slideshowNameEl)
+    slideshowNameEl.textContent =
+      queryParams.mode === "template_editor"
+        ? gettext("Template Manager")
+        : gettext("Slideshow");
+}
+
+/**
+ * Update store.currentSlideIndex after a slide at `deletedIndex` has been
+ * removed from store.slides, then load the new current slide (or clear the
+ * preview if none remain).
+ */
+function adjustCurrentIndexAfterDelete(deletedIndex) {
+  if (store.currentSlideIndex === deletedIndex) {
+    store.currentSlideIndex =
+      store.slides.length > 0 ? store.slides.length - 1 : -1; // Ensure -1 if empty
+    if (store.currentSlideIndex >= 0) {
+      loadSlide(store.slides[store.currentSlideIndex]);
+    } else {
+      clearPreviewWhenEmpty();
+    }
+  } else if (store.currentSlideIndex > deletedIndex) {
+    store.currentSlideIndex--;
+  }
+}
+
+/** Handle deletion when in template_editor / suborg_templates mode. */
+function deleteTemplateSlide(index) {
+  const currentSlide = store.slides[index];
+  if (!currentSlide || !currentSlide.templateId) {
+    showToast(
+      gettext("Error: Cannot delete template. Template ID is missing."),
+      "Error",
+    );
+    return;
+  }
+  deleteTemplateOnBackend(currentSlide.templateId);
+}
+
 function deleteSlide(index) {
   // If in template editor mode, use the backend API
   if (
     queryParams.mode === "template_editor" ||
     queryParams.mode === "suborg_templates"
   ) {
-    const currentSlide = store.slides[index];
-    if (!currentSlide || !currentSlide.templateId) {
-      showToast(
-        gettext("Error: Cannot delete template. Template ID is missing."),
-        "Error",
-      );
-      return;
-    }
-    deleteTemplateOnBackend(currentSlide.templateId);
+    deleteTemplateSlide(index);
     return;
   }
 
   // Original logic for regular slides
   store.slides.splice(index, 1);
-  if (store.currentSlideIndex === index) {
-    store.currentSlideIndex =
-      store.slides.length > 0 ? store.slides.length - 1 : -1; // Ensure -1 if empty
-    if (store.currentSlideIndex >= 0) {
-      loadSlide(store.slides[store.currentSlideIndex]);
-    } else {
-      // Clear preview if no slides left
-      const previewSlide = document.querySelector(".preview-slide");
-      if (previewSlide)
-        previewSlide.innerHTML =
-          '<p class="text-center text-muted mt-5 no-content-placeholder">' +
-          gettext("No slides available.") +
-          "</p>";
-      // Also clear slideshow name or set to default if applicable
-      const slideshowNameEl = document.getElementById("slideshow-name");
-      if (slideshowNameEl)
-        slideshowNameEl.textContent =
-          queryParams.mode === "template_editor"
-            ? gettext("Template Manager")
-            : gettext("Slideshow");
-    }
-  } else if (store.currentSlideIndex > index) {
-    store.currentSlideIndex--;
-  }
+  adjustCurrentIndexAfterDelete(index);
   updateSlideSelector();
   if (
     (queryParams.mode === "template_editor" ||

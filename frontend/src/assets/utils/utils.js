@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "./constants";
@@ -628,6 +626,23 @@ export function getSelectedExtensions(container) {
     .map((cb) => String(cb.value).trim().toLowerCase());
 }
 
+/**
+ * Collect the selected tag IDs from the standard tag checkbox dropdown.
+ * @returns {number[]} Array of checked tag value IDs.
+ */
+export function getSelectedTagIds() {
+  const tag_ids = [];
+  const tagCheckboxes = document.querySelectorAll(
+    ".dropdownCheckboxesContainer input[type='checkbox']",
+  );
+  tagCheckboxes.forEach((cb) => {
+    if (cb.checked) {
+      tag_ids.push(parseInt(cb.dataset.valueId, 10));
+    }
+  });
+  return tag_ids;
+}
+
 export function debounce(func, delay = 500) {
   let timeout;
   return function (...args) {
@@ -988,4 +1003,27 @@ export function createFormattedDate(lang, formatOptions, date = new Date()) {
       return value;
     })
     .join("");
+}
+
+/**
+ * Format a date's time as a zero-padded "HH:MM:SS" clock string.
+ * @param {Date} [date]
+ */
+export function formatClockTime(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/**
+ * Comparator that orders items by their numeric `position` (ascending),
+ * falling back to a locale-aware comparison of `name` when positions tie or
+ * are missing.
+ */
+export function comparePositionThenName(a, b) {
+  const posA =
+    typeof a.position === "number" ? a.position : Number.MAX_SAFE_INTEGER;
+  const posB =
+    typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
+  if (posA !== posB) return posA - posB;
+  return a.name.localeCompare(b.name);
 }

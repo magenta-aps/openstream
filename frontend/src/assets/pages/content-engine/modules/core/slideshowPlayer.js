@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleSlide } from "./renderSlide.js";
 import { updateSlideSelector } from "./slideSelector.js";
@@ -9,6 +7,7 @@ import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "./videoCacheManager.js";
 import * as bootstrap from "bootstrap";
 import { enterPlayerMode, exitPlayerMode } from "./playerMode.js";
+import { isSlideActive } from "./slideActivation.js";
 export async function playSlideshow(showInfoBox = true) {
   // Pre-cache videos for offline support
   // Kick off caching in the background so playback can start immediately
@@ -97,52 +96,6 @@ export async function playSlideshow(showInfoBox = true) {
       // store resolver on central slide store so exit can be triggered
       store.resolveSlideshowExit = res;
     });
-  }
-
-  // Activation helper
-  function isSlideActive(slide) {
-    if (!slide.activationEnabled) return true;
-
-    const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-    const currentTime =
-      now.getHours().toString().padStart(2, "0") +
-      ":" +
-      now.getMinutes().toString().padStart(2, "0");
-
-    if (slide.recurringActivation && slide.recurringActivation.enabled) {
-      // Check recurring activation
-      const recurring = slide.recurringActivation;
-
-      // Check if any intervals match the current day and time
-      if (!recurring.intervals || recurring.intervals.length === 0)
-        return false;
-
-      for (const interval of recurring.intervals) {
-        if (
-          interval.day === currentDay &&
-          currentTime >= interval.startTime &&
-          currentTime <= interval.endTime
-        ) {
-          return true;
-        }
-      }
-
-      return false;
-    } else {
-      // Check one-time activation (existing logic)
-      now.setHours(0, 0, 0, 0);
-      const start = slide.activationDate
-        ? new Date(slide.activationDate + "T00:00:00")
-        : null;
-      const end = slide.deactivationDate
-        ? new Date(slide.deactivationDate + "T00:00:00")
-        : null;
-      if (start && now < start) return false;
-      if (end && now > end) return false;
-
-      return true;
-    }
   }
 
   // Unified slide runner
@@ -301,55 +254,7 @@ function showInteractivePreviewFromEditor() {
 export function initSlideshowPlayer() {
   document.getElementById("playBtn").addEventListener("click", () => {
     // Check if there are any active slides before starting
-    function isSlideActiveForPlayback(slide) {
-      if (!slide.activationEnabled) return true;
-
-      const now = new Date();
-      const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-      const currentTime =
-        now.getHours().toString().padStart(2, "0") +
-        ":" +
-        now.getMinutes().toString().padStart(2, "0");
-
-      if (slide.recurringActivation && slide.recurringActivation.enabled) {
-        // Check recurring activation
-        const recurring = slide.recurringActivation;
-
-        // Check if any intervals match the current day and time
-        if (!recurring.intervals || recurring.intervals.length === 0)
-          return false;
-
-        for (const interval of recurring.intervals) {
-          if (
-            interval.day === currentDay &&
-            currentTime >= interval.startTime &&
-            currentTime <= interval.endTime
-          ) {
-            return true;
-          }
-        }
-
-        return false;
-      } else {
-        // Check one-time activation
-        const tempNow = new Date();
-        tempNow.setHours(0, 0, 0, 0);
-        const start = slide.activationDate
-          ? new Date(slide.activationDate + "T00:00:00")
-          : null;
-        const end = slide.deactivationDate
-          ? new Date(slide.deactivationDate + "T00:00:00")
-          : null;
-        if (start && tempNow < start) return false;
-        if (end && tempNow > end) return false;
-
-        return true;
-      }
-    }
-
-    const activeSlides = store.slides.filter((slide) =>
-      isSlideActiveForPlayback(slide),
-    );
+    const activeSlides = store.slides.filter((slide) => isSlideActive(slide));
 
     if (activeSlides.length === 0) {
       alert(

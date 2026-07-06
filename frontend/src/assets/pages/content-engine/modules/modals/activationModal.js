@@ -1,7 +1,5 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "../core/slideStore.js";
-import { updateSlideSelector } from "../core/slideSelector.js";
+import { renderHooks } from "../core/renderHooks.js";
 import * as bootstrap from "bootstrap";
 
 const activationModalElement = document.getElementById("slideActivationModal");
@@ -355,7 +353,7 @@ export function initActivationModal() {
       };
     }
 
-    updateSlideSelector(); // Refresh the slide list UI
+    renderHooks.updateSlideSelector(); // Refresh the slide list UI
     if (activationModal) {
       activationModal.hide();
     }

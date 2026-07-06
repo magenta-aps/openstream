@@ -1,7 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
-
-
 import threading
 from django.conf import settings
 from django.db.models.signals import m2m_changed, post_save, post_delete, pre_delete

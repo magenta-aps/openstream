@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { store } from "../core/slideStore.js";
@@ -15,6 +13,7 @@ import {
   queryParams,
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
+import { applyImageSourceFromId } from "../elements/imageElement.js";
 
 /**
  * Default element configurations for each type
@@ -370,6 +369,35 @@ function requiresMediaSelection(elementType) {
 }
 
 /**
+ * Finish a pending image/video conversion: remove the old element's DOM,
+ * force a slide reload for clean DOM, select the new element and clear the
+ * pending conversion state. Identical between the image and video callbacks.
+ * @param {Object} element - The converted (new) element
+ */
+function completePendingConversion(element) {
+  if (window.pendingElementConversion) {
+    const oldElementDom = document.getElementById(
+      "el-" + window.pendingElementConversion.oldElementId,
+    );
+    if (oldElementDom) {
+      oldElementDom.remove();
+    }
+
+    // Force complete reload to ensure proper DOM cleanup
+    loadSlide(store.slides[store.currentSlideIndex], undefined, false, true);
+
+    // Select the new element
+    const newElementDom = document.getElementById("el-" + element.id);
+    if (newElementDom) {
+      selectElement(newElementDom, element);
+    }
+
+    // Clear pending conversion
+    window.pendingElementConversion = null;
+  }
+}
+
+/**
  * Handle media selection for elements that need it after conversion
  * @param {Object} element - The converted element
  * @param {string} elementType - The element type
@@ -396,48 +424,12 @@ function handleMediaSelection(element, elementType) {
         window.selectedElementForUpdate.element.content = imageId;
 
         // Complete the conversion process
-        if (window.pendingElementConversion) {
-          const oldElementDom = document.getElementById(
-            "el-" + window.pendingElementConversion.oldElementId,
-          );
-          if (oldElementDom) {
-            oldElementDom.remove();
-          }
-
-          // Force complete reload to ensure proper DOM cleanup
-          loadSlide(
-            store.slides[store.currentSlideIndex],
-            undefined,
-            false,
-            true,
-          );
-
-          // Select the new element
-          const newElementDom = document.getElementById("el-" + element.id);
-          if (newElementDom) {
-            selectElement(newElementDom, element);
-          }
-
-          // Clear pending conversion
-          window.pendingElementConversion = null;
-        }
+        completePendingConversion(element);
 
         // Update the image source
         const img =
           window.selectedElementForUpdate.container.querySelector("img");
-        if (img) {
-          fetch(
-            `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          )
-            .then((resp) => resp.json())
-            .then((data) => {
-              img.src = data.file_url;
-            })
-            .catch((err) => console.error("Failed to load image:", err));
-        }
+        applyImageSourceFromId(img, imageId);
 
         window.selectedElementForUpdate = null;
       }
@@ -464,31 +456,7 @@ function handleMediaSelection(element, elementType) {
         window.selectedElementForUpdate.element.content = videoId;
 
         // Complete the conversion process (same as image)
-        if (window.pendingElementConversion) {
-          const oldElementDom = document.getElementById(
-            "el-" + window.pendingElementConversion.oldElementId,
-          );
-          if (oldElementDom) {
-            oldElementDom.remove();
-          }
-
-          // Force complete reload to ensure proper DOM cleanup and render new element
-          loadSlide(
-            store.slides[store.currentSlideIndex],
-            undefined,
-            false,
-            true,
-          );
-
-          // Select the new element
-          const newElementDom = document.getElementById("el-" + element.id);
-          if (newElementDom) {
-            selectElement(newElementDom, element);
-          }
-
-          // Clear pending conversion
-          window.pendingElementConversion = null;
-        }
+        completePendingConversion(element);
 
         // Refresh the container reference to the newly rendered element
         const refreshedContainer = document.getElementById("el-" + element.id);

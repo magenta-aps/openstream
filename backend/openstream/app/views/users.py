@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 import logging
 from django.conf import settings
 from django.contrib.auth.models import User

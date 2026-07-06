@@ -1,13 +1,12 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https: //magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import "./style.scss";
-import {
-  queryParams,
-  shouldUseApiKeyInSlideTypeIframe,
-} from "../../utils/utils";
+import { queryParams } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
+import {
+  buildSlideTypeAuthHeaders,
+  parseSelectedEventIds,
+} from "../shared/slideTypeCommon.js";
+import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
 
 /**
  * @typedef {Object} DomCtx
@@ -66,18 +65,7 @@ import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 /** @type {DomCtx} */
 const domCtx = initDomCtx();
 
-/**
- * Parse event IDs from query parameters
- */
-const parsedEventIds = (() => {
-  const source = queryParams.eventIds || queryParams.event_ids;
-  if (!source) return [];
-
-  return source
-    .split(",")
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-})();
+const parsedEventIds = parseSelectedEventIds();
 
 /** @type {Ctx} */
 const ctx = {
@@ -278,120 +266,23 @@ function attachDateToTop(dateText) {
  * @returns {Promise<Array<DDFAPIEvent>>}
  */
 async function fetchEvents() {
-  try {
-    // If no events are selected in manual mode, we can skip the API call and return null
-    if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length === 0) {
-      return null;
-    }
-
-    const params = new URLSearchParams();
-    if (ctx.kommune) params.set("kommune", ctx.kommune);
-    if (ctx.days !== undefined && ctx.days !== null) {
-      params.set("days", String(ctx.days));
-    }
-
-    const normalizedLibraries = ctx.libraries
-      .map((library) => library.toLowerCase().trim())
-      .filter((library) => library.length > 0);
-    const libraryList = normalizedLibraries.join(",");
-    params.set("libraries", libraryList);
-    // Retain backward compatibility with earlier API versions.
-    params.set("branches", libraryList);
-    if (normalizedLibraries.length > 0) {
-      params.set("library", normalizedLibraries[0]);
-    }
-
-    // In automatic mode, apply category filtering
-    // In manual mode, don't filter by categories - show all selected events
-    if (ctx.selectionMode !== "manual") {
-      const normalizedCategories = ctx.categories
-        .map((category) => category.toLowerCase().trim())
-        .filter((category) => category.length > 0);
-      if (normalizedCategories.length > 0) {
-        const categoryList = normalizedCategories.join(",");
-        params.set("categories", categoryList);
-        params.set("category", normalizedCategories[0]);
-      }
-    }
-
-    if (ctx.selectionMode === "manual") {
-      params.set("selectionMode", "manual");
-      if (ctx.selectedEventIds.length > 0) {
-        params.set("eventIds", ctx.selectedEventIds.join(","));
-      }
-    }
-
-    const token = localStorage.getItem("accessToken");
-    const apiKey = localStorage.getItem("apiKey");
-
-    const headers = { "Content-Type": "application/json" };
-    if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
-      headers["X-API-KEY"] = apiKey;
-    } else if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(
-      `${ctx.baseUrl}/api/ddf/events?${params.toString()}`,
-      { method: "GET", headers },
-    );
-
-    if (!response.ok) {
-      console.error(
-        "Failed to fetch events:",
-        response.status,
-        response.statusText,
-      );
-      return null;
-    }
-
-    const data = /** @type {Array<DDFAPIEvent>} */ (await response.json());
-    let events = Array.isArray(data) ? [...data] : [];
-
-    // In automatic mode, filter events by price if needed
-    // In manual mode, show all selected events regardless of price filters
-    if (
-      ctx.selectionMode !== "manual" &&
-      (!ctx.showFreeEvents || !ctx.showPaidEvents)
-    ) {
-      events = events.filter((event) => {
-        const isFree = isEventFree(event);
-        return (
-          (ctx.showFreeEvents && isFree) || (ctx.showPaidEvents && !isFree)
-        );
-      });
-    }
-
-    if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length > 0) {
-      const orderLookup = new Map();
-      ctx.selectedEventIds.forEach((id, index) => {
-        const normalized = normalizeEventId(id);
-        if (normalized) orderLookup.set(normalized, index);
-      });
-
-      events = events
-        .filter((event) => {
-          const normalizedId = normalizeEventId(getPrimaryEventId(event));
-          return orderLookup.has(normalizedId);
-        })
-        .sort((a, b) => {
-          const aId = normalizeEventId(getPrimaryEventId(a));
-          const bId = normalizeEventId(getPrimaryEventId(b));
-          const aOrder = orderLookup.has(aId)
-            ? orderLookup.get(aId)
-            : Number.MAX_SAFE_INTEGER;
-          const bOrder = orderLookup.has(bId)
-            ? orderLookup.get(bId)
-            : Number.MAX_SAFE_INTEGER;
-          return aOrder - bOrder;
-        });
-    }
-
-    return events;
-  } catch (error) {
-    console.error("Error fetching events:", error);
+  // If no events are selected in manual mode, we can skip the API call and return null
+  if (ctx.selectionMode === "manual" && ctx.selectedEventIds.length === 0) {
     return null;
   }
+
+  return fetchDdfEvents({
+    baseUrl: ctx.baseUrl,
+    headers: buildSlideTypeAuthHeaders(),
+    kommune: ctx.kommune,
+    days: ctx.days,
+    libraries: ctx.libraries,
+    categories: ctx.categories,
+    selectionMode: ctx.selectionMode,
+    selectedEventIds: ctx.selectedEventIds,
+    showFreeEvents: ctx.showFreeEvents,
+    showPaidEvents: ctx.showPaidEvents,
+  });
 }
 
 /**
@@ -489,162 +380,6 @@ function createEventElement(event) {
   `;
 
   return eventElement;
-}
-
-/**
- * @param {string} value
- */
-function normalizeEventId(value) {
-  if (value === null || value === undefined) return "";
-  const text = String(value).trim();
-  return text ? text.toLowerCase() : "";
-}
-
-/**
- * @param {DDFAPIEvent} event
- */
-function isEventFree(event) {
-  if (!event || !Array.isArray(event.ticket_categories)) return true;
-
-  // Check if all ticket categories have price value of 0
-  return event.ticket_categories.every((category) => {
-    const price = normalizePriceValue(category?.price?.value);
-    return price === null || price === 0;
-  });
-}
-
-/**
- * @param {DDFAPIEvent} event
- */
-function getPrimaryEventId(event) {
-  const candidates = getEventIdCandidates(event);
-  return candidates.length > 0 ? candidates[0] : "";
-}
-
-/**
- *
- * @param {DDFAPIEvent} event
- * @returns {Array<string>}
- */
-function getEventIdCandidates(event) {
-  /** @type {Array<string>} */
-  const candidates = [];
-  if (!event || typeof event !== "object") return candidates;
-
-  const keys = [
-    "id",
-    "event_id",
-    "eventId",
-    "record_id",
-    "recordId",
-    "uuid",
-    "slug",
-  ];
-
-  keys.forEach((key) => {
-    const value = event[key];
-    if (value === null || value === undefined) return;
-    const text = String(value).trim();
-    if (text) candidates.push(text);
-  });
-
-  if (typeof event?.url === "string") {
-    const text = event.url.trim();
-    if (text) candidates.push(text);
-  }
-
-  if (event?.title && event?.date_time?.start) {
-    const text = `${event.title}|${event.date_time.start}`.trim();
-    if (text) candidates.push(text);
-  }
-
-  return candidates;
-}
-
-/**
- * @description
- * Retrieves the price for a given DDF event using the returned obj from the api
- * @param {DDFAPIEvent} event
- * @returns {string}
- */
-function getEventPrice(event) {
-  if (
-    !event ||
-    !Array.isArray(event.ticket_categories) ||
-    event.ticket_categories.length === 0
-  ) {
-    return "Gratis";
-  }
-
-  // Get the minimum price from all ticket categories
-  const prices = event.ticket_categories
-    .map((category) => normalizePriceValue(category?.price?.value))
-    .filter((price) => price !== null);
-
-  if (prices.length === 0 || prices.every((price) => price === 0)) {
-    return "Gratis";
-  }
-
-  const minPrice = Math.min(...prices);
-  const currency = event.ticket_categories[0]?.price?.currency || "DKK";
-  const formattedPrice = Number.isFinite(minPrice)
-    ? minPrice.toLocaleString("da-DK", {
-        minimumFractionDigits: minPrice % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2,
-      })
-    : "0";
-
-  return `${formattedPrice} ${currency}`;
-}
-
-function normalizePriceValue(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-
-  let str = String(value).trim();
-  if (!str) return null;
-
-  const lower = str.toLowerCase();
-  const freeKeywords = [
-    "gratis",
-    "free",
-    "fri entre",
-    "fri entr\u00e9",
-    "fri adgang",
-  ];
-
-  if (freeKeywords.some((keyword) => lower.includes(keyword))) {
-    return 0;
-  }
-
-  str = lower.replace(/[\u00a0\s]+/g, "").replace(/[^0-9.,-]/g, "");
-  if (!str) return null;
-
-  const commaCount = (str.match(/,/g) || []).length;
-  const dotCount = (str.match(/\./g) || []).length;
-
-  if (commaCount > 0 && dotCount > 0) {
-    if (str.lastIndexOf(",") > str.lastIndexOf(".")) {
-      str = str.replace(/\./g, "");
-    } else {
-      str = str.replace(/,/g, "");
-    }
-  }
-
-  if (commaCount === 1 && dotCount === 0) {
-    str = str.replace(/,/g, ".");
-  } else if (commaCount > 1 && dotCount === 0) {
-    str = str.replace(/,/g, "");
-  }
-
-  if (dotCount > 1 && commaCount === 0) {
-    str = str.replace(/\./g, "");
-  }
-
-  const parsed = Number(str);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /**

@@ -1,7 +1,5 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
-import { escapeHTML } from "../../../../utils/utils.js";
+import { escapeHTML, genericFetch } from "../../../../utils/utils.js";
+import { BASE_URL } from "../../../../utils/constants.js";
 
 async function loadFormTemplate(templatePath, errorContext = "Form") {
   try {
@@ -21,6 +19,25 @@ async function loadFormTemplate(templatePath, errorContext = "Form") {
   } catch (error) {
     console.error(`Error loading ${errorContext} template:`, error);
     throw error;
+  }
+}
+
+/**
+ * Fetch JSON from a slide-type backend endpoint. Thin wrapper over the
+ * shared authenticated `genericFetch` helper that prepends BASE_URL and
+ * gives a slide-type-friendly error message. Throws on failure so callers
+ * can apply their own fallback/caching in a surrounding try/catch.
+ *
+ * @param {string} path Path appended to BASE_URL (e.g. "/api/...").
+ * @param {string} errorLabel Used in the thrown error message
+ *   (e.g. "schools data" -> "Failed to fetch schools data").
+ * @returns {Promise<any>} Parsed JSON response body.
+ */
+export async function fetchSlideTypeJson(path, errorLabel) {
+  try {
+    return await genericFetch(`${BASE_URL}${path}`, "GET");
+  } catch (error) {
+    throw new Error(`Failed to fetch ${errorLabel}`, { cause: error });
   }
 }
 
@@ -104,6 +121,32 @@ export function generateSlideUrl(
     return `data:text/html,${encodeURIComponent(getErrorTemplate(error.message, slideTypeName))}`;
   }
 }
+
+export function getElementValue(id) {
+  return document.getElementById(id)?.value || "";
+}
+
+export function getElementChecked(id) {
+  return document.getElementById(id)?.checked || false;
+}
+
+/**
+ * Shared DOM setter methods for slide-type form objects. Spread into the
+ * slide type definition to provide setElementValue/setElementChecked.
+ */
+export const elementValueSetters = {
+  setElementValue(selector, value) {
+    const element =
+      document.getElementById(selector) || document.querySelector(selector);
+    if (element) element.value = value;
+  },
+
+  setElementChecked(selector, checked) {
+    const element =
+      document.getElementById(selector) || document.querySelector(selector);
+    if (element) element.checked = checked;
+  },
+};
 
 export function validateRequired(fields, fieldLabels) {
   for (const [fieldName, value] of Object.entries(fields)) {

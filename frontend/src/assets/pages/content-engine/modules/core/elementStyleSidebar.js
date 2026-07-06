@@ -1,9 +1,13 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { showColorPalette, hexToRGBA } from "../utils/colorUtils.js";
 import { gettext } from "../../../../utils/locales.js";
+import {
+  registerListener,
+  attachSidebarToggleHandler,
+} from "./sidebarUtils.js";
+import { applyBorderToElement } from "../element_formatting/border.js";
+import { applyBorderRadiusToElement } from "../element_formatting/borderRadius.js";
 
 // Track which element was last rendered so we can force a rebuild on element change.
 let _lastRenderedElementId = null;
@@ -22,27 +26,6 @@ const _sectionCollapsed = {
   padding: true,
   mirror: true,
 };
-
-// ─── Shared cleanup helpers ───────────────────────────────────────────────────
-// Shares the same global array as slideElementsSidebar so beginRenderLifecycle
-// cleans up our listeners too, and we re-register them every cycle.
-
-function registerCleanup(fn) {
-  window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
-  window.__popoverCleanupFunctions.push(fn);
-}
-
-function registerListener(target, eventName, handler, options) {
-  if (!target) return;
-  target.addEventListener(eventName, handler, options);
-  registerCleanup(() => {
-    try {
-      target.removeEventListener(eventName, handler, options);
-    } catch (err) {
-      console.warn("Failed to remove event listener:", err);
-    }
-  });
-}
 
 // ─── Apply helpers ────────────────────────────────────────────────────────────
 
@@ -66,38 +49,6 @@ function applyFilter(el, property, value) {
   el.style.setProperty("filter", newFilter, "important");
 }
 
-function applyBorderToElement(element, thickness, color, sides) {
-  if (!thickness) {
-    element.style.border = "";
-    element.style.borderTop = "";
-    element.style.borderRight = "";
-    element.style.borderBottom = "";
-    element.style.borderLeft = "";
-    return;
-  }
-  const borderValue = `${thickness}px solid ${color}`;
-  element.style.border = "";
-  element.style.borderTop = sides.top ? borderValue : "";
-  element.style.borderRight = sides.right ? borderValue : "";
-  element.style.borderBottom = sides.bottom ? borderValue : "";
-  element.style.borderLeft = sides.left ? borderValue : "";
-}
-
-function applyBorderRadiusToElement(element, radius, corners) {
-  if (corners.all) {
-    element.style.borderRadius = `${radius}px`;
-  } else {
-    element.style.borderTopLeftRadius = corners.topLeft ? `${radius}px` : "0";
-    element.style.borderTopRightRadius = corners.topRight ? `${radius}px` : "0";
-    element.style.borderBottomRightRadius = corners.bottomRight
-      ? `${radius}px`
-      : "0";
-    element.style.borderBottomLeftRadius = corners.bottomLeft
-      ? `${radius}px`
-      : "0";
-  }
-}
-
 function applyBoxShadow(element, data) {
   element.style.boxShadow = `${data.horizontalOffset}px ${data.verticalOffset}px ${data.blurRadius}px ${data.spreadRadius}px ${data.color}`;
 }
@@ -114,7 +65,29 @@ function applyMirrorTransform(element, mirror) {
 
 // ─── HTML builder ─────────────────────────────────────────────────────────────
 
-function buildStylePanelHtml(elData) {
+/** Inline style for a small color swatch box. */
+function swatchStyle(color) {
+  return `width:24px;height:24px;border-radius:3px;border:1px solid #ccc;background:${color || "transparent"};cursor:pointer;flex-shrink:0;`;
+}
+
+/** Wrap a style control group in a collapsible, titled section. */
+function styleSection(id, icon, label, content) {
+  const collapsed = _sectionCollapsed[id];
+  return `
+      <div class="style-section border-bottom">
+        <button type="button" class="style-section-btn d-flex align-items-center gap-1 w-100 py-2 px-1 border-0 bg-transparent text-start" data-style-section="${id}">
+          <span class="material-symbols-outlined" style="font-size:14px;">${collapsed ? "chevron_right" : "expand_more"}</span>
+          <span class="material-symbols-outlined" style="font-size:14px;">${icon}</span>
+          <span class="small fw-semibold">${label}</span>
+        </button>
+        <div class="style-section-body px-2 pb-2${collapsed ? " d-none" : ""}">
+          ${content}
+        </div>
+      </div>`;
+}
+
+/** Read styling values off the element, applying defaults for missing fields. */
+function extractStyleValues(elData) {
   const bgColor = elData.backgroundColor || "";
   const bgOpacity =
     typeof elData.backgroundOpacity === "number" ? elData.backgroundOpacity : 1;
@@ -152,26 +125,29 @@ function buildStylePanelHtml(elData) {
   const paddingSliderVal = paddingPct * 5;
   const mirror = elData.mirror || { horizontal: false, vertical: false };
 
-  const section = (id, icon, label, content) => {
-    const collapsed = _sectionCollapsed[id];
-    return `
-      <div class="style-section border-bottom">
-        <button type="button" class="style-section-btn d-flex align-items-center gap-1 w-100 py-2 px-1 border-0 bg-transparent text-start" data-style-section="${id}">
-          <span class="material-symbols-outlined" style="font-size:14px;">${collapsed ? "chevron_right" : "expand_more"}</span>
-          <span class="material-symbols-outlined" style="font-size:14px;">${icon}</span>
-          <span class="small fw-semibold">${label}</span>
-        </button>
-        <div class="style-section-body px-2 pb-2${collapsed ? " d-none" : ""}">
-          ${content}
-        </div>
-      </div>`;
+  return {
+    bgColor,
+    bgOpacity,
+    elementOpacity,
+    bd,
+    borderRadius,
+    brc,
+    sd,
+    rotation,
+    blur,
+    grayscale,
+    scale,
+    paddingPct,
+    paddingSliderVal,
+    mirror,
   };
+}
 
-  const swatchStyle = (color) =>
-    `width:24px;height:24px;border-radius:3px;border:1px solid #ccc;background:${color || "transparent"};cursor:pointer;flex-shrink:0;`;
-
+/** Background color swatch + background/element opacity sliders. */
+function buildBackgroundAndOpacitySections(v) {
+  const { bgColor, bgOpacity, elementOpacity } = v;
   return (
-    section(
+    styleSection(
       "backgroundColor",
       "palette",
       gettext("Background Color"),
@@ -180,7 +156,7 @@ function buildStylePanelHtml(elData) {
         <span class="small text-muted flex-fill" data-role="bg-color-text">${bgColor || gettext("None")}</span>
       </div>`,
     ) +
-    section(
+    styleSection(
       "opacity",
       "opacity",
       gettext("Opacity"),
@@ -198,8 +174,15 @@ function buildStylePanelHtml(elData) {
         </div>
         <input type="range" class="form-range" min="0" max="1" step="0.01" value="${elementOpacity}" data-role="el-opacity-slider">
       </div>`,
-    ) +
-    section(
+    )
+  );
+}
+
+/** Border (thickness/color/sides) + border radius (uniform/per-corner) sections. */
+function buildBorderSections(v) {
+  const { bd, borderRadius, brc } = v;
+  return (
+    styleSection(
       "border",
       "border_style",
       gettext("Border"),
@@ -226,7 +209,7 @@ function buildStylePanelHtml(elData) {
       </div>
 `,
     ) +
-    section(
+    styleSection(
       "borderRadius",
       "rounded_corner",
       gettext("Border Radius"),
@@ -249,12 +232,18 @@ function buildStylePanelHtml(elData) {
         </div>
       </div>
 `,
-    ) +
-    section(
-      "boxShadow",
-      "shadow",
-      gettext("Box Shadow"),
-      `<div class="mb-2">
+    )
+  );
+}
+
+/** Box shadow controls (offsets, blur, spread, color, remove). */
+function buildBoxShadowSection(v) {
+  const { sd } = v;
+  return styleSection(
+    "boxShadow",
+    "shadow",
+    gettext("Box Shadow"),
+    `<div class="mb-2">
         <div class="d-flex align-items-center justify-content-between mb-1">
           <label class="form-label small mb-0" for="shadow-h-val">${gettext("Horizontal")} (px)</label>
           <input type="number" class="form-control form-control-sm" style="width:60px;" min="-50" max="50" step="1" value="${sd.horizontalOffset}" data-role="shadow-h-val" id="shadow-h-val">
@@ -288,8 +277,22 @@ function buildStylePanelHtml(elData) {
         <span class="small text-muted" data-role="shadow-color-text">${sd.color}</span>
       </div>
       <button type="button" style="font-size: 0.7rem !important;" class="btn btn-outline-danger btn-sm w-100" data-role="shadow-remove">${gettext("Remove Shadow")}</button>`,
-    ) +
-    section(
+  );
+}
+
+/** Filter and transform sections: rotate, blur, grayscale, scale, padding, mirror. */
+function buildFilterAndTransformSections(v) {
+  const {
+    rotation,
+    blur,
+    grayscale,
+    scale,
+    paddingPct,
+    paddingSliderVal,
+    mirror,
+  } = v;
+  return (
+    styleSection(
       "rotate",
       "rotate_right",
       gettext("Rotate"),
@@ -301,7 +304,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="-180" max="180" step="5" value="${rotation}" data-role="rotate-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "blur",
       "blur_on",
       gettext("Blur"),
@@ -313,7 +316,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="50" step="1" value="${blur}" data-role="blur-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "grayscale",
       "filter_b_and_w",
       gettext("Grayscale"),
@@ -325,7 +328,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="100" step="1" value="${grayscale}" data-role="grayscale-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "scale",
       "zoom_in",
       gettext("Scale"),
@@ -337,7 +340,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="1" max="5" step="0.1" value="${scale}" data-role="scale-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "padding",
       "padding",
       gettext("Padding"),
@@ -349,7 +352,7 @@ function buildStylePanelHtml(elData) {
         <input type="range" class="form-range" min="0" max="100" step="1" value="${paddingSliderVal}" data-role="padding-slider">
       </div>`,
     ) +
-    section(
+    styleSection(
       "mirror",
       "flip",
       gettext("Mirror"),
@@ -366,6 +369,16 @@ function buildStylePanelHtml(elData) {
         </label>
       </div>`,
     )
+  );
+}
+
+function buildStylePanelHtml(elData) {
+  const v = extractStyleValues(elData);
+  return (
+    buildBackgroundAndOpacitySections(v) +
+    buildBorderSections(v) +
+    buildBoxShadowSection(v) +
+    buildFilterAndTransformSections(v)
   );
 }
 
@@ -389,11 +402,10 @@ function attachSectionToggles(panel) {
 
 // ─── Style property listeners ─────────────────────────────────────────────────
 
-function attachStyleListeners(panel) {
+function attachBackgroundColorListeners(panel) {
   const el = () => store.selectedElement;
   const data = () => store.selectedElementData;
 
-  // ── Background Color ──────────────────────────────────────────────────────
   const bgSwatch = panel.querySelector('[data-role="bg-color-swatch"]');
   const bgColorText = panel.querySelector('[data-role="bg-color-text"]');
 
@@ -425,8 +437,20 @@ function attachStyleListeners(panel) {
       { allowRemove: true },
     );
   });
+}
 
-  // ── Opacity ───────────────────────────────────────────────────────────────
+function attachOpacityListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
+  const applyBgOpacity = (val) => {
+    if (!data() || !el()) return;
+    data().backgroundOpacity = val;
+    if (data().backgroundColor) {
+      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
+    }
+  };
+
   const bgOpacitySlider = panel.querySelector(
     '[data-role="bg-opacity-slider"]',
   );
@@ -440,11 +464,7 @@ function attachStyleListeners(panel) {
   registerListener(bgOpacitySlider, "input", () => {
     const val = parseFloat(bgOpacitySlider.value);
     if (bgOpacityVal) bgOpacityVal.value = Math.round(val * 100);
-    if (!data() || !el()) return;
-    data().backgroundOpacity = val;
-    if (data().backgroundColor) {
-      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
-    }
+    applyBgOpacity(val);
   });
   registerListener(bgOpacityVal, "focus", safePush);
   registerListener(bgOpacityVal, "input", () => {
@@ -454,11 +474,7 @@ function attachStyleListeners(panel) {
     const val = pct / 100;
     bgOpacitySlider.value = val;
     bgOpacityVal.value = pct;
-    if (!data() || !el()) return;
-    data().backgroundOpacity = val;
-    if (data().backgroundColor) {
-      el().style.backgroundColor = hexToRGBA(data().backgroundColor, val);
-    }
+    applyBgOpacity(val);
   });
 
   registerListener(elOpacitySlider, "pointerdown", safePush);
@@ -481,8 +497,12 @@ function attachStyleListeners(panel) {
     data().opacity = val;
     el().style.setProperty("opacity", val, "important");
   });
+}
 
-  // ── Border ────────────────────────────────────────────────────────────────
+function attachBorderListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const borderThicknessSlider = panel.querySelector(
     '[data-role="border-thickness-slider"]',
   );
@@ -554,8 +574,12 @@ function attachStyleListeners(panel) {
         applyBorder();
       }),
   );
+}
 
-  // ── Border Radius ─────────────────────────────────────────────────────────
+function attachBorderRadiusListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const brSlider = panel.querySelector('[data-role="border-radius-slider"]');
   const brVal = panel.querySelector('[data-role="border-radius-val"]');
   const brCornerAll = panel.querySelector('[data-role="br-corner-all"]');
@@ -566,6 +590,7 @@ function attachStyleListeners(panel) {
   const brCornerTR = panel.querySelector('[data-role="br-corner-tr"]');
   const brCornerBR = panel.querySelector('[data-role="br-corner-br"]');
   const brCornerBL = panel.querySelector('[data-role="br-corner-bl"]');
+
   const applyBR = () => {
     if (!el() || !data()) return;
     const radius = parseInt(brSlider?.value || 0);
@@ -610,8 +635,12 @@ function attachStyleListeners(panel) {
       applyBR();
     }),
   );
+}
 
-  // ── Box Shadow ────────────────────────────────────────────────────────────
+function attachBoxShadowListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const shadowH = panel.querySelector('[data-role="shadow-h-slider"]');
   const shadowHVal = panel.querySelector('[data-role="shadow-h-val"]');
   const shadowV = panel.querySelector('[data-role="shadow-v-slider"]');
@@ -703,8 +732,12 @@ function attachStyleListeners(panel) {
     }
     if (shadowColorText) shadowColorText.textContent = defaultColor;
   });
+}
 
-  // ── Rotate ────────────────────────────────────────────────────────────────
+function attachRotateListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const rotateSlider = panel.querySelector('[data-role="rotate-slider"]');
   const rotateValEl = panel.querySelector('[data-role="rotate-val"]');
 
@@ -727,8 +760,12 @@ function attachStyleListeners(panel) {
     data().rotation = deg;
     el().style.rotate = `${deg}deg`;
   });
+}
 
-  // ── Blur ──────────────────────────────────────────────────────────────────
+function attachBlurListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const blurSlider = panel.querySelector('[data-role="blur-slider"]');
   const blurValEl = panel.querySelector('[data-role="blur-val"]');
 
@@ -751,8 +788,12 @@ function attachStyleListeners(panel) {
     data().blur = px;
     applyFilter(el(), "blur", `blur(${px}px)`);
   });
+}
 
-  // ── Grayscale ─────────────────────────────────────────────────────────────
+function attachGrayscaleListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const grayscaleSlider = panel.querySelector('[data-role="grayscale-slider"]');
   const grayscaleValEl = panel.querySelector('[data-role="grayscale-val"]');
 
@@ -775,8 +816,18 @@ function attachStyleListeners(panel) {
     data().grayscale = pct;
     applyFilter(el(), "grayscale", `grayscale(${pct}%)`);
   });
+}
 
-  // ── Scale ─────────────────────────────────────────────────────────────────
+function attachScaleListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
+  const applyScale = (val) => {
+    if (!data() || !el()) return;
+    data().scale = val.toString();
+    el().style.scale = val.toString();
+  };
+
   const scaleSlider = panel.querySelector('[data-role="scale-slider"]');
   const scaleValEl = panel.querySelector('[data-role="scale-val"]');
 
@@ -784,9 +835,7 @@ function attachStyleListeners(panel) {
   registerListener(scaleSlider, "input", () => {
     const val = parseFloat(scaleSlider.value);
     if (scaleValEl) scaleValEl.value = val.toFixed(1);
-    if (!data() || !el()) return;
-    data().scale = val.toString();
-    el().style.scale = val.toString();
+    applyScale(val);
   });
   registerListener(scaleValEl, "focus", safePush);
   registerListener(scaleValEl, "input", () => {
@@ -795,12 +844,14 @@ function attachStyleListeners(panel) {
     val = Math.min(5, Math.max(1, val));
     scaleSlider.value = val;
     scaleValEl.value = val.toFixed(1);
-    if (!data() || !el()) return;
-    data().scale = val.toString();
-    el().style.scale = val.toString();
+    applyScale(val);
   });
+}
 
-  // ── Padding ───────────────────────────────────────────────────────────────
+function attachPaddingListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const paddingSliderEl = panel.querySelector('[data-role="padding-slider"]');
   const paddingValEl = panel.querySelector('[data-role="padding-val"]');
 
@@ -823,8 +874,12 @@ function attachStyleListeners(panel) {
     data().padding = pct + "%";
     el().style.padding = pct + "%";
   });
+}
 
-  // ── Mirror ────────────────────────────────────────────────────────────────
+function attachMirrorListeners(panel) {
+  const el = () => store.selectedElement;
+  const data = () => store.selectedElementData;
+
   const mirrorHBtn = panel.querySelector('[data-role="mirror-h"]');
   const mirrorVBtn = panel.querySelector('[data-role="mirror-v"]');
 
@@ -851,6 +906,20 @@ function attachStyleListeners(panel) {
     data().mirror = newMirror;
     applyMirrorTransform(el(), newMirror);
   });
+}
+
+function attachStyleListeners(panel) {
+  attachBackgroundColorListeners(panel);
+  attachOpacityListeners(panel);
+  attachBorderListeners(panel);
+  attachBorderRadiusListeners(panel);
+  attachBoxShadowListeners(panel);
+  attachRotateListeners(panel);
+  attachBlurListeners(panel);
+  attachGrayscaleListeners(panel);
+  attachScaleListeners(panel);
+  attachPaddingListeners(panel);
+  attachMirrorListeners(panel);
 }
 
 // ─── Main render ──────────────────────────────────────────────────────────────
@@ -888,37 +957,7 @@ export function renderElementStyleSidebar() {
   attachStyleListeners(panel);
 }
 
-// ─── Sidebar collapse toggle ──────────────────────────────────────────────────
-
-function attachElementStyleSidebarToggleHandler() {
-  const sidebar = document.querySelector(".element-styling-sidebar");
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (!btn || btn.__osStyleToggleAttached) return;
-  btn.__osStyleToggleAttached = true;
-
-  const initIcon = (icon, collapsed) => {
-    if (!icon) return;
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-  };
-
-  initIcon(
-    btn.querySelector(".collapse-icon"),
-    sidebar.classList.contains("collapsed"),
-  );
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    initIcon(btn.querySelector(".collapse-icon"), collapsed);
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  });
-}
-
 export function initElementStyleSidebar() {
   renderElementStyleSidebar();
-  attachElementStyleSidebarToggleHandler();
+  attachSidebarToggleHandler(".element-styling-sidebar");
 }

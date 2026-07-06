@@ -1,8 +1,6 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-import fs from 'fs';
-import { execSync } from 'child_process';
-import { glob } from 'glob';
+import fs from "fs";
+import { execSync } from "child_process";
+import { glob } from "glob";
 import {
   isNumeric,
   makeTransTagRegex,
@@ -10,14 +8,27 @@ import {
   makeGettextCallRegex,
   makePgettextCallRegex,
   makeDataI18nRegex,
-} from './src/assets/utils/translation-patterns.js';
+} from "./src/assets/utils/translation-patterns.js";
 
-const SUPPORTED_LANGS = ['da','sv','de','no'];
+const SUPPORTED_LANGS = ["da", "sv", "de", "no"];
 
-const distDir = 'dist';
-const srcDir = 'src';
-const translationsFile = 'src/assets/utils/translations.json';
+const distDir = "dist";
+const srcDir = "src";
+const translationsFile = "src/assets/utils/translations.json";
 
+/**
+ * @description Runs a pgettext-style regex over content, recording each matched
+ * key in usedKeys and mapping the key to its context in contextMap.
+ */
+function collectPgettextMatches(regex, content, usedKeys, contextMap) {
+  let match;
+  while ((match = regex.exec(content)) !== null) {
+    const { context, key } = match.groups;
+    usedKeys.add(key);
+    if (!contextMap.has(key)) contextMap.set(key, new Set());
+    contextMap.get(key).add(context);
+  }
+}
 
 /**
  * @description Scans compiled HTML dist files and JS source files to build the set of
@@ -34,47 +45,50 @@ async function extractUsedKeys() {
   // {% trans "{{text}}" %} becomes {% trans "Cancel" %} etc.
   const htmlFiles = await glob(`${distDir}/**/*.html`, { nodir: true });
   for (const file of htmlFiles) {
-    const content = fs.readFileSync(file, 'utf-8')
+    const content = fs
+      .readFileSync(file, "utf-8")
       .replace(/&#x27;/g, "'")
       .replace(/&apos;/g, "'")
       .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, '&');
+      .replace(/&amp;/g, "&");
     let match;
 
     const transRx = makeTransTagRegex();
-    while ((match = transRx.exec(content)) !== null) usedKeys.add(match.groups.key);
+    while ((match = transRx.exec(content)) !== null)
+      usedKeys.add(match.groups.key);
 
-    const pgettextRx = makePgettextTagRegex();
-    while ((match = pgettextRx.exec(content)) !== null) {
-      const { context, key } = match.groups;
-      usedKeys.add(key);
-      if (!contextMap.has(key)) contextMap.set(key, new Set());
-      contextMap.get(key).add(context);
-    }
+    collectPgettextMatches(
+      makePgettextTagRegex(),
+      content,
+      usedKeys,
+      contextMap,
+    );
 
     const dataI18nRx = makeDataI18nRegex();
-    while ((match = dataI18nRx.exec(content)) !== null) usedKeys.add(match.groups.content.trim());
+    while ((match = dataI18nRx.exec(content)) !== null)
+      usedKeys.add(match.groups.content.trim());
   }
 
   // Scan JS source files for gettext() — bundled JS may be minified/mangled
   // Exclude translation-patterns.js itself: its JSDoc comments contain literal
   // gettext("key")/pgettext("context","key") examples that the regexes would match.
-  const jsFiles = (await glob(`${srcDir}/assets/**/*.js`, { nodir: true }))
-    .filter(f => !f.endsWith('translation-patterns.js'));
+  const jsFiles = (
+    await glob(`${srcDir}/assets/**/*.js`, { nodir: true })
+  ).filter((f) => !f.endsWith("translation-patterns.js"));
   for (const file of jsFiles) {
-    const content = fs.readFileSync(file, 'utf-8');
+    const content = fs.readFileSync(file, "utf-8");
     let match;
 
     const gettextRx = makeGettextCallRegex();
-    while ((match = gettextRx.exec(content)) !== null) usedKeys.add(match.groups.key);
+    while ((match = gettextRx.exec(content)) !== null)
+      usedKeys.add(match.groups.key);
 
-    const pgettextRx = makePgettextCallRegex();
-    while ((match = pgettextRx.exec(content)) !== null) {
-      const { context, key } = match.groups;
-      usedKeys.add(key);
-      if (!contextMap.has(key)) contextMap.set(key, new Set());
-      contextMap.get(key).add(context);
-    }
+    collectPgettextMatches(
+      makePgettextCallRegex(),
+      content,
+      usedKeys,
+      contextMap,
+    );
   }
 
   return { usedKeys, contextMap };
@@ -85,8 +99,9 @@ async function extractUsedKeys() {
  * or an object (contextual entry) where any context value is empty.
  */
 function isEmptyValue(value) {
-  if (typeof value === 'string') return value === '';
-  if (typeof value === 'object' && value !== null) return Object.values(value).some(v => v === '');
+  if (typeof value === "string") return value === "";
+  if (typeof value === "object" && value !== null)
+    return Object.values(value).some((v) => v === "");
   return false;
 }
 
@@ -98,9 +113,12 @@ function isEmptyValue(value) {
 function emptyEntry(key, contextMap) {
   const contexts = contextMap.get(key);
   if (contexts && contexts.size > 0) {
-    return Object.fromEntries([['default', ''], ...Array.from(contexts).map(ctx => [ctx, ''])]);
+    return Object.fromEntries([
+      ["default", ""],
+      ...Array.from(contexts).map((ctx) => [ctx, ""]),
+    ]);
   }
-  return '';
+  return "";
 }
 
 /**
@@ -111,25 +129,32 @@ function emptyEntry(key, contextMap) {
  * @returns {Promise<Object>} All the translations entered by the prompted user,
  * as a map of key -> {lang: value} entries to merge into translations.
  */
-async function promptTranslations(missing, untranslated, translations, contextMap) {
-  const { createInterface } = await import('readline/promises');
+async function promptTranslations(
+  missing,
+  untranslated,
+  translations,
+  contextMap,
+) {
+  const { createInterface } = await import("readline/promises");
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   const results = {};
 
   // Combine both lists; label each so we can explain context to the user.
   const queue = [
-    ...missing.map(key => ({ key, isNew: true })),
-    ...untranslated.map(key => ({ key, isNew: false })),
+    ...missing.map((key) => ({ key, isNew: true })),
+    ...untranslated.map((key) => ({ key, isNew: false })),
   ];
 
-  console.log('\nEnter translations below without quotation marks (""), or press Enter to skip:\n');
+  console.log(
+    '\nEnter translations below without quotation marks (""), or press Enter to skip:\n',
+  );
 
   for (let i = 0; i < queue.length; i++) {
     const { key, isNew } = queue[i];
     const contexts = contextMap.get(key);
     const hasContexts = contexts && contexts.size > 0;
 
-    console.log(`[${i + 1}/${queue.length}]${isNew ? ' (new)' : ''} "${key}"`);
+    console.log(`[${i + 1}/${queue.length}]${isNew ? " (new)" : ""} "${key}"`);
 
     results[key] = isNew ? {} : { ...translations[key] };
 
@@ -137,13 +162,15 @@ async function promptTranslations(missing, untranslated, translations, contextMa
       if (hasContexts) {
         const existing = isNew ? {} : (translations[key]?.[lang] ?? {});
         const entry = { ...existing };
-        if (!entry.default) entry.default = await rl.question(`  [${lang}] default: `);
+        if (!entry.default)
+          entry.default = await rl.question(`  [${lang}] default: `);
         for (const ctx of contexts) {
-          if (!entry[ctx]) entry[ctx] = await rl.question(`  [${lang}] (${ctx}): `);
+          if (!entry[ctx])
+            entry[ctx] = await rl.question(`  [${lang}] (${ctx}): `);
         }
         results[key][lang] = entry;
       } else {
-        const existing = isNew ? '' : (translations[key]?.[lang] ?? '');
+        const existing = isNew ? "" : (translations[key]?.[lang] ?? "");
         if (!existing) {
           results[key][lang] = await rl.question(`  [${lang}]: `);
         } else {
@@ -159,9 +186,14 @@ async function promptTranslations(missing, untranslated, translations, contextMa
 }
 
 async function main() {
-  const fix = process.argv.includes('--fix') || process.env.npm_config_fix === 'true';
-  const fixInteractive = process.argv.includes('--fix-interactive') || process.env.npm_config_fix_interactive === 'true';
-  const noBuild = process.argv.includes('--skip-build') || process.env.npm_config_skip_build === 'true';
+  const fix =
+    process.argv.includes("--fix") || process.env.npm_config_fix === "true";
+  const fixInteractive =
+    process.argv.includes("--fix-interactive") ||
+    process.env.npm_config_fix_interactive === "true";
+  const noBuild =
+    process.argv.includes("--skip-build") ||
+    process.env.npm_config_skip_build === "true";
 
   if (!fs.existsSync(translationsFile)) {
     console.error(`Translations file not found: ${translationsFile}`);
@@ -170,39 +202,48 @@ async function main() {
 
   if (noBuild) {
     if (!fs.existsSync(distDir)) {
-      console.error(`Dist directory not found. Run "npm run build" first or omit --skip-build.`);
+      console.error(
+        `Dist directory not found. Run "npm run build" first or omit --skip-build.`,
+      );
       process.exit(1);
     }
   } else {
-    console.log('Building project...');
-    execSync('npm run build', { stdio: 'inherit' });
+    console.log("Building project...");
+    execSync("npm run build", { stdio: "inherit" });
   }
 
-  const translations = JSON.parse(fs.readFileSync(translationsFile, 'utf-8'));
+  const translations = JSON.parse(fs.readFileSync(translationsFile, "utf-8"));
   const { usedKeys, contextMap } = await extractUsedKeys();
   const definedKeys = Object.keys(translations);
 
-  const isTemplateArtifact = key => key.includes('{{') || key.includes('}}');
+  const isTemplateArtifact = (key) => key.includes("{{") || key.includes("}}");
 
   // Keys present in translations.json, but is not used in application
-  const unused = definedKeys.filter(key => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key));
+  const unused = definedKeys.filter(
+    (key) => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key),
+  );
 
   // Keys exist in application, but is missing in translations.json
   const missing = Array.from(usedKeys)
-    .filter(key => !translations[key] && !isTemplateArtifact(key) && !isNumeric(key))
+    .filter(
+      (key) =>
+        !translations[key] && !isTemplateArtifact(key) && !isNumeric(key),
+    )
     .sort();
 
   // Keys present in translations.json but lacking an entry for one or more supported languages
   const incomplete = definedKeys
-    .filter(key => SUPPORTED_LANGS.some(lang => translations[key][lang] === undefined))
+    .filter((key) =>
+      SUPPORTED_LANGS.some((lang) => translations[key][lang] === undefined),
+    )
     .sort();
 
   // Keys that have a language entry but the translation value is empty
   const untranslated = definedKeys
-    .filter(key => {
+    .filter((key) => {
       if (isTemplateArtifact(key)) return false;
       if (isNumeric(key)) return false;
-      return SUPPORTED_LANGS.some(lang => {
+      return SUPPORTED_LANGS.some((lang) => {
         const entry = translations[key][lang];
         return entry !== undefined && isEmptyValue(entry);
       });
@@ -213,53 +254,77 @@ async function main() {
 
   if (missing.length > 0) {
     hasIssues = true;
-    console.log(`\nMissing (${missing.length} key(s) used in code but not in translations.json):\n`);
+    console.log(
+      `\nMissing (${missing.length} key(s) used in code but not in translations.json):\n`,
+    );
     for (const key of missing) console.log(`  "${key}"`);
   }
 
   if (unused.length > 0) {
     hasIssues = true;
-    console.log(`\nUnused (${unused.length} key(s) in translations.json but not used in code):\n`);
+    console.log(
+      `\nUnused (${unused.length} key(s) in translations.json but not used in code):\n`,
+    );
     for (const key of unused.sort()) console.log(`  "${key}"`);
   }
 
   if (incomplete.length > 0) {
     hasIssues = true;
-    console.log(`\nIncomplete (${incomplete.length} key(s) missing entries for some supported languages):\n`);
+    console.log(
+      `\nIncomplete (${incomplete.length} key(s) missing entries for some supported languages):\n`,
+    );
     for (const key of incomplete) {
-      const missingLangs = SUPPORTED_LANGS.filter(lang => translations[key][lang] === undefined);
-      console.log(`  "${key}" (missing: ${missingLangs.join(', ')})`);
+      const missingLangs = SUPPORTED_LANGS.filter(
+        (lang) => translations[key][lang] === undefined,
+      );
+      console.log(`  "${key}" (missing: ${missingLangs.join(", ")})`);
     }
   }
 
   if (untranslated.length > 0) {
     hasIssues = true;
-    console.log(`\nUntranslated (${untranslated.length} key(s) present but with empty translation value):\n`);
+    console.log(
+      `\nUntranslated (${untranslated.length} key(s) present but with empty translation value):\n`,
+    );
     for (const key of untranslated) {
-      const emptyLangs = SUPPORTED_LANGS.filter(lang => {
+      const emptyLangs = SUPPORTED_LANGS.filter((lang) => {
         const entry = translations[key][lang];
         return entry !== undefined && isEmptyValue(entry);
       });
-      console.log(`  "${key}" (${emptyLangs.join(', ')})`);
+      console.log(`  "${key}" (${emptyLangs.join(", ")})`);
     }
   }
 
   if (!hasIssues && untranslated.length === 0) {
-    console.log('All translations are present and accounted for.');
+    console.log("All translations are present and accounted for.");
     return;
   }
 
   if (!fix && !fixInteractive) {
-    console.log('\nRun with --fix to add missing and remove unused translations.');
-    console.log('Run with --fix-interactive to enter missing translations one by one.');
-    console.log('Or run /translate in Claude Code to auto-translate using Claude.');
+    console.log(
+      "\nRun with --fix to add missing and remove unused translations.",
+    );
+    console.log(
+      "Run with --fix-interactive to enter missing translations one by one.",
+    );
+    console.log(
+      "Or run /translate in Claude Code to auto-translate using Claude.",
+    );
     process.exit(1);
   }
 
   let addedCount = 0;
 
-  if (fixInteractive && (missing.length > 0 || untranslated.length > 0 || incomplete.length > 0)) {
-    const prompted = await promptTranslations(missing, [...untranslated, ...incomplete], translations, contextMap);
+  if (
+    fixInteractive &&
+    (missing.length > 0 || untranslated.length > 0 || incomplete.length > 0)
+  ) {
+    const prompted = await promptTranslations(
+      missing,
+      [...untranslated, ...incomplete],
+      translations,
+      contextMap,
+    );
     for (const [key, val] of Object.entries(prompted)) {
       translations[key] = val;
       addedCount++;
@@ -268,7 +333,7 @@ async function main() {
     // fix prefix is used: Add empty entries for the missing translations
     for (const key of missing) {
       translations[key] = Object.fromEntries(
-        SUPPORTED_LANGS.map(lang => [lang, emptyEntry(key, contextMap)]),
+        SUPPORTED_LANGS.map((lang) => [lang, emptyEntry(key, contextMap)]),
       );
       addedCount++;
     }
@@ -292,8 +357,9 @@ async function main() {
   const parts = [];
   if (addedCount) parts.push(`added ${addedCount} missing key(s)`);
   if (unused.length) parts.push(`removed ${unused.length} unused key(s)`);
-  if (incomplete.length) parts.push(`completed ${incomplete.length} incomplete key(s)`);
-  console.log(`\nFixed: ${parts.join(', ')}.`);
+  if (incomplete.length)
+    parts.push(`completed ${incomplete.length} incomplete key(s)`);
+  console.log(`\nFixed: ${parts.join(", ")}.`);
 }
 
 main().catch(console.error);

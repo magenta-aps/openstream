@@ -1,10 +1,17 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
 import { gettext } from "../../../../utils/locales";
-import { genericFetch, showToast, parentOrgID } from "../../../../utils/utils";
+import {
+  genericFetch,
+  showToast,
+  parentOrgID,
+  comparePositionThenName,
+} from "../../../../utils/utils";
 import { BASE_URL } from "../../../../utils/constants";
+import {
+  buildReorderUpdates,
+  applyReorderUpdates,
+} from "../../../../utils/sortingUtils.js";
 
 let colors = [];
 let colorBeingEdited = null;
@@ -66,14 +73,7 @@ async function loadColors() {
 }
 
 function sortColorsInPlace() {
-  colors.sort((a, b) => {
-    const posA =
-      typeof a.position === "number" ? a.position : Number.MAX_SAFE_INTEGER;
-    const posB =
-      typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
-    if (posA !== posB) return posA - posB;
-    return a.name.localeCompare(b.name);
-  });
+  colors.sort(comparePositionThenName);
 }
 
 function destroyColorSortable() {
@@ -321,11 +321,7 @@ function setupEventListeners() {
 }
 
 async function handleColorReorder() {
-  const rows = Array.from(colorsTableBody.querySelectorAll("tr"));
-  const updates = rows.map((row, index) => ({
-    id: row.dataset.id,
-    position: index + 1,
-  }));
+  const updates = buildReorderUpdates(colorsTableBody);
 
   try {
     await Promise.all(
@@ -338,17 +334,7 @@ async function handleColorReorder() {
       ),
     );
 
-    const colorsById = new Map(
-      colors.map((color) => [String(color.id), { ...color }]),
-    );
-    colors = updates
-      .map(({ id, position }) => {
-        const color = colorsById.get(String(id));
-        if (!color) return null;
-        color.position = position;
-        return color;
-      })
-      .filter(Boolean);
+    colors = applyReorderUpdates(colors, updates);
 
     renderColors();
     showToast(gettext("Color order updated"), "Success");

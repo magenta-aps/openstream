@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { queryParams, showToast } from "../../../../utils/utils.js";
 import { selectElement } from "../core/elementSelector.js";
 import { loadSlide } from "../core/renderSlide.js";
@@ -13,6 +11,10 @@ import {
 } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
+import {
+  updateMediaAlignmentButtons,
+  updateMediaSizingButtons,
+} from "../utils/mediaElementUtils.js";
 const videoExtensionsList = ["mp4", "webm", "gif"];
 // Filters for the unified media modal when picking a video
 const videoFilters = { file_types: videoExtensionsList };
@@ -109,22 +111,11 @@ function initVideoInlineControls() {
 }
 
 function updateVideoAlignmentButtons() {
-  const pos =
-    window.selectedElementForUpdate?.element?.objectPosition || "center center";
-  const [hAlign, vAlign] = pos.split(" ");
-
-  document.querySelectorAll(".video-align-btn").forEach((btn) => {
-    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
-    btn.classList.toggle("btn-primary", active);
-    btn.classList.toggle("btn-outline-secondary", !active);
-  });
+  updateMediaAlignmentButtons(".video-align-btn");
 }
 
 function updateVideoSizingButtons() {
-  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
-    radio.checked = radio.value === mode;
-  });
+  updateMediaSizingButtons("videoSizing");
 }
 
 export function setupVideoAlignmentState() {

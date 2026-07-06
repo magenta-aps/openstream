@@ -1,7 +1,4 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
-function applyBorderRadiusToElement(element, radius, corners) {
+export function applyBorderRadiusToElement(element, radius, corners) {
   if (corners.all) {
     element.style.borderRadius = `${radius}px`;
   } else {

@@ -1,11 +1,17 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { loadSlide } from "./renderSlide.js";
-import { selectElement, deselectElement } from "./elementSelector.js";
+import {
+  selectElement,
+  deselectElement,
+  resetElementToolbarIndicators,
+} from "./elementSelector.js";
+import { cloneElementToCurrentSlide } from "./duplicateElement.js";
+import {
+  createContextMenuContainer,
+  appendContextMenuOptions,
+  showContextMenu,
+} from "./contextMenuUtils.js";
 import { showToast, queryParams } from "../../../../utils/utils.js";
-import { getMaxGridX, getMaxGridY } from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
 import { gettext } from "../../../../utils/locales.js";
 
@@ -28,6 +34,31 @@ function closeContextMenus(options = {}) {
   if (back && back.parentElement) back.parentElement.removeChild(back);
 }
 
+// Check whether an event happened inside any open menu. Checks the event
+// target (and optionally its composedPath), with an elementFromPoint
+// fallback in case propagation was stopped.
+function isEventInsideMenus(ev, menus, path = null) {
+  for (const m of menus) {
+    if ((path && path.includes(m)) || m.contains(ev.target)) return true;
+  }
+  // Fallback: check by coordinates
+  if (
+    typeof document !== "undefined" &&
+    ev.clientX != null &&
+    ev.clientY != null
+  ) {
+    try {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      for (const m of menus) {
+        if (m.contains(el)) return true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return false;
+}
+
 // Global capture-phase click handler ensures clicks outside menus close them
 let _globalContextClickHandlerAdded = false;
 function _globalContextClickHandler(ev) {
@@ -37,25 +68,7 @@ function _globalContextClickHandler(ev) {
     ".custom-context-menu, .element-type-submenu",
   );
   if (!menus || menus.length === 0) return;
-  // If click is inside any open menu, do nothing
-  for (const m of menus) {
-    if (m.contains(ev.target)) return;
-  }
-  // Fallback: check by coordinates in case propagation was stopped
-  if (
-    typeof document !== "undefined" &&
-    ev.clientX != null &&
-    ev.clientY != null
-  ) {
-    try {
-      const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      for (const m of menus) {
-        if (m.contains(el)) return;
-      }
-    } catch {
-      // ignore
-    }
-  }
+  if (isEventInsideMenus(ev, menus)) return;
   // Otherwise close all menus
   closeContextMenus();
 }
@@ -73,24 +86,7 @@ function _globalPointerDownHandler(ev) {
     ".custom-context-menu, .element-type-submenu",
   );
   if (!menus || menus.length === 0) return;
-  for (const m of menus) {
-    if (path.includes(m) || m.contains(ev.target)) return;
-  }
-  // Fallback: check by coordinates in case composedPath doesn't include target
-  if (
-    typeof document !== "undefined" &&
-    ev.clientX != null &&
-    ev.clientY != null
-  ) {
-    try {
-      const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      for (const m of menus) {
-        if (m.contains(el)) return;
-      }
-    } catch {
-      // ignore
-    }
-  }
+  if (isEventInsideMenus(ev, menus, path)) return;
   // Defer closing to allow other click handlers to run first
   setTimeout(() => closeContextMenus(), 0);
 }
@@ -133,17 +129,7 @@ function createElementContextMenu(e, element, dataObj) {
   // Close any other open context menus before creating a new one
   closeContextMenus();
 
-  const menu = document.createElement("div");
-  menu.className = "custom-context-menu";
-  menu.style.position = "absolute";
-  menu.style.top = e.clientY + "px";
-  menu.style.left = e.clientX + "px";
-  menu.style.backgroundColor = "#fff";
-  menu.style.border = "1px solid #ccc";
-  menu.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
-  menu.style.zIndex = "10000";
-  menu.style.padding = "5px";
-  menu.style.minWidth = "120px";
+  const menu = createContextMenuContainer(e);
 
   const options = [
     {
@@ -200,25 +186,7 @@ function createElementContextMenu(e, element, dataObj) {
           });
         }
 
-        const elementBgColorBtn = document.querySelector(
-          '#selected-element-toolbar button[title="Background Color"]',
-        );
-        if (elementBgColorBtn) elementBgColorBtn.style.border = "";
-
-        const borderBtn = document.querySelector(
-          '#selected-element-toolbar button[title="Border"]',
-        );
-        if (borderBtn) borderBtn.style.border = "";
-
-        // Clear table cell edit indicators from all tables
-        document.querySelectorAll("table").forEach((table) => {
-          const allCells = table.querySelectorAll("th, td");
-          allCells.forEach((cell) => {
-            cell.style.outline = "";
-
-            cell.contentEditable = "false";
-          });
-        });
+        resetElementToolbarIndicators();
 
         // No need to call loadSlide here as the element is directly removed
         // and store is updated. If loadSlide is essential for other reasons,
@@ -233,77 +201,13 @@ function createElementContextMenu(e, element, dataObj) {
   options.push({
     label: gettext("Duplicate Element"),
     action: () => {
-      pushCurrentSlideState();
-      const newElement = JSON.parse(JSON.stringify(dataObj));
-      newElement.id = store.elementIdCounter++;
-      // Slightly offset the duplicated element
-      newElement.gridX = Math.min(
-        newElement.gridX + 1,
-        getMaxGridX(newElement.gridWidth),
-      );
-      newElement.gridY = Math.min(
-        newElement.gridY + 1,
-        getMaxGridY(newElement.gridHeight),
-      );
-      // Set the origin slide for the duplicated element to the current slide
-      newElement.originSlideIndex = store.currentSlideIndex;
-      // Reset persistence for the duplicated element
-      newElement.isPersistent = false;
-      // Reset lock state for the duplicated element
-      newElement.isLocked = false;
-      store.slides[store.currentSlideIndex].elements.push(newElement);
-      loadSlide(store.slides[store.currentSlideIndex]);
-      const newElementDom = document.getElementById("el-" + newElement.id);
-      if (newElementDom) {
-        selectElement(newElementDom, newElement);
-      }
+      cloneElementToCurrentSlide(dataObj);
       closeContextMenus();
     },
   });
 
-  options.forEach((opt) => {
-    const item = document.createElement("div");
-    item.style.padding = "8px 12px";
-    item.style.cursor = "pointer";
-    item.style.display = "flex";
-    item.style.alignItems = "center";
-    item.style.gap = "8px";
-
-    // Add icon if specified
-    if (opt.icon) {
-      const icon = document.createElement("i");
-      icon.className = "material-symbols-outlined";
-      icon.style.fontSize = "16px";
-      icon.textContent = opt.icon;
-      item.appendChild(icon);
-    }
-
-    const text = document.createElement("span");
-    text.textContent = opt.label;
-    item.appendChild(text);
-
-    item.addEventListener("mouseenter", () => {
-      item.style.backgroundColor = "#eee";
-    });
-    item.addEventListener("mouseleave", () => {
-      item.style.backgroundColor = "#fff";
-    });
-    item.addEventListener("click", opt.action);
-    menu.appendChild(item);
-  });
-
-  document.body.appendChild(menu);
-
-  setTimeout(() => {
-    function removeMenu(ev) {
-      if (!menu.contains(ev.target)) {
-        closeContextMenus();
-        document.removeEventListener("click", removeMenu);
-      }
-    }
-
-    document.addEventListener("click", removeMenu);
-  }, 0);
+  appendContextMenuOptions(menu, options);
+  showContextMenu(menu, closeContextMenus);
 }
 
 function createPasteContextMenu(e) {
@@ -311,70 +215,24 @@ function createPasteContextMenu(e) {
   // Close any other open context menus before creating a new one
   closeContextMenus();
 
-  const menu = document.createElement("div");
-  menu.className = "custom-context-menu";
-  menu.style.position = "absolute";
-  menu.style.top = e.clientY + "px";
-  menu.style.left = e.clientX + "px";
-  menu.style.backgroundColor = "#fff";
-  menu.style.border = "1px solid #ccc";
-  menu.style.boxShadow = "0 2px 6px rgba(0,0,0,0.2)";
-  menu.style.zIndex = "10000";
-  menu.style.padding = "5px";
-  menu.style.minWidth = "120px";
+  const menu = createContextMenuContainer(e);
 
-  const pasteOption = document.createElement("div");
-  pasteOption.textContent = gettext("Paste Element");
-  pasteOption.style.padding = "5px 10px";
-  pasteOption.style.cursor = "pointer";
-  pasteOption.addEventListener("mouseenter", () => {
-    pasteOption.style.backgroundColor = "#eee";
-  });
-  pasteOption.addEventListener("mouseleave", () => {
-    pasteOption.style.backgroundColor = "#fff";
-  });
-  pasteOption.addEventListener("click", () => {
-    if (!window.copiedElementData) {
-      showToast(gettext("No element has been copied."), "Warning");
-      closeContextMenus();
-      return;
-    }
-    pushCurrentSlideState();
-    const newElement = JSON.parse(JSON.stringify(window.copiedElementData));
-    newElement.id = store.elementIdCounter++;
-    newElement.gridX = Math.min(
-      newElement.gridX + 1,
-      getMaxGridX(newElement.gridWidth),
-    );
-    newElement.gridY = Math.min(
-      newElement.gridY + 1,
-      getMaxGridY(newElement.gridHeight),
-    );
-    newElement.originSlideIndex = store.currentSlideIndex;
-    newElement.isPersistent = false;
-    newElement.isLocked = false;
-    store.slides[store.currentSlideIndex].elements.push(newElement);
-    loadSlide(store.slides[store.currentSlideIndex]);
-    const newElementDom = document.getElementById("el-" + newElement.id);
-    if (newElementDom) {
-      selectElement(newElementDom, newElement);
-    }
-    closeContextMenus();
-  });
-  menu.appendChild(pasteOption);
-
-  document.body.appendChild(menu);
-
-  setTimeout(() => {
-    function removeMenu(ev) {
-      if (!menu.contains(ev.target)) {
+  appendContextMenuOptions(menu, [
+    {
+      label: gettext("Paste Element"),
+      action: () => {
+        if (!window.copiedElementData) {
+          showToast(gettext("No element has been copied."), "Warning");
+          closeContextMenus();
+          return;
+        }
+        cloneElementToCurrentSlide(window.copiedElementData);
         closeContextMenus();
-        document.removeEventListener("click", removeMenu);
-      }
-    }
+      },
+    },
+  ]);
 
-    document.addEventListener("click", removeMenu);
-  }, 0);
+  showContextMenu(menu, closeContextMenus);
 }
 
 export function initContextMenu() {

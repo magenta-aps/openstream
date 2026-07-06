@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Zoom controller for managing fit-to-window vs zoom modes
  */
@@ -17,6 +15,41 @@ function getPreviewContainers() {
   return document.querySelectorAll(
     ".preview-column .preview-container, .slide-canvas .preview-container:not(.preview-column .preview-container)",
   );
+}
+
+/**
+ * Compute the fit-to-window scale for a preview container based on the current
+ * emulated dimensions, store it on `store.currentScale`, and return it.
+ */
+export function computeFitScale(previewContainer) {
+  const padding = queryParams.mode === "slideshow-player" ? 0 : 8;
+  const containerRect = previewContainer.getBoundingClientRect();
+  const containerWidth = containerRect.width;
+  const containerHeight = containerRect.height;
+  const scale = Math.min(
+    (containerWidth - padding * 2) / store.emulatedWidth,
+    (containerHeight - padding * 2) / store.emulatedHeight,
+  );
+  store.currentScale = scale;
+  return scale;
+}
+
+/**
+ * Apply the current emulated dimensions to the zoom wrapper and grid container
+ * found within a preview slide (used in fit-to-window mode).
+ */
+export function applyFitDimensions(previewSlide) {
+  const zoomWrapper = previewSlide.querySelector(".zoom-wrapper");
+  const gridContainer = zoomWrapper?.querySelector(".grid-container");
+
+  if (zoomWrapper) {
+    zoomWrapper.style.width = `${store.emulatedWidth}px`;
+    zoomWrapper.style.height = `${store.emulatedHeight}px`;
+  }
+  if (gridContainer) {
+    gridContainer.style.width = `${store.emulatedWidth}px`;
+    gridContainer.style.height = `${store.emulatedHeight}px`;
+  }
 }
 
 /**
@@ -146,17 +179,7 @@ function enableFitToWindowMode() {
       scaleSlideToFit(container);
 
       // Ensure the zoom wrapper and grid container have correct dimensions
-      const zoomWrapper = previewSlide.querySelector(".zoom-wrapper");
-      const gridContainer = zoomWrapper?.querySelector(".grid-container");
-
-      if (zoomWrapper) {
-        zoomWrapper.style.width = `${store.emulatedWidth}px`;
-        zoomWrapper.style.height = `${store.emulatedHeight}px`;
-      }
-      if (gridContainer) {
-        gridContainer.style.width = `${store.emulatedWidth}px`;
-        gridContainer.style.height = `${store.emulatedHeight}px`;
-      }
+      applyFitDimensions(previewSlide);
 
       // Reset preview slide dimensions for fit mode
       previewSlide.style.width = `${store.emulatedWidth}px`;
@@ -235,15 +258,7 @@ function enableZoomMode(zoomLevel) {
  * Scale slide to fit container (original behavior)
  */
 function scaleSlideToFit(previewContainer) {
-  const padding = queryParams.mode === "slideshow-player" ? 0 : 8;
-  const containerRect = previewContainer.getBoundingClientRect();
-  const containerWidth = containerRect.width;
-  const containerHeight = containerRect.height;
-  const scale = Math.min(
-    (containerWidth - padding * 2) / store.emulatedWidth,
-    (containerHeight - padding * 2) / store.emulatedHeight,
-  );
-  store.currentScale = scale;
+  const scale = computeFitScale(previewContainer);
 
   const previewSlide = previewContainer.querySelector(".preview-slide");
   if (previewSlide) {

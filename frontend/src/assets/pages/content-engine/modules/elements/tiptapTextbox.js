@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle, FontSize, LineHeight } from "@tiptap/extension-text-style";
@@ -20,6 +18,7 @@ import {
   getDefaultFont,
   getDefaultFonts,
   getFontDisplayLabel,
+  getMaxFontSizeFromHtml,
 } from "../utils/fontUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getNewZIndex } from "../utils/domUtils.js";
@@ -496,19 +495,6 @@ function populateFontDropdown() {
   }
 }
 
-export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
-  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
-  let max = 0;
-  for (const m of matches) {
-    const val = parseFloat(m[1]);
-    if (val > max) max = val;
-  }
-  if (max === 0 && fallbackSizePx > 0) {
-    max = fallbackSizePx;
-  }
-  return max;
-}
-
 function applyGlyphOverflowPadding(wrapper, html, elementData) {
   const fallback =
     parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
@@ -606,68 +592,85 @@ function syncToolbarFromData() {
   updateColorButton(data.textColor);
 }
 
+// Toggle a formatting button's active state to match the editor, or clear it
+// when the formatting feature is disabled.
+function syncFeatureToggleButton(button, feature, editor, mark) {
+  if (isTextFormattingFeatureEnabled(feature)) {
+    button?.classList.toggle("active", editor.isActive(mark));
+  } else {
+    button?.classList.remove("active");
+  }
+}
+
+function syncFontFamilyControl(attrs) {
+  if (!fontFamilySelect) return;
+  fontFamilySelect.value =
+    attrs.fontFamily?.replace?.(/"/g, "") ||
+    store.selectedElementData?.fontFamily ||
+    getDefaultFont();
+}
+
+function syncFontSizeControl(attrs) {
+  if (!fontSizeInput) return;
+  const sizeValue = attrs.fontSize;
+  if (sizeValue) {
+    // Extract the numeric value from the CSS value (e.g., "40px" -> "40")
+    fontSizeInput.value = sizeValue.replace("px", "");
+  } else if (store.selectedElementData?.fontSize) {
+    fontSizeInput.value = store.selectedElementData.fontSize;
+  } else {
+    fontSizeInput.value = DEFAULT_FONT_SIZE_KEY;
+  }
+  updateFontSizeStepperState(fontSizeInput.value);
+}
+
+function syncLineHeightControl(attrs) {
+  if (!lineHeightSelect) return;
+  const lineHeightValue =
+    attrs.lineHeight || store.selectedElementData?.lineHeight;
+  lineHeightSelect.value = lineHeightValue
+    ? String(lineHeightValue)
+    : DEFAULT_LINE_HEIGHT_KEY;
+}
+
+function resolveEditorTextAlign(editor) {
+  if (editor.isActive({ textAlign: "center" })) return "center";
+  if (editor.isActive({ textAlign: "right" })) return "right";
+  return "left";
+}
+
 function updateToolbarFromEditor(editor) {
   if (!editor) return;
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.BOLD)) {
-    boldBtn?.classList.toggle("active", editor.isActive("bold"));
-  } else {
-    boldBtn?.classList.remove("active");
-  }
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.ITALIC)) {
-    italicBtn?.classList.toggle("active", editor.isActive("italic"));
-  } else {
-    italicBtn?.classList.remove("active");
-  }
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.UNDERLINE)) {
-    underlineBtn?.classList.toggle("active", editor.isActive("underline"));
-  } else {
-    underlineBtn?.classList.remove("active");
-  }
+
+  syncFeatureToggleButton(
+    boldBtn,
+    TEXT_FORMATTING_FEATURES.BOLD,
+    editor,
+    "bold",
+  );
+  syncFeatureToggleButton(
+    italicBtn,
+    TEXT_FORMATTING_FEATURES.ITALIC,
+    editor,
+    "italic",
+  );
+  syncFeatureToggleButton(
+    underlineBtn,
+    TEXT_FORMATTING_FEATURES.UNDERLINE,
+    editor,
+    "underline",
+  );
 
   const attrs = editor.getAttributes("textStyle") || {};
-
-  if (fontFamilySelect) {
-    const family =
-      attrs.fontFamily?.replace?.(/"/g, "") ||
-      store.selectedElementData?.fontFamily ||
-      getDefaultFont();
-    fontFamilySelect.value = family;
-  }
-
-  if (fontSizeInput) {
-    const sizeValue = attrs.fontSize;
-    if (sizeValue) {
-      // Extract the numeric value from the CSS value (e.g., "40px" -> "40")
-      const sizeKey = sizeValue.replace("px", "");
-      fontSizeInput.value = sizeKey;
-    } else if (store.selectedElementData?.fontSize) {
-      fontSizeInput.value = store.selectedElementData.fontSize;
-    } else {
-      fontSizeInput.value = DEFAULT_FONT_SIZE_KEY;
-    }
-    updateFontSizeStepperState(fontSizeInput.value);
-  }
-
-  if (lineHeightSelect) {
-    const lineHeightValue =
-      attrs.lineHeight || store.selectedElementData?.lineHeight;
-    if (lineHeightValue) {
-      lineHeightSelect.value = String(lineHeightValue);
-    } else {
-      lineHeightSelect.value = DEFAULT_LINE_HEIGHT_KEY;
-    }
-  }
+  syncFontFamilyControl(attrs);
+  syncFontSizeControl(attrs);
+  syncLineHeightControl(attrs);
 
   const resolvedColor =
     attrs.color || store.selectedElementData?.textColor || DEFAULT_TEXT_COLOR;
   updateColorButton(resolvedColor);
 
-  const textAlign = editor.isActive({ textAlign: "center" })
-    ? "center"
-    : editor.isActive({ textAlign: "right" })
-      ? "right"
-      : "left";
-  updateAlignmentButtons(textAlign);
+  updateAlignmentButtons(resolveEditorTextAlign(editor));
   updateVerticalAlignmentButtons(
     store.selectedElementData?.verticalAlign || "top",
   );

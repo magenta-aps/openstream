@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   parentOrgID,
   queryParams,
@@ -21,9 +19,36 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
+import {
+  updateMediaAlignmentButtons,
+  updateMediaSizingButtons,
+} from "../utils/mediaElementUtils.js";
 
 // Define image extensions list locally
 const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+
+/**
+ * Fetch the file URL for an image document and apply it to the given <img>.
+ * Shared with the element type converter so both code paths load the source
+ * identically.
+ * @param {HTMLImageElement|null} img - The image element to update
+ * @param {string|number} imageId - The document id of the selected image
+ */
+export function applyImageSourceFromId(img, imageId) {
+  if (img) {
+    fetch(
+      `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    )
+      .then((resp) => resp.json())
+      .then((data) => {
+        img.src = data.file_url;
+      })
+      .catch((err) => console.error("Failed to load image:", err));
+  }
+}
 
 function addImageElementToSlide(imageId) {
   if (
@@ -35,19 +60,7 @@ function addImageElementToSlide(imageId) {
     pushCurrentSlideState();
     window.selectedElementForUpdate.element.content = imageId;
     const img = window.selectedElementForUpdate.container.querySelector("img");
-    if (img) {
-      fetch(
-        `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      )
-        .then((resp) => resp.json())
-        .then((data) => {
-          img.src = data.file_url;
-        })
-        .catch((err) => console.error("Failed to load image:", err));
-    }
+    applyImageSourceFromId(img, imageId);
     window.selectedElementForUpdate = null;
   } else {
     if (store.currentSlideIndex === -1) {
@@ -187,22 +200,11 @@ function initImageInlineControls() {
 }
 
 function updateImageAlignmentButtons() {
-  const pos =
-    window.selectedElementForUpdate?.element?.objectPosition || "center center";
-  const [hAlign, vAlign] = pos.split(" ");
-
-  document.querySelectorAll(".image-align-btn").forEach((btn) => {
-    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
-    btn.classList.toggle("btn-primary", active);
-    btn.classList.toggle("btn-outline-secondary", !active);
-  });
+  updateMediaAlignmentButtons(".image-align-btn");
 }
 
 function updateImageSizingButtons() {
-  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
-    radio.checked = radio.value === mode;
-  });
+  updateMediaSizingButtons("imageSizing");
 }
 
 // Helper function used by the rendering engine in renderSlide.js

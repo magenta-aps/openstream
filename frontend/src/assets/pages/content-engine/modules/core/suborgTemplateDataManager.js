@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /**
  * SubOrganisation Template Data Manager
  *
@@ -15,78 +12,17 @@
  */
 
 import { store } from "./slideStore.js";
-import { loadSlide, scaleAllSlides } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
-import { showToast, token } from "../../../../utils/utils.js";
-import { updateAllSlidesZoom } from "../utils/zoomController.js";
-import { getCurrentAspectRatio } from "./addSlide.js";
+import { scaleAllSlides } from "./renderSlide.js";
+import { showToast } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import { registerTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 import {
-  DEFAULT_ASPECT_RATIO,
-  getResolutionForAspectRatio,
-} from "../../../../utils/availableAspectRatios.js";
-import { syncGridToCurrentSlide } from "../config/gridConfig.js";
-import { refreshTemplateFilterOptions } from "./templateFilterControls.js";
-import { registerFontsFromSlides } from "../utils/fontUtils.js";
+  populateStoreFromTemplates,
+  templateApiRequest,
+} from "./templateDataManager.js";
 
 let suborgId = null;
-
-/**
- * Set the resolution based on aspect ratio and update resolution modal
- */
-export function setResolutionFromAspectRatio(aspectRatio) {
-  const { width, height } = getResolutionForAspectRatio(aspectRatio);
-  store.emulatedWidth = width;
-  store.emulatedHeight = height;
-
-  // Update resolution modal to show the correct active option
-  updateResolutionModalSelection(width, height);
-
-  // Update the aspect ratio display in the UI
-  updateAspectRatioDisplay();
-
-  // Trigger zoom adjustment to fit the new aspect ratio
-  setTimeout(() => {
-    scaleAllSlides();
-    updateAllSlidesZoom();
-  }, 50);
-
-  syncGridToCurrentSlide();
-}
-
-/**
- * Update the resolution modal to show the correct active selection
- */
-export function updateResolutionModalSelection(width, height) {
-  const options = document.querySelectorAll(".resolution-option");
-  options.forEach((option) => {
-    const optionWidth = parseInt(option.getAttribute("data-width"), 10);
-    const optionHeight = parseInt(option.getAttribute("data-height"), 10);
-
-    if (optionWidth === width && optionHeight === height) {
-      option.classList.add("active");
-    } else {
-      option.classList.remove("active");
-    }
-  });
-}
-
-/**
- * Update the aspect ratio display in the UI
- */
-export function updateAspectRatioDisplay() {
-  const currentAspectRatio = getCurrentAspectRatio();
-  const aspectRatioElement = document.getElementById("aspect-ratio");
-  const aspectRatioValueElement = document.getElementById("aspect-ratio-value");
-
-  if (aspectRatioElement) {
-    aspectRatioElement.innerText = currentAspectRatio;
-  }
-  if (aspectRatioValueElement) {
-    aspectRatioValueElement.innerText = currentAspectRatio;
-  }
-}
 
 /**
  * Check if a 'suborg_templates' branch exists for the suborg, create it if not
@@ -95,24 +31,10 @@ export function updateAspectRatioDisplay() {
 async function ensureSuborgTemplatesBranch(suborgIdToUse) {
   try {
     // First, fetch all branches for the suborg to check if 'suborg_templates' exists
-    const resp = await fetch(
+    const branches = await templateApiRequest(
       `${BASE_URL}/api/branches/?suborg_id=${suborgIdToUse}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      },
+      { errorPrefix: "Failed to fetch branches" },
     );
-
-    if (!resp.ok) {
-      throw new Error(
-        `Failed to fetch branches. Status: ${resp.status} ${await resp.text()}`,
-      );
-    }
-
-    const branches = await resp.json();
 
     // Check if 'suborg_templates' branch already exists
     const existingBranch = branches.find(
@@ -124,31 +46,31 @@ async function ensureSuborgTemplatesBranch(suborgIdToUse) {
     }
 
     // If not found, create the branch
-    const createResp = await fetch(`${BASE_URL}/api/branches/`, {
+    const newBranch = await templateApiRequest(`${BASE_URL}/api/branches/`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+      body: {
         name: "suborg_templates",
         suborg_id: suborgIdToUse,
-      }),
+      },
+      errorPrefix: "Failed to create branch",
     });
-
-    if (!createResp.ok) {
-      throw new Error(
-        `Failed to create branch. Status: ${createResp.status} ${await createResp.text()}`,
-      );
-    }
-
-    const newBranch = await createResp.json();
     return newBranch.id;
   } catch (err) {
     console.error("Error ensuring suborg_templates branch:", err);
     throw err;
   }
 }
+
+// Allow templateDataManager.js to refresh the suborg template list after
+// duplicate/delete without importing this module (avoids a circular import).
+registerTemplateRefreshHandler(
+  "suborg",
+  (suborgIdToUse, templateIdToPreserve) =>
+    fetchAllSuborgTemplatesAndPopulateStore(
+      suborgIdToUse,
+      templateIdToPreserve,
+    ),
+);
 
 /**
  * Fetch all templates available for a suborg (global + suborg-specific)
@@ -167,48 +89,20 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
   }
 
   try {
-    const resp = await fetch(
+    const fetchedTemplates = await templateApiRequest(
       `${BASE_URL}/api/suborg-templates/?suborg_id=${suborgIdToUse}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      },
+      { errorPrefix: "Failed to load templates" },
     );
 
-    if (!resp.ok) {
-      throw new Error(
-        `Failed to load templates. Status: ${resp.status} ${await resp.text()}`,
-      );
-    }
-    const fetchedTemplates = await resp.json();
+    // Filter to only show suborg-specific templates (not global ones)
+    const suborgOnlyTemplates = (fetchedTemplates || []).filter(
+      (t) => t.suborganisation !== null,
+    );
 
-    store.slides.length = 0;
-    store.currentSlideIndex = -1;
-    store.lastSlideIndex = null;
-
-    if (fetchedTemplates && fetchedTemplates.length > 0) {
-      // Filter to only show suborg-specific templates (not global ones)
-      const suborgOnlyTemplates = fetchedTemplates.filter(
-        (t) => t.suborganisation !== null,
-      );
-
-      for (const template of suborgOnlyTemplates) {
-        if (!template.slide_data) {
-          console.warn(
-            `Template ID ${template.id} ('${template.name}') is missing slide_data. Skipping.`,
-          );
-          continue;
-        }
-        const slideObject = JSON.parse(JSON.stringify(template.slide_data));
-
-        slideObject.templateId = template.id;
-        slideObject.templateOriginalName = template.name;
-        slideObject.name = template.name;
-        slideObject.aspect_ratio =
-          template.aspect_ratio || DEFAULT_ASPECT_RATIO;
+    await populateStoreFromTemplates({
+      templates: suborgOnlyTemplates,
+      templateIdToPreserve,
+      transformSlideObject: (slideObject, template) => {
         slideObject.isSuborgTemplate = true; // Always true since we filtered
         slideObject.isGlobalTemplate = false; // Always false since we filtered
         slideObject.parentTemplate = template.parent_template;
@@ -219,68 +113,16 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
           ? template.suborganisation.id
           : null;
 
-        const templateCategory = template.category || null;
-        slideObject.categoryId =
-          template.category_id ||
-          (templateCategory ? templateCategory.id : null);
-        slideObject.categoryName = templateCategory
-          ? templateCategory.name
-          : null;
-        const templateTags = Array.isArray(template.tags) ? template.tags : [];
-        slideObject.tagIds = templateTags.map((tag) => tag.id);
-        slideObject.tagNames = templateTags.map((tag) => tag.name || "");
-
-        slideObject.preview_width = template.preview_width;
-        slideObject.preview_height = template.preview_height;
-
-        if (!slideObject.duration) slideObject.duration = 5;
-        if (!slideObject.elements || !Array.isArray(slideObject.elements)) {
-          slideObject.elements = [];
-        }
-        if (!slideObject.undoStack) slideObject.undoStack = [];
-        if (!slideObject.redoStack) slideObject.redoStack = [];
-        if (typeof slideObject.activationEnabled === "undefined")
-          slideObject.activationEnabled = false;
-        if (typeof slideObject.activationDate === "undefined")
-          slideObject.activationDate = null;
-        if (typeof slideObject.deactivationDate === "undefined")
-          slideObject.deactivationDate = null;
-
-        slideObject.elements.forEach((element) => {
-          if (element.id === undefined) {
-            element.id = store.elementIdCounter++;
-          } else if (element.id >= store.elementIdCounter) {
-            store.elementIdCounter = element.id + 1;
-          }
-
-          if (typeof element.isLocked === "undefined") {
-            element.isLocked = false;
-          }
-
-          // Mark elements that have settings locked from parent global template
-          if (element.preventSettingsChanges && template.parent_template) {
-            element.lockedFromParent = true;
-          }
-
-          if (element.type === "html" && element.content) {
-            try {
-              const parser = new DOMParser();
-              const doc = parser.parseFromString(element.content, "text/html");
-              element.content = doc.body.innerHTML || element.content;
-            } catch (err) {
-              console.warn(
-                `Failed to parse HTML content for element ${element.id}:`,
-                err,
-              );
+        // Mark elements that have settings locked from parent global template
+        if (template.parent_template) {
+          slideObject.elements.forEach((element) => {
+            if (element.preventSettingsChanges) {
+              element.lockedFromParent = true;
             }
-          }
-        });
-
-        store.slides.push(slideObject);
-      }
-    }
-
-    await registerFontsFromSlides(store.slides);
+          });
+        }
+      },
+    });
 
     if (store.slides.length === 0) {
       console.warn(
@@ -288,47 +130,6 @@ export async function fetchAllSuborgTemplatesAndPopulateStore(
           "No suborganisation-specific templates found. Create one using 'Create Template from Global' button.",
         ),
       );
-    }
-
-    let slideIdxToLoad = 0;
-    if (templateIdToPreserve !== null) {
-      const idx = store.slides.findIndex(
-        (s) => s.templateId === templateIdToPreserve,
-      );
-      if (idx !== -1) {
-        slideIdxToLoad = idx;
-      }
-    }
-
-    // Set the current slide index BEFORE loading
-    store.currentSlideIndex = store.slides.length > 0 ? slideIdxToLoad : -1;
-
-    updateSlideSelector();
-    refreshTemplateFilterOptions();
-
-    if (store.currentSlideIndex !== -1) {
-      const currentTemplateSlide = store.slides[store.currentSlideIndex];
-
-      // Set resolution based on template's aspect ratio
-      const aspectRatio =
-        currentTemplateSlide.aspect_ratio || DEFAULT_ASPECT_RATIO;
-      setResolutionFromAspectRatio(aspectRatio);
-
-      // Fallback to preview dimensions if needed
-      if (!store.emulatedWidth || !store.emulatedHeight) {
-        store.emulatedWidth = currentTemplateSlide.preview_width || 1920;
-        store.emulatedHeight = currentTemplateSlide.preview_height || 1080;
-        syncGridToCurrentSlide(currentTemplateSlide);
-      }
-
-      syncGridToCurrentSlide(currentTemplateSlide);
-      loadSlide(currentTemplateSlide);
-      scaleAllSlides();
-
-      // Initialize auto-save for suborg templates
-      const { initTemplateAutoSave } = await import("./templateDataManager.js");
-      initTemplateAutoSave();
-    } else {
       scaleAllSlides();
     }
     return true;

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import * as bootstrap from "bootstrap";
 import { gettext, translateHTML } from "../../utils/locales";
@@ -301,6 +299,39 @@ async function confirmDelete() {
   }
 }
 
+// Build a table row for an item (tag or category) with a name cell and an
+// actions cell containing edit/delete buttons wired to the given handlers.
+function createItemRow(item, onEdit, onDelete) {
+  const row = document.createElement("tr");
+
+  const nameCell = document.createElement("td");
+  nameCell.textContent = item.name;
+
+  const actionsCell = document.createElement("td");
+  actionsCell.className = "action-cell-td";
+
+  const editBtn = document.createElement("button");
+  editBtn.className =
+    "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
+  editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
+  editBtn.title = gettext("Edit");
+  editBtn.addEventListener("click", onEdit);
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.className = "btn btn-sm btn-outline-secondary-light text-secondary";
+  deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
+  deleteBtn.title = gettext("Delete");
+  deleteBtn.addEventListener("click", onDelete);
+
+  actionsCell.appendChild(editBtn);
+  actionsCell.appendChild(deleteBtn);
+
+  row.appendChild(nameCell);
+  row.appendChild(actionsCell);
+
+  return row;
+}
+
 // Render categories to the DOM
 function renderCategories(categories) {
   categoriesLoading.classList.add("d-none");
@@ -318,38 +349,11 @@ function renderCategories(categories) {
   noCategoriesAlert.classList.add("d-none");
 
   categories.forEach((category) => {
-    const row = document.createElement("tr");
-
-    // Create category name cell
-    const nameCell = document.createElement("td");
-    nameCell.textContent = category.name;
-
-    // Create actions cell
-    const actionsCell = document.createElement("td");
-    actionsCell.className = "action-cell-td";
-
-    const editBtn = document.createElement("button");
-    editBtn.className =
-      "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
-    editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
-    editBtn.title = gettext("Edit");
-    editBtn.addEventListener("click", () => showEditCategoryModal(category));
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className =
-      "btn btn-sm btn-outline-secondary-light text-secondary";
-    deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
-    deleteBtn.title = gettext("Delete");
-    deleteBtn.addEventListener("click", () =>
-      showDeleteConfirmation(category, "category"),
+    const row = createItemRow(
+      category,
+      () => showEditCategoryModal(category),
+      () => showDeleteConfirmation(category, "category"),
     );
-
-    actionsCell.appendChild(editBtn);
-    actionsCell.appendChild(deleteBtn);
-
-    // Add cells to row
-    row.appendChild(nameCell);
-    row.appendChild(actionsCell);
 
     // Add row to table
     categoryTableBody.appendChild(row);
@@ -373,38 +377,11 @@ function renderTags(tags) {
   noTagsAlert.classList.add("d-none");
 
   tags.forEach((tag) => {
-    const row = document.createElement("tr");
-
-    // Create tags name cell
-    const nameCell = document.createElement("td");
-    nameCell.textContent = tag.name;
-
-    // Create actions cell
-    const actionsCell = document.createElement("td");
-    actionsCell.className = "action-cell-td";
-
-    const editBtn = document.createElement("button");
-    editBtn.className =
-      "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
-    editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
-    editBtn.title = gettext("Edit");
-    editBtn.addEventListener("click", () => showEditTagModal(tag));
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className =
-      "btn btn-sm btn-outline-secondary-light text-secondary";
-    deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
-    deleteBtn.title = gettext("Delete");
-    deleteBtn.addEventListener("click", () =>
-      showDeleteConfirmation(tag, "tag"),
+    const row = createItemRow(
+      tag,
+      () => showEditTagModal(tag),
+      () => showDeleteConfirmation(tag, "tag"),
     );
-
-    actionsCell.appendChild(editBtn);
-    actionsCell.appendChild(deleteBtn);
-
-    // Add cells to row
-    row.appendChild(nameCell);
-    row.appendChild(actionsCell);
 
     // Add row to table
     tagsTableBody.appendChild(row);

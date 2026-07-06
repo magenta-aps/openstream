@@ -1,11 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * clockSlideType.js
  * Clock Widget slide type definition
  ************************************************************/
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { formatClockTime } from "../../../../../utils/utils.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -95,16 +94,7 @@ export const ClockSlideType = {
     const clockPreview = document.getElementById("clock-preview");
     if (!clockPreview) return;
 
-    const now = new Date();
-    let hours = now.getHours();
-    let minutes = now.getMinutes();
-    let seconds = now.getSeconds();
-
-    hours = hours < 10 ? "0" + hours : hours;
-    minutes = minutes < 10 ? "0" + minutes : minutes;
-    seconds = seconds < 10 ? "0" + seconds : seconds;
-
-    clockPreview.textContent = `${hours}:${minutes}:${seconds}`;
+    clockPreview.textContent = formatClockTime();
   },
 
   setupFormEventListeners() {

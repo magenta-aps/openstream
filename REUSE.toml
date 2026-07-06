@@ -30,8 +30,17 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"
 SPDX-License-Identifier = "AGPL-3.0-only"
 
+# Magenta-authored source files. Headers are declared here instead of
+# per-file so the source stays uncluttered (REUSE precedence "closest":
+# an in-file SPDX header, e.g. on a vendored file, still wins).
 [[annotations]]
-path = "**.json"
+path = [
+    "**.json",
+    "**.hbs",
+    "**.js",
+    "**.py",
+    "**.scss"
+]
 SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"
 SPDX-License-Identifier = "AGPL-3.0-only"
 

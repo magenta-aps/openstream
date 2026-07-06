@@ -1,11 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
+import { queryParams } from "../../utils/utils";
 import {
-  queryParams,
-  shouldUseApiKeyInSlideTypeIframe,
-} from "../../utils/utils";
+  buildSlideTypeAuthHeaders,
+  updateDateHeader,
+} from "../shared/slideTypeCommon.js";
 
 // Parse config from query parameters
 const config = {
@@ -14,16 +13,7 @@ const config = {
 
 const baseUrl = queryParams.baseUrl || BASE_URL;
 
-// Authentication setup
-const token = localStorage.getItem("accessToken");
-const apiKey = localStorage.getItem("apiKey");
-
-const headers = { "Content-Type": "application/json" };
-if (shouldUseApiKeyInSlideTypeIframe() && apiKey) {
-  headers["X-API-KEY"] = apiKey;
-} else if (token) {
-  headers["Authorization"] = `Bearer ${token}`;
-}
+const headers = buildSlideTypeAuthHeaders();
 
 // Initialize the slide
 async function initializeSlide() {
@@ -53,26 +43,7 @@ function setupHeader() {
     locationNameElement.textContent = config.location_name;
   }
 
-  const dateHeader = document.getElementById("formatted-date-header");
-  if (dateHeader) {
-    const currentDate = new Date();
-    const dayNames = [
-      "SØNDAG",
-      "MANDAG",
-      "TIRSDAG",
-      "ONSDAG",
-      "TORSDAG",
-      "FREDAG",
-      "LØRDAG",
-    ];
-
-    const day = String(currentDate.getDate()).padStart(2, "0");
-    const month = String(currentDate.getMonth() + 1).padStart(2, "0");
-    const year = String(currentDate.getFullYear()).slice(-2);
-    const formattedDate = `${dayNames[currentDate.getDay()]} ${day}-${month}-${year}`;
-
-    dateHeader.textContent = formattedDate;
-  }
+  updateDateHeader();
 }
 
 async function fetchAndDisplayLessons() {
