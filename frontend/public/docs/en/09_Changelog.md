@@ -2,10 +2,12 @@
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
 <!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
-## [v. 7.1.0] - 12-06-2026
+## [v. 7.2.11] - 12-06-2026
 - **Real-time collaborative editing:** You can now edit a slide together with your colleagues at the same time. You can see who else is in the editor, and an element that someone else is editing is locked so your changes don't collide. A connection-status banner tells you if you lose or regain your connection, and undo/redo takes other people's changes into account.
 
 - **Publish and version slideshows:** A slideshow now keeps a live working copy that is separate from what the screens show. Your edits only go live when you press **Publish**, so you can work on a slideshow without affecting the screens until you are ready. A new docked **Publish & Versions** panel shows when the slideshow was last published and keeps a list of earlier versions that you can restore at any time.
+
+- **Live previews across the app:** You can now see a live preview of your content without having to open it. The Manage Content and Manage Templates overviews show a preview panel for the selected slideshow or template, and the slideshow picker and playlist page preview what will actually play. Each earlier version in the Publish & Versions panel now has a **Preview** button so you can check a version before restoring it. In Manage Displays, the edit window shows a live **Currently playing** preview of what a screen is showing right now.
 
 - **Redesigned template editing:** Slide templates now open one at a time in their own editor, instead of editing all templates at once. The Manage Templates page has become an overview from which you open a single template, each template has its own address so you can link directly to it, and templates can be edited collaboratively just like slides.
 
