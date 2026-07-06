@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 // Handles creation, editing and rendering of custom HTML elements that are "sandboxed"
 // inside iframes. Uses Monaco (if present) but gracefully falls back to a textarea
 // if Monaco failed to load.

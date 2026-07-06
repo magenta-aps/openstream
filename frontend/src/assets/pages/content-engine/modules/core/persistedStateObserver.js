@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 const listeners = new Set();
 const targetToProxy = new WeakMap();
 const proxyToTarget = new WeakMap();

@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Registry of template-list refresh handlers per template scope
 // ("global" / "suborg"). The scope-specific data managers register their
 // fetch-and-populate functions here at module load, so that

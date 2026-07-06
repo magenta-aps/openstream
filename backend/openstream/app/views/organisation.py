@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 import logging
 from django.db.models import Q
 from django.http import Http404

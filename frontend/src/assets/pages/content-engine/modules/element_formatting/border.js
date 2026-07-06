@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 export function applyBorderToElement(element, thickness, color, sides) {
   if (!thickness) {
     element.style.border = "";

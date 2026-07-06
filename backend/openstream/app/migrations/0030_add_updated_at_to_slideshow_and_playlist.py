@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 # Generated migration to add updated_at to Slideshow and SlideshowPlaylist
 from django.db import migrations, models
 import django.utils.timezone

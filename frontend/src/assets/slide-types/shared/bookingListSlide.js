@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Shared helpers for booking-list slide types (KMD Foreningsportalen,
 // WinKAS, ...). These slides all render a scrolling list of bookings with
 // a date header, a time column and a marquee when the list overflows.

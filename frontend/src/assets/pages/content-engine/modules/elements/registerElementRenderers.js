@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Registers all element renderers in the element renderer registry.
 // This module is imported for its side effects by the content engine's
 // main.js. Keeping the registration here (instead of in renderSlide.js)

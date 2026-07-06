@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 // Decide BASE_URL in this priority:
 // 1. If a build-time VITE_BASE_URL is provided use it (import.meta.env)
 // 2. Otherwise derive from current page hostname (runtime):

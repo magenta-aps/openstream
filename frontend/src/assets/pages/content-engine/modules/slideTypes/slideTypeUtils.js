@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { escapeHTML } from "../../../../utils/utils.js";
 
 async function loadFormTemplate(templatePath, errorContext = "Form") {
