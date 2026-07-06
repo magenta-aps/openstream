@@ -5,6 +5,7 @@
 
 import { gettext, translateHTML } from "../../../../../utils/locales.js";
 import {
+  elementValueSetters,
   generateSlideUrl,
   getDefaultSlideSettings,
   getElementChecked,
@@ -12,7 +13,6 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
-import { elementValueSetters } from "../slideTypeEditorCommon.js";
 
 export const NewsfeedWithImageSlideType = {
   name: gettext("Newsfeed with Image"),
