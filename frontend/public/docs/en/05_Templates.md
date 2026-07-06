@@ -22,6 +22,8 @@ The **Manage Templates** page is an overview of all your templates, shown as a s
 
 To open a template, click it in the overview (or use its **Open**/edit action). Each template has its own address, so you can bookmark a single template or share a direct link to it. To return to the overview, navigate back from the editor.
 
+When you select a template in the overview, a **preview panel** shows a live preview of it alongside its name, category, tags and aspect ratio, so you can see what a template looks like before opening it. This works for global, organization and sub-organization templates.
+
 The template editor works just like the content editor described in the [Edit Content chapter](#07_Edit_Content), with the additional template-only features described below. Like slides, **templates can be edited collaboratively** — several people can work in the same template at once, see who else is present, and have elements lock while someone else is editing them. Read more under [Collaborative editing](#07_Edit_Content#712-collaborative-editing).
 
 ## Common functions

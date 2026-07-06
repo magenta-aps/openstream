@@ -22,6 +22,8 @@ Siden **Administrer Skabeloner** er en oversigt over alle dine skabeloner, vist 
 
 For at åbne en skabelon skal du klikke på den i oversigten (eller bruge dens **Åbn**/rediger-handling). Hver skabelon har sin egen adresse, så du kan bogmærke en enkelt skabelon eller dele et direkte link til den. For at komme tilbage til oversigten navigerer du tilbage fra editoren.
 
+Når du vælger en skabelon i oversigten, viser et **forhåndsvisningspanel** en live-forhåndsvisning af den ved siden af dens navn, kategori, tags og størrelsesforhold, så du kan se, hvordan en skabelon ser ud, før du åbner den. Dette virker for globale, organisations- og underorganisationsskabeloner.
+
 Skabelons editoren fungerer ligesom indholds editoren beskrevet i [kapitlet Redigér indhold](#07_Edit_Content), med de ekstra skabelon-funktioner, der beskrives herunder. Ligesom slides kan **skabeloner redigeres samtidigt** — flere personer kan arbejde i den samme skabelon på én gang, se hvem der ellers er til stede, og elementer låses, mens en anden redigerer dem. Læs mere under [Samtidig redigering](#07_Edit_Content#712-samtidig-redigering).
 
 ## Fælles funktioner

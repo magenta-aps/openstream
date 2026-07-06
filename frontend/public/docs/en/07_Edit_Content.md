@@ -262,6 +262,6 @@ Publishing is done from the docked **Publish & Versions** panel on the right sid
 
 - **Publish status:** when the slideshow was last published.
 - **Publish to screens:** the button that releases the current working copy to all screens showing this slideshow.
-- **Released versions:** a list of previously published versions. You can **restore** an earlier version, which loads it back into the editor as the working copy. Restoring does not change what the screens show until you publish again.
+- **Released versions:** a list of previously published versions. Each version has a **Preview** button that opens a live preview of exactly what that version looks like, so you can check it before deciding what to do. You can also **restore** an earlier version, which loads it back into the editor as the working copy. Restoring does not change what the screens show until you publish again.
 
 **Note:** Changes are only shown on the screens after you press **Publish to screens**.
