@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Template overview page (org, suborg and global scopes) — the template
 // counterpart of manage-content. Lists the templates of the current scope in
 // a searchable table; rows open the single-template editor (/edit-template),

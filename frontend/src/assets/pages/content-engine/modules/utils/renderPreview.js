@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Helpers for previewing slideshows, published versions and templates through
 // the standalone render route (content-engine main.js, mode=render). The render
 // page runs in an <iframe> so it renders with its own document/store and never

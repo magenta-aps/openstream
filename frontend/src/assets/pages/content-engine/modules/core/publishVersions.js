@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Publish & versioning panel for the slideshow editor.
 //
 // The slideshow's `slideshow_data` is the live working copy the collab sidecar

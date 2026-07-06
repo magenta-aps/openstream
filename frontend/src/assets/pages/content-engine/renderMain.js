@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Lean entry for the standalone render route (?mode=render), used by the
 // preview iframes on the overview pages (manage-content / manage-templates),
 // the version-history preview popover, and any direct render-route embed. It

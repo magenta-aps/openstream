@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Normalize slide and element ids to unique UUIDs.
 
 Multiplayer editing reconciles slides and elements keyed by their `id`. Legacy
