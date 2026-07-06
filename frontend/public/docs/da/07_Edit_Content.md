@@ -264,6 +264,6 @@ Udgivelse foregår fra det dockede **Udgiv & versioner** panel i højre side af 
 
 - **Udgivelsesstatus:** hvornår slideshowet sidst blev udgivet.
 - **Udgiv til skærme:** knappen, der frigiver den aktuelle arbejdskopi til alle skærme, der viser dette slideshow.
-- **Frigivne versioner:** en liste over tidligere udgivne versioner. Du kan **gendanne** en tidligere version, hvilket indlæser den tilbage i editoren som arbejdskopi. Gendannelse ændrer ikke, hvad skærmene viser, før du udgiver igen.
+- **Frigivne versioner:** en liste over tidligere udgivne versioner. Hver version har en **Forhåndsvis**-knap, der åbner en live-forhåndsvisning af, præcis hvordan den version ser ud, så du kan tjekke den, før du beslutter dig. Du kan også **gendanne** en tidligere version, hvilket indlæser den tilbage i editoren som arbejdskopi. Gendannelse ændrer ikke, hvad skærmene viser, før du udgiver igen.
 
 **OBS:** Ændringer vises først på skærmene, efter du har trykket **Udgiv til skærme**.

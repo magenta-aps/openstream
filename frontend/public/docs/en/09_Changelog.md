@@ -7,6 +7,8 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Publish and version slideshows:** A slideshow now keeps a live working copy that is separate from what the screens show. Your edits only go live when you press **Publish**, so you can work on a slideshow without affecting the screens until you are ready. A new docked **Publish & Versions** panel shows when the slideshow was last published and keeps a list of earlier versions that you can restore at any time.
 
+- **Live previews across the app:** You can now see a live preview of your content without having to open it. The Manage Content and Manage Templates overviews show a preview panel for the selected slideshow or template, and the slideshow picker and playlist page preview what will actually play. Each earlier version in the Publish & Versions panel now has a **Preview** button so you can check a version before restoring it. In Manage Displays, the edit window shows a live **Currently playing** preview of what a screen is showing right now.
+
 - **Redesigned template editing:** Slide templates now open one at a time in their own editor, instead of editing all templates at once. The Manage Templates page has become an overview from which you open a single template, each template has its own address so you can link directly to it, and templates can be edited collaboratively just like slides.
 
 - **Timezones for scheduled and recurring content:** When you schedule content you can now choose which timezone it applies to, defaulting to your own. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are. The calendar shows the timezone of each entry.
