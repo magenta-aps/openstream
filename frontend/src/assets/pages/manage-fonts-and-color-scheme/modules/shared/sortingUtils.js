@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /**
  * Builds the `{ id, position }` update list from the current DOM row order of a
  * sortable table body. Positions are 1-based and follow the visual order.

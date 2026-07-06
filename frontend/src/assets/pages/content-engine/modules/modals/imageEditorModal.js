@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import FilerobotImageEditor from "filerobot-image-editor";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../../../utils/constants.js";

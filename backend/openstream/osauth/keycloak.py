@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 from urllib.parse import urlencode
 from uuid import UUID
 from http import HTTPStatus

@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * frontdeskLtkBorgerserviceSlideType.js
  * Frontdesk LTK Borgerservice queue display slide type definition

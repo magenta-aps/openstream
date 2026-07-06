@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Registry mapping element type → render function. Element renderers are
 // registered in registerElementRenderers.js (imported by main.js) so that
 // renderSlide.js does not need to import the element modules directly,

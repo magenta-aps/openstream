@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /**
  * Check whether a slide is currently active according to its activation
  * settings (recurring weekly intervals or a one-time date range).

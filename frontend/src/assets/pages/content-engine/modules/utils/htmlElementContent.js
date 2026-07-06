@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /**
  * Restore the separate html, css and js fields of an HTML element from its
  * combined `content` field. Older elements stored the three fields separately;

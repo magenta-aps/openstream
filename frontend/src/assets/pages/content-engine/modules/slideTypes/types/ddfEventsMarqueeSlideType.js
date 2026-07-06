@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { gettext } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,

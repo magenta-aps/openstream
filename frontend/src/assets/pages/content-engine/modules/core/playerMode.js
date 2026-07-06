@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Helper to enter/exit player mode (fullscreen preview + hide editor chrome).
  * This centralizes the logic so slideshow and interactive modes share behavior.

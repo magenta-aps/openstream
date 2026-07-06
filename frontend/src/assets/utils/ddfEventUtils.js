@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Shared helpers for DDF (Det Digitale Folkebibliotek) event slide types.
 // Used both by the runtime slides (slide-types/ddf-events*) and the editor
 // configuration modules (content-engine slideTypes/types/ddfEvents*).
