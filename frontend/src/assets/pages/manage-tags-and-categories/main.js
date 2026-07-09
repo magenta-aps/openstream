@@ -292,8 +292,14 @@ async function saveCategory() {
     categoryModal.hide();
   } catch (error) {
     console.error("Error saving category:", error);
-    if (error.non_field_errors) {
-      showToast(error.non_field_errors, "Error");
+    const errorCode = error.name?.[0];
+    if (errorCode === "unique_in_scope") {
+      showToast(
+        gettext("A category with this name already exists in this scope."),
+        "Error",
+      );
+    } else if (errorCode) {
+      showToast(errorCode, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save category"), "Error");
     }
@@ -330,8 +336,14 @@ async function saveTag() {
     tagModal.hide();
   } catch (error) {
     console.error("Error saving tag:", error);
-    if (error.non_field_errors) {
-      showToast(error.non_field_errors, "Error");
+    const errorCode = error.name?.[0];
+    if (errorCode === "unique_in_scope") {
+      showToast(
+        gettext("A tag with this name already exists in this scope."),
+        "Error",
+      );
+    } else if (errorCode) {
+      showToast(errorCode, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save tag"), "Error");
     }
