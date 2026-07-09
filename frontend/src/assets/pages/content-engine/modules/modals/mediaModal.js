@@ -544,7 +544,7 @@ function updateMediaPagination(data) {
  */
 function updateMediaModalLabels() {
   const typeLabel =
-    currentInputType === gettext("Image") ? gettext("Image") : currentInputType === gettext("Background Image") ? gettext("Background Image") : gettext("Video");
+    currentInputType === gettext("Image") ? gettext("Image") : currentInputType === gettext("Background Image") ? gettext("Background Image") : gettext("Video");    
 
   document.querySelector("#fileTypeName").textContent = typeLabel;
 
