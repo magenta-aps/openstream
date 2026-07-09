@@ -540,7 +540,7 @@ function updateMediaPagination(data) {
 }
 
 /**
- * Update the modal header labels to reflect the current input type (Image / Video).
+ * Update the modal header labels to reflect the current input type (Image / Video)
  */
 function updateMediaModalLabels() {
   const typeLabel =
