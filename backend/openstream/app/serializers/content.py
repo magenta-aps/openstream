@@ -52,10 +52,7 @@ def _validate_unique_in_scope(model, instance, attrs):
         queryset = queryset.exclude(pk=instance.pk)
 
     if queryset.exists():
-        label = model.__name__.lower()
-        raise serializers.ValidationError(
-            {"name": f"A {label} with this name already exists in this scope."}
-        )
+        raise serializers.ValidationError({"name": "unique_in_scope"})
     return attrs
 
 
