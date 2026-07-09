@@ -8182,5 +8182,17 @@
     "sv": "slideshows",
     "de": "Slideshows",
     "no": "slideshows"
+  },
+  "A category with this name already exists in this scope.": {
+    "da": "Der findes allerede en kategori med dette navn i dette scope.",
+    "sv": "Det finns redan en kategori med detta namn i detta scope.",
+    "de": "Eine Kategorie mit diesem Namen existiert bereits in diesem Scope.",
+    "no": "En kategori med dette navnet finnes allerede i dette scope."
+  },
+  "A tag with this name already exists in this scope.": {
+    "da": "Der findes allerede et tag med dette navn i dette scope.",
+    "sv": "Det finns redan en tagg med detta namn i detta scope.",
+    "de": "Ein Tag mit diesem Namen existiert bereits in diesem Scope.",
+    "no": "En tag med dette navnet finnes allerede i dette scope."
   }
 }
