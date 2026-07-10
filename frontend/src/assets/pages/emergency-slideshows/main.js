@@ -525,11 +525,17 @@ function renderSlideshows() {
     const wrapper = document.createElement("div");
     wrapper.className = "slideshow-card-wrapper";
 
+    const isSelectable = slideshow?.is_published !== false;
+
     const card = document.createElement("div");
     card.className = "slideshow-card border rounded-3 p-3 w-100";
     card.dataset.slideshowId = slideshow.id;
     card.setAttribute("role", "button");
-    card.tabIndex = 0;
+    card.tabIndex = isSelectable ? 0 : -1;
+    if (!isSelectable) {
+      card.classList.add("is-disabled");
+      card.setAttribute("aria-disabled", "true");
+    }
     if (slideshow.id === state.selectedSlideshowId) {
       card.classList.add("is-selected");
     }
@@ -585,6 +591,9 @@ function renderSlideshows() {
     card.appendChild(content);
 
     card.addEventListener("keydown", (event) => {
+      if (!isSelectable) {
+        return;
+      }
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         setSelectedSlideshow(slideshow.id);
@@ -1282,6 +1291,12 @@ function handleSlideshowListClick(event) {
   if (Number.isNaN(slideshowId)) {
     return;
   }
+  const slideshow = state.filteredSlideshows.find(
+    (item) => item.id === slideshowId,
+  );
+  if (slideshow?.is_published === false) {
+    return;
+  }
   setSelectedSlideshow(slideshowId);
 }
 
@@ -1298,10 +1313,15 @@ function syncSelectedSlideshow() {
     state.selectedSlideshowId = null;
     return;
   }
-  const stillVisible = state.filteredSlideshows.some(
-    (slideshow) => slideshow.id === state.selectedSlideshowId,
+  const stillSelectable = state.filteredSlideshows.some(
+    (slideshow) =>
+      slideshow.id === state.selectedSlideshowId &&
+      slideshow.is_published !== false,
   );
-  if (!stillVisible) {
-    state.selectedSlideshowId = state.filteredSlideshows[0].id;
+  if (!stillSelectable) {
+    const firstSelectable = state.filteredSlideshows.find(
+      (slideshow) => slideshow.is_published !== false,
+    );
+    state.selectedSlideshowId = firstSelectable ? firstSelectable.id : null;
   }
 }
