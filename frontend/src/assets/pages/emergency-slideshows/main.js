@@ -540,9 +540,7 @@ function renderSlideshows() {
     const textWrapper = document.createElement("div");
     textWrapper.className = "slideshow-card-text";
     textWrapper.innerHTML = `
-            <span class="slideshow-card-name h6 mb-0">${autoHyphenate(
-              slideshow?.name || gettext("Untitled slideshow"),
-            )}</span>
+            <span class="slideshow-card-name h6 mb-0">${slideshow?.is_published === false ? `${autoHyphenate(slideshow?.name || gettext("Untitled slideshow"))} (<span class="text-uppercase">${gettext("Note:")}</span> ${gettext("not published")})` : autoHyphenate(slideshow?.name || gettext("Untitled slideshow"))}</span>
         `;
 
     const metaWrapper = document.createElement("div");
