@@ -477,7 +477,10 @@ function renderSlideshowPlaylistItems(items) {
     // 2) name cell
     const nameTd = document.createElement("td");
     nameTd.className = "fs-medium";
-    nameTd.innerHTML = autoHyphenate(slideshow.name);
+    nameTd.innerHTML =
+      slideshow.is_published === false
+        ? `${autoHyphenate(slideshow.name)} (${gettext("not published")})`
+        : autoHyphenate(slideshow.name);
 
     // 3) position cell
     const posTd = document.createElement("td");
@@ -660,7 +663,10 @@ function renderSlideshowResults() {
     if (String(s.id) === String(selectedAddSlideshowId)) {
       row.classList.add("table-active");
     }
-    row.insertCell().textContent = s.name;
+    row.insertCell().textContent =
+      s.is_published === false
+        ? `${s.name} (${gettext("not published")})`
+        : s.name;
     row.insertCell().textContent = s.category?.name || gettext("(None)");
     const tagsCell = row.insertCell();
     (s.tags || []).forEach((t) => {
