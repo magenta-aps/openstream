@@ -8200,5 +8200,11 @@
     "sv": "Du kan inte flytta ett element förbi ett element som redigeras av en annan användare",
     "de": "Du kannst ein Element nicht an einem Element vorbeiziehen, das von einem anderen Benutzer bearbeitet wird",
     "no": "Du kan ikke flytte et element forbi et element som redigeres av en annen bruker"
+  },
+  "not published": {
+    "da": "ikke udgivet",
+    "sv": "ej publicerad",
+    "de": "nicht veröffentlicht",
+    "no": "ikke publisert"
   }
 }

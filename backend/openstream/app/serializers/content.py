@@ -162,6 +162,8 @@ class SlideshowSerializer(serializers.ModelSerializer):
         required=False,
     )
 
+    is_published = serializers.SerializerMethodField()
+
     class Meta:
         model = Slideshow
         fields = [
@@ -181,8 +183,12 @@ class SlideshowSerializer(serializers.ModelSerializer):
             "slideshow_data",
             "is_legacy",
             "aspect_ratio",
+            "is_published",
         ]
         read_only_fields = ("branch", "created_by", "aspect_ratio")
+
+    def get_is_published(self, instance):
+        return instance.published_version is not None
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)

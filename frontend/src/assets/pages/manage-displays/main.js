@@ -2418,9 +2418,10 @@ function populateDropdown(
         byMode[mode].forEach((item) => {
           const option = document.createElement("option");
           option.value = item.id;
-          option.textContent = item.name;
-          // if you also want to show mode in the text, you can do:
-          // option.textContent = `${item.name} (${item.mode})`;
+          option.textContent =
+            item.is_published === false
+              ? `${item.name} (${gettext("not published")})`
+              : item.name;
           group.appendChild(option);
         });
 
