@@ -31,6 +31,7 @@ import {
   duplicateTemplateOnBackend,
 } from "./templateDataManager.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
@@ -802,7 +803,19 @@ function deleteSlide(index) {
   }
 
   // Original logic for regular slides
+  const removedElements = store.slides[index]?.elements || [];
   store.slides.splice(index, 1);
   adjustCurrentIndexAfterDelete(index);
   updateSlideSelector();
+
+  // Persistent (and other) elements from the deleted slide may already have a
+  // rendered DOM node on the canvas — loadSlide's soft-reload path deliberately
+  // spares .is-persistent nodes, and nothing else ever removes orphans for a
+  // slide that no longer exists in store.slides. Remote collaborators get this
+  // cleanup via collabBinding.js's removedPersistentElements/removedElementsOnCurrentSlide
+  // handling; do the same here for the deleting client's own canvas.
+  removedElements.forEach((el) => {
+    document.getElementById("el-" + el.id)?.remove();
+    getElementEditorDisposer(el.type)?.(el.id);
+  });
 }
