@@ -3,10 +3,18 @@
 // merges buffered edits on reconnect, but the user needs to know their changes
 // aren't reaching the server meanwhile. Shows a prominent banner while
 // disconnected, hides it once reconnected.
+//
+// The banner itself is delayed by BANNER_SHOW_DELAY_MS: a normal connect (or a
+// brief reconnect blip) resolves within that window, so delaying avoids a
+// flash of the banner on every page load. Hiding it, and the inline indicator,
+// stay immediate.
 
 import { gettext } from "../../../../../utils/locales.js";
 
+const BANNER_SHOW_DELAY_MS = 2000;
+
 let banner = null;
+let bannerShowTimer = null;
 
 function ensureBanner() {
   if (banner) return banner;
@@ -65,7 +73,18 @@ function setInlineStatus(connected) {
 
 export function initConnectionStatus(provider) {
   const setConnected = (connected) => {
-    ensureBanner().style.display = connected ? "none" : "block";
+    if (connected) {
+      if (bannerShowTimer) {
+        clearTimeout(bannerShowTimer);
+        bannerShowTimer = null;
+      }
+      ensureBanner().style.display = "none";
+    } else if (!bannerShowTimer && ensureBanner().style.display !== "block") {
+      bannerShowTimer = setTimeout(() => {
+        bannerShowTimer = null;
+        ensureBanner().style.display = "block";
+      }, BANNER_SHOW_DELAY_MS);
+    }
     setInlineStatus(connected);
   };
 
