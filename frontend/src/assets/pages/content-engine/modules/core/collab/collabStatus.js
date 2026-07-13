@@ -17,7 +17,7 @@ function ensureBanner() {
     "Disconnected from the editing server — reconnecting… Changes are not being saved.",
   );
   Object.assign(banner.style, {
-    position: "fixed",
+    position: "absolute",
     top: "0",
     left: "50%",
     transform: "translateX(-50%)",
@@ -30,7 +30,12 @@ function ensureBanner() {
     boxShadow: "0 2px 6px rgba(0, 0, 0, 0.2)",
     display: "none",
   });
-  document.body.appendChild(banner);
+
+  const bannerParent = document.querySelector(".preview-column")
+    ? document.querySelector(".preview-column")
+    : document.body;
+  bannerParent.style.position = "relative";
+  bannerParent.appendChild(banner);
   return banner;
 }
 
