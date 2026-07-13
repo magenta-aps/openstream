@@ -403,7 +403,7 @@ function createLockSection(panel) {
   if (!isTemplateAuthoringMode()) return;
 
   const details = document.createElement("details");
-  details.className = "slide-settings-section slide-locks-section";
+  details.className = "slide-settings-section slide-locks-section mb-2";
 
   const summary = document.createElement("summary");
   summary.className = "slide-settings-section-title slide-locks-summary";
@@ -451,6 +451,14 @@ function createLockSection(panel) {
     createSectionLockToggle("grid", gettext("Lock grid settings")),
   );
 
+  // Update chevron icon on toggle
+  details.addEventListener("toggle", () => {
+    if (details.open) {
+      chevron.textContent = "expand_less";
+    } else {
+      chevron.textContent = "expand_more";
+    }
+  });
   details.appendChild(body);
   panel.appendChild(details);
 }
@@ -557,7 +565,7 @@ function createSnapControls() {
     },
   );
   gridLineColorRow.select.value = store.gridLineColor || "dark";
-  gridLineColorRow.row.classList.add("snap-grid-line-color-row", "mb-3");
+  gridLineColorRow.row.classList.add("snap-grid-line-color-row", "mb-2");
 
   gridDisplaySection.appendChild(showGridLabel);
   gridDisplaySection.appendChild(gridLineColorRow.row);
