@@ -10,7 +10,6 @@ import { connectCollab, connectCollabTemplate } from "./collabClient.js";
 import { startBinding } from "./collabBinding.js";
 import { initLocks } from "./collabLocks.js";
 import { initCollabUndo } from "./collabUndo.js";
-import { initConnectionStatus } from "./collabStatus.js";
 import { materializeYDoc } from "./collabYjs.js";
 import {
   applySlideshowData,
@@ -49,17 +48,18 @@ async function fetchTemplateMetadata(scope, templateId) {
   }
 }
 
-// Wire the shared collab features (locks, undo, status, binding) onto a doc.
-function attachCollabFeatures(ydoc, provider, awareness) {
+// Wire the shared collab features (locks, undo, binding) onto a doc. The
+// connection-status banner/indicator is wired up earlier, in connectRoom
+// (collabClient.js), so it covers the initial connect too, not just this
+// post-connect stage.
+function attachCollabFeatures(ydoc, awareness) {
   initLocks(awareness);
   initCollabUndo(ydoc);
-  initConnectionStatus(provider);
   startBinding(ydoc);
 }
 
 export async function initCollabEditing(slideshowId) {
-  const { ydoc, provider, awareness, timeline } =
-    await connectCollab(slideshowId);
+  const { ydoc, awareness, timeline } = await connectCollab(slideshowId);
 
   const m = materializeYDoc(ydoc);
   timeline?.mark("materialized", `(${m.slides?.length ?? 0} slides)`);
@@ -77,7 +77,7 @@ export async function initCollabEditing(slideshowId) {
 
   // The provider keeps the connection alive via its own socket/timers; the
   // binding's observers retain the doc for the lifetime of the editor page.
-  attachCollabFeatures(ydoc, provider, awareness);
+  attachCollabFeatures(ydoc, awareness);
   timeline?.summary();
 }
 
@@ -100,12 +100,10 @@ export async function initCollabTemplateEditing({
 
   // Fetch the REST-owned metadata alongside the connect so the round trip is
   // hidden behind the (slower) socket sync rather than adding to load latency.
-  const [{ ydoc, provider, awareness, timeline }, metadata] = await Promise.all(
-    [
-      connectCollabTemplate(scope, templateId),
-      fetchTemplateMetadata(scope, templateId),
-    ],
-  );
+  const [{ ydoc, awareness, timeline }, metadata] = await Promise.all([
+    connectCollabTemplate(scope, templateId),
+    fetchTemplateMetadata(scope, templateId),
+  ]);
 
   // The doc holds the template's single slide; reconstruct a template-shaped
   // object so the existing template populate path renders it.
@@ -140,6 +138,6 @@ export async function initCollabTemplateEditing({
   });
   timeline?.mark("rendered");
 
-  attachCollabFeatures(ydoc, provider, awareness);
+  attachCollabFeatures(ydoc, awareness);
   timeline?.summary();
 }

@@ -5,6 +5,7 @@
 import { WebsocketProvider } from "y-websocket";
 import { Y, isDocEmpty } from "./collabYjs.js";
 import { createTimeline } from "./collabTiming.js";
+import { initConnectionStatus } from "./collabStatus.js";
 import { COLLAB_URL } from "../../../../../utils/constants.js";
 import { token, selectedBranchID } from "../../../../../utils/utils.js";
 
@@ -44,6 +45,10 @@ function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
   const wsBase = COLLAB_URL;
   const timeline = createTimeline(roomName);
   const provider = new WebsocketProvider(wsBase, roomName, ydoc, { params });
+  // Wire the banner/indicator up immediately (not just once connected) so a
+  // slow or failing *initial* connect is visible too — otherwise the editor
+  // silently retries for up to connectTimeoutMs with no user message.
+  initConnectionStatus(provider);
 
   // y-websocket creates the underlying WebSocket synchronously on the first
   // attempt, so provider.ws should be non-null (readyState 0 = CONNECTING) here
