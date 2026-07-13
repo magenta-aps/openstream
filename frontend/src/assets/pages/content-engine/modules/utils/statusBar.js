@@ -546,6 +546,7 @@ function createSnapControls() {
   // Grid line colour: dark lines (default) or white lines for dark backgrounds.
   const gridLineColorRow = createSelectRow(
     gettext("Grid lines"),
+    "grid-line-color-select",
     [
       { value: "dark", label: gettext("Dark") },
       { value: "light", label: gettext("Light") },
@@ -632,14 +633,16 @@ function createMarginControls(panel) {
     const row = document.createElement("div");
     row.className = "snap-grid-row";
 
-    const rowLabel = document.createElement("span");
+    const rowLabel = document.createElement("label");
     rowLabel.className = "snap-grid-row-label";
     rowLabel.textContent = label;
+    rowLabel.setAttribute("for", `margin-${key}-input`);
 
     const input = document.createElement("input");
     input.type = "number";
     input.min = "0";
     input.className = "snap-grid-input slide-margin-input";
+    input.id = `margin-${key}-input`;
     input.dataset.side = key;
     input.value = store.slideMargin?.[key] ?? 0;
     input.disabled = store.enforceMargin !== true;
@@ -689,15 +692,17 @@ function createMarginControls(panel) {
 /** A titled <select> row matching the panel's snap-grid-row layout. The
  * `snap-grid-row-select` modifier stacks the dropdown beneath its label so the
  * full option text stays visible and long translated labels have room to wrap. */
-function createSelectRow(labelText, options, onChange) {
+function createSelectRow(labelText, id, options, onChange) {
   const row = document.createElement("div");
   row.className = "snap-grid-row snap-grid-row-select";
 
-  const label = document.createElement("span");
+  const label = document.createElement("label");
   label.className = "snap-grid-row-label";
   label.textContent = labelText;
+  label.setAttribute("for", id);
 
   const select = document.createElement("select");
+  select.id = id;
   select.className = "snap-grid-input slide-bg-select";
   options.forEach(({ value, label: optLabel }) => {
     const opt = document.createElement("option");
@@ -722,11 +727,13 @@ function createBackgroundControls(panel) {
   const colorRow = document.createElement("div");
   colorRow.className = "snap-grid-row";
 
-  const colorLabel = document.createElement("span");
+  const colorLabel = document.createElement("label");
   colorLabel.className = "snap-grid-row-label";
   colorLabel.textContent = gettext("Color");
+  colorLabel.setAttribute("for", "bg-color-swatch");
 
   bgColorSwatch = document.createElement("button");
+  bgColorSwatch.id = "bg-color-swatch";
   bgColorSwatch.type = "button";
   bgColorSwatch.className = "slide-bg-color-swatch";
   bgColorSwatch.setAttribute("aria-label", gettext("Background color"));
@@ -799,6 +806,7 @@ function createBackgroundControls(panel) {
 
   const fit = createSelectRow(
     gettext("Fit"),
+    "bg-fit-select",
     [
       { value: "contain", label: gettext("Contain") },
       { value: "cover", label: gettext("Cover") },
@@ -812,6 +820,7 @@ function createBackgroundControls(panel) {
 
   const repeat = createSelectRow(
     gettext("Repeat"),
+    "bg-repeat-select",
     [
       { value: "no-repeat", label: gettext("No repeat") },
       { value: "repeat", label: gettext("Tile") },
@@ -825,6 +834,7 @@ function createBackgroundControls(panel) {
 
   const position = createSelectRow(
     gettext("Position"),
+    "bg-position-select",
     [
       { value: "center", label: gettext("Center") },
       { value: "top", label: gettext("Top") },
@@ -962,19 +972,21 @@ function updateSnapAmountOptions(
   if (settings.unit === "division") {
     // Grid: column/row counts plus the gutter (spacing) between cells, each on
     // its own titled line.
-    const makeGridRow = (titleText, initialValue, onCommit, min = 1) => {
+    const makeGridRow = (titleText, initialValue, id, onCommit, min = 1) => {
       const row = document.createElement("div");
       row.className = "snap-grid-row";
 
-      const rowLabel = document.createElement("span");
+      const rowLabel = document.createElement("label");
       rowLabel.className = "snap-grid-row-label";
       rowLabel.textContent = titleText;
+      rowLabel.setAttribute("for", id);
 
       const input = document.createElement("input");
       input.type = "number";
       input.className = "snap-grid-input";
       input.value = initialValue;
       input.min = String(min);
+      input.id = id;
       input.addEventListener("change", () => {
         const val = Math.max(min, Math.round(Number(input.value)) || min);
         input.value = val;
@@ -992,12 +1004,15 @@ function updateSnapAmountOptions(
     const countGroup = document.createElement("div");
     countGroup.className = "snap-amount-group snap-grid-inputs";
     countGroup.appendChild(
-      makeGridRow(gettext("Columns"), settings.amountX || 4, (val) =>
-        commitSnapSetting("grid", { unit: "division", amountX: val }),
+      makeGridRow(
+        gettext("Columns"),
+        settings.amountX || 4,
+        "columns-input",
+        (val) => commitSnapSetting("grid", { unit: "division", amountX: val }),
       ),
     );
     countGroup.appendChild(
-      makeGridRow(gettext("Rows"), settings.amountY || 4, (val) =>
+      makeGridRow(gettext("Rows"), settings.amountY || 4, "rows-input", (val) =>
         commitSnapSetting("grid", { unit: "division", amountY: val }),
       ),
     );
@@ -1014,6 +1029,7 @@ function updateSnapAmountOptions(
       makeGridRow(
         gettext("Columns"),
         settings.spacingX || 0,
+        "spacing-x-input",
         (val) => commitSnapSetting("grid", { unit: "division", spacingX: val }),
         0,
       ),
@@ -1022,6 +1038,7 @@ function updateSnapAmountOptions(
       makeGridRow(
         gettext("Rows"),
         settings.spacingY || 0,
+        "spacing-y-input",
         (val) => commitSnapSetting("grid", { unit: "division", spacingY: val }),
         0,
       ),
