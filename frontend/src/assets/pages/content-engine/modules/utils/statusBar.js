@@ -556,7 +556,7 @@ function createSnapControls() {
     },
   );
   gridLineColorRow.select.value = store.gridLineColor || "dark";
-  gridLineColorRow.row.classList.add("snap-grid-line-color-row");
+  gridLineColorRow.row.classList.add("snap-grid-line-color-row", "mb-3");
 
   gridDisplaySection.appendChild(showGridLabel);
   gridDisplaySection.appendChild(gridLineColorRow.row);
