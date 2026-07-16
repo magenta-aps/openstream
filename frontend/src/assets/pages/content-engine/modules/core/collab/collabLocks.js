@@ -171,8 +171,10 @@ export function releaseLock() {
 }
 
 // Guard for edit paths that mutate an element without selecting it first
-// (sidebar visibility toggle, z-order drag). Returns false + toasts when
-// another user holds the element's lock. No-op when collab is off.
+// (e.g. sidebar visibility toggle, inline rename, position inputs). Returns
+// false + toasts when another user holds the element's lock. No-op when
+// collab is off. Z-order drag reordering does NOT use this guard — it checks
+// isElementLockedByOther directly (see slideElementsSidebar.js).
 export function guardElementEdit(elData) {
   if (!awareness || !elData) return true;
   const owner = lockOwner(elData.id);
