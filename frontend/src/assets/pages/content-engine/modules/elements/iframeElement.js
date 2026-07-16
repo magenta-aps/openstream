@@ -92,9 +92,14 @@ export function addIframe(newElementOverrides = {}) {
     store.slides[store.currentSlideIndex].elements.push(newElement);
     loadSlide(store.slides[store.currentSlideIndex]);
 
+    // Re-read the pushed element back out of the store instead of reusing
+    // the raw `newElement` reference: the push wraps it in the reactive
+    // Proxy that drives collab sync/persistence, and edits must go through
+    // that Proxy.
+    const pushedElement = store.slides[store.currentSlideIndex].elements.at(-1);
     const newElDom = document.getElementById("el-" + newId);
     if (newElDom) {
-      selectElement(newElDom, newElement);
+      selectElement(newElDom, pushedElement);
     }
   }
 

@@ -71,7 +71,13 @@ function addVideoElementToSlide(videoId) {
     };
     store.slides[store.currentSlideIndex].elements.push(newVideo);
     loadSlide(store.slides[store.currentSlideIndex]);
-    selectElement(document.getElementById("el-" + newVideo.id), newVideo);
+
+    // Re-read the pushed element back out of the store instead of reusing the
+    // raw `newVideo` reference: the push wraps it in the reactive Proxy that
+    // drives collab sync/persistence, and edits (alignment, sizing, source
+    // swap) must go through that Proxy.
+    const pushedVideo = store.slides[store.currentSlideIndex].elements.at(-1);
+    selectElement(document.getElementById("el-" + newVideo.id), pushedVideo);
   }
 }
 

@@ -438,9 +438,14 @@ function addMaskElement() {
   const newMask = createMaskElement();
   store.slides[store.currentSlideIndex].elements.push(newMask);
   loadSlide(store.slides[store.currentSlideIndex]);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newMask` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedMask = store.slides[store.currentSlideIndex].elements.at(-1);
   const domRef = document.getElementById(`el-${newMask.id}`);
   if (domRef) {
-    selectElement(domRef, newMask);
+    selectElement(domRef, pushedMask);
   }
 }
 

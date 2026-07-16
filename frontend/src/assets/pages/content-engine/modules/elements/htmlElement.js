@@ -224,7 +224,7 @@ function popoutHtmlEditor() {
         if (pos) htmlEditor.setPosition(pos);
       }
       if (_currentElement) {
-        _currentElement.content = event.data.content;
+        resolveLiveElement().content = event.data.content;
         _updateCanvasIframe(_currentElement.id, event.data.content);
       }
     }
@@ -247,6 +247,17 @@ const _updateCanvasIframe = debounce((elementId, content) => {
 /*********************************
  *  EDITOR CHANGE HANDLER        *
  *********************************/
+// `_currentElement` may be a raw (non-reactive) object if it was captured
+// before the store had a chance to wrap it in its persistence-tracking Proxy.
+// Prefer the live store reference so writes always
+// go through the Proxy that drives collab sync/persistence.
+function resolveLiveElement() {
+  if (store.selectedElementData?.id === _currentElement?.id) {
+    return store.selectedElementData;
+  }
+  return _currentElement;
+}
+
 function onEditorChange() {
   if (!_currentElement) return;
 
@@ -259,7 +270,7 @@ function onEditorChange() {
     _undoPushed = true;
   }
 
-  _currentElement.content = content;
+  resolveLiveElement().content = content;
   _updateCanvasIframe(_currentElement.id, content);
   _broadcastChannel?.postMessage({ type: "content-update", content });
 }
@@ -441,8 +452,12 @@ function handleAddHtml() {
   store.slides[store.currentSlideIndex].elements.push(newElement);
   loadSlide(store.slides[store.currentSlideIndex]);
 
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newElement` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedElement = store.slides[store.currentSlideIndex].elements.at(-1);
   const newDom = document.getElementById(`el-${newElement.id}`);
-  if (newDom) selectElement(newDom, newElement);
+  if (newDom) selectElement(newDom, pushedElement);
   _undoPushed = true; // state already pushed above
 }
 

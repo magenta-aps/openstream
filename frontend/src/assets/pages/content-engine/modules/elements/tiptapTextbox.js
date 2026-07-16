@@ -1205,9 +1205,14 @@ export function addTiptapTextboxToSlide() {
 
   store.slides[store.currentSlideIndex].elements.push(newTextbox);
   loadSlide(store.slides[store.currentSlideIndex]);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newTextbox` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedTextbox = store.slides[store.currentSlideIndex].elements.at(-1);
   const newElDom = document.getElementById(`el-${newTextbox.id}`);
   if (newElDom) {
-    selectElement(newElDom, newTextbox);
+    selectElement(newElDom, pushedTextbox);
   }
 }
 

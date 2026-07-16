@@ -94,7 +94,12 @@ function addImageElementToSlide(imageId) {
 
     loadSlide(store.slides[store.currentSlideIndex]);
 
-    selectElement(document.getElementById("el-" + newImage.id), newImage);
+    // Re-read the pushed element back out of the store instead of reusing the
+    // raw `newImage` reference: the push wraps it in the reactive Proxy that
+    // drives collab sync/persistence, and edits (alignment, sizing, the image
+    // editor) must go through that Proxy.
+    const pushedImage = store.slides[store.currentSlideIndex].elements.at(-1);
+    selectElement(document.getElementById("el-" + newImage.id), pushedImage);
   }
 }
 
