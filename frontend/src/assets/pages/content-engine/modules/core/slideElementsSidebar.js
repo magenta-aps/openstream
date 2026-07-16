@@ -1084,6 +1084,35 @@ function buildElementsMapForSortable(state) {
   return byId;
 }
 
+// onMove only sees each swap step the browser actually reports; a fast drag
+// can jump straight past a locked row without ever offering it as the swap
+// target, so it can't be trusted alone to keep locked elements' relative
+// z-order intact. This checks the actual before/after result: true if any
+// element ended up on the other side of a locked element's original position.
+function orderCrossesLockedBoundary(originalOrder, newOrder, elementsMap) {
+  const lockedIds = originalOrder.filter((id) => {
+    const element = elementsMap.get(id);
+    return element && isElementLockedByOther(element);
+  });
+  if (!lockedIds.length) return false;
+
+  const origIndex = new Map(originalOrder.map((id, i) => [id, i]));
+  const newIndex = new Map(newOrder.map((id, i) => [id, i]));
+
+  return lockedIds.some((lockedId) => {
+    const lockedOrigIdx = origIndex.get(lockedId);
+    const lockedNewIdx = newIndex.get(lockedId);
+    if (lockedOrigIdx == null || lockedNewIdx == null) return false;
+
+    return originalOrder.some((id) => {
+      if (id === lockedId) return false;
+      const wasBefore = origIndex.get(id) < lockedOrigIdx;
+      const nowBefore = newIndex.get(id) < lockedNewIdx;
+      return wasBefore !== nowBefore;
+    });
+  });
+}
+
 function initSortable(container, state) {
   if (window.__slideElementsSortable) {
     try {
@@ -1094,14 +1123,37 @@ function initSortable(container, state) {
     window.__slideElementsSortable = null;
   }
 
+  let dragStartOrder = [];
+
   try {
     window.__slideElementsSortable = new Sortable(container, {
       animation: 150,
       ghostClass: "sortable-ghost",
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
-      filter:
-        '[data-role="expand-collapse-all"], input, button, select, textarea', // Prevent dragging when interacting with form elements or expand/collapse button
+      onStart() {
+        dragStartOrder = Array.from(container.children)
+          .map((child) => child.dataset.elId)
+          .filter((id) => id != null && id !== "");
+      },
+      filter: (evt, target) => {
+        // Preserve the original selector-based filtering (form controls,
+        // expand/collapse button) by matching against the raw click target,
+        // the same element the old CSS-selector filter matched against.
+        if (
+          evt.target.closest(
+            '[data-role="expand-collapse-all"], input, button, select, textarea',
+          )
+        ) {
+          return true;
+        }
+        // An element another collaborator has selected can't be picked up at
+        // all — it must stay put as a fixed boundary (see onMove below).
+        const id = target?.dataset?.elId;
+        if (!id) return false;
+        const element = buildElementsMapForSortable(state).get(id);
+        return Boolean(element && isElementLockedByOther(element));
+      },
       preventOnFilter: false, // Allow default behavior on filtered elements
       onMove(evt) {
         const draggedId = evt.dragged.dataset.elId;
@@ -1116,6 +1168,13 @@ function initSortable(container, state) {
         const relatedEl = elementsMap.get(relatedId);
 
         if (!draggedEl || !relatedEl) return true;
+
+        // An element another collaborator has selected is an immovable
+        // boundary: nothing may cross past (swap positions with) it, in
+        // either direction — its z-order must stay exactly where it is.
+        if (isElementLockedByOther(relatedEl)) {
+          return false;
+        }
 
         if (
           !draggedEl.isAlwaysOnTop &&
@@ -1134,9 +1193,28 @@ function initSortable(container, state) {
 
         if (!ids.length || !state.slide) return;
 
+        const elementsMap = buildElementsMapForSortable(state);
+
+        // Authoritative guard: onMove can miss a locked row entirely if the
+        // drag jumps past it between browser move events. Check the actual
+        // drop result and undo the whole reorder if anything crossed a
+        // locked element's original position.
+        if (orderCrossesLockedBoundary(dragStartOrder, ids, elementsMap)) {
+          dragStartOrder.forEach((id) => {
+            const node = container.querySelector(`[data-el-id="${id}"]`);
+            if (node) container.appendChild(node);
+          });
+          showToast(
+            gettext(
+              "Can't move an element past one being edited by another user",
+            ),
+            "Info",
+          );
+          return;
+        }
+
         safePushCurrentSlideState();
 
-        const elementsMap = buildElementsMapForSortable(state);
         const changedElements = new Map();
 
         ids.forEach((id, index) => {
