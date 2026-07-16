@@ -61,7 +61,13 @@ function addQRCodeElementToSlide(url = "") {
 
   store.slides[store.currentSlideIndex].elements.push(newQRCode);
   loadSlide(store.slides[store.currentSlideIndex]);
-  selectElement(document.getElementById("el-" + newQRCode.id), newQRCode);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newQRCode` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits (URL, colors, margin) must go
+  // through that Proxy.
+  const pushedQRCode = store.slides[store.currentSlideIndex].elements.at(-1);
+  selectElement(document.getElementById("el-" + newQRCode.id), pushedQRCode);
 }
 
 export function initQRCodeElement() {
