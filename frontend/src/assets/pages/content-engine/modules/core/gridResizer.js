@@ -459,6 +459,17 @@ function makeResizeHandlers(el, dataObj, options, ds) {
 
     if (ds.hasResized) {
       commitGridGeometry(el, dataObj);
+
+      // A resize ending with the pointer past the (snapped) element edge fires a
+      // stray click on the grid container's empty space right after mouseup
+      // (the click's target is the nearest common ancestor of the mousedown and
+      // mouseup targets), which the empty-space handler treats as a deselect.
+      // Re-affirm selection on the next frame, same as stopElementDrag does.
+      requestAnimationFrame(() => {
+        if (document.body.contains(el)) {
+          selectElement(el, dataObj);
+        }
+      });
     }
 
     if (el._updateResizerPosition) {
