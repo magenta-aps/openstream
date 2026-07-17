@@ -1087,7 +1087,12 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
     store.selectedElementData.id === el.id &&
     store.selectedElement !== container
   ) {
-    renderHooks.selectElement(container, el);
+    // Re-syncing selection to the freshly rebuilt DOM node for an element
+    // that's already selected — not a new user-initiated selection — so it
+    // must bypass isSelectionBlocked or a blocked element's selection gets
+    // silently left pointing at the removed old container (subsequent style
+    // edits then apply to a detached node and don't show up until reload).
+    renderHooks.selectElement(container, el, { ignoreSelectionBlock: true });
   }
 }
 
