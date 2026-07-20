@@ -6558,7 +6558,7 @@
     "no": "Du har ikke tilgang til noen organisasjoner. Kontakt administratoren din."
   },
   "A branch with this name already exists in this suborganisation.": {
-    "da": "Der findes allerede en filial med dette navn i denne underorganisation.",
+    "da": "Der findes allerede en afdeling med dette navn i denne underorganisation.",
     "sv": "Det finns redan en avdelning med detta namn i denna underorganisation.",
     "de": "Eine Niederlassung mit diesem Namen existiert bereits in dieser Unterorganisation.",
     "no": "En avdeling med dette navnet finnes allerede i denne underorganisasjonen."
@@ -6570,7 +6570,7 @@
     "no": "En underorganisasjon med dette navnet finnes allerede i denne organisasjonen."
   },
   "Add Branch": {
-    "da": "Tilføj filial",
+    "da": "Tilføj afdeling",
     "sv": "Lägg till avdelning",
     "de": "Niederlassung hinzufügen",
     "no": "Legg til avdeling"
@@ -6582,7 +6582,7 @@
     "no": "Legg til mal"
   },
   "Are you sure you want to delete branch": {
-    "da": "Er du sikker på, at du vil slette filialen",
+    "da": "Er du sikker på, at du vil slette afdelingen",
     "sv": "Är du säker på att du vill ta bort avdelningen",
     "de": "Möchten Sie die Niederlassung löschen",
     "no": "Er du sikker på at du vil slette avdelingen"
