@@ -36,7 +36,7 @@ To add a slide, click the **+ Add Page / + Add Slide** button on the left side o
 ![Add slide](/docs/docs_images/en/edit_content_add_slide_en.png) 
 
 ### Editing Slide Names
-It is possible to edit the name of a slide after it has been created. This is done by clicking the current name, which enables editing. Click outside the field or press Enter to save the new name.
+It is possible to edit the name of a slide after it has been created. This is done by clicking the current name, which enables editing. Click outside the field or press Enter to save the new name.   
 ![Edit slide name](/docs/docs_images/en/edit_content_edit_name_en.png) 
 
 ## Elements
@@ -117,7 +117,7 @@ The Layers Panel displays all the elements on the current slide. The panel can b
 ### Changing Element Names
 For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
 
-**Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.
+**Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.   
 ![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
 
 ### Hide Element
@@ -131,7 +131,7 @@ It is possible to change an element's position on the z-axis via drag-and-drop i
 ![Always top](/docs/docs_images/en/edit_content_top_element_en.png) 
 
 ## Element panel - Settings and styling
-The last panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
+The middle panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
 ![Element styling panel](/docs/docs_images/en/edit_content_element_panel_en.png)
 The element panel shows all the options available to edit and style an element, as well as set its settings. Each section can be opened and closed by clicking on the small arrow icons.
 
@@ -211,7 +211,7 @@ With "Change element type" you can change the element's type (eg from an image t
 The 'Delete Element' button removes the element from the slide. It is also possible to delete an element by selecting it and pressing the backspace button on the keyboard, or by right-clicking on the element in the slide, after which a menu will appear where 'Delete Element' is an option.
 
 ## Slide view   
-In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom, which can be seen here:   
+In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom and in the slidesettings panel, which both can be seen here:   
 ![Slide menu](/docs/docs_images/en/edit_content_slide_menu_en.png)   
 
 The menu bar at the bottom lets you switch between "Fit" and "Zoom" view, which determines how the slide is displayed. The selection handles keep the same on-screen size no matter how far you zoom in, so they stay easy to grab. How elements *move* when you drag them is controlled from the **Slide Settings** panel, described below.
@@ -264,4 +264,5 @@ Publishing is done from the docked **Publish & Versions** panel on the right sid
 - **Publish to screens:** the button that releases the current working copy to all screens showing this slideshow.
 - **Released versions:** a list of previously published versions. Each version has a **Preview** button that opens a live preview of exactly what that version looks like, so you can check it before deciding what to do. You can also **restore** an earlier version, which loads it back into the editor as the working copy. Restoring does not change what the screens show until you publish again.
 
-**Note:** Changes are only shown on the screens after you press **Publish to screens**.
+**Note:** Changes are only shown on the screens after you press **Publish to screens**.   
+![Publish and versions](/docs/docs_images/en/edit_content_publish_versions_en.png)

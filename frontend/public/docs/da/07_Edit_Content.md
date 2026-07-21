@@ -131,7 +131,7 @@ Det er muligt at ændre placeringen af et element i z-aksen via drag-and-drop ve
 ![Altid øverst](/docs/docs_images/da/edit_content_top_element_da.png) 
 
 ## Element panel - Indstillinger og styling
-Det sidste panel indeholder element indstillinger og styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle indstillinger og styling indstillinger kan sættes for et element:  
+Det miderste panel indeholder element indstillinger og styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle indstillinger og styling indstillinger kan sættes for et element:  
 ![Element panel](/docs/docs_images/da/edit_content_element_panel_da.png) 
 I element panelet ses alle de muligheder, der findes til at redigere og style et element, samt sætte dens indstilinger. Hver sektion kan åbnes og lukkes ved klik på de små pil-ikoner.
 
@@ -213,8 +213,8 @@ Ved "Skift element type" kan du ændre elementets type (f.eks. fra et billede ti
 'Slet Element'-knappen fjerner elementet fra slidet. Det er også muligt at slette et element ved at markere det og trykke på backspace-knappen på tasterturet, eller ved at højreklikke på elementet i slidet, hvorefter en menu dukker op, hvor 'Slet Element' er en mulighed.
 
 ## Slide visning
-I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken i bunden, der kan ses her:   
-![Slide menu](/docs/docs_images/da/edit_content_slide_menu_da.png)
+I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken nederst på siden og i slideindstillings panelet til højre, der begge kan ses her:   
+![Slide settings panel](/docs/docs_images/da/edit_content_slide_menu_da.png)
 
 Menu-bjælken i bunden lader dig skifte mellem "Fit"- og "Zoom"-visning, der bestemmer, hvordan slidet vises. Markeringshåndtagene beholder samme størrelse på skærmen, uanset hvor langt du zoomer ind, så de er nemme at få fat i. Hvordan elementer *bevæger* sig, når du trækker i dem, styres fra panelet **Slideindstillinger**, som beskrives nedenfor.
 
@@ -226,7 +226,7 @@ Hvordan elementer bevæger sig, når du trækker i dem, indstilles i panelet **S
 
 - **Fri:** Bevæg elementerne frit rundt på slidet uden restriktioner. Elementer kan placeres hvor som helst, også ud over slidets kant.
 - **Pixel-snap:** Elementerne bevæger sig i faste pixel-trin. Vælg trinstørrelsen — eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke det 120px ad gangen.
-- **Gitter:** Inddel slidet i et ønsket antal rækker og kolonner, og snap elementerne til dette gitter, eksempelvis 4x6 *(første værdi er kolonner, anden værdi er rækker)*:   
+- **Gitter:** Inddel slidet i et ønsket antal rækker og kolonner, og snap elementerne til dette gitter, eksempelvis 4x6:   
 ![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
 
 **Slidemargin:** Markér **Aktivér/deaktivér margener** for at sætte en margin i pixel på hver side af slidet og holde elementerne inden for den. Det virker i alle bevægelsestilstande — også **Fri** — så elementerne bliver inden for et sikkert område væk fra kanterne, uanset hvordan du flytter dem. Fjern markeringen for at slå marginen fra; sideværdierne huskes, men har ingen effekt, mens den er slået fra.
@@ -266,4 +266,5 @@ Udgivelse foregår fra det dockede **Udgiv & versioner** panel i højre side af 
 - **Udgiv til skærme:** knappen, der frigiver den aktuelle arbejdskopi til alle skærme, der viser dette slideshow.
 - **Frigivne versioner:** en liste over tidligere udgivne versioner. Hver version har en **Forhåndsvis**-knap, der åbner en live-forhåndsvisning af, præcis hvordan den version ser ud, så du kan tjekke den, før du beslutter dig. Du kan også **gendanne** en tidligere version, hvilket indlæser den tilbage i editoren som arbejdskopi. Gendannelse ændrer ikke, hvad skærmene viser, før du udgiver igen.
 
-**OBS:** Ændringer vises først på skærmene, efter du har trykket **Udgiv til skærme**.
+**OBS:** Ændringer vises først på skærmene, efter du har trykket **Udgiv til skærme**.   
+![Udgiv og versioner](/docs/docs_images/da/edit_content_publish_versions_da.png)

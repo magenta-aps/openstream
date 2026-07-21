@@ -6,7 +6,7 @@ There are two levels of templates: **Global** and **Sub-organization templates**
 ## Global Templates
 The global templates can be created by organization administrators on the **Template** page at the [global settings](#04_Global_Settings). These templates can be used by all the sub-organizations, and it is based on these that a sub-organization can create sub-organization templates for their branches.  
 
-To create a global template, click **+ Add Template**. This opens a modal window where the template can be given a name and an aspect ratio *(eg 16:9 or 9:16)*. The choice of aspect ratio determines which screen formats can use the template and this setting can **not** be changed afterwards. *(Global templates do not have categories or tags — those apply to organization and sub-organization templates, see [Categories and tags for templates](#543-categories-and-tags-for-templates).)*  
+To create a global template, click **+ Add Template**. This opens a modal window where the template can be given a name and an aspect ratio *(eg 16:9 or 9:16)*, category and tags. The choice of aspect ratio determines which screen formats can use the template and this setting can **not** be changed afterwards. *(Read more about categories and tags at [Categories and tags for templates](#543-categories-and-tags-for-templates).)*  
 
 ![Global templates](/docs/docs_images/en/global_templates_en.png)  
 
@@ -20,9 +20,9 @@ You can access sub-organization templates by clicking **Manage Templates** on th
 ## The template overview and editor
 The **Manage Templates** page is an overview of all your templates, shown as a searchable table that lists each template's name, category, tags and aspect ratio. You no longer edit all templates together on one page — instead you open **one template at a time** in its own editor.
 
-To open a template, click it in the overview (or use its **Open**/edit action). Each template has its own address, so you can bookmark a single template or share a direct link to it. To return to the overview, navigate back from the editor.
+To open a template, click it in the overview (or use its **Open**/edit action). Each template has its own address, so you can bookmark a single template or share a direct link to it. To return to the overview, click on **Content** in the navigation menu.
 
-When you select a template in the overview, a **preview panel** shows a live preview of it alongside its name, category, tags and aspect ratio, so you can see what a template looks like before opening it. This works for global, organization and sub-organization templates.
+When you select a template in the overview, a **preview panel** shows a live preview of it alongside its name, category, tags and aspect ratio, so you can see what a template looks like before opening it. This works for global and sub-organization templates.
 
 The template editor works just like the content editor described in the [Edit Content chapter](#07_Edit_Content), with the additional template-only features described below. Like slides, **templates can be edited collaboratively** — several people can work in the same template at once, see who else is present, and have elements lock while someone else is editing them. Read more under [Collaborative editing](#07_Edit_Content#712-collaborative-editing).
 
@@ -42,7 +42,7 @@ It is possible to lock the settings of an element when creating a template. This
 Read more about the other types of element settings in the "Edit content" chapter under [Element settings](#07_Edit_Content).  
 
 ### Categories and tags for templates
-You can assign a category and one or more tags to **organization and sub-organization templates**, just like for content. This makes it easier to identify and find a template. *(Global templates do not have categories or tags.)*
+You can assign a category and one or more tags to **Global and sub-organization templates**, just like for content. This makes it easier to identify and find a template.
 
 - **When creating:** the create-template modal includes a **Category** dropdown and a **Tags** selector.
 - **Afterwards:** in the Manage Templates overview, each template's row shows its category and tags. Click the **edit (pencil) icon** next to the Category or Tags cell to change them.
@@ -55,5 +55,5 @@ A template can be deleted by clicking the delete icon next to the template *(tra
 To edit a template, open it from the overview as described in [The template overview and editor](#53-the-template-overview-and-editor).
 
 ### Finding and sorting templates
-If you have a lot of templates, you can quickly find the one you need from the overview table. Use the search field at the top to search by name, category, aspect ratio or tags. You can also sort the table by clicking a column heading — for example **Name**, **Category** or **Aspect ratio** — and click again to reverse the order. For organization and sub-organization templates, the sidebar also has a **Filter by Categories** section: tick one or more categories to show only the matching templates.
+If you have a lot of templates, you can quickly find the one you need from the overview table. Use the search field at the top to search by name, category, aspect ratio or tags. You can also sort the table by clicking a column heading — for example **Name**, **Category** or **Aspect ratio** — and click again to reverse the order. For global and sub-organization templates, the sidebar also has a **Filter by Categories** section: tick one or more categories to show only the matching templates.
 
