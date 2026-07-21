@@ -7,7 +7,7 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Publish and version slideshows:** A slideshow now keeps a live working copy that is separate from what the screens show. Your edits only go live when you press **Publish**, so you can work on a slideshow without affecting the screens until you are ready. A new docked **Publish & Versions** panel shows when the slideshow was last published and keeps a list of earlier versions that you can restore at any time.
 
-- **Live previews across the app:** You can now see a live preview of your content without having to open it. The Manage Content and Manage Templates overviews show a preview panel for the selected slideshow or template, and the slideshow picker and playlist page preview what will actually play. Each earlier version in the Publish & Versions panel now has a **Preview** button so you can check a version before restoring it. In Manage Displays, the edit window shows a live **Currently playing** preview of what a screen is showing right now.
+- **Live previews across the app:** You can now see a live preview of your content without having to open it. The Manage Content and Manage Templates overviews show a preview panel for the selected slideshow or template, and the slideshow picker and playlist page preview what will actually play. Each earlier version in the Publish & Versions panel now has a **Preview** button so you can check a version before restoring it. In Manage Displays, the edit window for a screen shows a live **Currently playing** preview of what the screen is showing right now.
 
 - **Redesigned template editing:** Slide templates now open one at a time in their own editor, instead of editing all templates at once. The Manage Templates page has become an overview from which you open a single template, each template has its own address so you can link directly to it, and templates can be edited collaboratively just like slides.
 
@@ -19,11 +19,11 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Reworked slide settings:** The snap and grid controls now live in their own **Slide Settings** panel, where you choose between **Free**, **Pixel Snap** and **Grid** movement, set a **slide margin** to keep elements within a safe area, and show or hide the grid lines. A new **Enable/Disable Margins** checkbox enforces the margin in every movement mode — including **Free** — so you can move elements freely while still keeping them inside the margin.
 
-- **Categories and tags for templates:** Organisation and sub-organisation templates can now be given a category and tags, just like content, making them easier to find and filter on the Manage Templates page.
+- **Categories and tags for templates:** Global and sub-organisation templates can now be given a category and tags, just like content, making them easier to find and filter on the Manage Templates page.
 
 - **Sub-organisation settings:** Each sub-organisation now has its own **Suborg Settings** area, reached from the organisation overview. From there, sub-organisation and organisation administrators manage that sub-organisation's own templates, categories and tags, and media files in one place, with a shared navigation between the three pages.
 
-- **Separate categories and tags per area, and per sub-organisation:** Categories and tags are now kept separately for **Slideshows**, **Templates** and **Media**, each on its own tab, so every area has its own vocabulary. In addition to the organisation-wide categories and tags, each sub-organisation can define its own; organisation-level entries are still shown for reference.
+- **Separate categories and tags per area, and per sub-organisation:** Categories and tags are now kept separately for **Slideshows**, **Templates** and **Media**, each on its own tab, so every area has its own vocabulary. In addition to the organisation-wide categories and tags, each sub-organisation can define its own. Organisation-level entries are still shown for reference.
 
 - **Various fixes:** A range of stability improvements and bug fixes, primarily around collaborative editing and saving.
 

@@ -52,6 +52,8 @@ På denne side kan organisationsadministratorer opsætte de tilgængelige katego
 
 Kategorier og tags er inddelt i tre separate områder, der vises som faner øverst på siden: **Slideshows**, **Skabeloner** og **Medier**. Hvert område har sine egne kategorier og tags — dem, du opretter under **Slideshows**, gælder for indhold, dem under **Skabeloner** gælder for skabeloner, og dem under **Medier** gælder for uploadede mediefiler. Skift fane for at administrere hvert område for sig.
 
+![Categories and tags tabs](/docs/docs_images/da/manage_tags_and_cats_tabs_da.png)
+
 For at tilføje en kategori, tryk på **+ Tilføj Kategori**. Indtast navnet på kategorien og tryk på Gem. Det samme gælder for tags. For at redigere et tag eller en kategori, tryk på 'Rediger', og en dialogboks vil åbne, hvor du kan indtaste det nye navn. For at slette en kategori eller et tag, tryk på 'Slet'.
 
 ![Kategorier og tags](/docs/docs_images/da/manage_tags_and_cats_da.png)

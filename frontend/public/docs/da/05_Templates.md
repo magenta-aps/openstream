@@ -6,23 +6,23 @@ Der findes skabeloner i to niveauer: **Globale** og **Underorganisations skabelo
 ## Globale Skabeloner
 De globale skabeloner kan laves af organisationsadministratorer på **Skabelon** siden ved de [globale indstillinger](#04_Global_Settings). Disse skabeloner kan benyttes af alle underorganisationerne, og det er ud fra disse, at en underorganisation kan lave underorganisations skabeloner til deres afdelinger.  
 
-For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Globale skabeloner har ikke kategorier eller tags — det gælder kun organisations- og underorganisations skabeloner, se [Kategorier og tags ved skabeloner](#543-kategorier-og-tags-ved-skabeloner).)*
+For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*, kategori og tags. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Læs mere om kategorier og tags ved [Kategorier og tags ved skabeloner](#543-kategorier-og-tags-ved-skabeloner).)*
 
 ![Globale skabeloner](/docs/docs_images/da/global_templates_da.png)
 
 ## Underorganisations skabeloner
 Underorganisations skabeloner kan laves af organisationsadministratorer og underorganisationsadministrator for hver enkelt underorganisation. Skabelonerne bliver lavet ud fra de globale skabeloner, og afdelingerne skal benytte underorganisations skabelonerne til deres indhold.
 
-Du kan tilgå underorganisation skabeloner ved at klikke på **Administrer Skabeloner** på [organisationsoversigten](#03_Organisation_Overview#32-underorganisationsadministrator-visning). For at oprette en skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor du giver skabelonen et navn og vælger, hvilken global skabelon den skal bygges ud fra.
+Du kan tilgå underorganisation skabeloner ved at klikke på **Underorganisationsindstillinger** på [organisationsoversigten](#03_Organisation_Overview#32-underorganisationsadministrator-visning). For at oprette en skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor du giver skabelonen et navn og vælger, hvilken global skabelon den skal bygges ud fra.
 
 ![Oprettelse af underorganisations skabeloner](/docs/docs_images/da/add_suborg_templates_da.png)
 
 ## Skabelonoversigten og editoren
 Siden **Administrer Skabeloner** er en oversigt over alle dine skabeloner, vist som en søgbar tabel, der viser hver skabelons navn, kategori, tags og størrelsesforhold. Du redigerer ikke længere alle skabeloner samlet på én side — i stedet åbner du **én skabelon ad gangen** i dens egen editor.
 
-For at åbne en skabelon skal du klikke på den i oversigten (eller bruge dens **Åbn**/rediger-handling). Hver skabelon har sin egen adresse, så du kan bogmærke en enkelt skabelon eller dele et direkte link til den. For at komme tilbage til oversigten navigerer du tilbage fra editoren.
+For at åbne en skabelon skal du klikke på den i oversigten (eller bruge dens **Åbn**/rediger-handling). Hver skabelon har sin egen adresse, så du kan bogmærke en enkelt skabelon eller dele et direkte link til den. For at komme tilbage til oversigten kan du klikke på **Indhold** i navigation.
 
-Når du vælger en skabelon i oversigten, viser et **forhåndsvisningspanel** en live-forhåndsvisning af den ved siden af dens navn, kategori, tags og størrelsesforhold, så du kan se, hvordan en skabelon ser ud, før du åbner den. Dette virker for globale, organisations- og underorganisationsskabeloner.
+Når du vælger en skabelon i oversigten, viser et **forhåndsvisningspanel** en live-forhåndsvisning af den ved siden af dens navn, kategori, tags og størrelsesforhold, så du kan se, hvordan en skabelon ser ud, før du åbner den. Dette virker for globale og underorganisationsskabeloner.
 
 Skabelons editoren fungerer ligesom indholds editoren beskrevet i [kapitlet Redigér indhold](#07_Edit_Content), med de ekstra skabelon-funktioner, der beskrives herunder. Ligesom slides kan **skabeloner redigeres samtidigt** — flere personer kan arbejde i den samme skabelon på én gang, se hvem der ellers er til stede, og elementer låses, mens en anden redigerer dem. Læs mere under [Samtidig redigering](#07_Edit_Content#712-samtidig-redigering).
 
@@ -42,7 +42,7 @@ Det er muligt at låse et elements indstillinger ved oprettelse af en skabelon. 
 Læs mere om de andre typer element indstillinger i kapitlet "Redigér indhold" under [Element indstillinger](#07_Edit_Content).
 
 ### Kategorier og tags ved skabeloner
-Du kan tilknytte en kategori og én eller flere tags til **organisations- og underorganisations skabeloner**, ligesom ved indhold. Det gør det nemmere at identificere og finde en skabelon. *(Globale skabeloner har ikke kategorier eller tags.)*
+Du kan tilknytte en kategori og én eller flere tags til **Globale- og underorganisations skabeloner**, ligesom ved indhold. Det gør det nemmere at identificere og finde en skabelon.
 
 - **Ved oprettelse:** opret-skabelon vinduet indeholder en **Kategori**-dropdown og en **Tags**-vælger.
 - **Bagefter:** i Administrer Skabeloner-oversigten viser hver skabelons række dens kategori og tags. Klik på **redigerings-ikonet (blyant)** ved siden af Kategori- eller Tags-cellen for at ændre dem.
@@ -55,4 +55,4 @@ En skabelon kan slettes ved klik på slet-ikonet ved skabelonen *(skraldespand i
 For at redigere en skabelon åbner du den fra oversigten, som beskrevet under [Skabelonoversigten og editoren](#53-skabelonoversigten-og-editoren).
 
 ### Find og sortér skabeloner
-Hvis du har mange skabeloner, kan du hurtigt finde den, du har brug for, fra oversigtstabellen. Brug søgefeltet øverst til at søge efter navn, kategori, størrelsesforhold eller tags. Du kan også sortere tabellen ved at klikke på en kolonneoverskrift — eksempelvis **Navn**, **Kategori** eller **Størrelsesforhold** — og klikke igen for at vende rækkefølgen. For organisations- og underorganisations skabeloner har sidepanelet desuden en **Filtrér efter Kategorier** sektion: sæt flueben ved én eller flere kategorier for kun at vise de matchende skabeloner.
+Hvis du har mange skabeloner, kan du hurtigt finde den, du har brug for, fra oversigtstabellen. Brug søgefeltet øverst til at søge efter navn, kategori, størrelsesforhold eller tags. Du kan også sortere tabellen ved at klikke på en kolonneoverskrift — eksempelvis **Navn**, **Kategori** eller **Størrelsesforhold** — og klikke igen for at vende rækkefølgen. For globale- og underorganisations skabeloner har sidepanelet desuden en **Filtrér efter Kategorier** sektion: sæt flueben ved én eller flere kategorier for kun at vise de matchende skabeloner.

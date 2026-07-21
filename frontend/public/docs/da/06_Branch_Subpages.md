@@ -130,7 +130,7 @@ Efter en skærm er blevet registret, vil den automatisk blive vist i bunden af d
 ![Recurring Content](/docs/docs_images/da/recurring_content_modal.png)
 
 #### Tidszoner
-Når du opretter en planlagt eller tilbagevendende afspilning, kan du vælge, hvilken **tidszone** tidspunkterne gælder i. Feltet er som standard sat til din egen nuværende tidszone, så du behøver normalt ikke at ændre det. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på posten, uanset hvor du selv befinder dig, når du opretter den. Kalenderen viser tidszonen for hver post.
+Når du opretter en planlagt eller tilbagevendende afspilning, kan du vælge, hvilken **tidszone** tidspunkterne gælder i. Feltet er som standard sat til din egen nuværende tidszone, så du behøver normalt ikke at ændre det. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på planlægningen, uanset hvor du selv befinder dig, når du opretter den. Kalenderen viser tidszonen for hver planlægning.
 
 
 ### Vedligeholdelse af skærme
