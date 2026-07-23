@@ -2,7 +2,9 @@ import express from 'express'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import fs from 'fs/promises'
-import { createServer as createViteServer } from 'vite'
+// NB: vite is imported dynamically in the dev-only branch below (see the
+// `else` in start()). It's a devDependency and is absent from the production
+// image, so it must never be imported at module load time.
 
 const app = express()
 const PORT = process.env.PORT || 4174
@@ -221,6 +223,7 @@ const start = async () => {
     if (isProd) {
         app.use(express.static(DIST_PATH))
     } else {
+        const { createServer: createViteServer } = await import('vite')
         viteServer = await createViteServer({
             root: FRONTEND_ROOT,
             configFile: path.join(FRONTEND_ROOT, 'vite.config.js'),
