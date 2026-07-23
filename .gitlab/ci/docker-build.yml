@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Repo-local Kaniko build template.
+#
+# Replaces labs/salt-automation's common/docker-build-meta.v2.yml so we control
+# the cache flags. The shared template hardcodes `--cache-copy-layers=true`
+# *after* ${BUILD_DOCKER_EXTRA_FLAGS}, so it cannot be overridden per-job — and
+# that flag caches the app-code COPY layers, which Kaniko sometimes falsely
+# reports as cache hits, producing an image with stale application code. That
+# false-hit bug is exactly what the backend Dockerfile's CACHEBUSTER arg was
+# working around.
+#
+# The fix here is `--cache-copy-layers=false`: COPY layers are cheap to re-run,
+# so application code is always fresh, while `--cache=true` still caches the
+# expensive `poetry install` / `npm ci` RUN layers (keyed on the lockfiles
+# copied just above them). CACHEBUSTER is therefore no longer needed.
+#
+# Everything else is intentionally identical to docker-build-meta.v2.yml so the
+# four Build jobs keep working with the same variables (CONTEXT, DOCKERFILE,
+# IMAGE_SHA, TARGET, BUILD_DOCKER_EXTRA_FLAGS).
+
+variables:
+  KANIKO_VERSION: v1.23.2-debug
+
+stages:
+  - build
+
+# https://docs.gitlab.com/ee/ci/docker/using_kaniko.html
+.build-docker:
+  stage: build
+  needs: []
+  interruptible: true
+  image:
+    name: gcr.io/kaniko-project/executor:${KANIKO_VERSION}
+    entrypoint: [""]
+  variables:
+    CI_IMAGE: ${IMAGE_SHA}
+    BUILD_DOCKER_EXTRA_FLAGS: ""
+    TARGET: ""
+  before_script:
+    - export CONTEXT=${CONTEXT:-$CI_PROJECT_DIR}
+    - export DOCKERFILE=${DOCKERFILE:-$CI_PROJECT_DIR/Dockerfile}
+  script:
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    # --cache-copy-layers=false is the deliberate difference from the shared
+    # template: it stops Kaniko from (falsely) reusing cached app-code COPY
+    # layers. --cache=true still caches the expensive install RUN layers.
+    - /kaniko/executor
+      ${BUILD_DOCKER_EXTRA_FLAGS}
+      --build-arg=COMMIT_SHA=${CI_COMMIT_SHA}
+      --build-arg=COMMIT_TAG=${CI_COMMIT_TAG}
+      --cache=true
+      --cache-copy-layers=false
+      --cache-repo=${CI_REGISTRY_IMAGE}/kaniko-cache
+      --snapshot-mode=redo
+      --context=${CONTEXT}
+      --dockerfile=${DOCKERFILE}
+      --target=${TARGET}
+      --destination=${CI_IMAGE}
+      --registry-mirror=mirror.gcr.io

@@ -6,9 +6,11 @@ include:
     ref: master
     file:
       - /gitlab-ci-templates/common/rules.v1.yml
-      - /gitlab-ci-templates/common/docker-build-meta.v2.yml
       - /gitlab-ci-templates/common/config-updater-meta.v1.yml
       - /gitlab-ci-templates/common/saltbert.v1.yml
+  # Repo-local Kaniko build template. Replaces docker-build-meta.v2.yml so we
+  # control the cache flags (see the file header for the false-cache-hit fix).
+  - local: '/.gitlab/ci/docker-build.yml'
 
 stages:
   - lint
@@ -69,82 +71,44 @@ Lint REUSE compliance:
   script:
     - reuse lint
 
-Lint Frontend JavaScript:
+# Shared setup for all Node/frontend jobs. Caches npm's *download* cache
+# (npm_config_cache) rather than node_modules: `npm ci` always deletes
+# node_modules before installing, so caching it was pure overhead. The download
+# cache is what makes `npm ci` fast (offline, no re-fetching tarballs).
+.frontend-node:
   extends: .lint-default
   image: node:24-alpine
-  cache:
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache: &frontend-npm-cache
     key:
       files:
         - frontend/package-lock.json
     paths:
-      - frontend/node_modules/
+      - .npm/
+    policy: pull-push
+  before_script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci --prefer-offline --no-audit --no-fund
+
+# Static checks that only need the source + node_modules are bundled into one
+# job so `npm ci` runs once instead of once per check.
+Frontend checks:
+  extends: .frontend-node
   script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run lint
-
-Check Frontend JavaScript formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check-js
-
-Check Frontend SCSS formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check:scss
-
-Check Frontend Templates formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check:templates
-
-Check Frontend Unused Exports:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run knip
 
+# Kept separate because it runs a full production build before checking.
 Check Frontend Translations:
-  extends: .lint-default
-  image: node:24-alpine
+  extends: .frontend-node
   cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
+    # Read-only: "Frontend checks" populates the shared npm cache.
+    <<: *frontend-npm-cache
+    policy: pull
   script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run build
     - npm run checktranslations -- --skip-build
 
@@ -154,14 +118,21 @@ Check Frontend Translations:
 
 Django Tests:
   stage: test
-  image: python:3.13
+  # slim (no compiler/git): every backend dep ships a manylinux wheel, and the
+  # runner's helper image handles the checkout — so the ~1 GB full image is not
+  # needed. Much faster to pull.
+  image: python:3.13-slim
   cache:
-    key:
-      files:
-        - backend/poetry.lock
-    paths:
-      - $CI_PROJECT_DIR/backend/.venv/
-      - $CI_PROJECT_DIR/backend/.cache/pypoetry/
+    - key:
+        files:
+          - backend/poetry.lock
+      paths:
+        - $CI_PROJECT_DIR/backend/.venv/
+        - $CI_PROJECT_DIR/backend/.cache/pypoetry/
+    # Persist pip's download cache so installing Poetry is offline on reruns.
+    - key: pip-cache
+      paths:
+        - $CI_PROJECT_DIR/.cache/pip/
   variables:
     # Ensure the code is checked out in case included templates set GIT_STRATEGY: none
     GIT_STRATEGY: "fetch"
@@ -169,14 +140,18 @@ Django Tests:
     POETRY_VERSION: "2.1.4"
     POETRY_VIRTUALENVS_IN_PROJECT: "true"
     POETRY_NO_INTERACTION: "1"
+    # Point Poetry's cache at the cached path (the default ~/.cache was never cached).
+    POETRY_CACHE_DIR: "$CI_PROJECT_DIR/backend/.cache/pypoetry"
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
     DJANGO_SECRET_KEY: django-insecure-7^ebk@&28nd-(#&crllcdn)u1=frq7669thh)eb591vb)^bw(8
   before_script:
-    - apt install -y curl
-    - curl -sSL https://install.python-poetry.org | python3 - --version $POETRY_VERSION
-    - export PATH="$PATH:/root/.local/bin"
+    # Install Poetry from a cached wheel instead of the curl|python bootstrap.
+    - pip install "poetry==$POETRY_VERSION"
     - cd $CI_PROJECT_DIR/backend && poetry install --no-root
   script:
-    - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test
+    # --parallel auto speeds up real runs; a no-op while the suite is empty.
+    # NB: once tests exist, add a `services: [postgres]` + DATABASE_HOST here.
+    - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test --parallel auto
 
 ###########
 #  Build  #
@@ -186,7 +161,6 @@ Build app image:
   extends: .build-docker
   variables:
     CONTEXT: $CI_PROJECT_DIR/backend
-    BUILD_DOCKER_EXTRA_FLAGS: "--build-arg=CACHEBUSTER=$CI_COMMIT_SHA"
   # Minimize unnecessary builds, specified because the extended template sets needs to []
   needs: [Lint Python, Django Tests]
 
