@@ -1,7 +1,7 @@
 // Lean entry for the on-prem display player (?mode=slideshow-player), reached
 // from connect-screen / manage-displays. Like renderMain.js it renders content
 // read-only and deliberately leaves out the editor (sidebars, modals, undo/
-// redo, drag/resize, tiptap/monaco editing, etc.). It differs from renderMain
+// redo, drag/resize, tiptap/code editing, etc.). It differs from renderMain
 // only in driving the live screen player — fetching active content, the SSE
 // live-reload and display scaling — all of which live inside
 // initSlideshowPlayerMode().
