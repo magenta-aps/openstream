@@ -44,6 +44,11 @@ FROM base AS build
 # Build the application
 RUN npm run build
 
+# Verify translations against the compiled output. Runs here (rather than a
+# separate CI job) so the frontend is compiled once per pipeline; --skip-build
+# reuses the dist/ produced above.
+RUN npm run checktranslations -- --skip-build
+
 # Production target
 FROM node:24-alpine AS production
 

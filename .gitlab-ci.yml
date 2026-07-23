@@ -92,6 +92,10 @@ Lint REUSE compliance:
 
 # Static checks that only need the source + node_modules are bundled into one
 # job so `npm ci` runs once instead of once per check.
+#
+# Translations are NOT checked here: the check needs the compiled dist/, so it
+# runs inside the frontend image build (frontend/Dockerfile, build stage) where
+# the frontend is already compiled once — avoiding a second production build.
 Frontend checks:
   extends: .frontend-node
   script:
@@ -100,17 +104,6 @@ Frontend checks:
     - npm run check:scss
     - npm run check:templates
     - npm run knip
-
-# Kept separate because it runs a full production build before checking.
-Check Frontend Translations:
-  extends: .frontend-node
-  cache:
-    # Read-only: "Frontend checks" populates the shared npm cache.
-    <<: *frontend-npm-cache
-    policy: pull
-  script:
-    - npm run build
-    - npm run checktranslations -- --skip-build
 
 #############
 #  Testing  #
