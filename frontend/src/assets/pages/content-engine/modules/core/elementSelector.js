@@ -418,6 +418,8 @@ function exitOtherContentEditables(
     '[contenteditable="true"]',
   );
   activeEditableElements.forEach((editableEl) => {
+    // CodeMirror manages its own contenteditable state; skip it (see deselectElement).
+    if (editableEl.closest(".cm-editor")) return;
     if (
       shouldSkipTiptapFinalize &&
       previousElement &&
@@ -839,6 +841,9 @@ export function deselectElement() {
       '[contenteditable="true"]',
     );
     activeEditableElements.forEach((editableEl) => {
+      // CodeMirror manages its own contenteditable state; force-clearing it
+      // permanently breaks the HTML-element editor, so skip it here.
+      if (editableEl.closest(".cm-editor")) return;
       editableEl.blur();
       editableEl.contentEditable = false;
     });

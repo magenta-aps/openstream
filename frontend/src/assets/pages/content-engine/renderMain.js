@@ -2,7 +2,7 @@
 // preview iframes on the overview pages (manage-content / manage-templates),
 // the version-history preview popover, and any direct render-route embed. It
 // deliberately does NOT import the editor (sidebars, modals, undo/redo,
-// drag/resize, tiptap/monaco editing, etc.) — only what's needed to render
+// drag/resize, tiptap/code editing, etc.) — only what's needed to render
 // slides read-only. The full editor lives in editorMain.js and is dispatched to
 // from main.js for the editing modes.
 //
