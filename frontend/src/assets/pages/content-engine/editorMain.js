@@ -9,6 +9,7 @@ import {
   initSignOutButton,
   initCollapseLeftSidebarBtn,
   initOrgUrlRouting,
+  labelSuborgNameDisplay,
 } from "../../utils/utils.js";
 import { initAddElementMenu } from "./modules/core/addElementMenu.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
@@ -198,9 +199,8 @@ const renderEditorLoadError = (primaryText, detailText = "") => {
 };
 
 // Static single-template chrome that must not wait for the (potentially
-// slow) collab connect: drop the slideshow-only Add Slide / play buttons and
-// show the back link right away, so the editor never flashes slideshow
-// chrome while the template loads.
+// slow) collab connect: drop the slideshow-only Add Slide / play buttons right
+// away, so the editor never flashes slideshow chrome while the template loads.
 const renderSingleTemplatePreloadChrome = () => {
   const addSlideBtn = document.getElementById("addSlideBtn");
   if (addSlideBtn) {
@@ -213,49 +213,14 @@ const renderSingleTemplatePreloadChrome = () => {
   renderSingleTemplateChrome();
 };
 
-// Single-template mode (T2): show the open template's name and a link back
-// to the template overview. Safe to call twice — the back link is added
-// once, and the title is only set when the template is in the store.
+// Single-template mode (T2): show the open template's name. Safe to call twice —
+// the title is only set when the template is in the store.
 const renderSingleTemplateChrome = () => {
   const currentSlide = store.slides[store.currentSlideIndex];
   const titleEl = document.getElementById("contentEngineTitle");
   if (titleEl && currentSlide?.name) {
     titleEl.innerHTML = autoHyphenate(currentSlide.name);
   }
-
-  const sectionButtons = document.querySelector(".section-buttons");
-  if (!sectionButtons || sectionButtons.querySelector("#backToTemplatesLink")) {
-    return;
-  }
-  const wrapper = document.createElement("div");
-  const backLink = document.createElement("a");
-  backLink.id = "backToTemplatesLink";
-  backLink.className = "btn btn-outline-secondary";
-  backLink.href = buildTemplateListUrl();
-  backLink.innerHTML = `<i class="material-symbols-outlined" style="vertical-align:middle;">arrow_back</i> ${gettext(
-    "All Templates",
-  )}`;
-  wrapper.appendChild(backLink);
-  sectionButtons.appendChild(wrapper);
-};
-
-// Global-template editing reuses the /edit-template page, which ships the org
-// global-settings navbar (Fonts, Categories, Media, Store, …). Those are
-// organisation settings and irrelevant to org-less global templates, so replace
-// the nav links with a single "Global Templates" entry — mirroring
-// navbar_global_templates.hbs — pointing back to the global-templates overview.
-// The href is already org/suborg/branch-prefixed by buildTemplateListUrl, so
-// initOrgUrlRouting leaves it untouched.
-const renderGlobalTemplatesNav = () => {
-  const navList = document.querySelector("#navigation .navbar-nav");
-  if (!navList) return;
-  navList.innerHTML = `
-    <li class="nav-item me-2 active">
-      <a href="${buildTemplateListUrl()}" class="nav-link d-flex align-items-center px-2 active">
-        <span class="material-symbols-outlined text-white">public</span>
-        <span class="navbar-text ms-1">${gettext("Global Templates")}</span>
-      </a>
-    </li>`;
 };
 
 const isGlobalTemplateScope = queryParams.template_scope === "global";
@@ -311,12 +276,12 @@ if (queryParams.mode === "template_editor" && !queryParams.template_id) {
 }
 
 if (queryParams.mode === "template_editor" && queryParams.template_id) {
-  activeNavLink = "/manage-templates?mode=template_editor";
-  // Global templates aren't organisation settings; swap the org global-settings
-  // navbar for the single "Global Templates" link.
-  if (isGlobalTemplateScope) {
-    renderGlobalTemplatesNav();
-  }
+  // Each editor page server-renders the navbar for its scope, so all that is left
+  // is marking the overview link we came from as active. The hrefs here must match
+  // those navbars verbatim — see navbar_global_settings.hbs / navbar_global_templates.hbs.
+  activeNavLink = isGlobalTemplateScope
+    ? "/global-templates?template_scope=global"
+    : "/global-settings/manage-templates";
   const navbar = document.getElementById("navbar");
 
   const settingsAndPlayContainer = document.getElementById(
@@ -373,7 +338,7 @@ if (queryParams.mode === "suborg_templates" && !queryParams.template_id) {
 }
 
 if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
-  activeNavLink = "/manage-templates?mode=suborg_templates";
+  activeNavLink = "/suborg-settings/manage-templates";
   disableAspectRatioControls();
   const settingsAndPlayBtnContainer = document.getElementById(
     "settings-and-play-btn-container",
@@ -391,42 +356,14 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
     console.warn("exitPlayerMode failed or no player state:", e);
   }
 
-  // Customize navbar for suborg templates - hide most nav links
-  const navLinks = document.querySelectorAll(".navbar-nav .nav-link");
-  navLinks.forEach((link) => {
-    const href = link.getAttribute("href");
-    if (!href.includes("manage-templates") && !href.includes("documentation")) {
-      link.parentElement.style.display = "none";
-    }
-  });
-
   const suborgId = window.SUB_ORG;
 
   if (suborgId) {
     renderSingleTemplatePreloadChrome();
 
-    // Fetch and display suborg name
-    const { BASE_URL } = await import("../../utils/constants.js");
-    const { token } = await import("../../utils/utils.js");
-
-    try {
-      const response = await fetch(
-        `${BASE_URL}/api/suborganisations/${suborgId}/`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      if (response.ok) {
-        const suborgData = await response.json();
-        // Update the branch switcher to show suborg name instead
-        const branchNameEl = document.getElementById("branch-name");
-        if (branchNameEl) {
-          branchNameEl.innerText = suborgData.name || "SubOrg";
-        }
-      }
-    } catch (err) {
-      console.error("Error fetching suborg data:", err);
-    }
+    // Label the suborg-settings navbar's switcher (#suborg-name) — this page
+    // ships that navbar, which names the suborganisation rather than a branch.
+    await labelSuborgNameDisplay(suborgId);
 
     // Single-template editor: open one suborg template by id (Phase T1/T3).
     let initSuccessful;

@@ -1,0 +1,8 @@
+{{! Per-suborganisation template overview: suborg-settings navbar + the shared
+    templates body. Served for /…/suborg-settings/manage-templates — the folder name
+    is the URL's settings-area segment, which is also what puts the page (and the
+    editor it opens) in suborg-template scope. }}
+{{#> base/containers/html-container title="Manage Templates" script-src="/src/assets/pages/manage-templates/main.js" }}
+    {{> base/navbar/navbar_suborg_settings }}
+    {{> pages/manage-templates/body }}
+{{/base/containers/html-container}}

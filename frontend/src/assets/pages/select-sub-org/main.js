@@ -905,14 +905,7 @@ function maybeAutoSelectSingleBranch(suborgsToRender, isAnyTypeOfAdmin) {
     const [firstSuborg] = suborgsToRender;
     const [singleBranch] = filterVisibleBranches(firstSuborg.branches || []);
     if (singleBranch) {
-      selectBranch(
-        singleBranch.id,
-        singleBranch.name,
-        firstSuborg.id,
-        firstSuborg.name,
-        firstSuborg.organisation,
-        firstSuborg.organisation_name,
-      );
+      selectBranch(singleBranch.id, firstSuborg.id);
       return true;
     }
   }
@@ -920,7 +913,13 @@ function maybeAutoSelectSingleBranch(suborgsToRender, isAnyTypeOfAdmin) {
 }
 
 // Append the "Global Settings" admin shortcut button for the Global suborg.
+// The suborg is created with a single visible branch ("Global") — that branch is
+// the context the button enters, so without one there is nothing to select and
+// the button is left off rather than appended dead.
 function appendGlobalSettingsButton(suborg) {
+  const [globalBranch] = filterVisibleBranches(suborg.branches ?? []);
+  if (!globalBranch) return;
+
   const selectBtn = document.createElement("button");
   selectBtn.innerHTML = `<span class="material-symbols-outlined">build_circle</span>&nbsp;${gettext(
     "Global Settings",
@@ -928,18 +927,18 @@ function appendGlobalSettingsButton(suborg) {
   selectBtn.className =
     "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-settings-btn";
 
-  filterVisibleBranches(suborg.branches).forEach((branch) => {
-    selectBtn.onclick = function () {
-      selectBranch(
-        branch.id,
-        branch.name,
-        suborg.id,
-        suborg.name,
-        suborg.organisation,
-        suborg.organisation_name,
-      );
-    };
-  });
+  selectBtn.onclick = function () {
+    // The Global suborg lands directly on Font & Color Scheme instead of the
+    // dashboard, which only redirects the Global suborg straight back here
+    // anyway (see dashboard/main.js) — a wasted page load. That redirect stays
+    // as a fallback for other ways of reaching the Global dashboard.
+    selectBranch(
+      globalBranch.id,
+      suborg.id,
+      "global-settings/manage-fonts-and-color-scheme",
+    );
+  };
+
   document.getElementById("admin-buttons").appendChild(selectBtn);
 }
 
@@ -958,7 +957,7 @@ function appendGlobalTemplatesButton(suborg) {
   globalTemplatesBtn.className =
     "btn btn-tertiary btn-sm ms-2 d-flex align-items-center justify-content-center global-templates-btn";
   globalTemplatesBtn.onclick = function () {
-    window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?mode=template_editor&template_scope=global&special_save=true`;
+    window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${globalTemplatesBranch.id}/global-templates?template_scope=global&special_save=true`;
   };
   document.getElementById("admin-buttons").appendChild(globalTemplatesBtn);
   return true;
@@ -999,7 +998,14 @@ function buildSuborgCardHeader(suborg, sharedBranchId) {
     )}`;
     suborgSettingsBtn.onclick = function (e) {
       e.stopPropagation();
-      window.location.href = `/${window.ORG_NAME}/suborg/${suborg.id}/branch/${sharedBranchId}/manage-templates?mode=suborg_templates&scope=suborg`;
+      // Open the suborg settings area on its Templates tab, operating on the
+      // suborg's shared-assets branch. The suborg-settings/ segment is what puts
+      // the page in suborg scope (see the server's SETTINGS_AREAS).
+      selectBranch(
+        sharedBranchId,
+        suborg.id,
+        "suborg-settings/manage-templates",
+      );
     };
     suborgButtonsContainer.appendChild(suborgSettingsBtn);
   }
@@ -1118,14 +1124,7 @@ function buildBranchTableRow(branch, index, totalCount, suborg) {
 arrow_outward
 </span>`;
   selectBtn.onclick = function () {
-    selectBranch(
-      branch.id,
-      branch.name,
-      suborg.id,
-      suborg.name,
-      suborg.organisation,
-      suborg.organisation_name,
-    );
+    selectBranch(branch.id, suborg.id);
   };
   actionDiv.appendChild(selectBtn);
 
@@ -1238,10 +1237,15 @@ function renderSuborgsAndBranches(suborgList, isAnyTypeOfAdmin) {
   });
 }
 
-function selectBranch(branchId, branchName, suborgId) {
+// Selects a suborg/branch context and navigates into it. `page` defaults to the
+// dashboard; entry points with a dedicated landing pass their own — the Global
+// suborg goes straight to Font & Color Scheme, and the Suborg Settings entry
+// opens the Templates tab in suborg scope. A page needing query params can carry
+// them in the string; createUrl splits the path from the query itself.
+function selectBranch(branchId, suborgId, page = "dashboard") {
   window.SUB_ORG = suborgId;
   window.BRANCH = branchId;
-  window.location.href = createUrl(`dashboard`, true, true);
+  window.location.href = createUrl(page, true, true);
 }
 
 async function createUser(

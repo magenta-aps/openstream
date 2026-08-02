@@ -1,0 +1,7 @@
+{{! Per-suborganisation media library: suborg-settings navbar + the shared media
+    body. Served for /…/suborg-settings/manage-media-files — the folder name is
+    the URL's settings-area segment. }}
+{{#> base/containers/html-container title="Media Management" script-src="/src/assets/pages/manage-media-files/main.js" }}
+    {{> base/navbar/navbar_suborg_settings }}
+    {{> pages/manage-media-files/body }}
+{{/base/containers/html-container}}

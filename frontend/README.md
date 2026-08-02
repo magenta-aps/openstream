@@ -41,7 +41,19 @@ npm run format:all
 ## Template System
 
 ### Pages
-Pages are stored in `src/pages/` as `.hbs` files and are automatically discovered by Vituum. Each `.hbs` file becomes a route.
+Pages are stored in `src/pages/` as `.hbs` files and are automatically discovered by Vituum. A page at the top level is served at its own slug, under the org/suborg/branch path prefix: `select-sub-org.hbs` → `/<org>/select-sub-org`.
+
+Subfolders are not always plain nesting. Three of them are part of the org page-routing contract in `server/main.js` — the settings areas are parsed out of the URL by `parsePageContext()`, and `branch/` is a lookup fallback in `resolvePageFiles()`:
+
+| Folder | URL | Purpose |
+| --- | --- | --- |
+| `branch/` | `/<org>/…/<slug>` — folder **not** in the URL | Groups the branch-level pages (dashboard, content, displays, …). Purely organisational; the branch is already named by the `/branch/<id>` pair. |
+| `global-settings/` | `/<org>/…/global-settings/<slug>` | Organisation-level settings. |
+| `suborg-settings/` | `/<org>/…/suborg-settings/<slug>` | Per-suborganisation settings. |
+
+The two settings folders carry meaning: the folder name is a URL segment *and* the scope. The server injects it as `window.OPENSTREAM_CONTEXT.scope`, which page JS reads via `isSuborgSettingsScope` (`src/assets/utils/utils.js`) — that is what makes the same page manage a suborg's media/tags/templates instead of the organisation's. Pages that exist in both scopes ship one `.hbs` per folder differing only in the navbar, sharing a body partial from `src/components/pages/<page>/body.hbs`; a page with no variant in a folder is simply a 404 there (there is no per-suborganisation template store).
+
+Adding a page means adding the `.hbs` in the right folder — there is no route table to update. See the comments around `SETTINGS_AREAS` in `server/main.js` for the resolution order and the redirects from the pre-move flat URLs. (`slide-types/` is not part of this: it has its own org-less route, `/slide-types/<slug>`.)
 
 ### Components  
 Reusable Handlebars components are in `src/components/`. Use them with:

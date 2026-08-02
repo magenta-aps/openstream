@@ -1,0 +1,7 @@
+{{! Organisation-level ("Global Settings") template overview: global-settings
+    navbar + the shared templates body. Served for
+    /…/global-settings/manage-templates. }}
+{{#> base/containers/html-container title="Manage Templates" script-src="/src/assets/pages/manage-templates/main.js" }}
+    {{> base/navbar/navbar_global_settings }}
+    {{> pages/manage-templates/body }}
+{{/base/containers/html-container}}

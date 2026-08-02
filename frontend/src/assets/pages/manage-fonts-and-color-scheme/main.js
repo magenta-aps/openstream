@@ -15,7 +15,7 @@ import initializeManageFonts from "./modules/fonts/manage-fonts.js";
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   translateHTML();
-  makeActiveInNav("/manage-fonts-and-color-scheme");
+  makeActiveInNav("/global-settings/manage-fonts-and-color-scheme");
   await validateToken();
   updateNavbarBranchName();
   updateNavbarUsername();

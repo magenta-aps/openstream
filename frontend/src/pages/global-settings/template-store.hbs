@@ -1,3 +1,7 @@
+{{! Organisation-level ("Global Settings") template store. Templates are installed
+    into the organisation, so like fonts & colour scheme this page is org-only and
+    has no suborg-settings variant — its body stays inline rather than in a shared
+    partial. }}
 {{#> base/containers/html-container title="Template Store" script-src="/src/assets/pages/template-store/main.js" }}
     {{> base/navbar/navbar_global_settings }}
     {{#> base/containers/main-container }}

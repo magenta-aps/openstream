@@ -7637,12 +7637,6 @@
     "de": "Wir konnten diese Vorlage nicht laden.",
     "no": "Vi kunne ikke laste denne malen."
   },
-  "All Templates": {
-    "da": "Alle Skabeloner",
-    "sv": "Alla mallar",
-    "de": "Alle Vorlagen",
-    "no": "Alle maler"
-  },
   "Are you sure you want to delete the template": {
     "da": "Er du sikker på, at du vil slette skabelonen",
     "sv": "Är du säker på att du vill ta bort mallen",
@@ -7666,6 +7660,12 @@
     "sv": "Redigera mall",
     "de": "Vorlage bearbeiten",
     "no": "Rediger mal"
+  },
+  "Edit Global Template": {
+    "da": "Rediger Global Skabelon",
+    "sv": "Redigera global mall",
+    "de": "Globale Vorlage bearbeiten",
+    "no": "Rediger global mal"
   },
   "Enter template name...": {
     "da": "Indtast skabelonnavn...",
