@@ -258,7 +258,7 @@ Templates can be edited collaboratively in exactly the same way. See the [Templa
 ## Publish and versions
 A slideshow keeps a **live working copy** that is separate from what the screens show. Your edits are autosaved to the working copy continuously, but they only go live on the screens when you **publish**. This lets you work on a slideshow without affecting the screens until you are ready.
 
-Publishing is done from the docked **Publish & Versions** panel on the right side of the editor (open it with its toggle button). The panel shows:
+Publishing is done from the docked **Publish & Versions** panel on the left side of the editor (open it with its toggle button). The panel shows:
 
 - **Publish status:** when the slideshow was last published.
 - **Publish to screens:** the button that releases the current working copy to all screens showing this slideshow.
