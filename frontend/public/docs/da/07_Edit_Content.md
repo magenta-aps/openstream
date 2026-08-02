@@ -260,7 +260,7 @@ Skabeloner kan redigeres samtidigt på præcis samme måde. Se [kapitlet Skabelo
 ## Udgiv og versioner
 Et slideshow har en **live arbejdskopi**, der er adskilt fra det, skærmene viser. Dine ændringer bliver løbende autogemt i arbejdskopien, men de går først i luften på skærmene, når du **udgiver**. Det gør, at du kan arbejde på et slideshow uden at påvirke skærmene, før du er klar.
 
-Udgivelse foregår fra det dockede **Udgiv & versioner** panel i højre side af editoren (åbn det med dets knap). Panelet viser:
+Udgivelse foregår fra det dockede **Udgiv & versioner** panel i venstre side af editoren (åbn det med dets knap). Panelet viser:
 
 - **Udgivelsesstatus:** hvornår slideshowet sidst blev udgivet.
 - **Udgiv til skærme:** knappen, der frigiver den aktuelle arbejdskopi til alle skærme, der viser dette slideshow.
