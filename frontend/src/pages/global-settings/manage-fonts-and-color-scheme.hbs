@@ -1,3 +1,7 @@
+{{! Organisation-level ("Global Settings") fonts & colour scheme. Fonts and colour
+    schemes are organisation-wide (every endpoint is scoped by organisation_id
+    alone), so unlike the other settings pages this one has no suborg-settings
+    variant — the body stays inline rather than in a shared partial. }}
 {{#> base/containers/html-container title="Manage Fonts and Color Scheme" script-src="/src/assets/pages/manage-fonts-and-color-scheme/main.js" }}
     {{> base/navbar/navbar_global_settings }}
     {{#> base/containers/main-container }}

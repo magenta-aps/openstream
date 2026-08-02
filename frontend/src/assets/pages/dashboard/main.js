@@ -508,7 +508,7 @@ function renderUpcoming(items) {
 (async () => {
   if ((await getSubOrgName(selectedSubOrgID)) === "Global") {
     window.location.href = createUrl(
-      "/manage-fonts-and-color-scheme",
+      "/global-settings/manage-fonts-and-color-scheme",
       true,
       true,
     );

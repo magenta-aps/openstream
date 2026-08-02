@@ -20,12 +20,11 @@ import {
   genericFetch,
   parentOrgID,
   selectedSubOrgID,
-  getSubOrgName,
   initSignOutButton,
   initOrgUrlRouting,
-  queryParams,
+  isSuborgSettingsScope,
+  labelSuborgNameDisplay,
 } from "../../utils/utils";
-import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import { BASE_URL } from "../../utils/constants";
 
 /**
@@ -81,11 +80,11 @@ let activeDomain = "slideshow";
 // When opened in a suborganisation context (e.g. via the "Manage Tags &
 // Categories" button on the select-sub-org page) we manage that suborg's own
 // vocabulary and show inherited organisation-level rows read-only.
-// Suborg scope is entered only from the Suborg Settings area (scope=suborg),
-// not merely when a suborg is in the URL — Global Settings runs in the "Global"
-// suborg's context and must stay organisation-level here.
-const isSuborgScope =
-  queryParams.scope === "suborg" && Boolean(selectedSubOrgID);
+// Suborg scope is entered only from the Suborg Settings area
+// (/…/suborg-settings/…), not merely when a suborg is in the URL — Global
+// Settings runs in the "Global" suborg's context and must stay
+// organisation-level here.
+const isSuborgScope = isSuborgSettingsScope && Boolean(selectedSubOrgID);
 // Suffix appended to every taxonomy request. In suborg scope the API returns
 // organisation-level rows plus this suborg's own rows.
 const scopeQuery = isSuborgScope ? `&suborg_id=${selectedSubOrgID}` : "";
@@ -94,16 +93,24 @@ const scopeQuery = isSuborgScope ? `&suborg_id=${selectedSubOrgID}` : "";
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   translateHTML();
-  makeActiveInNav("/manage-categories-and-tags");
+  // Each navbar variant authors its own href for this page, so the active link
+  // has to be looked up under the scope's settings-area prefix.
+  makeActiveInNav(
+    isSuborgScope
+      ? "/suborg-settings/manage-categories-and-tags"
+      : "/global-settings/manage-categories-and-tags",
+  );
   initOrgUrlRouting();
   await validateToken();
-  // In suborg scope applySuborgChrome() labels the switcher with the suborg
-  // name; skip the branch-name fetch so it doesn't race and overwrite it.
-  if (!selectedSubOrgID) {
+  updateNavbarUsername();
+  // Suborg scope labels the suborg-settings navbar's own #suborg-name switcher;
+  // at org level the global-settings navbar shows the branch switcher, which reads
+  // "Global Settings" here — same as every other global-settings page.
+  if (isSuborgScope) {
+    await applyTagsSuborgChrome(await labelSuborgNameDisplay(selectedSubOrgID));
+  } else {
     updateNavbarBranchName();
   }
-  updateNavbarUsername();
-  await applySuborgChrome();
   // Fetch data
   await Promise.all([fetchCategories(), fetchTags()]);
 
@@ -111,17 +118,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupEventListeners();
 });
 
-// In suborg scope this page is reached from the select-sub-org screen, so the
-// org-level global-settings navbar doesn't fit. Mirror manage-templates'
-// suborg chrome: keep only the relevant nav links, show the suborganisation
-// name instead of a branch, and retitle the page.
-async function applySuborgChrome() {
-  if (!isSuborgScope) return;
-
-  // Show the shared suborg-settings navbar (Templates / Tags & Categories /
-  // Media Files), with this page's link active.
-  await applySuborgSettingsNav("tags");
-
+// Suborg-scope chrome for this page. The suborg-settings navbar is server-rendered
+// and its switcher is labelled by the load handler, so this only swaps the
+// subtitle and retitles the page. Only called in suborg scope (see load handler).
+async function applyTagsSuborgChrome(suborgName) {
   const subtitle = document.getElementById("page-subtitle");
   if (subtitle) {
     subtitle.textContent = gettext(
@@ -129,22 +129,13 @@ async function applySuborgChrome() {
     );
   }
 
-  try {
-    const suborgName = await getSubOrgName(selectedSubOrgID);
-    if (suborgName) {
-      const title = document.getElementById("page-title");
-      if (title) {
-        title.textContent = `${gettext("Manage Categories and Tags")} – ${suborgName}`;
-      }
-      // The global-settings navbar shows a branch switcher; in suborg scope
-      // repurpose its label to the suborganisation name.
-      const branchNameEl = document.getElementById("branch-name");
-      if (branchNameEl) {
-        branchNameEl.innerText = suborgName;
-      }
+  // Reuse the suborg name (labelled onto the switcher by the load handler) in
+  // the page title.
+  if (suborgName) {
+    const title = document.getElementById("page-title");
+    if (title) {
+      title.textContent = `${gettext("Manage Categories and Tags")} – ${suborgName}`;
     }
-  } catch (error) {
-    console.error("Failed to load suborganisation name:", error);
   }
 }
 

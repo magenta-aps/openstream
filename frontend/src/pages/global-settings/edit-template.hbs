@@ -1,0 +1,8 @@
+{{! Organisation-level ("Global Settings") single-template editor: global-settings
+    navbar + the shared editor body. Served for /…/global-settings/edit-template —
+    the folder name is the URL's settings-area segment, and the edit-template slug
+    is what puts the content engine in template_editor mode (see utils.js). }}
+{{#> base/containers/html-container title="Edit Template" script-src="/src/assets/pages/content-engine/main.js" showCollapseLeftSidebarBtn=true}}
+    {{> base/navbar/navbar_global_settings }}
+    {{> pages/edit-template/body }}
+{{/base/containers/html-container}}

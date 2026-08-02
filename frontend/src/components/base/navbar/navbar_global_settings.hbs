@@ -1,11 +1,16 @@
+{{! Navbar for the organisation-level settings pages. Every page it links to except
+    Documentation lives in src/pages/global-settings/, and its href carries the
+    matching global-settings/ area segment — so the URL, the folder and the scope the
+    server injects all say the same thing. Documentation is not a settings page and
+    stays flat. }}
 {{#> base/navbar/navbar_base }}
 
     {{#*inline "nav-links"}}
-        {{> base/navbar/nav_link href="/manage-fonts-and-color-scheme" icon="brush" title="Fonts & Color Scheme"}}
-        {{> base/navbar/nav_link href="/manage-categories-and-tags" icon="sell" title="Categories & Tags"}}
-        {{> base/navbar/nav_link href="/manage-templates?mode=template_editor" icon="note_stack" title="Templates"}}
-        {{> base/navbar/nav_link href="/manage-media-files" icon="folder_shared" title="Media Files"}}
-        {{> base/navbar/nav_link href="/template-store" icon="add_shopping_cart" title="Store"}}
+        {{> base/navbar/nav_link href="/global-settings/manage-fonts-and-color-scheme" icon="brush" title="Fonts & Color Scheme"}}
+        {{> base/navbar/nav_link href="/global-settings/manage-categories-and-tags" icon="sell" title="Categories & Tags"}}
+        {{> base/navbar/nav_link href="/global-settings/manage-templates" icon="note_stack" title="Templates"}}
+        {{> base/navbar/nav_link href="/global-settings/manage-media-files" icon="folder_shared" title="Media Files"}}
+        {{> base/navbar/nav_link href="/global-settings/template-store" icon="add_shopping_cart" title="Store"}}
         {{> base/navbar/nav_link href="/documentation" icon="library_books" title="Documentation"}}
     {{/inline}}
 

@@ -1,13 +1,18 @@
 // Template overview page (org, suborg and global scopes) — the template
 // counterpart of manage-content. Lists the templates of the current scope in
-// a searchable table; rows open the single-template editor (/edit-template),
+// a searchable table; rows open the single-template editor (see EDITOR_PAGE below),
 // where all editing (including collab) happens. The overview itself only
 // creates, duplicates and deletes templates via the REST API.
 //
-// Scope comes from the URL:
-//   /manage-templates                        -> org
-//   /manage-templates?mode=suborg_templates  -> suborg (window.SUB_ORG)
-//   /global-templates?template_scope=global  -> global
+// Scope comes from the URL, and each scope pairs an overview with an editor:
+//   /global-settings/manage-templates          -> org     (editor: <area>/edit-template)
+//   /suborg-settings/manage-templates          -> suborg  (editor: <area>/edit-template)
+//   /global-templates?template_scope=global    -> global  (editor: edit-global-template)
+//
+// The org and suborg scopes are the settings-area segment the server resolves the
+// page variant from (see SETTINGS_AREAS in server/main.js) — the same segment that
+// puts the editor this page opens into suborg_templates mode. Global templates are
+// org-less and not settings, so both of their pages sit at flat slugs instead.
 
 import * as bootstrap from "bootstrap";
 import "./style.scss";
@@ -20,6 +25,8 @@ import {
   getSelectedTagIds,
   initOrgUrlRouting,
   initSignOutButton,
+  isSuborgSettingsScope,
+  labelSuborgNameDisplay,
   makeActiveInNav,
   parentOrgID,
   scrollRowIntoViewBelowHeader,
@@ -38,7 +45,6 @@ import {
   getResolutionForAspectRatio,
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
-import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import {
   customTagsExtractField,
   buildTemplateSearchIndex,
@@ -60,9 +66,20 @@ import {
 const scope =
   queryParams.template_scope === "global"
     ? "global"
-    : queryParams.mode === "suborg_templates"
+    : isSuborgSettingsScope
       ? "suborg"
       : "org";
+
+// The single-template editor page for each scope. The org and suborg editors are
+// settings pages and live under their settings area, so opening one keeps the area
+// segment this overview was served from. Global templates are org-less and not
+// settings, so — like the /global-templates overview itself — the global editor is
+// a flat page of its own rather than an area variant.
+const EDITOR_PAGE = {
+  org: "global-settings/edit-template",
+  suborg: "suborg-settings/edit-template",
+  global: "edit-global-template",
+};
 
 const suborgId = window.SUB_ORG || "";
 
@@ -104,15 +121,21 @@ const searchInput = document.getElementById("searchInput");
 
 translateHTML();
 updateNavbarUsername();
-updateNavbarBranchName();
+// The suborg-settings navbar has no branch switcher — initSuborgChrome() labels
+// its suborg switcher instead, so skip the branch fetch there.
+if (scope !== "suborg") {
+  updateNavbarBranchName();
+}
 initSignOutButton();
 
+// Each navbar variant authors its own href for this page, so the active link has
+// to be looked up under the scope's settings-area prefix.
 makeActiveInNav(
   scope === "global"
-    ? "/global-templates?mode=template_editor&template_scope=global"
+    ? "/global-templates?template_scope=global"
     : scope === "suborg"
-      ? "/manage-templates?mode=suborg_templates"
-      : "/manage-templates?mode=template_editor",
+      ? "/suborg-settings/manage-templates"
+      : "/global-settings/manage-templates",
 );
 
 // ---------------------------------------------------------------------------
@@ -120,17 +143,21 @@ makeActiveInNav(
 // ---------------------------------------------------------------------------
 
 /**
- * Editor URL for one template: the /edit-template page with the scope params
- * carried over. Built with createUrl so it includes the org/suborg/branch
- * path prefix — required for plain window.location navigations (anchors that
- * are already org-prefixed are left alone by initOrgUrlRouting).
+ * Editor URL for one template: this scope's editor page (see EDITOR_PAGE) with the
+ * scope params carried over. Built with createUrl so it includes the
+ * org/suborg/branch path prefix — required for plain window.location navigations
+ * (anchors that are already org-prefixed are left alone by initOrgUrlRouting).
+ *
+ * The editor mode is not a param: the editor page derives it from the URL path —
+ * either edit-template slug means template_editor, and the suborg-settings/ segment
+ * means suborg_templates (see utils.js). The delete below only strips the mode from
+ * legacy overview URLs that still carry it. (templateEditorNavigation.js swaps the
+ * page slug in place, keeping the path prefix, so navigating between the overview
+ * and the editor preserves the scope either way.)
  */
 function editorUrlFor(templateId) {
   const params = new URLSearchParams(window.location.search);
-  params.set(
-    "mode",
-    scope === "suborg" ? "suborg_templates" : "template_editor",
-  );
+  params.delete("mode");
   if (scope === "global") {
     params.set("template_scope", "global");
     // Global templates always edit with global font scoping.
@@ -138,7 +165,7 @@ function editorUrlFor(templateId) {
   }
   params.set("template_id", templateId);
   return createUrl(
-    `edit-template?${params.toString()}`,
+    `${EDITOR_PAGE[scope]}?${params.toString()}`,
     Boolean(window.SUB_ORG),
     Boolean(window.BRANCH),
   );
@@ -1096,21 +1123,9 @@ document
 // ---------------------------------------------------------------------------
 
 async function initSuborgChrome() {
-  // Show the shared suborg-settings navbar (Templates / Tags & Categories /
-  // Media Files), with this page's link active.
-  await applySuborgSettingsNav("templates");
-
-  try {
-    const suborgData = await genericFetch(
-      `${BASE_URL}/api/suborganisations/${suborgId}/`,
-    );
-    const branchNameEl = document.getElementById("branch-name");
-    if (branchNameEl) {
-      branchNameEl.innerText = suborgData?.name || "SubOrg";
-    }
-  } catch (err) {
-    console.error("Error fetching suborg data:", err);
-  }
+  // The suborg-settings navbar (Templates / Tags & Categories / Media Files) is
+  // server-rendered, so all that's left is labelling its suborg switcher.
+  await labelSuborgNameDisplay(suborgId);
 }
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,6 @@ import {
   genericFetch,
   selectedBranchID,
   selectedSubOrgID,
-  getSubOrgName,
   addDebounceEventListenerToElements,
   addTagToDisplay,
   createCheckboxDropdown,
@@ -18,11 +17,11 @@ import {
   getSelectedExtensions,
   initSignOutButton,
   initOrgUrlRouting,
-  queryParams,
+  isSuborgSettingsScope,
+  labelSuborgNameDisplay,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
 } from "../../utils/utils";
-import { applySuborgSettingsNav } from "../../utils/suborgSettingsNav";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -48,17 +47,25 @@ import {
 // On page load
 document.addEventListener("DOMContentLoaded", async function () {
   translateHTML();
-  makeActiveInNav("/manage-media-files");
+  // Each navbar variant authors its own href for this page, so the active link
+  // has to be looked up under the scope's settings-area prefix.
+  makeActiveInNav(
+    isSuborgScope
+      ? "/suborg-settings/manage-media-files"
+      : "/global-settings/manage-media-files",
+  );
   initOrgUrlRouting();
   await validateToken();
-  // In suborg scope applySuborgChrome() labels the switcher with the suborg
-  // name; skip the branch-name fetch so it doesn't race and overwrite it with
-  // the entry branch's name.
-  if (!selectedSubOrgID) {
+  updateNavbarUsername();
+  // The navbar itself is server-rendered per scope (global-settings vs
+  // suborg-settings variant); here we only fill the switcher label + dynamic
+  // chrome. Suborg scope shows the suborg name (#suborg-name) and retitles;
+  // org level shows the branch, which reads "Global Settings" here.
+  if (isSuborgScope) {
+    await applyMediaSuborgChrome();
+  } else {
     updateNavbarBranchName();
   }
-  updateNavbarUsername();
-  await applySuborgChrome();
   await initPage();
   initSignOutButton();
 });
@@ -87,16 +94,11 @@ function createSuborgBranchFilter() {
     ?.classList.remove("d-none");
 }
 
-// In suborg scope this page is reached from select-sub-org, so trim the
-// org-level global-settings navbar and label the page with the suborg, mirroring
-// the suborg tags/templates pages.
-async function applySuborgChrome() {
-  if (!isSuborgScope) return;
-
-  // Show the shared suborg-settings navbar (Templates / Tags & Categories /
-  // Media Files), with this page's link active.
-  await applySuborgSettingsNav("media");
-
+// Suborg-scope chrome for this page. The navbar is server-rendered
+// (navbar_suborg_settings), so here we only label the suborg switcher, swap the
+// intro text, add the shared-media toggle, and retitle the page. Only called in
+// suborg scope (see load handler).
+async function applyMediaSuborgChrome() {
   const intro = document.querySelector("#sidebar-content > p");
   if (intro) {
     intro.textContent = gettext(
@@ -124,20 +126,13 @@ async function applySuborgChrome() {
     intro.insertAdjacentElement("afterend", toggleWrap);
   }
 
-  try {
-    const suborgName = await getSubOrgName(selectedSubOrgID);
-    if (suborgName) {
-      const title = document.querySelector(".page-title");
-      if (title) {
-        title.textContent = `${gettext("Media Management")} – ${suborgName}`;
-      }
-      const branchNameEl = document.getElementById("branch-name");
-      if (branchNameEl) {
-        branchNameEl.innerText = suborgName;
-      }
+  // Label the suborg switcher (#suborg-name) and reuse the name in the title.
+  const suborgName = await labelSuborgNameDisplay(selectedSubOrgID);
+  if (suborgName) {
+    const title = document.querySelector(".page-title");
+    if (title) {
+      title.textContent = `${gettext("Media Management")} – ${suborgName}`;
     }
-  } catch (error) {
-    console.error("Failed to load suborganisation name:", error);
   }
 }
 
@@ -150,13 +145,13 @@ let globalBranchId = null;
 let currentlyEditingMedia = null;
 const currentMediaTags = new Set();
 
-// When entered from the Suborg Settings area (scope=suborg) this manages a
-// single suborganisation's media (pooled across its branches) instead of the
+// When entered from the Suborg Settings area (/…/suborg-settings/…) this manages
+// a single suborganisation's media (pooled across its branches) instead of the
 // whole organisation. The list is scoped with suborg_id, and edit/delete act on
 // each document's own branch since the pool spans branches. Global Settings runs
-// in the "Global" suborg's context, so a suborg in the URL alone isn't enough.
-const isSuborgScope =
-  queryParams.scope === "suborg" && Boolean(selectedSubOrgID);
+// in the "Global" suborg's context, so a suborg in the URL alone isn't enough —
+// the settings area segment is what distinguishes the two.
+const isSuborgScope = isSuborgSettingsScope && Boolean(selectedSubOrgID);
 // In suborg scope the list shows only the suborg's own media by default; the
 // "show shared" toggle additionally pulls in the org's read-only Global media.
 let showSharedMedia = false;

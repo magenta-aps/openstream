@@ -5,9 +5,59 @@ import { gettext } from "./locales";
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
+// Which settings scope this page is running in, injected by the express page
+// handler from the URL's settings-area segment (/…/suborg-settings/<page> vs the
+// flat organisation-level URL). Pages that exist in both scopes read this instead
+// of a query param, so the scope can't drift out of sync with the URL — and can't
+// collide with the unrelated ?scope= param the render route uses for template
+// sources.
+const settingsScope = window.OPENSTREAM_CONTEXT?.scope || "global";
+
+export const isSuborgSettingsScope = settingsScope === "suborg";
+
+// The page's params, seeded from the query string. Note `mode` is not a plain
+// mirror of the URL: it is the editor's *current* mode, which the slideshow player
+// writes to as it enters and leaves playback (see slideshowPlayer.js), and which
+// is seeded from the URL's path below.
 export const queryParams = {};
 for (const [key, value] of urlSearchParams.entries()) {
   queryParams[key] = value;
+}
+
+// The page slug, i.e. the last path segment — the settings-area segment
+// (global-settings/ | suborg-settings/) sits before it and is read via
+// settingsScope above.
+const pageSlug =
+  window.location.pathname.split("/").filter(Boolean).pop() || "";
+
+// The single-template editor pages: the org/suborg one served from a settings area
+// and the org-less global one at its own flat slug (see EDITOR_PAGE in
+// manage-templates/main.js). Nothing but the editor is served at these slugs.
+const TEMPLATE_EDITOR_PAGES = new Set([
+  "edit-template",
+  "edit-global-template",
+]);
+
+// Template authoring used to be flagged with ?mode=suborg_templates /
+// ?mode=template_editor, but the URL already says both: an editor slug is only ever
+// the template editor, and a /suborg-settings/ URL is the suborg scope. So the mode
+// is seeded from the path here instead of being carried in every link. One place to
+// derive it keeps the mode checks throughout the content engine unchanged, and an
+// explicit ?mode= still wins — the render (?mode=render) and player
+// (?mode=slideshow-player) routes are unaffected.
+//
+// Only the editor pages get a mode. The other suborg-settings pages (media, tags)
+// are in the suborg scope too, but they are not the template editor, and every
+// mode check reads "suborg_templates" as "the template editor is open" (they all
+// live in the content engine: slideSelector.js, statusBar.js, settingsLockUtils.js,
+// contextMenu.js, renderSlide.js, …). Those pages load none of that today, but they
+// do share modules with the editor — manage-media-files pulls in mediaModal.js — so
+// widening the seeding would arm a check the moment one of them grows a mode branch.
+// Those pages branch on isSuborgSettingsScope directly.
+if (!queryParams.mode && TEMPLATE_EDITOR_PAGES.has(pageSlug)) {
+  queryParams.mode = isSuborgSettingsScope
+    ? "suborg_templates"
+    : "template_editor";
 }
 
 export const token = localStorage.getItem("accessToken");
@@ -684,16 +734,42 @@ export function updateNavbarUsername() {
   }
 }
 
+// The "Global" branch is the organisation-wide settings context; wherever its raw
+// name surfaces in the switcher, show the friendlier "Global Settings" instead.
+function friendlyContextName(name) {
+  return name === "Global" ? gettext("Global Settings") : name;
+}
+
 export async function updateNavbarBranchName() {
   const branchNameEl = document.getElementById("branch-name");
   if (branchNameEl) {
-    let branchName = await getBranchName(selectedBranchID);
-    if (!branchName) branchName = "";
-    if (branchName === "Global") {
-      branchName = gettext("Global Settings");
-    }
-    branchNameEl.innerText = branchName;
+    const branchName = await getBranchName(selectedBranchID);
+    branchNameEl.innerText = branchName ? friendlyContextName(branchName) : "";
   }
+}
+
+/**
+ * The suborg-settings counterpart of updateNavbarBranchName(): that navbar names
+ * the suborganisation rather than a branch, so it ships #suborg-name instead of
+ * #branch-name. No friendlyContextName relabel is needed — these pages never run
+ * in the "Global" suborg.
+ *
+ * Everything else about the suborg-settings navbar is server-rendered (the pages
+ * ship one variant per settings area, and initOrgUrlRouting prefixes their links
+ * like on any other page); the label is the one thing the template can't know at
+ * render time.
+ *
+ * @param {string|number} suborgId
+ * @returns {Promise<string>} the suborg name, or "" if unavailable, so callers
+ *   can reuse it for the page title.
+ */
+export async function labelSuborgNameDisplay(suborgId) {
+  const suborgName = await getSubOrgName(suborgId);
+  if (suborgName) {
+    const el = document.getElementById("suborg-name");
+    if (el) el.innerText = suborgName;
+  }
+  return suborgName || "";
 }
 
 export function promptDelete(

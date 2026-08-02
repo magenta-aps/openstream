@@ -6,6 +6,7 @@ import {
   token,
   parentOrgID,
   selectedSubOrgID,
+  isSuborgSettingsScope,
 } from "../../../../utils/utils.js";
 import { suspendPersistedStateNotifications } from "./persistedStateObserver.js";
 import { setResolutionFromAspectRatio } from "./resolutionController.js";
@@ -57,7 +58,9 @@ export async function templateApiRequest(
 function getTemplateScopeFromQuery() {
   const queryParams = new URLSearchParams(window.location.search);
   return {
-    isSuborgMode: queryParams.get("mode") === "suborg_templates",
+    // Suborg scope lives in the URL's suborg-settings/ path segment, not in the
+    // query string, so it has to come from the injected context.
+    isSuborgMode: isSuborgSettingsScope,
     isGlobalMode:
       store.globalTemplateContext === true ||
       queryParams.get("template_scope") === "global",

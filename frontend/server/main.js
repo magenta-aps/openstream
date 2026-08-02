@@ -24,6 +24,10 @@ const injectContext = (html, context) => {
         orgName: context.orgName ?? null,
         subOrg: context.subOrg ?? null,
         branch: context.branch ?? null,
+        // Which settings scope the page was requested in, taken from the URL's
+        // settings-area segment (see SETTINGS_AREAS). null on pages that have no
+        // scope variants.
+        scope: context.scope ?? null,
         baseUrl: process.env.BASE_URL,
         pollingUrl: process.env.POLLING_URL,
         collabUrl: process.env.COLLAB_URL,
@@ -68,6 +72,24 @@ const decodeSegment = (segment) => {
     }
 }
 
+// Settings pages live in scope-named folders under src/pages/: the
+// organisation-level global-settings/ and the per-suborganisation
+// suborg-settings/. Most ship a variant in each (they differ in their navbar);
+// pages with nothing suborg-specific to show, like fonts & colour scheme, exist
+// only under global-settings/. Which variant a request wants is carried by a path
+// segment named after the folder, right before the page slug:
+//
+//   /<org>/suborg/<id>/branch/<id>/suborg-settings/manage-media-files
+//
+// so the URL alone identifies the scope — no ?scope= query param needed. The
+// scope is injected into OPENSTREAM_CONTEXT for the page's JS (see
+// injectContext), which is the only thing the query param was ever read for.
+// Pages outside these folders are unaffected and stay at their bare slug.
+const SETTINGS_AREAS = new Map([
+    ['global-settings', 'global'],
+    ['suborg-settings', 'suborg'],
+])
+
 const parsePageContext = (pathname) => {
     const segments = pathname.split('/').filter(Boolean)
 
@@ -88,11 +110,15 @@ const parsePageContext = (pathname) => {
         return null
     }
 
+    // Optional settings-area segment, consumed before the suborg/branch pairs so
+    // it doesn't throw off their parity check below.
+    const area = SETTINGS_AREAS.has(rest.at(-1)) ? rest.pop() : null
+
     if (rest.length % 2 !== 0) {
         return null
     }
 
-    const context = { orgName, page }
+    const context = { orgName, page, area, scope: area ? SETTINGS_AREAS.get(area) : null }
 
     for (let index = 0; index < rest.length; index += 2) {
         const key = rest[index].toLowerCase()
@@ -129,6 +155,81 @@ const createPageLoader = (viteServer) => {
 
         return viteServer.transformIndexHtml(virtualUrl, rawTemplate)
     }
+}
+
+// The branch-level pages (dashboard, content, playlists, displays, emergency
+// slideshows and the slideshow editor) are grouped in src/pages/branch/. Unlike the
+// settings areas this folder is organisation only — it is NOT a URL segment, because
+// the branch is already named by the /branch/<id> pair and the pages have no
+// per-scope variants to disambiguate. So branch URLs stay flat: /<org>/…/dashboard.
+// (It also could not be a segment: initOrgUrlRouting treats a "branch" path segment
+// as the branch pair and would stop prefixing the real branch id.)
+const BRANCH_PAGES_DIR = 'branch'
+
+// Templates to try for a page, in order; the first that exists is served.
+//
+// An area segment resolves only inside its own folder: the variants differ in the
+// navbar they ship, so serving the global-settings page under a /suborg-settings/
+// URL (or the reverse) would show chrome that contradicts the scope injected
+// alongside it. A page with no variant for an area is simply not reachable there —
+// there is no per-suborganisation template store, so /suborg-settings/template-store
+// is a 404 and not the organisation's store wearing the wrong navbar. Without an
+// area segment the flat page wins and the branch folder is the fallback: settings
+// pages live in their area folders and are reached at their area URLs, and no page
+// name exists in both the root and branch/, so that order is only a tie-break that
+// never triggers.
+const resolvePageFiles = (page, area) =>
+    area ? [`${area}/${page}`] : [page, `${BRANCH_PAGES_DIR}/${page}`]
+
+// Load the first of `pageFiles` that exists, or undefined if none do.
+const loadFirstPage = async (loadPage, pageFiles) => {
+    for (const pageFile of pageFiles) {
+        try {
+            return await loadPage(pageFile)
+        } catch (error) {
+            if (error.code !== 'ENOENT') {
+                throw error
+            }
+        }
+    }
+
+    return undefined
+}
+
+// Does a page file exist, without loading or transforming it?
+const pageFileExists = (pageFile) => {
+    const filePath = isProd
+        ? path.join(DIST_PATH, `${pageFile}.html`)
+        : path.join(PAGES_PATH, `${pageFile}.hbs`)
+
+    return fs.access(filePath).then(() => true, () => false)
+}
+
+// Where a settings page that used to sit at this flat slug lives now, query string
+// included, or null if nothing moved there. The legacy suborg variants were the same
+// slug tagged ?scope=suborg / ?mode=suborg_templates, and global templates were
+// edited on /edit-template. Only bookmarks and history still produce these URLs. An
+// area URL that resolves to nothing is a real 404, not a stale link.
+const resolveLegacyRedirect = async ({ area, orgName, page, subOrg, branch }, req) => {
+    if (area || !orgName) {
+        return null
+    }
+
+    // Global templates are not settings, so they moved to a flat page, not an area.
+    const suborgScope = req.query.scope === 'suborg' || req.query.mode === 'suborg_templates'
+    const pageFile = page === 'edit-template' && req.query.template_scope === 'global'
+        ? 'edit-global-template'
+        : `${suborgScope ? 'suborg' : 'global'}-settings/${page}`
+
+    if (!(await pageFileExists(pageFile))) {
+        return null
+    }
+
+    const prefix = [orgName, ...(subOrg ? ['suborg', subOrg] : []), ...(branch ? ['branch', branch] : [])]
+    const queryIndex = req.originalUrl.indexOf('?')
+    const query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : ''
+
+    return `/${[...prefix, ...pageFile.split('/')].map(encodeURIComponent).join('/')}${query}`
 }
 
 const start = async () => {
@@ -248,16 +349,20 @@ const start = async () => {
         }
 
         try {
-            let html = await loadPage(pageContext.page)
-            html = injectContext(html, pageContext)
+            const pageFiles = resolvePageFiles(pageContext.page, pageContext.area)
+            const template = await loadFirstPage(loadPage, pageFiles)
 
-            res.setHeader('Content-Type', 'text/html')
-            res.send(html)
-        } catch (error) {
-            if (error.code === 'ENOENT') {
-                return next()
+            if (template === undefined) {
+                // Maybe a link to where a settings page used to live. 302, not 301,
+                // so the move stays reversible — as with the sign-in redirect above.
+                const legacyUrl = await resolveLegacyRedirect(pageContext, req)
+
+                return legacyUrl ? res.redirect(302, legacyUrl) : next()
             }
 
+            res.setHeader('Content-Type', 'text/html')
+            res.send(injectContext(template, pageContext))
+        } catch (error) {
             if (viteServer) {
                 viteServer.ssrFixStacktrace(error)
             }
