@@ -7943,12 +7943,6 @@
     "de": "Fügen Sie Tags und Kategorien für Ihre Organisation hinzu, bearbeiten oder löschen Sie sie. Jeder Bereich unten hat seine eigenen separaten Tags und Kategorien.",
     "no": "Legg til, rediger eller slett tagger og kategorier for organisasjonen din. Hvert område nedenfor har sine egne separate tagger og kategorier."
   },
-  "Global": {
-    "da": "Global",
-    "sv": "Global",
-    "de": "Global",
-    "no": "Global"
-  },
   "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page.": {
     "da": "Administrer denne underorganisations egne tags og kategorier. Poster på organisationsniveau vises til reference og kan kun redigeres fra organisationssiden.",
     "sv": "Hantera denna underorganisations egna taggar och kategorier. Poster på organisationsnivå visas som referens och kan endast redigeras från organisationssidan.",
@@ -7978,12 +7972,6 @@
     "sv": "Organisation (delad)",
     "de": "Organisation (geteilt)",
     "no": "Organisasjon (delt)"
-  },
-  "Show global templates": {
-    "da": "Vis globale skabeloner",
-    "sv": "Visa globala mallar",
-    "de": "Globale Vorlagen anzeigen",
-    "no": "Vis globale maler"
   },
   "Show shared (global) media": {
     "da": "Vis delte (globale) medier",

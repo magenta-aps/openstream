@@ -69,9 +69,6 @@ const suborgId = window.SUB_ORG || "";
 let allTemplates = [];
 let sortBy = "name";
 let sortDir = "asc";
-// In suborg scope, show only the suborg's own templates by default; the
-// "show global" toggle additionally lists the org's read-only global templates.
-let showGlobalTemplates = false;
 
 // Category/tags are only available on org and suborg templates (SlideTemplate);
 // GlobalSlideTemplate has no such fields, so they are skipped in global scope.
@@ -169,10 +166,12 @@ function templateEndpoint(templateId) {
 
 async function fetchAllTemplates() {
   let templates = (await genericFetch(listEndpoint())) || [];
-  if (scope === "suborg" && !showGlobalTemplates) {
-    // The suborg endpoint also returns the global parents; by default list only
-    // the suborg's own templates. The "show global" toggle keeps them (rendered
-    // read-only).
+  if (scope === "suborg") {
+    // The suborg endpoint also returns the org's global templates (the possible
+    // parents). A suborg can't use those directly — they're only a base for its
+    // own templates, offered in the create modal's parent browser — and they
+    // can't be opened in suborg mode either (the collab room is suborg-only),
+    // so the overview lists the suborg's own templates exclusively.
     templates = templates.filter((t) => t.suborganisation !== null);
   }
   allTemplates = templates;
@@ -198,34 +197,6 @@ async function fetchCategoriesAndTags() {
     categoriesList = [];
     tagsList = [];
   }
-}
-
-// In suborg scope, add a sidebar toggle to also list the org's global templates
-// (rendered read-only). Off by default so the page shows only suborg templates.
-function injectGlobalTemplatesToggle() {
-  if (scope !== "suborg") return;
-  const anchor = document.getElementById("categoriesFilterContainer");
-  if (!anchor || document.getElementById("show-global-templates-toggle"))
-    return;
-
-  const wrap = document.createElement("div");
-  wrap.className = "form-check mb-3";
-  const toggle = document.createElement("input");
-  toggle.className = "form-check-input";
-  toggle.type = "checkbox";
-  toggle.id = "show-global-templates-toggle";
-  const label = document.createElement("label");
-  label.className = "form-check-label";
-  label.htmlFor = toggle.id;
-  label.textContent = gettext("Show global templates");
-  toggle.addEventListener("change", async () => {
-    showGlobalTemplates = toggle.checked;
-    await fetchAllTemplates();
-    applySearchFilterSort();
-  });
-  wrap.appendChild(toggle);
-  wrap.appendChild(label);
-  anchor.insertAdjacentElement("beforebegin", wrap);
 }
 
 function renderSidebarFilters() {
@@ -341,10 +312,6 @@ function renderTemplatesTable(templates) {
     templates.find((t) => t.id === selectedTemplateId) || templates[0];
 
   templates.forEach((t) => {
-    // In suborg scope a template with no suborganisation is an inherited global
-    // template, shown for reference only and not editable here.
-    const isInheritedGlobal = scope === "suborg" && t.suborganisation === null;
-
     const row = tableBody.insertRow();
 
     // Clicking anywhere on the row previews it, except on the interactive
@@ -371,28 +338,17 @@ function renderTemplatesTable(templates) {
     nameLink.href = editorUrlFor(t.id);
     nameLink.innerHTML = autoHyphenate(t.name);
     nameCell.appendChild(nameLink);
-    if (isInheritedGlobal) {
-      const badge = document.createElement("span");
-      badge.className = "badge bg-light text-secondary border ms-2";
-      badge.textContent = gettext("Global");
-      nameCell.appendChild(badge);
-    } else {
-      // Inherited globals are read-only, so only own templates get a rename icon.
-      const editIcon = document.createElement("i");
-      editIcon.className = "material-symbols-outlined ms-1";
-      editIcon.style.cursor = "pointer";
-      editIcon.title = gettext("Edit Name");
-      editIcon.textContent = "edit";
-      editIcon.addEventListener("click", () => renameTemplate(t.id, t.name));
-      nameCell.appendChild(editIcon);
-    }
+    const editIcon = document.createElement("i");
+    editIcon.className = "material-symbols-outlined ms-1";
+    editIcon.style.cursor = "pointer";
+    editIcon.title = gettext("Edit Name");
+    editIcon.textContent = "edit";
+    editIcon.addEventListener("click", () => renameTemplate(t.id, t.name));
+    nameCell.appendChild(editIcon);
 
     if (scope !== "global") {
       const catCell = row.insertCell();
-      // Inherited globals show category/tags as plain text (no edit affordance).
-      catCell.innerHTML = isInheritedGlobal
-        ? `<span>${t.category?.name || gettext("(None)")}</span>`
-        : `
+      catCell.innerHTML = `
         <span>${t.category?.name || gettext("(None)")}</span>
         <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
            title="${gettext("Edit Category")}">edit</i>`;
@@ -401,9 +357,7 @@ function renderTemplatesTable(templates) {
         ?.addEventListener("click", () => showCategoryModal(t.id, t.category));
 
       const tagsCell = row.insertCell();
-      tagsCell.innerHTML = isInheritedGlobal
-        ? `<span>${displayTagsFirst3(t.tags)}</span>`
-        : `
+      tagsCell.innerHTML = `
         <span>${displayTagsFirst3(t.tags)}</span>
         <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
            title="${gettext("Edit Tags")}">edit</i>`;
@@ -423,16 +377,13 @@ function renderTemplatesTable(templates) {
     actionsCell.appendChild(openBtn);
 
     // The secondary actions live behind a kebab menu to keep the column narrow.
-    const menuItems = [
-      {
-        icon: "visibility",
-        label: gettext("Preview"),
-        onClick: () => renderTemplatePreviewPanel(t, row),
-      },
-    ];
-    // Inherited global templates are read-only: no duplicate/delete here.
-    if (!isInheritedGlobal) {
-      menuItems.push(
+    actionsCell.appendChild(
+      buildActionsMenu([
+        {
+          icon: "visibility",
+          label: gettext("Preview"),
+          onClick: () => renderTemplatePreviewPanel(t, row),
+        },
         {
           icon: "file_copy",
           label: gettext("Duplicate"),
@@ -444,9 +395,8 @@ function renderTemplatesTable(templates) {
           label: gettext("Delete"),
           onClick: () => openDeleteTemplateModal(t),
         },
-      );
-    }
-    actionsCell.appendChild(buildActionsMenu(menuItems));
+      ]),
+    );
   });
 
   // After an action that may have re-sorted the selected row (e.g. rename),
@@ -1193,7 +1143,6 @@ async function init() {
   updateSortIndicators();
 
   renderSidebarFilters();
-  injectGlobalTemplatesToggle();
   categoryForm?.addEventListener("submit", handleCategoryFormSubmit);
   tagsForm?.addEventListener("submit", handleTagsFormSubmit);
 
