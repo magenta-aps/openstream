@@ -8194,5 +8194,179 @@
     "sv": "ej publicerad",
     "de": "nicht veröffentlicht",
     "no": "ikke publisert"
+  },
+  "Activate Emergency Slideshow": {
+    "da": "Aktivér nødslideshow",
+    "sv": "Aktivera nöd-slideshow",
+    "de": "Notfall-Diashow aktivieren",
+    "no": "Aktiver nød-slideshow"
+  },
+  "Activate a slideshow to override normal scheduling when critical information needs to be broadcast.": {
+    "da": "Aktivér et slideshow for at tilsidesætte den normale planlægning, når kritisk information skal udsendes.",
+    "sv": "Aktivera ett slideshow för att åsidosätta den normala schemaläggningen när kritisk information behöver visas.",
+    "de": "Aktivieren Sie eine Diashow, um die normale Planung zu überschreiben, wenn kritische Informationen verbreitet werden müssen.",
+    "no": "Aktiver et slideshow for å overstyre den normale planleggingen når kritisk informasjon må sendes ut."
+  },
+  "Choose the aspect ratio that matches the displays receiving this emergency message.": {
+    "da": "Vælg det størrelsesforhold, der passer til de skærme, som skal vise denne nødmeddelelse.",
+    "sv": "Välj det bildförhållande som matchar skärmarna som ska visa detta nödmeddelande.",
+    "de": "Wählen Sie das Seitenverhältnis, das zu den Bildschirmen passt, die diese Notfallmeldung anzeigen.",
+    "no": "Velg størrelsesforholdet som passer til skjermene som skal vise denne nødmeldingen."
+  },
+  "City-wide alert": {
+    "da": "Alarm for hele byen",
+    "sv": "Larm för hela staden",
+    "de": "Stadtweiter Alarm",
+    "no": "Alarm for hele byen"
+  },
+  "Clear": {
+    "da": "Ryd",
+    "sv": "Rensa",
+    "de": "Zurücksetzen",
+    "no": "Tøm"
+  },
+  "Create New Emergency Slideshow": {
+    "da": "Opret nyt nødslideshow",
+    "sv": "Skapa nytt nöd-slideshow",
+    "de": "Neue Notfall-Diashow erstellen",
+    "no": "Opprett nytt nød-slideshow"
+  },
+  "Create emergency slideshow": {
+    "da": "Opret nødslideshow",
+    "sv": "Skapa nöd-slideshow",
+    "de": "Notfall-Diashow erstellen",
+    "no": "Opprett nød-slideshow"
+  },
+  "Create slideshow": {
+    "da": "Opret slideshow",
+    "sv": "Skapa slideshow",
+    "de": "Diashow erstellen",
+    "no": "Opprett slideshow"
+  },
+  "Emergencies Status": {
+    "da": "Status for nødslideshows",
+    "sv": "Status för nöd-slideshows",
+    "de": "Status der Notfall-Diashows",
+    "no": "Status for nød-slideshows"
+  },
+  "Emergency Response": {
+    "da": "Nødberedskab",
+    "sv": "Nödberedskap",
+    "de": "Notfallmaßnahmen",
+    "no": "Nødberedskap"
+  },
+  "Emergency content": {
+    "da": "Nødindhold",
+    "sv": "Nödinnehåll",
+    "de": "Notfall-Inhalt",
+    "no": "Nødinnhold"
+  },
+  "Filter groups": {
+    "da": "Filtrer grupper",
+    "sv": "Filtrera grupper",
+    "de": "Gruppen filtern",
+    "no": "Filtrer grupper"
+  },
+  "Hold Ctrl (Windows) or Cmd (macOS) to select multiple tags.": {
+    "da": "Hold Ctrl (Windows) eller Cmd (macOS) nede for at vælge flere tags.",
+    "sv": "Håll ned Ctrl (Windows) eller Cmd (macOS) för att välja flera taggar.",
+    "de": "Halten Sie Strg (Windows) oder Cmd (macOS) gedrückt, um mehrere Tags auszuwählen.",
+    "no": "Hold inne Ctrl (Windows) eller Cmd (macOS) for å velge flere tagger."
+  },
+  "Loading groups...": {
+    "da": "Indlæser grupper...",
+    "sv": "Laddar grupper...",
+    "de": "Gruppen werden geladen...",
+    "no": "Laster grupper..."
+  },
+  "Loading slideshows...": {
+    "da": "Indlæser slideshows...",
+    "sv": "Laddar slideshows...",
+    "de": "Diashows werden geladen...",
+    "no": "Laster slideshows..."
+  },
+  "No emergency slideshows": {
+    "da": "Ingen nødslideshows",
+    "sv": "Inga nöd-slideshows",
+    "de": "Keine Notfall-Diashows",
+    "no": "Ingen nød-slideshows"
+  },
+  "Open in editor": {
+    "da": "Åbn i editor",
+    "sv": "Öppna i redigeraren",
+    "de": "Im Editor öffnen",
+    "no": "Åpne i editoren"
+  },
+  "Open it in the editor to customize the layout and slides immediately.": {
+    "da": "Åbn det i editoren for at tilpasse layout og slides med det samme.",
+    "sv": "Öppna det i redigeraren för att anpassa layout och slides direkt.",
+    "de": "Öffnen Sie sie im Editor, um Layout und Folien direkt anzupassen.",
+    "no": "Åpne det i editoren for å tilpasse layout og slides med én gang."
+  },
+  "Overview of all emergency slideshows currently configured for this branch.": {
+    "da": "Oversigt over alle nødslideshows, der aktuelt er oprettet for denne afdeling.",
+    "sv": "Översikt över alla nöd-slideshows som är konfigurerade för den här avdelningen.",
+    "de": "Übersicht über alle Notfall-Diashows, die derzeit für diese Niederlassung konfiguriert sind.",
+    "no": "Oversikt over alle nød-slideshows som er konfigurert for denne avdelingen."
+  },
+  "Quick Filter": {
+    "da": "Hurtigfilter",
+    "sv": "Snabbfilter",
+    "de": "Schnellfilter",
+    "no": "Hurtigfilter"
+  },
+  "Refresh": {
+    "da": "Opdater",
+    "sv": "Uppdatera",
+    "de": "Aktualisieren",
+    "no": "Oppdater"
+  },
+  "Reload": {
+    "da": "Genindlæs",
+    "sv": "Ladda om",
+    "de": "Neu laden",
+    "no": "Last inn på nytt"
+  },
+  "Search by group name or aspect ratio": {
+    "da": "Søg efter gruppenavn eller størrelsesforhold",
+    "sv": "Sök efter gruppnamn eller bildförhållande",
+    "de": "Nach Gruppenname oder Seitenverhältnis suchen",
+    "no": "Søk etter gruppenavn eller størrelsesforhold"
+  },
+  "Search by name or aspect ratio": {
+    "da": "Søg efter navn eller størrelsesforhold",
+    "sv": "Sök efter namn eller bildförhållande",
+    "de": "Nach Name oder Seitenverhältnis suchen",
+    "no": "Søk etter navn eller størrelsesforhold"
+  },
+  "Select Display Groups": {
+    "da": "Vælg skærmgrupper",
+    "sv": "Välj skärmgrupper",
+    "de": "Anzeigegruppen auswählen",
+    "no": "Velg skjermgrupper"
+  },
+  "Select Slideshow": {
+    "da": "Vælg slideshow",
+    "sv": "Välj slideshow",
+    "de": "Diashow auswählen",
+    "no": "Velg slideshow"
+  },
+  "The slideshow": {
+    "da": "Slideshowet",
+    "sv": "Slideshowet",
+    "de": "Die Diashow",
+    "no": "Slideshowet"
+  },
+  "was created successfully.": {
+    "da": "blev oprettet.",
+    "sv": "skapades.",
+    "de": "wurde erfolgreich erstellt.",
+    "no": "ble opprettet."
+  },
+  "Emergency slideshows are listed on this page, where they can be activated for one or more display groups.": {
+    "da": "Nødslideshows vises i listen på denne side, hvor de kan aktiveres for én eller flere skærmgrupper.",
+    "sv": "Nöd-slideshows visas i listan på den här sidan, där de kan aktiveras för en eller flera skärmgrupper.",
+    "de": "Notfall-Diashows werden in der Liste auf dieser Seite angezeigt, wo sie für eine oder mehrere Anzeigegruppen aktiviert werden können.",
+    "no": "Nød-slideshows vises i listen på denne siden, hvor de kan aktiveres for én eller flere skjermgrupper."
   }
 }
