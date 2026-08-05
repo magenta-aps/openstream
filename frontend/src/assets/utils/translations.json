@@ -7973,6 +7973,12 @@
     "de": "Organisation (geteilt)",
     "no": "Organisasjon (delt)"
   },
+  "Shared Assets": {
+    "da": "Delte filer",
+    "sv": "Delade filer",
+    "de": "Geteilte Dateien",
+    "no": "Delte filer"
+  },
   "Show shared (global) media": {
     "da": "Vis delte (globale) medier",
     "sv": "Visa delade (globala) media",
