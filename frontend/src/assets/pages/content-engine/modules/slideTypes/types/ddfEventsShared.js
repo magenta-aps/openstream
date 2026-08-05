@@ -13,6 +13,8 @@ import {
   normalizeEventId,
   normalizePriceValue,
   isEventFree,
+  buildLibraryMatchSet,
+  getEventVenue,
   getEventPrice,
   getEventIdCandidates,
 } from "../../../../../utils/ddfEventUtils.js";
@@ -93,7 +95,7 @@ export const DDFEventsSharedMixin = {
       headers["Content-Type"] = "application/json";
 
       const response = await fetch(
-        `${BASE_URL}/api/ddf/options?include_categories=true`,
+        `${BASE_URL}/api/ddf/options?include_categories=true&include_locations=true`,
         { method: "GET", headers },
       );
 
@@ -129,6 +131,7 @@ export const DDFEventsSharedMixin = {
           start: "",
           formattedStart: "",
           location: "",
+          venue: "",
           libraries: [],
           categories: [],
           url: "",
@@ -265,6 +268,29 @@ export const DDFEventsSharedMixin = {
     return false;
   },
 
+  /**
+   * Whether a manually-selected event is held at this venue. Mirrors
+   * libraryHasSelectedEvents: unchecking the venue would stop the event from
+   * being re-fetched, so it would quietly disappear from the selection.
+   */
+  locationHasSelectedEvents(venueName) {
+    if (
+      !venueName ||
+      !(this.manualSelectedEvents instanceof Map) ||
+      this.manualSelectedEvents.size === 0
+    ) {
+      return false;
+    }
+
+    const normalizedVenue = venueName.toLowerCase().trim();
+    for (const meta of this.manualSelectedEvents.values()) {
+      if (typeof meta?.venue !== "string") continue;
+      if (meta.venue.toLowerCase().trim() === normalizedVenue) return true;
+    }
+
+    return false;
+  },
+
   refreshLibraryCheckboxStates() {
     const container = document.getElementById("libraryCheckboxContainer");
     if (!container) return;
@@ -307,6 +333,30 @@ export const DDFEventsSharedMixin = {
       } else if (existingHelpText) {
         existingHelpText.remove();
       }
+    });
+
+    this.refreshLocationCheckboxStates();
+  },
+
+  refreshLocationCheckboxStates() {
+    const container = document.getElementById("locationCheckboxContainer");
+    if (!container) return;
+
+    const checkboxes = container.querySelectorAll(
+      'input[type="checkbox"]:not([data-select-all="true"])',
+    );
+
+    checkboxes.forEach((checkbox) => {
+      const venueName = checkbox.dataset.label;
+      if (!venueName) return;
+
+      const shouldDisable =
+        this.locationHasSelectedEvents(venueName) && checkbox.checked;
+
+      checkbox.disabled = shouldDisable;
+      checkbox.title = shouldDisable
+        ? gettext("Cannot deselect - venue contains selected events")
+        : "";
     });
   },
 
@@ -456,6 +506,7 @@ export const DDFEventsSharedMixin = {
             start: "",
             formattedStart: "",
             location: "",
+            venue: "",
             libraries: [],
             categories: [],
             url: "",
@@ -657,6 +708,69 @@ export const DDFEventsSharedMixin = {
     });
   },
 
+  /**
+   * Render the off-site venue checkboxes. The venue list is derived from the
+   * events currently returned by the API — there is no endpoint for it — so a
+   * venue that is already selected but no longer present is kept in the list,
+   * otherwise saving the slide would silently drop it.
+   */
+  updateLocationOptions(selectedMunicipality, selectedLocations = []) {
+    const selectedList = Array.isArray(selectedLocations)
+      ? selectedLocations
+      : selectedLocations
+        ? [selectedLocations]
+        : [];
+
+    this._renderCheckboxOptions({
+      idPrefix: "location",
+      selectAllId: "locationSelectAll",
+      checkboxIdPrefix: "location-checkbox",
+      selectedMunicipality,
+      selectedValues: selectedList,
+      getItems: (municipalityData) => {
+        const available = municipalityData?.locations || [];
+        const known = new Set(
+          available.map((name) => String(name).toLowerCase().trim()),
+        );
+        const missing = selectedList
+          .map((name) => String(name).trim())
+          .filter((name) => name.length > 0 && !known.has(name.toLowerCase()));
+        return [...available, ...missing];
+      },
+      selectPrompt: gettext("Select a municipality to load venues."),
+      emptyMessage: gettext(
+        "No events at other venues are available for the selected municipality.",
+      ),
+      decorateItem: ({ input, label, name }) => {
+        const shouldDisable =
+          this.locationHasSelectedEvents(name) && input.checked;
+        input.disabled = shouldDisable;
+        input.title = shouldDisable
+          ? gettext("Cannot deselect - venue contains selected events")
+          : "";
+
+        const available =
+          this.currentLibrariesData?.[selectedMunicipality]?.locations || [];
+        const isAvailable = available.some(
+          (item) =>
+            String(item).toLowerCase().trim() === name.toLowerCase().trim(),
+        );
+        if (isAvailable) return;
+
+        // Selected but absent from the current events — flag it rather than
+        // dropping it, so the user can decide whether to keep it.
+        if (!shouldDisable) {
+          input.title = gettext("This venue has no events right now.");
+        }
+        label.classList.add("text-muted");
+        label.textContent = `${name} (${gettext("no events right now")})`;
+      },
+      onComplete: () => {
+        this.syncLocationSelectAllState();
+      },
+    });
+  },
+
   setSelectAllControlState(selectAllId, options = {}) {
     const control = document.getElementById(selectAllId);
     const wrapper = document.getElementById(`${selectAllId}Wrapper`);
@@ -720,6 +834,13 @@ export const DDFEventsSharedMixin = {
     this.syncSelectAllState({
       selectAllId: "categorySelectAll",
       checkboxSelector: '#categoryCheckboxGrid input[type="checkbox"]',
+    });
+  },
+
+  syncLocationSelectAllState() {
+    this.syncSelectAllState({
+      selectAllId: "locationSelectAll",
+      checkboxSelector: '#locationCheckboxGrid input[type="checkbox"]',
     });
   },
 
@@ -880,6 +1001,7 @@ export const DDFEventsSharedMixin = {
         : [];
     return {
       libraries: toCleanList(config.libraries),
+      locations: toCleanList(config.locations),
       categories: toCleanList(config.categories),
     };
   },
@@ -921,7 +1043,14 @@ export const DDFEventsSharedMixin = {
   },
 
   /** Build the events API query params from the resolved preview config. */
-  buildPreviewParams(kommune, config, selectionMode, libraries, categories) {
+  buildPreviewParams(
+    kommune,
+    config,
+    selectionMode,
+    libraries,
+    categories,
+    locations = [],
+  ) {
     const params = new URLSearchParams();
     params.set("kommune", kommune);
 
@@ -936,14 +1065,24 @@ export const DDFEventsSharedMixin = {
       }
     }
 
-    const joinedLibraries = libraries.join(",");
-    params.set("libraries", joinedLibraries);
-    params.set("branches", joinedLibraries);
-    params.set("library", libraries[0]);
+    // Only send the library params when something is actually selected: an
+    // empty list would reach the backend as the literal "undefined" and be
+    // rejected as an unknown library. One parameter per library, since a branch
+    // name can contain a comma.
+    if (libraries.length > 0) {
+      libraries.forEach((library) => {
+        params.append("libraries", library);
+        params.append("branches", library);
+      });
+      params.set("library", libraries[0]);
+    }
+
+    // One parameter per venue: the names are free text and often contain a
+    // comma, which a joined value would be split on.
+    locations.forEach((location) => params.append("locations", location));
 
     if (categories.length > 0) {
-      const joinedCategories = categories.join(",");
-      params.set("categories", joinedCategories);
+      categories.forEach((category) => params.append("categories", category));
       params.set("category", categories[0]);
     }
 
@@ -962,7 +1101,7 @@ export const DDFEventsSharedMixin = {
    * appear even when outside the current filters). Returns null when there are
    * no manual selections.
    */
-  fetchManualSelectedEvents(kommune, libraries, signal) {
+  fetchManualSelectedEvents(kommune, libraries, signal, locations = []) {
     if (
       !(this.manualSelectedEvents instanceof Map) ||
       this.manualSelectedEvents.size === 0
@@ -978,7 +1117,12 @@ export const DDFEventsSharedMixin = {
 
     const selectedParams = new URLSearchParams();
     selectedParams.set("kommune", kommune);
-    selectedParams.set("libraries", libraries.join(","));
+    libraries.forEach((library) => selectedParams.append("libraries", library));
+    // Without the venues, an already-selected event held away from a library
+    // would not come back and would silently drop out of the selection.
+    locations.forEach((location) =>
+      selectedParams.append("locations", location),
+    );
     selectedParams.set("eventIds", selectedEventIds.join(","));
     selectedParams.set("selectionMode", "manual");
 
@@ -1032,7 +1176,8 @@ export const DDFEventsSharedMixin = {
     const config = this.extractFormData();
     const kommune = (config.kommune || "").trim();
     const selectionMode = config.selectionMode || this.getSelectionMode();
-    const { libraries, categories } = this.normalizePreviewLists(config);
+    const { libraries, categories, locations } =
+      this.normalizePreviewLists(config);
 
     if (!kommune) {
       this.renderPreviewMessage(
@@ -1041,9 +1186,9 @@ export const DDFEventsSharedMixin = {
       return;
     }
 
-    if (libraries.length === 0) {
+    if (libraries.length === 0 && locations.length === 0) {
       this.renderPreviewMessage(
-        gettext("Select at least one library to preview events."),
+        gettext("Select at least one library or venue to preview events."),
       );
       return;
     }
@@ -1054,6 +1199,7 @@ export const DDFEventsSharedMixin = {
       selectionMode,
       libraries,
       categories,
+      locations,
     );
 
     if (this.previewAbortController) {
@@ -1069,6 +1215,7 @@ export const DDFEventsSharedMixin = {
             kommune,
             libraries,
             this.previewAbortController.signal,
+            locations,
           )
         : null;
 
@@ -1112,7 +1259,11 @@ export const DDFEventsSharedMixin = {
       candidateValues.push(...event.branches);
     }
     if (event?.branch) candidateValues.push(event.branch);
-    if (event?.address?.location) candidateValues.push(event.address.location);
+    // An off-site venue can name a library too (branch-less events often carry
+    // the library name here), but the room in `address.location` never does.
+    if (event?.address?.locationAdditional) {
+      candidateValues.push(event.address.locationAdditional);
+    }
     if (event?.location) candidateValues.push(event.location);
     if (event?.venue_name) candidateValues.push(event.venue_name);
 
@@ -1192,8 +1343,8 @@ export const DDFEventsSharedMixin = {
       libraryLookup,
     );
 
+    const venue = getEventVenue(event);
     const fallbackLocation =
-      event?.address?.location ||
       event?.address?.street ||
       event?.location ||
       event?.venue_name ||
@@ -1213,10 +1364,8 @@ export const DDFEventsSharedMixin = {
       subtitle: event?.subtitle || "",
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
-      location:
-        libraryMatches.length > 0
-          ? libraryMatches.join(", ")
-          : fallbackLocation,
+      location: venue || fallbackLocation,
+      venue,
       libraries: libraryMatches,
       categories,
       url: event?.url || "",
@@ -1230,12 +1379,18 @@ export const DDFEventsSharedMixin = {
 
     const requiredFields = {
       municipality: data.kommune,
-      libraries: data.libraries.join(","),
     };
     const labels = {
       municipality: "municipality",
-      libraries: "library",
     };
+
+    // The slide needs at least one place to draw events from. A library is the
+    // usual choice, but selected venues are a valid source on their own —
+    // events held away from a library often carry no branch at all.
+    if (!Array.isArray(data.locations) || data.locations.length === 0) {
+      requiredFields.libraries = data.libraries.join(",");
+      labels.libraries = "library or venue";
+    }
 
     if (data.selectionMode === "manual") {
       requiredFields.events = data.selectedEventIds.join(",");
@@ -1269,6 +1424,17 @@ export const DDFEventsSharedMixin = {
       .map((input) => String(input.value).toLowerCase().trim())
       .filter((value) => value.length > 0);
 
+    // Venue labels are free text, so the original casing is kept as the value
+    // and only lower-cased for comparison.
+    const selectedLocations = Array.from(
+      document.querySelectorAll(
+        '#locationCheckboxContainer input[type="checkbox"]:checked',
+      ),
+    )
+      .filter((input) => input.dataset.selectAll !== "true")
+      .map((input) => String(input.dataset.label || input.value).trim())
+      .filter((value) => value.length > 0);
+
     const selectedEventIds =
       this.manualSelectedEvents instanceof Map
         ? Array.from(this.manualSelectedEvents.values())
@@ -1280,6 +1446,7 @@ export const DDFEventsSharedMixin = {
     return {
       kommune: getElementValue("kommuneSelect"),
       libraries: selectedLibraries,
+      locations: selectedLocations,
       categories: selectedCategories,
       days: selectionMode === "manual" ? "0" : getElementValue("nrOfDaysInput"),
       showFreeEvents: getElementChecked("showFreeEvents"),
@@ -1294,11 +1461,13 @@ export const DDFEventsSharedMixin = {
     kommuneSelect,
     libraryContainer,
     categoryContainer,
+    locationContainer,
     previewList,
   }) {
     this._attachKommuneListeners({ signal, kommuneSelect });
     this._attachLibraryContainerListeners({ signal, libraryContainer });
     this._attachCategoryContainerListeners({ signal, categoryContainer });
+    this._attachLocationContainerListeners({ signal, locationContainer });
     this._attachSelectAllListeners({ signal });
     this._attachModeListeners({ signal });
     this._attachFilterListeners({ signal });
@@ -1311,6 +1480,7 @@ export const DDFEventsSharedMixin = {
       (event) => {
         this.updateLibraryOptions(event.target.value, []);
         this.updateCategoryOptions(event.target.value, []);
+        this.updateLocationOptions(event.target.value, []);
 
         if (this.getSelectionMode() === "manual") {
           this.clearManualSelection();
@@ -1383,6 +1553,23 @@ export const DDFEventsSharedMixin = {
     );
   },
 
+  _attachLocationContainerListeners({ signal, locationContainer }) {
+    locationContainer?.addEventListener(
+      "change",
+      (event) => {
+        if (
+          event?.target instanceof HTMLInputElement &&
+          event.target.type === "checkbox"
+        ) {
+          if (event.target.dataset.selectAll === "true") return;
+          this.syncLocationSelectAllState();
+          this.schedulePreviewRefresh(100);
+        }
+      },
+      { signal },
+    );
+  },
+
   _attachSelectAllListeners({ signal }) {
     document.getElementById("librarySelectAll")?.addEventListener(
       "change",
@@ -1411,6 +1598,22 @@ export const DDFEventsSharedMixin = {
           checked: target.checked,
         });
         this.syncCategorySelectAllState();
+        this.schedulePreviewRefresh(0);
+      },
+      { signal },
+    );
+
+    document.getElementById("locationSelectAll")?.addEventListener(
+      "change",
+      (event) => {
+        const target = event?.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        this.applySelectAll({
+          selectAllId: "locationSelectAll",
+          checkboxSelector: '#locationCheckboxGrid input[type="checkbox"]',
+          checked: target.checked,
+        });
+        this.syncLocationSelectAllState();
         this.schedulePreviewRefresh(0);
       },
       { signal },
@@ -1593,8 +1796,10 @@ export const DDFEventsSharedMixin = {
     this.populateMunicipalityOptions(config.kommune);
     this.updateLibraryOptions(config.kommune, config.libraries);
     this.updateCategoryOptions(config.kommune, config.categories);
+    this.updateLocationOptions(config.kommune, config.locations);
     this.syncLibrarySelectAllState();
     this.syncCategorySelectAllState();
+    this.syncLocationSelectAllState();
 
     this.setElementValue("nrOfDaysInput", config.days);
   },
@@ -1631,6 +1836,9 @@ export const DDFEventsSharedMixin = {
     const categoryContainer = document.getElementById(
       "categoryCheckboxContainer",
     );
+    const locationContainer = document.getElementById(
+      "locationCheckboxContainer",
+    );
     const previewList = document.getElementById("eventPreviewList");
 
     if (
@@ -1652,6 +1860,7 @@ export const DDFEventsSharedMixin = {
       kommuneSelect,
       libraryContainer,
       categoryContainer,
+      locationContainer,
       previewList,
     });
 
@@ -1710,6 +1919,7 @@ export const DDFEventsSharedMixin = {
       config: {
         ...config,
         libraries: Array.isArray(config.libraries) ? config.libraries : [],
+        locations: Array.isArray(config.locations) ? config.locations : [],
         categories: Array.isArray(config.categories) ? config.categories : [],
       },
       integrationName,
@@ -1781,11 +1991,7 @@ export const DDFEventsSharedMixin = {
 
     status.textContent = `${events.length} ${gettext("results")}`;
 
-    const selectedLibrarySet = new Set(
-      (selectedLibraries || []).map((library) =>
-        String(library).toLowerCase().trim(),
-      ),
-    );
+    const selectedLibrarySet = buildLibraryMatchSet(selectedLibraries);
     const selectedCategorySet = new Set(
       (selectedCategories || []).map((category) =>
         String(category).toLowerCase().trim(),
@@ -1910,31 +2116,18 @@ export const DDFEventsSharedMixin = {
   // Assemble the meta line parts (start date, library/location, categories,
   // price) for a preview event.
   _buildPreviewMetaParts(event, context) {
-    const {
-      selectedLibrarySet,
-      libraryLookup,
-      selectedCategorySet,
-      categoryLookup,
-    } = context;
+    const { selectedLibrarySet, selectedCategorySet, categoryLookup } = context;
     const metaParts = [];
 
     const startDate = this.formatDateTime(event?.date_time?.start);
     if (startDate) metaParts.push(startDate);
 
-    const libraryMatches = this.getEventLibraryMatches(
-      event,
-      selectedLibrarySet,
-      libraryLookup,
-    );
-    if (libraryMatches.length > 0) {
-      metaParts.push(libraryMatches.join(", "));
+    const venue = getEventVenue(event, selectedLibrarySet);
+    if (venue) {
+      metaParts.push(venue);
     } else {
       const fallbackLocation =
-        event?.address?.location ||
-        event?.address?.street ||
-        event?.location ||
-        event?.venue_name ||
-        "";
+        event?.address?.street || event?.location || event?.venue_name || "";
       if (fallbackLocation) metaParts.push(fallbackLocation);
     }
 

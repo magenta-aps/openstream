@@ -1,38 +1,47 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams } from "../../utils/utils";
+import { queryParams, queryParamsAll } from "../../utils/utils";
 import {
   buildSlideTypeAuthHeaders,
   parseSelectedEventIds,
 } from "../shared/slideTypeCommon.js";
-import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
+import {
+  buildLibraryMatchSet,
+  fetchDdfEvents,
+  getEventVenue,
+  getEventPrice,
+} from "../../utils/ddfEventUtils.js";
 import QRCode from "qrcode";
 
-// Parse config from query parameters
+// Parse config from query parameters.
+// Library names arrive as repeated parameters and are kept intact — a branch
+// name can contain a comma ("Biblioteksvogne, servicepunkter og bogbilen"), so
+// splitting here would send the API two fragments that match nothing.
 const parsedLibraries = (() => {
-  const primary = queryParams.libraries || queryParams.branches;
-  if (primary) {
-    return primary
-      .split(",")
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0);
-  }
-
-  const fallback = queryParams.library;
-  return fallback ? [fallback.trim()] : [];
+  const primary = queryParamsAll.libraries?.length
+    ? queryParamsAll.libraries
+    : queryParamsAll.branches || [];
+  const values = primary.length > 0 ? primary : queryParamsAll.library || [];
+  return values
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
 })();
 
+// Repeated parameters as well, for the same reason and to stay symmetric with
+// the library list.
 const parsedCategories = (() => {
-  if (queryParams.categories) {
-    return queryParams.categories
-      .split(",")
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0);
-  }
-
-  const fallback = queryParams.category;
-  return fallback ? [fallback.trim()] : [];
+  const values = queryParamsAll.categories?.length
+    ? queryParamsAll.categories
+    : queryParamsAll.category || [];
+  return values
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
 })();
+
+// Venue names can contain commas, so they arrive as repeated parameters.
+const parsedLocations = (queryParamsAll.locations || [])
+  .map((value) => value.trim())
+  .filter((value) => value.length > 0);
 
 const parsedEventIds = parseSelectedEventIds();
 
@@ -45,6 +54,7 @@ const config = {
   kommune: queryParams.kommune || "",
   libraries: parsedLibraries,
   library: parsedLibraries[0] || queryParams.library || "",
+  locations: parsedLocations,
   categories: parsedCategories,
   category: parsedCategories[0] || queryParams.category || "",
   days: selectionMode === "manual" ? "0" : queryParams.days || "7",
@@ -82,20 +92,16 @@ async function fetchEvents() {
   }
 
   const events = await fetchDdfEvents({ baseUrl, headers, ...config });
-  if (!events) return;
-
-  displayEventsInCarousel(events);
+  // A null result means the request itself failed. Fall through to the empty
+  // state rather than leaving the slide blank with no explanation.
+  displayEventsInCarousel(events || []);
 }
 
 function displayEventsInCarousel(events) {
   const carouselInner = document.getElementById("carouselInner");
   carouselInner.innerHTML = "";
 
-  const selectedLibrarySet = new Set(
-    (config.libraries || [])
-      .map((library) => library.toLowerCase().trim())
-      .filter((library) => library.length > 0),
-  );
+  const selectedLibrarySet = buildLibraryMatchSet(config.libraries);
   if (events.length === 0) {
     let emptyMessage = "No events found";
     if (config.selectionMode === "manual") {
@@ -148,35 +154,19 @@ function formatEventDateTime(event) {
 }
 
 /**
- * Build the location markup for an event: the branch list (filtered to the
- * selected libraries) combined with the address sub-location, honoring the
- * showLocation toggle.
+ * Build the location markup for an event: the venue (an off-site location, or
+ * the branch list filtered to the selected libraries), honoring the
+ * showLocation toggle. Falls back to the street when the event carries no
+ * venue at all.
  */
 function buildEventLocationMarkup(event, selectedLibrarySet) {
-  let branches = "";
-  if (Array.isArray(event.branches) && event.branches.length > 0) {
-    const filteredBranches =
-      selectedLibrarySet.size > 0
-        ? event.branches.filter((branch) =>
-            selectedLibrarySet.has(String(branch).toLowerCase()),
-          )
-        : event.branches;
-    branches = filteredBranches.join(", ");
-  }
+  if (!config.showLocation) return "";
 
-  // Show general location (e.g. library/branch) and the specific sub-location if available
-  const generalLocation = branches;
-  const subLocation = event.address
-    ? event.address.location || event.address.street || ""
-    : "";
-  const locationDisplay = !config.showLocation
-    ? ""
-    : generalLocation && subLocation
-      ? ` &nbsp;|&nbsp; ${generalLocation}`
-      : generalLocation || subLocation;
-  return locationDisplay
-    ? `<span class="event-location">${locationDisplay}</span>`
-    : "";
+  const location =
+    getEventVenue(event, selectedLibrarySet) ||
+    String(event.address?.street || "").trim();
+
+  return location ? `<span class="event-location">${location}</span>` : "";
 }
 
 /**

@@ -108,6 +108,69 @@ export function getEventPrice(
   return `${formattedPrice} ${currency}`;
 }
 
+function trimmedText(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).trim();
+}
+
+/**
+ * The place an event is held, and the only location text the slides show.
+ *
+ * This mirrors the libraries' own event overviews exactly: they print
+ * `address.locationAdditional` when it is set and the branch name otherwise,
+ * on a single line. `address.location` is deliberately not part of it — on
+ * their pages it appears only in an unlabelled row on the event detail page,
+ * and the values are a grab bag of rooms ("Foredragssalen"), street addresses
+ * ("Wagnersvej 19, 2450 København SV.") and verbatim repeats of the venue
+ * ("Glashjørnet, Hovedbiblioteket"), so appending it produced stuttered lines
+ * like "Caféhaven, Caféhaven".
+ *
+ * Branches are narrowed to `selectedLibraries` when a selection is active.
+ */
+export function getEventVenue(event, selectedLibraries) {
+  const additional = trimmedText(event?.address?.locationAdditional);
+  if (additional) return additional;
+
+  const branches = Array.isArray(event?.branches) ? event.branches : [];
+  // Branch names occasionally carry stray whitespace in the API data, so trim
+  // before comparing them against the selected libraries.
+  const names = branches.map(trimmedText).filter(Boolean);
+  const selected =
+    selectedLibraries && selectedLibraries.size > 0
+      ? names.filter((name) => selectedLibraries.has(name.toLowerCase()))
+      : names;
+
+  // The API has already filtered the events down to the selected libraries, so
+  // narrowing to nothing means the two sides disagree on how a name was split
+  // — show the real branch rather than an empty location line.
+  return (selected.length > 0 ? selected : names).join(", ");
+}
+
+/**
+ * Set used to narrow an event's branches to the libraries a slide selected.
+ *
+ * Entries are matched case-insensitively, and each value contributes both
+ * itself and its comma-separated pieces: a branch name may contain a comma
+ * ("Biblioteksvogne, servicepunkter og bogbilen"), so callers that kept such a
+ * value intact and older callers that split it both match.
+ */
+export function buildLibraryMatchSet(libraries) {
+  const set = new Set();
+
+  for (const library of Array.isArray(libraries) ? libraries : []) {
+    const whole = trimmedText(library).toLowerCase();
+    if (!whole) continue;
+
+    set.add(whole);
+    for (const piece of whole.split(",")) {
+      const trimmed = piece.trim();
+      if (trimmed) set.add(trimmed);
+    }
+  }
+
+  return set;
+}
+
 export function getEventIdCandidates(event) {
   const candidates = [];
   if (!event || typeof event !== "object") return candidates;
@@ -199,6 +262,7 @@ export async function fetchDdfEvents({
   days,
   libraries = [],
   library = "",
+  locations = [],
   categories = [],
   category = "",
   selectionMode = "automatic",
@@ -217,16 +281,28 @@ export async function fetchDdfEvents({
       .map((lib) => lib.toLowerCase().trim())
       .filter((lib) => lib.length > 0);
     if (normalizedLibraries.length > 0) {
-      const libraryList = normalizedLibraries.join(",");
-      params.set("libraries", libraryList);
-      // Retain backward compatibility with earlier API versions.
-      params.set("branches", libraryList);
+      // One parameter per library rather than a comma-joined value: a branch
+      // name can contain a comma, which the API would otherwise split on.
+      normalizedLibraries.forEach((name) => {
+        params.append("libraries", name);
+        // Retain backward compatibility with earlier API versions.
+        params.append("branches", name);
+      });
       params.set("library", normalizedLibraries[0]);
     } else if (library) {
       const normalizedLibrary = library.toLowerCase().trim();
       params.set("library", normalizedLibrary);
       params.set("branches", normalizedLibrary);
     }
+
+    // Selected off-site venues are additive: they widen the result set beyond
+    // the selected libraries rather than narrowing it. Venue names are free
+    // text and often contain a comma, so each one is sent as its own
+    // parameter instead of being joined into a single value.
+    locations
+      .map((location) => String(location).toLowerCase().trim())
+      .filter((location) => location.length > 0)
+      .forEach((location) => params.append("locations", location));
 
     // In automatic mode, apply category filtering
     // In manual mode, don't filter by categories - show all selected events

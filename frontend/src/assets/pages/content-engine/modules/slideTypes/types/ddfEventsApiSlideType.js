@@ -32,7 +32,9 @@ function _normalizeConfigList(plural, singular) {
  */
 function _applyListParams(params, pluralKey, singularKey, list, legacyValue) {
   if (list.length > 0) {
-    params[pluralKey] = list.join(",");
+    // An array becomes one parameter per entry, so entries containing a comma
+    // (branch names do) survive the round trip.
+    params[pluralKey] = list;
     params[singularKey] = list[0];
   } else if (legacyValue) {
     params[singularKey] = legacyValue;
@@ -96,6 +98,7 @@ export const DDFEventsApiSlideType = {
       kommune: config.kommune || "",
       libraries: normalizedLibraries,
       library: normalizedLibraries[0] || config.library || "",
+      locations: Array.isArray(config.locations) ? config.locations : [],
       categories: normalizedCategories,
       category: normalizedCategories[0] || config.category || "",
       days: config.days || "",
@@ -213,6 +216,14 @@ export const DDFEventsApiSlideType = {
     );
 
     _applyListParams(params, "libraries", "library", libraries, config.library);
+
+    // Passed as an array so generateSlideUrl emits one parameter per venue;
+    // venue names frequently contain a comma.
+    const locations = Array.isArray(config.locations) ? config.locations : [];
+    if (locations.length > 0) {
+      params.locations = locations;
+    }
+
     _applyListParams(
       params,
       "categories",
