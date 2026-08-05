@@ -114,7 +114,17 @@ export function generateSlideUrl(
   slideTypeName = "Slide",
 ) {
   try {
-    const urlParams = new URLSearchParams(params);
+    const urlParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null) continue;
+      // Array values are appended as repeated parameters rather than joined,
+      // so entries containing a comma survive the round trip.
+      if (Array.isArray(value)) {
+        value.forEach((item) => urlParams.append(key, String(item)));
+      } else {
+        urlParams.append(key, String(value));
+      }
+    }
     return `${templatePath}?${urlParams.toString()}`;
   } catch (error) {
     console.error(`Error generating ${slideTypeName} slide URL:`, error);

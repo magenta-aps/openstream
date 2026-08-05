@@ -24,6 +24,7 @@ from app.permissions import (
 )
 from app.utils import (
     _normalize_text,
+    get_event_location_additional,
 )
 from app.views.auth import TokenOrAPIKeyMixin
 from app.services import (
@@ -31,6 +32,7 @@ from app.services import (
     DDFEventFetchError,
     fetch_cached_ddf_events,
     get_cached_ddf_categories,
+    get_cached_ddf_locations,
     fetch_speedadmin_data,
     winkas_cache,
     fetch_kmd_data,
@@ -64,14 +66,15 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        include_categories_param = request.query_params.get(
-            "include_categories", "false"
-        )
-        include_categories = include_categories_param.lower() in {
-            "true",
-            "1",
-            "yes",
-        }
+        def _is_truthy(param_name):
+            return request.query_params.get(param_name, "false").lower() in {
+                "true",
+                "1",
+                "yes",
+            }
+
+        include_categories = _is_truthy("include_categories")
+        include_locations = _is_truthy("include_locations")
 
         requested_kommune = request.query_params.get("kommune")
 
@@ -95,8 +98,8 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
         for kommune_name in kommuner:
             kommune_data = copy.deepcopy(DDF_KOMMUNER[kommune_name])
 
-            if include_categories:
-                categories = []
+            if include_categories or include_locations:
+                events = None
                 try:
                     events = fetch_cached_ddf_events(kommune_name)
                 except DDFEventFetchError as error:
@@ -113,10 +116,20 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
                             },
                             status=error.status_code,
                         )
-                else:
-                    categories = get_cached_ddf_categories(kommune_name, events)
 
-                kommune_data["categories"] = categories
+                if include_categories:
+                    kommune_data["categories"] = (
+                        get_cached_ddf_categories(kommune_name, events)
+                        if events is not None
+                        else []
+                    )
+
+                if include_locations:
+                    kommune_data["locations"] = (
+                        get_cached_ddf_locations(kommune_name, events)
+                        if events is not None
+                        else []
+                    )
 
             response_kommuner[kommune_name] = kommune_data
 
@@ -179,24 +192,36 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
             if normalized_library:
                 available_libraries[normalized_library] = library
 
-        def _parse_multi_value_param(param_name):
+        def _parse_multi_value_param(param_name, known_names=None):
             values = []
             raw_values = request.query_params.getlist(param_name)
             for raw_value in raw_values:
                 if not raw_value:
                     continue
+                # A name may contain a comma itself — the Aalborg branch
+                # "Biblioteksvogne, servicepunkter og bogbilen" does — so try
+                # the whole value against the known names before splitting it,
+                # or it would break into two fragments that match nothing.
+                candidate = raw_value.strip()
+                if known_names and _normalize_text(candidate) in known_names:
+                    values.append(candidate)
+                    continue
                 # Allow comma-separated lists as well as repeated parameters.
                 split_values = [
-                    item.strip() for item in raw_value.split(",") if item.strip()
+                    item.strip() for item in candidate.split(",") if item.strip()
                 ]
                 values.extend(split_values)
             return values
 
-        selected_libraries = _parse_multi_value_param("libraries")
+        selected_libraries = _parse_multi_value_param("libraries", available_libraries)
         if not selected_libraries:
-            selected_libraries = _parse_multi_value_param("branches")
+            selected_libraries = _parse_multi_value_param(
+                "branches", available_libraries
+            )
         if not selected_libraries:
-            selected_libraries = _parse_multi_value_param("library")
+            selected_libraries = _parse_multi_value_param(
+                "library", available_libraries
+            )
 
         normalized_libraries = set()
         for requested_library in selected_libraries:
@@ -214,6 +239,18 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Off-site venues are free text typed by library staff, so there is no
+        # authoritative list to validate against — a venue that currently has no
+        # events simply matches nothing and the slide renders its empty state.
+        #
+        # They are read as repeated parameters and never split on commas:
+        # names such as "Fredericia Bibliotek, 2. sal" contain one.
+        normalized_locations = {
+            _normalize_text(value)
+            for value in request.query_params.getlist("locations")
+            if _normalize_text(value)
+        }
+
         try:
             valid_events = fetch_cached_ddf_events(kommune)
         except DDFEventFetchError as error:
@@ -225,9 +262,13 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
             if normalized_category:
                 available_categories[normalized_category] = category
 
-        selected_categories = _parse_multi_value_param("categories")
+        selected_categories = _parse_multi_value_param(
+            "categories", available_categories
+        )
         if not selected_categories:
-            selected_categories = _parse_multi_value_param("category")
+            selected_categories = _parse_multi_value_param(
+                "category", available_categories
+            )
 
         normalized_categories = set()
         for requested_category in selected_categories:
@@ -291,7 +332,7 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
         except Exception as e:
             pass
 
-        if normalized_libraries:
+        if normalized_libraries or normalized_locations:
 
             def _event_matches_selected_libraries(event):
                 event_branches = event.get("branches")
@@ -314,9 +355,11 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                     if normalized_branch:
                         candidate_names.add(normalized_branch)
 
-                address_location = event.get("address", {}).get("location")
-                if isinstance(address_location, (str, int, float)):
-                    normalized_branch = _normalize_text(address_location)
+                # An off-site venue replaces the branch and can name a library
+                # itself; the room in address.location never does.
+                location_additional = get_event_location_additional(event)
+                if location_additional:
+                    normalized_branch = _normalize_text(location_additional)
                     if normalized_branch:
                         candidate_names.add(normalized_branch)
 
@@ -334,10 +377,18 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
 
                 return bool(candidate_names & normalized_libraries)
 
+            def _event_matches_selected_locations(event):
+                venue = _normalize_text(get_event_location_additional(event))
+                return bool(venue) and venue in normalized_locations
+
+            # Selected venues widen the result set rather than narrowing it:
+            # branch-less events are invisible to the library filter, so an
+            # AND would make them impossible to reach.
             filtered_events = [
                 event
                 for event in filtered_events
                 if _event_matches_selected_libraries(event)
+                or _event_matches_selected_locations(event)
             ]
 
         if normalized_categories:
@@ -401,6 +452,7 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                 "libraries",
                 "library",
                 "branches",
+                "locations",
                 "categories",
                 "category",
                 "eventIds",

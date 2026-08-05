@@ -1,12 +1,17 @@
 import "./style.scss";
-import { queryParams } from "../../utils/utils";
+import { queryParams, queryParamsAll } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 import {
   buildSlideTypeAuthHeaders,
   parseSelectedEventIds,
 } from "../shared/slideTypeCommon.js";
-import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
+import {
+  buildLibraryMatchSet,
+  fetchDdfEvents,
+  getEventVenue,
+  getEventPrice,
+} from "../../utils/ddfEventUtils.js";
 
 /**
  * @typedef {Object} DomCtx
@@ -27,10 +32,10 @@ import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
  * @property {number} Ctx.scrollSpeed
  * @property {string} Ctx.selectionMode
  * @property {Array<string>} Ctx.selectedEventIds
+ * @property {Array<string>} Ctx.locations
  * @property {boolean} Ctx.showFreeEvents
  * @property {boolean} Ctx.showPaidEvents
  * @property {boolean} Ctx.showLocation
- * @property {boolean} Ctx.showSubLocation
  * @property {boolean} Ctx.showPrice
  * @property {string} Ctx.theme
  */
@@ -43,7 +48,8 @@ import { fetchDdfEvents, getEventPrice } from "../../utils/ddfEventUtils.js";
  * @property {Array<string>} DDFAPIEvent.branches
  * @property {Object} DDFAPIEvent.address
  * @property {string} DDFAPIEvent.address.street
- * @property {string} DDFAPIEvent.address.location
+ * @property {string} DDFAPIEvent.address.location free-text extra line; not shown, see getEventVenue
+ * @property {string} DDFAPIEvent.address.locationAdditional off-site venue, replaces the branch when present
  * @property {string} DDFAPIEvent.body
  * @property {Object} DDFAPIEvent.ticket_categories
  * @property {Object} DDFAPIEvent.ticket_categories.price
@@ -73,15 +79,24 @@ const ctx = {
   baseUrl: queryParams.baseUrl || BASE_URL,
   kommune: queryParams.kommune,
   days: Number(queryParams.days),
-  libraries: queryParams.libraries.split(","),
-  categories: queryParams.categories?.split(",") ?? [],
+  // Repeated parameters, kept intact: a branch name can contain a comma, and a
+  // venue-only slide carries no libraries param at all.
+  libraries: (queryParamsAll.libraries || [])
+    .map((value) => value.trim())
+    .filter(Boolean),
+  // Venue names can contain commas, so they arrive as repeated parameters.
+  locations: (queryParamsAll.locations || [])
+    .map((value) => value.trim())
+    .filter(Boolean),
+  categories: (queryParamsAll.categories || [])
+    .map((value) => value.trim())
+    .filter(Boolean),
   scrollSpeed: Number(queryParams.scrollSpeed),
   selectionMode: queryParams.selectionMode,
   selectedEventIds: parsedEventIds,
   showFreeEvents: stringToBool(queryParams.showFreeEvents),
   showPaidEvents: stringToBool(queryParams.showPaidEvents),
   showLocation: stringToBool(queryParams.showLocation),
-  showSubLocation: stringToBool(queryParams.showSubLocation),
   showPrice: stringToBool(queryParams.showPrice),
   theme: queryParams.theme || "dark",
 };
@@ -277,6 +292,7 @@ async function fetchEvents() {
     kommune: ctx.kommune,
     days: ctx.days,
     libraries: ctx.libraries,
+    locations: ctx.locations,
     categories: ctx.categories,
     selectionMode: ctx.selectionMode,
     selectedEventIds: ctx.selectedEventIds,
@@ -292,11 +308,7 @@ async function fetchEvents() {
  * @returns {DDFEvent}
  */
 function createEvent(apiEvent) {
-  const selectedLibrarySet = new Set(
-    (ctx.libraries || [])
-      .map((library) => library.toLowerCase().trim())
-      .filter((library) => library.length > 0),
-  );
+  const selectedLibrarySet = buildLibraryMatchSet(ctx.libraries);
 
   const title = apiEvent.title || "Untitled Event";
 
@@ -316,31 +328,10 @@ function createEvent(apiEvent) {
     minute: "2-digit",
   }).format(dateInstance);
 
-  let branches = "";
-  if (Array.isArray(apiEvent.branches) && apiEvent.branches.length > 0) {
-    const filteredBranches =
-      selectedLibrarySet.size > 0
-        ? apiEvent.branches.filter((branch) =>
-            selectedLibrarySet.has(String(branch).toLowerCase()),
-          )
-        : apiEvent.branches;
-    branches = filteredBranches.join(", ");
-  }
-
-  // Show general location (e.g. library/branch) and sub-location if available
-  const generalLocation = branches;
-  const subLocation =
-    !ctx.showSubLocation || !ctx.showLocation
-      ? ""
-      : apiEvent.address
-        ? apiEvent.address.location || ""
-        : "";
-
+  // The venue: an off-site location, or the branch.
   const location = !ctx.showLocation
     ? ""
-    : [generalLocation, generalLocation && subLocation]
-        .filter(Boolean)
-        .join(" - ") || "Lokation ikke angivet";
+    : getEventVenue(apiEvent, selectedLibrarySet) || "Lokation ikke angivet";
 
   const price = ctx.showPrice ? getEventPrice(apiEvent) : "";
 

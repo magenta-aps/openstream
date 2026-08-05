@@ -6191,12 +6191,6 @@
     "de": "Element auswählen, um sein Styling anzuzeigen",
     "no": "Velg et element for å se dets styling"
   },
-  "Select at least one library to preview events.": {
-    "da": "Vælg mindst ét bibliotek for at forhåndsvise begivenheder.",
-    "sv": "Välj minst ett bibliotek för att förhandsgranska evenemang.",
-    "de": "Mindestens eine Bibliothek auswählen, um Ereignisse voranschauen.",
-    "no": "Velg minst ett bibliotek for å forhåndsvise arrangementer."
-  },
   "Select display groups": {
     "da": "Vælg skærmgrupper",
     "sv": "Välj skärmgrupper",
@@ -7072,18 +7066,6 @@
     "sv": "Fel vid inläsning af formulär:",
     "de": "Fehler beim Laden des Formulars:",
     "no": "Feil ved innlasting av skjema:"
-  },
-  "Sub-location": {
-    "da": "Underlokation",
-    "sv": "Sublokation",
-    "de": "Sublokation",
-    "no": "Sublokasjon"
-  },
-  "Sub-location can only be checked if the location is checked.": {
-    "da": "Underlokation kan kun vælges, hvis lokation er valgt.",
-    "sv": "Sublokation kan endast väljas om lokationen är vald.",
-    "de": "Sublokation kann nur geprüft werden, wenn die Location geprüft ist.",
-    "no": "Sublokasjon kan kun sjekkes dersom lokasjonen er sjekket."
   },
   "Theme": {
     "da": "Tema",
@@ -8368,5 +8350,53 @@
     "sv": "Nöd-slideshows visas i listan på den här sidan, där de kan aktiveras för en eller flera skärmgrupper.",
     "de": "Notfall-Diashows werden in der Liste auf dieser Seite angezeigt, wo sie für eine oder mehrere Anzeigegruppen aktiviert werden können.",
     "no": "Nød-slideshows vises i listen på denne siden, hvor de kan aktiveres for én eller flere skjermgrupper."
+  },
+  "Include other venues:": {
+    "da": "Medtag andre steder:",
+    "sv": "Inkludera andra platser:",
+    "de": "Andere Veranstaltungsorte einbeziehen:",
+    "no": "Inkluder andre steder:"
+  },
+  "Select a municipality to load venues.": {
+    "da": "Vælg en kommune for at hente steder.",
+    "sv": "Välj en kommun för att ladda platser.",
+    "de": "Gemeinde auswählen, um Veranstaltungsorte zu laden.",
+    "no": "Velg en kommune for å laste inn steder."
+  },
+  "No events at other venues are available for the selected municipality.": {
+    "da": "Ingen arrangementer andre steder er tilgængelige for den valgte kommune.",
+    "sv": "Inga evenemang på andra platser är tillgängliga för den valda kommunen.",
+    "de": "Keine Veranstaltungen an anderen Orten für die ausgewählte Gemeinde verfügbar.",
+    "no": "Ingen arrangementer andre steder er tilgjengelige for den valgte kommunen."
+  },
+  "This venue has no events right now.": {
+    "da": "Dette sted har ingen arrangementer lige nu.",
+    "sv": "Den här platsen har inga evenemang just nu.",
+    "de": "Dieser Veranstaltungsort hat derzeit keine Veranstaltungen.",
+    "no": "Dette stedet har ingen arrangementer akkurat nå."
+  },
+  "no events right now": {
+    "da": "ingen arrangementer lige nu",
+    "sv": "inga evenemang just nu",
+    "de": "derzeit keine Veranstaltungen",
+    "no": "ingen arrangementer akkurat nå"
+  },
+  "Events held away from a library are listed by venue name and are added to the events from the libraries above. The list only shows venues used by current events, so a venue can disappear later; the slide then shows that no events were found.": {
+    "da": "Arrangementer, der holdes uden for et bibliotek, vises med stedets navn og lægges til arrangementerne fra bibliotekerne ovenfor. Listen viser kun steder, der bruges af aktuelle arrangementer, så et sted kan forsvinde senere; sliden viser så, at der ikke blev fundet nogen arrangementer.",
+    "sv": "Evenemang som hålls utanför ett bibliotek visas med platsens namn och läggs till evenemangen från biblioteken ovan. Listan visar bara platser som används av aktuella evenemang, så en plats kan försvinna senare; Slide visar då att inga evenemang hittades.",
+    "de": "Veranstaltungen außerhalb einer Bibliothek werden mit dem Namen des Veranstaltungsorts angezeigt und zu den Veranstaltungen der oben genannten Bibliotheken hinzugefügt. Die Liste zeigt nur Orte, die von aktuellen Veranstaltungen genutzt werden; ein Ort kann also später verschwinden, dann zeigt die Folie an, dass keine Veranstaltungen gefunden wurden.",
+    "no": "Arrangementer som holdes utenfor et bibliotek, vises med stedets navn og legges til arrangementene fra bibliotekene ovenfor. Listen viser bare steder som brukes av aktuelle arrangementer, så et sted kan forsvinne senere; sliden viser da at ingen arrangementer ble funnet."
+  },
+  "Cannot deselect - venue contains selected events": {
+    "da": "Kan ikke fravælge - stedet indeholder valgte begivenheder",
+    "sv": "Kan inte avmarkera – platsen innehåller valda evenemang",
+    "de": "Auswahl nicht aufhebbar – Veranstaltungsort enthält ausgewählte Ereignisse",
+    "no": "Kan ikke fjerne valget – stedet inneholder valgte arrangementer"
+  },
+  "Select at least one library or venue to preview events.": {
+    "da": "Vælg mindst ét bibliotek eller sted for at forhåndsvise begivenheder.",
+    "sv": "Välj minst ett bibliotek eller en plats för att förhandsgranska evenemang.",
+    "de": "Mindestens eine Bibliothek oder einen Veranstaltungsort auswählen, um Ereignisse voranschauen.",
+    "no": "Velg minst ett bibliotek eller sted for å forhåndsvise arrangementer."
   }
 }

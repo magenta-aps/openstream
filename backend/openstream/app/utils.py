@@ -182,6 +182,24 @@ def _normalize_text(value):
     return normalized.casefold()
 
 
+def get_event_location_additional(event):
+    """Off-site venue of a DDF event (``address.locationAdditional``).
+
+    When set it names the place the event is held instead of the branch — e.g.
+    "Fredericia Gymnasium" — so it belongs with the branch names rather than
+    with ``address.location``, which holds the room inside the venue.
+    """
+    address = event.get("address") if isinstance(event, dict) else None
+    if not isinstance(address, dict):
+        return ""
+
+    value = address.get("locationAdditional")
+    if isinstance(value, (str, int, float)):
+        return str(value).strip()
+
+    return ""
+
+
 def update_if_minutes_elapsed(minutes, last_update, update_func):
     if time.time() > last_update + 60 * minutes:
         update_func()

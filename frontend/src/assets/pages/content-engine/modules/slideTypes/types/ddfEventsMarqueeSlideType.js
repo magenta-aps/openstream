@@ -29,11 +29,11 @@ export const DDFEventsRolling = {
     return {
       kommune: config.kommune || "",
       libraries: normalizedLibraries,
+      locations: Array.isArray(config.locations) ? config.locations : [],
       categories: normalizedCategories,
       days: config.days || "",
       scrollSpeed: config.scrollSpeed || "",
       showLocation: config.showLocation !== false,
-      showSubLocation: config.showSubLocation !== false,
       ...this._getCommonConfigDefaults(config),
       theme: config.theme || "dark",
     };
@@ -63,7 +63,6 @@ export const DDFEventsRolling = {
 
     const checkboxMapping = {
       location: config.showLocation,
-      subLocation: config.showSubLocation,
       price: config.showPrice,
       showFreeEvents: config.showFreeEvents,
       showPaidEvents: config.showPaidEvents,
@@ -85,15 +84,6 @@ export const DDFEventsRolling = {
     checkboxMappingsArray.forEach(([id, checked]) => {
       this.setElementChecked(`#${id}`, checked);
     });
-
-    const locationCheckbox = document.getElementById("location");
-    if (locationCheckbox && !locationCheckbox.checked) {
-      const subLocationCheckbox = document.getElementById("subLocation");
-      if (subLocationCheckbox) {
-        subLocationCheckbox.disabled = true;
-        subLocationCheckbox.checked = false;
-      }
-    }
 
     this._populateSelectionModeControls(selectionMode);
   },
@@ -153,19 +143,6 @@ export const DDFEventsRolling = {
       },
       { signal },
     );
-
-    document.getElementById("location")?.addEventListener(
-      "change",
-      (e) => {
-        const locationIsChecked = e.target.checked;
-        const subLocation = document.getElementById("subLocation");
-        if (subLocation) {
-          if (!locationIsChecked) subLocation.checked = false;
-          subLocation.toggleAttribute("disabled", !locationIsChecked);
-        }
-      },
-      { signal },
-    );
   },
 
   extractFormData() {
@@ -175,7 +152,6 @@ export const DDFEventsRolling = {
       ...common,
       scrollSpeed: getElementValue("scroll-speed-input"),
       showLocation: getElementChecked("location"),
-      showSubLocation: getElementChecked("subLocation"),
       showPrice: getElementChecked("price"),
       theme: getElementValue("themeSelect") || "dark",
     };
@@ -196,16 +172,22 @@ export const DDFEventsRolling = {
       mode: queryParams.mode,
       scrollSpeed: config.scrollSpeed || "",
       showLocation: config.showLocation === false ? "false" : "true",
-      showSubLocation: config.showSubLocation === false ? "false" : "true",
       theme: config.theme || "dark",
     };
 
+    // These are passed as arrays so generateSlideUrl emits one parameter per
+    // entry; branch and venue names frequently contain a comma.
     if (libraries.length > 0) {
-      params.libraries = libraries.join(",");
+      params.libraries = libraries;
+    }
+
+    const locations = Array.isArray(config.locations) ? config.locations : [];
+    if (locations.length > 0) {
+      params.locations = locations;
     }
 
     if (categories.length > 0) {
-      params.categories = categories.join(",");
+      params.categories = categories;
     }
 
     if (selectionMode === "manual" && selectedEventIds.length > 0) {

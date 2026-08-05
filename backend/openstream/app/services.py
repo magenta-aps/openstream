@@ -26,6 +26,7 @@ from rest_framework import status
 from .utils import (
     CacheHandler,
     _normalize_text,
+    get_event_location_additional,
     localize_wallclock,
     make_aware_if_needed,
 )
@@ -450,6 +451,23 @@ DDF_EVENT_API_URLS = {
                 {"name": "BIBLIOTEKET Rentemestervej", "branch_id": 209},
                 {"name": "Bibliotekshuset", "branch_id": 228},
                 {"name": "Ørestad Bibliotek", "branch_id": 246},
+                {"name": "Blågårdens Bibliotek", "branch_id": 229},
+                {"name": "Brønshøj Bibliotek", "branch_id": 47},
+                {"name": "Christianshavns Bibliotek", "branch_id": 231},
+                {"name": "Husum Bibliotek", "branch_id": 232},
+                {"name": "Islands Brygge Bibliotek", "branch_id": 233},
+                {"name": "Kildevæld Kulturcenter", "branch_id": 234},
+                {"name": "Kulturstationen Vanløse", "branch_id": 235},
+                {"name": "Nørrebro Bibliotek", "branch_id": 236},
+                {"name": "Solvang Bibliotek", "branch_id": 238},
+                {"name": "Sundby Bibliotek", "branch_id": 239},
+                {"name": "Sydhavnens Bibliotek", "branch_id": 240},
+                {"name": "Tingbjerg Bibliotek\\Kulturhus", "branch_id": 241},
+                {"name": "Valby Bibliotek", "branch_id": 242},
+                {"name": "Vesterbro Bibliotek og Kulturhus", "branch_id": 243},
+                {"name": "Vigerslev Bibliotek", "branch_id": 244},
+                {"name": "Øbro Jagtvej Bibliotek", "branch_id": 245},
+                {"name": "Østerbro Bibliotek", "branch_id": 247},
             ],
         },
         "Lyngby-Taarbaek": {
@@ -468,7 +486,7 @@ DDF_EVENT_API_URLS = {
                 {"name": "Haraldslund", "branch_id": 115},
                 {"name": "Hasseris Bibliotek", "branch_id": 117},
                 {"name": "HistorieAalborg", "branch_id": 119},
-                {"name": "Hovedbiblioteket", "branch_id": 170},
+                {"name": "Hovedbiblioteket i Aalborg", "branch_id": 170},
                 {"name": "Nibe Bibliotek", "branch_id": 121},
                 {"name": "Nørresundby Bibliotek", "branch_id": 192},
                 {"name": "Storvorde Bibliotek", "branch_id": 125},
@@ -476,6 +494,10 @@ DDF_EVENT_API_URLS = {
                 {"name": "Trekanten - Bibliotek og Kulturhus", "branch_id": 129},
                 {"name": "Vejgaard Bibliotek", "branch_id": 135},
                 {"name": "Vodskov Bibliotek", "branch_id": 137},
+                {
+                    "name": "Biblioteksvogne, servicepunkter og bogbilen",
+                    "branch_id": 546,
+                },
             ],
         },
         "Fredericia": {
@@ -523,6 +545,26 @@ def _extract_unique_categories(events):
 
     # Return categories sorted alphabetically (case-insensitive) while keeping original casing
     return sorted(unique_categories.values(), key=lambda value: value.casefold())
+
+
+def _extract_unique_locations(events):
+    """Distinct off-site venues (``address.locationAdditional``) in ``events``.
+
+    The DDF API exposes no endpoint for these and library staff type them by
+    hand, so the values that happen to appear on the current events are the
+    only list we can offer.
+    """
+    unique_locations = {}
+
+    for event in events or []:
+        location = get_event_location_additional(event)
+        normalized = _normalize_text(location)
+        if not normalized:
+            continue
+
+        unique_locations.setdefault(normalized, location)
+
+    return sorted(unique_locations.values(), key=lambda value: value.casefold())
 
 
 def _collect_event_identifiers(event):
@@ -592,7 +634,7 @@ def _event_matches_search(event, normalized_query):
 
     address = event.get("address")
     if isinstance(address, dict):
-        for key in ("location", "street", "city"):
+        for key in ("locationAdditional", "location", "street", "city"):
             value = address.get(key)
             if isinstance(value, (str, int, float)):
                 candidate_values.append(str(value))
@@ -624,6 +666,7 @@ def fetch_cached_ddf_events(kommune):
 
     cache_key = f"ddf_events_{kommune}"
     categories_cache_key = f"ddf_events_categories_{kommune}"
+    locations_cache_key = f"ddf_events_locations_{kommune}"
     cached_events = cache.get(cache_key)
 
     if isinstance(cached_events, list):
@@ -631,6 +674,12 @@ def fetch_cached_ddf_events(kommune):
             cache.set(
                 categories_cache_key,
                 _extract_unique_categories(cached_events),
+                timeout=1800,
+            )
+        if cache.get(locations_cache_key) is None:
+            cache.set(
+                locations_cache_key,
+                _extract_unique_locations(cached_events),
                 timeout=1800,
             )
         return cached_events
@@ -667,6 +716,11 @@ def fetch_cached_ddf_events(kommune):
         _extract_unique_categories(valid_events),
         timeout=1800,
     )
+    cache.set(
+        locations_cache_key,
+        _extract_unique_locations(valid_events),
+        timeout=1800,
+    )
 
     return valid_events
 
@@ -687,6 +741,24 @@ def get_cached_ddf_categories(kommune, events=None):
     categories = _extract_unique_categories(events)
     cache.set(categories_cache_key, categories, timeout=1800)
     return categories
+
+
+def get_cached_ddf_locations(kommune, events=None):
+    locations_cache_key = f"ddf_events_locations_{kommune}"
+    cached_locations = cache.get(locations_cache_key)
+
+    if isinstance(cached_locations, list):
+        return cached_locations
+
+    if events is None:
+        events = cache.get(f"ddf_events_{kommune}") or []
+
+    if not isinstance(events, list):
+        events = []
+
+    locations = _extract_unique_locations(events)
+    cache.set(locations_cache_key, locations, timeout=1800)
+    return locations
 
 
 ###############################################################################
