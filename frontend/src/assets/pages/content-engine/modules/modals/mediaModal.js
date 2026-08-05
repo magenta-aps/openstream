@@ -17,6 +17,7 @@ import {
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getBranchDisplayName } from "../../../../utils/suborgBranches.js";
 
 // Tag state for modal filters
 let modalTags = [];
@@ -856,10 +857,15 @@ async function createUploadedBySelect() {
   const orderedBranches = [...priorityBranches, ...otherBranches];
 
   // Render the dropdown, explicitly telling it NOT to check all by default.
+  // The dropdown labels each entry with `display`, which localises the
+  // auto-generated "Shared Assets" part of the shared-assets branch name.
   createCheckboxDropdown(
     mediaOwnerEl,
     gettext("Uploaded by"),
-    orderedBranches,
+    orderedBranches.map((branch) => ({
+      ...branch,
+      display: getBranchDisplayName(branch),
+    })),
     false,
   );
 

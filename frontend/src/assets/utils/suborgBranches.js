@@ -6,7 +6,23 @@
 // suborg renames.
 
 import { BASE_URL } from "./constants.js";
+import { gettext } from "./locales.js";
 import { token } from "./utils.js";
+
+// The backend auto-generates the shared-assets branch name as
+// "<Suborg> - Shared Assets", so the English suffix reaches us verbatim and is
+// never editable by the user. Translate just that suffix — the suborg part of
+// the name is user-entered and must be shown as typed.
+const SHARED_ASSETS_LABEL = "Shared Assets";
+
+// Display name for a branch: identical to branch.name, except that the
+// auto-generated "Shared Assets" part is localised.
+export function getBranchDisplayName(branch) {
+  const name = branch?.name ?? "";
+  if (!name.includes(SHARED_ASSETS_LABEL)) return name;
+  // gettext() must be called with a plain literal so the string is extractable.
+  return name.replaceAll(SHARED_ASSETS_LABEL, gettext("Shared Assets"));
+}
 
 // Resolve the id of a suborg's shared-assets branch, or null if it can't be
 // found (it is normally created with the suborganisation, so this is rare).
