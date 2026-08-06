@@ -14,6 +14,7 @@ import {
   normalizePriceValue,
   isEventFree,
   buildLibraryMatchSet,
+  getEventOffsiteVenue,
   getEventVenue,
   getEventPrice,
   getEventIdCandidates,
@@ -131,7 +132,7 @@ export const DDFEventsSharedMixin = {
           start: "",
           formattedStart: "",
           location: "",
-          venue: "",
+          offsiteVenue: "",
           libraries: [],
           categories: [],
           url: "",
@@ -272,6 +273,11 @@ export const DDFEventsSharedMixin = {
    * Whether a manually-selected event is held at this venue. Mirrors
    * libraryHasSelectedEvents: unchecking the venue would stop the event from
    * being re-fetched, so it would quietly disappear from the selection.
+   *
+   * Only the event's own off-site venue counts, never the branch it falls back
+   * to for display. A branch and a venue can share a name — "Fredericia
+   * Bibliotek" and "Brønshøj Bibliotek" both exist as each — and an event
+   * reached through its branch does not depend on the venue box being ticked.
    */
   locationHasSelectedEvents(venueName) {
     if (
@@ -284,8 +290,10 @@ export const DDFEventsSharedMixin = {
 
     const normalizedVenue = venueName.toLowerCase().trim();
     for (const meta of this.manualSelectedEvents.values()) {
-      if (typeof meta?.venue !== "string") continue;
-      if (meta.venue.toLowerCase().trim() === normalizedVenue) return true;
+      if (typeof meta?.offsiteVenue !== "string") continue;
+      if (meta.offsiteVenue.toLowerCase().trim() === normalizedVenue) {
+        return true;
+      }
     }
 
     return false;
@@ -506,7 +514,7 @@ export const DDFEventsSharedMixin = {
             start: "",
             formattedStart: "",
             location: "",
-            venue: "",
+            offsiteVenue: "",
             libraries: [],
             categories: [],
             url: "",
@@ -1365,7 +1373,7 @@ export const DDFEventsSharedMixin = {
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
       location: venue || fallbackLocation,
-      venue,
+      offsiteVenue: getEventOffsiteVenue(event),
       libraries: libraryMatches,
       categories,
       url: event?.url || "",
