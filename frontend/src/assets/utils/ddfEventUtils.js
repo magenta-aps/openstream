@@ -114,6 +114,19 @@ function trimmedText(value) {
 }
 
 /**
+ * The off-site venue of an event (`address.locationAdditional`), or "" when it
+ * has none. Mirrors the backend's `get_event_location_additional`.
+ *
+ * Distinct from getEventVenue, which falls back to the branch name so it always
+ * has something to display: this tells "held at a named venue" apart from "held
+ * at its own branch", which callers need when a venue and a branch share a name
+ * ("Fredericia Bibliotek" and "Brønshøj Bibliotek" are both).
+ */
+export function getEventOffsiteVenue(event) {
+  return trimmedText(event?.address?.locationAdditional);
+}
+
+/**
  * The place an event is held, and the only location text the slides show.
  *
  * This mirrors the libraries' own event overviews exactly: they print
@@ -128,7 +141,7 @@ function trimmedText(value) {
  * Branches are narrowed to `selectedLibraries` when a selection is active.
  */
 export function getEventVenue(event, selectedLibraries) {
-  const additional = trimmedText(event?.address?.locationAdditional);
+  const additional = getEventOffsiteVenue(event);
   if (additional) return additional;
 
   const branches = Array.isArray(event?.branches) ? event.branches : [];
@@ -311,8 +324,12 @@ export async function fetchDdfEvents({
         .map((cat) => cat.toLowerCase().trim())
         .filter((cat) => cat.length > 0);
       if (normalizedCategories.length > 0) {
-        const categoryList = normalizedCategories.join(",");
-        params.set("categories", categoryList);
+        // One parameter per category, for the same reason as the libraries
+        // above: the names come from the same free-text feed fields and a
+        // joined value would be split on any comma inside a name.
+        normalizedCategories.forEach((name) =>
+          params.append("categories", name),
+        );
         params.set("category", normalizedCategories[0]);
       } else if (category) {
         params.set("category", category.toLowerCase().trim());
