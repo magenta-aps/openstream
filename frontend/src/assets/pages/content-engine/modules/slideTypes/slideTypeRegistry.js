@@ -294,6 +294,12 @@ class SlideTypeRegistry {
         "./types/calendarEventsSlideType.js"
       );
       this.registerSlideType(15, CalendarEventsSlideType);
+
+      // Import Countdown slide type
+      const { CountdownSlideType } = await import(
+        "./types/countdownSlideType.js"
+      );
+      this.registerSlideType(16, CountdownSlideType);
     } catch (error) {
       console.warn("Some slide types could not be loaded:", error);
     }

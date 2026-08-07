@@ -1,0 +1,105 @@
+<div>
+    <div class="card-body">
+        <!-- Description Section -->
+        <div class="alert alert-info mb-4 bg-secondary-accent border-gray" role="alert">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>{{t "About this widget:"}}</strong>
+            {{t "Counts down to a chosen date and time, and shows a message once the countdown is finished."}}
+        </div>
+
+        <!-- Target date and time -->
+        <div class="mb-4">
+            <label for="countdown-target" class="form-label">
+                {{t "Countdown ends at"}} <span class="text-danger">*</span>
+            </label>
+            <input type="datetime-local" id="countdown-target" class="form-control border-gray" required />
+
+            <fieldset class="pt-3">
+                <legend class="form-label fs-6">{{t "Which clock does that time follow?"}}</legend>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="countdown-timezone-mode" value="local"
+                        id="countdown-timezone-mode-local" checked />
+                    <label class="form-check-label" for="countdown-timezone-mode-local">
+                        {{t "Each screen's own local time"}}
+                        <span class="d-block form-text mt-0">
+                            {{t "Every screen reaches zero at that time on its own clock. Use this for a New Year countdown across several countries."}}
+                        </span>
+                    </label>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="countdown-timezone-mode" value="fixed"
+                        id="countdown-timezone-mode-fixed" />
+                    <label class="form-check-label" for="countdown-timezone-mode-fixed">
+                        {{t "One specific timezone"}}
+                        <span class="d-block form-text mt-0">
+                            {{t "Every screen reaches zero at the same moment. Use this for a shared event such as a live stream."}}
+                        </span>
+                    </label>
+                </div>
+
+                <div id="countdown-timezone-wrapper" class="pt-2 ps-4 d-none">
+                    <label for="countdown-timezone" class="form-label">
+                        {{t "Timezone"}}
+                    </label>
+                    <select id="countdown-timezone" class="form-select border-gray"></select>
+                </div>
+            </fieldset>
+
+            <div id="countdown-target-summary" class="form-text mt-2"></div>
+        </div>
+
+        <!-- Finished message -->
+        <div class="mb-4">
+            <label for="countdown-message" class="form-label">
+                {{t "Message when finished"}} <span class="text-danger">*</span>
+            </label>
+            <input type="text" id="countdown-message" class="form-control border-gray" maxlength="200"
+                placeholder="{{t "For example: Happy New Year!"}}" required />
+            <div class="form-text">
+                {{t "Shown instead of the countdown once the chosen date and time has passed."}}
+            </div>
+        </div>
+
+        <!-- Color -->
+        <div class="mb-4">
+            <label for="countdown-color-select" class="form-label">
+                {{t "Preset Colors"}}
+            </label>
+
+            <select id="countdown-color-select" class="form-select border-gray">
+                <option selected value="white">{{t "White"}}</option>
+                <option value="black">{{t "Black"}}</option>
+                <option value="red">{{t "Red"}}</option>
+                <option value="blue">{{t "Blue"}}</option>
+                <option value="green">{{t "Green"}}</option>
+                <option value="yellow">{{t "Yellow"}}</option>
+                <option value="orange">{{t "Orange"}}</option>
+                <option value="purple">{{t "Purple"}}</option>
+                <option value="custom">{{t "Custom Color"}}</option>
+            </select>
+
+            <div id="countdown-color-picker-wrapper" class="pt-2 d-none">
+                <label for="countdown-color-picker" class="form-label">
+                    {{t "Custom Color"}}
+                </label>
+
+                <div class="d-flex align-items-center gap-2">
+                    <input type="color" id="countdown-color-picker" class="form-control form-control-color border-gray"
+                        value="#ffffff" title="Choose your custom color" />
+                    <span class="small">{{t "Click to choose a custom color"}}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Section -->
+        <div class="mb-4">
+            <h6 class="mb-3">{{t "Preview"}}</h6>
+            <div class="border border-dark-gray rounded p-3 bg-gray text-center">
+                <div id="countdown-preview" class="d-flex align-items-end justify-content-center gap-3 fw-bold"
+                    style="color: white; min-height: 4rem"></div>
+            </div>
+        </div>
+    </div>
+</div>
