@@ -55,7 +55,8 @@ export const dateSpec = {
   weekday: {},
   day: {},
   month: {},
-  // Resolved from the document at generate time rather than stored in config.
+  // Stored in config when the slide is set up; older slides fall back to the
+  // document's language at generate time.
   lang: {},
 };
 

@@ -6,7 +6,12 @@ import flagEN from "country-flag-icons/string/3x2/GB";
 import flagNO from "country-flag-icons/string/3x2/NO";
 import flagSV from "country-flag-icons/string/3x2/SE";
 import { BASE_URL } from "./constants";
-import { getLanguageCookie, gettext, setLanguageCookie } from "./locales";
+import {
+  getLanguageCookie,
+  gettext,
+  pgettext,
+  setLanguageCookie,
+} from "./locales";
 
 // country-flag-icons exposes flags as SVG source strings, not as files, so each one
 // becomes a data URI for use as an <img> src. encodeURIComponent is required rather
@@ -1537,6 +1542,65 @@ export function createFormattedDate(lang, formatOptions, date = new Date()) {
 export function formatClockTime(date = new Date()) {
   const pad = (value) => String(value).padStart(2, "0");
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/**
+ * Split the time left until a countdown target into labelled display segments.
+ * The days segment is left out entirely once less than a day remains, and the
+ * remaining units are zero-padded so the widget does not jump around while it
+ * counts down. Shared between the countdown form preview and the widget itself.
+ * @param {number} remainingMs Milliseconds left; negative values clamp to zero.
+ * @returns {{value: string, label: string}[]}
+ */
+export function getCountdownSegments(remainingMs) {
+  const pad = (value) => String(value).padStart(2, "0");
+  const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor(totalSeconds / 3600) % 24;
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const seconds = totalSeconds % 60;
+
+  const segments = [];
+
+  // Time units are contextual: "second" and "minute" also read as ordinals
+  // ("the second slide") elsewhere in the UI, so they carry a countdown context
+  // to keep the duration sense separable.
+  if (days > 0) {
+    segments.push({
+      value: String(days),
+      label:
+        days === 1
+          ? pgettext("countdown", "day")
+          : pgettext("countdown", "days"),
+    });
+  }
+
+  segments.push(
+    {
+      value: pad(hours),
+      label:
+        hours === 1
+          ? pgettext("countdown", "hour")
+          : pgettext("countdown", "hours"),
+    },
+    {
+      value: pad(minutes),
+      label:
+        minutes === 1
+          ? pgettext("countdown", "minute")
+          : pgettext("countdown", "minutes"),
+    },
+    {
+      value: pad(seconds),
+      label:
+        seconds === 1
+          ? pgettext("countdown", "second")
+          : pgettext("countdown", "seconds"),
+    },
+  );
+
+  return segments;
 }
 
 /**

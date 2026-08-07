@@ -8260,5 +8260,173 @@
     "sv": "Korta av beskrivningen efter rad:",
     "de": "Beschreibung abschneiden nach Zeile:",
     "no": "Kutt beskrivelsen etter linje:"
+  },
+  "Countdown": {
+    "da": "Nedtælling",
+    "sv": "Nedräkning",
+    "de": "Countdown",
+    "no": "Nedtelling"
+  },
+  "Countdown Widget": {
+    "da": "Nedtællings-widget",
+    "sv": "Nedräkningswidget",
+    "de": "Countdown-Widget",
+    "no": "Nedtellings-widget"
+  },
+  "Counts down to a chosen date and time, and shows a message once the countdown is finished.": {
+    "da": "Tæller ned til en valgt dato og tid og viser en besked, når nedtællingen er slut.",
+    "sv": "Räknar ner till ett valt datum och en vald tid och visar ett meddelande när nedräkningen är slut.",
+    "de": "Zählt bis zu einem gewählten Datum mit Uhrzeit herunter und zeigt eine Nachricht an, sobald der Countdown abgelaufen ist.",
+    "no": "Teller ned til en valgt dato og tid og viser en melding når nedtellingen er ferdig."
+  },
+  "Countdown ends at": {
+    "da": "Nedtællingen slutter",
+    "sv": "Nedräkningen slutar",
+    "de": "Countdown endet am",
+    "no": "Nedtellingen slutter"
+  },
+  "Which clock does that time follow?": {
+    "da": "Hvilket ur følger det tidspunkt?",
+    "sv": "Vilken klocka följer den tidpunkten?",
+    "de": "Welcher Uhr folgt diese Zeit?",
+    "no": "Hvilken klokke følger det tidspunktet?"
+  },
+  "Each screen's own local time": {
+    "da": "Hver skærms egen lokale tid",
+    "sv": "Varje skärms egen lokala tid",
+    "de": "Die lokale Zeit jedes Bildschirms",
+    "no": "Hver skjerms egen lokale tid"
+  },
+  "Every screen reaches zero at that time on its own clock. Use this for a New Year countdown across several countries.": {
+    "da": "Alle skærme når nul på det tidspunkt efter deres eget ur. Brug denne til en nytårsnedtælling på tværs af flere lande.",
+    "sv": "Alla skärmar når noll vid den tidpunkten enligt sin egen klocka. Använd det här för en nyårsnedräkning i flera länder.",
+    "de": "Jeder Bildschirm erreicht null zu dieser Zeit nach seiner eigenen Uhr. Verwenden Sie dies für einen Silvester-Countdown über mehrere Länder.",
+    "no": "Alle skjermer når null på det tidspunktet etter sin egen klokke. Bruk dette til en nyttårsnedtelling på tvers av flere land."
+  },
+  "One specific timezone": {
+    "da": "Én bestemt tidszone",
+    "sv": "En specifik tidszon",
+    "de": "Eine bestimmte Zeitzone",
+    "no": "Én bestemt tidssone"
+  },
+  "Every screen reaches zero at the same moment. Use this for a shared event such as a live stream.": {
+    "da": "Alle skærme når nul på samme tidspunkt. Brug denne til en fælles begivenhed som f.eks. en livestream.",
+    "sv": "Alla skärmar når noll vid samma tidpunkt. Använd det här för ett gemensamt evenemang, till exempel en livestream.",
+    "de": "Alle Bildschirme erreichen null im selben Moment. Verwenden Sie dies für ein gemeinsames Ereignis wie einen Livestream.",
+    "no": "Alle skjermer når null på samme tidspunkt. Bruk dette til en felles begivenhet som en livestream."
+  },
+  "Every screen reaches zero at %(time)s on its own clock.": {
+    "da": "Alle skærme når nul %(time)s efter deres eget ur.",
+    "sv": "Alla skärmar når noll %(time)s enligt sin egen klocka.",
+    "de": "Jeder Bildschirm erreicht null am %(time)s nach seiner eigenen Uhr.",
+    "no": "Alle skjermer når null %(time)s etter sin egen klokke."
+  },
+  "Every screen reaches zero at %(time)s in %(zone)s.": {
+    "da": "Alle skærme når nul %(time)s i %(zone)s.",
+    "sv": "Alla skärmar når noll %(time)s i %(zone)s.",
+    "de": "Alle Bildschirme erreichen null am %(time)s in %(zone)s.",
+    "no": "Alle skjermer når null %(time)s i %(zone)s."
+  },
+  "That is %(time)s where you are.": {
+    "da": "Det er %(time)s der, hvor du er.",
+    "sv": "Det är %(time)s där du är.",
+    "de": "Das ist %(time)s an Ihrem Standort.",
+    "no": "Det er %(time)s der du er."
+  },
+  "This time has already passed, so the message will show right away.": {
+    "da": "Tidspunktet er allerede passeret, så beskeden vises med det samme.",
+    "sv": "Tidpunkten har redan passerat, så meddelandet visas direkt.",
+    "de": "Dieser Zeitpunkt liegt bereits in der Vergangenheit, daher wird die Nachricht sofort angezeigt.",
+    "no": "Tidspunktet har allerede passert, så meldingen vises med en gang."
+  },
+  "Message when finished": {
+    "da": "Besked når nedtællingen er slut",
+    "sv": "Meddelande när nedräkningen är slut",
+    "de": "Nachricht nach Ablauf",
+    "no": "Melding når nedtellingen er ferdig"
+  },
+  "For example: Happy New Year!": {
+    "da": "For eksempel: Godt nytår!",
+    "sv": "Till exempel: Gott nytt år!",
+    "de": "Zum Beispiel: Frohes neues Jahr!",
+    "no": "For eksempel: Godt nytt år!"
+  },
+  "Shown instead of the countdown once the chosen date and time has passed.": {
+    "da": "Vises i stedet for nedtællingen, når den valgte dato og tid er passeret.",
+    "sv": "Visas i stället för nedräkningen när det valda datumet och tiden har passerat.",
+    "de": "Wird anstelle des Countdowns angezeigt, sobald das gewählte Datum und die Uhrzeit vorbei sind.",
+    "no": "Vises i stedet for nedtellingen når den valgte datoen og tiden har passert."
+  },
+  "Choose a date and time": {
+    "da": "Vælg en dato og tid",
+    "sv": "Välj ett datum och en tid",
+    "de": "Datum und Uhrzeit wählen",
+    "no": "Velg en dato og tid"
+  },
+  "Countdown finished": {
+    "da": "Nedtælling slut",
+    "sv": "Nedräkningen är slut",
+    "de": "Countdown beendet",
+    "no": "Nedtellingen er ferdig"
+  },
+  "Please choose when the countdown should be finished.": {
+    "da": "Vælg venligst, hvornår nedtællingen skal være slut.",
+    "sv": "Välj när nedräkningen ska vara slut.",
+    "de": "Bitte wählen Sie, wann der Countdown ablaufen soll.",
+    "no": "Velg når nedtellingen skal være ferdig."
+  },
+  "Please provide a message to show when the countdown is finished.": {
+    "da": "Angiv venligst en besked, der skal vises, når nedtællingen er slut.",
+    "sv": "Ange ett meddelande som ska visas när nedräkningen är slut.",
+    "de": "Bitte geben Sie eine Nachricht an, die nach Ablauf des Countdowns angezeigt wird.",
+    "no": "Angi en melding som skal vises når nedtellingen er ferdig."
+  },
+  "day": {
+    "da": "dag",
+    "sv": "dag",
+    "de": "Tag",
+    "no": "dag"
+  },
+  "days": {
+    "da": "dage",
+    "sv": "dagar",
+    "de": "Tage",
+    "no": "dager"
+  },
+  "hour": {
+    "da": "time",
+    "sv": "timme",
+    "de": "Stunde",
+    "no": "time"
+  },
+  "hours": {
+    "da": "timer",
+    "sv": "timmar",
+    "de": "Stunden",
+    "no": "timer"
+  },
+  "minute": {
+    "da": "minut",
+    "sv": "minut",
+    "de": "Minute",
+    "no": "minutt"
+  },
+  "minutes": {
+    "da": "minutter",
+    "sv": "minuter",
+    "de": "Minuten",
+    "no": "minutter"
+  },
+  "second": {
+    "da": "sekund",
+    "sv": "sekund",
+    "de": "Sekunde",
+    "no": "sekund"
+  },
+  "seconds": {
+    "da": "sekunder",
+    "sv": "sekunder",
+    "de": "Sekunden",
+    "no": "sekunder"
   }
 }
