@@ -1474,6 +1474,7 @@ class RegisteredSlideTypes(models.Model):
         DDF_OPENING_HOURS = 13, "DDF Opening hours"
         DDF_EVENTS_ROLLING = 14, "DDF Events Rolling"
         CALENDAR_EVENTS = 15, "Calendar Events"
+        COUNTDOWN = 16, "Countdown"
 
     # Slide types that talk to a closed integration and therefore have to be
     # granted per organisation. Everything else is open to all organisations.
