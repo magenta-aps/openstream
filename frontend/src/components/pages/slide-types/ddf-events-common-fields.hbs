@@ -1,7 +1,7 @@
 {{!-- Shared form fields for DDF Events slide types (municipality, libraries, categories, price, mode, preview). --}}
 
 <div class="mb-4">
-    <label for="kommuneSelect" class="form-label mb-1">{% trans "Choose a municipality:" %}</label>
+    <label for="kommuneSelect" class="form-label mb-1">{{t "Choose a municipality:"}}</label>
     <select required id="kommuneSelect" class="form-select border-gray">
         <!-- Options will be populated dynamically -->
     </select>
@@ -9,112 +9,112 @@
 
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="form-label mb-0">{% trans "Choose libraries:" %}</span>
+        <span class="form-label mb-0">{{t "Choose libraries:"}}</span>
         <div id="librarySelectAllWrapper" class="d-flex justify-content-end align-items-center d-none">
             <div class="form-check m-0">
                 <input class="form-check-input" type="checkbox" id="librarySelectAll" data-select-all="true" />
-                <label class="form-check-label small" for="librarySelectAll">{% trans "Select all" %}</label>
+                <label class="form-check-label small" for="librarySelectAll">{{t "Select all"}}</label>
             </div>
         </div>
     </div>
     <div id="libraryCheckboxContainer" class="border border-gray rounded px-3 pb-1 bg-light">
         <div id="libraryCheckboxPlaceholder" class="text-muted small">
-            {% trans "Select a municipality to load libraries." %}
+            {{t "Select a municipality to load libraries."}}
         </div>
         <div id="libraryCheckboxGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 mt-2"></div>
     </div>
     <small class="text-muted d-block mt-2">
-        {% trans "Select one or more libraries to include in the slide." %}</small>
+        {{t "Select one or more libraries to include in the slide."}}</small>
 </div>
 
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="form-label mb-0">{% trans "Include other venues:" %}</span>
+        <span class="form-label mb-0">{{t "Include other venues:"}}</span>
         <div id="locationSelectAllWrapper" class="d-flex justify-content-end align-items-center d-none">
             <div class="form-check m-0">
                 <input class="form-check-input" type="checkbox" id="locationSelectAll" data-select-all="true" />
-                <label class="form-check-label small" for="locationSelectAll">{% trans "Select all" %}</label>
+                <label class="form-check-label small" for="locationSelectAll">{{t "Select all"}}</label>
             </div>
         </div>
     </div>
     <div id="locationCheckboxContainer" class="border border-gray rounded px-3 pb-1 bg-light">
         <div id="locationCheckboxPlaceholder" class="text-muted small">
-            {% trans "Select a municipality to load venues." %}
+            {{t "Select a municipality to load venues."}}
         </div>
         <div id="locationCheckboxGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 mt-2"></div>
     </div>
     <small class="text-muted d-block mt-2">
-        {% trans "Events held away from a library are listed by venue name and are added to the events from the libraries above. The list only shows venues used by current events, so a venue can disappear later; the slide then shows that no events were found." %}</small>
+        {{t "Events held away from a library are listed by venue name and are added to the events from the libraries above. The list only shows venues used by current events, so a venue can disappear later; the slide then shows that no events were found."}}</small>
 </div>
 
 <div class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="form-label mb-0">{% trans "Filter by categories:" %}</span>
+        <span class="form-label mb-0">{{t "Filter by categories:"}}</span>
         <div id="categorySelectAllWrapper" class="d-flex justify-content-end align-items-center d-none">
             <div class="form-check m-0">
                 <input class="form-check-input" type="checkbox" id="categorySelectAll" data-select-all="true" />
-                <label class="form-check-label small" for="categorySelectAll">{% trans "Select all" %}</label>
+                <label class="form-check-label small" for="categorySelectAll">{{t "Select all"}}</label>
             </div>
         </div>
     </div>
     <div id="categoryCheckboxContainer" class="border border-gray rounded px-3 pb-1 bg-light">
         <div id="categoryCheckboxPlaceholder" class="text-muted small">
-            {% trans "Select a municipality to load categories." %}
+            {{t "Select a municipality to load categories."}}
         </div>
         <div id="categoryCheckboxGrid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 mt-2"></div>
     </div>
     <small class="text-muted d-block mt-2">
-        {% trans "Select one or more categories, or leave blank to include all." %}</small>
+        {{t "Select one or more categories, or leave blank to include all."}}</small>
 </div>
 
 <div class="mb-4">
-    <span class="form-label mb-2 d-block">{% trans "Filter by price:" %}</span>
+    <span class="form-label mb-2 d-block">{{t "Filter by price:"}}</span>
     <div class="d-flex flex-wrap gap-4">
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="showFreeEvents" name="showFreeEvents" checked />
             <label class="form-check-label" for="showFreeEvents">
-                {% trans "Show free events" %}
+                {{t "Show free events"}}
             </label>
         </div>
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="showPaidEvents" name="showPaidEvents" checked />
             <label class="form-check-label" for="showPaidEvents">
-                {% trans "Show paid events" %}
+                {{t "Show paid events"}}
             </label>
         </div>
     </div>
     <small class="text-muted d-block mt-2">
-        {% trans "Select which types of events to include based on pricing." %}</small>
+        {{t "Select which types of events to include based on pricing."}}</small>
 </div>
 
 <div class="mb-2">
-    <span class="form-label mb-2 d-block">{% trans "Events:" %}</span>
+    <span class="form-label mb-2 d-block">{{t "Events:"}}</span>
     <div class="d-flex gap-3">
         <div class="form-check">
             <input class="form-check-input" type="radio" name="ddfEventsMode" id="ddfModeAutomatic" value="automatic"
                 checked />
             <label class="form-check-label" for="ddfModeAutomatic">
-                {% trans "Fetch events automatically"%}</label>
+                {{t "Fetch events automatically"}}</label>
         </div>
         <div class="form-check">
             <input class="form-check-input" type="radio" name="ddfEventsMode" id="ddfModeManual" value="manual" />
             <label class="form-check-label" for="ddfModeManual">
-                {% trans "Fetch events manually" %}</label>
+                {{t "Fetch events manually"}}</label>
         </div>
     </div>
 </div>
 
 <div class="ms-3 mb-4" id="automaticModeFields">
-    <label for="nrOfDaysInput" class="form-label mb-1">{% trans "Number of days:" %}</label>
+    <label for="nrOfDaysInput" class="form-label mb-1">{{t "Number of days:"}}</label>
     <input required type="number" id="nrOfDaysInput" class="form-control border-gray" min="0"
-        placeholder='{% trans "Enter number of days" %}' />
+        placeholder='{{t "Enter number of days"}}' />
 </div>
 
 <div class="mt-2 mb-2 ms-3" id="events-preview">
     <div class="card border border-gray bg-light">
         <div class="card-body bg-light">
             <p class="mb-3">
-                {% trans "The list to the left shows events based on your filters. Select events to add them to your preview." %}
+                {{t "The list to the left shows events based on your filters. Select events to add them to your preview."}}
             </p>
             <div class="row g-4">
                 <div class="col-12 col-xl-7">
@@ -122,7 +122,7 @@
                         <span class="material-symbols-outlined" style="z-index: 2">search</span>
                         <input type="search" id="eventSearchInput"
                             style="padding-left: 2.3rem; position: relative; left: -2rem;"
-                            class="form-control border-gray w-100" placeholder='{% trans "Search for event" %}' />
+                            class="form-control border-gray w-100" placeholder='{{t "Search for event"}}' />
                     </div>
                     <div id="eventPreviewStatus" class="small mb-2"></div>
                     <ul id="eventPreviewList" class="list-group list-group-flush small"
@@ -132,11 +132,12 @@
                     <div class="card h-100 border border-gray">
                         <div class="card-body d-flex flex-column">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h6 id="selected-events-text" class="mb-0">{% trans "Selected events" %}</h6>
-                                <small class="text-muted">{% trans "Displayed on the slide" %}</small>
+                                <h6 id="selected-events-text" class="mb-0">{{t "Selected events"}}</h6>
+                                <small class="text-muted">{{t "Displayed on the slide"}}</small>
                             </div>
                             <div id="manualSelectedEventsEmpty" class="text-muted small flex-shrink-0">
-                                {% trans "No events selected yet." %}</div>
+                                {{t "No events selected yet."}}
+                            </div>
                             <ul id="manualSelectedEventsList"
                                 class="list-group list-group-flush small flex-grow-1 overflow-auto mt-2"
                                 style="max-height: 320px; overflow-y: auto;"></ul>

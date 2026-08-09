@@ -2,8 +2,7 @@ import "bootstrap";
 import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
-import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import { translateHTML } from "../../utils/locales.js";
+import { makeActiveInNav } from "../../utils/utils.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -750,9 +749,7 @@ class DocumentationApp {
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
-  translateHTML();
   makeActiveInNav("/documentation");
-  initOrgUrlRouting();
   // Then initialize the app
   new DocumentationApp();
 });

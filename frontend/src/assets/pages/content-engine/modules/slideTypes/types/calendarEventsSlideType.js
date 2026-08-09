@@ -3,7 +3,7 @@
  * Calendar Events slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -40,7 +40,6 @@ export const CalendarEventsSlideType = {
         "/slide-types/calendar-events-form",
         "Calendar Events Form",
         () => {
-          translateHTML();
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

@@ -3,7 +3,7 @@
  * Newsfeed with Image slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   elementValueSetters,
   generateSlideUrl,
@@ -46,7 +46,6 @@ export const NewsfeedWithImageSlideType = {
         "/slide-types/newsfeed-with-image-form",
         "Newsfeed with Image Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

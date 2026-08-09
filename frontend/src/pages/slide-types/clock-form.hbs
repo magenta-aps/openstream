@@ -2,48 +2,48 @@
     <div class="card-body">
         <!-- Description Section -->
         <div class="alert alert-info mb-4 bg-secondary-accent border-gray" role="alert">
-            <strong>{% trans "About this widget:" %}</strong>
-            {% trans "Displays a live digital clock that updates every second." %}
+            <strong>{{t "About this widget:"}}</strong>
+            {{t "Displays a live digital clock that updates every second."}}
         </div>
 
         <!-- Color Selection -->
         <div class="mb-4">
-            <h6 class=" mb-3">{% trans "Clock Appearance" %}</h6>
+            <h6 class=" mb-3">{{t "Clock Appearance"}}</h6>
 
             <!-- Preset Colors -->
             <div class="mb-3">
                 <label for="choose-color" class="form-label ">
-                    {% trans "Preset Colors" %}
+                    {{t "Preset Colors"}}
                 </label>
                 <select id="choose-color" class="form-select  border-gray">
-                    <option selected value="white">{% trans "White" %}</option>
-                    <option value="black">{% trans "Black" %}</option>
-                    <option value="red">{% trans "Red" %}</option>
-                    <option value="blue">{% trans "Blue" %}</option>
-                    <option value="green">{% trans "Green" %}</option>
-                    <option value="yellow">{% trans "Yellow" %}</option>
-                    <option value="orange">{% trans "Orange" %}</option>
-                    <option value="purple">{% trans "Purple" %}</option>
-                    <option value="custom">{% trans "Custom Color" %}</option>
+                    <option selected value="white">{{t "White"}}</option>
+                    <option value="black">{{t "Black"}}</option>
+                    <option value="red">{{t "Red"}}</option>
+                    <option value="blue">{{t "Blue"}}</option>
+                    <option value="green">{{t "Green"}}</option>
+                    <option value="yellow">{{t "Yellow"}}</option>
+                    <option value="orange">{{t "Orange"}}</option>
+                    <option value="purple">{{t "Purple"}}</option>
+                    <option value="custom">{{t "Custom Color"}}</option>
                 </select>
             </div>
 
             <!-- Custom Color Picker -->
             <div class="mb-3" id="custom-color-section" style="display: none">
                 <label for="custom-color-picker" class="form-label ">
-                    {% trans "Custom Color" %}
+                    {{t "Custom Color"}}
                 </label>
                 <div class="d-flex align-items-center gap-2">
                     <input type="color" id="custom-color-picker" class="form-control form-control-color border-gray"
                         value="#ffffff" title="Choose your custom color" />
-                    <span class=" small">{% trans "Click to choose a custom color" %}</span>
+                    <span class=" small">{{t "Click to choose a custom color"}}</span>
                 </div>
             </div>
         </div>
 
         <!-- Preview Section -->
         <div class="mb-4">
-            <h6 class=" mb-3">{% trans "Preview" %}</h6>
+            <h6 class=" mb-3">{{t "Preview"}}</h6>
             <div class="border border-dark-gray rounded p-3 bg-gray text-center">
                 <div id="clock-preview" class="display-4 fw-bold" style="color: white">
                     12:34:56

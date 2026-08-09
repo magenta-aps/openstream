@@ -3,7 +3,7 @@
     <!-- Background Video -->
     <video autoplay muted loop id="bg-video">
         <source src="https://www.magenta.dk/wp-content/uploads/2024/02/Baggrundsvideo.mp4" type="video/mp4" />
-        {% trans "Your browser does not support the video tag." %}
+        {{t "Your browser does not support the video tag."}}
     </video>
 
     <!-- Gradient Overlay -->
@@ -15,7 +15,7 @@
             <div class="col-md-10 col-lg-8">
                 <div class="card p-5">
                     <div class="card-body">
-                        <h1 class="card-title text-center">{% trans "Screen Registration" %}</h1>
+                        <h1 class="card-title text-center">{{t "Screen Registration"}}</h1>
                         <br>
                         <div class="mb-3 text-center">
                             <span class="material-symbols-outlined"
@@ -25,31 +25,30 @@
                         <!-- Loading State -->
                         <div id="loading-state" class="text-center">
                             <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">{% trans "Loading..." %}</span>
+                                <span class="visually-hidden">{{t "Loading..."}}</span>
                             </div>
-                            <h4 class="mt-3">{% trans "Initializing screen registration..." %}</h4>
+                            <h4 class="mt-3">{{t "Initializing screen registration..."}}</h4>
                         </div>
 
                         <!-- Registration State -->
                         <div id="registration-state" class="text-center" style="display: none;">
                             <h2 class="text-center">
-                                {% trans "Screen ID:" %}
+                                {{t "Screen ID:"}}
                                 <strong id="screen-id">--</strong>
                             </h2>
                             <br>
                             <br>
                             <h4 class="text-center">
-                                {% trans "Leave this page open. Your screen will automatically update once it is assigned to a group." %}
+                                {{t "Leave this page open. Your screen will automatically update once it is assigned to a group."}}
                             </h4>
                         </div>
 
                         <!-- Error State -->
                         <div id="error-state" class="text-center text-danger" style="display: none;">
                             <span class="material-symbols-outlined" style="font-size:48px; color:#dc3545">error</span>
-                            <h4 id="error-message" class="mt-3">{% trans "An error occurred during registration." %}
+                            <h4 id="error-message" class="mt-3">{{t "An error occurred during registration."}}
                             </h4>
-                            <button class="btn btn-primary mt-3"
-                                onclick="location.reload()">{% trans "Retry" %}</button>
+                            <button class="btn btn-primary mt-3" onclick="location.reload()">{{t "Retry"}}</button>
                         </div>
                     </div>
                 </div>

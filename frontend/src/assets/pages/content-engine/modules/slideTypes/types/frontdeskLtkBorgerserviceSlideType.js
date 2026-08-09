@@ -3,7 +3,7 @@
  * Frontdesk LTK Borgerservice queue display slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   fetchSlideTypeJson,
   generateSlideUrl,
@@ -60,7 +60,6 @@ export const FrontdeskLtkBorgerserviceSlideType = {
         "/slide-types/frontdesk-ltk-borgerservice-form",
         "Frontdesk LTK Borgerservice Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.setupFormEventListeners();
         },
       );

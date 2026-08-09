@@ -19,25 +19,11 @@ Use the located paths in all subsequent commands. If a file still cannot be foun
 
 ---
 
-## Step 0 — ask about the build
-
-Ask the user:
-
-> "Should the translation check skip the frontend build step, or run a full build first?"
-> - **Skip build** (faster, use if the frontend is already built)
-> - **Full build** (slower, use if you want a fresh build before checking)
-
-Wait for their answer. Use `--skip-build` in all `checktranslations` calls if they choose to skip.
-
----
-
 ## Step 1 — find what needs translating
 
 ```bash
-cd frontend && npm run checktranslations -- --skip-build 2>&1
+cd frontend && npm run checktranslations 2>&1
 ```
-
-*(Remove `--skip-build` if the user chose full build.)*
 
 If the output says "All translations are present", stop — nothing to do.
 
@@ -86,9 +72,7 @@ EOF
 ## Step 4 — verify
 
 ```bash
-cd frontend && npm run checktranslations -- --skip-build 2>&1
+cd frontend && npm run checktranslations 2>&1
 ```
-
-*(Remove `--skip-build` if the user chose full build.)*
 
 Confirm the output is clean. If any keys are still flagged, fix and re-apply.

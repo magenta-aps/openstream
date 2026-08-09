@@ -9,7 +9,7 @@
         <div class="row" id="slideTypeOverviewRow">
             <!-- Left column: Category checkboxes -->
             <div class="col-3 border-end">
-                <h6>{% trans "Filter by Category" %}</h6>
+                <h6>{{t "Filter by Category"}}</h6>
                 <div id="categoryCheckboxes" class="mb-3">
                     <!-- Dynamically generated category checkboxes go here -->
                 </div>
@@ -24,9 +24,9 @@
                     <table class="table table-striped" id="slideTypeTable">
                         <thead>
                             <tr>
-                                <th data-sort-key="name" class="sortable-col">{% trans "Name" %}</th>
-                                <th data-sort-key="categoryName" class="sortable-col">{% trans "Category" %}</th>
-                                <th id="slideTypeTableActionTh">{% trans "Action" %}</th>
+                                <th data-sort-key="name" class="sortable-col">{{t "Name"}}</th>
+                                <th data-sort-key="categoryName" class="sortable-col">{{t "Category"}}</th>
+                                <th id="slideTypeTableActionTh">{{t "Action"}}</th>
                             </tr>
                         </thead>
                         <tbody>

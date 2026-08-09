@@ -1,18 +1,14 @@
 import fs from "fs";
-import { execSync } from "child_process";
 import { glob } from "glob";
 import {
   isNumeric,
-  makeTransTagRegex,
-  makePgettextTagRegex,
   makeGettextCallRegex,
   makePgettextCallRegex,
-  makeDataI18nRegex,
 } from "./src/assets/utils/translation-patterns.js";
+import { renderPage, listPages } from "./server/render.js";
 
 const SUPPORTED_LANGS = ["da", "sv", "de", "no"];
 
-const distDir = "dist";
 const srcDir = "src";
 const translationsFile = "src/assets/utils/translations.json";
 
@@ -31,42 +27,29 @@ function collectPgettextMatches(regex, content, usedKeys, contextMap) {
 }
 
 /**
- * @description Scans compiled HTML dist files and JS source files to build the set of
- * translation keys actually used in the application. HTML is preferred over source
- * templates because Handlebars has already resolved partials/props, so dynamic keys
- * like {% trans "{{text}}" %} appear in their final form (e.g. {% trans "Cancel" %}).
+ * @description Renders every page and scans JS source files to build the set of
+ * translation keys actually used in the application. Rendering (rather than
+ * scanning template source) is what resolves the partial/prop chains, so a
+ * shared component's {{t text}} contributes the labels its callers pass.
  * @returns {{ usedKeys: Set<string>, contextMap: Map<string, Set<string>> }}
  */
 async function extractUsedKeys() {
   const usedKeys = new Set();
   const contextMap = new Map(); // key -> Set<context>
 
-  // Scan compiled HTML — Handlebars has resolved all partial/prop chains, so
-  // {% trans "{{text}}" %} becomes {% trans "Cancel" %} etc.
-  const htmlFiles = await glob(`${distDir}/**/*.html`, { nodir: true });
-  for (const file of htmlFiles) {
-    const content = fs
-      .readFileSync(file, "utf-8")
-      .replace(/&#x27;/g, "'")
-      .replace(/&apos;/g, "'")
-      .replace(/&quot;/g, '"')
-      .replace(/&amp;/g, "&");
-    let match;
+  const record = (key, context) => {
+    if (typeof key !== "string" || key === "") return;
+    usedKeys.add(key);
+    if (context === undefined) return;
+    if (!contextMap.has(key)) contextMap.set(key, new Set());
+    contextMap.get(key).add(context);
+  };
 
-    const transRx = makeTransTagRegex();
-    while ((match = transRx.exec(content)) !== null)
-      usedKeys.add(match.groups.key);
-
-    collectPgettextMatches(
-      makePgettextTagRegex(),
-      content,
-      usedKeys,
-      contextMap,
-    );
-
-    const dataI18nRx = makeDataI18nRegex();
-    while ((match = dataI18nRx.exec(content)) !== null)
-      usedKeys.add(match.groups.content.trim());
+  // Render through the same engine the server uses, recording what {{t}}/{{pt}}
+  // are asked for. dev:true keeps this off dist/.vite/manifest.json, so no
+  // build is needed; the default language returns the source strings.
+  for (const page of await listPages()) {
+    await renderPage(page, { dev: true, hidePages: [], onTranslate: record });
   }
 
   // Scan JS source files for gettext() — bundled JS may be minified/mangled
@@ -191,44 +174,23 @@ async function main() {
   const fixInteractive =
     process.argv.includes("--fix-interactive") ||
     process.env.npm_config_fix_interactive === "true";
-  const noBuild =
-    process.argv.includes("--skip-build") ||
-    process.env.npm_config_skip_build === "true";
-
   if (!fs.existsSync(translationsFile)) {
     console.error(`Translations file not found: ${translationsFile}`);
     process.exit(1);
-  }
-
-  if (noBuild) {
-    if (!fs.existsSync(distDir)) {
-      console.error(
-        `Dist directory not found. Run "npm run build" first or omit --skip-build.`,
-      );
-      process.exit(1);
-    }
-  } else {
-    console.log("Building project...");
-    execSync("npm run build", { stdio: "inherit" });
   }
 
   const translations = JSON.parse(fs.readFileSync(translationsFile, "utf-8"));
   const { usedKeys, contextMap } = await extractUsedKeys();
   const definedKeys = Object.keys(translations);
 
-  const isTemplateArtifact = (key) => key.includes("{{") || key.includes("}}");
-
   // Keys present in translations.json, but is not used in application
   const unused = definedKeys.filter(
-    (key) => (!usedKeys.has(key) || isNumeric(key)) && !isTemplateArtifact(key),
+    (key) => !usedKeys.has(key) || isNumeric(key),
   );
 
   // Keys exist in application, but is missing in translations.json
   const missing = Array.from(usedKeys)
-    .filter(
-      (key) =>
-        !translations[key] && !isTemplateArtifact(key) && !isNumeric(key),
-    )
+    .filter((key) => !translations[key] && !isNumeric(key))
     .sort();
 
   // Keys present in translations.json but lacking an entry for one or more supported languages
@@ -241,7 +203,6 @@ async function main() {
   // Keys that have a language entry but the translation value is empty
   const untranslated = definedKeys
     .filter((key) => {
-      if (isTemplateArtifact(key)) return false;
       if (isNumeric(key)) return false;
       return SUPPORTED_LANGS.some((lang) => {
         const entry = translations[key][lang];

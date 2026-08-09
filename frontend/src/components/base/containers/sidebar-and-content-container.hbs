@@ -2,7 +2,7 @@
     {{#> base/sidebar/sidebar}}
 
         {{#if showGoBackButton}}
-            {{> base/buttons/go-back-btn id="goBackBtn" href="/manage-content" title="Go Back" }}
+            {{> base/buttons/go-back-btn id="goBackBtn" href=(url "/manage-content") title="Go Back" }}
         {{/if}}
 
         <div class="sidebar-title-row mb-2 d-flex justify-content-between align-items-center">

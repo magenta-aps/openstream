@@ -8398,5 +8398,11 @@
     "sv": "Välj minst ett bibliotek eller en plats för att förhandsgranska evenemang.",
     "de": "Mindestens eine Bibliothek oder einen Veranstaltungsort auswählen, um Ereignisse voranschauen.",
     "no": "Velg minst ett bibliotek eller sted for å forhåndsvise arrangementer."
+  },
+  "Confirm Delete Playlist": {
+    "da": "Bekræft sletning af afspilningsliste",
+    "sv": "Bekräfta borttagning av spellista",
+    "de": "Löschen der Wiedergabeliste bestätigen",
+    "no": "Bekreft sletting av spilleliste"
   }
 }

@@ -1,7 +1,7 @@
 {{#> base/modal/modal id="deleteBranchModal" }}
     {{#*inline "header"}}
         <div class="bg-warning d-flex justify-content-between align-items-center w-100 p-3">
-            {{> base/modal/modal-title class="mb-0" content="<span class=\"material-symbols-outlined me-2\">warning</span>{% trans \"Confirm Delete Branch\" %}"}}
+            {{> base/modal/modal-title class="mb-0" icon="warning" title="Confirm Delete Branch"}}
             {{> base/modal/modal-header-close}}
         </div>
     {{/inline}}
@@ -23,6 +23,6 @@
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close id="deleteBranchCancelBtn" btn-text="Cancel"}}
         <button type="button" class="btn btn-danger" id="deleteBranchConfirmBtn"
-            disabled>{% trans "Confirm Delete" %}</button>
+            disabled>{{t "Confirm Delete"}}</button>
     {{/inline}}
 {{/base/modal/modal}}

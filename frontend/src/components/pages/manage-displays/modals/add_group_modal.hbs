@@ -21,7 +21,7 @@
         </div>
         <!-- Content Type Selection -->
         <div class="mb-3">
-            <label class="form-label">{% trans "Default Content Type" %}</label>
+            <label class="form-label">{{t "Default Content Type"}}</label>
             <div>
                 {{> base/form/radio name="defaultContentType" id="addDefaultSlideshow" value="slideshow" text="Slideshow / Interactive Content" checked="true"}}
                 {{> base/form/radio name="defaultContentType" id="addDefaultPlaylist" value="playlist" text="Slideshow Playlist"}}
@@ -48,7 +48,7 @@
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close btn-text="Cancel"}}
         {{#> base/modal/modal-footer-save id="save-new-group-btn"}}
-            {% trans "Add Group" %}
+            {{t "Add Group"}}
         {{/base/modal/modal-footer-save}}
     {{/inline}}
 {{/base/modal/modal}}

@@ -1,8 +1,6 @@
 import "./style.scss";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
-
-translateHTML();
 
 const urlParams = new URLSearchParams(window.location.search);
 const resetToken = urlParams.get("token")?.trim();

@@ -5,7 +5,7 @@
         {{/base/form/dropdown}}
         <div class="tiptap-font-size-controls d-flex align-items-center justify-content-between w-100">
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapFontSizeDecreaseBtn"
-            class="m-0 p-0" icon="remove" tooltip="{% trans 'Decrease Font Size' %}"}}
+            class="m-0 p-0" icon="remove" tooltip=(t "Decrease Font Size")}}
 
             <div class="dropdown flex-grow-1 mx-1">
                 <div class="d-flex align-items-center border border-darker-gray rounded bg-transparent">
@@ -24,42 +24,42 @@
             </div>
 
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapFontSizeIncreaseBtn"
-            class="m-0 p-0" icon="add" tooltip="{% trans 'Increase Font Size' %}"}}
+            class="m-0 p-0" icon="add" tooltip=(t "Increase Font Size")}}
         </div>
         <div class="d-flex align-items-center justify-content-center gap-1 w-100">
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapTextColorBtn"
-            class="tiptap-text-color-picker" icon="format_color_text" tooltip="{% trans 'Change Text Color' %}"}}
+            class="tiptap-text-color-picker" icon="format_color_text" tooltip=(t "Change Text Color")}}
         </div>
         <div class="d-flex align-items-center justify-content-center gap-1 w-100">
             <div class="d-flex" id="tiptapBasicFormattingGroup" data-toolbar-feature-group="basic-formatting">
                 {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapBoldBtn" icon="format_bold"
-                tooltip="{% trans 'Make Text Bold' %}" dataAttrs='data-feature="bold"'}}
+                tooltip=(t "Make Text Bold") dataAttrs='data-feature="bold"'}}
                 {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapItalicBtn"
-                icon="format_italic" tooltip="{% trans 'Make Text Italic' %}" dataAttrs='data-feature="italic"'}}
+                icon="format_italic" tooltip=(t "Make Text Italic") dataAttrs='data-feature="italic"'}}
                 {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapUnderlineBtn"
-                icon="format_underlined" tooltip="{% trans 'Underline Text' %}" dataAttrs='data-feature="underline"'}}
+                icon="format_underlined" tooltip=(t "Underline Text") dataAttrs='data-feature="underline"'}}
             </div>
         </div>
         <div class="d-flex align-items-center justify-content-center gap-1 w-100">
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignTextLeftBtn"
-            icon="format_align_left" tooltip="{% trans 'Align Text Left' %}"}}
+            icon="format_align_left" tooltip=(t "Align Text Left")}}
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignTextCenterBtn"
-            icon="format_align_center" tooltip="{% trans 'Align Text Center' %}"}}
+            icon="format_align_center" tooltip=(t "Align Text Center")}}
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignTextRightBtn"
-            icon="format_align_right" tooltip="{% trans 'Align Text Right' %}"}}
+            icon="format_align_right" tooltip=(t "Align Text Right")}}
         </div>
         <div class="d-flex align-items-center justify-content-center gap-1 w-100">
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignTopBtn"
-            icon="vertical_align_top" tooltip="{% trans 'Align Top' %}"}}
+            icon="vertical_align_top" tooltip=(t "Align Top")}}
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignMiddleBtn"
-            icon="vertical_align_center" tooltip="{% trans 'Align Middle' %}"}}
+            icon="vertical_align_center" tooltip=(t "Align Middle")}}
             {{> base/content-engine/element-type-toolbars/buttons/text-editor-btn id="tiptapAlignBottomBtn"
-            icon="vertical_align_bottom" tooltip="{% trans 'Align Bottom' %}"}}
+            icon="vertical_align_bottom" tooltip=(t "Align Bottom")}}
         </div>
         <div class="d-flex align-items-center gap-1 w-100">
             <span class="material-symbols-outlined flex-shrink-0" style="font-size: 20px;" role="img"
-                aria-label="{% trans 'Line Height' %}" title="{% trans 'Line Height' %}">format_line_spacing</span>
-            {{#> base/form/dropdown id="" class="tiptap-line-height-select flex-grow-1 form-select form-select-sm bg-transparent border-light-gray" title="{% trans 'Line Height' %}" }}
+                aria-label="{{t "Line Height"}}" title="{{t "Line Height"}}">format_line_spacing</span>
+            {{#> base/form/dropdown id="" class="tiptap-line-height-select flex-grow-1 form-select form-select-sm bg-transparent border-light-gray" title=(t "Line Height") }}
                 {{> base/form/dropdown-option value="0.5" text="0.5"}}
                 {{> base/form/dropdown-option value="0.6" text="0.6"}}
                 {{> base/form/dropdown-option value="0.7" text="0.7"}}

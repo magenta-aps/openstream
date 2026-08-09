@@ -3,7 +3,7 @@
  * Clock Widget slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import { formatClockTime } from "../../../../../utils/utils.js";
 import {
   generateSlideUrl,
@@ -36,7 +36,6 @@ export const ClockSlideType = {
         "/slide-types/clock-form",
         "Clock Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

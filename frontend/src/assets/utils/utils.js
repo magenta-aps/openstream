@@ -728,9 +728,19 @@ export async function genericFetch(
   return result;
 }
 
+// Callers pass the authored path ("/dashboard"), but the rendered href carries
+// the org/suborg/branch prefix the {{url}} helper added, so match on the end of
+// the link's path rather than the whole of it.
 export function makeActiveInNav(href) {
-  const target = href;
-  const link = document.querySelector(`.nav-link[href="${target}"]`);
+  // Compare paths only: callers pass authored links that may carry a query
+  // ("/global-templates?template_scope=global"), and pathname has none.
+  const target = (href ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+  // An empty path used to match no nav link at all; without this guard every
+  // path would end with it and the first link would light up.
+  if (!target) return;
+  const link = [...document.querySelectorAll(".nav-link")].find((candidate) =>
+    candidate.pathname.replace(/\/+$/, "").endsWith(target),
+  );
   if (link) {
     link.classList.add("active");
     if (link.parentElement) link.parentElement.classList.add("active");
@@ -765,7 +775,7 @@ export async function updateNavbarBranchName() {
  * in the "Global" suborg.
  *
  * Everything else about the suborg-settings navbar is server-rendered (the pages
- * ship one variant per settings area, and initOrgUrlRouting prefixes their links
+ * ship one variant per settings area, and the {{url}} helper prefixes their links
  * like on any other page); the label is the one thing the template can't know at
  * render time.
  *
@@ -1303,73 +1313,6 @@ export function createUrl(path, includeSubOrg = false, includeBranch = false) {
   }
 
   return `${url}${trailingSlash}${query}`;
-}
-
-export function initOrgUrlRouting() {
-  const { ORG_NAME: ORG, SUB_ORG, BRANCH, location } = window;
-  if (!ORG) return;
-
-  const process = (a) => {
-    // 1. Validation: Check existence, ignore attribute, same origin, http(s) only
-    if (
-      !a.href ||
-      a.hasAttribute("noSlug") ||
-      a.origin !== location.origin ||
-      !a.protocol.startsWith("http")
-    )
-      return;
-
-    // Soft-hide pages configured via the HIDE_PAGES env var (injected into
-    // OPENSTREAM_CONTEXT). These are only hidden from the nav; the pages remain
-    // reachable via direct URL.
-    const hidePages = window.OPENSTREAM_CONTEXT?.hidePages ?? [];
-    if (hidePages.length > 0 && hidePages.some((p) => a.pathname.includes(p))) {
-      a.classList.add("d-none");
-      return;
-    }
-
-    const path = a.pathname;
-    const segments = path.split("/").filter(Boolean);
-
-    // 2. Filter: Skip if starts with Org, @, assets, or static
-    if (
-      !segments[0] ||
-      new RegExp(`^(${ORG}|@|assets|static)$`, "i").test(segments[0])
-    )
-      return;
-
-    // 3. Logic: Check dataset override -> fallback to global var + path check
-    const shouldInclude = (key, globalVal, slug) => {
-      const override = a.dataset[key];
-      if (override === "false") return false;
-      // If override is true, we just need the global val. Else check global val AND ensure slug isn't already in path
-      return (
-        !!globalVal &&
-        (override === "true" || !segments.some((s) => s.toLowerCase() === slug))
-      );
-    };
-
-    // 4. Update HREF (Assuming createUrl is globally available per your original code)
-    a.href =
-      createUrl(
-        path.replace(/^\/+/, "") + a.search,
-        shouldInclude("includeSuborg", SUB_ORG, "suborg"),
-        shouldInclude("includeBranch", BRANCH, "branch"),
-      ) + a.hash;
-  };
-
-  // 5. Execution & Observation
-  const run = (node) =>
-    (node.nodeName === "A"
-      ? [node]
-      : node.querySelectorAll?.("a") || []
-    ).forEach(process);
-
-  run(document); // Initial run
-
-  new MutationObserver((muts) =>
-    muts.forEach((m) => m.addedNodes.forEach(run)),
-  ).observe(document.body, { childList: true, subtree: true });
 }
 
 export function shouldUseApiKeyInSlideTypeIframe() {

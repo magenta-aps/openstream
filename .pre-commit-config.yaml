@@ -45,7 +45,7 @@ repos:
 
       - id: translations
         name: Check Frontend Translations
-        entry: bash -c 'cd frontend && npm run build && npm run checktranslations -- --skip-build'
+        entry: bash -c 'cd frontend && npm run checktranslations'
         language: system
         pass_filenames: false
         files: ^frontend/src/assets/utils/translations\.json$

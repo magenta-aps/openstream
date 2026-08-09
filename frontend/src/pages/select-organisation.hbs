@@ -4,7 +4,7 @@
         <span id="username-display" class="text-white"></span>
         <button id="sign-out-btn" class="btn text-white d-flex align-items-center">
             <span class="material-symbols-outlined me-2">logout</span>
-            {% trans "Sign Out" %}
+            {{t "Sign Out"}}
         </button>
     </div>
     <div class="container py-5">
@@ -16,13 +16,13 @@
         <!-- Main Card -->
         <div class="card rounded-3 bg-secondary-accent-light">
             <div class="card-body p-4">
-                <h2 class="text-center mb-4 fw-bold">{% trans "Select Organization" %}</h2>
+                <h2 class="text-center mb-4 fw-bold">{{t "Select Organization"}}</h2>
                 <!-- Error Message -->
                 <div id="error-message" class="d-none alert alert-warning">
                     <div class="d-flex align-items-center">
                         <span class="material-symbols-outlined me-2">error</span>
                         <div>
-                            <strong>{% trans "Error" %}</strong>
+                            <strong>{{t "Error"}}</strong>
                             <div id="error-text"></div>
                         </div>
                     </div>
@@ -32,8 +32,8 @@
                 <!-- Empty State -->
                 <div id="empty-state" class="d-none text-center py-5 text-muted">
                     <span class="material-symbols-outlined fs-1">business</span>
-                    <h4 class="mt-3">{% trans "No Organizations Found" %}</h4>
-                    <p>{% trans "You don't have access to any organizations. Please contact your administrator." %}</p>
+                    <h4 class="mt-3">{{t "No Organizations Found"}}</h4>
+                    <p>{{t "You don't have access to any organizations. Please contact your administrator."}}</p>
                 </div>
             </div>
         </div>
