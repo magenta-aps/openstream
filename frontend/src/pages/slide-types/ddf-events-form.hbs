@@ -2,7 +2,7 @@
     {{> pages/slide-types/ddf-events-common-fields}}
 
     <div class="mt-4 mb-4">
-        <label for="layoutSelection" class="form-label">{% trans "Choose layout and content:" %}</label>
+        <label for="layoutSelection" class="form-label">{{t "Choose layout and content:"}}</label>
         <div class="card border border-gray bg-light">
             <div class="card-body">
                 <div class="row g-4">
@@ -18,7 +18,7 @@
                                             <div class="d-flex align-items-center">
                                                 <input type="radio" name="layout-visual"
                                                     class="form-check-input fs-4 me-2" style="pointer-events: none;">
-                                                <p class="fw-bold m-0">{% trans "Vertical: " %}</p>
+                                                <p class="fw-bold m-0">{{t "Vertical: "}}</p>
                                             </div>
                                             <div class="flex-grow-1 d-flex align-items-center justify-content-center">
                                                 <img src="/Hojformat-ikon.png" alt="Vertical layout" class="img-fluid"
@@ -39,7 +39,7 @@
                                             <div class="d-flex align-items-center">
                                                 <input type="radio" name="layout-visual"
                                                     class="form-check-input fs-4 me-2" style="pointer-events: none;">
-                                                <p class="fw-bold m-0">{% trans "Horizontal: " %}</p>
+                                                <p class="fw-bold m-0">{{t "Horizontal: "}}</p>
                                             </div>
                                             <div class="flex-grow-1 d-flex align-items-center justify-content-center">
                                                 <img src="/Bredformat-ikon.png" alt="Horizontal layout"
@@ -54,41 +54,41 @@
                     </div>
 
                     <div class="col-12 col-lg-5">
-                        <label for="selectContent" class="form-label">{% trans "Choose content:" %}</label>
+                        <label for="selectContent" class="form-label">{{t "Choose content:"}}</label>
                         <div class="d-flex flex-column gap-2 mt-2">
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="title" name="title"
                                     value="title" />
-                                <label class="form-check-label" for="title">{% trans "Title" %}</label>
+                                <label class="form-check-label" for="title">{{t "Title"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="subtitle" name="subtitle"
                                     value="subtitle" />
-                                <label class="form-check-label" for="subtitle">{% trans "Subtitle" %}</label>
+                                <label class="form-check-label" for="subtitle">{{t "Subtitle"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="dateTime" name="dateTime"
                                     value="dateTime" />
-                                <label class="form-check-label" for="dateTime">{% trans "Date & Time" %}</label>
+                                <label class="form-check-label" for="dateTime">{{t "Date & Time"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="description"
                                     name="description" />
-                                <label class="form-check-label" for="description">{% trans "Description" %}</label>
+                                <label class="form-check-label" for="description">{{t "Description"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="qrCode" name="qrCode" />
-                                <label class="form-check-label" for="qrCode">{% trans "QR code" %}</label>
+                                <label class="form-check-label" for="qrCode">{{t "QR code"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="location" name="location"
                                     value="location" />
-                                <label class="form-check-label" for="location">{% trans "Location" %}</label>
+                                <label class="form-check-label" for="location">{{t "Location"}}</label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="price" name="price"
                                     value="price" />
-                                <label class="form-check-label" for="price">{% trans "Price" %}</label>
+                                <label class="form-check-label" for="price">{{t "Price"}}</label>
                             </div>
                         </div>
                     </div>
@@ -99,7 +99,7 @@
 
     <div class="mb-4">
         <label for="slideDurationInput" class="form-label mb-1">
-            {% trans "Slide Duration (in seconds):" %}
+            {{t "Slide Duration (in seconds):"}}
         </label>
         <input required type="number" id="slideDurationInput" class="form-control border-gray" min="0" value="10" />
     </div>

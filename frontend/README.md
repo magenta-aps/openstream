@@ -1,12 +1,12 @@
 # OpenStream Frontend
 
-This frontend is built with [Vituum](https://vituum.dev/) - a fast prototyping tool that enhances Vite with multi-page support and template engines.
+This frontend is a multi-page app whose Handlebars pages are compiled and rendered **per request** by an Express server (`server/render.js`), with Vite building the assets alongside. Nothing in `dist/` is HTML.
 
 ## Project Structure
 
 ```
 src/
-├── pages/           # Handlebars pages (.hbs files - entry points)
+├── pages/           # Handlebars pages (.hbs files - rendered per request)
 ├── components/      # Handlebars components/partials, grouped in folders
 │   ├── buttons/     # Button components
 │   ├── containers/  # Layout containers
@@ -23,11 +23,11 @@ public/              # Static assets (favicon, images, etc.)
 ## Features
 
 - **Multi-page Application (MPA)** with automatic page discovery
-- **Handlebars Templates** with partials system
+- **Handlebars Templates** with partials system, rendered server-side
 - **Hot Module Replacement** for fast development
 - **SCSS Support** with automatic compilation
 - **Bootstrap Integration** for responsive design
-- **Custom Client-side Localization** with Django-style syntax
+- **Server-side Localization and URL prefixing** via template helpers
 
 ## Development
 
@@ -41,7 +41,7 @@ npm run format:all
 ## Template System
 
 ### Pages
-Pages are stored in `src/pages/` as `.hbs` files and are automatically discovered by Vituum. A page at the top level is served at its own slug, under the org/suborg/branch path prefix: `select-sub-org.hbs` → `/<org>/select-sub-org`.
+Pages are stored in `src/pages/` as `.hbs` files and are discovered by the server, not the build. A page at the top level is served at its own slug, under the org/suborg/branch path prefix: `select-sub-org.hbs` → `/<org>/select-sub-org`.
 
 Subfolders are not always plain nesting. Three of them are part of the org page-routing contract in `server/main.js` — the settings areas are parsed out of the URL by `parsePageContext()`, and `branch/` is a lookup fallback in `resolvePageFiles()`:
 
@@ -63,12 +63,20 @@ Reusable Handlebars components are in `src/components/`. Use them with:
 {{#> containers/html-container title="Page Title"}}...{{/containers/html-container}}
 ```
 
-### Localization
-The project uses Django-style template syntax processed client-side:
-```handlebars
-<h1>{% trans "Sign in to OpenStream" %}</h1>
-```
-This is handled by `src/assets/utils/locales.js` for runtime translation.
+### Helpers
+The request reaches the template through helpers registered in `server/render.js`. They are the reason pages are rendered per request rather than built:
+
+| Helper | Use | What it resolves |
+| --- | --- | --- |
+| `{{t "Save"}}` / `{{t label}}` | Translation | Looks the key up in `translations.json` for the request's language (the `django_language` cookie). Also sets `<html lang>`. |
+| `{{pt "context" "Save"}}` | Contextual translation | The `pgettext` equivalent. |
+| `{{url "/dashboard"}}` | Internal links | Adds the `/<org>/suborg/<id>/branch/<id>` prefix. Inside a partial parameter use the subexpression form: `href=(url "/dashboard")`. |
+| `{{hiddenClass "/template-store"}}` | Nav soft-hiding | Emits `d-none` when `HIDE_PAGES` names the page. |
+| `{{{styles}}}` / `{{{assets script-src}}}` | Asset tags | Resolves entries through `dist/.vite/manifest.json` in production, or source paths in development. |
+
+Because a mustache is not interpolated inside a Handlebars string literal, a helper used as a partial parameter must be a subexpression — `tooltip=(t "Save")`, never `tooltip="{{t "Save"}}"`.
+
+JS that builds strings or URLs at runtime keeps using `gettext()`/`pgettext()` from `src/assets/utils/locales.js` and `createUrl()` from `src/assets/utils/utils.js`.
 
 ### Page-specific Assets
 Each page can have its own JavaScript and CSS in `src/assets/pages/[page-name]/`:
@@ -78,13 +86,12 @@ Each page can have its own JavaScript and CSS in `src/assets/pages/[page-name]/`
 ## Translation Tooling
 
 ### `checktranslations.js`
-Validates `src/assets/utils/translations.json` against the compiled frontend output. Scans `dist/` HTML for `{% trans %}` / `{% pgettext %}` / `data-i18n` tags and `src/assets/` JS for `gettext()` / `pgettext()` calls, then reports missing, unused, incomplete, and untranslated keys.
+Validates `src/assets/utils/translations.json` against what the app actually asks for. It renders every page through `server/render.js` and records the keys `{{t}}`/`{{pt}}` are called with — so a shared component contributes the labels its callers pass — and scans `src/assets/` JS for `gettext()` / `pgettext()` calls, then reports missing, unused, incomplete, and untranslated keys. It needs no build.
 
 ```bash
 npm run checktranslations                    # report only
 npm run checktranslations -- --fix           # auto-add missing / remove unused (empty strings)
 npm run checktranslations -- --fix-interactive  # prompt for each missing/incomplete translation
-npm run checktranslations -- --skip-build    # skip the Vite build step (uses existing dist/)
 ```
 
 ### `fix-handlebars-indentation.cjs`
@@ -98,11 +105,10 @@ npm run check:templates    # CI-safe check; exits non-zero if any file is unform
 ### `.jsbeautifyrc`
 Shared configuration for `js-beautify` consumed by `fix-handlebars-indentation.cjs`. Controls indent size, line wrapping, and Handlebars/Django template handling.
 
-## Migration from vite-plugin-handlebars
+## Build and serve
 
-This project was migrated from `vite-plugin-handlebars` to Vituum for:
-- Better file organization and conventions
-- Enhanced Handlebars features
-- Automatic multi-page setup
-- Better development experience
-- Cleaner configuration
+`vite build` emits only assets plus `dist/.vite/manifest.json`. Its inputs are the JS entrypoints — every `src/assets/{pages,slide-types}/*/main.js` — and `src/assets/scss/main.scss`; pages are **not** build inputs, so adding one needs no config change, but a page's `script-src` must be one of those entrypoints or `{{assets}}` throws at render time.
+
+`server/main.js` serves the result: `express.static(dist)` for assets and a per-request Handlebars render for pages. In development it runs Vite in middleware mode and passes the rendered page through `transformIndexHtml`, which resolves the source paths and injects the HMR client.
+
+This replaced Vituum (`vituum` + `@vituum/vite-plugin-handlebars`), which compiled the pages to `dist/*.html` at build time. A build-time render cannot see the request, so translation and org-URL prefixing both had to be patched into the DOM after load — the former by a full-document walk, the latter by a `MutationObserver` whose links were wrong until it ran.

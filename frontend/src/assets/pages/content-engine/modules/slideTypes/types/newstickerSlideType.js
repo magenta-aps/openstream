@@ -3,7 +3,7 @@
  * News Ticker slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   elementValueSetters,
   fetchSlideTypeJson,
@@ -64,7 +64,6 @@ export const NewstickerSlideType = {
         "/slide-types/newsticker-form",
         "Newsticker Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

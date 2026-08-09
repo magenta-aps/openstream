@@ -1,5 +1,5 @@
 import { BASE_URL } from "../../../../../utils/constants.js";
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
 import {
   getDefaultSlideSettings,
@@ -1782,7 +1782,6 @@ export const DDFEventsSharedMixin = {
       this.initializeManualSelection(config);
 
       return await loadFormTemplateWithCallback(templatePath, formTitle, () => {
-        translateHTML();
         this.populateFormData(config);
         this.setupFormEventListeners();
         this.schedulePreviewRefresh(0);

@@ -1,9 +1,7 @@
 import "./style.scss";
 import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import { queryParams } from "../../utils/utils";
-
-translateHTML();
 
 // Get API key from URL parameters
 const urlParams = new URLSearchParams(window.location.search);

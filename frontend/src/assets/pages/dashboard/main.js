@@ -1,6 +1,6 @@
 import "bootstrap";
 import "./style.scss";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   token,
@@ -12,7 +12,6 @@ import {
   selectedSubOrgID,
   getSubOrgName,
   parentOrgID,
-  initOrgUrlRouting,
   createUrl,
 } from "../../utils/utils.js";
 
@@ -519,10 +518,8 @@ function renderUpcoming(items) {
 fetchUpcoming();
 
 document.addEventListener("DOMContentLoaded", async () => {
-  translateHTML();
   updateNavbarUsername();
   updateNavbarBranchName();
   makeActiveInNav("/dashboard");
   initSignOutButton();
-  initOrgUrlRouting();
 });

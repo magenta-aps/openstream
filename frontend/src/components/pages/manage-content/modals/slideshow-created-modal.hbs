@@ -6,18 +6,18 @@
 
     {{#*inline "body"}}
         <p>
-            {% trans "Your slideshow" %} <strong>"<span id="slideshowCreatedNameSpan"></span>"</strong>
-            {% trans "has been created." %}
+            {{t "Your slideshow"}} <strong>"<span id="slideshowCreatedNameSpan"></span>"</strong>
+            {{t "has been created."}}
         </p>
-        <p>{% trans "What would you like to do next?" %}</p>
+        <p>{{t "What would you like to do next?"}}</p>
     {{/inline}}
 
     {{#*inline "footer"}}
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="stayInManageContentBtn">
-            {% trans "Stay Here" %}
+            {{t "Stay Here"}}
         </button>
         {{#> base/modal/modal-footer-save id="openSlideshowBtn" }}
-            {% trans "Open Slideshow" %}
+            {{t "Open Slideshow"}}
         {{/base/modal/modal-footer-save}}
     {{/inline}}
 {{/base/modal/modal}}

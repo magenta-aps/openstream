@@ -1,5 +1,4 @@
 import "./style.scss";
-import { translateHTML } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -16,7 +15,6 @@ import {
   debounce,
   getSelectedExtensions,
   initSignOutButton,
-  initOrgUrlRouting,
   isSuborgSettingsScope,
   labelSuborgNameDisplay,
   showMediaInfoPopover,
@@ -46,7 +44,6 @@ import {
 
 // On page load
 document.addEventListener("DOMContentLoaded", async function () {
-  translateHTML();
   // Each navbar variant authors its own href for this page, so the active link
   // has to be looked up under the scope's settings-area prefix.
   makeActiveInNav(
@@ -54,7 +51,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       ? "/suborg-settings/manage-media-files"
       : "/global-settings/manage-media-files",
   );
-  initOrgUrlRouting();
   await validateToken();
   updateNavbarUsername();
   // The navbar itself is server-rendered per scope (global-settings vs

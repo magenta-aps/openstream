@@ -14,13 +14,11 @@
 // it only ran the shared top-level setup replicated below plus the player.
 
 import "./style.scss";
-import { translateHTML } from "../../utils/locales";
 import {
   updateNavbarUsername,
   updateNavbarBranchName,
   makeActiveInNav,
   initSignOutButton,
-  initOrgUrlRouting,
 } from "../../utils/utils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
@@ -38,7 +36,6 @@ import "./modules/elements/registerElementRenderers.js";
 // fetched inside initSlideshowPlayerMode (ensureFontsReady).
 await fetchTextFormattingSettings();
 
-translateHTML();
 updateNavbarUsername();
 updateNavbarBranchName();
 syncGridConfigWithCSS();
@@ -47,9 +44,6 @@ syncGridConfigWithCSS();
 // (selection, drag/resize, slide selector, lock indicators) stay no-ops since
 // the display has no editor chrome to update.
 registerRenderHooks({ playSlideshow });
-
-const sideNavLink = document.querySelector('a[href="/manage-content/"]');
-if (sideNavLink) sideNavLink.classList.add("active");
 
 // Re-fit slides whenever the stage resizes (e.g. display orientation change).
 const container =
@@ -61,6 +55,5 @@ if (container) {
 
 initSignOutButton();
 makeActiveInNav("");
-initOrgUrlRouting();
 
 initSlideshowPlayerMode();

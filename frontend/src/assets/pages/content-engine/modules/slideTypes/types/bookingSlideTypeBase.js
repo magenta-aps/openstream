@@ -8,7 +8,7 @@
  * generateSlideData).
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
@@ -96,7 +96,6 @@ export function createBookingSlideTypeBase({
           formTemplatePath,
           formTitle,
           () => {
-            translateHTML(); // Translate after loading template
             this.populateFormData(config);
             this.setupFormEventListeners();
           },

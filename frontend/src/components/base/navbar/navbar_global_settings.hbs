@@ -6,12 +6,12 @@
 {{#> base/navbar/navbar_base }}
 
     {{#*inline "nav-links"}}
-        {{> base/navbar/nav_link href="/global-settings/manage-fonts-and-color-scheme" icon="brush" title="Fonts & Color Scheme"}}
-        {{> base/navbar/nav_link href="/global-settings/manage-categories-and-tags" icon="sell" title="Categories & Tags"}}
-        {{> base/navbar/nav_link href="/global-settings/manage-templates" icon="note_stack" title="Templates"}}
-        {{> base/navbar/nav_link href="/global-settings/manage-media-files" icon="folder_shared" title="Media Files"}}
-        {{> base/navbar/nav_link href="/global-settings/template-store" icon="add_shopping_cart" title="Store"}}
-        {{> base/navbar/nav_link href="/documentation" icon="library_books" title="Documentation"}}
+        {{> base/navbar/nav_link href=(url "/global-settings/manage-fonts-and-color-scheme") icon="brush" title="Fonts & Color Scheme"}}
+        {{> base/navbar/nav_link href=(url "/global-settings/manage-categories-and-tags") icon="sell" title="Categories & Tags"}}
+        {{> base/navbar/nav_link href=(url "/global-settings/manage-templates") icon="note_stack" title="Templates"}}
+        {{> base/navbar/nav_link href=(url "/global-settings/manage-media-files") icon="folder_shared" title="Media Files"}}
+        {{> base/navbar/nav_link href=(url "/global-settings/template-store") icon="add_shopping_cart" title="Store"}}
+        {{> base/navbar/nav_link href=(url "/documentation") icon="library_books" title="Documentation"}}
     {{/inline}}
 
     {{#*inline "user-actions"}}

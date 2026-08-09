@@ -4,11 +4,11 @@
     <!-- Event content-->
     <div class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="form-label mb-0">{% trans "Choose content:" %}</span>
+            <span class="form-label mb-0">{{t "Choose content:"}}</span>
             <div id="content-select-all-wrapper" class="d-flex justify-content-end align-items-center">
                 <div class="form-check m-0">
                     <input id="content-select-all" type="checkbox" class="form-check-input" data-select-all="true" />
-                    <label for="content-select-all" class="form-check-label small">{% trans "Select all" %}</label>
+                    <label for="content-select-all" class="form-check-label small">{{t "Select all"}}</label>
                 </div>
             </div>
         </div>
@@ -19,14 +19,14 @@
             <div class="form-check mt-2">
                 <input class="form-check-input fs-5" type="checkbox" id="location" name="location" value="location" />
                 <label class="form-check-label " for="location">
-                    {% trans "Location" %}
+                    {{t "Location"}}
                 </label>
             </div>
 
             <div class="form-check mt-2">
                 <input class="form-check-input fs-5" type="checkbox" id="price" name="price" value="price" />
                 <label class="form-check-label " for="price">
-                    {% trans "Price" %}
+                    {{t "Price"}}
                 </label>
             </div>
         </div>
@@ -34,20 +34,20 @@
 
     <!-- Scroll speed-->
     <div class="mb-4">
-        <label for="scroll-speed" class="form-label">{% trans "Scroll speed" %}:</label>
+        <label for="scroll-speed" class="form-label">{{t "Scroll speed"}}:</label>
         <div class="d-flex align-items-center">
             <input id="scroll-speed-input" type="range" min="1" max="10" step="1" value="5" class="form-range me-3">
             <span id="scroll-speed-display">5</span>
         </div>
-        <div class="form-text">{% trans "Higher values = faster scrolling. Adjust to taste." %}</div>
+        <div class="form-text">{{t "Higher values = faster scrolling. Adjust to taste."}}</div>
     </div>
 
     <!-- Theme selection-->
     <div class="mb-4">
-        <label for="themeSelect" class="form-label">{% trans "Theme" %}:</label>
+        <label for="themeSelect" class="form-label">{{t "Theme"}}:</label>
         <select id="themeSelect" class="form-select border-gray">
-            <option value="light">{% trans "Light" %}</option>
-            <option value="dark">{% trans "Dark" %}</option>
+            <option value="light">{{t "Light"}}</option>
+            <option value="dark">{{t "Dark"}}</option>
         </select>
     </div>
 </div>

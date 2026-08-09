@@ -3,16 +3,16 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div class="d-flex align-items-center">
-                    <h3 class="modal-title me-3" id="mediaListLabel">{% trans 'Insert Image' %}</h3>
+                    <h3 class="modal-title me-3" id="mediaListLabel">{{t "Insert Image"}}</h3>
                     <button id="uploadNewMediaBtn" class="btn btn-primary btn-sm">
                         <span class="material-symbols-outlined me-1">upload</span>
-                        {% trans 'Upload' %} <span id="fileTypeName">{% trans 'Image' %}</span>
+                        {{t "Upload"}} <span id="fileTypeName">{{t "Image"}}</span>
                     </button>
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <!-- Background Pattern Toggle Group -->
                     <div class="control-group">
-                        <span class="control-label">{% trans 'Background:' %}</span>
+                        <span class="control-label">{{t "Background:"}}</span>
                         <div class="btn-group btn-group-sm" role="group" id="backgroundPatternToggle">
                             <input type="radio" class="btn-check pattern-light-btn" name="backgroundPattern"
                                 id="lightPattern" autocomplete="off" checked>
@@ -34,13 +34,13 @@
                             data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="true"
                             aria-controls="filterCollapse">
                             <span class="material-symbols-outlined me-1">tune</span>
-                            <span id="filterToggleText">{% trans 'Filters' %}</span>
+                            <span id="filterToggleText">{{t "Filters"}}</span>
                             <span class="material-symbols-outlined ms-1" id="filterToggleIcon">expand_less</span>
                         </button>
                     </div>
                     <!-- Close Button -->
                     <button type="button" class="btn-close ms-2" data-bs-dismiss="modal"
-                        aria-label='{% trans "Close" %}'></button>
+                        aria-label='{{t "Close"}}'></button>
                 </div>
             </div>
             <div class="modal-body">
@@ -63,7 +63,7 @@
                 <div id="media-pagination-wrapper"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans 'Cancel' %}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{t "Cancel"}}</button>
             </div>
         </div>
     </div>

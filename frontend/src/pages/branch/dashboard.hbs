@@ -9,11 +9,12 @@
                             <section class="dashboard-card p-3" aria-labelledby="recent-content-title">
                                 <div class="w-100 d-flex justify-content-between align-items-center mb-3">
                                     <h3 id="recent-content-title" class="dashboard-card-title">
-                                        {% trans 'Recently edited content' %}
+                                        {{t "Recently edited content"}}
                                     </h3>
                                     <div>
-                                        <a href="/manage-content?createSlideshow=true" class="btn btn-primary btn-sm"
-                                            aria-label='{% trans "Create new content" %}'>
+                                        <a href="{{url "/manage-content?createSlideshow=true"}}"
+                                            class="btn btn-primary btn-sm {{hiddenClass "/manage-content?createSlideshow=true"}}"
+                                            aria-label='{{t "Create new content"}}'>
                                             <span class="material-symbols-outlined icon-22"
                                                 aria-hidden="true">add</span>
                                         </a>
@@ -25,9 +26,10 @@
                                     -->
                                 </div>
                                 <div class="mt-2">
-                                    <a href="/manage-content" class="btn btn-sm d-flex"
-                                        aria-label="{% trans 'Go to content' %}">
-                                        <span class="btn-text">{% trans 'Go to content' %}</span>
+                                    <a href="{{url "/manage-content"}}"
+                                        class="btn btn-sm d-flex {{hiddenClass "/manage-content"}}"
+                                        aria-label="{{t "Go to content"}}">
+                                        <span class="btn-text">{{t "Go to content"}}</span>
                                         <span class="material-symbols-outlined icon-22 ms-1"
                                             aria-hidden="true">arrow_forward</span>
                                     </a>
@@ -39,11 +41,12 @@
                             <section class="dashboard-card p-3" aria-labelledby="recent-playlists-title">
                                 <div class="w-100 d-flex justify-content-between align-items-center mb-3">
                                     <h3 id="recent-playlists-title" class="dashboard-card-title">
-                                        {% trans "Recently edited playlists" %}</h3>
+                                        {{t "Recently edited playlists"}}
+                                    </h3>
                                     <div>
-                                        <a href="/slideshow-playlists?createPlaylist=true"
-                                            class="btn btn-primary btn-sm"
-                                            aria-label="{% trans 'Create new playlist' %}">
+                                        <a href="{{url "/slideshow-playlists?createPlaylist=true"}}"
+                                            class="btn btn-primary btn-sm {{hiddenClass "/slideshow-playlists?createPlaylist=true"}}"
+                                            aria-label="{{t "Create new playlist"}}">
                                             <span class="material-symbols-outlined icon-22"
                                                 aria-hidden="true">add</span>
                                         </a>
@@ -55,9 +58,10 @@
                                     -->
                                 </div>
                                 <div class="mt-2">
-                                    <a href="/slideshow-playlists" class="btn btn-sm d-flex"
-                                        aria-label="{% trans 'Go to playlists' %}">
-                                        <span class="btn-text">{% trans 'Go to playlists' %}</span>
+                                    <a href="{{url "/slideshow-playlists"}}"
+                                        class="btn btn-sm d-flex {{hiddenClass "/slideshow-playlists"}}"
+                                        aria-label="{{t "Go to playlists"}}">
+                                        <span class="btn-text">{{t "Go to playlists"}}</span>
                                         <span class="material-symbols-outlined icon-22 ms-1"
                                             aria-hidden="true">arrow_forward</span>
                                     </a>
@@ -67,10 +71,10 @@
                     </div>
 
                     <section class="dashboard-card p-3 dashboard-bottom" aria-labelledby="screen-views-title">
-                        <h3 id="screen-views-title" class="dashboard-card-title">{% trans 'Playback schedule' %}</h3>
+                        <h3 id="screen-views-title" class="dashboard-card-title">{{t "Playback schedule"}}</h3>
                         <div class="dashboard-card-scrollable-content w-100 mt-3 d-flex justify-content-between gap-4">
                             <div class="d-flex flex-column h-100 w-50">
-                                <span class="subheading mb-2">{% trans 'Now playing' %}</span>
+                                <span class="subheading mb-2">{{t "Now playing"}}</span>
                                 <div id="now-playing-list" class="d-flex flex-column gap-2">
                                     <!-- Now-playing entries will be injected here by
                                 `static/js_and_css/pages/dashboard/dashboard.js`.
@@ -78,7 +82,7 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-column h-100 w-50">
-                                <span class="subheading mb-2">{% trans 'Scheduled' %}</span>
+                                <span class="subheading mb-2">{{t "Scheduled"}}</span>
                                 <div id="upcoming-list" class="d-flex flex-column gap-2">
                                     <!-- Upcoming schedule entries will be populated here by
                                         `static/js_and_css/pages/dashboard/dashboard.js`.
@@ -87,9 +91,10 @@
                             </div>
                         </div>
                         <div class="mt-2">
-                            <a href="/manage-displays" class="btn btn-sm d-flex"
-                                aria-label="{% trans 'Go to manage displays' %}">
-                                <span class="btn-text">{% trans 'Go to manage displays' %}</span>
+                            <a href="{{url "/manage-displays"}}"
+                                class="btn btn-sm d-flex {{hiddenClass "/manage-displays"}}"
+                                aria-label="{{t "Go to manage displays"}}">
+                                <span class="btn-text">{{t "Go to manage displays"}}</span>
                                 <span class="material-symbols-outlined icon-22 ms-1"
                                     aria-hidden="true">arrow_forward</span>
                             </a>
@@ -99,42 +104,44 @@
             </main>
 
             <aside class="dashboard-sidebar" aria-labelledby="getting-started-title">
-                <h2 id="getting-started-title" class="sidebar-title">{% trans 'Watch: Getting started' %}</h2>
+                <h2 id="getting-started-title" class="sidebar-title">{{t "Watch: Getting started"}}</h2>
                 {{!-- TO DO - Indsæt demo video, når den er klar --}}
                 <div
                     class="d-flex flex-column gap-2 w-100 h-25 bg-light d-flex justify-content-center align-items-center rounded">
                     <span class="material-symbols-outlined fs-1">
                         video_library
                     </span>
-                    <p>{% trans 'A demostration video of OpenStream will soon be shown here' %}</p>
+                    <p>{{t "A demostration video of OpenStream will soon be shown here"}}</p>
                 </div>
                 {{!-- <video class="mt-3 full-width-video" controls aria-label="OpenStream demo video">
                     <source src="/openstream_demo.mp4" type="video/mp4">
-                    {% trans "Your browser does not support the video tag." %}
+                    {{t "Your browser does not support the video tag."}}
                 </video> --}}
-                <h3 class="mt-3 mb-3">{% trans 'Help' %}</h3>
+                <h3 class="mt-3 mb-3">{{t "Help"}}</h3>
                 <ul class="help-list gap-2">
                     <li>
-                        <a href="/documentation#07_Edit_Content">{% trans 'How do I create content?' %}</a>
+                        <a class="{{hiddenClass "/documentation#07_Edit_Content"}}"
+                            href="{{url "/documentation#07_Edit_Content"}}">{{t "How do I create content?"}}</a>
                     </li>
                     <li>
-                        <a
-                            href="/documentation#06_Branch_Subpages">{% trans 'How do I connect a display to OpenStream?' %}</a>
+                        <a class="{{hiddenClass "/documentation#06_Branch_Subpages"}}"
+                            href="{{url "/documentation#06_Branch_Subpages"}}">{{t "How do I connect a display to OpenStream?"}}</a>
                     </li>
                     <li>
-                        <a
-                            href="/documentation#06_Branch_Subpages">{% trans 'How do I assign content to a display?' %}</a>
+                        <a class="{{hiddenClass "/documentation#06_Branch_Subpages"}}"
+                            href="{{url "/documentation#06_Branch_Subpages"}}">{{t "How do I assign content to a display?"}}</a>
                     </li>
                     <li>
-                        <a href="/documentation#06_Branch_Subpages">{% trans 'What is a playlist?' %}</a>
+                        <a class="{{hiddenClass "/documentation#06_Branch_Subpages"}}"
+                            href="{{url "/documentation#06_Branch_Subpages"}}">{{t "What is a playlist?"}}</a>
                     </li>
                     <li>
-                        <a
-                            href="/documentation#06_Branch_Subpages">{% trans 'How do I create scheduled content for a display group?' %}</a>
+                        <a class="{{hiddenClass "/documentation#06_Branch_Subpages"}}"
+                            href="{{url "/documentation#06_Branch_Subpages"}}">{{t "How do I create scheduled content for a display group?"}}</a>
                     </li>
                     <li>
-                        <a
-                            href="/documentation#06_Branch_Subpages">{% trans 'How do I create weekly recurring content for a display group?' %}</a>
+                        <a class="{{hiddenClass "/documentation#06_Branch_Subpages"}}"
+                            href="{{url "/documentation#06_Branch_Subpages"}}">{{t "How do I create weekly recurring content for a display group?"}}</a>
                     </li>
                 </ul>
             </aside>

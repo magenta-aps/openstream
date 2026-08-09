@@ -1,5 +1,5 @@
 import { BASE_URL } from "../../../../../utils/constants";
-import { gettext, translateHTML } from "../../../../../utils/locales";
+import { gettext } from "../../../../../utils/locales";
 import {
   escapeHTML,
   SKIP_SEPARATOR,
@@ -221,8 +221,6 @@ export const DDFOpeningHoursSlideType = {
       "/slide-types/ddf-opening-hours-form",
       "DDF opening hours",
       async () => {
-        translateHTML();
-
         this._domCtx.resetCtx();
         await this.initDDFOpeningHoursWidget(existingConfig);
         this.initEventListeners();

@@ -3,10 +3,10 @@
         <button type="button" id="change-video-btn"
             class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
             <i class="material-symbols-outlined" style="font-size:1rem">videocam</i>
-            {% trans "Change Video" %}
+            {{t "Change Video"}}
         </button>
         <div class="d-flex flex-column align-items-center gap-1 w-100">
-            <small class="text-muted">{% trans "Volume" %}</small>
+            <small class="text-muted">{{t "Volume"}}</small>
             <div class="d-flex align-items-center gap-2">
                 {{> base/form/radio name="videoVolume" id="video-volume-up" value="false" icon="volume_up"
                 autocomplete="off" ariaLabel="Volume up"}}
@@ -15,48 +15,48 @@
             </div>
         </div>
         <div class="d-flex flex-column align-items-center gap-1 w-100">
-            <small class="text-muted">{% trans "Position" %}</small>
+            <small class="text-muted">{{t "Position"}}</small>
             <div class="position-align-grid">
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
-                    data-v="top" title="{% trans 'Top Left' %}">
+                    data-v="top" title="{{t "Top Left"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">north_west</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
-                    data-v="top" title="{% trans 'Top' %}">
+                    data-v="top" title="{{t "Top"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">north</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
-                    data-v="top" title="{% trans 'Top Right' %}">
+                    data-v="top" title="{{t "Top Right"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">north_east</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
-                    data-v="center" title="{% trans 'Left' %}">
+                    data-v="center" title="{{t "Left"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">west</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
-                    data-v="center" title="{% trans 'Center' %}">
+                    data-v="center" title="{{t "Center"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">adjust</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
-                    data-v="center" title="{% trans 'Right' %}">
+                    data-v="center" title="{{t "Right"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">east</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="left"
-                    data-v="bottom" title="{% trans 'Bottom Left' %}">
+                    data-v="bottom" title="{{t "Bottom Left"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">south_west</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="center"
-                    data-v="bottom" title="{% trans 'Bottom' %}">
+                    data-v="bottom" title="{{t "Bottom"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">south</span>
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm video-align-btn" data-h="right"
-                    data-v="bottom" title="{% trans 'Bottom Right' %}">
+                    data-v="bottom" title="{{t "Bottom Right"}}">
                     <span class="material-symbols-outlined" style="font-size:1rem">south_east</span>
                 </button>
             </div>
         </div>
         <div class="d-flex flex-column gap-1 w-100">
-            <small class="text-muted">{% trans "Sizing" %}</small>
+            <small class="text-muted">{{t "Sizing"}}</small>
             {{> base/form/radio name="videoSizing" id="video-size-scaled" value="scaled" text="Scale" autocomplete="off"}}
             {{> base/form/radio name="videoSizing" id="video-size-stretch" value="stretch" text="Stretch" autocomplete="off"}}
             {{> base/form/radio name="videoSizing" id="video-size-crop" value="crop" text="Crop" autocomplete="off"}}

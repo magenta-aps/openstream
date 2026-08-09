@@ -7,14 +7,14 @@
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
         <li>
-            <a class="dropdown-item" href="/user-settings">
-                <span class="material-symbols-outlined me-2">settings</span>{% trans "User Settings" %}
+            <a class="dropdown-item {{hiddenClass "/user-settings"}}" href="{{url "/user-settings"}}">
+                <span class="material-symbols-outlined me-2">settings</span>{{t "User Settings"}}
             </a>
         </li>
         <hr class="dropdown-divider">
         <li>
-            <a class="dropdown-item" href="/select-organisation">
-                <span class="material-symbols-outlined me-2">swap_horiz</span>{% trans "Change Organisation" %}
+            <a class="dropdown-item {{hiddenClass "/select-organisation"}}" href="{{url "/select-organisation"}}">
+                <span class="material-symbols-outlined me-2">swap_horiz</span>{{t "Change Organisation"}}
             </a>
         </li>
         <li>
@@ -22,7 +22,7 @@
         </li>
         <li>
             <button class="dropdown-item" id="sign-out-btn">
-                <span class="material-symbols-outlined me-2">logout</span>{% trans "Sign Out" %}
+                <span class="material-symbols-outlined me-2">logout</span>{{t "Sign Out"}}
             </button>
         </li>
     </ul>

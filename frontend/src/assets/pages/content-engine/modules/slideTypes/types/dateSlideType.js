@@ -11,7 +11,7 @@
  * @property {() => void} resetCtx - used for reseting the contexct between form generation
  */
 
-import { gettext, translateHTML } from "../../../../../utils/locales";
+import { gettext } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
 import {
   generateSlideUrl,
@@ -297,8 +297,6 @@ export const DateSlideType = {
       "/slide-types/date-form",
       "Date Form",
       () => {
-        translateHTML();
-
         // reset between forms
         this._domCtx.resetCtx();
 

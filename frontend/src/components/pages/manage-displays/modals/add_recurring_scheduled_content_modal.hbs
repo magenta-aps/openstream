@@ -17,7 +17,7 @@
             </small>
         </div>
         <div class="mb-3">
-            <label class="form-label">{% trans "Content Type" %}</label>
+            <label class="form-label">{{t "Content Type"}}</label>
             <div>
                 {{> base/form/radio name="recurringScheduledContentType" id="recurringScheduledSlideshow" value="slideshow" text="Slideshow / Interactive Content" checked="true"}}
                 {{> base/form/radio name="recurringScheduledContentType" id="recurringScheduledPlaylist" value="playlist" text="Slideshow Playlist"}}
@@ -82,7 +82,7 @@
                 <!-- Populated by JS with available timezones -->
             {{/base/form/dropdown}}
             <small
-                class="text-muted d-block">{% trans "Timezone the screen is in. Defaults to your current timezone." %}</small>
+                class="text-muted d-block">{{t "Timezone the screen is in. Defaults to your current timezone."}}</small>
         </div>
         <div class="mb-3">
             {{> base/form/label for="recurringScheduledDescription" text="Description (optional)"}}
@@ -93,7 +93,7 @@
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close btn-text="Cancel"}}
         {{#> base/modal/modal-footer-save id="save-recurring-scheduled-content-btn"}}
-            {% trans "Save" %}
+            {{t "Save"}}
         {{/base/modal/modal-footer-save}}
     {{/inline}}
 {{/base/modal/modal}}

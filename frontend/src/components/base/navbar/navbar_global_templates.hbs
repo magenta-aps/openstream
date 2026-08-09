@@ -1,7 +1,7 @@
 {{#> base/navbar/navbar_base }}
 
     {{#*inline "nav-links"}}
-        {{> base/navbar/nav_link href="/global-templates?template_scope=global" icon="public" title="Global Templates"}}
+        {{> base/navbar/nav_link href=(url "/global-templates?template_scope=global") icon="public" title="Global Templates"}}
     {{/inline}}
 
     {{#*inline "user-actions"}}
