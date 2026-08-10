@@ -12,12 +12,14 @@ from app.models import (
     Slideshow,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
+    SlideshowVersion,
     SubOrganisation,
 )
 from app.serializers import (
     GlobalSlideTemplateSerializer,
     SlideTemplateSerializer,
     SlideshowSerializer,
+    SlideshowVersionSerializer,
     SlideshowPlaylistSerializer,
     SlideshowPlaylistItemSerializer,
 )
@@ -54,8 +56,18 @@ class SlideshowCRUDView(APIView):
         include_data = (
             request.query_params.get("includeSlideshowData", "true").lower() == "true"
         )
+        # `?published_only=true` returns each slideshow's published snapshot
+        # instead of the live working copy — used by previews that show what a
+        # screen would actually render (e.g. the slideshow picker on the playlists
+        # page). Defaults to the working copy, so existing callers are unchanged.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
 
-        context = {"include_slideshow_data": include_data}
+        context = {
+            "include_slideshow_data": include_data,
+            "published_only": published_only,
+        }
 
         if slideshow_id:
             ss = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
@@ -97,6 +109,65 @@ class SlideshowCRUDView(APIView):
         slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
         slideshow.delete()
         return Response(status=204)
+
+
+class SlideshowPublishAPIView(APIView):
+    """Publish a slideshow's current working copy to the screens.
+
+    Snapshots the slideshow's current `slideshow_data` (the live copy the collab
+    sidecar autosaves) into a new immutable SlideshowVersion and points the
+    slideshow at it, so screens start showing this version. Anyone who can edit
+    the slideshow (branch access) may publish.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def post(self, request, branch, pk):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name=slideshow.name,
+            mode=slideshow.mode,
+            preview_width=slideshow.preview_width,
+            preview_height=slideshow.preview_height,
+            slideshow_data=slideshow.slideshow_data or {},
+            published_by=request.user,
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+
+        return Response(
+            SlideshowVersionSerializer(version).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SlideshowVersionAPIView(APIView):
+    """List a slideshow's published versions, or fetch one version's data.
+
+    - GET without version_id: lightweight list (no slide data) for the panel.
+    - GET with version_id: the full version incl. `slideshow_data`, used when
+      restoring it into the editor.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def get(self, request, branch, pk, version_id=None):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        if version_id is not None:
+            version = get_object_or_404(
+                SlideshowVersion, pk=version_id, slideshow=slideshow
+            )
+            return Response(
+                SlideshowVersionSerializer(version, context={"include_data": True}).data
+            )
+
+        versions = slideshow.versions.all()
+        return Response(SlideshowVersionSerializer(versions, many=True).data)
 
 
 class SlideshowPlaylistAPIView(APIView):
@@ -166,7 +237,17 @@ class SlideshowPlaylistItemAPIView(APIView):
                 {"detail": "Not allowed to view this playlist."}, status=403
             )
 
-        ser = SlideshowPlaylistItemSerializer(items, many=True)
+        # The playlist editor lists items by name, but the playlist preview needs
+        # the *published* slideshow snapshots (what screens actually render), not
+        # the live working copies. `?published_only=true` swaps each item's
+        # slideshow_data for its published version (empty if never published),
+        # matching get-active-content.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
+        ser = SlideshowPlaylistItemSerializer(
+            items, many=True, context={"published_only": published_only}
+        )
         return Response(ser.data)
 
     def post(self, request):

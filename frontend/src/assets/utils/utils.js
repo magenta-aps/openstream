@@ -5,9 +5,59 @@ import { gettext } from "./locales";
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
+// Which settings scope this page is running in, injected by the express page
+// handler from the URL's settings-area segment (/…/suborg-settings/<page> vs the
+// flat organisation-level URL). Pages that exist in both scopes read this instead
+// of a query param, so the scope can't drift out of sync with the URL — and can't
+// collide with the unrelated ?scope= param the render route uses for template
+// sources.
+const settingsScope = window.OPENSTREAM_CONTEXT?.scope || "global";
+
+export const isSuborgSettingsScope = settingsScope === "suborg";
+
+// The page's params, seeded from the query string. Note `mode` is not a plain
+// mirror of the URL: it is the editor's *current* mode, which the slideshow player
+// writes to as it enters and leaves playback (see slideshowPlayer.js), and which
+// is seeded from the URL's path below.
 export const queryParams = {};
 for (const [key, value] of urlSearchParams.entries()) {
   queryParams[key] = value;
+}
+
+// The page slug, i.e. the last path segment — the settings-area segment
+// (global-settings/ | suborg-settings/) sits before it and is read via
+// settingsScope above.
+const pageSlug =
+  window.location.pathname.split("/").filter(Boolean).pop() || "";
+
+// The single-template editor pages: the org/suborg one served from a settings area
+// and the org-less global one at its own flat slug (see EDITOR_PAGE in
+// manage-templates/main.js). Nothing but the editor is served at these slugs.
+const TEMPLATE_EDITOR_PAGES = new Set([
+  "edit-template",
+  "edit-global-template",
+]);
+
+// Template authoring used to be flagged with ?mode=suborg_templates /
+// ?mode=template_editor, but the URL already says both: an editor slug is only ever
+// the template editor, and a /suborg-settings/ URL is the suborg scope. So the mode
+// is seeded from the path here instead of being carried in every link. One place to
+// derive it keeps the mode checks throughout the content engine unchanged, and an
+// explicit ?mode= still wins — the render (?mode=render) and player
+// (?mode=slideshow-player) routes are unaffected.
+//
+// Only the editor pages get a mode. The other suborg-settings pages (media, tags)
+// are in the suborg scope too, but they are not the template editor, and every
+// mode check reads "suborg_templates" as "the template editor is open" (they all
+// live in the content engine: slideSelector.js, statusBar.js, settingsLockUtils.js,
+// contextMenu.js, renderSlide.js, …). Those pages load none of that today, but they
+// do share modules with the editor — manage-media-files pulls in mediaModal.js — so
+// widening the seeding would arm a check the moment one of them grows a mode branch.
+// Those pages branch on isSuborgSettingsScope directly.
+if (!queryParams.mode && TEMPLATE_EDITOR_PAGES.has(pageSlug)) {
+  queryParams.mode = isSuborgSettingsScope
+    ? "suborg_templates"
+    : "template_editor";
 }
 
 export const token = localStorage.getItem("accessToken");
@@ -103,10 +153,10 @@ export function showToast(message, type = "Info") {
       <small>Just now</small>
       <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
     </div>
-    <div class="toast-body">
-      ${message}
-    </div>
+    <div class="toast-body"></div>
   `;
+  // textContent: messages interpolate user-provided values (template names).
+  toastEl.querySelector(".toast-body").textContent = message;
 
   // 3. Append the new toast to the container
   toastContainer.appendChild(toastEl);
@@ -120,6 +170,336 @@ export function showToast(message, type = "Info") {
   });
 
   toast.show();
+}
+
+/**
+ * Builds one "Slideshows (N)" / "Templates (N)" section for the
+ * media-usage popover. Returns null when there's nothing to show.
+ *
+ * @param {string} label
+ * @param {string} icon material-symbols icon name
+ * @param {Array<{name: string, detail?: string} | string>} items
+ * @param {number} total full count (may exceed items.length)
+ * @returns {HTMLElement | null}
+ */
+function buildUsageSection(label, icon, items, total) {
+  if (!total) return null;
+
+  const section = document.createElement("div");
+  section.className = "media-usage-section mb-3";
+
+  const heading = document.createElement("div");
+  heading.className = "d-flex align-items-center gap-2 fw-semibold mb-1";
+  const headingIcon = document.createElement("span");
+  headingIcon.className = "material-symbols-outlined";
+  headingIcon.style.fontSize = "20px";
+  headingIcon.textContent = icon;
+  const headingText = document.createElement("span");
+  headingText.textContent = `${label} (${total})`;
+  heading.append(headingIcon, headingText);
+  section.appendChild(heading);
+
+  const list = document.createElement("ul");
+  list.className = "list-group list-group-flush";
+  list.style.maxHeight = "180px";
+  list.style.overflowY = "auto";
+  items.forEach((item) => {
+    // Items are { name, detail }; tolerate a bare string too.
+    const name = typeof item === "string" ? item : item.name;
+    const detail = typeof item === "string" ? "" : item.detail;
+
+    const li = document.createElement("li");
+    li.className = "list-group-item px-2 py-1 border-0";
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "small fw-medium";
+    // textContent: names are user-provided, never inject as HTML.
+    nameEl.textContent = name;
+    li.appendChild(nameEl);
+
+    if (detail) {
+      const detailEl = document.createElement("div");
+      detailEl.className = "text-muted";
+      detailEl.style.fontSize = "0.75rem";
+      detailEl.textContent = detail;
+      li.appendChild(detailEl);
+    }
+
+    list.appendChild(li);
+  });
+
+  const remaining = total - items.length;
+  if (remaining > 0) {
+    const li = document.createElement("li");
+    li.className =
+      "list-group-item px-2 py-1 border-0 small text-muted fst-italic";
+    li.textContent = gettext("…and %(count)s more").replace(
+      "%(count)s",
+      remaining,
+    );
+    list.appendChild(li);
+  }
+  section.appendChild(list);
+  return section;
+}
+
+/**
+ * Show a native (top-layer) popover explaining that a media file can't be
+ * deleted because it's still referenced, with a structured list of the
+ * slideshows and templates that use it.
+ *
+ * @param {string} title the media file's title
+ * @param {{
+ *   slideshows?: Array<{name: string, detail?: string}>, slideshows_total?: number,
+ *   templates?: Array<{name: string, detail?: string}>, templates_total?: number,
+ * }} usage structured usage payload from the 409 response
+ */
+export function showMediaUsageBlockedPopover(title, usage = {}) {
+  const slideshows = usage.slideshows || [];
+  const templates = usage.templates || [];
+  const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
+  const templatesTotal = usage.templates_total ?? templates.length;
+
+  const popoverId = "media-usage-blocked-popover";
+  let popover = document.getElementById(popoverId);
+  if (!popover) {
+    popover = document.createElement("div");
+    popover.id = popoverId;
+    popover.setAttribute("popover", "auto");
+    popover.className = "media-usage-popover shadow-lg";
+    Object.assign(popover.style, {
+      width: "min(420px, 92vw)",
+      maxWidth: "92vw",
+      padding: "1.25rem",
+      border: "none",
+      borderRadius: "0.75rem",
+      background: "#fff",
+      color: "inherit",
+    });
+    document.body.appendChild(popover);
+  }
+  popover.innerHTML = "";
+
+  // Header: warning icon, title, close button.
+  const header = document.createElement("div");
+  header.className = "d-flex align-items-start gap-2 mb-2";
+
+  const headerIcon = document.createElement("span");
+  headerIcon.className = "material-symbols-outlined text-warning";
+  headerIcon.style.fontSize = "28px";
+  headerIcon.textContent = "block";
+
+  const headerText = document.createElement("div");
+  headerText.className = "flex-grow-1";
+  const headerTitle = document.createElement("div");
+  headerTitle.className = "fw-bold";
+  headerTitle.textContent = gettext("This file can't be deleted");
+  const headerSubtitle = document.createElement("p");
+  headerSubtitle.className = "mb-0 text-muted small";
+  headerSubtitle.textContent = gettext(
+    '"%(title)s" is still being used. Remove it from the items below first, then try deleting again.',
+  ).replace("%(title)s", title || "");
+  headerText.append(headerTitle, headerSubtitle);
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn-close";
+  closeBtn.setAttribute("aria-label", gettext("Close"));
+  closeBtn.setAttribute("popovertarget", popoverId);
+  closeBtn.setAttribute("popovertargetaction", "hide");
+
+  header.append(headerIcon, headerText, closeBtn);
+  popover.appendChild(header);
+
+  const hr = document.createElement("hr");
+  hr.className = "my-2";
+  popover.appendChild(hr);
+
+  const slideshowSection = buildUsageSection(
+    gettext("Slideshows"),
+    "slideshow",
+    slideshows,
+    slideshowsTotal,
+  );
+  if (slideshowSection) popover.appendChild(slideshowSection);
+
+  const templateSection = buildUsageSection(
+    gettext("Templates"),
+    "dashboard",
+    templates,
+    templatesTotal,
+  );
+  if (templateSection) popover.appendChild(templateSection);
+
+  popover.showPopover();
+}
+
+/**
+ * Format a byte count as a human-readable size (e.g. "1.4 MB").
+ * @param {number | null | undefined} bytes
+ * @returns {string | null} null when the size is unknown
+ */
+function formatFileSize(bytes) {
+  if (bytes == null || Number.isNaN(bytes)) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  return `${value.toFixed(1)} ${units[i]}`;
+}
+
+/**
+ * Build one "label / value" row for the media-info popover. Skips rows with no
+ * value so empty metadata doesn't render.
+ *
+ * @param {string} label
+ * @param {string | null | undefined} value
+ * @returns {HTMLElement | null}
+ */
+function buildInfoRow(label, value) {
+  if (value == null || value === "") return null;
+
+  const row = document.createElement("div");
+  row.className = "d-flex justify-content-between gap-3 py-1";
+
+  const labelEl = document.createElement("span");
+  labelEl.className = "text-muted small flex-shrink-0";
+  labelEl.textContent = label;
+
+  const valueEl = document.createElement("span");
+  valueEl.className = "small fw-medium text-end text-break";
+  // textContent: values are user-/storage-provided, never inject as HTML.
+  valueEl.textContent = value;
+
+  row.append(labelEl, valueEl);
+  return row;
+}
+
+/**
+ * Fetch a media file's metadata and show it in a native (top-layer) popover:
+ * file name, type, size, upload time and its organisation/suborg/branch.
+ *
+ * @param {number|string} mediaId the Document id
+ * @param {number|string} branchId branch id used for the authorised lookup
+ */
+export async function showMediaInfoPopover(mediaId, branchId) {
+  let info;
+  try {
+    info = await genericFetch(
+      `${BASE_URL}/api/documents/${mediaId}/?info=true&branch_id=${branchId}`,
+    );
+  } catch (e) {
+    showToast(e.error || gettext("Failed to load file info"), "Error");
+    return;
+  }
+  if (!info) return;
+
+  const popoverId = "media-info-popover";
+  let popover = document.getElementById(popoverId);
+  if (!popover) {
+    popover = document.createElement("div");
+    popover.id = popoverId;
+    popover.setAttribute("popover", "auto");
+    popover.className = "media-info-popover shadow-lg";
+    Object.assign(popover.style, {
+      width: "min(380px, 92vw)",
+      maxWidth: "92vw",
+      padding: "1.25rem",
+      border: "none",
+      borderRadius: "0.75rem",
+      background: "#fff",
+      color: "inherit",
+    });
+    document.body.appendChild(popover);
+  }
+  popover.innerHTML = "";
+
+  // Header: info icon, title, close button.
+  const header = document.createElement("div");
+  header.className = "d-flex align-items-center gap-2 mb-2";
+
+  const headerIcon = document.createElement("span");
+  headerIcon.className = "material-symbols-outlined text-primary";
+  headerIcon.style.fontSize = "26px";
+  headerIcon.textContent = "info";
+
+  const headerTitle = document.createElement("div");
+  headerTitle.className = "fw-bold flex-grow-1";
+  headerTitle.textContent = info.title || gettext("File information");
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "btn-close";
+  closeBtn.setAttribute("aria-label", gettext("Close"));
+  closeBtn.setAttribute("popovertarget", popoverId);
+  closeBtn.setAttribute("popovertargetaction", "hide");
+
+  header.append(headerIcon, headerTitle, closeBtn);
+  popover.appendChild(header);
+
+  const hr = document.createElement("hr");
+  hr.className = "my-2";
+  popover.appendChild(hr);
+
+  const uploadedAt = info.uploaded_at
+    ? new Date(info.uploaded_at).toLocaleString()
+    : null;
+
+  const rows = [
+    buildInfoRow(gettext("File name"), info.file_name),
+    buildInfoRow(gettext("Type"), info.file_type),
+    buildInfoRow(gettext("Size"), formatFileSize(info.file_size)),
+    buildInfoRow(gettext("Uploaded"), uploadedAt),
+    buildInfoRow(gettext("Organisation"), info.organisation),
+    buildInfoRow(gettext("Suborganisation"), info.suborganisation),
+    buildInfoRow(gettext("Branch"), info.branch),
+  ].filter(Boolean);
+  rows.forEach((row) => popover.appendChild(row));
+
+  // "Used in" section — reuses the same renderer as the delete-blocked popover.
+  const usage = info.usage || {};
+  const slideshows = usage.slideshows || [];
+  const templates = usage.templates || [];
+  const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
+  const templatesTotal = usage.templates_total ?? templates.length;
+
+  const usageHr = document.createElement("hr");
+  usageHr.className = "my-2";
+  popover.appendChild(usageHr);
+
+  const usageHeading = document.createElement("div");
+  usageHeading.className = "fw-semibold small mb-2";
+  usageHeading.textContent = gettext("Used in");
+  popover.appendChild(usageHeading);
+
+  if (!slideshowsTotal && !templatesTotal) {
+    const none = document.createElement("p");
+    none.className = "text-muted small fst-italic mb-0";
+    none.textContent = gettext("Not used in any slideshows or templates.");
+    popover.appendChild(none);
+  } else {
+    const slideshowSection = buildUsageSection(
+      gettext("Slideshows"),
+      "slideshow",
+      slideshows,
+      slideshowsTotal,
+    );
+    if (slideshowSection) popover.appendChild(slideshowSection);
+
+    const templateSection = buildUsageSection(
+      gettext("Templates"),
+      "dashboard",
+      templates,
+      templatesTotal,
+    );
+    if (templateSection) popover.appendChild(templateSection);
+  }
+
+  popover.showPopover();
 }
 
 export async function signOut() {
@@ -354,16 +734,42 @@ export function updateNavbarUsername() {
   }
 }
 
+// The "Global" branch is the organisation-wide settings context; wherever its raw
+// name surfaces in the switcher, show the friendlier "Global Settings" instead.
+function friendlyContextName(name) {
+  return name === "Global" ? gettext("Global Settings") : name;
+}
+
 export async function updateNavbarBranchName() {
   const branchNameEl = document.getElementById("branch-name");
   if (branchNameEl) {
-    let branchName = await getBranchName(selectedBranchID);
-    if (!branchName) branchName = "";
-    if (branchName === "Global") {
-      branchName = gettext("Global Settings");
-    }
-    branchNameEl.innerText = branchName;
+    const branchName = await getBranchName(selectedBranchID);
+    branchNameEl.innerText = branchName ? friendlyContextName(branchName) : "";
   }
+}
+
+/**
+ * The suborg-settings counterpart of updateNavbarBranchName(): that navbar names
+ * the suborganisation rather than a branch, so it ships #suborg-name instead of
+ * #branch-name. No friendlyContextName relabel is needed — these pages never run
+ * in the "Global" suborg.
+ *
+ * Everything else about the suborg-settings navbar is server-rendered (the pages
+ * ship one variant per settings area, and initOrgUrlRouting prefixes their links
+ * like on any other page); the label is the one thing the template can't know at
+ * render time.
+ *
+ * @param {string|number} suborgId
+ * @returns {Promise<string>} the suborg name, or "" if unavailable, so callers
+ *   can reuse it for the page title.
+ */
+export async function labelSuborgNameDisplay(suborgId) {
+  const suborgName = await getSubOrgName(suborgId);
+  if (suborgName) {
+    const el = document.getElementById("suborg-name");
+    if (el) el.innerText = suborgName;
+  }
+  return suborgName || "";
 }
 
 export function promptDelete(
@@ -726,13 +1132,15 @@ export async function updateTagSearchSuggestions(
   suggestionContainer,
   inputField,
   callBack,
+  domain = "",
 ) {
   if (!query) {
     suggestionContainer.classList.add("d-none");
     return;
   }
+  const domainParam = domain ? `&domain=${domain}` : "";
   const searchResults = await genericFetch(
-    `/api/tags/list/?search_query=${query}`,
+    `/api/tags/list/?search_query=${query}${domainParam}`,
   );
   // const suggestions = document.getElementById("tagSuggestions");
 
@@ -901,15 +1309,13 @@ export function initOrgUrlRouting() {
     )
       return;
 
-    const linksToHideInProd = ["/emergency-slideshows", "/template-store"];
-    // Hide specific links in production environment only
-    if (window.location.hostname === "openstream.dk") {
-      if (
-        linksToHideInProd.some((hiddenPath) => a.pathname.includes(hiddenPath))
-      ) {
-        a.classList.add("d-none");
-        return;
-      }
+    // Soft-hide pages configured via the HIDE_PAGES env var (injected into
+    // OPENSTREAM_CONTEXT). These are only hidden from the nav; the pages remain
+    // reachable via direct URL.
+    const hidePages = window.OPENSTREAM_CONTEXT?.hidePages ?? [];
+    if (hidePages.length > 0 && hidePages.some((p) => a.pathname.includes(p))) {
+      a.classList.add("d-none");
+      return;
     }
 
     const path = a.pathname;
@@ -1026,4 +1432,155 @@ export function comparePositionThenName(a, b) {
     typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
   if (posA !== posB) return posA - posB;
   return a.name.localeCompare(b.name);
+}
+
+// Per-<input>-type policy for editor keyboard shortcuts. Each row says whether a
+// focused control of that type should block the move and delete shortcuts — i.e.
+// whether the control consumes those keys itself:
+//   - arrows: arrow keys move a caret / step a value / nudge a slider here.
+//   - del:    Delete/Backspace edit the field's text here.
+// Toggles and buttons (checkbox, radio, …) use neither, so they block nothing —
+// that's what lets a settings checkbox holding focus stop swallowing shortcuts.
+const INPUT_KEY_RULES = [
+  // type              arrows  del
+  // Text-entry fields: caret navigation (arrows) + text editing (Delete) both.
+  { type: "text", arrows: true, del: true },
+  { type: "search", arrows: true, del: true },
+  { type: "url", arrows: true, del: true },
+  { type: "tel", arrows: true, del: true },
+  { type: "email", arrows: true, del: true },
+  { type: "password", arrows: true, del: true },
+  { type: "number", arrows: true, del: true },
+  // Segmented date/time editors: arrows step the focused segment, Delete/
+  // Backspace clears it — so both keys belong to the control.
+  { type: "date", arrows: true, del: true },
+  { type: "time", arrows: true, del: true },
+  { type: "datetime-local", arrows: true, del: true },
+  { type: "month", arrows: true, del: true },
+  { type: "week", arrows: true, del: true },
+  // Slider and radio group: arrows adjust/navigate, Delete does nothing.
+  { type: "range", arrows: true, del: false },
+  { type: "radio", arrows: true, del: false },
+  // Activated by space/enter (toggles, buttons, the color swatch, file picker):
+  // neither arrows nor Delete do anything, so they must not block shortcuts.
+  { type: "checkbox", arrows: false, del: false },
+  { type: "color", arrows: false, del: false },
+  { type: "button", arrows: false, del: false },
+  { type: "submit", arrows: false, del: false },
+  { type: "reset", arrows: false, del: false },
+  { type: "image", arrows: false, del: false },
+  { type: "file", arrows: false, del: false },
+];
+
+const INPUT_KEY_RULE_BY_TYPE = new Map(
+  INPUT_KEY_RULES.map((rule) => [rule.type, rule]),
+);
+
+// <textarea> and contenteditable are full text editors: both keys edit content.
+const TEXT_EDITOR_RULE = { arrows: true, del: true };
+
+// <select>: arrows change the selected option; Delete does nothing.
+const SELECT_RULE = { arrows: true, del: false };
+
+// Unknown/unlisted <input> types render as a text input per the HTML spec, so
+// treat them as text-editing (block both) rather than risk a stray move/delete.
+const INPUT_RULE_DEFAULT = TEXT_EDITOR_RULE;
+
+// Non-field targets (canvas, body, …) capture nothing.
+const NO_BLOCK_RULE = { arrows: false, del: false };
+
+/**
+ * Resolve the key-blocking policy for the currently focused node: which editor
+ * shortcuts it consumes and so must not fire on the canvas. <textarea> and
+ * contenteditable are text editors; <select> navigates with arrows; <input>
+ * uses the per-type table above; anything else blocks nothing.
+ */
+function resolveKeyRule(node) {
+  if (!node) return NO_BLOCK_RULE;
+  if (node.isContentEditable) return TEXT_EDITOR_RULE;
+  if (node.tagName === "TEXTAREA") return TEXT_EDITOR_RULE;
+  if (node.tagName === "SELECT") return SELECT_RULE;
+  if (node.tagName === "INPUT") {
+    return INPUT_KEY_RULE_BY_TYPE.get(node.type) || INPUT_RULE_DEFAULT;
+  }
+  return NO_BLOCK_RULE;
+}
+
+/** True when `node` consumes arrow keys, so the move shortcut must yield to it. */
+export function shouldBlockArrowKeys(node) {
+  return resolveKeyRule(node).arrows;
+}
+
+/** True when `node` edits text with Delete/Backspace, so the delete shortcut must yield to it. */
+export function shouldBlockDelete(node) {
+  return resolveKeyRule(node).del;
+}
+
+/**
+ * Build a kebab (⋮) dropdown holding a row's secondary actions, keeping the
+ * actions column narrow. Tables typically live in an overflow:auto scroll
+ * wrapper that would clip a normally-positioned menu, so the dropdown is
+ * initialised with Popper's fixed strategy to escape it.
+ *
+ * @param {Array<{icon: string, label: string, iconColor?: string, onClick: () => void}>} items
+ * @returns {HTMLElement}
+ */
+export function buildActionsMenu(items) {
+  const wrap = document.createElement("div");
+  wrap.className = "dropdown d-inline-block";
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "btn btn-secondary btn-sm";
+  toggle.setAttribute("data-bs-toggle", "dropdown");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.innerHTML = '<i class="material-symbols-outlined">more_vert</i>';
+  wrap.appendChild(toggle);
+
+  const menu = document.createElement("ul");
+  menu.className = "dropdown-menu dropdown-menu-end";
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dropdown-item d-flex align-items-center gap-2";
+    const colorStyle = item.iconColor
+      ? ` style="color: ${item.iconColor}"`
+      : "";
+    btn.innerHTML = `<i class="material-symbols-outlined"${colorStyle}>${item.icon}</i>${item.label}`;
+    btn.addEventListener("click", item.onClick);
+    li.appendChild(btn);
+    menu.appendChild(li);
+  });
+  wrap.appendChild(menu);
+
+  new bootstrap.Dropdown(toggle, {
+    popperConfig: (defaultConfig) => ({ ...defaultConfig, strategy: "fixed" }),
+  });
+
+  return wrap;
+}
+
+/**
+ * Scroll a table row into view inside its .table-scroll container, offsetting
+ * for the sticky header so the row isn't left tucked underneath it. Only scrolls
+ * when the row is actually obscured (above the header or below the fold).
+ */
+export function scrollRowIntoViewBelowHeader(row) {
+  const scroller = row.closest(".table-scroll");
+  if (!scroller) {
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const headerHeight = scroller.querySelector("thead")?.offsetHeight ?? 0;
+  const rowRect = row.getBoundingClientRect();
+  const scrollerRect = scroller.getBoundingClientRect();
+
+  let delta = 0;
+  if (rowRect.top < scrollerRect.top + headerHeight) {
+    delta = rowRect.top - (scrollerRect.top + headerHeight);
+  } else if (rowRect.bottom > scrollerRect.bottom) {
+    delta = rowRect.bottom - scrollerRect.bottom;
+  }
+  if (delta !== 0) scroller.scrollBy({ top: delta, behavior: "smooth" });
 }

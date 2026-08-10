@@ -8,9 +8,13 @@ export function initDeselectElement() {
 
       // Handle text box edit mode specially
       if (activeElement && activeElement.isContentEditable) {
-        // Exit edit mode by blurring the element, but keep it selected
+        // Exit edit mode by blurring the element, but keep it selected.
+        // CodeMirror manages its own contenteditable state, so blur only —
+        // force-clearing it would leave the HTML-element editor uneditable.
         activeElement.blur();
-        activeElement.contentEditable = false;
+        if (!activeElement.closest(".cm-editor")) {
+          activeElement.contentEditable = false;
+        }
         return;
       }
 

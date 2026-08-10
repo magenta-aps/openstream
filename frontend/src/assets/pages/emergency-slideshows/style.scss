@@ -32,6 +32,19 @@
     box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.25);
   }
 
+  &.is-disabled {
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: var(--bs-gray-300) !important;
+      background-color: var(--bs-body-bg);
+    }
+
+    & .slideshow-card-name {
+      opacity: 0.6;
+    }
+  }
+
   .slideshow-card-content {
     display: flex;
     justify-content: space-between;

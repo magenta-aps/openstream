@@ -9,7 +9,6 @@ from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.utils import timezone
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -18,6 +17,26 @@ def make_aware_if_needed(dt):
     if timezone.is_naive(dt):
         return timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
+
+
+def localize_wallclock(dt, tz_name):
+    """Interpret the wall-clock of ``dt`` as belonging to ``tz_name``.
+
+    The wall-clock (year/month/day/hour/minute) is preserved and the given IANA
+    timezone is attached, yielding a timezone-aware datetime that represents the
+    correct absolute instant (DST-aware). Any tzinfo already present on ``dt`` is
+    discarded first, so a value DRF has already made aware in the server timezone
+    is re-interpreted in ``tz_name`` rather than being shifted.
+
+    Falls back to the current Django timezone if ``tz_name`` is invalid.
+    """
+    from zoneinfo import ZoneInfo
+
+    naive = dt.replace(tzinfo=None)
+    try:
+        return naive.replace(tzinfo=ZoneInfo(tz_name))
+    except Exception:
+        return timezone.make_aware(naive, timezone.get_current_timezone())
 
 
 def calculate_aspect_ratio(width, height):

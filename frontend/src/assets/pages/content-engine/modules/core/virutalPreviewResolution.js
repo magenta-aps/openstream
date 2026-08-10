@@ -240,7 +240,7 @@ function hideResolutionModal() {
   }
 }
 
-export async function updateResolution(selectedResolution) {
+async function updateResolution(selectedResolution) {
   store.showGrid = document.getElementById("showGrid").checked;
 
   const parsed = parseAndValidateResolution(selectedResolution);

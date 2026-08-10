@@ -12,12 +12,15 @@ Som **medarbejder** vises overblikket over de afdelinger, du er tilknyttet. For 
 
 ## Underorganisationsadministrator visning
 
-Som **underorganisationsadministrator** har du fuld adgang til alle afdelinger inden for din underorganisation samt muligheden for at oprette underorganisations skabeloner. Dine administrative rettigheder omfatter:
+Som **underorganisationsadministrator** har du fuld adgang til alle afdelinger inden for din underorganisation samt dens egne indstillinger. Dine administrative rettigheder omfatter:
 * Ændring af underorganisationens navn.
 * Oprettelse af nye afdelinger.
 * Ændring af afdelingers navne.
 * Sletning af eksisterende afdelinger.
 * Oprettelse af underorganisations skabeloner *(Læs mere om dette i kapitlet om [Skabeloner](#05_Templates)).*
+* Administration af underorganisationens egne kategorier og tags samt dens mediefiler.
+
+Skabeloner, kategorier og tags samt mediefiler for en underorganisation tilgås via knappen **Underorganisationsindstillinger** på underorganisationen. Den åbner et dedikeret område med sin egen navigation mellem de tre sider. Kategorier og tags holdes adskilt for Slideshows, Skabeloner og Medier og gælder kun inden for denne underorganisation (organisationens fælles kategorier og tags vises stadig til reference).
 
 ![Visning for en underorganisationsadministrator](/docs/docs_images/da/suborg_admin_da_select_sub_org.png)
 

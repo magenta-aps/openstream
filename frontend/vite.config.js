@@ -23,25 +23,17 @@ export default defineConfig({
       'react-dom',
       'react-filerobot-image-editor',
       'filerobot-image-editor',
-      'monaco-editor',
-      '@monaco-editor/loader',
-      // Add these to prevent "New dependencies found" reloads:
-      'monaco-editor/esm/vs/language/json/json.worker',
-      'monaco-editor/esm/vs/language/css/css.worker',
-      'monaco-editor/esm/vs/language/html/html.worker',
-      'monaco-editor/esm/vs/language/typescript/ts.worker',
-      'monaco-editor/esm/vs/editor/editor.worker'
+      // The HTML-element code editor is loaded via a dynamic import
+      // (htmlElement.js -> codeEditor.js); pre-bundle it so the dev server does
+      // not do a "New dependencies found" reload the first time it opens.
+      'codemirror',
+      '@codemirror/lang-html'
     ]
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          monaco: ['monaco-editor']
-        }
-      }
-    }
-  },
+  // The HTML-element code editor (CodeMirror) is imported only via a dynamic
+  // import (see htmlElement.js -> codeEditor.js), so Rollup already splits it
+  // into its own lazily-loaded chunk and it never loads on the lean
+  // render/preview iframes.
   server: {
     host: true, 
     port: 4174,  

@@ -25,24 +25,13 @@
     "knip": "knip"
   },
   "devDependencies": {
+    "@codemirror/lang-html": "^6.4.11",
     "@eslint/js": "^10.0.1",
-    "@vituum/vite-plugin-handlebars": "^1.1.0",
-    "eslint": "^10.2.0",
-    "eslint-plugin-unused-imports": "^4.4.1",
-    "glob": "^11.0.3",
-    "globals": "^17.5.0",
-    "js-beautify": "^1.15.4",
-    "knip": "^6.5.0",
-    "prettier": "^3.6.2",
-    "vituum": "^1.2.0"
-  },
-  "dependencies": {
     "@fullcalendar/core": "^6.1.10",
     "@fullcalendar/daygrid": "^6.1.10",
     "@fullcalendar/interaction": "^6.1.10",
     "@fullcalendar/list": "^6.1.19",
     "@fullcalendar/timegrid": "^6.1.10",
-    "@monaco-editor/loader": "^1.5.0",
     "@popperjs/core": "^2.11.8",
     "@tiptap/core": "^3.10.1",
     "@tiptap/extension-color": "^3.10.1",
@@ -52,19 +41,32 @@
     "@tiptap/extension-underline": "^3.10.1",
     "@tiptap/pm": "^3.10.1",
     "@tiptap/starter-kit": "^3.10.1",
+    "@vituum/vite-plugin-handlebars": "^2.0.2",
     "bootstrap": "^5.3.8",
-    "express": "^5.1.0",
+    "codemirror": "^6.0.2",
+    "eslint": "^10.2.0",
+    "eslint-plugin-unused-imports": "^4.4.1",
     "filerobot-image-editor": "^4.8.1",
+    "glob": "^11.0.3",
+    "globals": "^17.5.0",
+    "js-beautify": "^1.15.4",
+    "knip": "^6.5.0",
     "marked": "^16.2.1",
     "minisearch": "^7.1.2",
-    "monaco-editor": "^0.52.2",
     "nodemon": "^3.1.10",
+    "prettier": "^3.6.2",
     "qrcode": "^1.5.4",
     "react-filerobot-image-editor": "^4.9.1",
-    "sass": "~1.77.6",
+    "sass-embedded": "~1.77.8",
     "sortablejs": "^1.14.0",
     "vanilla-infinite-marquee": "^1.0.13",
     "vanilla-marquee": "^1.1.2",
-    "vite": "^7.1.2"
+    "vite": "^8.1.5",
+    "vituum": "^2.0.2",
+    "y-websocket": "^2.1.0",
+    "yjs": "^13.6.31"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
   }
 }

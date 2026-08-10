@@ -8,7 +8,26 @@ import {
   getCenteredPosition,
 } from "../config/gridConfig.js";
 import QRCode from "qrcode";
-import { showColorPalette } from "../utils/colorUtils.js";
+import { showColorPalette, isTransparentColor } from "../utils/colorUtils.js";
+
+// Render a QR color button's swatch: a checkerboard when the value is
+// transparent (so "no background" reads clearly), otherwise a solid fill.
+const CHECKERBOARD_SWATCH =
+  "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)";
+
+function applyQrColorButton(btn, color) {
+  if (!btn) return;
+  if (isTransparentColor(color)) {
+    btn.style.backgroundColor = "transparent";
+    btn.style.backgroundImage = CHECKERBOARD_SWATCH;
+    btn.style.backgroundSize = "8px 8px";
+    btn.style.backgroundPosition = "0 0, 0 4px, 4px -4px, -4px 0";
+  } else {
+    btn.style.backgroundImage = "none";
+    btn.style.backgroundColor = color;
+  }
+  btn.dataset.color = color;
+}
 
 function addQRCodeElementToSlide(url = "") {
   pushCurrentSlideState();
@@ -19,7 +38,7 @@ function addQRCodeElementToSlide(url = "") {
   );
 
   const newQRCode = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "qrcode",
     content: url || "https://example.com", // Default URL
     gridX: defaultSize.x ?? centeredPos.x,
@@ -29,7 +48,6 @@ function addQRCodeElementToSlide(url = "") {
     backgroundColor: "transparent",
     zIndex: getNewZIndex(),
     qrOptions: {
-      width: 300,
       margin: 0,
       color: {
         dark: "#000000",
@@ -43,7 +61,13 @@ function addQRCodeElementToSlide(url = "") {
 
   store.slides[store.currentSlideIndex].elements.push(newQRCode);
   loadSlide(store.slides[store.currentSlideIndex]);
-  selectElement(document.getElementById("el-" + newQRCode.id), newQRCode);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newQRCode` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits (URL, colors, margin) must go
+  // through that Proxy.
+  const pushedQRCode = store.slides[store.currentSlideIndex].elements.at(-1);
+  selectElement(document.getElementById("el-" + newQRCode.id), pushedQRCode);
 }
 
 export function initQRCodeElement() {
@@ -55,7 +79,6 @@ export function setupQRCodeToolbar(element) {
   const urlInput = document.getElementById("qrcode-url-input");
   const darkColorBtn = document.getElementById("qrcode-dark-btn");
   const lightColorBtn = document.getElementById("qrcode-light-btn");
-  const sizeSelect = document.getElementById("qrcode-size-select");
   const marginSelect = document.getElementById("qrcode-margin-select");
 
   if (urlInput) {
@@ -71,12 +94,7 @@ export function setupQRCodeToolbar(element) {
 
   if (lightColorBtn) {
     const light = element.qrOptions?.color?.light || "#FFFFFF";
-    lightColorBtn.style.backgroundColor = light;
-    lightColorBtn.dataset.color = light;
-  }
-
-  if (sizeSelect) {
-    sizeSelect.value = element.qrOptions?.width || 300;
+    applyQrColorButton(lightColorBtn, light);
   }
 
   if (marginSelect) {
@@ -147,24 +165,6 @@ function initQRCodeEventListeners() {
     });
   }
 
-  // QR Code size options
-  const sizeSelect = document.getElementById("qrcode-size-select");
-  if (sizeSelect) {
-    sizeSelect.addEventListener("change", (e) => {
-      if (
-        window.selectedElementForUpdate &&
-        window.selectedElementForUpdate.element.type === "qrcode"
-      ) {
-        pushCurrentSlideState();
-        window.selectedElementForUpdate.element.qrOptions.width = parseInt(
-          e.target.value,
-        );
-        const container = window.selectedElementForUpdate.container;
-        _renderQRCode(window.selectedElementForUpdate.element, container);
-      }
-    });
-  }
-
   // QR Code margin options
   const marginSelect = document.getElementById("qrcode-margin-select");
   if (marginSelect) {
@@ -213,16 +213,20 @@ function initQRCodeEventListeners() {
         window.selectedElementForUpdate &&
         window.selectedElementForUpdate.element.type === "qrcode"
       ) {
-        showColorPalette(lightBtn, (chosenColor) => {
-          if (chosenColor) {
-            pushCurrentSlideState();
-            const elementData = window.selectedElementForUpdate.element;
-            elementData.qrOptions.color.light = chosenColor;
-            lightBtn.style.backgroundColor = chosenColor;
-            const container = window.selectedElementForUpdate.container;
-            _renderQRCode(elementData, container);
-          }
-        });
+        showColorPalette(
+          lightBtn,
+          (chosenColor) => {
+            if (chosenColor) {
+              pushCurrentSlideState();
+              const elementData = window.selectedElementForUpdate.element;
+              elementData.qrOptions.color.light = chosenColor;
+              applyQrColorButton(lightBtn, chosenColor);
+              const container = window.selectedElementForUpdate.container;
+              _renderQRCode(elementData, container);
+            }
+          },
+          { allowTransparent: true },
+        );
       }
     });
   }

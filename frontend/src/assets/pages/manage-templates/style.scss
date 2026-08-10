@@ -1,0 +1,131 @@
+@use "../../scss/colors" as *;
+@use "../../scss/font-sizes" as *;
+
+/* Table cell vertical alignment */
+.table td,
+.table th {
+  vertical-align: middle;
+}
+
+.table-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Scroll wrapper for the table - keeps the header visible while body scrolls */
+.table-scroll {
+  overflow: auto;
+}
+
+/* A small indicator for sortable columns */
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.sortable:hover {
+  background-color: $light-gray;
+}
+
+.sort-indicator {
+  margin-left: 4px;
+  font-size: 0.9em;
+  color: $darker-gray;
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+
+/* Highlight the row whose template is currently shown in the preview panel.
+   .table-striped paints cell backgrounds with an inset box-shadow that reads
+   --bs-table-bg-state before the striped --bs-table-bg-type, so overriding the
+   state variable on the cells is the only thing that reliably beats the stripes. */
+#manage-templates-table tbody tr.template-selected > * {
+  --bs-table-bg-state: #{$secondary-accent};
+}
+
+/* Make the table header sticky so it doesn't scroll with the body */
+#manage-templates-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5; /* sit above the tbody rows */
+  background: $white;
+  backdrop-filter: blur(4px);
+}
+
+/* Small shadow to separate header from rows when scrolling */
+#manage-templates-table thead th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  box-shadow: 0 1px 0 rgba($black, 0.06);
+}
+
+td span,
+td i {
+  vertical-align: middle;
+}
+
+td i {
+  font-size: $h5-font-size !important;
+}
+
+.material-symbols-outlined {
+  vertical-align: middle;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: $darker-gray;
+  pointer-events: none;
+}
+
+/* Search input */
+#searchInput {
+  display: flex !important;
+  flex: 1;
+}
+
+/* Suborg "Add Template" modal: a large canvas (90vw x 90vh) for the
+   parent-template browser + live preview. Applied to .modal-dialog in JS. */
+.create-template-dialog-lg {
+  width: 90vw;
+  max-width: 90vw;
+  height: 90vh;
+  margin: 5vh auto;
+
+  .modal-content {
+    height: 100%;
+  }
+
+  /* Each panel scrolls on its own; the body itself doesn't. */
+  .modal-body {
+    overflow: hidden;
+  }
+
+  .create-template-body-row,
+  #createTemplateBrowserPanel {
+    height: 100%;
+  }
+
+  /* The results table fills the remaining left-panel height and scrolls. */
+  .parent-template-table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* The new-template details panel scrolls if it grows tall. */
+  #createTemplateDetailsPanel {
+    height: 100%;
+    overflow-y: auto;
+  }
+}

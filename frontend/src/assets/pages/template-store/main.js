@@ -7,7 +7,10 @@ import {
   showToast,
   parentOrgID,
   initOrgUrlRouting,
+  initSignOutButton,
   makeActiveInNav,
+  updateNavbarBranchName,
+  updateNavbarUsername,
 } from "../../utils/utils";
 import { DEFAULT_ASPECT_RATIO } from "../../utils/availableAspectRatios";
 import { BASE_URL } from "../../utils/constants";
@@ -825,5 +828,12 @@ async function parseErrorResponse(response) {
   }
 }
 
-makeActiveInNav("/template-store");
+// Navbar chrome, same as every other global-settings page: the switcher shows the
+// context ("Global Settings" at organisation level), the dropdown the username, and
+// the sign-out button needs wiring. initOrgUrlRouting stays last — it rewrites the
+// nav hrefs with the org prefix, and makeActiveInNav matches on the authored ones.
+makeActiveInNav("/global-settings/template-store");
+updateNavbarBranchName();
+updateNavbarUsername();
+initSignOutButton();
 initOrgUrlRouting();

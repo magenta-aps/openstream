@@ -3,10 +3,7 @@ import {
   selectedBranchID,
   token,
 } from "../../../../utils/utils.js";
-import {
-  BASE_URL,
-  derivePollingServiceFromHostname,
-} from "../../../../utils/constants.js";
+import { BASE_URL, POLLING_URL } from "../../../../utils/constants.js";
 import { _renderBackgroundColor } from "../element_formatting/backgroundColor.js";
 import { _renderBorder } from "../element_formatting/border.js";
 import { _renderBorderRadius } from "../element_formatting/borderRadius.js";
@@ -26,7 +23,7 @@ import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
 // indicators) are called through renderHooks to avoid import cycles — they are
 // wired in at startup by registerRenderHooks() in main.js.
 import { renderHooks } from "./renderHooks.js";
-import { enterPlayerMode } from "./playerMode.js";
+import { enterPlayerMode, refreshPlayerModeSize } from "./playerMode.js";
 import { store } from "./slideStore.js";
 import {
   updateAllSlidesZoom,
@@ -35,11 +32,17 @@ import {
   applyFitDimensions,
 } from "../utils/zoomController.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getResolutionForAspectRatio } from "../../../../utils/availableAspectRatios.js";
 import {
   syncGridToCurrentSlide,
   getDefaultSnapSettings,
+  getSlideMargin,
+  applySlideSettings,
 } from "../config/gridConfig.js";
-import { updateSnapControlsUI } from "../utils/statusBar.js";
+import {
+  updateSnapControlsUI,
+  syncSlideSettingsControls,
+} from "../utils/statusBar.js";
 
 let backgroundFetchSequence = 0;
 
@@ -68,6 +71,21 @@ function applyGridContainerDimensions(gridContainer) {
   gridContainer.style.height = store.emulatedHeight + "px";
   if (store.showGrid) gridContainer.classList.add("show-grid");
   else gridContainer.classList.remove("show-grid"); // Ensure grid class is removed if needed
+
+  // Grid line colour preference (dark / light), re-applied here since the grid
+  // container is rebuilt on slide navigation.
+  gridContainer.classList.toggle("grid-light", store.gridLineColor === "light");
+
+  // Show the usable-area boundary when a slide margin is set, and mark whether
+  // snapping is active (grid lines only draw then) — re-applied here since the
+  // grid container is rebuilt on slide navigation.
+  const m = getSlideMargin();
+  const hasMargin = Boolean(m.top || m.right || m.bottom || m.left);
+  gridContainer.classList.toggle("has-slide-margin", hasMargin);
+  gridContainer.classList.toggle(
+    "snap-active",
+    store.dragSnapSettings?.snapEnabled !== false,
+  );
 }
 
 export function loadSlide(
@@ -81,6 +99,11 @@ export function loadSlide(
   // Use lastSlideIndex if available, otherwise use currentSlideIndex
   if (!isPreviewMode) {
     initDragSnapSettings();
+    // Apply this slide's saved settings (margin, grid divisions, spacing, snap
+    // step) — the snap mode is left as the user's session choice — then refresh
+    // the Slide Settings panel to match.
+    applySlideSettings(slide?.slideSettings);
+    syncSlideSettingsControls();
   }
   // Sanitize all slides to ensure unique IDs and correct indices
   if (!isPreviewMode) {
@@ -115,10 +138,10 @@ export function loadSlide(
   zoomWrapper.style.width = store.emulatedWidth + "px";
   zoomWrapper.style.height = store.emulatedHeight + "px";
 
-  // Apply background color to zoomWrapper
-  if (slide.backgroundColor) {
-    zoomWrapper.style.backgroundColor = slide.backgroundColor;
-  }
+  // Apply background color to zoomWrapper. Always assign (clearing when the
+  // slide has none) so a previous slide's colour never lingers on the shared
+  // zoom wrapper when switching to a slide without one.
+  zoomWrapper.style.backgroundColor = slide.backgroundColor || "";
 
   applyZoomWrapperBackground(zoomWrapper, slide);
 
@@ -216,11 +239,38 @@ export function updateSlideElement(elementData) {
   // Remove the old element DOM node if it exists
   const oldElement = gridContainer.querySelector(`#el-${elementData.id}`);
   if (oldElement) {
+    // Tear down its resize-handle siblings + MutationObserver first; otherwise
+    // they orphan in the grid container and the observer leaks (same cleanup
+    // the delete path runs via cleanupElementNode).
+    oldElement._cleanupResizeHandles?.();
     oldElement.remove();
   }
 
   // Re-render the element with updated data
   _renderSlideElement(elementData, false, gridContainer);
+}
+
+/**
+ * Update only an element's position/size/stacking on its existing DOM node,
+ * without rebuilding it. Used for remote (collab) edits that changed nothing
+ * but geometry: a full updateSlideElement() recreates the node, which reloads
+ * an iframe/embed/video element's content on the other clients. Returns false
+ * if the node isn't present (caller should fall back to updateSlideElement).
+ */
+export function updateSlideElementGeometry(elementData) {
+  if (!elementData || !elementData.id) return false;
+  const previewSlide = document.querySelector(".preview-slide");
+  const gridContainer = previewSlide?.querySelector(
+    ".zoom-wrapper .grid-container",
+  );
+  const node = gridContainer?.querySelector(`#el-${elementData.id}`);
+  if (!node) return false;
+  node.style.left = elementData.gridX + "px";
+  node.style.top = elementData.gridY + "px";
+  node.style.width = elementData.gridWidth + "px";
+  node.style.height = elementData.gridHeight + "px";
+  _renderZIndex(node, elementData);
+  return true;
 }
 
 export function scaleSlide(previewContainer) {
@@ -268,6 +318,38 @@ export function scaleAllSlides() {
   });
 }
 
+// One-shot timer that reloads the screen exactly when its next planned content
+// transition is due. Independent of (and additive to) the periodic 30-minute
+// refresh — whichever fires first reloads, re-fetches active content, and the
+// timers are re-armed fresh.
+let nextChangeReloadTimeout = null;
+
+// Arm a reload for the next scheduled boundary reported by get-active-content.
+// `seconds` is computed server-side (relative, so a skewed display clock can't
+// throw it off). Boundaries beyond the 30-minute periodic refresh are skipped —
+// that refresh will reload and re-arm before they arrive.
+function scheduleNextChangeReload(seconds) {
+  if (nextChangeReloadTimeout) {
+    clearTimeout(nextChangeReloadTimeout);
+    nextChangeReloadTimeout = null;
+  }
+  if (
+    typeof seconds !== "number" ||
+    !Number.isFinite(seconds) ||
+    seconds <= 0
+  ) {
+    return;
+  }
+  if (seconds > 30 * 60) {
+    return;
+  }
+  nextChangeReloadTimeout = setTimeout(() => {
+    if (navigator.onLine) {
+      location.reload();
+    }
+  }, seconds * 1000);
+}
+
 export function initSlideshowPlayerMode() {
   function autoRefreshEvery(minutes) {
     const interval = minutes * 60 * 1000;
@@ -306,6 +388,7 @@ function buildSlideshowPlayerMetadata(data) {
     branch_id: data.branch_id,
     suborg_id: data.suborg_id,
     org_id: data.org_id,
+    next_change_in_seconds: data.next_change_in_seconds,
   };
 }
 
@@ -393,7 +476,7 @@ function sanitizeCollectedSlides(allSlides) {
 // Fetch the active content for this display website, populate the slide store,
 // and stash live-update metadata. Redirects to the connect-screen when no
 // display group is associated.
-async function fetchActiveContent(apiKey) {
+async function fetchActiveContent(apiKey, { embedded = false } = {}) {
   try {
     const headers = buildAuthHeaders(apiKey);
 
@@ -404,7 +487,9 @@ async function fetchActiveContent(apiKey) {
     if (!response.ok) {
       console.error("Failed to fetch data", response.status);
       const errorData = await response.json();
-      if (errorData.detail === "No display_website_group found.") {
+      // Embedded previews (manage-displays modal) must not navigate the iframe
+      // away to the connect-screen page — they just show an empty stage.
+      if (errorData.detail === "No display_website_group found." && !embedded) {
         redirectToConnectScreen();
       }
       return;
@@ -434,10 +519,9 @@ async function fetchActiveContent(apiKey) {
   }
 }
 
-async function _startSlideshowPlayer() {
-  const apiKey = queryParams.apiKey;
-
-  // Re-fetch and ensure fonts are ready BEFORE loading any content
+// Load and warm up fonts before rendering any content. Shared by the screen
+// player and the standalone render route.
+async function ensureFontsReady() {
   const { fetchAndInitializeFonts, waitForFontsReady } = await import(
     "../utils/fontUtils.js"
   );
@@ -455,12 +539,12 @@ async function _startSlideshowPlayer() {
 
   // Extra buffer for font processing
   await new Promise((resolve) => setTimeout(resolve, 500));
+}
 
-  await fetchActiveContent(apiKey);
-
-  // Start SSE listener before entering potentially long-running playback loops
-  initLiveReload();
-
+// Render whatever is currently in store.slides: interactive decks enter the
+// interactive player, linear decks auto-advance through playSlideshow. Shared
+// by the screen player and the standalone render route.
+async function startPlaybackFromStore() {
   if (store.slideshowMode === "interactive") {
     if (store.slides.length > 0) {
       store.currentSlideIndex = 0;
@@ -469,8 +553,7 @@ async function _startSlideshowPlayer() {
       // playback share the same behavior.
       try {
         const previewContainer = document.querySelector(".preview-container");
-        // store state centrally on slide store
-        const _playerMode = enterPlayerMode(previewContainer);
+        enterPlayerMode(previewContainer);
         if (previewContainer) scaleSlide(previewContainer);
       } catch (e) {
         console.warn("Failed to enter player mode:", e);
@@ -478,12 +561,353 @@ async function _startSlideshowPlayer() {
     }
   } else {
     // Not interactive mode: ensure any player-mode class is removed
-
     if (store.slides.length > 0) {
       await renderHooks.playSlideshow(false);
     }
   }
   renderPersistentElements();
+}
+
+async function _startSlideshowPlayer() {
+  const apiKey = queryParams.apiKey;
+
+  // Re-fetch and ensure fonts are ready BEFORE loading any content
+  await ensureFontsReady();
+
+  await fetchActiveContent(apiKey);
+
+  // Reload precisely when the next planned content transition is due, so
+  // scheduled/recurring content appears and clears on time rather than waiting
+  // for the periodic 30-minute refresh.
+  scheduleNextChangeReload(
+    store.slideshowPlayerMetaData?.next_change_in_seconds,
+  );
+
+  // Start SSE listener before entering potentially long-running playback loops
+  initLiveReload();
+
+  await startPlaybackFromStore();
+}
+
+// ---------------------------------------------------------------------------
+// Standalone render route (main.js: mode=render)
+//
+// Renders a single slideshow or template — the live working copy, a published
+// version, or a template — into the player canvas. It is meant to be embedded
+// in an <iframe>, so it runs in its own document and never shares the editor's
+// `store`/DOM/font state (which is what made the in-process template preview
+// interfere with the slideshow being edited). Selection is by query param:
+//
+//   ?mode=render&type=slideshow&id=<id>                 live working copy
+//   ?mode=render&type=slideshow&id=<id>&versionId=<n>   a published version
+//   ?mode=render&type=template&scope=org|suborg|global&id=<id>
+//
+// Auth is the bearer token from localStorage (shared with the parent on the
+// same origin). branch_id is passed explicitly because this page has no org
+// context in its URL, so `selectedBranchID` is empty here.
+// ---------------------------------------------------------------------------
+export async function initRenderMode() {
+  // Match the screen player's full-window stage; scaleSlide fits the content's
+  // native resolution into it.
+  store.emulatedWidth = window.innerWidth;
+  store.emulatedHeight = window.innerHeight;
+  const previewContainer = document.querySelector(".preview-container");
+  if (previewContainer) previewContainer.style.background = "unset";
+
+  // Keep the content fitted to the stage across size changes — see
+  // observeStageResize. Matters for the persistent service iframe, which can be
+  // handed content while hidden / mid-animation and outlives window resizes.
+  observeStageResize();
+
+  // Fonts + text-formatting defaults are loaded once here (renderMain.js) before
+  // any content renders; in service mode that bootstrap is then reused across
+  // every switch instead of being repaid per preview.
+  await ensureFontsReady();
+
+  if (queryParams.service) {
+    // Persistent "service" mode: the renderer is booted once inside a long-lived
+    // <iframe> and then driven entirely by postMessage from the embedding page,
+    // re-rendering on each message without re-paying the bootstrap cost. See
+    // mountPersistentRenderPreview() in utils/renderPreview.js.
+    initRenderService();
+    return;
+  }
+
+  // One-shot URL-driven mode (back-compat): the selection comes from the query
+  // string and the page renders it once. Used by direct render-route links and
+  // any embed that still mounts a full render URL via mountRenderPreview().
+  await renderContent(contentFromQueryParams());
+}
+
+// The content descriptor for the one-shot URL path; the message-driven path
+// receives the same shape directly from the host page.
+function contentFromQueryParams() {
+  return {
+    type: queryParams.type,
+    id: queryParams.id,
+    versionId: queryParams.versionId,
+    scope: queryParams.scope,
+    branchId: queryParams.branch_id,
+  };
+}
+
+// Announce readiness, then render on every "show" and tear down on "stop" (the
+// preview was hidden) so off-screen videos/timers don't keep running.
+function initRenderService() {
+  postRenderStatus("ready-for-data");
+  window.addEventListener("message", (event) => {
+    // Same-origin only, and only our host protocol.
+    if (event.origin !== window.location.origin) return;
+    if (event.data?.source !== "openstream-render-host") return;
+    const { type, gen, content } = event.data;
+    if (type === "show" && content) {
+      void renderContent(content, gen);
+    } else if (type === "stop") {
+      renderHooks.stopPlayback();
+      clearStage();
+    }
+  });
+}
+
+// Stop whatever is playing, fetch the requested content, and start playback —
+// all inside the already-booted renderer. `hostGen` (when present) is echoed in
+// the "ready" signal so the host can ignore stale frames from rapid switching.
+async function renderContent(content, hostGen) {
+  // Halt any in-progress playback and clear the stage + slide store so the
+  // previous content can't keep advancing, leave element/video nodes behind, or
+  // be (re)rendered if this request loads nothing.
+  renderHooks.stopPlayback();
+  clearStage();
+  store.slides.length = 0;
+  const myGeneration = store.playbackGeneration;
+
+  // Tell the host once the first slide of THIS request is painted.
+  armReadyOnce(hostGen, myGeneration);
+
+  if (content.kind === "screen-preview") {
+    // Live preview of what a display is currently playing (manage-displays).
+    // The display id normally rides in the URL; in service mode it arrives per
+    // message, so publish it on queryParams where fetchActiveContent AND the
+    // background-image file-token URLs both read it. fetchActiveContent writes
+    // the store directly (it's shared with the screen player), so the
+    // generation check below — not a pre-commit drop — guards a stale switch.
+    queryParams.displayWebsiteId = content.displayWebsiteId;
+    await fetchActiveContent(undefined, { embedded: true });
+    if (myGeneration !== store.playbackGeneration) return;
+  } else {
+    const parsed =
+      content.kind === "playlist"
+        ? await fetchPlaylistSlides(content.playlistId)
+        : await fetchSlides(content);
+    // Superseded while fetching (a newer "show"/"stop" arrived) — drop this
+    // result so a slow fetch can't clobber newer content.
+    if (myGeneration !== store.playbackGeneration) return;
+    if (!parsed) {
+      showRenderError(hostGen);
+      return;
+    }
+    applyParsedSlides(parsed);
+  }
+
+  // The persistent iframe stays in player mode across switches; refresh the
+  // size captured at first entry so content of a different resolution scales
+  // and centers correctly.
+  if (store.playerModeState) refreshPlayerModeSize();
+
+  if (store.slides.length === 0) {
+    // Nothing to render — reveal the (empty) stage instead of spinning forever.
+    postRenderStatus("ready", hostGen);
+    return;
+  }
+
+  await startPlaybackFromStore();
+}
+
+// Arm a one-shot "ready" signal for the current render generation. loadSlide
+// dispatches active-slide-changed for every non-preview load; the first one
+// means content is on screen. playSlideshow scales it ~100ms later, so wait
+// past that before clearing the host's spinner. Stale generations (a newer
+// switch already took over) skip posting.
+function armReadyOnce(hostGen, myGeneration) {
+  document.addEventListener(
+    "content-engine:active-slide-changed",
+    () => {
+      if (store.playbackGeneration !== myGeneration) return;
+      setTimeout(() => {
+        if (store.playbackGeneration === myGeneration) {
+          postRenderStatus("ready", hostGen);
+        }
+      }, 250);
+    },
+    { once: true },
+  );
+}
+
+// Empty the preview stage so a switch doesn't briefly show the previous slide
+// and so its element/video nodes are dropped from the DOM. loadSlide recreates
+// the zoom wrapper on the next render.
+function clearStage() {
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide) previewSlide.innerHTML = "";
+}
+
+// Re-fit the current slide whenever the stage changes size. computeFitScale
+// measures the container once at render time; that's fine for an iframe created
+// at its final size, but the persistent service iframe can render while it's
+// still hidden / mid-animation (e.g. inside a modal that's opening) — measuring
+// ~0 and locking in a tiny scale — and it survives later window resizes. A
+// ResizeObserver re-scales on every nonzero size change so the fit self-heals.
+function observeStageResize() {
+  const previewContainer = document.querySelector(".preview-container");
+  if (!previewContainer || typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver((entries) => {
+    const rect = entries[0]?.contentRect;
+    if (rect && rect.width > 0 && rect.height > 0 && store.slides.length > 0) {
+      scaleSlide(previewContainer);
+    }
+  });
+  observer.observe(previewContainer);
+}
+
+// Notify the embedding page of load status (the render route runs inside an
+// <iframe>). Same-origin, so the parent can scope messages to this frame.
+function postRenderStatus(status, gen) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(
+      { source: "openstream-render", status, gen },
+      window.location.origin,
+    );
+  }
+}
+
+// Map a content descriptor to its backend endpoint and return the parsed slides
+// + resolution + mode, WITHOUT touching the store (so a stale fetch can be
+// dropped before it mutates anything). Returns null on failure; the caller
+// decides whether to surface the error (a superseded fetch stays silent).
+async function fetchSlides(content) {
+  const branchId =
+    content.branchId || queryParams.branch_id || selectedBranchID;
+  const isTemplate = content.type === "template";
+
+  let url;
+  if (isTemplate) {
+    const endpoint =
+      content.scope === "global"
+        ? "global-templates"
+        : content.scope === "suborg"
+          ? "suborg-templates"
+          : "slide-templates";
+    url = `${BASE_URL}/api/${endpoint}/${content.id}/`;
+  } else if (content.versionId) {
+    url = `${BASE_URL}/api/manage_content/${content.id}/versions/${content.versionId}/?branch_id=${branchId}`;
+  } else {
+    // publishedOnly previews (e.g. the playlists slideshow picker) render the
+    // published snapshot — what a screen plays — not the live working copy.
+    const publishedParam = content.publishedOnly ? "&published_only=true" : "";
+    url = `${BASE_URL}/api/manage_content/?id=${content.id}&branch_id=${branchId}${publishedParam}`;
+  }
+
+  let data;
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: buildAuthHeaders(),
+    });
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${await response.text()}`);
+    }
+    data = await response.json();
+  } catch (err) {
+    console.error("Render fetch failed:", err);
+    return null;
+  }
+
+  if (isTemplate) {
+    const slide = data.slide_data || {};
+    // Global templates carry explicit dimensions; org/suborg templates only
+    // carry an aspect ratio (mirrors how the template editor sizes its canvas).
+    let emulatedWidth, emulatedHeight;
+    if (data.preview_width && data.preview_height) {
+      emulatedWidth = data.preview_width;
+      emulatedHeight = data.preview_height;
+    } else {
+      ({ width: emulatedWidth, height: emulatedHeight } =
+        getResolutionForAspectRatio(data.aspect_ratio || slide.aspect_ratio));
+    }
+    // Templates are a single, non-advancing slide.
+    return {
+      slides: [slide],
+      slideshowMode: "slideshow",
+      emulatedWidth,
+      emulatedHeight,
+    };
+  }
+
+  const slideshowData = data.slideshow_data || {};
+  return {
+    slides: Array.isArray(slideshowData.slides) ? slideshowData.slides : [],
+    slideshowMode: data.mode || slideshowData.mode || "slideshow",
+    emulatedWidth: data.preview_width || 1920,
+    emulatedHeight: data.preview_height || 1080,
+  };
+}
+
+// Load parsed slides into the store: set the emulated resolution + mode, then
+// deep clone (never mutate the fetched payload) and reuse the player's id
+// sanitization (unique slide/element ids + origin slide index stamping).
+function applyParsedSlides(parsed) {
+  store.slideshowMode = parsed.slideshowMode;
+  store.emulatedWidth = parsed.emulatedWidth;
+  store.emulatedHeight = parsed.emulatedHeight;
+  const allSlides = JSON.parse(JSON.stringify(parsed.slides));
+  sanitizeCollectedSlides(allSlides);
+  store.slides.length = 0;
+  store.slides.push(...allSlides);
+}
+
+// Fetch a playlist's ordered slideshows and flatten them into one linear deck,
+// for the slideshow-playlists preview. The playlist-items endpoint already
+// returns each item carrying its slideshow's slideshow_data — the same
+// {items:[{slideshow:{...}}]} shape get-active-content produces for a playlist.
+// Request published_only=true so the preview renders each slideshow's published
+// snapshot — exactly what a screen plays — instead of the live working copy.
+// Reuse collectActiveContentSlides (concatenates the slideshows in order and
+// re-bases goToSlideIndex across the combined deck). Returns null on failure;
+// the caller surfaces the error. Always linear ("slideshow") so the preview
+// plays the slideshows through, one after another.
+async function fetchPlaylistSlides(playlistId) {
+  let items;
+  try {
+    const response = await fetch(
+      `${BASE_URL}/api/slideshow-playlist-items/?playlist_id=${playlistId}&published_only=true`,
+      { method: "GET", headers: buildAuthHeaders() },
+    );
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${await response.text()}`);
+    }
+    items = await response.json();
+  } catch (err) {
+    console.error("Render fetch failed:", err);
+    return null;
+  }
+
+  const first = Array.isArray(items) ? items[0]?.slideshow : null;
+  return {
+    slides: collectActiveContentSlides({ items }),
+    slideshowMode: "slideshow",
+    emulatedWidth: first?.preview_width || 1920,
+    emulatedHeight: first?.preview_height || 1080,
+  };
+}
+
+function showRenderError(gen) {
+  postRenderStatus("error", gen);
+  const previewSlide = document.querySelector(".preview-slide");
+  if (previewSlide) {
+    previewSlide.innerHTML = `<p style="color:#fff;font-family:sans-serif;padding:2rem;text-align:center;">${gettext(
+      "Couldn't load this preview.",
+    )}</p>`;
+  }
 }
 
 let sseConnection = null;
@@ -550,7 +974,7 @@ function initLiveReload() {
   }
 
   // 1. Point this to your Express route
-  const eventSource = new EventSource(derivePollingServiceFromHostname());
+  const eventSource = new EventSource(POLLING_URL);
   sseConnection = eventSource;
 
   // Check connection status
@@ -663,7 +1087,12 @@ async function _renderSlideElement(el, isInteractivePlayback, gridContainer) {
     store.selectedElementData.id === el.id &&
     store.selectedElement !== container
   ) {
-    renderHooks.selectElement(container, el);
+    // Re-syncing selection to the freshly rebuilt DOM node for an element
+    // that's already selected — not a new user-initiated selection — so it
+    // must bypass isSelectionBlocked or a blocked element's selection gets
+    // silently left pointing at the removed old container (subsequent style
+    // edits then apply to a detached node and don't show up until reload).
+    renderHooks.selectElement(container, el, { ignoreSelectionBlock: true });
   }
 }
 
@@ -678,11 +1107,6 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
   if (!resizeHandles.length || !container.parentNode) {
     return;
   }
-
-  const HANDLE_SIZE = 23;
-  const HALF_HANDLE_SIZE = HANDLE_SIZE / 2;
-  const DRAG_INDICATOR_SIZE = 28;
-  const HALF_DRAG_INDICATOR = DRAG_INDICATOR_SIZE / 2;
 
   const ensureHandlesInDom = () => {
     resizeHandles.forEach((handle) => {
@@ -747,10 +1171,6 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     const height = container.offsetHeight;
     const parentWidth = container.parentNode.offsetWidth;
     const parentHeight = container.parentNode.offsetHeight;
-    const maxLeft = Math.max(parentWidth - HANDLE_SIZE, 0);
-    const maxTop = Math.max(parentHeight - HANDLE_SIZE, 0);
-    const indicatorMaxLeft = Math.max(parentWidth - DRAG_INDICATOR_SIZE, 0);
-    const indicatorMaxTop = Math.max(parentHeight - DRAG_INDICATOR_SIZE, 0);
 
     const elementZIndex = parseZIndex(container);
     const highestSlideZIndex = Math.max(elementZIndex, getHighestSlideZIndex());
@@ -759,48 +1179,51 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     resizeHandles.forEach((handle) => {
       const direction = handle.dataset.resizeDirection || "se";
 
-      let handleLeft = baseLeft + width - HANDLE_SIZE;
-      let handleTop = baseTop + height - HANDLE_SIZE;
+      // Anchor each handle at its corner / edge-midpoint. CSS translate(-50%,
+      // -50%) then centres the handle on this point regardless of its size, so
+      // the handle's size can change freely without re-tuning offsets here.
+      let handleLeft = baseLeft + width;
+      let handleTop = baseTop + height;
 
       switch (direction) {
         case "nw":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop;
           break;
         case "n":
-          handleLeft = baseLeft + width / 2 - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width / 2;
+          handleTop = baseTop;
           break;
         case "ne":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop;
           break;
         case "e":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height / 2 - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop + height / 2;
           break;
         case "se":
-          handleLeft = baseLeft + width - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width;
+          handleTop = baseTop + height;
           break;
         case "s":
-          handleLeft = baseLeft + width / 2 - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft + width / 2;
+          handleTop = baseTop + height;
           break;
         case "sw":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop + height;
           break;
         case "w":
-          handleLeft = baseLeft - HALF_HANDLE_SIZE;
-          handleTop = baseTop + height / 2 - HALF_HANDLE_SIZE;
+          handleLeft = baseLeft;
+          handleTop = baseTop + height / 2;
           break;
         default:
           break;
       }
 
-      handleLeft = Math.min(Math.max(handleLeft, 0), maxLeft);
-      handleTop = Math.min(Math.max(handleTop, 0), maxTop);
+      handleLeft = Math.min(Math.max(handleLeft, 0), parentWidth);
+      handleTop = Math.min(Math.max(handleTop, 0), parentHeight);
 
       handle.style.left = Math.round(handleLeft) + "px";
       handle.style.top = Math.round(handleTop) + "px";
@@ -808,11 +1231,17 @@ function setupResizerPositioning(container, resizeHandles, dragIndicator) {
     });
 
     if (dragIndicator) {
-      let indicatorLeft = baseLeft + width / 2 - HALF_DRAG_INDICATOR;
-      let indicatorTop = baseTop + height / 2 - HALF_DRAG_INDICATOR;
-
-      indicatorLeft = Math.min(Math.max(indicatorLeft, 0), indicatorMaxLeft);
-      indicatorTop = Math.min(Math.max(indicatorTop, 0), indicatorMaxTop);
+      // Position by the element's centre point; CSS translate(-50%, -50%) then
+      // centres the indicator on it regardless of the indicator's size, so it
+      // stays perfectly centred at any size or zoom.
+      const indicatorLeft = Math.min(
+        Math.max(baseLeft + width / 2, 0),
+        parentWidth,
+      );
+      const indicatorTop = Math.min(
+        Math.max(baseTop + height / 2, 0),
+        parentHeight,
+      );
 
       dragIndicator.style.left = Math.round(indicatorLeft) + "px";
       dragIndicator.style.top = Math.round(indicatorTop) + "px";
@@ -1114,7 +1543,7 @@ function sanitizeSlideAndElementIds() {
   store.slides.forEach((s, index) => {
     // Sanitize slide ID
     if (slideIdSet.has(s.id)) {
-      s.id = store.slideIdCounter++;
+      s.id = store.newSlideId();
     }
     slideIdSet.add(s.id);
 
@@ -1122,7 +1551,7 @@ function sanitizeSlideAndElementIds() {
     if (s.elements) {
       s.elements.forEach((element) => {
         if (elementIdSet.has(element.id)) {
-          element.id = store.elementIdCounter++;
+          element.id = store.newElementId();
         }
         elementIdSet.add(element.id);
         element.originSlideIndex = index;
@@ -1193,6 +1622,45 @@ function applyZoomWrapperBackground(zoomWrapper, slide) {
 }
 
 /**
+ * Re-apply the current slide's background (colour + image) to the live canvas
+ * without re-rendering its elements. Used by the Slide Settings background
+ * controls so edits preview instantly. Defaults to the active slide.
+ */
+export function refreshSlideBackground(
+  slide = store.slides?.[store.currentSlideIndex],
+) {
+  if (!slide) return;
+  const zoomWrapper = document.querySelector(".preview-slide .zoom-wrapper");
+  if (!zoomWrapper) return;
+  zoomWrapper.style.backgroundColor = slide.backgroundColor || "";
+  applyZoomWrapperBackground(zoomWrapper, slide);
+  _syncSlideBgColorIcon(slide.backgroundColor);
+}
+
+/**
+ * Attach the grid-container's empty-space click handlers exactly once per node.
+ * The grid container is reused across slide reloads (only its children are
+ * cleared), so binding these on every reload would stack duplicate listeners.
+ */
+function attachGridClickHandlers(gridContainer) {
+  if (gridContainer.__gridClickHandlersAttached) return;
+  gridContainer.__gridClickHandlersAttached = true;
+
+  gridContainer.addEventListener("click", (event) => {
+    // Only deselect if clicking directly on the grid container (empty space),
+    // not on child elements.
+    if (event.target === gridContainer) {
+      renderHooks.deselectElement();
+    }
+  });
+  gridContainer.addEventListener("click", () => {
+    document.querySelectorAll(".popover").forEach((popover) => {
+      popover.style.display = "none";
+    });
+  });
+}
+
+/**
  * Find or (re)create the grid container inside the zoom wrapper, clearing or
  * fading out existing elements as the reload flags dictate, and attach the
  * empty-space click handlers. Returns the grid container element.
@@ -1254,18 +1722,8 @@ function prepareGridContainer(
     // ALWAYS set grid dimensions after finding/creating/clearing
     applyGridContainerDimensions(gridContainer);
 
-    // Attach listeners only when creating/clearing the grid
-    gridContainer.addEventListener("click", (event) => {
-      // Only deselect if clicking directly on the grid container (empty space), not on child elements
-      if (event.target === gridContainer) {
-        renderHooks.deselectElement();
-      }
-    });
-    gridContainer.addEventListener("click", () => {
-      document.querySelectorAll(".popover").forEach((popover) => {
-        popover.style.display = "none";
-      });
-    });
+    // Attach empty-space click handlers (once per grid-container node).
+    attachGridClickHandlers(gridContainer);
   } else if (!gridContainer) {
     // If it's the same slide, no completeReload, but grid is missing (shouldn't happen often)
     gridContainer = document.createElement("div");
@@ -1275,17 +1733,8 @@ function prepareGridContainer(
     // ALWAYS set grid dimensions after finding/creating
     applyGridContainerDimensions(gridContainer);
 
-    // Add listeners here too
-    gridContainer.addEventListener("click", () => {
-      renderHooks.hideElementToolbars();
-      window.selectedElementForUpdate = null;
-      store.selectedElement = null;
-    });
-    gridContainer.addEventListener("click", () => {
-      document.querySelectorAll(".popover").forEach((popover) => {
-        popover.style.display = "none";
-      });
-    });
+    // Attach empty-space click handlers (once per grid-container node).
+    attachGridClickHandlers(gridContainer);
   } else {
     // If gridContainer exists and it's the same slide, still update its dimensions and grid class
     applyGridContainerDimensions(gridContainer);

@@ -1,6 +1,6 @@
 // Handles creation, editing and rendering of custom HTML elements that are "sandboxed"
-// inside iframes. Uses Monaco (if present) but gracefully falls back to a textarea
-// if Monaco failed to load.
+// inside iframes. Uses a CodeMirror editor (if present) but gracefully falls back to a
+// textarea if the editor bundle failed to load.
 
 /*********************************
  *  DEPENDENCIES & UTILITIES     *
@@ -10,31 +10,11 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { queryParams, showToast } from "../../../../utils/utils.js";
+import { queryParams } from "../../../../utils/utils.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
 } from "../config/gridConfig.js";
-import loader from "@monaco-editor/loader";
-import * as monaco from "monaco-editor";
-import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-import cssWorker from "monaco-editor/esm/vs/language/css/css.worker?worker";
-import htmlWorker from "monaco-editor/esm/vs/language/html/html.worker?worker";
-import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
-
-self.MonacoEnvironment = {
-  getWorker(_, label) {
-    if (label === "css" || label === "scss" || label === "less")
-      return new cssWorker();
-    if (label === "html" || label === "handlebars" || label === "razor")
-      return new htmlWorker();
-    if (label === "typescript" || label === "javascript") return new tsWorker();
-    return new editorWorker();
-  },
-};
-
-loader.config({ monaco });
-
 function debounce(fn, delay = 300) {
   let handle;
   return (...args) => {
@@ -44,30 +24,24 @@ function debounce(fn, delay = 300) {
 }
 
 /*********************************
- *  MONACO LOADER (singleton)    *
+ *  CODE EDITOR LOADER           *
  *********************************/
-let _monacoPromise = null;
-function loadMonaco() {
-  if (_monacoPromise) return _monacoPromise;
-  _monacoPromise = loader
-    .init()
-    .then((m) => m)
-    .catch((err) => {
-      console.error("Monaco failed to load:", err);
-      return undefined;
-    });
-  return _monacoPromise;
+// The editor (CodeMirror) lives in codeEditor.js and is pulled in lazily the first
+// time the editor is opened, so the editor bundle never loads on the render path /
+// preview iframes. Everything is bundled locally — no CDN, works offline.
+function loadEditor() {
+  return import("./codeEditor.js");
 }
 
 /*********************************
  *  MODULE‑LEVEL STATE           *
  *********************************/
-let htmlEditor; // Monaco IEditor instance (or undefined)
+let htmlEditor; // CodeMirror EditorView instance (or undefined)
+let editorApi; // { getEditorValue, setEditorValue } from the lazily-loaded module
+let fallbackTextarea; // <textarea> used when the editor bundle fails to load
 let _currentElement = null; // currently selected html element data object
 let _undoPushed = false; // true once undo state has been pushed for this editing session
-let pendingElementData = null; // element waiting for Monaco to finish loading
-let _popoutWindow = null; // reference to the popped-out editor window
-let _broadcastChannel = null; // BroadcastChannel for popout sync
+let pendingElementData = null; // element waiting for the editor to finish loading
 
 /*********************************
  *  DEFAULT CONTENT              *
@@ -112,151 +86,6 @@ function getElementContent(elementData) {
 }
 
 /*********************************
- *  POPOUT EDITOR                *
- *********************************/
-function popoutHtmlEditor() {
-  if (!_currentElement) return;
-
-  const channelName = `html-editor-${_currentElement.id}`;
-
-  if (_popoutWindow && !_popoutWindow.closed) {
-    _popoutWindow.focus();
-    return;
-  }
-
-  _popoutWindow = window.open(
-    "",
-    `html-editor-popup-${_currentElement.id}`,
-    "width=1200,height=800,scrollbars=yes,resizable=yes",
-  );
-
-  if (!_popoutWindow) {
-    showToast(
-      "Pop-up was blocked. Please allow pop-ups for this site.",
-      "Warning",
-    );
-    return;
-  }
-
-  // Escape '<' so the HTML parser doesn't terminate the inline <script> block early
-  const escapedContent = JSON.stringify(
-    getElementContent(_currentElement),
-  ).replace(/</g, "\\u003c");
-
-  _popoutWindow.document.write(`<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>HTML Editor</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { display: flex; flex-direction: column; height: 100vh; background: #1e1e1e; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    #header { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: #2d2d2d; color: #ccc; font-size: 12px; border-bottom: 1px solid #444; }
-    #header-title { color: #fff; font-weight: 500; }
-    #status { color: #888; font-size: 11px; }
-    #editor-wrap { position: relative; flex: 1; display: flex; flex-direction: column; }
-    #editor { flex: 1; }
-    #deselected-overlay {
-      display: none; position: absolute; inset: 0;
-      background: rgba(20, 20, 20, 0.93);
-      align-items: center; justify-content: center;
-      z-index: 10; color: #666; font-size: 14px; text-align: center; gap: 12px; flex-direction: column;
-    }
-    #deselected-overlay.visible { display: flex; }
-    #deselected-overlay .icon { font-size: 36px; opacity: 0.35; letter-spacing: -2px; }
-  </style>
-</head>
-<body>
-  <div id="header">
-    <span id="header-title">HTML Editor</span>
-    <span id="status">Loading editor…</span>
-  </div>
-  <div id="editor-wrap">
-    <div id="editor"></div>
-    <div id="deselected-overlay">
-      <div class="icon">&lt;/&gt;</div>
-      <div>Select an HTML element to use the pop-out editor.</div>
-    </div>
-  </div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
-  <script>
-    var CHANNEL_NAME = ${JSON.stringify(channelName)};
-    var INITIAL_CONTENT = ${escapedContent};
-    var channel = new BroadcastChannel(CHANNEL_NAME);
-    var editor;
-    var ignoreChange = false;
-
-    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs' } });
-    require(['vs/editor/editor.main'], function () {
-      editor = monaco.editor.create(document.getElementById('editor'), {
-        value: INITIAL_CONTENT,
-        language: 'html',
-        theme: 'vs-dark',
-        automaticLayout: true,
-        minimap: { enabled: false },
-        fontSize: 13,
-        wordWrap: 'on',
-      });
-      document.getElementById('status').textContent = 'Connected';
-      var debounceTimer;
-      editor.onDidChangeModelContent(function () {
-        if (ignoreChange) { ignoreChange = false; return; }
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(function () {
-          channel.postMessage({ type: 'content-changed', content: editor.getValue() });
-          document.getElementById('status').textContent = 'Synced';
-        }, 300);
-      });
-    });
-
-    channel.onmessage = function (event) {
-      if (event.data.type === 'content-update' && editor) {
-        document.getElementById('deselected-overlay').classList.remove('visible');
-        ignoreChange = true;
-        var pos = editor.getPosition();
-        editor.setValue(event.data.content);
-        if (pos) editor.setPosition(pos);
-        document.getElementById('status').textContent = 'Synced';
-      }
-      if (event.data.type === 'deselected') {
-        document.getElementById('deselected-overlay').classList.add('visible');
-        document.getElementById('status').textContent = 'No HTML element selected';
-      }
-      if (event.data.type === 'close') window.close();
-    };
-
-    window.addEventListener('beforeunload', function () {
-      channel.postMessage({ type: 'popout-closed' });
-      channel.close();
-    });
-  </script>
-</body>
-</html>`);
-  _popoutWindow.document.close();
-
-  if (_broadcastChannel) _broadcastChannel.close();
-  _broadcastChannel = new BroadcastChannel(channelName);
-  _broadcastChannel.onmessage = (event) => {
-    if (event.data.type === "content-changed") {
-      if (htmlEditor) {
-        const pos = htmlEditor.getPosition();
-        htmlEditor.setValue(event.data.content);
-        if (pos) htmlEditor.setPosition(pos);
-      }
-      if (_currentElement) {
-        _currentElement.content = event.data.content;
-        _updateCanvasIframe(_currentElement.id, event.data.content);
-      }
-    }
-    if (event.data.type === "popout-closed") {
-      _broadcastChannel?.close();
-      _broadcastChannel = null;
-      _popoutWindow = null;
-    }
-  };
-}
-
-/*********************************
  *  LIVE CANVAS UPDATE           *
  *********************************/
 const _updateCanvasIframe = debounce((elementId, content) => {
@@ -267,21 +96,34 @@ const _updateCanvasIframe = debounce((elementId, content) => {
 /*********************************
  *  EDITOR CHANGE HANDLER        *
  *********************************/
+function getCurrentContent() {
+  if (htmlEditor && editorApi) return editorApi.getEditorValue(htmlEditor);
+  return fallbackTextarea?.value ?? "";
+}
+
+// `_currentElement` may be a raw (non-reactive) object if it was captured
+// before the store had a chance to wrap it in its persistence-tracking Proxy.
+// Prefer the live store reference so writes always
+// go through the Proxy that drives collab sync/persistence.
+function resolveLiveElement() {
+  if (store.selectedElementData?.id === _currentElement?.id) {
+    return store.selectedElementData;
+  }
+  return _currentElement;
+}
+
 function onEditorChange() {
   if (!_currentElement) return;
 
-  const content = htmlEditor
-    ? htmlEditor.getValue()
-    : (document.getElementById("htmlElementCode")?.value ?? "");
+  const content = getCurrentContent();
 
   if (!_undoPushed) {
     pushCurrentSlideState();
     _undoPushed = true;
   }
 
-  _currentElement.content = content;
+  resolveLiveElement().content = content;
   _updateCanvasIframe(_currentElement.id, content);
-  _broadcastChannel?.postMessage({ type: "content-update", content });
 }
 
 /*********************************
@@ -291,60 +133,65 @@ function onElementSelected(element) {
   _currentElement = element;
   _undoPushed = false;
   pendingElementData = element;
-  initMonacoEditor();
+  initEditor();
 }
 
 /*********************************
  *  EDITOR INITIALISATION        *
  *********************************/
-function createEditor(monacoInstance) {
+function createEditor(editorModule) {
   const container = document.getElementById("htmlElementCode");
   if (!container) {
-    setTimeout(() => createEditor(monacoInstance), 50);
+    setTimeout(() => createEditor(editorModule), 50);
     return;
   }
 
-  if (htmlEditor) {
-    htmlEditor.setValue(getElementContent(pendingElementData));
-    requestAnimationFrame(() => htmlEditor.layout());
+  const content = getElementContent(pendingElementData);
+
+  // Editor already created — reuse the instance and just swap the content.
+  if (htmlEditor && editorApi) {
+    editorApi.setEditorValue(htmlEditor, content);
+    return;
+  }
+  if (fallbackTextarea) {
+    fallbackTextarea.value = content;
     return;
   }
 
-  if (!monacoInstance) {
+  if (!editorModule) {
     // Fallback: use the container as a textarea
     const ta = document.createElement("textarea");
     ta.style.cssText =
       "width:100%;height:100%;font-family:monospace;font-size:12px;resize:none;border:none;";
-    ta.value = getElementContent(pendingElementData);
+    ta.value = content;
     container.appendChild(ta);
     ta.addEventListener("input", debounce(onEditorChange, 200));
+    fallbackTextarea = ta;
     return;
   }
 
-  htmlEditor = monacoInstance.editor.create(container, {
-    theme: "vs-light",
-    automaticLayout: true,
-    language: "html",
-    minimap: { enabled: false },
-    fontSize: 12,
-    wordWrap: "on",
+  editorApi = editorModule;
+  htmlEditor = editorModule.createHtmlEditor({
+    parent: container,
+    doc: content,
+    onChange: debounce(onEditorChange, 200),
   });
-
-  htmlEditor.setValue(getElementContent(pendingElementData));
-  htmlEditor.onDidChangeModelContent(debounce(onEditorChange, 200));
 }
 
-function initMonacoEditor() {
-  if (htmlEditor) {
-    htmlEditor.setValue(getElementContent(pendingElementData));
-    requestAnimationFrame(() => htmlEditor.layout());
+function initEditor() {
+  if (htmlEditor && editorApi) {
+    editorApi.setEditorValue(htmlEditor, getElementContent(pendingElementData));
+    return;
+  }
+  if (fallbackTextarea) {
+    fallbackTextarea.value = getElementContent(pendingElementData);
     return;
   }
 
-  loadMonaco()
+  loadEditor()
     .then((m) => createEditor(m))
     .catch((err) => {
-      console.error("Monaco failed to load:", err);
+      console.error("Code editor failed to load:", err);
       createEditor(undefined);
     });
 }
@@ -377,50 +224,15 @@ function _renderHtmlElement(el, container) {
   container.prepend(iframe, overlay);
 }
 
-function setupPopoutObserver() {
-  const toolbar = document.querySelector(".html-element-toolbar");
-  if (!toolbar) {
-    setTimeout(setupPopoutObserver, 100);
-    return;
-  }
-
-  new MutationObserver(() => {
-    if (!_popoutWindow || _popoutWindow.closed || !_broadcastChannel) return;
-    if (!toolbar.classList.contains("d-none")) return;
-
-    const selectedType = store.selectedElementData?.type;
-    if (selectedType && selectedType !== "html") {
-      // A different element type is now active
-      _broadcastChannel.postMessage({ type: "deselected" });
-    } else if (!selectedType) {
-      // Nothing selected — show placeholder only if element was deleted
-      const stillExists = store.slides.some((slide) =>
-        slide.elements?.some((el) => el.id === _currentElement?.id),
-      );
-      if (!stillExists) {
-        _broadcastChannel.postMessage({ type: "deselected" });
-      }
-    }
-  }).observe(toolbar, { attributes: true, attributeFilter: ["class"] });
-}
-
 function initHtmlElement() {
+  // Preload the editor bundle so it is ready on first selection. This runs only
+  // in the editor — initHtmlElement is never called on the render/player path —
+  // so the editor chunk is never fetched inside preview iframes.
+  loadEditor().catch(() => {});
+
   document.addEventListener("html-element-selected", (e) => {
-    // If pop-out is open, update its content and restore the editor view
-    if (_popoutWindow && !_popoutWindow.closed && _broadcastChannel) {
-      _broadcastChannel.postMessage({
-        type: "content-update",
-        content: getElementContent(e.detail),
-      });
-    }
     onElementSelected(e.detail);
   });
-
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("#htmlEditorPopoutBtn")) popoutHtmlEditor();
-  });
-
-  setupPopoutObserver();
 }
 
 /**
@@ -433,7 +245,7 @@ function handleAddHtml() {
     defaultSize.height,
   );
   const newElement = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "html",
     content: DEFAULT_CONTENT,
     gridX: defaultSize.x ?? centeredPos.x,
@@ -450,18 +262,14 @@ function handleAddHtml() {
   store.slides[store.currentSlideIndex].elements.push(newElement);
   loadSlide(store.slides[store.currentSlideIndex]);
 
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newElement` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedElement = store.slides[store.currentSlideIndex].elements.at(-1);
   const newDom = document.getElementById(`el-${newElement.id}`);
-  if (newDom) selectElement(newDom, newElement);
+  if (newDom) selectElement(newDom, pushedElement);
   _undoPushed = true; // state already pushed above
 }
-
-/*********************************
- *  DOMContentLoaded bootstrap   *
- *********************************/
-document.addEventListener("DOMContentLoaded", () => {
-  // Preload Monaco so the editor is ready on first selection
-  loadMonaco().catch(() => {});
-});
 
 /*********************************
  *  PUBLIC EXPORTS               *

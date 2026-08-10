@@ -26,12 +26,31 @@ from app.serializers import (
 
 logger = logging.getLogger(__name__)
 
+from zoneinfo import ZoneInfo
+
 from app.permissions import (
     user_can_access_branch,
     get_branch_and_authenticate,
     handle_branch_request,
     HasAPIKeyOrIsAuthenticated,
 )
+from app.services import compute_next_change_seconds, filter_active_recurring
+from app.utils import localize_wallclock
+
+
+# Serializer contexts that make the active-content endpoints emit each
+# slideshow's *published* snapshot (what screens render) instead of the live
+# working copy. Shared by both active-content views below so they stay in sync;
+# the playlist context propagates through the item serializer down to the nested
+# SlideshowSerializer.
+PUBLISHED_SLIDESHOW_CONTEXT = {
+    "include_slideshow_data": True,
+    "published_only": True,
+}
+PUBLISHED_PLAYLIST_CONTEXT = {
+    "include_slides": True,
+    **PUBLISHED_SLIDESHOW_CONTEXT,
+}
 
 
 class DisplayWebsiteAPIView(APIView):
@@ -430,12 +449,10 @@ class GetActiveContentAPIView(APIView):
         Serialize content using the appropriate serializer.
         """
         if content_type == "slideshow":
-            return SlideshowSerializer(
-                content, context={"include_slideshow_data": True}
-            )
+            return SlideshowSerializer(content, context=PUBLISHED_SLIDESHOW_CONTEXT)
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context={"include_slides": True}
+                content, context=PUBLISHED_PLAYLIST_CONTEXT
             )
         return None
 
@@ -512,12 +529,13 @@ class GetActiveContentAPIView(APIView):
                 "org_id": dw.branch.suborganisation.organisation.id,
                 "suborg_id": dw.branch.suborganisation.id,
                 "branch_id": dw.branch.id,
+                # Seconds until the active content set next changes due to a
+                # scheduled boundary (None when nothing is scheduled). The screen
+                # uses this to reload precisely at the transition.
+                "next_change_in_seconds": compute_next_change_seconds(dwg, tz_now),
             }
 
         tz_now = timezone.now()
-        current_weekday = tz_now.weekday()
-        current_time = tz_now.time()
-        current_date = tz_now.date()
 
         active_emergency = (
             EmergencySlideshow.objects.filter(
@@ -545,16 +563,14 @@ class GetActiveContentAPIView(APIView):
             display_website_group=dwg, start_time__lte=tz_now, end_time__gte=tz_now
         ).order_by("start_time")
 
-        recurring_qs = (
-            RecurringScheduledContent.objects.filter(
-                display_website_group=dwg,
-                weekday=current_weekday,
-                start_time__lte=current_time,
-                end_time__gte=current_time,
-                active_from__lte=current_date,
-            )
-            .filter(Q(active_until__isnull=True) | Q(active_until__gte=current_date))
-            .order_by("start_time")
+        # Recurring content is evaluated per-entry against the current moment in
+        # each entry's own saved timezone.
+        recurring_qs = sorted(
+            filter_active_recurring(
+                RecurringScheduledContent.objects.filter(display_website_group=dwg),
+                tz_now,
+            ),
+            key=lambda r: r.start_time,
         )
 
         scheduled_items = []
@@ -680,13 +696,13 @@ class BranchActiveContentAPIView(APIView):
                     "position": 0,
                     "slideshow_playlist": 1,
                     "slideshow": SlideshowSerializer(
-                        content, context={"include_slideshow_data": True}
+                        content, context=PUBLISHED_SLIDESHOW_CONTEXT
                     ).data,
                 }
             ]
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context={"include_slides": True}
+                content, context=PUBLISHED_PLAYLIST_CONTEXT
             ).data.get("items", [])
         return []
 
@@ -696,9 +712,6 @@ class BranchActiveContentAPIView(APIView):
             return error
 
         tz_now = timezone.now()
-        current_weekday = tz_now.weekday()
-        current_time = tz_now.time()
-        current_date = tz_now.date()
 
         items = []
         grouped = []  # new: list of { display_website_group: name, items: [...] }
@@ -710,18 +723,14 @@ class BranchActiveContentAPIView(APIView):
                 start_time__lte=tz_now,
                 end_time__gte=tz_now,
             ).order_by("start_time")
-            recurring_qs = (
-                RecurringScheduledContent.objects.filter(
-                    display_website_group=dwg,
-                    weekday=current_weekday,
-                    start_time__lte=current_time,
-                    end_time__gte=current_time,
-                    active_from__lte=current_date,
-                )
-                .filter(
-                    Q(active_until__isnull=True) | Q(active_until__gte=current_date)
-                )
-                .order_by("start_time")
+            # Recurring content is evaluated per-entry against the current moment
+            # in each entry's own saved timezone.
+            recurring_qs = sorted(
+                filter_active_recurring(
+                    RecurringScheduledContent.objects.filter(display_website_group=dwg),
+                    tz_now,
+                ),
+                key=lambda r: r.start_time,
             )
 
             scheduled_items = []
@@ -846,35 +855,35 @@ class BranchUpcomingContentAPIView(APIView):
     def get_next_recurring_instance(self, rsc, now_dt):
         """Compute the next occurrence datetime for a RecurringScheduledContent after now_dt.
         Returns (start_datetime, end_datetime) or (None, None) if none within active range.
+
+        Occurrence wall-clock times are interpreted in the recurring entry's own
+        saved timezone, and "today" is determined in that timezone.
         """
-        today = now_dt.date()
-        start_date = max(today, rsc.active_from)
+        try:
+            local_today = now_dt.astimezone(ZoneInfo(rsc.timezone)).date()
+        except Exception:
+            local_today = timezone.localtime(now_dt).date()
+
+        start_date = max(local_today, rsc.active_from)
         days_ahead = (rsc.weekday - start_date.weekday() + 7) % 7
         candidate = start_date + timedelta(days=days_ahead)
 
-        candidate_start_dt = datetime.combine(candidate, rsc.start_time)
-        # make timezone-aware if needed
-        if timezone.is_naive(candidate_start_dt):
-            candidate_start_dt = timezone.make_aware(
-                candidate_start_dt, timezone.get_current_timezone()
-            )
+        candidate_start_dt = localize_wallclock(
+            datetime.combine(candidate, rsc.start_time), rsc.timezone
+        )
         if candidate_start_dt <= now_dt:
             candidate = candidate + timedelta(days=7)
-            candidate_start_dt = datetime.combine(candidate, rsc.start_time)
-            if timezone.is_naive(candidate_start_dt):
-                candidate_start_dt = timezone.make_aware(
-                    candidate_start_dt, timezone.get_current_timezone()
-                )
+            candidate_start_dt = localize_wallclock(
+                datetime.combine(candidate, rsc.start_time), rsc.timezone
+            )
 
         # Check active_until
         if rsc.active_until and candidate > rsc.active_until:
             return (None, None)
 
-        candidate_end_dt = datetime.combine(candidate, rsc.end_time)
-        if timezone.is_naive(candidate_end_dt):
-            candidate_end_dt = timezone.make_aware(
-                candidate_end_dt, timezone.get_current_timezone()
-            )
+        candidate_end_dt = localize_wallclock(
+            datetime.combine(candidate, rsc.end_time), rsc.timezone
+        )
         return (candidate_start_dt, candidate_end_dt)
 
     def get(self, request):
@@ -915,11 +924,17 @@ class BranchUpcomingContentAPIView(APIView):
                 }
             upcoming.append(entry)
 
-        # Recurring scheduled content: compute next instance for each recurring entry
+        # Recurring scheduled content: compute next instance for each recurring entry.
+        # The date bounds are loosened by a day so entries near a timezone/midnight
+        # boundary are not dropped; get_next_recurring_instance applies the precise,
+        # per-entry-timezone check.
         recurring_qs = RecurringScheduledContent.objects.filter(
             display_website_group__branch=branch,
-            active_from__lte=now_dt.date(),
-        ).filter(Q(active_until__isnull=True) | Q(active_until__gte=now_dt.date()))
+            active_from__lte=now_dt.date() + timedelta(days=1),
+        ).filter(
+            Q(active_until__isnull=True)
+            | Q(active_until__gte=now_dt.date() - timedelta(days=1))
+        )
 
         for rsc in recurring_qs:
             start_dt, end_dt = self.get_next_recurring_instance(rsc, now_dt)

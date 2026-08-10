@@ -23,8 +23,25 @@ FRONTDESK_API_KEY = os.environ.get("FRONTDESK_API_KEY")
 WINKAS_USERNAME = os.environ.get("WINKAS_USERNAME")
 WINKAS_PW = os.environ.get("WINKAS_PW")
 WINKAS_CONTRACTCODE = os.environ.get("WINKAS_CONTRACTCODE")
+# Shared secret used by the collab-server sidecar to authenticate its
+# service-to-service write-back calls (see collab-server/DESIGN.md).
+COLLAB_SERVER_API_KEY = os.environ.get("COLLAB_SERVER_API_KEY")
+if PRODUCTION and COLLAB_SERVER_API_KEY == "insecure-dev-collab-key":
+    # The committed dev default guards unscoped read/write of every org's
+    # content; refuse to run production with it.
+    raise RuntimeError(
+        "COLLAB_SERVER_API_KEY is set to the published development default; "
+        "set a real secret in production."
+    )
 
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
+# Public base URL of the Django/API host, where /media/ is served under
+# FileSystemStorage. Used to build absolute media URLs in service contexts that
+# have no request to derive the host from (e.g. the collab sidecar's write-back,
+# whose request Host is the internal Docker name). Falls back to FRONTEND_HOST
+# for single-origin setups; split-origin deployments (api.* vs app.*) MUST set
+# BACKEND_BASE_URL, since /media/ is not served by the frontend host.
+BACKEND_HOST = os.environ.get("BACKEND_BASE_URL", FRONTEND_HOST)
 FRONTEND_PASSWORD_RESET_URL = os.environ.get("FRONTEND_PASSWORD_RESET_URL")
 EXPRESS_REFRESH_URL = os.environ.get("EXPRESS_REFRESH_URL")
 
@@ -340,6 +357,13 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Surface collab-server connect-path timing logs at INFO (the default
+        # console handler is WARNING-only). Reuses the INFO StreamHandler.
+        "app.views.collab": {
+            "handlers": ["management_command"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 
@@ -371,6 +395,7 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or "noreply@openstream.dk"
 KEYCLOAK_HOST = os.environ.get("KEYCLOAK_HOST", "auth.openstream.dk")
 KEYCLOAK_INTERNAL_HOST = os.environ.get("KEYCLOAK_INTERNAL_HOST", KEYCLOAK_HOST)
 KEYCLOAK_PORT = os.environ.get("KEYCLOAK_PORT", "")
+KEYCLOAK_SCHEME = os.environ.get("KEYCLOAK_SCHEME", None)
 KEYCLOAK_ADMIN_USERNAME = os.environ.get("KEYCLOAK_ADMIN_USERNAME", "admin")
 KEYCLOAK_ADMIN_PASSWORD = os.environ.get(
     "KEYCLOAK_ADMIN_PASSWORD", "your_keycloak_admin_password_here"

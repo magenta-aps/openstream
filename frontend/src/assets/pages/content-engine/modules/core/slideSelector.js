@@ -1,4 +1,5 @@
 import Sortable from "sortablejs";
+import { slideHasLockedElements } from "./collab/collabLocks.js";
 import { store, syncIdCountersFromSlides } from "./slideStore.js";
 import { loadSlide } from "./renderSlide.js";
 import { setResolutionFromAspectRatio } from "./resolutionController.js";
@@ -23,21 +24,14 @@ import { openActivationModal } from "../modals/activationModal.js";
 import {
   queryParams,
   showToast,
-  parentOrgID,
   autoHyphenate,
-} from "../../../../utils/utils.js"; // Removed token
+} from "../../../../utils/utils.js";
 import {
   deleteTemplateOnBackend,
   duplicateTemplateOnBackend,
-  initTemplateEditor,
-} from "./templateDataManager.js"; // Removed fetchAllOrgTemplatesAndPopulateStore, added initTemplateEditor
+} from "./templateDataManager.js";
 import { gettext } from "../../../../utils/locales.js";
-import {
-  applyTemplateFilters,
-  hasActiveTemplateFilters,
-  isTemplateFilteringEnabled,
-  resetTemplateFilters,
-} from "./templateFilterControls.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 
 let slideSortable; // Declare a variable to store the Sortable instance
 
@@ -386,19 +380,13 @@ function buildSlideActionButtons(slide, storeIndex, generalIndicatorClass) {
         showConfirmModal(
           gettext("Are you sure you want to delete this template?"),
           async () => {
+            // On success deleteTemplateOnBackend navigates to the template
+            // overview, so there is nothing to refresh or toast here.
             const success = await deleteTemplateOnBackend(
               currentSlide.templateId,
             );
-            if (success) {
-              if (store.slides.length === 0) {
-                document.querySelector(".preview-slide").innerHTML = "";
-              }
-              // fetchAllOrgTemplatesAndPopulateStore will be called by deleteTemplateOnBackend if successful
-              // No need to call it again here explicitly unless deleteTemplateOnBackend changes
-              showToast(
-                gettext("Template deleted and list refreshed."),
-                "Success",
-              );
+            if (success && store.slides.length === 0) {
+              document.querySelector(".preview-slide").innerHTML = "";
             }
           },
         );
@@ -480,15 +468,10 @@ export function updateSlideSelector() {
   }
   slideSelector.innerHTML = "";
 
-  const templateFilterMode = isTemplateFilteringEnabled();
-  let slidesToRender = store.slides.map((slide, index) => ({ slide, index }));
-
-  if (templateFilterMode) {
-    slidesToRender = applyTemplateFilters(slidesToRender);
-  }
+  const slidesToRender = store.slides.map((slide, index) => ({ slide, index }));
 
   if (slidesToRender.length === 0) {
-    renderEmptyTemplateState(slideSelector, templateFilterMode);
+    renderEmptyTemplateState(slideSelector);
     destroySortableInstance();
     return;
   }
@@ -588,7 +571,7 @@ export function updateSlideSelector() {
     slideSelector.appendChild(slideItem);
   });
 
-  if (!templateFilterMode) {
+  {
     if (slideSortable) {
       slideSortable.destroy();
     }
@@ -614,8 +597,6 @@ export function updateSlideSelector() {
 
     // Update slide numbers after reordering
     updateSlideNumbers();
-  } else {
-    destroySortableInstance();
   }
 
   // Initialize tooltips for newly created elements
@@ -652,30 +633,10 @@ export function updateSlideSelector() {
   }
 }
 
-function renderEmptyTemplateState(container, templateFilterMode) {
+function renderEmptyTemplateState(container) {
   const wrapper = document.createElement("div");
   wrapper.className = "template-filter-empty";
-
-  if (templateFilterMode && store.slides.length > 0) {
-    const message = document.createElement("p");
-    message.className = "mb-2";
-    message.textContent = gettext("No templates match your filters.");
-    wrapper.appendChild(message);
-
-    if (hasActiveTemplateFilters()) {
-      const resetButton = document.createElement("button");
-      resetButton.type = "button";
-      resetButton.className = "btn btn-sm btn-outline-secondary";
-      resetButton.textContent = gettext("Clear filters");
-      resetButton.addEventListener("click", () => {
-        resetTemplateFilters();
-      });
-      wrapper.appendChild(resetButton);
-    }
-  } else {
-    wrapper.textContent = gettext("No slides available.");
-  }
-
+  wrapper.textContent = gettext("No slides available.");
   container.appendChild(wrapper);
 }
 
@@ -698,11 +659,11 @@ function updateSlideNumbers() {
   });
 }
 
-document.addEventListener("os:templateFiltersChanged", () => {
-  updateSlideSelector();
-});
-
 function reorderSlides(fromIndex, toIndex) {
+  // Slide order is carried by a per-slide `position` field, so a reorder only
+  // updates that scalar in the shared doc — it never recreates a slide's Y.Map
+  // and so cannot discard a collaborator's in-flight element edits. Hence no
+  // lock guard here (unlike slide deletion, which destroys elements).
   const movedSlide = store.slides.splice(fromIndex, 1)[0];
   store.slides.splice(toIndex, 0, movedSlide);
 
@@ -758,7 +719,7 @@ function duplicateSlide(slideIndex) {
   // Ensure slide and element ID counters are up-to-date
   syncIdCountersFromSlides();
 
-  newSlide.id = store.slideIdCounter++;
+  newSlide.id = store.newSlideId();
   newSlide.name = gettext("Copy of ") + originalSlide.name;
   newSlide.undoStack = [];
   newSlide.redoStack = [];
@@ -766,7 +727,7 @@ function duplicateSlide(slideIndex) {
   // Assign new unique IDs to elements
   if (newSlide.elements && Array.isArray(newSlide.elements)) {
     newSlide.elements.forEach((element) => {
-      element.id = store.elementIdCounter++;
+      element.id = store.newElementId();
     });
   }
 
@@ -824,6 +785,14 @@ function deleteTemplateSlide(index) {
 }
 
 function deleteSlide(index) {
+  // Deleting a slide destroys elements another collaborator may be editing.
+  if (slideHasLockedElements(store.slides[index])) {
+    showToast(
+      gettext("Another user is editing an element on this slide."),
+      "Info",
+    );
+    return;
+  }
   // If in template editor mode, use the backend API
   if (
     queryParams.mode === "template_editor" ||
@@ -834,15 +803,19 @@ function deleteSlide(index) {
   }
 
   // Original logic for regular slides
+  const removedElements = store.slides[index]?.elements || [];
   store.slides.splice(index, 1);
   adjustCurrentIndexAfterDelete(index);
   updateSlideSelector();
-  if (
-    (queryParams.mode === "template_editor" ||
-      queryParams.mode === "suborg_templates") &&
-    store.slides.length === 0
-  ) {
-    // If in template editor and all templates are deleted, re-init to show "No templates" message
-    initTemplateEditor(parentOrgID);
-  }
+
+  // Persistent (and other) elements from the deleted slide may already have a
+  // rendered DOM node on the canvas — loadSlide's soft-reload path deliberately
+  // spares .is-persistent nodes, and nothing else ever removes orphans for a
+  // slide that no longer exists in store.slides. Remote collaborators get this
+  // cleanup via collabBinding.js's removedPersistentElements/removedElementsOnCurrentSlide
+  // handling; do the same here for the deleting client's own canvas.
+  removedElements.forEach((el) => {
+    document.getElementById("el-" + el.id)?.remove();
+    getElementEditorDisposer(el.type)?.(el.id);
+  });
 }

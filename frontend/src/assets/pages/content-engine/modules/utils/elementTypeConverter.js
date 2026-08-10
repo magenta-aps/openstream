@@ -4,7 +4,7 @@ import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "./domUtils.js";
 import { getDefaultFont } from "./fontUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
   token,
@@ -216,7 +216,7 @@ function convertElementType(sourceElement, targetType) {
   // Create new element with default properties for the target type
   const newElement = {
     ...elementDefaults[targetType],
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     zIndex: getNewZIndex(),
     originSlideIndex: store.currentSlideIndex,
   };
@@ -411,7 +411,15 @@ function handleMediaSelection(element, elementType) {
 
   if (elementType === "image") {
     // Import callback and extensions from imageElement
-    const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+    const imageExtensionsList = [
+      "png",
+      "jpeg",
+      "jpg",
+      "svg",
+      "pdf",
+      "webp",
+      "gif",
+    ];
 
     // Create a callback that updates the element
     const updateImageCallback = (imageId) => {
@@ -443,7 +451,7 @@ function handleMediaSelection(element, elementType) {
     );
   } else if (elementType === "video") {
     // Import callback and extensions from videoElement
-    const videoExtensionsList = ["mp4", "webm", "gif"];
+    const videoExtensionsList = ["mp4", "webm"];
 
     // Create a callback that updates the element
     const updateVideoCallback = (videoId) => {

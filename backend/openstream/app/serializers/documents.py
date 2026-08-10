@@ -33,6 +33,12 @@ class DocumentSerializer(serializers.ModelSerializer):
         return obj.file.url or ""
 
     def get_is_owned_by_branch(self, obj):
+        # In suborg-scoped media management a document is "owned" (editable) if
+        # it belongs to any branch of that suborganisation; shared Global media
+        # stays read-only. Otherwise fall back to the single context branch.
+        suborg = self.context.get("suborg")
+        if suborg is not None:
+            return obj.branch.suborganisation_id == suborg.id
         branch = self.context.get("branch")
         return obj.branch_id == branch.id if branch else False
 

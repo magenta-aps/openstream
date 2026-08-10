@@ -1,0 +1,452 @@
+import "./style.scss";
+import { translateHTML, gettext } from "../../utils/locales";
+import {
+  queryParams,
+  autoHyphenate,
+  updateNavbarBranchName,
+  updateNavbarUsername,
+  makeActiveInNav,
+  initSignOutButton,
+  initCollapseLeftSidebarBtn,
+  initOrgUrlRouting,
+  labelSuborgNameDisplay,
+} from "../../utils/utils.js";
+import { initAddElementMenu } from "./modules/core/addElementMenu.js";
+import { initAddSlide } from "./modules/core/addSlide.js";
+import { initContextMenu } from "./modules/core/contextMenu.js";
+import { initDeleteElement } from "./modules/core/deleteElement.js";
+import { initDeselectElement } from "./modules/core/deselectElement.js";
+import { initDuplicateElement } from "./modules/core/duplicateElement.js";
+import { scaleAllSlides } from "./modules/core/renderSlide.js";
+import { registerRenderHooks } from "./modules/core/renderHooks.js";
+import {
+  selectElement,
+  deselectElement,
+  hideElementToolbars,
+  hideResizeHandles,
+} from "./modules/core/elementSelector.js";
+import { makeDraggable, makeResizable } from "./modules/core/gridResizer.js";
+import { updateSlideSelector } from "./modules/core/slideSelector.js";
+import { updateSlideshowTitleDisplay } from "./modules/core/slideshowDataManager.js";
+import { playSlideshow } from "./modules/core/slideshowPlayer.js";
+import { addLockIndicatorsToElements } from "./modules/element_formatting/lockElement.js";
+import { buildTemplateListUrl } from "./modules/core/templateEditorNavigation.js";
+import { store } from "./modules/core/slideStore.js";
+import { initUndoRedo } from "./modules/core/undoRedo.js";
+import { initVirtualPreviewResolution } from "./modules/core/virutalPreviewResolution.js";
+import "./modules/core/keyboardShortcuts.js";
+import { initPersistElement } from "./modules/element_formatting/persistElement.js";
+import { initLockElement } from "./modules/element_formatting/lockElement.js";
+import "./modules/elements/registerElementRenderers.js";
+import { initEmbedWebsite } from "./modules/elements/embedWebsiteElement.js";
+import { initHtmlElement } from "./modules/elements/htmlElement.js";
+import { addIframe } from "./modules/elements/iframeElement.js";
+import { initIframe } from "./modules/slideTypes/frontendSlideTypeModal.js";
+import { initImageElement } from "./modules/elements/imageElement.js";
+import { initShape } from "./modules/elements/shapeElement.js";
+import { initMaskElement } from "./modules/elements/maskElement.js";
+import { initTableElement } from "./modules/elements/tableElement.js";
+import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
+import { initVideoElement } from "./modules/elements/videoElement.js";
+import { initPlaceholderElement } from "./modules/elements/placeholderElement.js";
+import { initQRCodeElement } from "./modules/elements/qrcodeElement.js";
+import {
+  initActivationModal,
+  openActivationModal,
+} from "./modules/modals/activationModal.js";
+import {
+  initMediaAlignment,
+  initMuteButtons,
+} from "./modules/utils/mediaElementUtils.js";
+import { initSlideshowPlayer } from "./modules/core/slideshowPlayer.js";
+import { exitPlayerMode } from "./modules/core/playerMode.js";
+import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
+import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
+import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
+import { initStatusBar } from "./modules/utils/statusBar.js";
+import {
+  initSlideElementsSidebar,
+  initElementSettingsSidebar,
+} from "./modules/core/slideElementsSidebar.js";
+import { initElementStyleSidebar } from "./modules/core/elementStyleSidebar.js";
+import { initZoomController } from "./modules/utils/zoomController.js";
+import { initPublishVersions } from "./modules/core/publishVersions.js";
+import * as bootstrap from "bootstrap";
+
+await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
+translateHTML();
+
+let activeNavLink = "";
+
+updateNavbarUsername();
+updateNavbarBranchName();
+
+// Sync grid configuration with CSS custom properties
+syncGridConfigWithCSS();
+
+// Wire renderSlide's interaction hooks before any slide is rendered. This is
+// the dependency-inversion seam that keeps renderSlide.js out of import cycles.
+registerRenderHooks({
+  selectElement,
+  deselectElement,
+  hideElementToolbars,
+  hideResizeHandles,
+  makeDraggable,
+  makeResizable,
+  updateSlideSelector,
+  playSlideshow,
+  addLockIndicatorsToElements,
+  updateSlideshowTitle: updateSlideshowTitleDisplay,
+});
+
+// Initialize status bar
+initStatusBar();
+
+// Initialize zoom controller
+initZoomController();
+
+const initCommonEditorFeatures = () => {
+  initTiptapTextbox();
+  initUndoRedo();
+  initDeleteElement();
+  initDeselectElement();
+  initImageElement();
+  initVideoElement();
+  initEmbedWebsite();
+  initDuplicateElement();
+  initVirtualPreviewResolution();
+  initContextMenu();
+  initIframe();
+  initMediaAlignment();
+  initMuteButtons();
+  initShape();
+  initMaskElement();
+  initHtmlElement();
+  initTableElement();
+  initCollapseLeftSidebarBtn();
+  // Only initialize activation modal if the modal element exists
+  if (document.getElementById("slideActivationModal")) {
+    initActivationModal();
+  }
+  initPersistElement();
+  initLockElement();
+  initPlaceholderElement();
+  initQRCodeElement();
+  initAddElementMenu();
+};
+
+// Initialize the editor sidebars/controls used by the template editors and
+// hide the play / add-slide buttons that don't apply in those modes.
+const initTemplateEditorChrome = () => {
+  initCommonEditorFeatures();
+  // init slide elements sidebar UI
+  initSlideElementsSidebar();
+  initElementSettingsSidebar();
+  initElementStyleSidebar();
+
+  const playBtn = document.getElementById("playBtn");
+  if (playBtn) {
+    playBtn.style.display = "none";
+    playBtn.className = "d-none";
+  }
+
+  const addSlideBtn = document.getElementById("addSlideBtn");
+  if (addSlideBtn) {
+    addSlideBtn.style.display = "none";
+  }
+};
+
+const disableAspectRatioControls = () => {
+  const aspectRatioContainer = document.getElementById(
+    "aspect-ratio-container",
+  );
+  if (aspectRatioContainer) {
+    aspectRatioContainer.classList.add("d-none");
+  }
+};
+
+const renderEditorLoadError = (primaryText, detailText = "") => {
+  const previewContainer =
+    document.querySelector(".preview-column .preview-container") ||
+    document.querySelector(".preview-container");
+
+  if (previewContainer) {
+    previewContainer.innerHTML = "";
+
+    const alert = document.createElement("div");
+    alert.className = "alert alert-danger text-center mt-5";
+    alert.setAttribute("role", "alert");
+
+    const heading = document.createElement("p");
+    heading.className = "fw-semibold mb-2";
+    heading.textContent = primaryText;
+    alert.appendChild(heading);
+
+    const detailMessage = document.createElement("p");
+    detailMessage.className = "mb-0 text-muted";
+    detailMessage.textContent =
+      detailText || gettext("Please refresh the page and try again.");
+    alert.appendChild(detailMessage);
+
+    previewContainer.appendChild(alert);
+  }
+
+  const toolbar = document.getElementById("contentEngineToolbar");
+  if (toolbar) {
+    toolbar.classList.add("opacity-50", "pe-none");
+    toolbar.setAttribute("aria-disabled", "true");
+  }
+};
+
+// Static single-template chrome that must not wait for the (potentially
+// slow) collab connect: drop the slideshow-only Add Slide / play buttons right
+// away, so the editor never flashes slideshow chrome while the template loads.
+const renderSingleTemplatePreloadChrome = () => {
+  const addSlideBtn = document.getElementById("addSlideBtn");
+  if (addSlideBtn) {
+    addSlideBtn.remove();
+  }
+  const playBtn = document.getElementById("playBtn");
+  if (playBtn) {
+    playBtn.className = "d-none";
+  }
+  renderSingleTemplateChrome();
+};
+
+// Single-template mode (T2): show the open template's name. Safe to call twice —
+// the title is only set when the template is in the store.
+const renderSingleTemplateChrome = () => {
+  const currentSlide = store.slides[store.currentSlideIndex];
+  const titleEl = document.getElementById("contentEngineTitle");
+  if (titleEl && currentSlide?.name) {
+    titleEl.innerHTML = autoHyphenate(currentSlide.name);
+  }
+};
+
+const isGlobalTemplateScope = queryParams.template_scope === "global";
+
+if (queryParams.mode === "edit") {
+  disableAspectRatioControls();
+
+  activeNavLink = "/manage-content";
+  initSlideshowPlayer();
+  const navbar = document.getElementById("navbar");
+  if (navbar) {
+    navbar.style.display = "block";
+  }
+  // Ensure any player-mode is exited and editor chrome restored
+  try {
+    exitPlayerMode();
+  } catch (e) {
+    console.warn("exitPlayerMode failed or no player state:", e);
+  }
+  let slideshowLoaded = false;
+
+  try {
+    // The sidecar owns loading + persistence. Dynamically imported so the
+    // slideshow-player bundle path never pulls in Yjs.
+    const { initCollabEditing } = await import(
+      "./modules/core/collab/initCollab.js"
+    );
+    await initCollabEditing(queryParams.id);
+    slideshowLoaded = true;
+  } catch (err) {
+    console.error(gettext("Failed to initialize slideshow editor:"), err);
+    renderEditorLoadError(
+      gettext("We couldn't load this slideshow."),
+      err && err.message ? err.message : "",
+    );
+  }
+
+  if (slideshowLoaded) {
+    initAddSlide();
+    // init slide elements sidebar UI
+    initSlideElementsSidebar();
+    initElementSettingsSidebar();
+    initElementStyleSidebar();
+    initCommonEditorFeatures();
+    initPublishVersions(queryParams.id);
+  }
+}
+
+if (queryParams.mode === "template_editor" && !queryParams.template_id) {
+  // The all-templates view lives on the overview pages (manage-templates /
+  // global-templates); the editor only ever opens ONE template.
+  window.location.replace(buildTemplateListUrl());
+}
+
+if (queryParams.mode === "template_editor" && queryParams.template_id) {
+  // Each editor page server-renders the navbar for its scope, so all that is left
+  // is marking the overview link we came from as active. The hrefs here must match
+  // those navbars verbatim — see navbar_global_settings.hbs / navbar_global_templates.hbs.
+  activeNavLink = isGlobalTemplateScope
+    ? "/global-templates?template_scope=global"
+    : "/global-settings/manage-templates";
+  const navbar = document.getElementById("navbar");
+
+  const settingsAndPlayContainer = document.getElementById(
+    "settings-and-play-btn-container",
+  );
+  if (settingsAndPlayContainer) {
+    settingsAndPlayContainer.classList.add("d-none");
+  }
+
+  if (navbar) {
+    navbar.style.display = "block";
+  }
+  try {
+    exitPlayerMode();
+  } catch (e) {
+    console.warn("exitPlayerMode failed or no player state:", e);
+  }
+
+  let initSuccessful;
+
+  renderSingleTemplatePreloadChrome();
+
+  // Single-template editor: open one template by id (Phase T1/T3).
+  const scope = isGlobalTemplateScope ? "global" : "org";
+  try {
+    const { initCollabTemplateEditing } = await import(
+      "./modules/core/collab/initCollab.js"
+    );
+    await initCollabTemplateEditing({
+      scope,
+      templateId: queryParams.template_id,
+    });
+    initSuccessful = true;
+  } catch (err) {
+    console.error(gettext("Error loading template:"), err);
+    renderEditorLoadError(
+      gettext("We couldn't load this template."),
+      err && err.message ? err.message : "",
+    );
+    initSuccessful = false;
+  }
+
+  if (initSuccessful) {
+    initTemplateEditorChrome();
+    // Now that the template is in the store, set the title.
+    renderSingleTemplateChrome();
+  }
+}
+
+if (queryParams.mode === "suborg_templates" && !queryParams.template_id) {
+  // The all-templates view lives on the manage-templates overview page; the
+  // editor only ever opens ONE template.
+  window.location.replace(buildTemplateListUrl());
+}
+
+if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
+  activeNavLink = "/suborg-settings/manage-templates";
+  disableAspectRatioControls();
+  const settingsAndPlayBtnContainer = document.getElementById(
+    "settings-and-play-btn-container",
+  );
+  if (settingsAndPlayBtnContainer) {
+    settingsAndPlayBtnContainer.classList.add("d-none");
+  }
+  const navbar = document.getElementById("navbar");
+  if (navbar) {
+    navbar.style.display = "block";
+  }
+  try {
+    exitPlayerMode();
+  } catch (e) {
+    console.warn("exitPlayerMode failed or no player state:", e);
+  }
+
+  const suborgId = window.SUB_ORG;
+
+  if (suborgId) {
+    renderSingleTemplatePreloadChrome();
+
+    // Label the suborg-settings navbar's switcher (#suborg-name) — this page
+    // ships that navbar, which names the suborganisation rather than a branch.
+    await labelSuborgNameDisplay(suborgId);
+
+    // Single-template editor: open one suborg template by id (Phase T1/T3).
+    let initSuccessful;
+    try {
+      const { initCollabTemplateEditing } = await import(
+        "./modules/core/collab/initCollab.js"
+      );
+      await initCollabTemplateEditing({
+        scope: "suborg",
+        templateId: queryParams.template_id,
+        suborgId,
+      });
+      initSuccessful = true;
+    } catch (err) {
+      console.error(gettext("Error loading template:"), err);
+      renderEditorLoadError(
+        gettext("We couldn't load this template."),
+        err && err.message ? err.message : "",
+      );
+      initSuccessful = false;
+    }
+
+    if (initSuccessful) {
+      // Initialize common editor features and hide unnecessary buttons
+      initTemplateEditorChrome();
+      // Now that the template is in the store, set the title.
+      renderSingleTemplateChrome();
+    }
+  } else {
+    console.error(
+      gettext(
+        "SubOrganisation ID is missing. Cannot initialize suborg template editor.",
+      ),
+    );
+    const previewContainer =
+      document.querySelector(".preview-column .preview-container") ||
+      document.querySelector(".preview-container");
+    if (previewContainer) {
+      previewContainer.innerHTML = `<p class="text-danger text-center mt-5">${gettext(
+        "Error: SubOrganisation ID is missing. Cannot load template editor.",
+      )}</p>`;
+    }
+  }
+}
+
+if (
+  queryParams.mode !== "template_editor" &&
+  queryParams.mode !== "suborg_templates"
+) {
+  const sideNavLink = document.querySelector('a[href="/manage-content/"]');
+  if (sideNavLink) sideNavLink.classList.add("active");
+}
+
+function generalInit() {
+  window.openActivationModal = openActivationModal;
+
+  window.addIframe = addIframe;
+
+  const container =
+    document.querySelector(".preview-column .preview-container") ||
+    document.querySelector(".preview-container");
+
+  const resizeObserver = new ResizeObserver(() => {
+    scaleAllSlides();
+  });
+
+  if (container) {
+    resizeObserver.observe(container);
+  } else {
+    console.warn(gettext("Preview container not found for ResizeObserver."));
+  }
+
+  setTimeout(() => {
+    const tooltipTriggerList = document.querySelectorAll(
+      '[data-bs-toggle="tooltip"]',
+    );
+    window.tooltipList = [...tooltipTriggerList].map(
+      (tooltipTriggerEl) => new bootstrap.Tooltip(tooltipTriggerEl),
+    );
+  }, 2000);
+  makeActiveInNav(activeNavLink);
+  initOrgUrlRouting();
+}
+
+initSignOutButton();
+generalInit();

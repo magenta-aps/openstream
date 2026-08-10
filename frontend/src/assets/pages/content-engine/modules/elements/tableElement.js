@@ -285,7 +285,7 @@ function addTableElementToSlide() {
   const defaultSize = getDefaultElementSize("table");
 
   const newTable = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "table",
     rows: 5,
     cols: 5,
@@ -319,7 +319,13 @@ function addTableElementToSlide() {
 
   store.slides[store.currentSlideIndex].elements.push(newTable);
   loadSlide(store.slides[store.currentSlideIndex]);
-  selectElement(document.getElementById("el-" + newTable.id), newTable);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newTable` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits (styling, sizing, cell data)
+  // must go through that Proxy.
+  const pushedTable = store.slides[store.currentSlideIndex].elements.at(-1);
+  selectElement(document.getElementById("el-" + newTable.id), pushedTable);
 }
 
 function generateTableData(rows, cols) {

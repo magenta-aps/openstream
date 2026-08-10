@@ -8,6 +8,7 @@ After selecting a branch, the navigation menu will change. Now the navigation me
 * **Content:** This page is an overview page of created content. From here you can open, create and delete content.
 * **Playlists:** A page where you can put together slideshows for playlists.
 * **Manage Screens:** On this page you can connect screens to the system and assign them content, as well as a calendar system where you can schedule content.
+* **Emergency Slideshows:** A page where you activate an emergency slideshow that overrides what the screens normally play.
 * **Documentation:** *(This page)* Documentation page.
 
 ![Branch Navigation Menu](/docs/docs_images/en/branch_navbar_en.png)
@@ -123,7 +124,51 @@ After a screen has been registered, it will automatically appear at the bottom o
 ![Recurring Content Button](/docs/docs_images/en/recurring_content_en.png)
 ![Recurring Content](/docs/docs_images/en/recurring_content_modal_en.png)
 
+#### Timezones
+When you create a scheduled or recurring playback, you can choose which **timezone** the times apply to. The field defaults to your own current timezone, so you usually do not need to change it. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are when you set it up. The calendar shows the timezone of each entry.
+
 ### Maintaining Displays
 - Existing events can be edited or deleted by clicking on them in the calendar. 
 - Select the same aspect ratio on the display and in the group, otherwise the program will block the operation.
 - If a display needs to change aspect ratio, remove it from its current group and add it back to "Inactive Displays". When the display is inactive, you can change its aspect ratio.
+
+## Emergency slideshows
+The "Emergency Slideshows" page is used to take over the screens when something urgent has to be shown — an evacuation message, a service disruption or another critical announcement. An active emergency slideshow takes priority over both the default content of a display group and everything scheduled in the calendar.
+
+**Terms**
+- An *emergency slideshow* is an ordinary slideshow that is marked as an emergency slideshow when it is created. It is that marking which makes it appear in the list on this page.
+- An *emergency* is the combination of one emergency slideshow and the display groups it should take over. The emergency is kept even while it is inactive, so the same setup can be reused the next time it is needed.
+
+The page is split in two. On the left you select a slideshow and the display groups it should take over. On the right, "Emergencies Status" lists every emergency that is already configured for the branch.
+
+### Create an emergency slideshow
+Click **Create New Emergency Slideshow** above the slideshow list to open the creation dialog. Enter a name, optionally a category and tags, and select the aspect ratio that matches the screens that are going to show the message. After clicking "Create slideshow" you are offered a shortcut straight to the editor, where you build the slideshow exactly like any other content — see [Edit Content](#07_Edit_Content).
+
+A newly created slideshow is empty and unpublished. Remember to press **Publish** in the editor: an unpublished slideshow is marked with "(NOTE: not published)" in the list and cannot be selected for activation, because the screens only ever render the published version.
+
+Since an emergency has to go live without delay, prepare and publish the slideshows you may need in advance. Then activating them is a matter of a few clicks when the situation actually occurs.
+
+### The slideshow list
+The **Select Slideshow** list shows every emergency slideshow in the branch along with its aspect ratio. Use "Quick Filter" to search by name or aspect ratio, and "Clear" to empty the search field. Each row has two actions: **Edit** opens the slideshow in the editor, and **Delete** deletes the slideshow itself. **Reload** fetches the list again, for example after a colleague has added a slideshow.
+
+### Activate an emergency slideshow
+1. Select a slideshow in the **Select Slideshow** list.
+2. Tick the groups that are to be taken over under **Select Display Groups**. "Select all" marks every group currently shown by the filter, and "Clear" removes the selection again. All selected groups must belong to the same branch.
+3. Click **Activate** in the upper right corner.
+
+The screens in the selected groups switch over as soon as the activation is registered — you do not have to wait for the next scheduled change. As long as the emergency is active, the default content of the group and all scheduled and recurring playbacks are ignored. If several active emergencies cover the same group, the most recently created one is the one that plays.
+
+### Emergencies Status
+The panel on the right lists every emergency configured for the branch with its slideshow, the affected display groups and whether it is **Active** or **Inactive**. Each row has the following actions:
+
+- **Deactivate** / **Activate:** Turns the emergency off or on. Deactivating returns the groups to their normal content and keeps the setup in the list for later use.
+- **Change:** Opens a dialog where you can swap the slideshow or adjust which display groups the emergency covers.
+- **API:** Shows ready-made commands for activating and deactivating this exact emergency from an external system — see the next section.
+- **Delete:** Removes the emergency configuration. The slideshow itself is not deleted and can be used in a new emergency later.
+
+Use **Refresh** above the list to reload the status, for instance if a colleague or an external system has changed something.
+
+### Activation from an external system
+An emergency can also be switched on and off without logging in, for example by an alarm system or a building management system. Click **API** on the row to get the exact commands for activating and deactivating that particular emergency, together with the branch API key that they authenticate with. Everything can be copied directly with the copy buttons next to the fields.
+
+The API key gives access to the emergencies of the branch, so treat it like a password and only pass it on to systems that are supposed to be able to trigger an emergency.

@@ -1,0 +1,101 @@
+<form id="createTemplateForm">
+    {{#> base/modal/modal id="createTemplateModal" }}
+        {{#*inline "header"}}
+            {{> base/modal/modal-title title="Add Template"}}
+            {{> base/modal/modal-header-close}}
+        {{/inline}}
+
+        {{#*inline "body"}}
+            <div class="row g-4 create-template-body-row">
+                <!-- LEFT PANEL — "Base template": search / filter / pick the
+                     global template the new suborg template is copied from.
+                     Shown only in suborg scope (toggled in JS). -->
+                <div class="col-lg-7 d-none d-flex flex-column" id="createTemplateBrowserPanel">
+                    <h6 class="mb-1">{% trans "Base template" %}</h6>
+                    <p class="text-muted small mb-2">{% trans "Search and pick the template to copy." %}</p>
+                    <div class="d-flex gap-2 mb-2">
+                        <input type="search" class="form-control" id="parentTemplateSearch">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle text-nowrap" type="button"
+                                id="parentCategoryFilterBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                aria-expanded="false">
+                                <span class="parent-filter-label">{% trans "Category" %}</span>
+                            </button>
+                            <div class="dropdown-menu p-2" id="parentTemplateCategoryFilter"
+                                style="max-height: 320px; overflow-y: auto; min-width: 220px;"></div>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle text-nowrap" type="button"
+                                id="parentTagFilterBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                aria-expanded="false">
+                                <span class="parent-filter-label">{% trans "Tags" %}</span>
+                            </button>
+                            <div class="dropdown-menu p-2" id="parentTemplateTagFilter"
+                                style="max-height: 320px; overflow-y: auto; min-width: 220px;"></div>
+                        </div>
+                    </div>
+                    <div class="border rounded parent-template-table-scroll">
+                        <table class="table table-hover table-sm align-middle mb-0" id="parentTemplateTable">
+                            <thead class="position-sticky top-0 bg-body">
+                                <tr>
+                                    <th data-sort="name">{% trans "Name" %}</th>
+                                    <th data-sort="category">{% trans "Category" %}</th>
+                                    <th data-sort="tags">{% trans "Tags" %}</th>
+                                    <th data-sort="aspect_ratio">{% trans "Aspect" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mt-2 d-none" id="parentNoTemplates"></p>
+                </div>
+
+                <!-- RIGHT PANEL — preview of the selected base template (suborg
+                     only) + the details of the NEW template being created. -->
+                <div class="col" id="createTemplateDetailsPanel">
+                    <!-- Preview of the selected base template (suborg scope only) -->
+                    <div class="mb-3 d-none" id="createTemplatePreviewWrapper">
+                        <div class="small text-muted mb-1">{% trans "Preview of selected template" %}</div>
+                        <div id="parentTemplatePreview" class="border rounded"
+                            style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;"></div>
+                    </div>
+
+                    <h6 class="mb-3 d-none" id="newTemplateHeading">{% trans "New template" %}</h6>
+
+                    <!-- NAME -->
+                    <div class="mb-3">
+                        {{> base/form/label for="createTemplateName" text="Template name"}}
+                        {{> base/form/input type="text" id="createTemplateName" placeholder="Enter template name..." required=true}}
+                    </div>
+                    <!-- ASPECT RATIO (org/global scopes; hidden for suborg by JS) -->
+                    <div class="mb-3" id="createTemplateAspectWrapper">
+                        {{> base/form/label for="createTemplateAspectRatio" text="Aspect Ratio"}}
+                        <select class="form-select" id="createTemplateAspectRatio">
+                            <!-- Options inserted dynamically -->
+                        </select>
+                    </div>
+                    <!-- CATEGORY & TAGS for the NEW template (org/suborg scopes;
+                         hidden for global by JS). -->
+                    <div class="d-flex justify-content-between gap-4" id="createTemplateCategoryTagsWrapper">
+                        <div class="mb-3 w-100">
+                            {{> base/form/label for="createTemplateCategory" text="Category"}}
+                            <select class="form-select" id="createTemplateCategory">
+                                <!-- (None) + categories inserted dynamically -->
+                            </select>
+                        </div>
+                        <div class="mb-3 w-100">
+                            {{> base/form/multi-select-dropdown dropdownBtnId="tagsDropdownBtn" dropdownMenuId="tagsDropdownMenu" selectAllCheckboxId="selectAllTagsCheckbox" labelText="Tags"}}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {{/inline}}
+
+        {{#*inline "footer"}}
+            {{> base/modal/modal-footer-close btn-text="Cancel"}}
+            <button type="submit" class="btn btn-primary" id="confirmCreateTemplateButton">
+                <span class="material-symbols-outlined me-1">add</span>{% trans "Create" %}
+            </button>
+        {{/inline}}
+    {{/base/modal/modal}}
+</form>

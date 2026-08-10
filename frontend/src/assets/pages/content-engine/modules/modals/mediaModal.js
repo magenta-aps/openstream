@@ -1,6 +1,7 @@
 import {
   genericFetch,
   selectedBranchID,
+  selectedSubOrgID,
   showToast,
   parentOrgID,
   addDebounceEventListenerToElements,
@@ -10,10 +11,13 @@ import {
   debounce,
   getSelectedExtensions,
   promptDelete,
+  showMediaInfoPopover,
+  showMediaUsageBlockedPopover,
   updateTagSearchSuggestions,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getBranchDisplayName } from "../../../../utils/suborgBranches.js";
 
 // Tag state for modal filters
 let modalTags = [];
@@ -76,7 +80,7 @@ const validExtensions = [
   { value: "WebM" },
 ];
 
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
 
 /**
  * Render a media file preview (video or image) into the given container.
@@ -175,7 +179,11 @@ let selectedFilesArray = [];
 function createMediaModal(modalID, formID, onOpen) {
   const modal = document.getElementById(modalID);
   if (!modal) {
-    console.error(`Could not find media modal with id: ${formID}`);
+    // The media modals are not present on every page (e.g. the standalone
+    // render route renders slides in an iframe with no editor chrome). A
+    // genuinely-absent modal is a legitimate state, so return quietly rather
+    // than logging an error. Misconfigured-but-present modals are still caught
+    // by the field-validation check below.
     return null;
   }
 
@@ -398,10 +406,15 @@ function buildMediaActionButtonHTML(file) {
                       <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
                     </button>
                   </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
                 </ul>
             </div>`;
   }
-  // Show preview action btn only
+  // Read-only file: preview and info only
   return `<div class="dropdown">
                 <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                   <span class="material-symbols-outlined">more_horiz</span>
@@ -410,6 +423,11 @@ function buildMediaActionButtonHTML(file) {
                   <li class="mt-2">
                     <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
                       <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
                     </button>
                   </li>
                 </ul>
@@ -471,6 +489,12 @@ function buildMediaBox(file) {
     openPreviewMediaModal();
   });
 
+  const infoBtn = mediaBox.querySelector(".info-media-btn");
+  infoBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showMediaInfoPopover(file.id, selectedBranchID);
+  });
+
   return mediaBox;
 }
 
@@ -521,7 +545,11 @@ function updateMediaPagination(data) {
  */
 function updateMediaModalLabels() {
   const typeLabel =
-    currentInputType === gettext("Image") ? gettext("Image") : gettext("Video");
+    currentInputType === gettext("Image")
+      ? gettext("Image")
+      : currentInputType === gettext("Background Image")
+        ? gettext("Background Image")
+        : gettext("Video");
 
   document.querySelector("#fileTypeName").textContent = typeLabel;
 
@@ -651,8 +679,8 @@ function createExtensionSelect() {
 
   extensionSelectEl.innerHTML = "";
 
-  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP"];
-  const videoExtensions = ["MP4", "WebM", "GIF"];
+  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
+  const videoExtensions = ["MP4", "WebM"];
 
   // Filter extensions based on current media type
   let filteredExtensions = [...validExtensions];
@@ -767,8 +795,30 @@ async function createUploadedBySelect() {
   const currentBranch = associatedBranches.find(
     (b) => String(b.id) === String(selectedBranchID),
   );
+  const currentSuborgId = currentBranch?.suborganisation?.id;
 
-  // Create priority branches section (Global + Current if different)
+  // The current suborg's "<Suborg> - Shared Assets" branch (suborg logos and
+  // shared template media), identified by the is_shared_assets flag.
+  const sharedAssetsBranch = associatedBranches.find(
+    (b) =>
+      b.is_shared_assets &&
+      currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId),
+  );
+
+  // Only offer branches relevant to the current suborganisation, plus the
+  // organisation-wide Global branch. Other suborgs' branches are never shown
+  // here — listing them only cluttered the picker (and made the shared-assets
+  // branches of every suborg appear identical).
+  const inScope = (b) =>
+    (globalBranch && String(b.id) === String(globalBranch.id)) ||
+    (currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId));
+  const scopedBranches = associatedBranches.filter(inScope);
+
+  // Create priority branches section: Global (org logos), the shared-assets
+  // branch (suborg logos) and the current branch (branch-specific media), all
+  // selected by default so the common sources are immediately available.
   let priorityBranches = [];
   const otherBranches = [];
 
@@ -777,22 +827,28 @@ async function createUploadedBySelect() {
     priorityBranches.push(globalBranch);
   }
 
-  // Add current branch if it exists and is different from Global
+  // Add the shared-assets branch if it exists and isn't already the Global branch
+  if (
+    sharedAssetsBranch &&
+    (!globalBranch || String(sharedAssetsBranch.id) !== String(globalBranch.id))
+  ) {
+    priorityBranches.push(sharedAssetsBranch);
+  }
+
+  // Add current branch if it exists and is different from the above
   if (
     currentBranch &&
-    (!globalBranch || String(currentBranch.id) !== String(globalBranch.id))
+    !priorityBranches.some((b) => String(b.id) === String(currentBranch.id))
   ) {
     priorityBranches.push(currentBranch);
   }
 
-  // Add remaining branches to other section
-  associatedBranches.forEach((branch) => {
-    const isGlobal =
-      globalBranch && String(branch.id) === String(globalBranch.id);
-    const isCurrent =
-      currentBranch && String(branch.id) === String(currentBranch.id);
-
-    if (!isGlobal && !isCurrent) {
+  // Add remaining in-scope branches to other section
+  scopedBranches.forEach((branch) => {
+    const isPriority = priorityBranches.some(
+      (b) => String(b.id) === String(branch.id),
+    );
+    if (!isPriority) {
       otherBranches.push(branch);
     }
   });
@@ -801,10 +857,15 @@ async function createUploadedBySelect() {
   const orderedBranches = [...priorityBranches, ...otherBranches];
 
   // Render the dropdown, explicitly telling it NOT to check all by default.
+  // The dropdown labels each entry with `display`, which localises the
+  // auto-generated "Shared Assets" part of the shared-assets branch name.
   createCheckboxDropdown(
     mediaOwnerEl,
     gettext("Uploaded by"),
-    orderedBranches,
+    orderedBranches.map((branch) => ({
+      ...branch,
+      display: getBranchDisplayName(branch),
+    })),
     false,
   );
 
@@ -1147,7 +1208,7 @@ export async function refreshCategories() {
   let categories;
   try {
     categories = await genericFetch(
-      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (error) {
     console.error("Failed to fetch categories:", error);
@@ -1158,6 +1219,7 @@ export async function refreshCategories() {
 }
 
 async function confirmDeleteMedia() {
+  const title = currentlyEditingMedia?.title;
   try {
     const path = createMediaSubmitURL(
       {
@@ -1172,7 +1234,11 @@ async function confirmDeleteMedia() {
     // Refresh the list modal with the stored callback and filters
     await displayMediaModal(1, currentOnSelectCallback, currentInitialFilters);
   } catch (e) {
-    showToast(e.error, "Error");
+    if (e && e.usage) {
+      showMediaUsageBlockedPopover(title, e.usage);
+    } else {
+      showToast(e.error, "Error");
+    }
   }
 }
 
@@ -1389,7 +1455,7 @@ export async function refreshModalTags() {
   let tags;
   try {
     tags = await genericFetch(
-      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (e) {
     console.error("Failed to fetch tags for modal:", e);
@@ -1677,6 +1743,7 @@ function initEventListeners() {
                 tagInput.focus();
                 tagInput.select();
               },
+              "media",
             );
           } else {
             console.warn(

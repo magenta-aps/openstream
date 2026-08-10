@@ -40,7 +40,7 @@ Det er muligt at redigere navnet på et slide efter oprettelsen. Dette gøres ve
 ![Rediger slide navn](/docs/docs_images/da/edit_content_edit_name_da.png) 
 
 ## Elementer
-Der findes flere forskellige typer af elementer, der kan tilføjes til et slide. Udvalget ses i den øverste værktøjslinje, under "Tilføj Elementer". Dette åbner et modal vindue, hvor hvert element er vist: 
+Der findes flere forskellige typer af elementer, der kan tilføjes til et slide. Den øverste værktøjslinje har hurtig-tilføj knapper til de mest brugte elementer — **Tekstboks**, **Billede**, **Video** og **Integration** — så du kan tilføje et med et enkelt klik. Ved siden af dem er en **Flere elementer** knap, der åbner et modal vindue, hvor hver elementtype er vist. Ved at holde musen over ikonerne kan du se navnet på hvert element: 
 ![Add element window](/docs/docs_images/da/edit_content_add_element_da.png)   
 Alle elementer vil herunder blive introduceret:   
 
@@ -131,7 +131,7 @@ Det er muligt at ændre placeringen af et element i z-aksen via drag-and-drop ve
 ![Altid øverst](/docs/docs_images/da/edit_content_top_element_da.png) 
 
 ## Element panel - Indstillinger og styling
-Det sidste panel indeholder element indstillinger og styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle indstillinger og styling indstillinger kan sættes for et element:  
+Det miderste panel indeholder element indstillinger og styling. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Det er her alle indstillinger og styling indstillinger kan sættes for et element:  
 ![Element panel](/docs/docs_images/da/edit_content_element_panel_da.png) 
 I element panelet ses alle de muligheder, der findes til at redigere og style et element, samt sætte dens indstilinger. Hver sektion kan åbnes og lukkes ved klik på de små pil-ikoner.
 
@@ -213,25 +213,25 @@ Ved "Skift element type" kan du ændre elementets type (f.eks. fra et billede ti
 'Slet Element'-knappen fjerner elementet fra slidet. Det er også muligt at slette et element ved at markere det og trykke på backspace-knappen på tasterturet, eller ved at højreklikke på elementet i slidet, hvorefter en menu dukker op, hvor 'Slet Element' er en mulighed.
 
 ## Slide visning
-I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken i bunden, der kan ses her:   
-![Slide menu](/docs/docs_images/da/edit_content_slide_menu_da.png)
+I midten af siden ses slidet, som du er i gang med at redigere. Her kan du rykke på elementerne og ændre deres størrelser ved at markere og trække i de synlige cirkelformede håndtag. Det er muligt at ændre visningen af slidet, så det passer dig. Dette gøres i menu-bjælken nederst på siden og i slideindstillings panelet til højre, der begge kan ses her:   
+![Slide settings panel](/docs/docs_images/da/edit_content_slide_menu_da.png)
 
-Her kan du skifte mellem "Fri" og "Snapping" indstillingerne, der bestemmer hvordan elementerne bevæger sig i slidet, når du rykker på dem. Du kan også skifte mellem "Fit" og "Zoom" tilstand, der bestemmer visningen af slidet.
+Menu-bjælken i bunden lader dig skifte mellem "Fit"- og "Zoom"-visning, der bestemmer, hvordan slidet vises. Markeringshåndtagene beholder samme størrelse på skærmen, uanset hvor langt du zoomer ind, så de er nemme at få fat i. Hvordan elementer *bevæger* sig, når du trækker i dem, styres fra panelet **Slideindstillinger**, som beskrives nedenfor.
 
-### Fri bevægelse
-Fri bevægelse giver dig mulighed for at bevæge elementerne frit rundt på slidet uden nogle restriktioner eller guidning. Det betyder, at elementer kan rykkes ud over slidets kant. Det giver dig frihed til at placere elementer frit og hurtigt.
+### Smarte justeringsguider
+Mens du trækker eller ændrer størrelse på et element, snapper det automatisk til kanterne og midten af de øvrige elementer — og til selve slidet — når de flugter. Der tegnes en guidelinje mellem de justerede bokse, så du tydeligt kan se, hvad elementet flugter med, ligesom du måske kender det fra værktøjer som Figma eller PowerPoint. Hold **Alt**-tasten nede, mens du trækker, for at omgå guiderne midlertidigt og placere elementet frit.
 
-### Snapping bevægelse
-Snapping bevægelse gør det nemmere for dig at placere elementer korrekt efter en ønsket struktur. Dette kan være ud fra et antal pixels eller et gitter med et bestemt antal rækker og kolonner. Klik på Snapping-knappen i bunden af slide-området for at skifte til denne bevægelse.
+### Snapping og gitter
+Hvordan elementer bevæger sig, når du trækker i dem, indstilles i panelet **Slideindstillinger**, som du åbner med dets knap i siden af editoren. Øverst vælger du bevægelsestilstanden:
 
-**Tip:** Ved at markere "Vis Gitter", vil du kunne se det gitter, der er gældende. Dette gitter vil ikke være synligt på skærmene, men er kun til hjælp i redigeringsprocessen.
-
-**Pixel**   
-Pixel er valgt som standard snapping. Her kan der vælges et ønsket antal pixel, der afgør hvor stor en afstand elementerne bevæger sig. Eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke elementet 120px ad gangen.
-
-**Gitter**   
-Ved gitter er det muligt at indstille slidet til at have et ønsket antal rækker og kolonner. Det gør det muligt at opsætte et slide efter en gitter-struktur, som eksempelvis kunne være 4x6, som vist her *(første værdi er kolonner, anden værdi er rækker)*:
+- **Fri:** Bevæg elementerne frit rundt på slidet uden restriktioner. Elementer kan placeres hvor som helst, også ud over slidets kant.
+- **Pixel-snap:** Elementerne bevæger sig i faste pixel-trin. Vælg trinstørrelsen — eksempelvis vil værdien 20 rykke et element 20px ad gangen, og 120 vil rykke det 120px ad gangen.
+- **Gitter:** Inddel slidet i et ønsket antal rækker og kolonner, og snap elementerne til dette gitter, eksempelvis 4x6:   
 ![Gitter bevægelse](/docs/docs_images/da/edit_content_grid_da.png)  
+
+**Slidemargin:** Markér **Aktivér/deaktivér margener** for at sætte en margin i pixel på hver side af slidet og holde elementerne inden for den. Det virker i alle bevægelsestilstande — også **Fri** — så elementerne bliver inden for et sikkert område væk fra kanterne, uanset hvordan du flytter dem. Fjern markeringen for at slå marginen fra; sideværdierne huskes, men har ingen effekt, mens den er slået fra.
+
+**Vis gitter:** Markér **Vis gitter** for at se det aktive gitter og margin under redigeringen. Gitteret er kun en hjælp i redigeringen — det vises aldrig på skærmene.
 
 ### Fit og Zoom visning
 Slidet vises som standard i "Fit"-visning, der viser hele slidet. Dog er det muligt at vise slidet i "Zoom"-tilstand, hvor det er muligt at zoome ind eller ud. Dette vælges i nederste menu-linje længst til højre.
@@ -243,6 +243,28 @@ I den øverste værktøjslinje ses en magenta farvet afspilnings-knap. Denne kna
 I øverste værktøjslinje findes også undo/redo, også kaldet fortryd/gentag, knapperne. Disse knapper gør det muligt at fortryde sidste handling (Venstre pil) eller gentage sidste fortrydelse (Højre pil).
 
 ## Automatisk gem
-Ændringer i slidet bliver automatisk gemt. Dette vises også i øverste værktøjslinje, hvor tidspunktet for sidste autogem er synligt.  
+Ændringer i slidet bliver automatisk gemt, mens du arbejder. Den øverste værktøjslinje viser en forbindelsesindikator og autogem-status, så du kan se, at dine ændringer bliver gemt.
 
-**OBS:** Når ændringer gemmes i et slideshow, vil de blive synlige på alle skærme, der viser det gældende stykke indhold.
+**OBS:** Autogem gemmer en *arbejdskopi* af slideshowet. For slideshows bliver dine ændringer **ikke** vist på skærmene, før du udgiver dem — se [Udgiv og versioner](#713-udgiv-og-versioner) herunder.
+
+## Samtidig redigering
+Du kan redigere et slide sammen med dine kolleger på samme tid. Alle, der har det samme indhold åbent, arbejder på det samme live-dokument, og ændringer fra andre dukker op i din editor, efterhånden som de sker.
+
+- **Hvem er til stede:** Avatarerne for de andre personer, der er i editoren lige nu, vises i den øverste værktøjslinje, så du kan se, hvem du arbejder sammen med.
+- **Låsning af elementer:** Når en anden redigerer et element, er det element låst for alle andre. Et låst element vises med et farvet omrids og et mærke med redaktørens navn, og det kan ikke vælges af andre, før de går videre. Det forhindrer, at to personer ændrer det samme element på én gang og overskriver hinanden.
+- **Forbindelsesstatus:** En bjælke for forbindelsesstatus dukker op, hvis du mister din forbindelse til redigeringsserveren. Mens du er afbrudt, bliver dine ændringer ikke gemt; når forbindelsen er genoprettet, forsvinder bjælken, og dine mellemlagrede ændringer bliver flettet ind automatisk.
+- **Fortryd/gentag:** Fortryd og gentag påvirker kun dine egne handlinger og tager højde for andres ændringer, så når du fortryder dit arbejde, rulles det, en kollega har lavet, ikke tilbage.
+
+Skabeloner kan redigeres samtidigt på præcis samme måde. Se [kapitlet Skabeloner](#05_Templates).
+
+## Udgiv og versioner
+Et slideshow har en **live arbejdskopi**, der er adskilt fra det, skærmene viser. Dine ændringer bliver løbende autogemt i arbejdskopien, men de går først i luften på skærmene, når du **udgiver**. Det gør, at du kan arbejde på et slideshow uden at påvirke skærmene, før du er klar.
+
+Udgivelse foregår fra det dockede **Udgiv & versioner** panel i venstre side af editoren (åbn det med dets knap). Panelet viser:
+
+- **Udgivelsesstatus:** hvornår slideshowet sidst blev udgivet.
+- **Udgiv til skærme:** knappen, der frigiver den aktuelle arbejdskopi til alle skærme, der viser dette slideshow.
+- **Frigivne versioner:** en liste over tidligere udgivne versioner. Hver version har en **Forhåndsvis**-knap, der åbner en live-forhåndsvisning af, præcis hvordan den version ser ud, så du kan tjekke den, før du beslutter dig. Du kan også **gendanne** en tidligere version, hvilket indlæser den tilbage i editoren som arbejdskopi. Gendannelse ændrer ikke, hvad skærmene viser, før du udgiver igen.
+
+**OBS:** Ændringer vises først på skærmene, efter du har trykket **Udgiv til skærme**.   
+![Udgiv og versioner](/docs/docs_images/da/edit_content_publish_versions_da.png)

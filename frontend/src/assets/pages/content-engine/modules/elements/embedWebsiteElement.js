@@ -216,7 +216,7 @@ function addEmbedWebsiteElementToSlide(url) {
   pushCurrentSlideState();
   const defaultSize = getDefaultElementSize("embedWebsite");
   const newEmbedWebsite = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "embed-website",
     url: url,
     gridX: defaultSize.x ?? 100,
@@ -233,9 +233,16 @@ function addEmbedWebsiteElementToSlide(url) {
   };
   store.slides[store.currentSlideIndex].elements.push(newEmbedWebsite);
   loadSlide(store.slides[store.currentSlideIndex], undefined, undefined, true);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newEmbedWebsite` reference: the push wraps it in the reactive Proxy
+  // that drives collab sync/persistence, and edits (URL, mute) must go
+  // through that Proxy.
+  const pushedEmbedWebsite =
+    store.slides[store.currentSlideIndex].elements.at(-1);
   selectElement(
     document.getElementById("el-" + newEmbedWebsite.id),
-    newEmbedWebsite,
+    pushedEmbedWebsite,
   );
 }
 

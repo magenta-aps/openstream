@@ -1,25 +1,19 @@
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
-import { queryParams } from "../../../../utils/utils.js";
+import { queryParams, shouldBlockDelete } from "../../../../utils/utils.js";
 import {
   hideResizeHandles,
   removeGradientWrapper,
   resetElementToolbarIndicators,
 } from "./elementSelector.js";
+import { releaseLock } from "./collab/collabLocks.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 
 let deleteLock = false;
 
 export function initDeleteElement() {
   document.addEventListener("keydown", handleDeleteKeydown);
-}
-
-/** Whether focus is in a text field, where Delete/Backspace should edit text. */
-function isTypingTarget(activeElement) {
-  return Boolean(
-    activeElement &&
-      (activeElement.tagName === "INPUT" || activeElement.isContentEditable),
-  );
 }
 
 /** Remove the element from the store: from every slide if persistent, else the current slide. */
@@ -83,6 +77,14 @@ function clearSelectionAfterDelete() {
 
   store.selectedElement = null;
   store.selectedElementData = null;
+
+  // Collab: drop this client's lock on the just-deleted element. The delete
+  // path clears selection directly (not via deselectElement), so without this
+  // the lock would survive in awareness and re-attach to the element if it is
+  // restored by undo — leaving it shown as locked to other users. No-op when
+  // collab is off.
+  releaseLock();
+
   document
     .querySelectorAll(".element-type-toolbar")
     .forEach((toolbar) => toolbar.classList.replace("d-flex", "d-none"));
@@ -95,7 +97,9 @@ function handleDeleteKeydown(e) {
     return;
   }
 
-  if (isTypingTarget(document.activeElement)) {
+  // Only yield to fields where Delete/Backspace edit text; a focused slider,
+  // checkbox or button doesn't use Delete, so let it remove the element.
+  if (shouldBlockDelete(document.activeElement)) {
     return;
   }
 
@@ -134,6 +138,9 @@ function handleDeleteKeydown(e) {
     cleanupElementNode(elementNode);
     elementNode.remove();
   }
+
+  // Destroy the element's editor instance (tiptap) so it isn't leaked.
+  getElementEditorDisposer(elementToDelete.type)?.(elementToDelete.id);
 
   clearSelectionAfterDelete();
 }

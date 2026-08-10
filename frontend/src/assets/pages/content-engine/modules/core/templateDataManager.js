@@ -6,36 +6,20 @@ import {
   token,
   parentOrgID,
   selectedSubOrgID,
+  isSuborgSettingsScope,
 } from "../../../../utils/utils.js";
-import { showSavingStatus } from "./slideshowDataManager.js"; // Assuming this can be reused
-import {
-  subscribeToPersistedStateChanges,
-  suspendPersistedStateNotifications,
-} from "./persistedStateObserver.js";
+import { suspendPersistedStateNotifications } from "./persistedStateObserver.js";
 import { setResolutionFromAspectRatio } from "./resolutionController.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { DEFAULT_ASPECT_RATIO } from "../../../../utils/availableAspectRatios.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
-import {
-  refreshTemplateFilterOptions,
-  updateTemplateSlideCount,
-} from "./templateFilterControls.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
-import { getTemplateRefreshHandler } from "./templateRefreshRegistry.js";
 import {
-  SPECIAL_SAVE_ENABLED,
-  resolveSingleSlideForSpecialSave,
-} from "../utils/specialSaveUtils.js";
+  navigateToTemplate,
+  navigateToTemplateList,
+} from "./templateEditorNavigation.js";
 import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
-
-const TEMPLATE_AUTOSAVE_DEBOUNCE_MS = 1200;
-let templateAutosaveTimer = null;
-let templateAutosaveUnsubscribe = null;
-let templatePendingSnapshot = null;
-let templateLastSavedSnapshot = null;
-let templateDirtySinceLastSave = false;
-let templateSaveInFlight = false;
 
 /**
  * Perform an authenticated JSON request against the template APIs and return
@@ -74,7 +58,9 @@ export async function templateApiRequest(
 function getTemplateScopeFromQuery() {
   const queryParams = new URLSearchParams(window.location.search);
   return {
-    isSuborgMode: queryParams.get("mode") === "suborg_templates",
+    // Suborg scope lives in the URL's suborg-settings/ path segment, not in the
+    // query string, so it has to come from the injected context.
+    isSuborgMode: isSuborgSettingsScope,
     isGlobalMode:
       store.globalTemplateContext === true ||
       queryParams.get("template_scope") === "global",
@@ -140,7 +126,7 @@ export async function populateStoreFromTemplates({
 
       slideObject.elements.forEach((element) => {
         if (element.id === undefined) {
-          element.id = store.elementIdCounter++;
+          element.id = store.newElementId();
         } else if (element.id >= store.elementIdCounter) {
           store.elementIdCounter = element.id + 1;
         }
@@ -155,8 +141,6 @@ export async function populateStoreFromTemplates({
       transformSlideObject(slideObject, template);
       store.slides.push(slideObject);
     });
-    updateTemplateSlideCount();
-
     await registerFontsFromSlides(store.slides);
 
     let targetSlideIndex = 0;
@@ -171,7 +155,6 @@ export async function populateStoreFromTemplates({
 
     store.currentSlideIndex = store.slides.length > 0 ? targetSlideIndex : -1;
     renderHooks.updateSlideSelector();
-    refreshTemplateFilterOptions();
 
     if (store.currentSlideIndex !== -1) {
       const currentTemplateSlide = store.slides[store.currentSlideIndex];
@@ -188,351 +171,12 @@ export async function populateStoreFromTemplates({
       syncGridToCurrentSlide(currentTemplateSlide);
       loadSlide(currentTemplateSlide);
       scaleAllSlides();
-      initTemplateAutoSave();
     }
   } finally {
     resumePersistedNotifications();
   }
 
   return true;
-}
-
-export async function fetchAllOrgTemplatesAndPopulateStore(
-  templateIdToPreserve = null,
-) {
-  if (!parentOrgID) {
-    showToast(
-      gettext("Organisation ID is missing. Cannot fetch templates."),
-      "Error",
-    );
-    console.error("fetchAllOrgTemplates: Organisation ID is missing.");
-    return false;
-  }
-
-  store.globalTemplateContext = false;
-
-  try {
-    const fetchedTemplates = await templateApiRequest(
-      `${BASE_URL}/api/slide-templates/?organisation_id=${parentOrgID}`,
-      { errorPrefix: "Failed to load templates" },
-    );
-    await populateStoreFromTemplates({
-      templates: fetchedTemplates,
-      templateIdToPreserve,
-      transformSlideObject: (slideObject) => {
-        slideObject.isSuborgTemplate = false;
-        slideObject.isGlobalTemplate = false;
-      },
-    });
-    return true;
-  } catch (err) {
-    console.error("Error fetching and populating templates:", err);
-    showToast(`Failed to load templates: ${err.message}`, "Error");
-    store.slides.length = 0;
-    store.currentSlideIndex = -1;
-    renderHooks.updateSlideSelector();
-    document.querySelector(".preview-slide").innerHTML =
-      "<p class='text-center text-danger mt-5'>" +
-      gettext("Error loading templates.") +
-      "</p>";
-    return false;
-  }
-}
-
-/**
- * Strip all frontend-only keys from a slide object copy so it is safe to
- * send to the backend, and purge element-level frontend properties in place.
- */
-async function buildSlideDataForSave(slideObject) {
-  const FRONTEND_ONLY_KEYS = [
-    "templateId",
-    "templateOriginalName",
-    "preview_width",
-    "preview_height",
-    "categoryId",
-    "tagIds",
-    "aspect_ratio",
-    "isSuborgTemplate",
-    "isGlobalTemplate",
-    "organisationId",
-    "suborganisationId",
-    "parentTemplate",
-  ];
-
-  let slideData = { ...slideObject };
-  FRONTEND_ONLY_KEYS.forEach((key) => delete slideData[key]);
-
-  if (Array.isArray(slideData.elements)) {
-    slideData.elements.forEach((element) => delete element.lockedFromParent);
-  }
-
-  if (SPECIAL_SAVE_ENABLED) {
-    slideData = await resolveSingleSlideForSpecialSave(slideData);
-  }
-
-  return slideData;
-}
-
-/**
- * Resolve the template context flags (global vs suborg vs org), the effective
- * organisation ID, and the PATCH endpoint for the given slide object.
- */
-function resolveTemplateSaveTarget(slideObject, templateId) {
-  const isSuborgTemplate = slideObject.isSuborgTemplate === true;
-  const isGlobalTemplateContext =
-    store.globalTemplateContext === true ||
-    slideObject.isGlobalTemplate === true;
-
-  let orgId = null;
-  if (!isGlobalTemplateContext) {
-    orgId =
-      isSuborgTemplate && slideObject.organisationId
-        ? slideObject.organisationId
-        : parentOrgID;
-  }
-
-  let apiEndpoint;
-  if (isGlobalTemplateContext) {
-    apiEndpoint = `${BASE_URL}/api/global-templates/${templateId}/`;
-  } else if (isSuborgTemplate) {
-    apiEndpoint = `${BASE_URL}/api/suborg-templates/${templateId}/`;
-  } else {
-    apiEndpoint = `${BASE_URL}/api/slide-templates/${templateId}/`;
-  }
-
-  return { isGlobalTemplateContext, orgId, apiEndpoint };
-}
-
-/**
- * Build the PATCH payload from context and slide data, then apply the server
- * response back onto the in-memory slide object.
- */
-function buildSavePayload(
-  slideObject,
-  slideDataToSave,
-  isGlobalTemplateContext,
-  orgId,
-) {
-  const payload = {
-    name: slideObject.name,
-    slide_data: slideDataToSave,
-    preview_width: store.emulatedWidth,
-    preview_height: store.emulatedHeight,
-    aspect_ratio: slideObject.aspect_ratio || DEFAULT_ASPECT_RATIO,
-  };
-
-  if (!isGlobalTemplateContext) {
-    payload.organisation_id = orgId;
-  } else {
-    payload.thumbnail_url = slideObject.thumbnail_url || null;
-  }
-
-  return payload;
-}
-
-/**
- * Apply the fields returned by the server back onto the in-memory slide object.
- */
-function applyServerResponseToSlide(
-  slideObject,
-  serverTemplate,
-  isGlobalTemplateContext,
-) {
-  slideObject.templateOriginalName = serverTemplate.name;
-  slideObject.preview_width = serverTemplate.preview_width;
-  slideObject.preview_height = serverTemplate.preview_height;
-  slideObject.aspect_ratio =
-    serverTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO;
-
-  if (isGlobalTemplateContext) {
-    slideObject.thumbnail_url = serverTemplate.thumbnail_url || null;
-  }
-}
-
-async function saveCurrentTemplateData() {
-  if (
-    store.currentSlideIndex === -1 ||
-    !store.slides[store.currentSlideIndex]
-  ) {
-    console.warn("saveCurrentTemplateData: No template selected or no data.");
-    return Promise.reject("No template selected");
-  }
-
-  const currentSlideObject = store.slides[store.currentSlideIndex];
-  const templateIdToSave = currentSlideObject.templateId;
-
-  if (!templateIdToSave) {
-    showToast(
-      gettext("Error: Cannot save template. Original template ID is missing."),
-      "Error",
-    );
-    console.error(
-      "saveCurrentTemplateData: templateId missing on slide object",
-      currentSlideObject,
-    );
-    return Promise.reject("Missing templateId");
-  }
-
-  const slideDataToSave = await buildSlideDataForSave(currentSlideObject);
-  const { isGlobalTemplateContext, orgId, apiEndpoint } =
-    resolveTemplateSaveTarget(currentSlideObject, templateIdToSave);
-  const payload = buildSavePayload(
-    currentSlideObject,
-    slideDataToSave,
-    isGlobalTemplateContext,
-    orgId,
-  );
-
-  try {
-    const updatedTemplateFromServer = await templateApiRequest(apiEndpoint, {
-      method: "PATCH",
-      body: payload,
-      errorPrefix: "Save failed",
-    });
-
-    applyServerResponseToSlide(
-      currentSlideObject,
-      updatedTemplateFromServer,
-      isGlobalTemplateContext,
-    );
-
-    return updatedTemplateFromServer;
-  } catch (err) {
-    console.error("Error saving template:", err);
-    showToast(`Failed to save template: ${err.message}`, "Error");
-    throw err;
-  }
-}
-
-function initTemplateAutoSave() {
-  stopTemplateAutoSave();
-
-  if (!canTemplateAutoSave()) {
-    console.warn("Template auto-save not initialized - conditions not met");
-    showSavingStatus("idle");
-    return;
-  }
-
-  templateLastSavedSnapshot = captureCurrentTemplateSnapshot();
-  templatePendingSnapshot = templateLastSavedSnapshot;
-  templateDirtySinceLastSave = false;
-  showSavingStatus("idle");
-
-  templateAutosaveUnsubscribe = subscribeToPersistedStateChanges(() => {
-    if (!canTemplateAutoSave()) {
-      return;
-    }
-    scheduleTemplateAutoSave();
-  });
-}
-
-function canTemplateAutoSave() {
-  return (
-    store.currentSlideIndex !== -1 &&
-    (store.editorMode === "template_editor" ||
-      store.editorMode === "suborg_templates") &&
-    !!store.slides[store.currentSlideIndex]
-  );
-}
-
-function captureCurrentTemplateSnapshot() {
-  if (!canTemplateAutoSave()) {
-    return null;
-  }
-  return JSON.stringify(store.slides[store.currentSlideIndex]);
-}
-
-function scheduleTemplateAutoSave() {
-  const snapshot = captureCurrentTemplateSnapshot();
-  if (!snapshot) {
-    templateDirtySinceLastSave = false;
-    return;
-  }
-
-  templatePendingSnapshot = snapshot;
-  templateDirtySinceLastSave =
-    templatePendingSnapshot !== templateLastSavedSnapshot;
-
-  if (!templateDirtySinceLastSave) {
-    return;
-  }
-
-  showSavingStatus("pending");
-
-  if (templateSaveInFlight) {
-    return;
-  }
-
-  if (templateAutosaveTimer) {
-    clearTimeout(templateAutosaveTimer);
-  }
-
-  templateAutosaveTimer = window.setTimeout(() => {
-    runTemplateAutoSave();
-  }, TEMPLATE_AUTOSAVE_DEBOUNCE_MS);
-}
-
-async function runTemplateAutoSave() {
-  if (!templateDirtySinceLastSave || !canTemplateAutoSave()) {
-    return;
-  }
-
-  if (templateAutosaveTimer) {
-    clearTimeout(templateAutosaveTimer);
-    templateAutosaveTimer = null;
-  }
-
-  templateSaveInFlight = true;
-  const snapshotToPersist = templatePendingSnapshot;
-  showSavingStatus("saving");
-
-  try {
-    await saveCurrentTemplateData();
-    templateLastSavedSnapshot = snapshotToPersist;
-    templateDirtySinceLastSave =
-      templatePendingSnapshot !== templateLastSavedSnapshot;
-    showSavingStatus("success", { timestamp: new Date() });
-  } catch (err) {
-    templateDirtySinceLastSave = true;
-    console.error("Template auto-save failed:", err);
-    showSavingStatus("error", { message: err.message });
-  } finally {
-    templateSaveInFlight = false;
-    if (templateDirtySinceLastSave) {
-      scheduleTemplateAutoSave();
-    }
-  }
-}
-
-function stopTemplateAutoSave() {
-  if (templateAutosaveTimer) {
-    clearTimeout(templateAutosaveTimer);
-    templateAutosaveTimer = null;
-  }
-  if (templateAutosaveUnsubscribe) {
-    templateAutosaveUnsubscribe();
-    templateAutosaveUnsubscribe = null;
-  }
-  templateSaveInFlight = false;
-}
-
-export async function initTemplateEditor() {
-  store.editorMode = "template_editor";
-  store.globalTemplateContext = false;
-
-  const slideshowNameEl = document.getElementById("slideshow-name");
-  if (slideshowNameEl)
-    slideshowNameEl.textContent = gettext("Manage Templates");
-
-  const addSlideButton = document.getElementById("add-slide-button");
-  if (addSlideButton) addSlideButton.style.display = "none";
-
-  const slideSelectorContainer = document.querySelector(
-    ".slide-selector-container",
-  );
-  if (slideSelectorContainer) slideSelectorContainer.style.display = "block";
-
-  await fetchAllOrgTemplatesAndPopulateStore(parentOrgID);
 }
 
 /**
@@ -596,10 +240,7 @@ async function duplicateSuborgTemplate(templateId, suborgIdInt) {
   );
   showToast(gettext("Template duplicated successfully."), "success");
 
-  await getTemplateRefreshHandler("suborg")?.(
-    suborgIdInt,
-    duplicatedTemplate.id,
-  );
+  navigateToTemplate(duplicatedTemplate.id);
 
   return duplicatedTemplate;
 }
@@ -629,7 +270,7 @@ async function duplicateGlobalTemplate(templateId) {
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  await getTemplateRefreshHandler("global")?.(duplicatedTemplate.id);
+  navigateToTemplate(duplicatedTemplate.id);
   return duplicatedTemplate;
 }
 
@@ -650,17 +291,17 @@ async function duplicateOrgTemplate(templateId) {
       body: {
         name: gettext("Copy of ") + originalTemplate.name,
         slide_data: originalTemplate.slide_data,
-        preview_width: originalTemplate.preview_width,
-        preview_height: originalTemplate.preview_height,
         aspect_ratio: originalTemplate.aspect_ratio || DEFAULT_ASPECT_RATIO,
-        category_id: originalTemplate.category_id,
-        tags: originalTemplate.tags || [],
+        // GET returns nested read-only category/tags; the writable keys are
+        // category_id/tag_ids. (SlideTemplate has no preview_* fields.)
+        category_id: originalTemplate.category?.id ?? null,
+        tag_ids: (originalTemplate.tags || []).map((tag) => tag.id),
       },
       errorPrefix: "Failed to create duplicate template",
     },
   );
   showToast(gettext("Template duplicated successfully."), "success");
-  await fetchAllOrgTemplatesAndPopulateStore(duplicatedTemplate.id);
+  navigateToTemplate(duplicatedTemplate.id);
 
   return duplicatedTemplate;
 }
@@ -719,7 +360,7 @@ export async function deleteTemplateOnBackend(templateId) {
     return false;
   }
 
-  const { isSuborgMode, isGlobalMode, suborgId } = getTemplateScopeFromQuery();
+  const { isSuborgMode, isGlobalMode } = getTemplateScopeFromQuery();
 
   try {
     // Use appropriate endpoint based on mode
@@ -735,20 +376,8 @@ export async function deleteTemplateOnBackend(templateId) {
     });
     showToast(gettext("Template deleted successfully."), "success");
 
-    // Refresh the appropriate template list
-    if (isGlobalMode) {
-      await getTemplateRefreshHandler("global")?.();
-    } else if (isSuborgMode && suborgId) {
-      // Refresh suborg templates; do not reapply a previously captured
-      // resolution. The populate function will set resolution based on
-      // the currently selected template (or defaults) when applicable.
-      await getTemplateRefreshHandler("suborg")?.(suborgId);
-    } else if (parentOrgID) {
-      // Refresh org templates; do not reapply a previously captured
-      // resolution. The populate function will set resolution based on
-      // the currently selected template (or defaults) when applicable.
-      await fetchAllOrgTemplatesAndPopulateStore();
-    }
+    // The open template no longer exists; go back to the template overview.
+    navigateToTemplateList();
     return true;
   } catch (err) {
     console.error("Error deleting template:", err);

@@ -6,9 +6,11 @@ include:
     ref: master
     file:
       - /gitlab-ci-templates/common/rules.v1.yml
-      - /gitlab-ci-templates/common/docker-build-meta.v2.yml
       - /gitlab-ci-templates/common/config-updater-meta.v1.yml
       - /gitlab-ci-templates/common/saltbert.v1.yml
+  # Repo-local Kaniko build template. Replaces docker-build-meta.v2.yml so we
+  # control the cache flags (see the file header for the false-cache-hit fix).
+  - local: '/.gitlab/ci/docker-build.yml'
 
 stages:
   - lint
@@ -36,6 +38,12 @@ variables:
   POLLING_RELEASE_IMAGE_TAG: ${POLLING_RELEASE_IMAGE}:${CI_COMMIT_TAG}
   POLLING_RELEASE_IMAGE_LATEST: ${POLLING_RELEASE_IMAGE}:latest
   POLLING_CONTEXT: $CI_PROJECT_DIR/polling-server
+  COLLAB_DOCKERFILE: $CI_PROJECT_DIR/collab-server/Dockerfile
+  COLLAB_IMAGE_SHA: ${CI_REGISTRY_IMAGE}:collab-${CI_COMMIT_SHA}
+  COLLAB_RELEASE_IMAGE: magentaaps/openstream-collab
+  COLLAB_RELEASE_IMAGE_TAG: ${COLLAB_RELEASE_IMAGE}:${CI_COMMIT_TAG}
+  COLLAB_RELEASE_IMAGE_LATEST: ${COLLAB_RELEASE_IMAGE}:latest
+  COLLAB_CONTEXT: $CI_PROJECT_DIR/collab-server
 
 #############
 #  Linting  #
@@ -63,84 +71,39 @@ Lint REUSE compliance:
   script:
     - reuse lint
 
-Lint Frontend JavaScript:
+# Shared setup for all Node/frontend jobs. Caches npm's *download* cache
+# (npm_config_cache) rather than node_modules: `npm ci` always deletes
+# node_modules before installing, so caching it was pure overhead. The download
+# cache is what makes `npm ci` fast (offline, no re-fetching tarballs).
+.frontend-node:
   extends: .lint-default
   image: node:24-alpine
-  cache:
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache: &frontend-npm-cache
     key:
       files:
         - frontend/package-lock.json
     paths:
-      - frontend/node_modules/
+      - .npm/
+    policy: pull-push
+  before_script:
+    - cd $CI_PROJECT_DIR/frontend && npm ci --prefer-offline --no-audit --no-fund
+
+# Static checks that only need the source + node_modules are bundled into one
+# job so `npm ci` runs once instead of once per check.
+#
+# Translations are NOT checked here: the check needs the compiled dist/, so it
+# runs inside the frontend image build (frontend/Dockerfile, build stage) where
+# the frontend is already compiled once — avoiding a second production build.
+Frontend checks:
+  extends: .frontend-node
   script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run lint
-
-Check Frontend JavaScript formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check-js
-
-Check Frontend SCSS formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check:scss
-
-Check Frontend Templates formatting:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run check:templates
-
-Check Frontend Unused Exports:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
     - npm run knip
-
-Check Frontend Translations:
-  extends: .lint-default
-  image: node:24-alpine
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
-  script:
-    - cd $CI_PROJECT_DIR/frontend && npm ci
-    - npm run build
-    - npm run checktranslations -- --skip-build
 
 #############
 #  Testing  #
@@ -148,14 +111,21 @@ Check Frontend Translations:
 
 Django Tests:
   stage: test
-  image: python:3.13
+  # slim (no compiler/git): every backend dep ships a manylinux wheel, and the
+  # runner's helper image handles the checkout — so the ~1 GB full image is not
+  # needed. Much faster to pull.
+  image: python:3.13-slim
   cache:
-    key:
-      files:
-        - backend/poetry.lock
-    paths:
-      - $CI_PROJECT_DIR/backend/.venv/
-      - $CI_PROJECT_DIR/backend/.cache/pypoetry/
+    - key:
+        files:
+          - backend/poetry.lock
+      paths:
+        - $CI_PROJECT_DIR/backend/.venv/
+        - $CI_PROJECT_DIR/backend/.cache/pypoetry/
+    # Persist pip's download cache so installing Poetry is offline on reruns.
+    - key: pip-cache
+      paths:
+        - $CI_PROJECT_DIR/.cache/pip/
   variables:
     # Ensure the code is checked out in case included templates set GIT_STRATEGY: none
     GIT_STRATEGY: "fetch"
@@ -163,14 +133,18 @@ Django Tests:
     POETRY_VERSION: "2.1.4"
     POETRY_VIRTUALENVS_IN_PROJECT: "true"
     POETRY_NO_INTERACTION: "1"
+    # Point Poetry's cache at the cached path (the default ~/.cache was never cached).
+    POETRY_CACHE_DIR: "$CI_PROJECT_DIR/backend/.cache/pypoetry"
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
     DJANGO_SECRET_KEY: django-insecure-7^ebk@&28nd-(#&crllcdn)u1=frq7669thh)eb591vb)^bw(8
   before_script:
-    - apt install -y curl
-    - curl -sSL https://install.python-poetry.org | python3 - --version $POETRY_VERSION
-    - export PATH="$PATH:/root/.local/bin"
+    # Install Poetry from a cached wheel instead of the curl|python bootstrap.
+    - pip install "poetry==$POETRY_VERSION"
     - cd $CI_PROJECT_DIR/backend && poetry install --no-root
   script:
-    - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test
+    # --parallel auto speeds up real runs; a no-op while the suite is empty.
+    # NB: once tests exist, add a `services: [postgres]` + DATABASE_HOST here.
+    - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test --parallel auto
 
 ###########
 #  Build  #
@@ -180,7 +154,6 @@ Build app image:
   extends: .build-docker
   variables:
     CONTEXT: $CI_PROJECT_DIR/backend
-    BUILD_DOCKER_EXTRA_FLAGS: "--build-arg=CACHEBUSTER=$CI_COMMIT_SHA"
   # Minimize unnecessary builds, specified because the extended template sets needs to []
   needs: [Lint Python, Django Tests]
 
@@ -199,6 +172,15 @@ Build Polling Server image:
     DOCKERFILE: $POLLING_DOCKERFILE
     CONTEXT: $POLLING_CONTEXT
     IMAGE_SHA: $POLLING_IMAGE_SHA
+    TARGET: runner
+  needs: []
+
+Build Collab Server image:
+  extends: .build-docker
+  variables:
+    DOCKERFILE: $COLLAB_DOCKERFILE
+    CONTEXT: $COLLAB_CONTEXT
+    IMAGE_SHA: $COLLAB_IMAGE_SHA
     TARGET: runner
   needs: []
 
@@ -267,29 +249,65 @@ Release Polling Server latest tag:
       "docker://${POLLING_IMAGE_SHA}"
       "docker://${POLLING_RELEASE_IMAGE_LATEST}"
 
+Release Collab Server versioned tag:
+  <<: *release-default
+  extends: [.rules:semver-all]
+  script:
+    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
+      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
+      "docker://${COLLAB_IMAGE_SHA}"
+      "docker://${COLLAB_RELEASE_IMAGE_TAG}"
+
+Release Collab Server latest tag:
+  <<: *release-default
+  extends: [.rules:semver-core]
+  script:
+    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
+      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
+      "docker://${COLLAB_IMAGE_SHA}"
+      "docker://${COLLAB_RELEASE_IMAGE_LATEST}"
+
 ############
 #  Deploy  #
 ############
 
 # Note: deploy stage is inherited/extended
 
+# The deploy jobs POST $CI_COMMIT_TAG to config-updater, which tells Salt to
+# pull *every* openstream image at that tag. So each one must wait for all four
+# release jobs, not just the backend — otherwise the play button lights up as
+# soon as the backend copy finishes and Salt can be pointed at image tags the
+# remaining skopeo copies have not pushed yet.
+
 openstream testing update version salt:
   extends: [.rules:semver-all, .config:endpoint-with-tag]
-  needs: [Release versioned tag]
+  needs:
+    - Release versioned tag
+    - Release Frontend versioned tag
+    - Release Polling Server versioned tag
+    - Release Collab Server versioned tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-test
 
 openstream staging update version salt:
   extends: [.rules:semver-all, .config:endpoint-with-tag]
-  needs: [Release versioned tag]
+  needs:
+    - Release versioned tag
+    - Release Frontend versioned tag
+    - Release Polling Server versioned tag
+    - Release Collab Server versioned tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-staging
 
 openstream prod update version salt:
   extends: [.rules:semver-core, .config:endpoint-with-tag]
-  needs: [Release latest tag]
+  needs:
+    - Release latest tag
+    - Release Frontend latest tag
+    - Release Polling Server latest tag
+    - Release Collab Server latest tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-production

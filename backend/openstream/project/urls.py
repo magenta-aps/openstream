@@ -28,6 +28,14 @@ from app.views.auth import (
     UserAPIKeyView,
     ValidateTokenView,
 )
+from app.views.collab import (
+    CollabAuthorizeView,
+    CollabLoadView,
+    CollabPersistView,
+    CollabTemplateAuthorizeView,
+    CollabTemplateLoadView,
+    CollabTemplatePersistView,
+)
 from app.views.content import (
     GlobalSlideTemplateAPIView,
     GlobalSlideTemplatePermissionAPIView,
@@ -37,6 +45,8 @@ from app.views.content import (
     SlideshowCRUDView,
     SlideshowPlaylistAPIView,
     SlideshowPlaylistItemAPIView,
+    SlideshowPublishAPIView,
+    SlideshowVersionAPIView,
     SuborgTemplateAPIView,
 )
 from app.views.documents import (
@@ -98,7 +108,6 @@ from app.views.users import (
     UserDetailAPIView,
     UserLanguagePreferenceView,
 )
-
 
 urlpatterns = [
     ###############################################################################
@@ -182,11 +191,59 @@ urlpatterns = [
     ###############################################################################
     # Content (app.views.content)
     ###############################################################################
+    ###############################################################################
+    # Collaborative editing (app.views.collab)
+    ###############################################################################
+    path(
+        "api/collab/authorize/",
+        CollabAuthorizeView.as_view(),
+        name="collab_authorize",
+    ),
+    path(
+        "api/collab/load/<int:pk>/",
+        CollabLoadView.as_view(),
+        name="collab_load",
+    ),
+    path(
+        "api/collab/persist/<int:pk>/",
+        CollabPersistView.as_view(),
+        name="collab_persist",
+    ),
+    path(
+        "api/collab/authorize-template/",
+        CollabTemplateAuthorizeView.as_view(),
+        name="collab_authorize_template",
+    ),
+    path(
+        "api/collab/load-template/<str:scope>/<int:pk>/",
+        CollabTemplateLoadView.as_view(),
+        name="collab_load_template",
+    ),
+    path(
+        "api/collab/persist-template/<str:scope>/<int:pk>/",
+        CollabTemplatePersistView.as_view(),
+        name="collab_persist_template",
+    ),
     path("api/manage_content/", SlideshowCRUDView.as_view(), name="slideshow_crud"),
     path(
         "api/manage_content/<int:pk>/",
         SlideshowCRUDView.as_view(),
         name="slideshow_detail_crud",
+    ),
+    path(
+        "api/manage_content/<int:pk>/publish/",
+        SlideshowPublishAPIView.as_view(),
+        name="slideshow_publish",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_versions",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/<int:version_id>/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_version_detail",
     ),
     path(
         "api/slideshow-playlists/",

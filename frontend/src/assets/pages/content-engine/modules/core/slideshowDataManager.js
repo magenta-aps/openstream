@@ -10,47 +10,23 @@ import {
 import { openAddSlideModal } from "../modals/unifiedTemplateBrowser.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
-import {
-  subscribeToPersistedStateChanges,
-  suspendPersistedStateNotifications,
-} from "./persistedStateObserver.js";
+import { suspendPersistedStateNotifications } from "./persistedStateObserver.js";
+import { setDocName } from "./collab/collabBinding.js";
 import { syncGridToCurrentSlide } from "../config/gridConfig.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
-import {
-  SPECIAL_SAVE_ENABLED,
-  resolveSlidesForSpecialSave,
-} from "../utils/specialSaveUtils.js";
 
-const AUTOSAVE_DEBOUNCE_MS = 150;
-let autosaveDebounceHandle = null;
-let unsubscribeFromPersistedChanges = null;
 let activeSlideshowId = null;
-let lastSavedSnapshot = null;
-let pendingSnapshot = null;
-let dirtySinceLastSave = false;
-let saveInFlight = false;
 
-export async function fetchSlideshow(slideshowId) {
-  try {
-    const resp = await fetch(
-      `${BASE_URL}/api/manage_content/?id=${slideshowId}&includeSlideshowData=true&branch_id=${selectedBranchID}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      },
-    );
-    if (!resp.ok) {
-      throw new Error(
-        `Failed to load slideshow (ID = ${slideshowId}). Status: ${resp.status}`,
-      );
-    }
+/**
+ * Apply a slideshow payload into the store and render it. The collaborative
+ * editing initializer builds this object from the synced Y.Doc
+ * ({ mode, name, preview_*, slideshow_data: { slides } }).
+ */
+export async function applySlideshowData(data) {
+  {
     const resumePersistedNotifications = suspendPersistedStateNotifications();
     try {
-      const data = await resp.json();
       store.slideshowMode = data.mode;
       document.querySelector("#contentEngineTitle").innerHTML = autoHyphenate(
         data.name,
@@ -138,136 +114,31 @@ export async function fetchSlideshow(slideshowId) {
     } finally {
       resumePersistedNotifications();
     }
-  } catch (err) {
-    console.error("Error fetching slideshow data:", err);
-    showToast(`Failed to load slideshow: ${err.message}`, "Error");
-    throw err;
   }
 }
 
-export function initAutoSave(slideshowId) {
-  tearDownSlideshowAutoSave();
+/**
+ * Point the title-rename machinery at a slideshow id. The title rename is the
+ * one slideshow write that stays an HTTP PATCH of `name`; the sidecar owns
+ * slide-content persistence.
+ */
+export function setActiveSlideshowId(slideshowId) {
   activeSlideshowId = slideshowId;
-  lastSavedSnapshot = captureSlideshowSnapshot();
-  pendingSnapshot = lastSavedSnapshot;
-  showSavingStatus("idle");
-
-  unsubscribeFromPersistedChanges = subscribeToPersistedStateChanges(() => {
-    if (!activeSlideshowId) {
-      return;
-    }
-    scheduleSlideshowAutoSave();
-  });
 }
 
-function tearDownSlideshowAutoSave() {
-  if (autosaveDebounceHandle) {
-    clearTimeout(autosaveDebounceHandle);
-    autosaveDebounceHandle = null;
-  }
-  if (unsubscribeFromPersistedChanges) {
-    unsubscribeFromPersistedChanges();
-    unsubscribeFromPersistedChanges = null;
-  }
-  activeSlideshowId = null;
-  pendingSnapshot = null;
-  dirtySinceLastSave = false;
-  saveInFlight = false;
-}
-
-function captureSlideshowSnapshot() {
-  return JSON.stringify({
-    slides: store.slides,
-    emulatedWidth: store.emulatedWidth,
-    emulatedHeight: store.emulatedHeight,
-  });
-}
-
-function scheduleSlideshowAutoSave() {
-  pendingSnapshot = captureSlideshowSnapshot();
-  dirtySinceLastSave = pendingSnapshot !== lastSavedSnapshot;
-
-  if (!dirtySinceLastSave) {
-    return;
-  }
-
-  showSavingStatus("pending");
-
-  if (saveInFlight) {
-    return;
-  }
-
-  if (autosaveDebounceHandle) {
-    clearTimeout(autosaveDebounceHandle);
-  }
-
-  autosaveDebounceHandle = window.setTimeout(() => {
-    runSlideshowAutoSave();
-  }, AUTOSAVE_DEBOUNCE_MS);
-}
-
-async function runSlideshowAutoSave() {
-  if (!dirtySinceLastSave || !activeSlideshowId) {
-    return;
-  }
-
-  if (autosaveDebounceHandle) {
-    clearTimeout(autosaveDebounceHandle);
-    autosaveDebounceHandle = null;
-  }
-
-  saveInFlight = true;
-  const snapshotToPersist = pendingSnapshot;
-  showSavingStatus("saving");
-
-  try {
-    await saveSlideshow(activeSlideshowId);
-    lastSavedSnapshot = snapshotToPersist;
-    store.lastSlidesStr = JSON.stringify(store.slides);
-    dirtySinceLastSave = pendingSnapshot !== lastSavedSnapshot;
-    showSavingStatus("success", { timestamp: new Date() });
-  } catch (err) {
-    dirtySinceLastSave = true;
-    console.error("Auto-save failed:", err);
-    showSavingStatus("error", { message: err.message });
-    showToast(gettext("Auto-save error: ") + err.message, "Error");
-  } finally {
-    saveInFlight = false;
-    if (dirtySinceLastSave) {
-      scheduleSlideshowAutoSave();
-    }
-  }
-}
-
-async function saveSlideshow(slideshowId) {
-  const slidesForPayload = SPECIAL_SAVE_ENABLED
-    ? await resolveSlidesForSpecialSave(store.slides)
-    : store.slides;
-
-  const payload = {
-    ...(store.emulatedHeight && { preview_height: store.emulatedHeight }),
-    ...(store.emulatedWidth && { preview_width: store.emulatedWidth }),
-    slideshow_data: { slides: slidesForPayload },
-  };
-
-  const url = `${BASE_URL}/api/manage_content/${slideshowId}/?branch_id=${selectedBranchID}`;
-  const resp = await fetch(url, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) {
-    const errTxt = await resp.text();
-    throw new Error(
-      gettext("Auto-save failed. Status: ") + `${resp.status}: ${errTxt}`,
-    );
-  }
-
-  const updated = await resp.json();
-  return updated;
+/**
+ * Reflect a slideshow rename in the editor title, used to apply a
+ * collaborator's rename live (wired in via renderHooks.updateSlideshowTitle).
+ * Skips while the local user is mid-rename (an <input> is open) so we never
+ * clobber their in-progress edit. Mirrors the formatting applySlideshowData
+ * uses for the initial title.
+ */
+export function updateSlideshowTitleDisplay(name) {
+  if (name == null) return;
+  const titleEl = document.querySelector("#contentEngineTitle");
+  if (!titleEl || titleEl.querySelector("input")) return;
+  const next = autoHyphenate(name);
+  if (titleEl.innerHTML !== next) titleEl.innerHTML = next;
 }
 
 function initEditableSlideshowTitle() {
@@ -303,6 +174,11 @@ function initEditableSlideshowTitle() {
       titleEl.innerHTML = autoHyphenate(newName);
       try {
         await renameSlideshowViaApi(activeSlideshowId, newName);
+        // Mirror the new name into the shared doc so other collaborators see
+        // it live (Django stays the source of truth via the PATCH above). The
+        // doc owns content; this carries the name as a live-notify channel.
+        // No-op when collab is not active.
+        setDocName(newName);
       } catch (err) {
         titleEl.innerHTML = autoHyphenate(currentText);
         showToast(
@@ -346,62 +222,4 @@ async function renameSlideshowViaApi(slideshowId, newName) {
     throw new Error(`${resp.status}: ${errTxt}`);
   }
   return resp.json();
-}
-
-export function showSavingStatus(state = "idle", details = {}) {
-  const autosaveInfo = document.querySelector(".autosave-info");
-  if (!autosaveInfo) return;
-
-  autosaveInfo.setAttribute("aria-live", "polite");
-  const content = document.createElement("span");
-  content.className = "d-inline-flex align-items-center gap-2 small text-muted";
-
-  const icon = document.createElement("i");
-  icon.className = "material-symbols-outlined text-secondary";
-
-  const message = document.createElement("span");
-
-  switch (state) {
-    case "pending":
-      icon.textContent = "pending";
-      message.textContent = gettext("Changes pending...");
-      break;
-    case "saving":
-      icon.textContent = "sync";
-      message.textContent = gettext("Saving...");
-      break;
-    case "success": {
-      icon.textContent = "check_circle";
-      const timestamp =
-        details.timestamp instanceof Date ? details.timestamp : new Date();
-      const timeStr = timestamp.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      });
-      message.textContent = `${gettext("Saved at")} ${timeStr}`;
-      break;
-    }
-    case "error":
-      icon.textContent = "error";
-      if (details.message) {
-        message.textContent = `${gettext("Auto-save failed")}: ${details.message}`;
-      } else {
-        message.textContent = gettext("Auto-save failed");
-      }
-      content.classList.remove("text-muted");
-      content.classList.add("text-danger");
-      break;
-    default:
-      icon.textContent = "task_alt";
-      message.textContent = gettext("Up to date");
-      break;
-  }
-
-  content.innerHTML = "";
-  content.appendChild(icon);
-  content.appendChild(message);
-
-  autosaveInfo.innerHTML = "";
-  autosaveInfo.appendChild(content);
 }

@@ -6,6 +6,7 @@ import {
   resetElementToolbarIndicators,
 } from "./elementSelector.js";
 import { cloneElementToCurrentSlide } from "./duplicateElement.js";
+import { getElementEditorDisposer } from "../elements/elementRendererRegistry.js";
 import {
   createContextMenuContainer,
   appendContextMenuOptions,
@@ -143,26 +144,38 @@ function createElementContextMenu(e, element, dataObj) {
 
   // Only add Delete Element option if the element is not locked
   // Exception: Always show in template editor mode
-  // In suborg_templates mode: don't allow deleting elements locked from parent template
+  // In suborg_templates mode: don't allow deleting elements locked from the
+  // parent template. The old `lockedFromParent` flag's producer was removed, so
+  // that check silently always passed; use the canonical predicate instead — a
+  // parent-locked element has preventSettingsChanges with no suborg-local lock
+  // override (mirrors hasParentTemplateLock in slideElementsSidebar.js).
+  const lockedFromParentTemplate =
+    Boolean(dataObj?.preventSettingsChanges) &&
+    dataObj?.lockedSettingsSubOrgTemplate == null;
   const canDelete =
     !isElementLocked(dataObj) ||
     queryParams.mode === "template_editor" ||
-    (queryParams.mode === "suborg_templates" && !dataObj.lockedFromParent);
+    (queryParams.mode === "suborg_templates" && !lockedFromParentTemplate);
 
   if (canDelete) {
     options.push({
       label: gettext("Delete Element"),
       action: () => {
         pushCurrentSlideState();
-        store.slides[store.currentSlideIndex].elements = store.slides[
-          store.currentSlideIndex
-        ].elements.filter((el) => el.id !== dataObj.id);
+        // Remove from whichever slide holds the element; a pinned element lives
+        // on its origin slide, not necessarily the current one.
+        store.slides.forEach((slide) => {
+          slide.elements = slide.elements.filter((el) => el.id !== dataObj.id);
+        });
 
         // Remove the element from the DOM
         const elementToRemove = document.getElementById("el-" + dataObj.id);
         if (elementToRemove) {
           elementToRemove.remove();
         }
+
+        // Destroy the element's editor instance (tiptap) so it isn't leaked.
+        getElementEditorDisposer(dataObj.type)?.(dataObj.id);
 
         try {
           deselectElement();
@@ -251,9 +264,13 @@ export function initContextMenu() {
     }
     if (target && target.classList.contains("slide-element")) {
       const elementId = target.id.replace("el-", "");
-      const dataObj = store.slides[store.currentSlideIndex].elements.find(
-        (el) => el.id == elementId,
-      );
+      // Persistent (and unpinned) elements render on the current slide but
+      // their data lives on their origin slide, so search every slide — not
+      // just the current one — or right-click is dead on a pinned element
+      // viewed from another slide.
+      const dataObj = store.slides
+        .flatMap((slide) => slide.elements || [])
+        .find((el) => el.id == elementId);
       if (dataObj) {
         selectElement(target, dataObj);
         createElementContextMenu(e, target, dataObj);

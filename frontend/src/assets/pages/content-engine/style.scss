@@ -314,6 +314,56 @@ body.player-mode .persistent-elements-container {
   min-width: 0;
 }
 
+// Smart-guides on/off switch. A labelled toggle switch so the state (and that
+// it's switchable) is obvious. Neutralises Bootstrap's .form-check block layout
+// so the switch, icon and label sit on one flex row inside the status bar.
+.smart-guides-toggle.form-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--bs-darker-gray);
+  transition: background 0.15s ease;
+
+  // Nested (higher specificity) so these beat Bootstrap's .form-switch
+  // .form-check-input float / negative-margin layout regardless of CSS order.
+  .form-check-input {
+    float: none;
+    margin: 0;
+    width: 2em;
+    height: 1em;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .smart-guides-toggle-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .smart-guides-toggle-text {
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  // Active state: darker, bolder label (the switch itself turns primary/blue
+  // via Bootstrap's :checked styling).
+  &.is-on {
+    color: var(--bs-darkest-gray);
+    font-weight: 600;
+  }
+}
+
 .snap-controls {
   display: flex;
   align-items: center;
@@ -323,19 +373,32 @@ body.player-mode .persistent-elements-container {
   border-radius: 6px;
 }
 
-.snap-options-container {
+.snap-show-grid-label,
+.snap-margin-enable-label {
   display: flex;
-  align-items: center;
-  column-gap: 0.5rem;
-}
-
-.snap-show-grid-label {
-  display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.35rem;
   cursor: pointer;
   user-select: none;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+
+/* Keep the checkbox at its natural size and let the (often longer, translated)
+   caption wrap to the next line rather than overflow the narrow panel. */
+.snap-show-grid-label > input,
+.snap-margin-enable-label > input {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+}
+
+.snap-show-grid-label > span,
+.snap-margin-enable-label > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.snap-margin-enable-label {
+  margin-bottom: 0.35rem;
 }
 
 .snap-grid-axis-separator {
@@ -375,6 +438,11 @@ body.player-mode .persistent-elements-container {
   &:disabled {
     background: $gray;
     color: $dark-gray;
+  }
+
+  &:focus {
+    border-color: $secondary;
+    box-shadow: 0 0 0 2px rgba($secondary, 0.3);
   }
 }
 
@@ -802,10 +870,6 @@ span {
   min-width: 200px;
 }
 
-.monaco-editor-container {
-  font-family: monospace;
-}
-
 .demo-options h5 {
   margin: 0;
   position: relative;
@@ -881,6 +945,11 @@ span {
   background-color: $light-gray !important;
   border-bottom: 1px solid $dark-gray;
   box-sizing: border-box;
+
+  /* Query container so the add-element controls can react to the top menu's own
+     width (which shrinks as the side panels open), not the viewport. */
+  container-type: inline-size;
+  container-name: top-menu;
 }
 
 .top-panel-options {
@@ -894,8 +963,37 @@ span {
   text-align: center;
 }
 
+/* Compact the top bar's add-element controls when the top menu itself gets
+   narrower than 800px (e.g. when side panels open): hide the quick-add shortcuts
+   and relabel "More elements" to the shorter "Add Element". */
+.add-element-label-compact {
+  display: none;
+}
+
+@container top-menu (max-width: 800px) {
+  #quick-add-textbox,
+  #quick-add-image,
+  #quick-add-video,
+  #quick-add-integration {
+    display: none !important;
+  }
+
+  #add-element-btn .add-element-label-full {
+    display: none;
+  }
+
+  #add-element-btn .add-element-label-compact {
+    display: inline;
+  }
+}
+
 .slide-right-sidebar.collapsed {
   width: 2rem !important;
+  /* The expanded panel scrolls vertically (overflow: hidden auto !important).
+     In the 2rem collapsed rail that scrollbar gutter eats horizontal space and
+     forces the still-laid-out (visibility: hidden) content to overflow
+     sideways, which looks broken in Chromium. Suppress it while collapsed. */
+  overflow: hidden !important;
 }
 
 .slide-right-sidebar .sidebar-section {
@@ -1109,6 +1207,312 @@ span {
   box-sizing: border-box;
 
   /* place to the right inside .slide-canvas flex layout */
+}
+
+/* Publish & versions panel width. Needs !important and extra specificity to
+   beat `.slide-right-sidebar:not(.element-edit-sidebar) { width: 11rem
+   !important }` (in _slide-elements-sidebar.scss). Scoped to :not(.collapsed)
+   so the collapsed rail rule (2rem !important) still wins when collapsed. */
+.slide-right-sidebar.publish-sidebar:not(.collapsed) {
+  width: unset !important;
+  max-width: 19rem !important;
+}
+
+/* The publish & versions panel is docked on the left (next to the slides
+   panel), so its divider belongs on the right edge against the preview. */
+.slide-right-sidebar.publish-sidebar.left-docked {
+  border-left: none;
+  border-right: 1px solid $dark-gray;
+}
+
+/* Slide Settings panel: a touch wider so the snap controls fit comfortably. */
+.slide-right-sidebar.slide-settings-sidebar:not(.collapsed) {
+  width: 13rem !important;
+}
+
+/* Stack the snap & grid controls vertically inside the narrow panel instead of
+   the single horizontal row used in the status bar. */
+.slide-settings-sidebar .snap-controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  background: transparent;
+}
+
+/* Snap mode radios: Free / Pixel Snap / Grid, each on its own line. */
+.snap-mode-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.snap-mode-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Contextual amount controls below the radios (pixel step or grid divisions). */
+.snap-dropdown-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.snap-amount-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Grid divisions: each axis (columns / rows) on its own titled line. */
+.snap-grid-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.snap-grid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* When a long label + control can't share a line, let the control drop to the
+     next line instead of overflowing the narrow panel. */
+  flex-wrap: wrap;
+}
+
+.snap-grid-row-label {
+  font-size: 0.75rem;
+  color: $darkest-gray;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Select rows (background fit / repeat / position, grid-line colour) stack the
+   dropdown on its own line beneath the label. This gives the <select> the full
+   panel width — so its option text is shown in full rather than clipped — and
+   lets long translated labels wrap freely above it. */
+.snap-grid-row-select {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.snap-grid-row-select .snap-grid-row-label {
+  flex: 0 0 auto;
+}
+
+.snap-grid-row .snap-grid-input {
+  border-radius: 4px;
+  border: 0.5px solid $gray;
+}
+
+/* Numeric snap inputs stay at their compact fixed width; the label absorbs the
+   slack and wraps, so the input never gets squeezed. */
+.snap-grid-row:not(.snap-grid-row-select) .snap-grid-input {
+  flex: 0 0 auto;
+}
+
+/* Slide margin inputs (Top / Right / Bottom / Left) in the Slide Settings panel. */
+.slide-margin-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Slide background controls (colour + image) at the top of the Slide Settings panel. */
+.slide-bg-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Colour swatch button — a previewing square that opens the colour palette. */
+.slide-bg-color-swatch {
+  width: 2.25rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0.5px solid $gray;
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: transparent;
+}
+
+/* Checkerboard hint shown when the slide has no (transparent) background colour. */
+.slide-bg-color-swatch.is-transparent {
+  background-image:
+    linear-gradient(45deg, #ccc 25%, transparent 25%),
+    linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%),
+    linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 10px 10px;
+  background-position:
+    0 0,
+    0 5px,
+    5px -5px,
+    -5px 0;
+}
+
+.slide-bg-image-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+/* Thumbnail of the chosen background image. */
+.slide-bg-image-preview {
+  width: 100%;
+  height: 4.5rem;
+  border: 0.5px solid $gray;
+  border-radius: 4px;
+  background-color: $light-gray;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Background & grid-line dropdowns fill their row, overriding the narrow 2rem
+   width meant for the numeric snap inputs (which .snap-grid-input also sets).
+   Without this the selected option is clipped to a couple of characters. */
+select.slide-bg-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 0.5px solid $gray;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+/* Each top-level group in the Slide Settings panel is a titled section with a
+   separator between it and the next, so the panel reads as distinct blocks
+   rather than one long list. The last section drops its trailing separator. */
+.slide-settings-section {
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 0.5px solid $gray;
+}
+
+.slide-settings-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.slide-settings-section-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: $darkest-gray;
+  overflow-wrap: break-word;
+}
+
+/* Grid display section: "Show grid" toggle + grid-line colour, stacked. */
+.slide-grid-display-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Template-authoring lock controls in the Slide Settings panel (shown only in
+   template_editor / suborg_templates modes). A small "lock this setting" row. */
+.slide-setting-lock-toggle,
+.slide-setting-lock-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: $darkest-gray;
+  cursor: pointer;
+  user-select: none;
+  overflow-wrap: break-word;
+}
+
+.slide-setting-lock-toggle .small-icon,
+.slide-setting-lock-heading .small-icon {
+  font-size: 1rem;
+  color: $darkest-gray;
+}
+
+.slide-setting-lock-heading {
+  cursor: default;
+  font-weight: 600;
+}
+
+/* "Allowed movement modes" checkbox group. */
+.slide-allowed-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.slide-allowed-mode-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  padding-left: 0.25rem;
+  overflow-wrap: break-word;
+}
+
+/* Amount controls frozen by a template lock: greyed and non-interactive. */
+.snap-dropdown-container.locked-by-template {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Collapsible "Template locks" section (authoring modes only). */
+.slide-locks-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.slide-locks-summary::-webkit-details-marker {
+  display: none;
+}
+
+.slide-locks-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.slide-locks-section[open] .slide-locks-chevron {
+  transform: rotate(180deg);
+}
+
+.slide-locks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.slide-locks-group-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: $darkest-gray;
+  margin-top: 0.35rem;
+}
+
+.slide-settings-sidebar .snap-show-grid-label {
+  justify-content: flex-start;
+  gap: 0.4rem;
 }
 
 /* Slide elements list inside the right sidebar */
@@ -1423,16 +1827,34 @@ span {
   }
 }
 
-/* Ensure slide-canvas lays out preview and right sidebar side-by-side */
+/* The slide-canvas stacks three full-width rows: the top bar, the body row
+   (left sidebar + preview + right panels), and the status bar. */
 .slide-canvas {
-  flex-direction: row;
-
-  /* override earlier column so children are horizontal */
+  flex-direction: column;
   align-items: stretch;
 }
 
+/* Top bar: full width above the panels, keeping its natural (content) height. */
+.slide-canvas > .top-panel {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* Body row: lays out the left sidebar, preview column and right panels
+   side-by-side, filling the space between the top bar and the status bar. */
+.slide-canvas-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 /* Reserve space for the right sidebar so preview-container doesn't overlap */
-.slide-canvas > .preview-container {
+.slide-canvas-body > .preview-container {
   /* Take remaining space left of the sidebar */
   width: calc(100% - 10rem);
   min-width: 0;
@@ -1444,9 +1866,36 @@ span {
 .preview-column {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
+  /* Grow to fill the space left of the panels, and shrink first (high shrink
+     factor) so the right-panels group keeps its natural width until the
+     preview hits its floor below. */
+  flex: 1 1000 auto;
+  /* Never let the right panels push the preview narrower than this — they cap
+     their own width and scroll instead (see .right-panels). */
+  min-width: 500px;
   min-height: 0;
+}
+
+/* All right-side panels share one container that sits to the right of the
+   preview column. It holds the panels side by side and takes their natural
+   combined width. It won't grow past that, and once the preview column reaches
+   its 700px min-width it stops getting wider and scrolls its panels
+   horizontally instead of squeezing the preview further. */
+.right-panels {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Panels keep their own widths inside the scroll container rather than being
+   compressed, so the container scrolls horizontally once it is capped. */
+.right-panels > .slide-right-sidebar {
+  flex: 0 0 auto;
 }
 
 /* preview-container fills all remaining space after top-menu and status bar */
@@ -1601,11 +2050,125 @@ span {
   overflow: visible;
 }
 
-.grid-container.show-grid {
+/* The grid overlay (lines + usable-area boundary) is drawn on top of the slide
+   elements, not behind them, so it stays visible regardless of element fills.
+   Both live on pointer-events:none pseudo-elements at a z-index above the
+   elements (small, incremental z-indexes) but below the editor's interaction UI
+   (selection handles / alignment guides), so dragging and selecting still work. */
+$grid-overlay-z: 900;
+
+.grid-container.show-grid.snap-active {
+  /* Counter the preview zoom so grid lines keep a constant ~2px on-screen width
+     and don't thin out / disappear when the slide is scaled down. */
+  --grid-line-w: max(1px, calc(2px / var(--ce-preview-scale, 1)));
+  /* Grid line colour — dark by default; the .grid-light modifier switches it to
+     white for use over dark slide backgrounds. The overlay ::before inherits
+     these custom properties from the container. */
+  --grid-line-color: #{rgba($black, 0.4)};
+}
+
+/* Grid lines only render while snapping is active (Pixel Snap / Grid). The
+   solid lines mark each column/row start; the lighter lines mark each cell end,
+   so the cell spacing (gutter) is visible as the gap between a cell-end line and
+   the next column/row-start line. */
+.grid-container.show-grid.snap-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: $grid-overlay-z;
   background-image:
-    linear-gradient(to right, rgba($black, 0.4) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba($black, 0.4) 2px, transparent 2px);
-  background-size: var(--snap-step-x, 20px) var(--snap-step-y, 20px);
+    linear-gradient(
+      to right,
+      var(--grid-line-color) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
+    linear-gradient(
+      to right,
+      transparent var(--grid-cell-x, 0px),
+      var(--grid-line-color) var(--grid-cell-x, 0px),
+      var(--grid-line-color) calc(var(--grid-cell-x, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-x, 0px) + var(--grid-line-w))
+    ),
+    linear-gradient(
+      to bottom,
+      var(--grid-line-color) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent var(--grid-cell-y, 0px),
+      var(--grid-line-color) var(--grid-cell-y, 0px),
+      var(--grid-line-color) calc(var(--grid-cell-y, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-y, 0px) + var(--grid-line-w))
+    );
+  background-size:
+    var(--snap-step-x, 20px) 100%,
+    var(--snap-step-x, 20px) 100%,
+    100% var(--snap-step-y, 20px),
+    100% var(--snap-step-y, 20px);
+
+  /* Align the grid to the margin-inset origin so it lines up with the usable
+     area when a slide margin is set. */
+  background-position: var(--snap-origin-x, 0px) var(--snap-origin-y, 0px);
+}
+
+/* White grid lines for use over dark slide backgrounds. */
+.grid-container.show-grid.grid-light {
+  --grid-line-color: #{rgba($white, 0.7)};
+}
+
+/* Dashed boundary marking the usable (margin-inset) area; shown with the grid
+   toggle so Free mode can display just the margins. Sits in the same on-top
+   overlay layer as the grid lines. */
+.grid-container.show-grid.has-slide-margin::after {
+  content: "";
+  position: absolute;
+  top: var(--slide-margin-top, 0px);
+  right: var(--slide-margin-right, 0px);
+  bottom: var(--slide-margin-bottom, 0px);
+  left: var(--slide-margin-left, 0px);
+  border: 2px dashed rgba($neutral-blue, 0.6);
+  pointer-events: none;
+  z-index: $grid-overlay-z;
+}
+
+/* Smart alignment guides: thin overlay lines drawn while dragging an element
+   when its edges/centre line up with another element or the slide. */
+.alignment-guides-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.alignment-guide {
+  position: absolute;
+  background: #ff3b5c;
+  pointer-events: none;
+}
+
+.alignment-guide--v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--h {
+  transform: translateY(-50%);
+}
+
+/* Equal-spacing markers: shown when an element is evenly spaced between its two
+   boundaries (other elements and/or the slide walls). A measurement segment per
+   gap, centred on the element, with a small perpendicular tick at each end. */
+.alignment-guide--space-h {
+  transform: translateY(-50%);
+}
+
+.alignment-guide--space-v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--space-cap {
+  transform: translate(-50%, -50%);
 }
 
 /* Slide-element styling */
@@ -1620,8 +2183,8 @@ span {
 
 .resize-handle {
   display: none;
-  width: 23px;
-  height: 23px;
+  width: 15px;
+  height: 15px;
   background: $white;
   border: 2px solid $neutral-blue;
   position: absolute;
@@ -1630,12 +2193,17 @@ span {
   box-shadow: 0 0 3px rgba($black, 0.35);
   z-index: 9999;
   border-radius: 50%;
+  /* The JS positions left/top at the handle's anchor point (corner / edge
+     midpoint); translate(-50%, -50%) centres the handle on it at any size, and
+     the counter-scale keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator {
   display: none;
-  width: 50px;
-  height: 50px;
+  width: 25px;
+  height: 25px;
   background: $white;
   border: 2px dashed $neutral-blue;
   position: absolute;
@@ -1647,11 +2215,15 @@ span {
   z-index: 10000;
   align-items: center;
   justify-content: center;
-  transform: translateX(-9px);
+  /* The JS positions left/top at the element centre; translate(-50%, -50%)
+     centres the indicator on that point at any size, and the counter-scale
+     keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator .material-symbols-outlined {
-  font-size: 40px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -2274,15 +2846,6 @@ span {
   display: block;
 }
 
-.template-preview-wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 #img-align-left-btn,
 #video-align-left-btn {
   transform: rotate(270deg);
@@ -2450,6 +3013,14 @@ span {
 .element-type-toolbar span,
 .autosave-info {
   white-space: nowrap !important;
+}
+
+.autosave-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 #aspect-ratio-label {

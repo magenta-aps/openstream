@@ -1,3 +1,4 @@
+import json
 import os
 from logging import getLogger
 
@@ -40,6 +41,15 @@ class Command(BaseCommand):
             default=_default_backend_base_url(),
             help="Backend base URL used for redirect URIs (default: env BACKEND_BASE_URL or http://localhost:8000).",
         )
+        parser.add_argument(
+            "--users-json",
+            default="[]",
+            help=(
+                'JSON array of users to create. Each object must have "username", "password", '
+                'and "role" ("org_admin" or "org_user"). '
+                '"first_name" and "last_name" are optional.'
+            ),
+        )
 
     def handle(self, *args, **options):
         realm = options["realm"].strip()
@@ -48,6 +58,11 @@ class Command(BaseCommand):
 
         frontend_origin = options["frontend_origin"].rstrip("/")
         backend_base_url = options["backend_base_url"].rstrip("/")
+
+        try:
+            users = json.loads(options["users_json"])
+        except json.JSONDecodeError as e:
+            raise CommandError(f"Invalid --users-json: {e}")
 
         logger.info("Creating Keycloak realm '%s'", realm)
 
@@ -83,8 +98,7 @@ class Command(BaseCommand):
                 frontend_origin=frontend_origin,
                 backend_base_url=backend_base_url,
             )
-            # Create the 3 default users
-            self._ensure_default_users(kc_admin, token, realm)
+            self._ensure_users(kc_admin, token, realm, users)
 
         except KeycloakError as exc:
             raise CommandError(str(exc)) from exc
@@ -154,46 +168,21 @@ class Command(BaseCommand):
             kc_admin.create_realm_role(token, realm, role)
             logger.info("Role '%s' created", role["name"])
 
-    def _ensure_default_users(self, kc_admin, token, realm: str):
-        """Creates the standard set of users for a new realm."""
-
-        users_to_create = [
-            # 1. Org Admin
-            {
-                "suffix": "org_admin",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_ADMIN,
-                "first_name": "Organisation",
-                "last_name": "Admin",
-            },
-            # 2. Employee (Org User)
-            {
-                "suffix": "employee",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
-                "first_name": "Organisation",
-                "last_name": "Employee",
-            },
-            # 3. Suborg Admin (Org User role per request)
-            {
-                "suffix": "suborg_admin",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
-                "first_name": "Sub-Organisation",
-                "last_name": "Admin",
-            },
-        ]
-
-        for user_conf in users_to_create:
-            username = f"{realm}_{user_conf['suffix']}"
-            password = username  # Password same as username
-
+    def _ensure_users(self, kc_admin, token, realm: str, users: list):
+        role_map = {
+            "org_admin": settings.OSAUTH_ORG_MEMBERSHIP_ORG_ADMIN,
+            "org_user": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
+        }
+        for user in users:
             self._create_and_assign_user(
                 kc_admin,
                 token,
                 realm,
-                username=username,
-                password=password,
-                role_name=user_conf["role"],
-                first_name=user_conf["first_name"],
-                last_name=user_conf["last_name"],
+                username=user["username"],
+                password=user["password"],
+                role_name=role_map.get(user["role"], user["role"]),
+                first_name=user.get("first_name", ""),
+                last_name=user.get("last_name", ""),
             )
 
     def _create_and_assign_user(

@@ -36,11 +36,11 @@ To add a slide, click the **+ Add Page / + Add Slide** button on the left side o
 ![Add slide](/docs/docs_images/en/edit_content_add_slide_en.png) 
 
 ### Editing Slide Names
-It is possible to edit the name of a slide after it has been created. This is done by clicking the current name, which enables editing. Click outside the field or press Enter to save the new name.
+It is possible to edit the name of a slide after it has been created. This is done by clicking the current name, which enables editing. Click outside the field or press Enter to save the new name.   
 ![Edit slide name](/docs/docs_images/en/edit_content_edit_name_en.png) 
 
 ## Elements
-There are several different types of elements that can be added to a slide. The selection can be found in the top toolbar under the "Add Elements". Clicking this will open a modal window, where each element is represented. By hovering your mouse over the icons, you can see the name of each element:
+There are several different types of elements that can be added to a slide. The top toolbar has quick-add buttons for the most common elements — **Textbox**, **Image**, **Video** and **Integration** — so you can add one with a single click. Next to them is a **More elements** button, which opens a modal window where every element type is represented. By hovering your mouse over the icons, you can see the name of each element:
 ![Add element window](/docs/docs_images/en/edit_content_add_element_en.png)   
 All elements will be introduced below:
 
@@ -117,7 +117,7 @@ The Layers Panel displays all the elements on the current slide. The panel can b
 ### Changing Element Names
 For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
 
-**Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.
+**Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.   
 ![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
 
 ### Hide Element
@@ -131,7 +131,7 @@ It is possible to change an element's position on the z-axis via drag-and-drop i
 ![Always top](/docs/docs_images/en/edit_content_top_element_en.png) 
 
 ## Element panel - Settings and styling
-The last panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
+The middle panel contains element settings and styling. The panel can be opened and closed by the arrow icon at the top of the panel. This is where all settings and styling options can be set for an element:
 ![Element styling panel](/docs/docs_images/en/edit_content_element_panel_en.png)
 The element panel shows all the options available to edit and style an element, as well as set its settings. Each section can be opened and closed by clicking on the small arrow icons.
 
@@ -211,25 +211,25 @@ With "Change element type" you can change the element's type (eg from an image t
 The 'Delete Element' button removes the element from the slide. It is also possible to delete an element by selecting it and pressing the backspace button on the keyboard, or by right-clicking on the element in the slide, after which a menu will appear where 'Delete Element' is an option.
 
 ## Slide view   
-In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom, which can be seen here:   
+In the middle of the page is the slide that you are editing. Here you can move the elements and change their sizes by selecting and dragging the visible circle-shaped handles. It is possible to change the view of the slide to suit you. This is done in the menu bar at the bottom and in the slidesettings panel, which both can be seen here:   
 ![Slide menu](/docs/docs_images/en/edit_content_slide_menu_en.png)   
 
-Here you can switch between the "Free" and "Snapping" settings, which determine how the elements move in the slide when you move them. You can also switch between "Fit" and "Zoom" mode, which determines the display of the slide.
+The menu bar at the bottom lets you switch between "Fit" and "Zoom" view, which determines how the slide is displayed. The selection handles keep the same on-screen size no matter how far you zoom in, so they stay easy to grab. How elements *move* when you drag them is controlled from the **Slide Settings** panel, described below.
 
-### Free movement
-Free movement allows you to move the elements freely around the slide without any restrictions or guidance. This means that elements can be moved beyond the edge of the slide. It gives you the freedom to place elements freely and quickly.
+### Smart alignment guides
+While you drag or resize an element, it automatically snaps to the edges and centres of the other elements — and to the slide itself — when they line up. A guide line is drawn between the aligned boxes so you can see exactly what the element is lining up with, the same way you may know it from tools like Figma or PowerPoint. Hold down the **Alt** key while dragging to bypass the guides temporarily and place the element freely.
 
-### Snapping motion
-Snapping motion makes it easier for you to place elements correctly according to a desired structure. This can be based on a number of pixels or a grid with a certain number of rows and columns. Click the Snapping button at the bottom of the slide area to switch to this motion.
+### Snapping and grid
+How elements move when you drag them is set in the **Slide Settings** panel, which you open with its toggle button at the side of the editor. At the top you choose the movement mode:
 
-**Tip:** By checking "Show Grid" you will be able to see the grid that is active. This grid will not be visible on the screens, but is only to aid in the editing process.
+- **Free:** Move elements freely around the slide without any restrictions. Elements can be placed anywhere, even beyond the edge of the slide.
+- **Pixel Snap:** Elements move in fixed pixel steps. Choose the step size — for example a value of 20 moves an element 20px at a time, and 120 moves it 120px at a time.
+- **Grid:** Divide the slide into a chosen number of rows and columns and snap elements to that grid, for example 4x6 *(first value is columns, second value is rows)*:   
+![Grid movement](/docs/docs_images/en/edit_content_grid_en.png)  
 
-**Pixels**   
-Pixel is selected as the default snapping. Here, a desired number of pixels can be selected, which determines how far the elements move. For example, the value 20 will move an element 20px at a time, and 120 will move the element 120px at a time.
+**Slide margin:** Tick **Enable/Disable Margins** to set a margin in pixels on each side of the slide and keep elements inside it. This works in every movement mode — including **Free** — so elements stay within a safe area away from the edges no matter how you move them. Untick it to disable the margin; the side values are remembered but have no effect while it is off.
 
-**Grid**   
-With grids, it is possible to set the slide to have a desired number of rows and columns. It makes it possible to set up a slide according to a grid structure, which could for example be 4x6, as shown here *(first value is columns, second value is rows)*:   
-![Gitter movement](/docs/docs_images/en/edit_content_grid_en.png)  
+**Show grid:** Tick **Show grid** to see the active grid and margin while editing. The grid is only an editing aid — it is never shown on the screens.
 
 ### Fit and Zoom view
 By default, the slide is displayed in "Fit" view, which shows the entire slide. However, it is possible to show the slide in "Zoom" mode, where it is possible to zoom in or out. This is selected in the bottom menu bar on the far right.
@@ -241,6 +241,28 @@ In the top toolbar, a magenta colored play button is visible. This button allows
 The top toolbar also contains the undo/redo buttons. These buttons allow you to undo the last action (Left arrow) or redo the last undo (Right arrow).
 
 ## Automatic save
-Changes to the slide are automatically saved. This is also shown in the top toolbar, where the time of the last autosave is visible.  
+Changes to the slide are automatically saved as you work. The top toolbar shows a connection indicator and the autosave status, so you can see that your changes are being saved.
 
-**Note:** When changes are saved to a slideshow, they will be visible on all screens showing the current piece of content.
+**Note:** Autosave keeps a *working copy* of the slideshow. For slideshows, your edits do **not** appear on the screens until you publish them — see [Publish and versions](#713-publish-and-versions) below.
+
+## Collaborative editing
+You can edit a slide together with your colleagues at the same time. Everyone who has the same content open works on the same live document, and changes from others appear in your editor as they happen.
+
+- **Who is present:** The avatars of the other people currently in the editor are shown in the top toolbar, so you can see who you are working with.
+- **Element locking:** When someone is editing an element, that element is locked for everyone else. A locked element is shown with a colored outline and a badge with the editor's name, and it cannot be selected by others until they move on. This prevents two people from changing the same element at once and overwriting each other.
+- **Connection status:** A connection-status banner appears if you lose your connection to the editing server. While disconnected your changes are not being saved; once the connection is restored the banner disappears and your buffered changes are merged automatically.
+- **Undo/redo:** Undo and redo only affect your own actions and take other people's changes into account, so undoing your work does not roll back what a colleague did.
+
+Templates can be edited collaboratively in exactly the same way. See the [Templates chapter](#05_Templates).
+
+## Publish and versions
+A slideshow keeps a **live working copy** that is separate from what the screens show. Your edits are autosaved to the working copy continuously, but they only go live on the screens when you **publish**. This lets you work on a slideshow without affecting the screens until you are ready.
+
+Publishing is done from the docked **Publish & Versions** panel on the left side of the editor (open it with its toggle button). The panel shows:
+
+- **Publish status:** when the slideshow was last published.
+- **Publish to screens:** the button that releases the current working copy to all screens showing this slideshow.
+- **Released versions:** a list of previously published versions. Each version has a **Preview** button that opens a live preview of exactly what that version looks like, so you can check it before deciding what to do. You can also **restore** an earlier version, which loads it back into the editor as the working copy. Restoring does not change what the screens show until you publish again.
+
+**Note:** Changes are only shown on the screens after you press **Publish to screens**.   
+![Publish and versions](/docs/docs_images/en/edit_content_publish_versions_en.png)

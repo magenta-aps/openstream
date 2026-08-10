@@ -80,11 +80,6 @@ COPY crontab /crontab
 # Configure data directories
 RUN mkdir -p /data/static /data/media /data/fixtures
 
-# Cachebuster placed here so only app code layers below are invalidated on each build,
-# leaving .venv, supercronic, crontab, and mkdir cached between runs.
-ARG CACHEBUSTER
-RUN echo "Cachebuster: $CACHEBUSTER"
-
 # Copy application code
 COPY ./openstream .
 COPY ./docker/entrypoint.sh .

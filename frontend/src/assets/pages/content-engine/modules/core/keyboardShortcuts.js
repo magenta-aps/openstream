@@ -1,35 +1,34 @@
 import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
-import { getDragSnapSteps, constrainPosition } from "../config/gridConfig.js";
+import {
+  getDragSnapSteps,
+  getUsableArea,
+  getSnapOrigin,
+  getSnapGutter,
+  snapSpanSize,
+  isMarginEnforced,
+} from "../config/gridConfig.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
-import { showToast } from "../../../../utils/utils.js";
+import { showToast, shouldBlockArrowKeys } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 
 // Keyboard shortcuts: arrow keys to move selected element, Shift+arrow to resize.
 
-function getNextSnappedValue(current, direction, step) {
+function getNextSnappedValue(current, direction, step, origin = 0) {
   if (direction === 0) return current;
-  const normalizedStep = Math.max(1, Math.round(Number(step)) || 1);
-  if (normalizedStep <= 1) {
+  const pitch = Number(step) || 1;
+  if (pitch <= 1) {
     return current + direction;
   }
 
-  if (direction > 0) {
-    const nextIndex = Math.ceil((current + 1) / normalizedStep);
-    return nextIndex * normalizedStep;
-  }
-
-  const prevIndex = Math.floor((current - 1) / normalizedStep);
-  return prevIndex * normalizedStep;
-}
-
-/** Whether the event target is a text field where arrow keys should pass through. */
-function isEditingTextTarget(target) {
-  return Boolean(
-    target &&
-      target.matches &&
-      target.matches("input, textarea, [contenteditable]"),
-  );
+  // Snap relative to the grid origin (the margin-inset edge), not absolute 0.
+  // The pitch may be fractional, so step by whole cell indices and round the
+  // cumulative index*pitch — this tiles the usable area exactly so the last
+  // cell lands flush on the far edge instead of a few px short.
+  const idx = (current - origin) / pitch;
+  const nextIndex =
+    direction > 0 ? Math.floor(idx + 1e-6) + 1 : Math.ceil(idx - 1e-6) - 1;
+  return origin + Math.round(nextIndex * pitch);
 }
 
 /** Toast the user that the selected element is locked (non-fatal if it fails). */
@@ -76,6 +75,11 @@ function resizeSelectedElement(key, selData, selEl, geom, snapX, snapY) {
   if (key === "ArrowDown") newH = geom.height + heightStep;
   if (key === "ArrowUp") newH = Math.max(1, geom.height - heightStep);
 
+  // In grid mode, land on a whole cell span so the gutter stays as a gap.
+  const { x: gutterX, y: gutterY } = getSnapGutter();
+  if (snapX > 1) newW = snapSpanSize(newW, snapX, gutterX);
+  if (snapY > 1) newH = snapSpanSize(newH, snapY, gutterY);
+
   // Constrain size so element doesn't overflow canvas
   newW = Math.min(newW, store.emulatedWidth - geom.x);
   newH = Math.min(newH, store.emulatedHeight - geom.y);
@@ -97,17 +101,27 @@ function moveSelectedElement(key, selData, selEl, geom, snapX, snapY) {
   let newX = geom.x;
   let newY = geom.y;
 
+  const area = getUsableArea();
+  const origin = getSnapOrigin();
+
   if (deltaX !== 0) {
-    newX = getNextSnappedValue(geom.x, deltaX, snapX);
+    newX = getNextSnappedValue(geom.x, deltaX, snapX, snapX > 1 ? origin.x : 0);
   }
   if (deltaY !== 0) {
-    newY = getNextSnappedValue(geom.y, deltaY, snapY);
+    newY = getNextSnappedValue(geom.y, deltaY, snapY, snapY > 1 ? origin.y : 0);
   }
 
-  // Constrain within grid
-  const constrained = constrainPosition(newX, newY, geom.width, geom.height);
-  newX = constrained.x;
-  newY = constrained.y;
+  // Constrain to the usable (margin-inset) area when snapping or when the margin
+  // is enforced, otherwise to the full canvas — matching how dragging behaves.
+  const marginClamp = isMarginEnforced();
+  const clampX = snapX > 1 || marginClamp;
+  const clampY = snapY > 1 || marginClamp;
+  const minX = clampX ? origin.x : 0;
+  const minY = clampY ? origin.y : 0;
+  const maxX = (clampX ? area.right : store.emulatedWidth) - geom.width;
+  const maxY = (clampY ? area.bottom : store.emulatedHeight) - geom.height;
+  newX = Math.max(minX, Math.min(newX, Math.max(minX, maxX)));
+  newY = Math.max(minY, Math.min(newY, Math.max(minY, maxY)));
 
   selData.gridX = newX;
   selData.gridY = newY;
@@ -119,8 +133,9 @@ function moveSelectedElement(key, selData, selEl, geom, snapX, snapY) {
 }
 
 document.addEventListener("keydown", (e) => {
-  // Ignore when editing text or in input controls
-  if (isEditingTextTarget(e.target)) return;
+  // Ignore when focus is in a field that uses arrow keys itself (text inputs,
+  // number/range/date controls, contenteditable) — but not toggles/buttons.
+  if (shouldBlockArrowKeys(e.target)) return;
 
   const selData = store.selectedElementData;
   const selEl = store.selectedElement;

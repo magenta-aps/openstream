@@ -9,14 +9,17 @@ import { gettext } from "../../../../utils/locales.js";
 
 /**
  * Clone an element's data onto the current slide, slightly offset, and select
- * the new element. `transform` lets callers adjust the cloned element before
- * it is added to the slide.
+ * the new element. Every clone path — toolbar/Ctrl+D duplicate, right-click
+ * "Duplicate Element", and Ctrl+V / "Paste Element" — goes through here, so the
+ * copy is consistently raised to a fresh top-most z-index with its visibility
+ * flag initialized. `transform` lets callers further adjust the cloned element
+ * before it is added to the slide.
  */
 export function cloneElementToCurrentSlide(sourceData, transform = null) {
   pushCurrentSlideState();
 
   const newElement = JSON.parse(JSON.stringify(sourceData));
-  newElement.id = store.elementIdCounter++;
+  newElement.id = store.newElementId();
   // Slightly offset the cloned element
   newElement.gridX = Math.min(
     newElement.gridX + 1,
@@ -32,6 +35,12 @@ export function cloneElementToCurrentSlide(sourceData, transform = null) {
   newElement.isPersistent = false;
   // Reset lock state for the cloned element
   newElement.isLocked = false;
+  // Initialize visibility state if not present
+  if (newElement.isHidden === undefined) {
+    newElement.isHidden = false;
+  }
+  // Raise the copy to the top, considering all persistent elements
+  newElement.zIndex = getNewZIndex();
 
   if (transform) {
     transform(newElement);
@@ -54,14 +63,7 @@ function duplicateElement() {
     return;
   }
 
-  cloneElementToCurrentSlide(store.selectedElementData, (newElement) => {
-    // Initialize visibility state if not present
-    if (newElement.isHidden === undefined) {
-      newElement.isHidden = false;
-    }
-    // Set new zIndex considering all persistent elements
-    newElement.zIndex = getNewZIndex();
-  });
+  cloneElementToCurrentSlide(store.selectedElementData);
 }
 
 export function initDuplicateElement() {
@@ -88,12 +90,22 @@ export function initDuplicateElement() {
         e.preventDefault();
         duplicateElement();
       } else if (e.key === "c" || e.key === "C") {
-        e.preventDefault();
         if (store.selectedElementData) {
+          // Keep the element-copy buffer in sync exactly as before.
           window.copiedElementData = JSON.parse(
             JSON.stringify(store.selectedElementData),
           );
+          // Only swallow the keystroke (blocking the browser's native copy)
+          // when there's no text selection to copy; otherwise let the browser
+          // copy the selected text too (e.g. the slide title).
+          const hasTextSelection =
+            (window.getSelection?.()?.toString() || "").length > 0;
+          if (!hasTextSelection) {
+            e.preventDefault();
+          }
         }
+        // With no element selected we no longer preventDefault, so native text
+        // copy works again.
       } else if (e.key === "v" || e.key === "V") {
         e.preventDefault();
         if (window.copiedElementData) {

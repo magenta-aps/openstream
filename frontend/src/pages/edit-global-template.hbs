@@ -1,0 +1,10 @@
+{{! Global-template editor: global-templates navbar + the shared editor body.
+    Global templates are org-less and are not organisation settings, so — exactly
+    like the /global-templates overview this page is opened from — it lives at a flat
+    slug of its own rather than under a settings area. The slug is what puts the
+    content engine in template_editor mode (see utils.js); template_scope=global
+    still rides along in the query string for the scope-aware fetches. }}
+{{#> base/containers/html-container title="Edit Global Template" script-src="/src/assets/pages/content-engine/main.js" showCollapseLeftSidebarBtn=true}}
+    {{> base/navbar/navbar_global_templates }}
+    {{> pages/edit-template/body }}
+{{/base/containers/html-container}}

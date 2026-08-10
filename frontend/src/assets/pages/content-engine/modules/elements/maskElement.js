@@ -16,7 +16,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide, updateSlideElement } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 import { getShapeSVG, shapeMap, SHAPE_LABELS } from "./shapeElement.js";
@@ -24,8 +24,8 @@ import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
 import * as bootstrap from "bootstrap";
 
 const MASK_SOURCE_EXTENSIONS = ["png", "svg"];
-const MASK_IMAGE_EXTENSIONS = ["png", "jpeg", "jpg", "svg", "webp"];
-const MASK_VIDEO_EXTENSIONS = ["mp4", "webm", "gif"];
+const MASK_IMAGE_EXTENSIONS = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
+const MASK_VIDEO_EXTENSIONS = ["mp4", "webm"];
 
 const DEFAULT_MASK_COLOR = "#ffffff";
 const DEFAULT_MASK_FIT = "contain";
@@ -63,7 +63,7 @@ function createMaskElement() {
     defaultSize.height,
   );
   const base = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "mask",
     gridX: defaultSize.x ?? centeredPos.x,
     gridY: defaultSize.y ?? centeredPos.y,
@@ -438,9 +438,14 @@ function addMaskElement() {
   const newMask = createMaskElement();
   store.slides[store.currentSlideIndex].elements.push(newMask);
   loadSlide(store.slides[store.currentSlideIndex]);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newMask` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedMask = store.slides[store.currentSlideIndex].elements.at(-1);
   const domRef = document.getElementById(`el-${newMask.id}`);
   if (domRef) {
-    selectElement(domRef, newMask);
+    selectElement(domRef, pushedMask);
   }
 }
 

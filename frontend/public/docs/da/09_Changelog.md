@@ -2,6 +2,33 @@
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
 <!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
+## [v. 7.1.0] - 12-06-2026
+- **Samtidig redigering i realtid:** Du kan nu redigere en slide sammen med dine kolleger på samme tid. Du kan se, hvem der ellers er i editoren, og et element, som en anden er i gang med at redigere, bliver låst, så jeres ændringer ikke støder sammen. En bjælke for forbindelsesstatus fortæller dig, hvis du mister eller genvinder din forbindelse, og fortryd/gentag tager højde for andres ændringer.
+
+- **Nødslideshows:** En ny side, **Nødslideshows**, gør det muligt at overtage én eller flere skærmgrupper med en akut meddelelse. Et aktivt nødslideshow tilsidesætter både gruppens standardindhold og alt, hvad der er planlagt i kalenderen, og skærmene skifter over med det samme. Nødslideshows oprettes og bevares på deres egen side, de kan deaktiveres og genbruges senere, og hver nødsituation kan også slås til og fra af et eksternt system såsom et alarmsystem med færdige kommandoer fra **API**-knappen. Læs mere i [Afdelingsundersider](#06_Branch_Subpages).
+
+- **Udgiv og versionér slideshows:** Et slideshow har nu en aktiv arbejdskopi, der er adskilt fra det, skærmene viser. Dine ændringer går først i luften, når du trykker **Udgiv**, så du kan arbejde på et slideshow uden at påvirke skærmene, før du er klar. Et nyt panel, **Udgiv & versioner**, viser, hvornår slideshowet sidst blev udgivet, og indeholder en liste over tidligere versioner, som du til enhver tid kan gendanne.
+
+- **Live-forhåndsvisninger i hele programmet:** Du kan nu se en live-forhåndsvisning af dit indhold uden at skulle åbne det. Oversigterne Administrer indhold og Administrer skabeloner viser et forhåndsvisningspanel for det valgte slideshow eller den valgte skabelon, og slideshow-vælgeren og playliste-siden forhåndsviser, hvad der rent faktisk afspilles. Hver tidligere version i panelet Udgiv & versioner har nu en **Forhåndsvis**-knap, så du kan tjekke en version, før du gendanner den. På Administrer skærme viser redigeringsvinduet ved en skærm en live **Afspiller nu**-forhåndsvisning af det skærmen viser lige nu.
+
+- **Nyt design af skabelonredigering:** Slide-skabeloner åbnes nu én ad gangen i deres egen editor i stedet for at redigere alle skabeloner på én gang. Siden Administrer skabeloner er blevet en oversigt, hvorfra du åbner en enkelt skabelon, hver skabelon har sin egen adresse, så du kan linke direkte til den, og skabeloner kan redigeres samtidigt ligesom slides.
+
+- **Tidszoner for planlagt og tilbagevendende indhold:** Når du planlægger indhold, kan du nu vælge, hvilken tidszone det gælder i, med din egen som standard. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på posten, uanset hvor du selv befinder dig. Kalenderen viser tidszonen for hver post.
+
+- **Hurtigere tilføjelse af elementer:** Værktøjslinjen i editoren har nu ét-kliks knapper til de mest brugte elementer — Tekstboks, Billede, Video og Integration — ved siden af den eksisterende **Flere elementer**-knap, så du kan tilføje et almindeligt element uden at åbne vælgeren.
+
+- **Smarte justeringsguider:** Når du trækker eller ændrer størrelse på et element, snapper det nu til kanterne og midten af de øvrige elementer og selve slidet, og guidelinjer viser, hvad det flugter med — ligesom i Figma eller PowerPoint. Hold **Alt** nede, mens du trækker, for at slå guiderne fra. Markeringshåndtagene beholder desuden samme størrelse på skærmen, uanset hvor langt du zoomer ind.
+
+- **Nyt panel til slideindstillinger:** Snap- og gitterkontrollerne ligger nu i deres eget panel, **Slideindstillinger**, hvor du vælger mellem **Fri**, **Pixel-snap** og **Gitter** bevægelse, sætter en **slidemargin** for at holde elementerne inden for et sikkert område og viser eller skjuler gitterlinjerne. Et nyt afkrydsningsfelt **Aktivér/deaktivér margener** håndhæver marginen i alle bevægelsestilstande — også **Fri** — så du kan bevæge elementerne frit, mens de stadig holdes inden for marginen.
+
+- **Kategorier og tags til skabeloner:** Globale- og underorganisationsskabeloner kan nu få en kategori og tags, ligesom indhold, hvilket gør dem nemmere at finde og filtrere på siden Administrer skabeloner.
+
+- **Underorganisationsindstillinger:** Hver underorganisation har nu sit eget **Underorganisationsindstillinger**-område, som tilgås fra organisationsoverblikket. Herfra kan underorganisations- og organisationsadministratorer administrere underorganisationens egne skabeloner, kategorier og tags samt mediefiler ét sted med en fælles navigation mellem de tre sider.
+
+- **Separate kategorier og tags pr. område og pr. underorganisation:** Kategorier og tags holdes nu adskilt for **Slideshows**, **Skabeloner** og **Medier**, hver på sin egen fane, så hvert område har sit eget ordforråd. Ud over organisationens fælles kategorier og tags kan hver underorganisation definere sine egne. Kategorier og tags på organisationsniveau vises stadig til reference.
+
+- **Diverse rettelser:** En række stabilitetsforbedringer og fejlrettelser, primært omkring samtidig redigering og lagring.
+
 ## [v. 7.0.0] - 02-06-2026
 - **Nyt udseende af slide editoren:** 
     - Dette introducerer et nyt, opdateret design af slide editor siden. Et nyt panel er blevet tilføjet ved siden af lag panelet til højre, kaldet Element:    

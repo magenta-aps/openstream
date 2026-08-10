@@ -9,6 +9,7 @@ Efter at have valgt en afdeling, vil navigations menuen ændre sig. Nu vil navig
 * **Indhold:** Denne side er en oversigts side over oprettet indhold. Herfra kan man åbne, oprette og slette indhold.
 * **Afspilningslister:** En side hvor man kan sammensætte slideshows til afspilningslister.
 * **Administrer Skærme:** På denne side tilkobler man skærme til systemet og tildeler dem indhold, samt et kalendersystem, hvor man kan planlægge indhold.
+* **Nødslideshows:** En side hvor man aktiverer et nødslideshow, der tilsidesætter det, skærmene normalt afspiller.
 * **Dokumentation:** *(Denne side)* Dokumentations siden.
 
 ![Afdelings Navigationsmenu](/docs/docs_images/da/branch_navbar_da.png)
@@ -129,8 +130,52 @@ Efter en skærm er blevet registret, vil den automatisk blive vist i bunden af d
 ![Recurring Content](/docs/docs_images/da/recurring_content.png)
 ![Recurring Content](/docs/docs_images/da/recurring_content_modal.png)
 
+#### Tidszoner
+Når du opretter en planlagt eller tilbagevendende afspilning, kan du vælge, hvilken **tidszone** tidspunkterne gælder i. Feltet er som standard sat til din egen nuværende tidszone, så du behøver normalt ikke at ændre det. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på planlægningen, uanset hvor du selv befinder dig, når du opretter den. Kalenderen viser tidszonen for hver planlægning.
+
 
 ### Vedligeholdelse af skærme
 - Eksisterende begivenheder kan redigeres eller slettes ved at trykke på dem i kalenderen.
 - Der skal vælges det samme billedformat på skærmen og i gruppen, ellers blokerer programmet for at tilføje en skærm til en skærmgruppe.
 - Hvis et display skal skifte billedformat, fjern det fra sin nuværende gruppe og tilføj den til tilbage til "Inaktive Skærme". Når skærmen er inaktiv kan du ændre dens størrelsesforhold.
+
+## Nødslideshows
+Siden "Nødslideshows" bruges til at overtage skærmene, når noget akut skal vises — en evakueringsbesked, en driftsforstyrrelse eller en anden kritisk meddelelse. Et aktivt nødslideshow har forrang for både skærmgruppens standardindhold og alt, hvad der er planlagt i kalenderen.
+
+**Begreber**
+- Et *nødslideshow* er et almindeligt slideshow, som ved oprettelsen bliver markeret som nødslideshow. Det er denne markering, der gør, at det optræder i listen på denne side.
+- En *nødsituation* er kombinationen af ét nødslideshow og de skærmgrupper, det skal overtage. Nødsituationen bevares, også mens den er inaktiv, så den samme opsætning kan genbruges næste gang der er behov for den.
+
+Siden er delt i to. I venstre side vælger du et slideshow og de skærmgrupper, det skal overtage. I højre side viser "Status for nødslideshows" alle de nødsituationer, der allerede er oprettet for afdelingen.
+
+### Opret et nødslideshow
+Tryk på **Opret nyt nødslideshow** over slideshow-listen for at åbne oprettelsesdialogen. Indtast et navn, eventuelt en kategori og tags, og vælg det størrelsesforhold, der passer til de skærme, som skal vise meddelelsen. Efter tryk på "Opret slideshow" bliver du tilbudt en genvej direkte til editoren, hvor du bygger slideshowet præcis som alt andet indhold — se [Redigér Indhold](#07_Edit_Content).
+
+Et nyoprettet slideshow er tomt og ikke udgivet. Husk at trykke **Udgiv** i editoren: et slideshow, der ikke er udgivet, er markeret med "(BEMÆRK: ikke udgivet)" i listen og kan ikke vælges til aktivering, fordi skærmene altid kun viser den udgivne version.
+
+Da en nødsituation skal i luften uden forsinkelse, bør du forberede og udgive de slideshows, du kan få behov for, i god tid. Så er aktiveringen kun et par klik væk, når situationen opstår.
+
+### Slideshow-listen
+Listen **Vælg slideshow** viser alle afdelingens nødslideshows sammen med deres størrelsesforhold. Brug "Hurtigfilter" til at søge efter navn eller størrelsesforhold og "Ryd" til at tømme søgefeltet. Hver række har to handlinger: **Rediger** åbner slideshowet i editoren, og **Slet** sletter selve slideshowet. **Genindlæs** henter listen igen, fx efter en kollega har oprettet et slideshow.
+
+### Aktivér et nødslideshow
+1. Vælg et slideshow i listen **Vælg slideshow**.
+2. Markér de grupper, der skal overtages, under **Vælg skærmgrupper**. "Vælg alle" markerer alle de grupper, filteret viser lige nu, og "Ryd" fjerner markeringen igen. Alle valgte grupper skal tilhøre samme afdeling.
+3. Tryk på **Aktivér** i øverste højre hjørne.
+
+Skærmene i de valgte grupper skifter over, så snart aktiveringen er registreret — du skal ikke afvente det næste planlagte skift. Så længe nødsituationen er aktiv, ignoreres gruppens standardindhold og alle planlagte og tilbagevendende afspilninger. Hvis flere aktive nødsituationer dækker den samme gruppe, er det den senest oprettede, der afspilles.
+
+### Status for nødslideshows
+Panelet i højre side viser alle afdelingens nødsituationer med slideshow, de berørte skærmgrupper og om de er **Aktiv** eller **Inaktiv**. Hver række har følgende handlinger:
+
+- **Deaktivér** / **Aktivér:** Slår nødsituationen fra eller til. Ved deaktivering vender grupperne tilbage til deres normale indhold, og opsætningen bliver liggende i listen til senere brug.
+- **Skift:** Åbner en dialog, hvor du kan skifte slideshow eller justere, hvilke skærmgrupper nødsituationen dækker.
+- **API:** Viser færdige kommandoer til at aktivere og deaktivere netop denne nødsituation fra et eksternt system — se næste afsnit.
+- **Slet:** Fjerner opsætningen af nødsituationen. Selve slideshowet slettes ikke og kan bruges i en ny nødsituation senere.
+
+Brug **Opdater** over listen til at genindlæse status, fx hvis en kollega eller et eksternt system har ændret noget.
+
+### Aktivering fra et eksternt system
+En nødsituation kan også slås til og fra uden at logge ind, fx af et alarmsystem eller et bygningsstyringssystem. Tryk på **API** i rækken for at få de præcise kommandoer til at aktivere og deaktivere lige den nødsituation sammen med den afdelings-API-nøgle, de bruger til at autentificere sig med. Det hele kan kopieres direkte med kopiér-knapperne ved felterne.
+
+API-nøglen giver adgang til afdelingens nødsituationer, så behandl den som et kodeord, og giv den kun videre til systemer, der skal kunne udløse en nødsituation.

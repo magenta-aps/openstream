@@ -1,0 +1,20 @@
+{{! Navbar for the per-suborganisation settings pages (Templates / Tags &
+    Categories / Media Files). Rendered server-side on the suborg-settings page
+    variants, so no client-side trimming is needed. The links sit under the
+    suborg-settings/ area segment, which is what marks them as suborg-scoped, and
+    are prefixed with the current suborg + shared-assets branch by
+    initOrgUrlRouting. The switcher shows the suborganisation name (populated by
+    JS into #suborg-name) with a back arrow to the sub-org picker. }}
+{{#> base/navbar/navbar_base }}
+
+    {{#*inline "nav-links"}}
+        {{> base/navbar/nav_link href="/suborg-settings/manage-templates" icon="note_stack" title="Templates"}}
+        {{> base/navbar/nav_link href="/suborg-settings/manage-categories-and-tags" icon="sell" title="Categories & Tags"}}
+        {{> base/navbar/nav_link href="/suborg-settings/manage-media-files" icon="folder_shared" title="Media Files"}}
+    {{/inline}}
+
+    {{#*inline "user-actions"}}
+        {{> base/navbar/suborg-name-display }}
+        {{> base/navbar/user-dropdown }}
+    {{/inline}}
+{{/ base/navbar/navbar_base }}
