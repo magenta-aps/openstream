@@ -273,23 +273,41 @@ Release Collab Server latest tag:
 
 # Note: deploy stage is inherited/extended
 
+# The deploy jobs POST $CI_COMMIT_TAG to config-updater, which tells Salt to
+# pull *every* openstream image at that tag. So each one must wait for all four
+# release jobs, not just the backend — otherwise the play button lights up as
+# soon as the backend copy finishes and Salt can be pointed at image tags the
+# remaining skopeo copies have not pushed yet.
+
 openstream testing update version salt:
   extends: [.rules:semver-all, .config:endpoint-with-tag]
-  needs: [Release versioned tag]
+  needs:
+    - Release versioned tag
+    - Release Frontend versioned tag
+    - Release Polling Server versioned tag
+    - Release Collab Server versioned tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-test
 
 openstream staging update version salt:
   extends: [.rules:semver-all, .config:endpoint-with-tag]
-  needs: [Release versioned tag]
+  needs:
+    - Release versioned tag
+    - Release Frontend versioned tag
+    - Release Polling Server versioned tag
+    - Release Collab Server versioned tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-staging
 
 openstream prod update version salt:
   extends: [.rules:semver-core, .config:endpoint-with-tag]
-  needs: [Release latest tag]
+  needs:
+    - Release latest tag
+    - Release Frontend latest tag
+    - Release Polling Server latest tag
+    - Release Collab Server latest tag
   when: manual
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-production
