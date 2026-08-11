@@ -156,27 +156,6 @@ function addPersistentIndicator(element) {
   persistentIndicator.className = "persistent-indicator";
   persistentIndicator.innerHTML =
     '<span class="material-symbols-outlined">push_pin</span>';
-  persistentIndicator.style.cssText = `
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 40px;
-        height: 40px;
-        background-color: black;
-        color: white;
-        border: 3px solid white;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 22px;
-        z-index: 1000;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.5);
-        pointer-events: none;
-    `;
-  persistentIndicator.querySelector(
-    ".material-symbols-outlined",
-  ).style.fontVariationSettings = "'FILL' 1";
   element.appendChild(persistentIndicator);
 }
 

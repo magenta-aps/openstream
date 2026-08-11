@@ -6,18 +6,6 @@ body {
   height: 100%;
 }
 
-.documentation-title {
-  color: $secondary;
-  font-weight: 600;
-  border-color: $lighter-gray !important;
-}
-
-/* Documentation wrapper for main content */
-.documentation-wrapper {
-  position: relative;
-  overflow-y: auto;
-}
-
 /* Search Functionality */
 .toc-search {
   .search-icon {
@@ -148,6 +136,12 @@ body {
           font-weight: 500;
         }
 
+        // Indent the table of contents by heading depth. These classes are
+        // applied at runtime, not written in any template: renderSectionNode()
+        // in documentation/main.js builds them as `toc-h${node.level}` from the
+        // h2/h3/h4 headings of the rendered chapter, so the literal strings
+        // "toc-h3"/"toc-h4" appear nowhere else in the codebase. Do not delete
+        // these as dead CSS — grep for `toc-h` before touching them.
         &.toc-h3 {
           padding-left: 1rem;
         }

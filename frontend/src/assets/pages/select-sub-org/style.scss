@@ -9,7 +9,6 @@
 /* Hidden elements (initially) */
 #add-suborg-btn,
 #suborgDropdownContainer,
-#suborgRoleContainer,
 #branchDropdownContainer,
 #branchSelectManage,
 #selectedUserDetails,
@@ -37,10 +36,6 @@
 /* Delete icon alignment */
 #deleteUserBtn .material-symbols-outlined {
   vertical-align: middle;
-}
-
-.toast-container-custom {
-  z-index: 1110;
 }
 
 #userDropdown:hover {
@@ -113,14 +108,6 @@
   text-align: center;
   letter-spacing: 0.5px;
   box-shadow: inset 0 2px 4px rgba($error-red, 0.1);
-}
-
-#confirmationRequirement {
-  border-left: 4px solid $error-red;
-}
-
-#confirmationRequirement .material-symbols-outlined {
-  color: $error-red;
 }
 
 #customPromptInput {

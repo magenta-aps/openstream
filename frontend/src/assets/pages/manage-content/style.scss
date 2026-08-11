@@ -39,14 +39,6 @@ h1 {
   margin-bottom: 1.5rem;
 }
 
-.filters-sidebar {
-  flex: 0 0 250px;
-  border: 1px solid $light-gray;
-  padding: 1rem;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
 .table-container {
   display: flex;
   flex-direction: column;
@@ -124,17 +116,6 @@ td i {
   vertical-align: middle;
 }
 
-/* Styles for editTagsContainer */
-#editTagsContainer {
-  max-height: 300px;
-}
-
-/* Create slideshow tags container */
-#createSlideshowTagsContainer {
-  max-height: 250px;
-  overflow-y: auto;
-}
-
 /* Create slideshow aspect ratio selection */
 .create-resolution-option {
   transition: all 0.2s ease;
@@ -192,11 +173,6 @@ td i {
 #orderByMatching {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-/* Table border radius */
-.rounded-table {
-  border-radius: 50px;
 }
 
 /* Category select styles */

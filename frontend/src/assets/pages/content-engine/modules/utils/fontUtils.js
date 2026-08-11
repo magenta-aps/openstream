@@ -13,16 +13,12 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { SPECIAL_SAVE_ENABLED } from "./specialSaveUtils.js";
-
-const PUBLIC_BASE_PATH =
-  (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) || "/";
+import { GLOBAL_FONTS } from "./globalFonts.js";
 
 let availableFonts = []; // Primary font list from current mode
 const transientFontRegistry = new Map(); // name -> { font, slides:Set }
 let fontStyleSheet = null; // Global stylesheet for @font-face rules
 let fontInitializationPromise = null; // Prevent duplicate initialization
-let globalFontManifest = null; // Cached manifest of static global fonts
-let globalFontManifestPromise = null; // In-flight manifest fetch promise
 let slideKeyCounter = 0;
 
 const FONT_PROPERTY_KEYS = ["fontFamily", "headerFontFamily", "rowFontFamily"];
@@ -127,8 +123,9 @@ function normalizeFontRecord(font, source = "org", { transient = false } = {}) {
   return {
     name: font.name,
     font_url: fontUrl,
-    weight: font.weight || "normal",
-    style: font.style || "normal",
+    // No weight or style is carried: the injected @font-face deliberately
+    // declares neither, so nothing would consume them. See
+    // injectFontFacesIntoStylesheet.
     source,
     isTransient: Boolean(transient),
   };
@@ -186,71 +183,18 @@ function addTransientFonts(fonts = [], { source = "global" } = {}) {
   return normalized;
 }
 
-function buildPublicGlobalFontUrl(relPath = "") {
-  const sanitizedPath = relPath.replace(/^\/+/, "");
-  const base = PUBLIC_BASE_PATH.endsWith("/")
-    ? PUBLIC_BASE_PATH.slice(0, -1)
-    : PUBLIC_BASE_PATH;
-  if (/^https?:\/\//i.test(sanitizedPath)) {
-    return sanitizedPath;
-  }
-  const hasPrefix = sanitizedPath.startsWith("global_fonts/");
-  const finalPath = hasPrefix ? sanitizedPath : `global_fonts/${sanitizedPath}`;
-  return `${base}/${finalPath}`.replace(/\/+/g, "/");
-}
-
+// The global fonts ship with the bundle, so this is a plain import. Kept async
+// because every caller awaits it and a future manifest could come from elsewhere.
 async function fetchGlobalFontsManifest() {
-  if (globalFontManifest) {
-    return globalFontManifest;
-  }
-  if (globalFontManifestPromise) {
-    return globalFontManifestPromise;
-  }
-
-  const manifestUrl = buildPublicGlobalFontUrl("fonts.json");
-  globalFontManifestPromise = fetch(manifestUrl, { cache: "no-store" })
-    .then(async (resp) => {
-      if (!resp.ok) {
-        console.warn(
-          `Global fonts manifest not available (${resp.status}). URL: ${manifestUrl}`,
-        );
-        return [];
-      }
-      const data = await resp.json();
-      return Array.isArray(data) ? data : [];
-    })
-    .catch((error) => {
-      console.warn("Failed to fetch global font manifest:", error);
-      return [];
-    })
-    .finally(() => {
-      // placeholder; actual assignment happens after await below
-    });
-
-  const manifest = await globalFontManifestPromise;
-  globalFontManifest = manifest;
-  globalFontManifestPromise = null;
-  return manifest;
+  return GLOBAL_FONTS;
 }
 
 function mapManifestEntryToFont(entry) {
-  if (!entry || !entry.name) {
-    return null;
-  }
-  const fileRef = entry.url || entry.font_url || entry.path || entry.file;
-  if (!fileRef) {
+  const font = normalizeFontRecord(entry, "global");
+  if (!font) {
     console.warn("Skipping global font without file reference", entry);
-    return null;
   }
-  const fontUrl = /^https?:\/\//i.test(fileRef)
-    ? fileRef
-    : buildPublicGlobalFontUrl(fileRef);
-  return {
-    name: entry.name,
-    font_url: fontUrl,
-    weight: entry.weight || "normal",
-    style: entry.style || "normal",
-  };
+  return font;
 }
 
 async function fetchGlobalFontsFromStatic() {
@@ -380,7 +324,7 @@ async function fetchOrgFontsFromApi() {
 
 /**
  * Injects @font-face rules into a global stylesheet for fetched fonts
- * @param {Array} fonts - Array of font objects with name and font_url properties
+ * @param {Array} fonts - Array of normalised font records (see normalizeFontRecord)
  */
 function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
   const fontsToInject = Array.isArray(fonts) ? fonts : [];
@@ -393,32 +337,42 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
   }
 
   // Clear existing rules if any
-  const existingRulesCount = fontStyleSheet.cssRules.length;
   while (fontStyleSheet.cssRules.length > 0) {
     fontStyleSheet.deleteRule(0);
   }
-  if (existingRulesCount > 0) {
-    // intentional
-  }
 
   fontsToInject.forEach((font) => {
-    if (font.name && font.font_url) {
-      const rule = `
-        @font-face {
-          font-family: '${font.name}';
-          font-style: ${font.style || "normal"};
-          font-weight: ${font.weight || "normal"};
-          font-display: swap;
-          src: url('${font.font_url}');
-        }
-      `;
-      try {
-        fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
-      } catch (e) {
-        console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
-      }
-    } else {
+    if (!font.name || !font.font_url) {
       console.warn(`Skipping font with missing name or URL:`, font);
+      return;
+    }
+
+    // No format() hint: organisation fonts may be ttf/otf as well as woff2, and
+    // a wrong hint makes the browser skip the src entirely.
+    //
+    // No font-weight or font-style descriptor, deliberately. Omitting them is
+    // NOT the same as declaring "normal": the browser then derives each range
+    // from the font itself, which leaves a variable font's wght/slnt axes
+    // available to whatever the element asks for. So the editor's bold and
+    // italic (and any future weight picker) get the font's real bold and real
+    // slant instead of synthesised ones. Single-weight and italic-only uploads
+    // are unaffected — they still fall back to synthesised bold/oblique,
+    // exactly as "normal" gave.
+    //
+    // Never pin a weight or style here, and never hardcode a range like
+    // `100 900` either: a range claims every font covers it, which kills bold
+    // entirely for single-weight uploads.
+    const rule = `
+      @font-face {
+        font-family: '${font.name}';
+        font-display: swap;
+        src: url('${font.font_url}');
+      }
+    `;
+    try {
+      fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
+    } catch (e) {
+      console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
     }
   });
 }
