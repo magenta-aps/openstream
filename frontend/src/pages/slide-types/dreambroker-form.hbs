@@ -19,14 +19,13 @@
             <div class="form-check">
                 <input id="mute-checkbox" type="checkbox" class="form-check-input" checked />
                 <label for="mute-checkbox" class="form-check-label ">
-                    <i class="fas fa-volume-mute"></i>{% trans "Mute Video (Recommended for displays)" %}
+                    {% trans "Mute Video (Recommended for displays)" %}
                 </label>
             </div>
         </div>
 
         <!-- Info Section -->
         <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
-            <i class="fas fa-info-circle me-2"></i>
             <strong>{% trans "Note:" %}</strong>
             {% trans "Videos are muted by default in edit mode. Audio settings only apply when the display is live." %}
         </div>

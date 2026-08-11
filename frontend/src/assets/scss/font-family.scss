@@ -1,0 +1,7 @@
+// The application font family — single source of truth for the family NAME.
+// Referencing this instead of retyping the string keeps every stylesheet on one
+// definition, and a mistyped variable is a build error where a mistyped family
+// name would just silently fall back to the browser default.
+//
+// The @font-face rules that define the family live in fonts.scss.
+$font-family-base: "Figtree Variable", sans-serif;

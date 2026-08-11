@@ -1,4 +1,8 @@
 {
   "entry": ["src/**/main.js"],
-  "project": ["src/**/*.js"]
+  "project": ["src/**/*.js"],
+  "ignoreDependencies": [
+    "@fontsource-variable/figtree",
+    "@material-symbols/font-400"
+  ]
 }

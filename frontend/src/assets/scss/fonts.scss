@@ -1,7 +1,16 @@
-@import "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap";
+// Figtree, self-hosted from npm rather than @import-ed from fonts.googleapis.com,
+// so the UI does not depend on reaching Google at runtime (offline on-prem installs).
+//
+// Fontsource declares the family as "Figtree Variable", not "Figtree". Never
+// hardcode either string — use $font-family-base, so a wrong family name is a
+// build error instead of a silent fallback to the browser default.
+@use "font-family" as *;
+
+@import "@fontsource-variable/figtree/index";
+@import "@fontsource-variable/figtree/wght-italic";
 
 * {
-  font-family: Figtree, sans-serif;
+  font-family: $font-family-base;
 }
 
 .tiptap-textbox * {

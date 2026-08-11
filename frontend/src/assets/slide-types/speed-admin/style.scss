@@ -1,5 +1,6 @@
 // Speed Admin School Schedule Styles
 @use "../../scss/colors" as *;
+@use "../../scss/font-family" as *;
 
 html,
 body {
@@ -10,7 +11,7 @@ body {
 }
 
 * {
-  font-family: Figtree, sans-serif;
+  font-family: $font-family-base;
 }
 
 #wrapper {
