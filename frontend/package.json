@@ -47,6 +47,7 @@
     "@tiptap/starter-kit": "^3.10.1",
     "bootstrap": "^5.3.8",
     "codemirror": "^6.0.2",
+    "country-flag-icons": "^1.6.20",
     "eslint": "^10.2.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "filerobot-image-editor": "^4.8.1",

@@ -52,6 +52,29 @@ class Command(BaseCommand):
             name = realm_config.get("name", uri)
             users = self._build_user_list(uri, realm_config)
 
+            # Only realms that say so get Keycloak's password-recovery flow. Left
+            # unset the realm keeps whatever it has, so adding an SSO customer here
+            # (for their org/suborg/branch structure) can't hand their federated
+            # users a local password. See create_keycloak_realm._reset_password_payload.
+            extra_options = {}
+            if "reset_password" in realm_config:
+                reset_password = realm_config["reset_password"]
+                if not isinstance(reset_password, bool):
+                    raise CommandError(
+                        f"Realm '{uri}': 'reset_password' must be true or false,"
+                        f" got {reset_password!r}."
+                    )
+                extra_options["reset_password_allowed"] = reset_password
+
+            if "account_theme" in realm_config:
+                account_theme = realm_config["account_theme"]
+                if not isinstance(account_theme, str) or not account_theme.strip():
+                    raise CommandError(
+                        f"Realm '{uri}': 'account_theme' must be a non-empty string,"
+                        f" got {account_theme!r}."
+                    )
+                extra_options["account_theme"] = account_theme.strip()
+
             self.stdout.write(f"Setting up realm '{uri}'...")
             call_command(
                 "create_keycloak_realm",
@@ -70,6 +93,7 @@ class Command(BaseCommand):
                 ),
                 stdout=self.stdout,
                 stderr=self.stderr,
+                **extra_options,
             )
 
             with transaction.atomic():

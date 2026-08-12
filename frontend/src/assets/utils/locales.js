@@ -8,6 +8,13 @@ export function setLanguageCookie(lang) {
   document.cookie = `django_language=${lang};path=/;max-age=31536000;SameSite=Lax`;
 }
 
+export function getLanguageCookie() {
+  return document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("django_language="))
+    ?.split("=")[1];
+}
+
 export function gettext(key) {
   const lang = document.documentElement.lang;
 

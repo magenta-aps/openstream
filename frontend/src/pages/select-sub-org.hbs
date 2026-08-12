@@ -23,11 +23,6 @@
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="manageUsersDropdown">
                             <li>
-                                <button class="dropdown-item d-none" id="add-user-btn">
-                                    <span class="material-symbols-outlined me-2">person_add</span>{{t "Add User"}}
-                                </button>
-                            </li>
-                            <li>
                                 <button class="dropdown-item" id="manage-users-btn">
                                     <span
                                         class="material-symbols-outlined me-2">people</span>{{t "Manage Existing Users"}}
@@ -47,8 +42,6 @@
     {{/base/containers/main-container}}
 
     <!-- ### MODALS ###-->
-    <!-- Modal: Add New User to Org -->
-    {{> pages/select-sub-org/modals/add-user-modal }}
     <!-- Modal: Manage Existing Users -->
     {{> pages/select-sub-org/modals/manage-users-modal }}
     <!-- Modal: Add Suborg -->

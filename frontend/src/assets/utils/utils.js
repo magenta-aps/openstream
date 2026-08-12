@@ -1,7 +1,29 @@
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
+import flagDA from "country-flag-icons/string/3x2/DK";
+import flagDE from "country-flag-icons/string/3x2/DE";
+import flagEN from "country-flag-icons/string/3x2/GB";
+import flagNO from "country-flag-icons/string/3x2/NO";
+import flagSV from "country-flag-icons/string/3x2/SE";
 import { BASE_URL } from "./constants";
-import { gettext } from "./locales";
+import { getLanguageCookie, gettext, setLanguageCookie } from "./locales";
+
+// country-flag-icons exposes flags as SVG source strings, not as files, so each one
+// becomes a data URI for use as an <img> src. encodeURIComponent is required rather
+// than cosmetic: the markup contains "#" colour values, which would otherwise be
+// read as the start of a URL fragment.
+const flagDataUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+
+// Imported one country at a time so the bundle carries only the five flags we show
+// rather than the whole pack. A language is not a country — these are a recognition
+// aid beside the language name, not a claim about locale.
+const LANGUAGE_FLAGS = {
+  da: flagDataUri(flagDA),
+  sv: flagDataUri(flagSV),
+  en: flagDataUri(flagEN),
+  de: flagDataUri(flagDE),
+  no: flagDataUri(flagNO),
+};
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
@@ -551,6 +573,127 @@ export function initSignOutButton() {
   if (signOutBtn) {
     signOutBtn.addEventListener("click", signOut);
   }
+}
+
+// Point the dropdown's "Sign-in & security" entry at this organisation's Keycloak
+// account console. Only the backend knows the Keycloak host, so it builds the URL
+// and we just hand it the realm plus where to come back to — Keycloak turns the
+// latter into a link back into OpenStream.
+function initSignInSecurityLink() {
+  const link = document.getElementById("sign-in-security-link");
+  if (!link || !window.ORG_NAME) {
+    return;
+  }
+
+  const params = new URLSearchParams({
+    org: window.ORG_NAME,
+    return_to: window.location.href,
+  });
+
+  link.href = `${BASE_URL}/auth/account/?${params}`;
+}
+
+// Fill in a flag image, or leave it hidden for a language we have no flag for. The
+// markup ships without a src so nothing flashes before this runs.
+function showFlag(image, language) {
+  const source = LANGUAGE_FLAGS[language];
+  if (!image || !source) {
+    return;
+  }
+
+  image.src = source;
+  image.hidden = false;
+}
+
+// Mirror the active language onto the collapsed toggle. The name is read back out
+// of the option so the summary stays translated by the template rather than needing
+// its own copy of every language name.
+function summariseLanguage(option) {
+  const name = document.getElementById("language-current-name");
+
+  showFlag(
+    document.getElementById("language-current-flag"),
+    option.dataset.language,
+  );
+
+  if (name) {
+    name.textContent =
+      option.querySelector(".language-name")?.textContent.trim() ?? "";
+  }
+}
+
+// Point the collapse arrow at where it will go, without needing a stylesheet for
+// the shared navbar.
+function initLanguageArrow() {
+  const options = document.getElementById("language-options");
+  const arrow = document.getElementById("language-toggle-arrow");
+  if (!options || !arrow) {
+    return;
+  }
+
+  options.addEventListener("show.bs.collapse", () => {
+    arrow.textContent = "arrow_drop_up";
+  });
+  options.addEventListener("hide.bs.collapse", () => {
+    arrow.textContent = "arrow_drop_down";
+  });
+}
+
+// Tick the active language and switch on click. The page renders its strings once
+// at load, so applying a change means reloading — acceptable because switching
+// language is a rare, deliberate act.
+function initLanguageMenu() {
+  const options = document.querySelectorAll(".language-option");
+  if (!options.length) {
+    return;
+  }
+
+  const current = getLanguageCookie() || document.documentElement.lang;
+
+  for (const option of options) {
+    const language = option.dataset.language;
+    showFlag(option.querySelector(".language-flag"), language);
+
+    if (language === current) {
+      option.querySelector(".language-check")?.classList.remove("invisible");
+      option.setAttribute("aria-current", "true");
+      summariseLanguage(option);
+      continue;
+    }
+
+    option.addEventListener("click", async () => {
+      try {
+        await genericFetch(
+          `${BASE_URL}/api/user-language-preference/`,
+          "POST",
+          { language_preference: language },
+        );
+        setLanguageCookie(language);
+        window.location.reload();
+      } catch (error) {
+        console.error("Failed to change language", error);
+        showToast(
+          gettext("An error occurred while changing language."),
+          "danger",
+        );
+      }
+    });
+  }
+
+  initLanguageArrow();
+}
+
+// The user dropdown is shared navbar furniture rather than any one page's concern,
+// so it wires itself up here. Both steps no-op on pages without a navbar.
+function initUserDropdown() {
+  initSignInSecurityLink();
+  initLanguageMenu();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initUserDropdown);
+} else {
+  initUserDropdown();
 }
 
 export function createMiniSearchInstance(fields, options = {}) {

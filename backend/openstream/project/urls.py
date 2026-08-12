@@ -1,8 +1,12 @@
 from django.contrib import admin
 from django.urls import path, include
-from rest_framework_simplejwt.views import TokenRefreshView
 
-from osauth.views import AuthCodeAPIView, SignInViewAPIView, SignOutAPIView
+from osauth.views import (
+    AccountConsoleAPIView,
+    AuthCodeAPIView,
+    SignInViewAPIView,
+    SignOutAPIView,
+)
 
 # DRF API Views grouped by module
 from app.views.assets import (
@@ -18,13 +22,8 @@ from app.views.assets import (
 )
 from app.views.auth import (
     BranchAPIKeyView,
-    ChangePasswordAPIView,
-    ConfirmPasswordResetView,
-    CustomTokenObtainPairView,
     FrontdeskAPIKey,
     GetUsernameFromTokenView,
-    ResetPasswordView,
-    SendLoginEmailView,
     UserAPIKeyView,
     ValidateTokenView,
 )
@@ -98,13 +97,10 @@ from app.views.screens import (
     RegisterScreenAPIView,
 )
 from app.views.users import (
-    CreateUserAPIView,
     MembershipAPIView,
     MembershipDetailAPIView,
     OrganisationUsersListAPIView,
-    ShowAllUserInfoView,
     ShowUsernameAndEmailView,
-    UpdateUserAPIView,
     UserDetailAPIView,
     UserLanguagePreferenceView,
 )
@@ -158,8 +154,6 @@ urlpatterns = [
     ###############################################################################
     # Auth (app.views.auth + osauth.views)
     ###############################################################################
-    path("api/token/", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),
-    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
     path("api/get-username/", GetUsernameFromTokenView.as_view(), name="get-username"),
     path("api/get-user-api-key/", UserAPIKeyView.as_view(), name="get_user_apikey"),
@@ -169,23 +163,8 @@ urlpatterns = [
         FrontdeskAPIKey.as_view(),
         name="frontdesk_api_key",
     ),
-    path(
-        "api/send-login-email/",
-        SendLoginEmailView.as_view(),
-        name="send_login_email",
-    ),
-    path(
-        "api/user/change-password/",
-        ChangePasswordAPIView.as_view(),
-        name="change-password",
-    ),
-    path("api/reset-password/", ResetPasswordView.as_view(), name="reset_password"),
-    path(
-        "api/confirm-password-reset/",
-        ConfirmPasswordResetView.as_view(),
-        name="confirm_password_reset",
-    ),
     path("auth/signin/", SignInViewAPIView.as_view(), name="osauth_signin"),
+    path("auth/account/", AccountConsoleAPIView.as_view(), name="osauth_account"),
     path("auth/code/", AuthCodeAPIView.as_view(), name="osauth_code"),
     path("auth/signout/api", SignOutAPIView.as_view(), name="osauth_signout_api"),
     ###############################################################################
@@ -497,11 +476,8 @@ urlpatterns = [
     ###############################################################################
     # Users (app.views.users)
     ###############################################################################
-    path("api/users/", CreateUserAPIView.as_view(), name="create_user"),
     path("api/users/<int:pk>/", UserDetailAPIView.as_view(), name="user_detail"),
-    path("api/user/allinfo/", ShowAllUserInfoView.as_view(), name="user_all_details"),
     path("api/user/info/", ShowUsernameAndEmailView.as_view(), name="user_detail"),
-    path("api/user/update/", UpdateUserAPIView.as_view(), name="update_user_detail"),
     path(
         "api/organisations/<str:org_identifier>/users/",
         OrganisationUsersListAPIView.as_view(),

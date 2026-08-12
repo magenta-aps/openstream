@@ -22,8 +22,9 @@ const HIDE_PAGES = process.env.HIDE_PAGES
 
 const serializeForInlineScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
 
-// The language the page is rendered in. Set by the user-settings page, which
-// reloads afterwards, so the next document request picks the new value up.
+// The language the page is rendered in. Set by the language menu in the user
+// dropdown, which reloads afterwards, so the next document request picks the
+// new value up.
 const readCookie = (header, name) => {
     for (const part of (header ?? '').split(';')) {
         const separator = part.indexOf('=')

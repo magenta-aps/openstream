@@ -37,19 +37,6 @@ class UserExtended(models.Model):
     def __str__(self):
         return self.user.username
 
-    def update_user_info(self, user_data, language_preference=None):
-        with transaction.atomic():
-            self.user.username = user_data.get("username", self.user.username)
-            self.user.email = user_data.get("email", self.user.email)
-            self.user.first_name = user_data.get("first_name", self.user.first_name)
-            self.user.last_name = user_data.get("last_name", self.user.last_name)
-            self.user.save()
-
-            if language_preference is not None:
-                self.language_preference = language_preference
-
-            self.save()
-
 
 ###############################################################################
 # Organisation
