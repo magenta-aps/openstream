@@ -42,7 +42,6 @@ FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
 # for single-origin setups; split-origin deployments (api.* vs app.*) MUST set
 # BACKEND_BASE_URL, since /media/ is not served by the frontend host.
 BACKEND_HOST = os.environ.get("BACKEND_BASE_URL", FRONTEND_HOST)
-FRONTEND_PASSWORD_RESET_URL = os.environ.get("FRONTEND_PASSWORD_RESET_URL")
 EXPRESS_REFRESH_URL = os.environ.get("EXPRESS_REFRESH_URL")
 
 DEBUG = os.environ.get("DEBUG") == "True"
@@ -403,7 +402,6 @@ KEYCLOAK_ADMIN_PASSWORD = os.environ.get(
 KEYCLOAK_CLIENT_ID = os.environ.get(
     "KEYCLOAK_CLIENT_ID", "openstream-customer_name-client_id-here"
 )
-KEYCLOAK_TIMEOUT = int(os.environ.get("KEYCLOAK_TIMEOUT", "5"))
 
 ###############################################################################
 # OpenStream Auth Configurations

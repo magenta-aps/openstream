@@ -13,15 +13,42 @@ from app.models import Organisation, OrganisationMembership, User
 ROLE_CHOICES = OrganisationMembership.Role.choices
 
 
-def kc_user_info_2_local_user(kc_user: UserInfo) -> User:
-    return User.objects.get_or_create(
-        username=kc_user.preferred_username,
-        defaults={
-            "email": kc_user.email,
-            "first_name": kc_user.given_name if kc_user.given_name else "",
-            "last_name": kc_user.family_name if kc_user.family_name else "",
-        },
-    )
+def keycloak_identity_fields(kc_user: UserInfo) -> Dict[str, str]:
+    """The local user fields Keycloak is authoritative for.
+
+    Deliberately excludes `username`: it is the key the Keycloak identity is
+    matched on (see AuthCodeAPIView), so it is set once at creation and never
+    rewritten. `given_name`/`family_name` are optional claims, hence the
+    fallbacks.
+    """
+    return {
+        "email": kc_user.email,
+        "first_name": kc_user.given_name or "",
+        "last_name": kc_user.family_name or "",
+    }
+
+
+def mirror_keycloak_identity(user: User, kc_user: UserInfo) -> List[str]:
+    """Copy Keycloak's identity fields onto an existing user; return what changed.
+
+    Keycloak is the system of record for identity and these fields are not
+    editable in OpenStream, so its values win on every sign-in — otherwise a
+    change made in Keycloak would never reach us. Only changed fields are
+    written, so an unchanged sign-in costs no UPDATE. Mirroring is
+    unconditional: Keycloak clears `email_verified` while a new address is
+    pending confirmation, but nothing here keys on the local copy, so
+    reflecting the pending value beats showing a stale one.
+    """
+    changed = []
+    for field, value in keycloak_identity_fields(kc_user).items():
+        if getattr(user, field) != value:
+            setattr(user, field, value)
+            changed.append(field)
+
+    if changed:
+        user.save(update_fields=changed)
+
+    return changed
 
 
 def sync_keycloak_realm_roles_org_memberships(

@@ -131,44 +131,6 @@ class KeycloakClient(KeycloakBaseClient):
             host=host, port=port, realm=realm, client_id=client_id, scheme=scheme
         )
 
-    def authenticate(self, username: str, password: str) -> TokenResponse:
-        resp = requests.post(
-            f"{self.url_realm()}/protocol/openid-connect/token",
-            headers={
-                "Content-Type": f"application/x-www-form-urlencoded",
-            },
-            data={
-                "grant_type": "password",
-                "scope": "openid",
-                "client_id": self.client_id,
-                "username": username,
-                "password": password,
-            },
-        )
-
-        if resp.status_code != 200:
-            raise KeycloakError(resp.status_code, data=resp.json())
-
-        return TokenResponse.model_validate(resp.json())
-
-    def refresh(self, refresh_token: str) -> TokenResponse:
-        resp = requests.post(
-            f"{self.url_realm()}/protocol/openid-connect/token",
-            headers={
-                "Content-Type": f"application/x-www-form-urlencoded",
-            },
-            data={
-                "grant_type": "refresh_token",
-                "client_id": self.client_id,
-                "refresh_token": refresh_token,
-            },
-        )
-
-        if resp.status_code != 200:
-            raise KeycloakError(resp.status_code, data=resp.json())
-
-        return TokenResponse.model_validate(resp.json())
-
     def user_info(self, access_token: str) -> UserInfo:
         resp = requests.get(
             f"{self.url_realm()}/protocol/openid-connect/userinfo",
@@ -213,8 +175,6 @@ class KeycloakClient(KeycloakBaseClient):
 
 
 class KeycloakAdminClient(KeycloakBaseClient):
-    auth_token = None
-
     def __init__(self, host: str, port: str, client_id: str):
         super().__init__(host=host, port=port, realm="master", client_id=client_id)
 
@@ -452,19 +412,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
 
         return users
 
-    def get_realm_user(self, token: TokenResponse, realm: str, user_id: str):
-        resp = requests.get(
-            f"{self.url()}/admin/realms/{realm}/users/{user_id}",
-            headers={"Authorization": f"Bearer {token.access_token}"},
-        )
-
-        if resp.status_code != 200:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
-
-        return UserRepresentation.model_validate(resp.json())
-
     def create_realm_user(
         self, token: TokenResponse, realm: str, new_user: UserRepresentation
     ):
@@ -516,20 +463,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
 
         return resp.json()
 
-    def remove_realm_role_from_user(
-        self, token: TokenResponse, realm: str, user_id: str, role_name: str
-    ):
-        resp = requests.delete(
-            f"{self.url()}/admin/realms/{realm}/users/{user_id}/role-mappings/realm",
-            headers={"Authorization": f"Bearer {token.access_token}"},
-            json=[role_name],
-        )
-
-        if resp.status_code != 204:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
-
     def set_realm_user_password(
         self,
         token: TokenResponse,
@@ -552,27 +485,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
         )
 
         if resp.status_code != 204:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
-
-    def update_realm_user(
-        self,
-        token: TokenResponse,
-        realm: str,
-        user_id: str,
-        updated_user: UserRepresentation,
-    ):
-        resp = requests.put(
-            f"{self.url()}/admin/realms/{realm}/users/{user_id}",
-            headers={
-                "Authorization": f"Bearer {token.access_token}",
-                "Content-Type": "application/json",
-            },
-            json=updated_user.model_dump(),
-        )
-
-        if resp.status_code not in (204, 200):
             raise KeycloakError(
                 resp.status_code, data=resp.json() if resp.content else None
             )

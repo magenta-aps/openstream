@@ -5,42 +5,6 @@
     "de": "Zurück",
     "no": "Gå tilbake"
   },
-  "Update User Information": {
-    "da": "Opdater Brugerinformation",
-    "sv": "Uppdatera användarinformation",
-    "de": "Benutzerinformationen aktualisieren",
-    "no": "Oppdater brukerinformasjon"
-  },
-  "Username:": {
-    "da": "Brugernavn:",
-    "sv": "Användarnamn:",
-    "de": "Benutzername:",
-    "no": "Brukernavn:"
-  },
-  "Email:": {
-    "da": "E-mail:",
-    "sv": "E-post:",
-    "de": "E-Mail:",
-    "no": "E-post:"
-  },
-  "First Name:": {
-    "da": "Fornavn:",
-    "sv": "Förnamn:",
-    "de": "Vorname:",
-    "no": "Fornavn:"
-  },
-  "Last Name:": {
-    "da": "Efternavn:",
-    "sv": "Efternamn:",
-    "de": "Nachname:",
-    "no": "Etternavn:"
-  },
-  "Language Preference:": {
-    "da": "Sprogpræference:",
-    "sv": "Språkpreferens:",
-    "de": "Sprachpräferenz:",
-    "no": "Språkpreferanse:"
-  },
   "Dansk": {
     "da": "Dansk",
     "sv": "Danska",
@@ -64,30 +28,6 @@
     "sv": "Spara ändringar",
     "de": "Änderungen speichern",
     "no": "Lagre endringer"
-  },
-  "Change Password": {
-    "da": "Skift Adgangskode",
-    "sv": "Ändra lösenord",
-    "de": "Passwort ändern",
-    "no": "Endre passord"
-  },
-  "Old Password:": {
-    "da": "Gammel Adgangskode:",
-    "sv": "Gammalt lösenord:",
-    "de": "Altes Passwort:",
-    "no": "Gammelt passord:"
-  },
-  "New Password:": {
-    "da": "Ny Adgangskode:",
-    "sv": "Nytt lösenord:",
-    "de": "Neues Passwort:",
-    "no": "Nytt passord:"
-  },
-  "Confirm New Password:": {
-    "da": "Bekræft Ny Adgangskode:",
-    "sv": "Bekräfta nytt lösenord:",
-    "de": "Neues Passwort bestätigen:",
-    "no": "Bekreft nytt passord:"
   },
   "Add Playlist": {
     "da": "Tilføj Afspilningsliste",
@@ -220,12 +160,6 @@
     "sv": "Hantera användare",
     "de": "Benutzer verwalten",
     "no": "Administrer brukere"
-  },
-  "Add User": {
-    "da": "Tilføj Bruger",
-    "sv": "Lägg till användare",
-    "de": "Benutzer hinzufügen",
-    "no": "Legg til bruker"
   },
   "Manage Existing Users": {
     "da": "Administrer Eksisterende Brugere",
@@ -713,12 +647,6 @@
     "de": "Alle auswählen",
     "no": "Velg alle"
   },
-  "User Settings": {
-    "da": "Brugerindstillinger",
-    "sv": "Användarinställningar",
-    "de": "Benutzereinstellungen",
-    "no": "Brukerinnstillinger"
-  },
   "Change Organisation": {
     "da": "Skift Organisation",
     "sv": "Byt organisation",
@@ -796,60 +724,6 @@
     "sv": "Lägg till Slide",
     "de": "Folie hinzufügen",
     "no": "Legg til slide"
-  },
-  "Error fetching user data:": {
-    "da": "Fejl ved hentning af brugerdata:",
-    "sv": "Fel vid hämtning av användardata:",
-    "de": "Fehler beim Abrufen der Benutzerdaten:",
-    "no": "Feil ved henting av brukerdata:"
-  },
-  "An error occurred while fetching user data.": {
-    "da": "En fejl opstod under hentning af brugerdata.",
-    "sv": "Ett fel uppstod vid hämtning av användardata.",
-    "de": "Beim Abrufen der Benutzerdaten ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved henting av brukerdata."
-  },
-  "User information updated successfully!": {
-    "da": "Brugerinformation opdateret succesfuldt!",
-    "sv": "Användarinformation uppdaterades!",
-    "de": "Benutzerinformationen erfolgreich aktualisiert!",
-    "no": "Brukerinformasjon oppdatert!"
-  },
-  "Error updating user info:": {
-    "da": "Fejl ved opdatering af brugerinfo:",
-    "sv": "Fel vid uppdatering av användarinfo:",
-    "de": "Fehler beim Aktualisieren der Benutzerinformationen:",
-    "no": "Feil ved oppdatering av brukerinformasjon:"
-  },
-  "An error occurred while updating user information.": {
-    "da": "En fejl opstod under opdatering af brugerinformation.",
-    "sv": "Ett fel uppstod vid uppdatering av användarinformation.",
-    "de": "Beim Aktualisieren der Benutzerinformationen ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved oppdatering av brukerinformasjon."
-  },
-  "New passwords do not match.": {
-    "da": "Nye adgangskoder matcher ikke.",
-    "sv": "De nya lösenorden stämmer inte överens.",
-    "de": "Neue Passwörter stimmen nicht überein.",
-    "no": "De nye passordene stemmer ikke overens."
-  },
-  "Password changed successfully!": {
-    "da": "Adgangskode ændret succesfuldt!",
-    "sv": "Lösenordet ändrades!",
-    "de": "Passwort erfolgreich geändert!",
-    "no": "Passordet ble endret!"
-  },
-  "Error changing password:": {
-    "da": "Fejl ved ændring af adgangskode:",
-    "sv": "Fel vid ändring av lösenord:",
-    "de": "Fehler beim Ändern des Passworts:",
-    "no": "Feil ved endring av passord:"
-  },
-  "An error occurred while changing password.": {
-    "da": "En fejl opstod under ændring af adgangskode.",
-    "sv": "Ett fel uppstod vid ändring av lösenord.",
-    "de": "Beim Ändern des Passworts ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved endring av passord."
   },
   "Failed to fetch slideshow playlists.": {
     "da": "Kunne ikke hente slideshow afspilningslister.",
@@ -964,12 +838,6 @@
     "sv": "Det gick inte att lägga till Slideshow.",
     "de": "Diashow konnte nicht hinzugefügt werden.",
     "no": "Kunne ikke legge til Slideshow."
-  },
-  "Unexpected response format: ": {
-    "da": "Uventet svar format: ",
-    "sv": "Oväntat svarsformat: ",
-    "de": "Unerwartetes Antwortformat: ",
-    "no": "Uventet svarformat: "
   },
   "Error creating suborg: ": {
     "da": "Fejl ved oprettelse af underorganisation: ",
@@ -1103,12 +971,6 @@
     "de": "Keine Niederlassungen gefunden.",
     "no": "Ingen avdelinger funnet."
   },
-  "Error creating user: ": {
-    "da": "Fejl ved oprettelse af bruger: ",
-    "sv": "Fel vid skapande av användare: ",
-    "de": "Fehler beim Erstellen des Benutzers: ",
-    "no": "Feil ved oppretting av bruker: "
-  },
   "Error creating membership: ": {
     "da": "Fejl ved oprettelse af medlemskab: ",
     "sv": "Fel vid skapande av medlemskap: ",
@@ -1156,18 +1018,6 @@
     "sv": "Avdelningen uppdaterades!",
     "de": "Niederlassung erfolgreich aktualisiert!",
     "no": "Avdeling oppdatert!"
-  },
-  "Please fill out all required fields.": {
-    "da": "Udfyld alle påkrævede felter.",
-    "sv": "Fyll i alla obligatoriska fält.",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus.",
-    "no": "Fyll ut alle obligatoriske felt."
-  },
-  "User created successfully!": {
-    "da": "Bruger oprettet succesfuldt!",
-    "sv": "Användaren skapades!",
-    "de": "Benutzer erfolgreich erstellt!",
-    "no": "Bruker opprettet!"
   },
   "No user selected.": {
     "da": "Ingen bruger valgt.",
@@ -2105,53 +1955,17 @@
     "de": "Organisationsadministrator",
     "no": "Organisasjonsadministrator"
   },
-  "Suborganisation Admin": {
-    "da": "Underorganisation Admin",
-    "sv": "Underorganisationsadmin",
-    "de": "Unterorganisationsadministrator",
-    "no": "Underorganisasjonsadministrator"
-  },
   "Suborganisation": {
     "da": "Underorganisation",
     "sv": "Underorganisation",
     "de": "Unterorganisation",
     "no": "Underorganisasjon"
   },
-  "Select Branch": {
-    "da": "Vælg Afdeling",
-    "sv": "Välj avdelning",
-    "de": "Niederlassung auswählen",
-    "no": "Velg avdeling"
-  },
-  "First Name": {
-    "da": "Fornavn",
-    "sv": "Förnamn",
-    "de": "Vorname",
-    "no": "Fornavn"
-  },
-  "Last Name": {
-    "da": "Efternavn",
-    "sv": "Efternamn",
-    "de": "Nachname",
-    "no": "Etternavn"
-  },
-  "Password": {
-    "da": "Adgangskode",
-    "sv": "Lösenord",
-    "de": "Passwort",
-    "no": "Passord"
-  },
   "Language": {
     "da": "Sprog",
     "sv": "Språk",
     "de": "Sprache",
     "no": "Språk"
-  },
-  "Create User": {
-    "da": "Opret Bruger",
-    "sv": "Skapa användare",
-    "de": "Benutzer erstellen",
-    "no": "Opprett bruker"
   },
   "New Name": {
     "da": "Nyt Navn",
@@ -4205,12 +4019,6 @@
     "de": "Warnung",
     "no": "Advarsel"
   },
-  "Add New User": {
-    "da": "Tilføj Ny Bruger",
-    "sv": "Lägg till ny användare",
-    "de": "Neuen Benutzer hinzufügen",
-    "no": "Legg til ny bruker"
-  },
   "Add New Suborganisation": {
     "da": "Tilføj Ny Underorganisation",
     "sv": "Lägg till ny underorganisation",
@@ -4390,18 +4198,6 @@
     "sv": "Globala inställningar",
     "de": "Globale Einstellungen",
     "no": "Globale innstillinger"
-  },
-  "Danish": {
-    "da": "Dansk",
-    "sv": "Danska",
-    "de": "Dänisch",
-    "no": "Dansk"
-  },
-  "Swedish": {
-    "da": "Svensk",
-    "sv": "Svenska",
-    "de": "Schwedisch",
-    "no": "Svensk"
   },
   "Suborganisation Name": {
     "da": "Underorganisationsnavn",
@@ -4751,12 +4547,6 @@
     "de": "Seitenverhältnis:",
     "no": "Størrelsesforhold:"
   },
-  "Reset Password": {
-    "da": "Nulstil adgangskode",
-    "sv": "Återställ lösenord",
-    "de": "Passwort zurücksetzen",
-    "no": "Tilbakestill passord"
-  },
   "Reorder": {
     "da": "Omarranger",
     "sv": "Ordna om",
@@ -4840,42 +4630,6 @@
     "sv": "Användaren togs bort från organisationen!",
     "de": "Benutzer erfolgreich aus der Organisation entfernt!",
     "no": "Brukeren ble fjernet fra organisasjonen!"
-  },
-  "Both password fields are required.": {
-    "da": "Begge adgangskodefelter er påkrævet.",
-    "sv": "Båda lösenordsfälten krävs.",
-    "de": "Beide Passwortfelder sind erforderlich.",
-    "no": "Begge passordfeltene er påkrevd."
-  },
-  "The passwords do not match. Please try again.": {
-    "da": "Adgangskoderne matcher ikke. Prøv igen.",
-    "sv": "Lösenorden stämmer inte överens. Försök igen.",
-    "de": "Die Passwörter stimmen nicht überein. Bitte versuchen Sie es erneut.",
-    "no": "Passordene stemmer ikke overens. Prøv igjen."
-  },
-  "Password must be at least 8 characters long.": {
-    "da": "Adgangskoden skal være mindst 8 tegn lang.",
-    "sv": "Lösenordet måste vara minst 8 tecken långt.",
-    "de": "Das Passwort muss mindestens 8 Zeichen lang sein.",
-    "no": "Passordet må være minst 8 tegn langt."
-  },
-  "Unable to reset password. Please try again.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen."
-  },
-  "Your password has been updated. Redirecting to sign in...": {
-    "da": "Din adgangskode er opdateret. Omdirigerer til log ind...",
-    "sv": "Ditt lösenord har uppdaterats. Omdirigerar till inloggning...",
-    "de": "Ihr Passwort wurde aktualisiert. Weiterleitung zur Anmeldung...",
-    "no": "Passordet ditt er oppdatert. Omdirigerer til innlogging..."
-  },
-  "Unable to reset password. Please try again later.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen senere.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen senare.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es später erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen senere."
   },
   "Default (16:9)": {
     "da": "Standard (16:9)",
@@ -6317,12 +6071,6 @@
     "de": "Das ausgewählte Bild konnte nicht gelesen werden.",
     "no": "Kan ikke lese det valgte bildet."
   },
-  "Unable to resolve organisation identifier for membership creation.": {
-    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab.",
-    "sv": "Kan inte lösa organisations-ID för skapande av medlemskap.",
-    "de": "Organisationskennung für die Mitgliedschaftserstellung konnte nicht aufgelöst werden.",
-    "no": "Kan ikke behandle organisasjons-ID for opprettelse av medlemskap."
-  },
   "Unexpected error": {
     "da": "Uventet fejl",
     "sv": "Oväntat fel",
@@ -6497,12 +6245,6 @@
     "de": "Text kursiv machen",
     "no": "Gjør tekst kursiv"
   },
-  "Please fill out all required fields": {
-    "da": "Udfyld venligst alle påkrævede felter",
-    "sv": "Fyll i alla obligatoriska fält",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus",
-    "no": "Fyll ut alle påkrevde felt"
-  },
   "Start Date & Time": {
     "da": "Startdato & Tid",
     "sv": "Startdatum & tid",
@@ -6635,12 +6377,6 @@
     "de": "Element sperren, um Verschieben und Größenänderung zu verhindern, wenn die Vorlage verwendet wird",
     "no": "Lås element for å hindre bevegelse og størrelsesjustering når malen brukes"
   },
-  "Missing or invalid password reset token. Please request a new reset link.": {
-    "da": "Manglende eller ugyldig nulstillingstoken. Anmod om et nyt nulstillingslink.",
-    "sv": "Token för lösenordsåterställning saknas eller är ogiltig. Begär en ny återställningslänk.",
-    "de": "Fehlender oder ungültiger Passwort-Reset-Token. Bitte fordern Sie einen neuen Reset-Link an.",
-    "no": "Manglende eller ugyldig token for tilbakestilling av passord. Be om en ny tilbakestillingslenke."
-  },
   "No content found. Use the 'Add Content' button to the left": {
     "da": "Intet indhold fundet. Brug knappen 'Tilføj indhold' til venstre",
     "sv": "Inget innehåll hittades. Använd knappen 'Lägg till innehåll' till vänster",
@@ -6664,12 +6400,6 @@
     "sv": "Inga Slideshows matchar din sökning",
     "de": "Keine Diashows entsprechen Ihrer Suche",
     "no": "Ingen Slideshows samsvarer med søket ditt"
-  },
-  "Please fill in all required fields (Username, Email, First Name, Last Name).": {
-    "da": "Udfyld alle påkrævede felter (brugernavn, e-mail, fornavn, efternavn).",
-    "sv": "Fyll i alla obligatoriska fält (Användarnamn, E-post, Förnamn, Efternamn).",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus (Benutzername, E-Mail, Vorname, Nachname).",
-    "no": "Fyll ut alle påkrevde felt (Brukernavn, E-post, Fornavn, Etternavn)."
   },
   "Prevent users from modifying this element's position, size, and other settings when using this template": {
     "da": "Forhindre brugere i at ændre dette elements position, størrelse og andre indstillinger, når skabelonen bruges",
@@ -8404,5 +8134,17 @@
     "sv": "Bekräfta borttagning av spellista",
     "de": "Löschen der Wiedergabeliste bestätigen",
     "no": "Bekreft sletting av spilleliste"
+  },
+  "Sign-in & security": {
+    "da": "Login & sikkerhed",
+    "sv": "Inloggning & säkerhet",
+    "de": "Anmeldung & Sicherheit",
+    "no": "Pålogging & sikkerhet"
+  },
+  "An error occurred while changing language.": {
+    "da": "Der opstod en fejl under skift af sprog.",
+    "sv": "Ett fel uppstod när språket skulle ändras.",
+    "de": "Beim Ändern der Sprache ist ein Fehler aufgetreten.",
+    "no": "Det oppstod en feil under endring av språk."
   }
 }

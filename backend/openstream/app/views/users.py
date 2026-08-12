@@ -13,10 +13,8 @@ from app.models import (
     OrganisationMembership,
 )
 from app.serializers import (
-    UpdateUserSerializer,
     UserSerializer,
     ShowUsernameAndEmailSerializer,
-    ShowAllUserInfoSerializer,
     UserMembershipDetailSerializer,
     OrganisationMembershipSerializer,
 )
@@ -27,61 +25,6 @@ from app.permissions import (
     get_organisation_from_identifier,
     user_is_super_admin,
 )
-
-
-class CreateUserAPIView(APIView):
-    """
-    Creates a basic Django user + associated UserExtended.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        username = request.data.get("username")
-        email = request.data.get("email")
-        password = request.data.get("password")
-        first_name = request.data.get("first_name", "")
-        last_name = request.data.get("last_name", "")
-        language_preference = request.data.get("language_preference", "en")
-
-        if not username or not email or not password:
-            return Response(
-                {"error": "username, email, and password required."}, status=400
-            )
-
-        if User.objects.filter(username=username).exists():
-            return Response({"error": "Username already taken."}, status=400)
-
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-        )
-        UserExtended.objects.create(user=user, language_preference=language_preference)
-        return Response(
-            {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "language_preference": language_preference,
-            },
-            status=201,
-        )
-
-
-class UpdateUserAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def patch(self, request):
-        ue = get_object_or_404(UserExtended, user=request.user)
-        ser = UpdateUserSerializer(ue, data=request.data, partial=True)
-        ser.is_valid(raise_exception=True)
-        updated = ser.save()
-        return Response(UpdateUserSerializer(updated).data, status=200)
 
 
 class UserDetailAPIView(APIView):
@@ -152,20 +95,6 @@ class ShowUsernameAndEmailView(APIView):
 
     def get(self, request):
         ser = ShowUsernameAndEmailSerializer(request.user)
-        return Response(ser.data, status=200)
-
-
-class ShowAllUserInfoView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        ue, created = UserExtended.objects.get_or_create(user=request.user)
-        if created:
-            # Optionally log that a UserExtended record was created on-the-fly
-            logger.info(
-                f"UserExtended record created for user {request.user.username} in ShowAllUserInfoView"
-            )
-        ser = ShowAllUserInfoSerializer(ue)
         return Response(ser.data, status=200)
 
 
@@ -394,18 +323,14 @@ class UserLanguagePreferenceView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        try:
-            user_extended = UserExtended.objects.get(user=request.user)
-            return Response({"language_preference": user_extended.language_preference})
-        except UserExtended.DoesNotExist:
-            # Create a UserExtended record for this user with a default language
-            user_extended = UserExtended.objects.create(
-                user=request.user, language_preference="en"  # Default language
-            )
-            return Response({"language_preference": user_extended.language_preference})
+        user_extended, _ = UserExtended.objects.get_or_create(user=request.user)
+        return Response({"language_preference": user_extended.language_preference})
 
     def post(self, request):
-        user_extended = get_object_or_404(UserExtended, user=request.user)
+        # get_or_create, not get_object_or_404: users provisioned through the
+        # Keycloak sign-in flow have no UserExtended row until something needs
+        # one, and this is the first thing that does.
+        user_extended, _ = UserExtended.objects.get_or_create(user=request.user)
         language_code = request.data.get("language_preference")
 
         if not language_code:
