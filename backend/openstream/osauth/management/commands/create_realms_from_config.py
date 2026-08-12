@@ -55,7 +55,7 @@ class Command(BaseCommand):
             # Only realms that say so get Keycloak's password-recovery flow. Left
             # unset the realm keeps whatever it has, so adding an SSO customer here
             # (for their org/suborg/branch structure) can't hand their federated
-            # users a local password. See create_keycloak_realm._reset_password_payload.
+            # users a local password. See create_keycloak_realm._optional_realm_settings.
             extra_options = {}
             if "reset_password" in realm_config:
                 reset_password = realm_config["reset_password"]

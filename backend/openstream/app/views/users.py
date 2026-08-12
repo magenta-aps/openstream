@@ -1,4 +1,3 @@
-import logging
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404
@@ -18,8 +17,6 @@ from app.serializers import (
     UserMembershipDetailSerializer,
     OrganisationMembershipSerializer,
 )
-
-logger = logging.getLogger(__name__)
 
 from app.permissions import (
     get_organisation_from_identifier,
@@ -327,9 +324,10 @@ class UserLanguagePreferenceView(APIView):
         return Response({"language_preference": user_extended.language_preference})
 
     def post(self, request):
-        # get_or_create, not get_object_or_404: users provisioned through the
-        # Keycloak sign-in flow have no UserExtended row until something needs
-        # one, and this is the first thing that does.
+        # get_or_create, not get_object_or_404: app.signals.create_user_extended
+        # makes the row for every user created through the ORM, so this only has
+        # to cover rows predating that signal or users created by a path that
+        # skips signals.
         user_extended, _ = UserExtended.objects.get_or_create(user=request.user)
         language_code = request.data.get("language_preference")
 
