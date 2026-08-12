@@ -1,14 +1,21 @@
 import json
 from logging import getLogger
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 
 from app.models import Branch, Organisation, OrganisationMembership, SubOrganisation
 from app.views.organisation import ensure_shared_assets_branch
+from osauth.keycloak import KeycloakError, kc_adm_client_from_settings
+from osauth.utils import (
+    attach_keycloak_uuid,
+    create_user_with_available_username,
+)
 
 logger = getLogger("django.management.cmd")
 
@@ -96,9 +103,13 @@ class Command(BaseCommand):
                 **extra_options,
             )
 
+            # Resolved before the transaction opens so no Keycloak round-trip
+            # happens while it is held.
+            kc_subs = self._fetch_keycloak_subs(uri, users)
+
             with transaction.atomic():
                 org = self._setup_organisation(uri, name, realm_config)
-                self._setup_memberships(org, users)
+                self._setup_memberships(org, users, kc_subs)
 
     def _setup_organisation(self, uri, name, realm_config):
         org, created = Organisation.objects.get_or_create(
@@ -156,25 +167,61 @@ class Command(BaseCommand):
 
         return org
 
-    def _setup_memberships(self, org, users):
+    def _fetch_keycloak_subs(self, realm, users):
+        """Map each seeded username to its Keycloak id in `realm`.
+
+        The Keycloak users were just created by `create_keycloak_realm`, but it
+        does not report their ids back, so they are read here — the local account
+        has to be tied to a specific Keycloak identity rather than to a username,
+        which is only unique within one realm.
+        """
+        kc_adm_client = kc_adm_client_from_settings()
+        try:
+            token = kc_adm_client.auth(
+                settings.KEYCLOAK_ADMIN_USERNAME, settings.KEYCLOAK_ADMIN_PASSWORD
+            )
+        except KeycloakError as e:
+            raise CommandError(f"Keycloak admin authentication failed: {e}")
+
+        subs = {}
+        for user_config in users:
+            username = user_config["username"]
+            try:
+                found = kc_adm_client.get_users(
+                    token, realm, query={"username": username, "exact": "true"}
+                )
+            except KeycloakError as e:
+                raise CommandError(
+                    f"realm '{realm}': looking up Keycloak user"
+                    f" '{username}' failed: {e}"
+                )
+
+            # `exact` is ignored by older Keycloak versions, which substring-match
+            # instead, so the comparison is repeated here.
+            exact = [
+                u
+                for u in found
+                if (u.get("username") or "").lower() == username.lower() and u.get("id")
+            ]
+            if len(exact) != 1:
+                raise CommandError(
+                    f"realm '{realm}': expected exactly one Keycloak user named"
+                    f" '{username}', found {len(exact)}. Refusing to seed a Django"
+                    " account that is not tied to a specific Keycloak identity."
+                )
+
+            subs[username] = exact[0]["id"]
+
+        return subs
+
+    def _setup_memberships(self, org, users, kc_subs):
         for user_config in users:
             roles = user_config.get("roles", [])
             if not roles:
                 continue
 
             username = user_config["username"]
-            django_user, created = User.objects.get_or_create(
-                username=username,
-                defaults={
-                    "first_name": user_config.get("first_name", ""),
-                    "last_name": user_config.get("last_name", ""),
-                    "email": f"{username}@example.com",
-                },
-            )
-            if created:
-                django_user.set_password(user_config["password"])
-                django_user.save()
-                logger.info("Django user '%s' created", username)
+            django_user = self._resolve_seeded_user(org, user_config, kc_subs[username])
 
             for role_config in roles:
                 role = role_config["role"]
@@ -234,6 +281,66 @@ class Command(BaseCommand):
                     branch_name if branch else "-",
                     "created" if membership_created else "already exists",
                 )
+
+    def _resolve_seeded_user(self, org, user_config, sub):
+        """The Django account for a seeded Keycloak user, tied to its Keycloak id.
+
+        `get_or_create(username=...)` was wrong here: usernames are unique only
+        within a Keycloak realm, so seeding two realms that each list an
+        `anders.jensen` handed the second one the first's Django account,
+        manufacturing that cross-tenant account sharing before anyone had even
+        signed in.
+        """
+        realm = org.uri_name
+        username = user_config["username"]
+
+        django_user = User.objects.filter(userextended__kc_uuid=sub).first()
+        if django_user:
+            return django_user
+
+        # Adopt an account seeded before Keycloak ids were recorded, but only
+        # when it is unambiguously this realm's: right username, already a member
+        # of this organisation, and not already claimed by another identity.
+        # Another realm's same-named user fails the membership test and so gets
+        # its own account below instead of taking this one over.
+        django_user = (
+            User.objects.filter(
+                Q(userextended__kc_uuid__isnull=True) | Q(userextended__isnull=True),
+                username=username,
+                organisation_memberships__organisation=org,
+            )
+            .distinct()
+            .first()
+        )
+        if django_user:
+            attach_keycloak_uuid(django_user, sub)
+            logger.info(
+                "Django user '%s' linked to %s:%s", django_user.username, realm, sub
+            )
+            return django_user
+
+        django_user = create_user_with_available_username(
+            username,
+            realm,
+            first_name=user_config.get("first_name", ""),
+            last_name=user_config.get("last_name", ""),
+            email=f"{username}@example.com",
+        )
+        django_user.set_password(user_config["password"])
+        django_user.save(update_fields=["password"])
+        attach_keycloak_uuid(django_user, sub)
+
+        if django_user.username != username:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  '{username}' is already taken by another realm's user;"
+                    f" seeded as '{django_user.username}'"
+                )
+            )
+        logger.info(
+            "Django user '%s' created for %s:%s", django_user.username, realm, sub
+        )
+        return django_user
 
     def _build_user_list(self, uri, realm_config):
         users = []

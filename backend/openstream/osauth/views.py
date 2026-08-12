@@ -1,7 +1,6 @@
 import logging
 from urllib.parse import urlencode, urlparse
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404, redirect
 from app.models import Organisation
 from rest_framework import exceptions
@@ -12,7 +11,8 @@ from rest_framework.views import APIView
 
 from osauth.utils import (
     configure_keycloak_session,
-    keycloak_identity_fields,
+    create_local_user,
+    match_local_user,
     mirror_keycloak_identity,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
@@ -28,8 +28,6 @@ from osauth.keycloak import (
 from osauth.serializers import SignOutResponseSerializer
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def _get_org_helper(request: Request):
@@ -175,10 +173,10 @@ class AuthCodeAPIView(APIView):
             else {}
         )
 
-        # Get local django user - if it exists
-        django_user = User.objects.filter(
-            username=keycloak_user_info.preferred_username
-        ).first()
+        # Get local django user - if it exists. Keyed on the Keycloak `sub`, not
+        # the username: the token was issued by this org's realm, and a username
+        # is only unique inside one.
+        django_user = match_local_user(keycloak_user_info, org)
 
         # Verify first time login / new user - make sure they have access to OpenStream
         keycloak_realm_roles_org_memberships = [
@@ -199,10 +197,7 @@ class AuthCodeAPIView(APIView):
         # Keycloak owns — it is where the user edits them, so a change made
         # there reaches OpenStream on their next sign-in.
         if not django_user:
-            django_user = User.objects.create(
-                username=keycloak_user_info.preferred_username,
-                **keycloak_identity_fields(keycloak_user_info),
-            )
+            django_user = create_local_user(keycloak_user_info, org)
         else:
             mirror_keycloak_identity(django_user, keycloak_user_info)
 

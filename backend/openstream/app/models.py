@@ -34,6 +34,16 @@ class UserExtended(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     language_preference = models.CharField(max_length=255, default="en")
 
+    # The Keycloak `sub` — the only stable, realm-independent handle on the
+    # identity behind this account. `username` cannot serve that purpose: it is
+    # unique only within a Keycloak realm, so two realms may each hold a
+    # different person named `anders.jensen`.
+    # Keycloak IDs are unique across the whole instance, hence no realm column.
+    # Nullable because a Django account need not have a Keycloak identity at all
+    # (`root`), and because it is backfilled — see the
+    # `backfill_keycloak_uuids` management command.
+    kc_uuid = models.UUIDField(null=True, blank=True, unique=True)
+
     def __str__(self):
         return self.user.username
 

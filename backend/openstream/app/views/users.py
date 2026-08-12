@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404
@@ -8,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
+    Organisation,
     UserExtended,
     OrganisationMembership,
 )
@@ -22,6 +25,46 @@ from app.permissions import (
     get_organisation_from_identifier,
     user_is_super_admin,
 )
+from osauth.keycloak import KeycloakError
+from osauth.utils import keycloak_org_roles, revoke_keycloak_org_roles
+
+logger = logging.getLogger(__name__)
+
+
+def _revoke_in_keycloak(target_user, realms_to_roles):
+    """Strip Keycloak roles before the local memberships go.
+
+    Removing a membership without this revokes nothing: the realm role survives
+    and the next sign-in re-creates the membership from it, so the caller would
+    report a success that quietly undoes itself.
+
+    Keycloak is done first on purpose. If it fails, the memberships are still in
+    place and the operator can retry; the reverse order would leave the person
+    locally removed but able to sign straight back in with the role intact.
+    Returns an error Response to return as-is, or None on success.
+    """
+    for realm, roles in realms_to_roles.items():
+        try:
+            revoke_keycloak_org_roles(target_user, realm, roles=roles)
+        except KeycloakError as e:
+            logger.error(
+                "Keycloak role removal failed for '%s' in realm '%s': %s",
+                target_user.username,
+                realm,
+                e,
+            )
+            return Response(
+                {
+                    "error": (
+                        "Could not remove the user's roles in Keycloak. No "
+                        "memberships were removed, but some Keycloak roles may "
+                        "already have been. Retrying is safe and will finish the "
+                        "job; until it succeeds the user keeps their access."
+                    )
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+    return None
 
 
 class UserDetailAPIView(APIView):
@@ -73,6 +116,21 @@ class UserDetailAPIView(APIView):
                 {"error": error_msg},
                 status=403,
             )
+
+        # Every realm the user is being removed from loses both organisation-level
+        # roles — that is what "remove from the organisation" means. Suborg and
+        # branch memberships go too, but Keycloak never knew about those.
+        realms_to_roles = {
+            org.uri_name: keycloak_org_roles()
+            for org in Organisation.objects.filter(
+                id__in=memberships_to_remove.values_list(
+                    "organisation_id", flat=True
+                ).distinct()
+            )
+        }
+        error = _revoke_in_keycloak(target_user, realms_to_roles)
+        if error:
+            return error
 
         memberships_to_remove.delete()
 
@@ -282,6 +340,37 @@ class MembershipAPIView(APIView):
 class MembershipDetailAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def _revoke_and_delete(self, mship):
+        """Delete a membership, first removing its Keycloak role if it has one.
+
+        Only organisation-level rows have a Keycloak counterpart: `org_admin`
+        and `org_user` are the only roles Keycloak asserts, and the role sync
+        only ever creates them org-level. `_validate_role_requirements`
+        (`app/models.py:209`) pins `org_admin` there too, but not `org_user` —
+        a suborg-scoped `org_user` row is creatable through the membership API.
+        Skipping the Keycloak call for such a row is still right: the realm role
+        belongs to the unscoped row, which this method does handle, and nothing
+        re-creates a scoped one, so the local delete stands. Suborg and branch
+        memberships are OpenStream's alone and need no Keycloak call at all.
+
+        Returns an error Response to return as-is, or None once deleted.
+        """
+        keycloak_owned = (
+            mship.organisation is not None
+            and mship.suborganisation is None
+            and mship.branch is None
+            and mship.role in keycloak_org_roles()
+        )
+        if keycloak_owned:
+            error = _revoke_in_keycloak(
+                mship.user, {mship.organisation.uri_name: [mship.role]}
+            )
+            if error:
+                return error
+
+        mship.delete()
+        return None
+
     def delete(self, request, pk):
         mship = get_object_or_404(OrganisationMembership, pk=pk)
         # If you want the same checks as above:
@@ -290,8 +379,7 @@ class MembershipDetailAPIView(APIView):
 
         # super_admin can delete any membership
         if user_is_super_admin(request.user):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
 
         if (
             mship.organisation
@@ -299,8 +387,7 @@ class MembershipDetailAPIView(APIView):
                 user=request.user, organisation=mship.organisation, role="org_admin"
             ).exists()
         ):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
 
         if (
             mship.suborganisation
@@ -310,8 +397,7 @@ class MembershipDetailAPIView(APIView):
                 role="suborg_admin",
             ).exists()
         ):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
 
         return Response({"detail": "Not allowed."}, status=403)
 

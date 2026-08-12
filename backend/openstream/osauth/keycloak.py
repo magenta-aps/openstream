@@ -450,6 +450,48 @@ class KeycloakAdminClient(KeycloakBaseClient):
                 resp.status_code, data=resp.json() if resp.content else None
             )
 
+    def realm_user_exists(self, token: TokenResponse, realm: str, user_id: str) -> bool:
+        """Whether this Keycloak id belongs to a user in this realm.
+
+        Keycloak ids are unique across the whole instance, so this is also the
+        authoritative test of *which* realm an account lives in: an id from
+        another realm is simply not found here.
+        """
+        resp = requests.get(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}",
+            headers={"Authorization": f"Bearer {token.access_token}"},
+        )
+
+        if resp.status_code == 200:
+            return True
+        if resp.status_code == 404:
+            return False
+
+        raise KeycloakError(
+            resp.status_code,
+            data=resp.json() if resp.content else None,
+        )
+
+    def remove_realm_role_from_user(
+        self, token: TokenResponse, realm: str, user_id: str, role
+    ):
+        # NOTE: role should be a single dict. This method wraps it in a list.
+        # Keycloak answers 204 whether or not the user actually held the role,
+        # so this is idempotent and safe to retry.
+        resp = requests.delete(
+            f"{self.url()}/admin/realms/{realm}/users/{user_id}/role-mappings/realm",
+            headers={
+                "Authorization": f"Bearer {token.access_token}",
+                "Content-Type": "application/json",
+            },
+            json=[role],
+        )
+
+        if resp.status_code != 204:
+            raise KeycloakError(
+                resp.status_code, data=resp.json() if resp.content else None
+            )
+
     def get_realm_role(self, token: TokenResponse, realm: str, role_name: str):
         resp = requests.get(
             f"{self.url()}/admin/realms/{realm}/roles/{role_name}",
