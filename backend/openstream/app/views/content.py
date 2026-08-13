@@ -27,12 +27,10 @@ from app.serializers import (
 logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    get_branch_from_request,
     get_organisation_from_identifier,
     user_belongs_to_organisation,
     user_can_access_branch,
     handle_branch_request,
-    HasBranchAPIKeyOrCanAccessBranch,
     user_can_manage_suborg,
     user_is_admin_in_org,
     user_is_super_admin,

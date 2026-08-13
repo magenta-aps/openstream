@@ -10,7 +10,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
-    Branch,
     DisplayWebsite,
     SlideshowPlayerAPIKey,
     Category,
@@ -37,7 +36,6 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    get_branch_from_request,
     handle_branch_request,
     user_is_super_admin,
     user_is_admin_in_org,
@@ -924,24 +922,17 @@ class CustomFontAPIView(APIView):
                     {"detail": "Invalid API key."}, status=status.HTTP_403_FORBIDDEN
                 )
 
+            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch).
             # If we resolved a DisplayWebsite (dw) prefer to validate the api key against that branch.
             if dw:
-                if key_obj.branch and key_obj.branch != dw.branch:
+                if key_obj.branch != dw.branch:
                     return Response(
                         {"detail": "API key not valid for this branch."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
             else:
                 # Fallback: ensure the api key's branch belongs to the requested organisation
-                try:
-                    key_org = key_obj.branch.suborganisation.organisation
-                except Exception:
-                    return Response(
-                        {"detail": "API key not linked to an organisation."},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-
-                if key_org.id != organisation.id:
+                if key_obj.branch.suborganisation.organisation != organisation:
                     return Response(
                         {
                             "detail": "API key does not grant access to this organisation."
@@ -1293,11 +1284,8 @@ class RegisteredSlideTypesAPIView(APIView):
         Query params (for user authentication):
             - org_id (required): The organisation identifier (numeric id or organisation URI name) to fetch slide types for
 
-    Query params (for API key authentication):
-      - branch_id (optional): Required when using non-branch-limited API key
-
     Authentication: Supports both user authentication and X-API-KEY header.
-    For API key authentication, organisation is derived from the branch.
+    For API key authentication, organisation is derived from the key's branch.
     """
 
     permission_classes = []  # We handle both user & API-key auth ourselves
@@ -1318,23 +1306,9 @@ class RegisteredSlideTypesAPIView(APIView):
             if not key_obj:
                 return Response({"detail": "Invalid or inactive API key."}, status=403)
 
-            # For API key access, get branch from the key or use branch_id param
-            if key_obj.branch:
-                branch = key_obj.branch
-            else:
-                # If API key is not branch-limited, require branch_id parameter
-                branch_id = request.query_params.get("branch_id")
-                if not branch_id:
-                    return Response(
-                        {
-                            "detail": "branch_id is required when using non-branch-limited API key."
-                        },
-                        status=400,
-                    )
-                branch = get_object_or_404(Branch, id=branch_id)
-
-            # Get organisation from the branch
-            organisation = branch.suborganisation.organisation
+            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch),
+            # so the organisation follows from the key's branch.
+            organisation = key_obj.branch.suborganisation.organisation
         else:
             # User authentication
             if not request.user or not request.user.is_authenticated:

@@ -35,7 +35,6 @@ logger = logging.getLogger(__name__)
 from app.permissions import (
     get_branch_from_request,
     user_can_access_branch,
-    get_org_from_user,
     handle_branch_request,
 )
 
@@ -632,32 +631,12 @@ class DocumentFileTokenView(APIView):
                     return Response(
                         {"detail": "Invalid or inactive API key."}, status=403
                     )
-                # If the key is branch-limited, ensure it matches dw.branch
-                if key_obj.branch:
-                    if key_obj.branch != dw.branch:
-                        return Response(
-                            {"detail": "API key not valid for this branch."},
-                            status=403,
-                        )
-                    key_org = key_obj.branch.suborganisation.organisation
-                else:
-                    # Unscoped keys must still match the display website's organisation
-                    key_org = get_org_from_user(getattr(key_obj, "user", None))
-                    if not key_org:
-                        return Response(
-                            {
-                                "detail": "API key is not linked to an organisation and cannot access documents.",
-                            },
-                            status=403,
-                        )
-                    dw_org = dw.branch.suborganisation.organisation
-                    if key_org != dw_org:
-                        return Response(
-                            {
-                                "detail": "API key does not grant access to this organisation.",
-                            },
-                            status=403,
-                        )
+                # API keys are always branch-scoped; ensure it matches dw.branch
+                if key_obj.branch != dw.branch:
+                    return Response(
+                        {"detail": "API key not valid for this branch."},
+                        status=403,
+                    )
             else:
                 if not request.user or not request.user.is_authenticated:
                     return Response({"detail": "Authentication required."}, status=401)

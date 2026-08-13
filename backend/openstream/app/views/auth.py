@@ -82,64 +82,9 @@ class BranchAPIKeyView(APIView):
         )
 
 
-class UserAPIKeyView(APIView):
-    """
-    This view is used for fetching and (optionally) regenerating a user's API key.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, *args, **kwargs):
-        from app.models import SlideshowPlayerAPIKey
-        import uuid
-
-        api_key, created = SlideshowPlayerAPIKey.objects.get_or_create(
-            user=request.user
-        )
-        return Response({"api_key": str(api_key.key)}, status=status.HTTP_200_OK)
-
-    def post(self, request, *args, **kwargs):
-        from app.models import SlideshowPlayerAPIKey
-        import uuid
-
-        api_key, _ = SlideshowPlayerAPIKey.objects.get_or_create(user=request.user)
-        api_key.key = uuid.uuid4()
-        api_key.save()
-        return Response({"api_key": str(api_key.key)}, status=status.HTTP_200_OK)
-
-
 class FrontdeskAPIKey(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         # Return the API key with the property name expected by the frontend
         return Response({"apiKey": settings.FRONTDESK_API_KEY}, status=200)
-
-
-class TokenOrAPIKeyMixin:
-    """
-    Mixin to handle both JWT token and API key authentication
-    """
-
-    def check_auth(self, request):
-        # Check for a Bearer token if available.
-        auth_header = request.headers.get("Authorization")
-        if auth_header and auth_header.startswith("Bearer "):
-            # JWT authentication already handled by DRF
-            if hasattr(request, "user") and request.user.is_authenticated:
-                return request.user
-
-        # Check for X-API-KEY
-        api_key = request.headers.get("X-API-KEY")
-        if api_key:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key, is_active=True
-            ).first()
-            if key_obj:
-                return key_obj
-
-        # Fallback: if request.user is already authenticated.
-        if hasattr(request, "user") and request.user and request.user.is_authenticated:
-            return request.user
-
-        return None

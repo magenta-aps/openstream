@@ -2,29 +2,7 @@
 
 from rest_framework import serializers
 
-from app.models import Organisation, OrganisationAPIAccess, RegisteredSlideTypes
-
-from .organisation import OrganisationSerializer
-
-
-class OrganisationAPIAccessSerializer(serializers.ModelSerializer):
-    organisation = OrganisationSerializer(read_only=True)
-    organisation_id = serializers.PrimaryKeyRelatedField(
-        source="organisation", queryset=Organisation.objects.all(), write_only=True
-    )
-
-    class Meta:
-        model = OrganisationAPIAccess
-        fields = [
-            "id",
-            "organisation",
-            "organisation_id",
-            "api_name",
-            "is_active",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["created_at", "updated_at"]
+from app.models import RegisteredSlideTypes
 
 
 class RegisteredSlideTypesSerializer(serializers.ModelSerializer):

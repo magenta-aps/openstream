@@ -1029,15 +1029,6 @@ class EmergencySlideshow(models.Model):
 ###############################################################################
 
 
-class DocumentCategory(models.Model):
-    """Document-specific category that mirrors frontend documents view."""
-
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
-
-
 class Document(models.Model):
     class FileType(models.TextChoices):
         PDF = "pdf"
