@@ -156,17 +156,16 @@ function formatEventDateTime(event) {
 /**
  * Build the location markup for an event: the venue (an off-site location, or
  * the branch list filtered to the selected libraries), honoring the
- * showLocation toggle. Falls back to the street when the event carries no
+ * showLocation toggle. Falls back to a placeholder when the event carries no
  * venue at all.
  */
 function buildEventLocationMarkup(event, selectedLibrarySet) {
   if (!config.showLocation) return "";
 
   const location =
-    getEventVenue(event, selectedLibrarySet) ||
-    String(event.address?.street || "").trim();
+    getEventVenue(event, selectedLibrarySet) || "Lokation ikke angivet";
 
-  return location ? `<span class="event-location">${location}</span>` : "";
+  return `<span class="event-location">${location}</span>`;
 }
 
 /**
