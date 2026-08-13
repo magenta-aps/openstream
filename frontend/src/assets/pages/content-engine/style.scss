@@ -409,31 +409,6 @@ body {
   justify-content: center;
 }
 
-/* Pin indicator, added to persistent elements by persistElement.js. That module
-   only sets the class, so everything visual lives here. */
-.persistent-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  font-size: 22px;
-  color: $white;
-  background: $black;
-  border: 3px solid $white;
-  box-shadow: 0 3px 8px rgba($black, 0.5);
-  pointer-events: none;
-
-  .material-symbols-outlined {
-    font-variation-settings: "FILL" 1;
-  }
-}
-
 .toolbar-general.disabled {
   pointer-events: none;
 
