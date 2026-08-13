@@ -24,7 +24,6 @@ from app.views.auth import (
     BranchAPIKeyView,
     FrontdeskAPIKey,
     GetUsernameFromTokenView,
-    UserAPIKeyView,
     ValidateTokenView,
 )
 from app.views.collab import (
@@ -156,7 +155,6 @@ urlpatterns = [
     ###############################################################################
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
     path("api/get-username/", GetUsernameFromTokenView.as_view(), name="get-username"),
-    path("api/get-user-api-key/", UserAPIKeyView.as_view(), name="get_user_apikey"),
     path("api/branch-api-key", BranchAPIKeyView.as_view(), name="branch_api_key"),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",

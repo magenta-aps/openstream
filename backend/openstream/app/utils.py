@@ -200,11 +200,6 @@ def get_event_location_additional(event):
     return ""
 
 
-def update_if_minutes_elapsed(minutes, last_update, update_func):
-    if time.time() > last_update + 60 * minutes:
-        update_func()
-
-
 class CacheHandler:
     """
     Helper class that tracks cache timing for individual entries
