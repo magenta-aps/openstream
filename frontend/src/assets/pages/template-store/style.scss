@@ -73,7 +73,6 @@
 
   // Styling for a disabled aspect filter button
   [data-template-aspect-filter] {
-    .btn--disabled-aspect,
     .btn:disabled {
       opacity: 0.6;
       pointer-events: none;

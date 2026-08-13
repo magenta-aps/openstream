@@ -17,11 +17,6 @@
   width: calc(100vw - 18rem);
 }
 
-#aspect-ratio-label {
-  color: #72787b;
-  font-size: 0.75rem;
-}
-
 #sidebar {
   display: flex;
   flex-direction: column;
@@ -38,14 +33,9 @@ body.player-mode {
   overflow: hidden !important;
 }
 
-body.player-mode .left-sidebar,
 body.player-mode #sidebar,
-body.player-mode .top-toolbar,
-body.player-mode .toolbar-container,
 body.player-mode .toolbar-general,
 body.player-mode .top-panel,
-body.player-mode .toolbar-section,
-body.player-mode .sidebar-and-content-container > .left-sidebar,
 body.player-mode .main-content > :not(.slide-canvas),
 body.player-mode .slide-item,
 body.player-mode .content-engine-status-bar,
@@ -167,42 +157,6 @@ body.player-mode .persistent-elements-container {
     font-size: 14px;
   }
 
-  &.os-dropdown-alt {
-    width: auto;
-    align-items: center;
-
-    & .arrow-container {
-      display: flex;
-      flex-direction: column;
-
-      padding-top: 0.375rem;
-      padding-bottom: 0.375rem;
-      padding-right: 0.5rem;
-
-      & .arrow {
-        cursor: pointer;
-      }
-    }
-
-    & .os-dropdown-trigger {
-      justify-content: start;
-      padding: 0.375rem 0.5rem;
-
-      &.os-dropdown-trigger-alt {
-        width: 3rem;
-        padding-right: 0;
-      }
-
-      & > span {
-        display: flex;
-      }
-    }
-
-    & .os-dropdown-alt-input {
-      color: $dark-gray;
-    }
-  }
-
   & .os-dropdown-trigger {
     width: 100%;
     display: flex;
@@ -243,24 +197,6 @@ body.player-mode .persistent-elements-container {
   }
 }
 
-.os-dropdown-coherent {
-  display: flex;
-
-  & > :first-child {
-    border-radius: 3.125rem 0 0 3.125rem;
-  }
-
-  & > :not(:first-child):not(:last-child) {
-    border-radius: 0;
-    border-left: none;
-  }
-
-  & > :last-child {
-    border-radius: 0 3.125rem 3.125rem 0;
-    border-left: none;
-  }
-}
-
 /* Status bar styles and layout adjustments */
 .content-engine-status-bar {
   font-feature-settings: "tnum";
@@ -292,26 +228,11 @@ body.player-mode .persistent-elements-container {
   align-items: center;
 }
 
-.status-bar-grid-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-right: 1rem;
-}
-
 .status-bar-right {
   display: flex;
   align-items: center;
   gap: 2rem;
   justify-content: space-between;
-}
-
-.status-bar-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-  min-width: 0;
 }
 
 // Smart-guides on/off switch. A labelled toggle switch so the state (and that
@@ -341,11 +262,6 @@ body.player-mode .persistent-elements-container {
     height: 1em;
     cursor: pointer;
     flex-shrink: 0;
-  }
-
-  .smart-guides-toggle-icon {
-    font-size: 18px;
-    line-height: 1;
   }
 
   .smart-guides-toggle-text {
@@ -401,23 +317,6 @@ body.player-mode .persistent-elements-container {
   margin-bottom: 0.35rem;
 }
 
-.snap-grid-axis-separator {
-  display: flex;
-  align-items: center;
-  background-color: $white;
-  border-top: 0.5px solid $gray;
-  border-bottom: 0.5px solid $gray;
-  border-right: 0.5px solid $gray;
-  padding: 0 5px;
-  font-size: 12px;
-  color: $darker-gray;
-  user-select: none;
-
-  &.disabled {
-    background-color: $gray;
-  }
-}
-
 .snap-grid-input {
   width: 2rem;
   padding: 0.375rem 0.25rem;
@@ -446,52 +345,10 @@ body.player-mode .persistent-elements-container {
   }
 }
 
-.grid-size-badge {
-  font-weight: 600;
-  border-radius: 4px;
-  padding: 0 8px;
-  font-variant-numeric: tabular-nums;
-}
-
 .main-content {
   padding-bottom: 32px;
 
   /* Account for status bar height */
-}
-
-.saving-icon {
-  animation: spin 0.5s linear;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.hide-scrollbars::-webkit-scrollbar {
-  display: none;
-}
-
-/* Custom bootsstrap class that makes a bootstrap table background color transparent */
-.table-transparent-dark-text {
-  --bs-table-bg: transparent !important;
-  --bs-table-color: $black;
-  --bs-table-striped-color: $black;
-}
-
-.table-transparent-white-text {
-  --bs-table-bg: transparent !important;
-  --bs-table-color: $white;
-  --bs-table-striped-color: $white;
-}
-
-.transparent-table-border {
-  --bs-table-border: transparent;
 }
 
 .overlay {
@@ -525,34 +382,6 @@ body {
   visibility: visible;
 }
 
-.top-toolbar {
-  background: $lightest-gray;
-  border-bottom: 1px solid $light-gray;
-  padding: 4px 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 48px;
-}
-
-.toolbar-section {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-}
-
-/* Sidebar pin icon styling */
-.pin-icon {
-  font-size: 18px;
-
-  /* slightly larger than normal material icon */
-  line-height: 1;
-  vertical-align: middle;
-  color: var(--bs-secondary, #6c757d);
-}
-
 .list-group-item .rank-badge {
   display: inline-block;
   min-width: 1.6rem;
@@ -563,23 +392,8 @@ body {
   border-radius: 0.375rem !important;
 }
 
-.list-group-item .pin-indicator,
-.list-group-item .pin-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.list-group-item .pin-indicator .material-symbols-outlined {
-  font-size: 18px;
-}
-
 .general-settings {
   background-color: $secondary-accent-light;
-}
-
-.add-element-buttons {
-  background-color: $lighter-gray;
 }
 
 .top-options-container {
@@ -588,128 +402,11 @@ body {
   align-items: center;
 }
 
-.top-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 10px 0;
-  color: $black;
-}
-
 .img-container {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.add-icon {
-  font-size: 16px;
-  position: absolute;
-  top: -17px;
-  padding: 0 !important;
-  border-color: rgba($darker-gray, 0.45) !important;
-  left: 37px;
-}
-
-.video-icon {
-  position: relative;
-  right: -10px;
-}
-
-/* Element indicators (top-right icons on slide elements) */
-.element-indicators-wrapper {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  z-index: 1015;
-  pointer-events: none;
-
-  /* don't block interactions */
-}
-
-.element-indicators-wrapper div {
-  box-shadow: none !important;
-}
-
-.element-indicator,
-.persistent-indicator,
-.lock-indicator,
-.blocked-indicator,
-.force-settings-indicator,
-.always-on-top-indicator {
-  /* shared indicator appearance */
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  font-size: 22px;
-  color: $white;
-  background: rgb(0 0 0 / 60%);
-  border: 3px solid $white;
-  pointer-events: none;
-}
-
-/* Per-indicator color / minor variants */
-.lock-indicator {
-  background: #dc3545;
-}
-
-.persistent-indicator {
-  background: #000;
-}
-
-.element-indicators-wrapper .blocked-indicator {
-  background: rgb(0 0 0 / 80%);
-  z-index: 1016;
-
-  /* sits above other indicators */
-}
-
-/* When using the new wrapper, existing indicator classes may have absolute positioning.
-   Ensure they behave as normal flex items when inside the wrapper. */
-.element-indicators-wrapper .lock-indicator,
-.element-indicators-wrapper .blocked-indicator,
-.element-indicators-wrapper .force-settings-indicator,
-.element-indicators-wrapper .always-on-top-indicator,
-.element-indicators-wrapper .persistent-indicator {
-  position: static !important;
-  top: auto !important;
-  right: auto !important;
-  z-index: auto !important;
-  border-radius: 8px !important;
-}
-
-/* Add Elements Section */
-.add-elements {
-  flex-grow: 1;
-  justify-content: flex-end;
-  padding-right: 8px;
-}
-
-.toolbar-btn {
-  padding: 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  width: 32px;
-}
-
-.toolbar-btn i.material-symbols-outlined {
-  font-size: 20px;
-  color: $darkest-gray;
 }
 
 .toolbar-general.disabled {
@@ -820,43 +517,12 @@ body {
   visibility: hidden;
 }
 
-/* New CSS for the media change button (used by images, videos, and embedded websites) */
-.media-change-btn {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 101;
-
-  /* make sure it sits on top of the element */
-  background-color: rgba($black, 0.5);
-  color: $white;
-  border: none;
-  padding: 4px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-  display: none;
-
-  /* hidden by default */
-}
-
 .slide-details {
   width: 100%;
   flex-wrap: wrap;
 }
 
 /* ---------------- Global Layout ---------------- */
-.container-flex {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-
-.left-sidebar {
-  /* Overflow over the status bar with force */
-  height: calc(100% + 32px);
-  display: flex;
-  flex-direction: column;
-}
 
 * {
   box-sizing: border-box;
@@ -864,16 +530,6 @@ body {
 
 span {
   vertical-align: middle;
-}
-
-#js-editor #css-editor #html-editor {
-  min-width: 200px;
-}
-
-.demo-options h5 {
-  margin: 0;
-  position: relative;
-  top: -15px;
 }
 
 .slide-item {
@@ -934,8 +590,6 @@ span {
 }
 
 /* Ensure flex children can shrink properly */
-.container-flex,
-.container-flex > .main-content,
 .slide-canvas {
   min-height: 0;
 }
@@ -956,11 +610,6 @@ span {
   width: 100%;
   align-items: center;
   overflow: auto hidden;
-}
-
-.top-option {
-  cursor: pointer;
-  text-align: center;
 }
 
 /* Compact the top bar's add-element controls when the top menu itself gets
@@ -1018,26 +667,6 @@ span {
   margin-top: 0.5rem;
 }
 
-.top-option-utils {
-  cursor: pointer;
-  width: 120px;
-  height: 90%;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.top-option-utils button {
-  width: 70%;
-  margin: auto;
-}
-
-.top-option:hover {
-  scale: 1.02;
-  background-color: rgba($neutral-blue-light, 0.09);
-}
-
 .slide-name {
   overflow-wrap: break-word;
   word-break: break-all;
@@ -1049,59 +678,12 @@ span {
   color: #1a1a1a;
 }
 
-.top-option .img-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-#unifiedTemplatePreviewModal .modal-dialog {
-  max-width: none;
-}
-
-/* Icon styling */
-.top-option .img-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-sizing: border-box;
-}
-
-.link-change-btn {
-  left: auto;
-  right: 0;
-}
-
-/* Vertical divider */
-.divider-vertical {
-  width: 1px;
-  height: 100%;
-  background-color: $gray;
-  margin: 0 4px;
-}
-
 .element-type-toolbar {
   height: auto;
 }
 
 .element-type-toolbar span {
   vertical-align: center;
-}
-
-.toolbar-container {
-  width: 100%;
-  height: 100%;
-  background-color: $light-gray !important;
-  margin: auto;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-#toolbar-general-container {
-  background-color: $lighter-gray;
-  height: 45px;
-  overflow-x: auto;
-  overflow-y: hidden !important;
 }
 
 .toolbar-general {
@@ -1121,23 +703,9 @@ span {
   cursor: pointer;
 }
 
-#muteLabel {
-  display: none;
-  font-size: 0.9em;
-  margin-left: 10px;
-  user-select: none;
-}
-
 .ProseMirror-focused {
   cursor: text;
   outline: none;
-}
-
-.selected-element-options {
-  height: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 
 .tiptap-toolbar button {
@@ -1534,13 +1102,6 @@ select.slide-bg-select {
   -webkit-overflow-scrolling: touch;
 }
 
-.element-indicators-wrapper i {
-  color: inherit;
-  background: inherit;
-  padding: inherit;
-  border-bottom-width: inherit;
-}
-
 #slide-elements-list .list-group-item {
   position: relative;
   display: flex;
@@ -1692,20 +1253,6 @@ select.slide-bg-select {
   }
 }
 
-/* Settings button in sidebar */
-.element-settings-btn {
-  color: $darker-gray;
-  text-decoration: none;
-
-  &:hover {
-    color: $secondary;
-  }
-
-  .material-symbols-outlined {
-    font-size: 18px;
-  }
-}
-
 /* Visibility toggle button in sidebar */
 .visibility-toggle-btn {
   color: $darker-gray;
@@ -1738,60 +1285,6 @@ select.slide-bg-select {
     &:hover {
       color: darken($warning, 10%);
       background: rgba($warning, 0.2);
-    }
-  }
-}
-
-/* Settings popover */
-.element-settings-popover {
-  position: fixed;
-  z-index: 100000;
-  width: 300px;
-  background: $white;
-  border: 1px solid $light-gray;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba($black, 0.15);
-  display: none;
-
-  .popover-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid $light-gray;
-
-    strong {
-      font-size: 0.9rem;
-      color: $darkest-gray;
-    }
-
-    .popover-close-btn {
-      color: $darker-gray;
-      text-decoration: none;
-
-      &:hover {
-        color: $darkest-gray;
-      }
-
-      .material-symbols-outlined {
-        font-size: 20px;
-      }
-    }
-  }
-
-  .popover-body {
-    padding: 12px 16px;
-  }
-
-  .setting-item {
-    .form-check-label {
-      font-size: 0.875rem;
-      cursor: pointer;
-      margin-bottom: 2px;
-    }
-
-    .text-muted {
-      line-height: 1.3;
     }
   }
 }
@@ -2321,17 +1814,6 @@ $grid-overlay-z: 900;
   }
 }
 
-.color-palette-popover {
-  /* Bootstrap popover border-radius */
-  width: 250px;
-
-  /* Set a fixed width or max-width */
-  max-height: 300px;
-
-  /* Allow scrolling */
-  overflow: hidden auto;
-}
-
 #fileTypeName {
   vertical-align: baseline;
 }
@@ -2391,66 +1873,6 @@ $grid-overlay-z: 900;
   color: $darker-gray;
 }
 
-/* Custom border popover styles */
-.border-popover {
-  position: absolute;
-  border: 1px solid $gray;
-  background: $white;
-  padding: 10px;
-  z-index: 10000;
-  box-shadow: 0 2px 6px rgba($black, 0.2);
-  border-radius: 4px;
-  width: 220px;
-}
-
-.border-popover .color-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 30px);
-  gap: 5px;
-  margin-bottom: 10px;
-}
-
-.border-popover .color-grid div {
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-  border: 1px solid $gray;
-}
-
-.border-popover .thickness-input {
-  margin-bottom: 10px;
-}
-
-.border-popover button {
-  margin-right: 5px;
-  margin-top: 5px;
-}
-
-/* Table popover styles */
-.table-popover {
-  background-color: $white;
-  border: 1px solid rgba($black, 0.175);
-  border-radius: 0.375rem;
-  box-shadow: 0 0.5rem 1rem rgba($black, 0.15);
-  font-size: 0.875rem;
-}
-
-.table-popover h6 {
-  margin: 0;
-  font-weight: 600;
-  color: $black;
-}
-
-.table-popover .form-label {
-  margin-bottom: 0.25rem;
-  color: $darkest-gray;
-}
-
-.table-popover .form-control,
-.table-popover .form-select {
-  font-size: 0.875rem;
-}
-
 .form-select {
   min-width: 4rem;
   text-overflow: ellipsis;
@@ -2458,17 +1880,6 @@ $grid-overlay-z: 900;
 
 .tiptap-font-family-select {
   min-width: 6rem;
-}
-
-.table-popover .form-check-label {
-  font-size: 0.875rem;
-  color: $darkest-gray;
-}
-
-.table-popover .form-control-color {
-  width: 100%;
-  height: 40px;
-  padding: 0.25rem;
 }
 
 /* Hide scrollbars for all elements inside a slide */
@@ -2587,35 +1998,9 @@ $grid-overlay-z: 900;
   opacity: 0.7;
 }
 
-.image-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .image-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
-}
-
-.video-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
 }
 
 .video-toolbar label {
@@ -2623,45 +2008,14 @@ $grid-overlay-z: 900;
   margin-bottom: 0;
 }
 
-.website-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .website-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
 }
 
-.shape-element-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .shape-element-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
-}
-
-.toolbar-container {
-  background-color: $lighter-gray;
-  height: 45px !important;
 }
 
 .resolution-option.active {
@@ -2833,10 +2187,6 @@ $grid-overlay-z: 900;
   text-transform: none;
 }
 
-.element-toolbar-name {
-  height: 100%;
-}
-
 #unifiedTemplatePreview {
   flex: 1;
   height: 100%;
@@ -2844,16 +2194,6 @@ $grid-overlay-z: 900;
 
 #templateSlideSection {
   display: block;
-}
-
-#img-align-left-btn,
-#video-align-left-btn {
-  transform: rotate(270deg);
-}
-
-#img-align-right-btn,
-#video-align-right-btn {
-  transform: rotate(90deg);
 }
 
 #template-list-table {
@@ -2972,35 +2312,9 @@ $grid-overlay-z: 900;
   box-shadow: 0 1px 3px rgba($black, 0.1);
 }
 
-#imageGrid .image-box .checkerboard-bg {
-  flex-grow: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.checkerboard-bg img,
-.checkerboard-bg video {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-#slide-background-options,
-#undo-redo-text,
-#last-changed-text,
-.content-engine-info-text,
-#slideshow-mode-text {
+#slide-background-options {
   color: $darker-gray;
   font-size: 0.75rem;
-}
-
-#slideshow-mode-text {
-  display: none;
 }
 
 #addSlideBtn span {
@@ -3023,10 +2337,6 @@ $grid-overlay-z: 900;
   flex-shrink: 0;
 }
 
-#aspect-ratio-label {
-  display: none;
-}
-
 #slideshow-name {
   font-weight: 600;
   color: $secondary;
@@ -3039,10 +2349,6 @@ $grid-overlay-z: 900;
 
 #add-elements-container i {
   color: $secondary;
-}
-
-#change-slideshow-btn {
-  font-weight: $font-weight-bold;
 }
 
 /* Ensure all tables in the content engine have zero margin to override Bootstrap's default */
@@ -3088,17 +2394,6 @@ $grid-overlay-z: 900;
   box-shadow: 0 0 0 0.2rem rgba($secondary, 0.35) !important;
 }
 
-/* Lock indicator: position + any small overrides (shared appearance in base class) */
-.lock-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  border-radius: 50%;
-
-  /* keep circular lock for better affordance */
-}
-
 /* Locked element visual styling */
 .slide-element.is-locked:hover {
   opacity: 0.8;
@@ -3109,117 +2404,13 @@ $grid-overlay-z: 900;
   display: none !important;
 }
 
-/* Placeholder element styling for better visual separation */
-.slide-element.placeholder-element {
-  /* Add a subtle inset margin to create visual separation between adjacent placeholders */
-  box-sizing: border-box;
-}
-
-/* Blocked selection indicator (when element disallows user interactions) */
-.blocked-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  background: #6c757d;
-
-  /* match neutral gray used in JS */
-  box-shadow: 0 3px 8px rgb(0 0 0 / 50%);
-}
-
-/* If the element is also persistent, move the blocked indicator left so it doesn't overlap the pin */
-.slide-element.is-persistent .blocked-indicator {
-  right: 56px;
-}
-
 /* Slightly dim blocked elements on hover to hint non-interactivity */
 .slide-element.is-selection-blocked:hover {
   opacity: 0.9;
 }
 
-/* Indicator for elements whose settings are forced in templates (non-changeable by template users) */
-.force-settings-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  font-size: 20px;
-  background: $secondary;
-
-  /* use secondary theme color */
-}
-
-/* When element is persistent, offset the force-settings indicator to avoid overlap */
-.slide-element.is-persistent .force-settings-indicator {
-  right: 56px;
-}
-
-/* If element is locked too, move further left */
-.slide-element.is-locked .force-settings-indicator {
-  right: 104px;
-}
-
-/* Always-on-top indicator (shows that element is top-most) */
-.always-on-top-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  font-size: 20px;
-  background: $neutral-blue;
-
-  /* choose a distinct but consistent color */
-}
-
-/* Offsetting handled in JS to prevent complicated combinatorial CSS rules */
-
-.slide-element.placeholder-element > div {
-  /* The inner wrapper already has margin: 4px from JS,
-     but we'll add some additional styling for better visual separation */
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.slide-element.placeholder-element:hover > div {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba($black, 0.15);
-  border-color: $neutral-blue;
-  background-color: $lightest-gray;
-}
-
-/* When placeholder is selected, make it more prominent */
-.slide-element.placeholder-element.selected > div {
-  border-color: $neutral-blue;
-  background-color: $lightest-gray;
-  box-shadow: 0 0 0 3px rgba($neutral-blue, 0.25);
-}
-
-/* Ensure placeholders maintain visual separation even when grid cells are adjacent */
-.grid-container
-  .slide-element.placeholder-element
-  + .slide-element.placeholder-element {
-  /* Add extra visual separation for adjacent placeholders */
-  position: relative;
-}
-
-/* Add subtle animation to placeholder elements */
-.slide-element.placeholder-element > div {
-  animation: placeholder-pulse 3s ease-in-out infinite;
-}
-
 .slide-element.placeholder {
   background-color: transparent !important;
-}
-
-@keyframes placeholder-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.85;
-  }
 }
 
 /* Search Input */
@@ -3330,12 +2521,6 @@ $grid-overlay-z: 900;
   flex-direction: column;
 }
 
-.mask-toolbar-summary {
-  min-width: 8rem;
-  display: inline-flex;
-  align-items: center;
-}
-
 .mask-element {
   width: 100%;
   height: 100%;
@@ -3386,137 +2571,6 @@ $grid-overlay-z: 900;
   margin-top: 1.5rem;
   margin-bottom: 1.5rem;
 }
-.template-filter-panel {
-  margin-top: 1rem;
-  font-size: 0.9rem;
-}
-
-.template-filter-panel__wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0 1rem 1rem;
-}
-
-.template-filter-panel__row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.template-filter-panel__sort {
-  min-width: 10.5rem;
-}
-
-.template-filter-panel__clear {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.5rem;
-  font-size: 0.75rem;
-  color: $dark-gray;
-}
-
-#templateFilterPanelFilterContainer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-#templateFilterPanelSearchContainer {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  position: relative;
-}
-#templateFilterSearch {
-  width: 100%;
-  padding-left: 1.75rem;
-  font-size: 0.9rem;
-}
-
-#templateFilterSearchIcon {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.5rem;
-  font-size: 17px;
-}
-
-.template-filter-panel__popover-trigger {
-  anchor-name: --filter-anchor;
-  padding: 0.5rem 0.25rem;
-}
-
-.template-filter-panel__popover-content {
-  anchor-name: --filter-anchor;
-  position-anchor: --filter-anchor;
-  width: 16rem;
-  padding: 0.5rem 1rem;
-  background-color: #fff;
-  border: 1px solid $gray;
-  border-radius: 0.25rem;
-  box-shadow: 1px 1px 10px 0 rgb(0, 0, 0, 0.2);
-}
-
-.template-filter-panel__toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-}
-
-.template-filter-panel__options {
-  max-height: 180px;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem;
-}
-
-.template-filter-checkbox + .template-filter-checkbox {
-  margin-top: 0.25rem;
-}
-
-.template-filter-checkbox .form-check-label {
-  font-size: 0.85rem;
-}
-
-.template-filter-panel__chips-container {
-  flex-wrap: wrap;
-  line-height: 1rem;
-}
-
-.template-filter-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 400;
-  border-radius: 0.25rem;
-  border: none;
-  background-color: $secondary-accent-hover;
-  color: $darkest-gray;
-
-  /* changes icon size */
-  & i {
-    font-size: 14px;
-  }
-}
-
-.template-filter-chip .btn-close {
-  width: 0.4rem;
-  height: 0.4rem;
-}
-
-.template-filter-panel__reset {
-  white-space: nowrap;
-  color: $darkest-gray;
-
-  &:hover {
-    color: $black;
-  }
-}
-
-#templateFilterPanelChipReset {
-  font-size: 0.85rem;
-}
 
 .template-filter-empty {
   padding: 1rem;
@@ -3527,22 +2581,6 @@ $grid-overlay-z: 900;
 
 .template-filter-empty button {
   margin-top: 0.5rem;
-}
-
-@media (max-width: 1400px) {
-  .template-filter-panel__row {
-    flex-direction: column;
-  }
-
-  .template-filter-panel__sort {
-    min-width: auto;
-  }
-}
-
-#templateFilterPanelSlideCount {
-  font-size: 0.85rem;
-  color: $darkest-gray;
-  margin: 0;
 }
 
 /* Unified slide modal layout */

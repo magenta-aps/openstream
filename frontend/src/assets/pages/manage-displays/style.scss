@@ -79,22 +79,6 @@
   height: 100%;
 }
 
-.content-area {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-
-  td {
-    background-color: $white;
-  }
-
-  th {
-    background-color: $light-gray;
-    padding: 0.1rem;
-  }
-}
-
 td a {
   font-weight: bold;
 }
@@ -322,11 +306,6 @@ a {
 }
 
 /* ========== Utility Classes ========== */
-.toggle-check-all {
-  cursor: pointer;
-  margin-left: 10px;
-  margin-right: -3px;
-}
 
 .notification-text {
   display: none;
@@ -349,16 +328,6 @@ a {
 
 .hidden-container {
   display: none;
-}
-
-.delete-btn {
-  border-color: $error-red;
-  color: $error-red;
-
-  &:hover {
-    background-color: $error-red;
-    color: $white;
-  }
 }
 
 /* ========== List View Styles ========== */

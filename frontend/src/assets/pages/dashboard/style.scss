@@ -1,12 +1,5 @@
 @use "../../scss/colors" as *;
-
-.info-box {
-  height: 135px;
-}
-
-#welcome-message {
-  font-family: "Lucida Sans Unicode", serif;
-}
+@use "../../scss/font-family" as *;
 
 /* Simplified Dashboard styles moved from the template */
 .dashboard-container {
@@ -14,18 +7,10 @@
   background-color: $secondary-accent;
 }
 
-.dashboard-title {
-  color: $secondary;
-}
-
 .dashboard-content-wrapper {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.dashboard-section-header {
-  font-weight: 400;
 }
 
 /* Layout: main + sidebar */
@@ -41,11 +26,6 @@
   padding-top: 1.5rem;
   background-color: $secondary-accent-hover;
   overflow: auto;
-}
-
-/* Make dashboard title slightly bolder */
-.dashboard-title {
-  font-weight: 600;
 }
 
 /* Top row: two equal columns */
@@ -93,7 +73,7 @@
 
 .dashboard-body-text {
   color: $black;
-  font-family: Figtree;
+  font-family: $font-family-base;
   font-size: 0.9rem;
   font-weight: 400;
   line-height: 1.3125rem;
@@ -271,13 +251,6 @@
 .btn-text {
   font-size: 0.9rem;
   font-weight: 400;
-}
-
-.icon-btn {
-  background: transparent;
-  border: none;
-  padding: 0.25rem;
-  cursor: pointer;
 }
 
 /* Now playing more badge & popover */

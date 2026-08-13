@@ -146,8 +146,7 @@ body {
 
 .event-date,
 .event-location,
-.event-address,
-.event-tags {
+.event-address {
   font-size: 2.5rem;
 }
 
@@ -222,12 +221,6 @@ body {
   padding: 0; /* left padding already provided by .col-info; avoid double-padding */
 }
 
-/* If the QR were ever positioned absolutely (older layouts), provide a helper to inset it 2rem from sides */
-.event-qr--inset {
-  right: 2rem;
-  left: 2rem;
-}
-
 /* Ensure QR code backgrounds are transparent (some QR libraries render white canvas by default) */
 #carouselContainer .event-qr,
 #carouselContainer .event-qr canvas,
@@ -267,19 +260,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap; /* prevent wrapping so ellipsis appears */
-}
-
-/* Multi-line clamp for block-level text inside the .vertical-layout-text container */
-.vertical-layout-text .clamp-multiline {
-  display: box; /* necessary for webkit line clamp */
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3; /* adjust lines as needed */
-  line-clamp: 3;
-  -ms-overflow-style: none;
-  overflow: hidden;
-
-  /* ensure block-level element can wrap lines for clamping */
-  white-space: normal;
 }
 
 .vertical-layout-qr {

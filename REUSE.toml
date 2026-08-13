@@ -5,6 +5,11 @@ version = 1
 SPDX-PackageName = "OpenStream"
 SPDX-PackageSupplier = "Magenta ApS <info@magenta.dk>"
 
+# Font globs (**.ttf/**.woff/**.woff2) were removed deliberately: they declared
+# every font as Magenta-copyright AGPL-3.0, which was untrue for the OFL-1.1
+# Google fonts committed here. Fonts now come from npm, where each package
+# carries its own licence. Don't re-add the globs — a committed font binary
+# should fail `reuse lint` so its real licence and author get declared.
 [[annotations]]
 path = [
     "**poetry.lock",
@@ -21,10 +26,7 @@ path = [
     "**.xlsx",
     "**.mp4",
     "**.env",
-    "**.jpg",
-    "**.woff",
-    "**.ttf",
-    "**.woff2"
+    "**.jpg"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"

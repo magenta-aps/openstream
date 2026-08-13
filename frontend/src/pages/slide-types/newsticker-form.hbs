@@ -7,7 +7,7 @@
                 <div class="form-check ms-3">
                     <input type="checkbox" name="showNews-input" id="showNews-input" class="form-check-input" checked />
                     <label for="showNews-input" class="form-check-label ">
-                        <i class="fas fa-newspaper"></i>{% trans "Include News" %}
+                        {% trans "Include News" %}
                     </label>
                 </div>
 
@@ -17,7 +17,7 @@
                     <input type="checkbox" name="showClock-input" id="showClock-input" class="form-check-input"
                         checked />
                     <label for="showClock-input" class="form-check-label ">
-                        <i class="fas fa-clock"></i>{% trans "Include Clock" %}
+                        {% trans "Include Clock" %}
                     </label>
                 </div>
 
@@ -27,7 +27,7 @@
                     <input type="checkbox" name="showWeather-input" id="showWeather-input" class="form-check-input"
                         checked />
                     <label for="showWeather-input" class="form-check-label">
-                        <i class="fas fa-cloud-sun "></i>{% trans "Include Weather" %}
+                        {% trans "Include Weather" %}
                     </label>
                 </div>
 
@@ -36,7 +36,7 @@
                 <div class="form-check ms-3">
                     <input type="checkbox" name="lightMode-input" id="lightMode-input" class="form-check-input" />
                     <label for="lightMode-input" class="form-check-label">
-                        <i class="fas fa-sun"></i>Light Mode
+                        Light Mode
                     </label>
                 </div>
             </div>
@@ -76,7 +76,6 @@
 
         <!-- Info Section -->
         <div class="alert alert-info bg-secondary-accent-lighter border-gray mb-4" role="alert">
-            <i class="fas fa-info-circle me-2"></i>
             <strong>{% trans "Note:" %}</strong>
             {% trans "The ticker will appear at the bottom of your display and scroll continuously. You can move it by dragging it to your desired position." %}
         </div>
