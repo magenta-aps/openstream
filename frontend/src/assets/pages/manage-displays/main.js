@@ -74,6 +74,12 @@ const combineToggleCreate = document.getElementById("combineWithDefaultToggle");
 const combineToggleEdit = document.getElementById(
   "editCombineWithDefaultToggle",
 );
+const combineToggleRecurringCreate = document.getElementById(
+  "recurringCombineWithDefaultToggle",
+);
+const combineToggleRecurringEdit = document.getElementById(
+  "editRecurringCombineWithDefaultToggle",
+);
 
 const combineInputMappings = [
   {
@@ -87,6 +93,18 @@ const combineInputMappings = [
     slideDropdownId: "editScheduledSlideshowSelect",
     groupDropdownId: "editScheduledGroup",
     toggleWarningContainerId: "toggleWarningEdit",
+  },
+  {
+    toggleInput: combineToggleRecurringCreate,
+    slideDropdownId: "recurringScheduledSlideshowSelect",
+    groupDropdownId: "recurringScheduledGroup",
+    toggleWarningContainerId: "recurringToggleWarningCreate",
+  },
+  {
+    toggleInput: combineToggleRecurringEdit,
+    slideDropdownId: "editRecurringScheduledSlideshowSelect",
+    groupDropdownId: "editRecurringScheduledGroup",
+    toggleWarningContainerId: "editRecurringToggleWarning",
   },
 ];
 
@@ -4094,6 +4112,7 @@ function openAddRecurringScheduledModal() {
   // Default the timezone picker to the manager's current timezone.
   populateTimezoneSelect(document.getElementById("recurringTimezone"));
 
+  syncDefaultToggleAndGroup();
   addRecurringScheduledModal.show();
 }
 
@@ -4252,6 +4271,7 @@ function openEditRecurringScheduledModal(recurringId) {
     }
   }
 
+  syncDefaultToggleAndGroup();
   editRecurringScheduledModal.show();
 }
 
