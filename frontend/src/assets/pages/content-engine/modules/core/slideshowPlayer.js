@@ -37,10 +37,6 @@ export async function playSlideshow(showInfoBox = true) {
   // Kick off caching in the background so playback can start immediately
   void videoCacheManager.preCacheVideos(store.slides);
 
-  document.querySelectorAll(".persistent-indicator").forEach((el) => {
-    el.style.visibility = "hidden";
-  });
-
   renderHooks.hideResizeHandles();
   renderHooks.hideElementToolbars();
 
@@ -109,9 +105,6 @@ export async function playSlideshow(showInfoBox = true) {
             true,
           );
           slideshowRunning = false;
-          document.querySelectorAll(".persistent-indicator").forEach((el) => {
-            el.style.visibility = "visible";
-          });
           res();
         },
         { once: true },

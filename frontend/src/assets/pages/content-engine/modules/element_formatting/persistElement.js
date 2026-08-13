@@ -1,5 +1,4 @@
 import { store } from "../core/slideStore.js";
-import { queryParams } from "../../../../utils/utils.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -36,7 +35,6 @@ function pinElement() {
   // Update element visual state
   if (store.selectedElement) {
     store.selectedElement.classList.add("is-persistent");
-    addPersistentIndicator(store.selectedElement);
   }
 
   // Re-render all slides to show the element everywhere
@@ -61,11 +59,10 @@ function unpinElement() {
     toolbar.style.visibility = "hidden";
   }
 
-  if (
-    store.slides[currentSlideIndex].elements.some((el) => el.id === element.id)
-  ) {
-    store.selectedElement.querySelector(".persistent-indicator").remove();
-  } else {
+  const isOriginSlide = store.slides[currentSlideIndex].elements.some(
+    (el) => el.id === element.id,
+  );
+  if (!isOriginSlide) {
     store.selectedElement.remove();
   }
 
@@ -139,24 +136,6 @@ function updatePersistButtonState(button, isPersistent) {
       gettext("Pin this element to appear on all slides."),
     );
   }
-}
-
-function addPersistentIndicator(element) {
-  // Check if indicator already exists
-  if (element.querySelector(".persistent-indicator")) {
-    return;
-  }
-
-  // Only add in editor mode
-  if (queryParams.mode !== "edit" && queryParams.mode !== "template_editor") {
-    return;
-  }
-
-  const persistentIndicator = document.createElement("div");
-  persistentIndicator.className = "persistent-indicator";
-  persistentIndicator.innerHTML =
-    '<span class="material-symbols-outlined">push_pin</span>';
-  element.appendChild(persistentIndicator);
 }
 
 // Export the update function so it can be called when elements are selected
