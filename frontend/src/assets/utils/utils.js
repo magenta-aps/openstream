@@ -24,6 +24,16 @@ for (const [key, value] of urlSearchParams.entries()) {
   queryParams[key] = value;
 }
 
+/**
+ * All values for each query parameter, for lists whose entries may contain a
+ * comma and therefore cannot be sent as a single comma-joined string.
+ * `queryParams` keeps only the last value of a repeated parameter.
+ */
+export const queryParamsAll = {};
+for (const key of urlSearchParams.keys()) {
+  queryParamsAll[key] = urlSearchParams.getAll(key);
+}
+
 // The page slug, i.e. the last path segment — the settings-area segment
 // (global-settings/ | suborg-settings/) sits before it and is read via
 // settingsScope above.

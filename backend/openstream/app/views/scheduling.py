@@ -37,7 +37,6 @@ from app.permissions import (
 from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
-
 # Serializer contexts that make the active-content endpoints emit each
 # slideshow's *published* snapshot (what screens render) instead of the live
 # working copy. Shared by both active-content views below so they stay in sync;
