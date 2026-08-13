@@ -11,15 +11,9 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from app.models import (
-    OrganisationAPIAccess,
-    SlideshowPlayerAPIKey,
-)
-
-logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    check_api_access,
+    authorise_integration_request,
 )
 from app.utils import (
     _normalize_text,
@@ -44,6 +38,8 @@ from app.services import (
     fetch_ics_data,
     expand_ics_events,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class DDFProxyAPIView(APIView):
@@ -533,12 +529,10 @@ class SpeedAdminDataAPIView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        # Check if user's organisation has access to SpeedAdmin API
-        if not check_api_access(request.user, "speedadmin"):
-            return Response(
-                {"error": "Your organisation does not have access to SpeedAdmin API"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        # Allow X-API-KEY auth or regular user-based auth for SpeedAdmin access.
+        auth_error = authorise_integration_request(request, "speedadmin")
+        if auth_error:
+            return auth_error
 
         school_name = request.query_params.get("school_name")
         if not school_name:
@@ -574,12 +568,10 @@ class SpeedAdminSchoolsAPIView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        # Check if user's organisation has access to SpeedAdmin API
-        if not check_api_access(request.user, "speedadmin"):
-            return Response(
-                {"error": "Your organisation does not have access to SpeedAdmin API"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        # Allow X-API-KEY auth or regular user-based auth for SpeedAdmin access.
+        auth_error = authorise_integration_request(request, "speedadmin")
+        if auth_error:
+            return auth_error
 
         # Cache key
         cache_key = "speedadmin_data"
@@ -602,34 +594,9 @@ class WinKASLocationsAPIView(APIView):
 
     def get(self, request):
         # Allow either X-API-KEY auth or regular user-based auth.
-        api_key_value = request.headers.get("X-API-KEY")
-
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch)
-            org = key_obj.branch.suborganisation.organisation
-
-            # Finally check organisation access for WinKAS
-            if not OrganisationAPIAccess.objects.filter(
-                organisation=org, api_name="winkas", is_active=True
-            ).exists():
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=403,
-                )
-
-        else:
-            # user-based check
-            if not check_api_access(request.user, "winkas"):
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "winkas")
+        if auth_error:
+            return auth_error
 
         try:
             return Response(
@@ -649,30 +616,9 @@ class WinKASBookingsAPIView(APIView):
 
     def get(self, request):
         # Allow X-API-KEY auth or regular user-based auth for WinKAS access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = key_obj.branch.suborganisation.organisation
-
-            if not OrganisationAPIAccess.objects.filter(
-                organisation=org, api_name="winkas", is_active=True
-            ).exists():
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "winkas"):
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "winkas")
+        if auth_error:
+            return auth_error
 
         location = request.query_params.get("location")
         sub_locations = request.query_params.get("sub_locations")
@@ -707,30 +653,9 @@ class KMDDataAPIView(APIView):
 
     def post(self, request):
         # Allow X-API-KEY auth or regular user-based auth for KMD access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = key_obj.branch.suborganisation.organisation
-
-            if not OrganisationAPIAccess.objects.filter(
-                organisation=org, api_name="kmd", is_active=True
-            ).exists():
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "kmd"):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "kmd")
+        if auth_error:
+            return auth_error
 
         try:
             body = json.loads(request.body)
@@ -802,30 +727,9 @@ class KMDLocationsAPIView(APIView):
 
     def get(self, request):
         # Allow X-API-KEY auth or regular user-based auth for KMD access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = key_obj.branch.suborganisation.organisation
-
-            if not OrganisationAPIAccess.objects.filter(
-                organisation=org, api_name="kmd", is_active=True
-            ).exists():
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "kmd"):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "kmd")
+        if auth_error:
+            return auth_error
 
         return Response(kmd_location_names)
 

@@ -1,5 +1,6 @@
 import secrets
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework.permissions import BasePermission
@@ -19,11 +20,18 @@ def user_is_super_admin(user):
     return OrganisationMembership.objects.filter(user=user, role="super_admin").exists()
 
 
-def get_org_from_user(user):
-    membership = OrganisationMembership.objects.filter(user=user).first()
-    if membership:
-        return membership.organisation
-    return None
+def get_orgs_from_user(user):
+    """
+    Every organisation the user holds a membership in.
+
+    A user may be a member of more than one organisation, so this returns a
+    queryset rather than picking one arbitrarily.
+
+    Reading `organisation` alone is sufficient: OrganisationMembership.save()
+    runs full_clean(), which requires an organisation on every role except
+    super_admin, so suborg- and branch-scoped rows carry it too.
+    """
+    return Organisation.objects.filter(memberships__user=user).distinct()
 
 
 def user_is_admin_in_org(user, org):
@@ -161,8 +169,12 @@ def get_branch_from_request(request):
 
 def check_api_access(user, api_name):
     """
-    Check if user's organisation has access to the specified API.
+    Check if any organisation the user belongs to has access to the specified API.
     Returns True if access is granted, False otherwise.
+
+    The integration endpoints guarded by this check are not org-scoped — they
+    return the whole third-party dataset — so a user is entitled to the
+    integration if any of their organisations has it enabled.
 
     Args:
         user: The user making the request
@@ -171,19 +183,75 @@ def check_api_access(user, api_name):
     Returns:
         bool: True if access is granted, False otherwise
     """
+    # The integration views are AllowAny, so unauthenticated requests reach
+    # this with an AnonymousUser, which cannot be used in a membership lookup.
+    if not (user and user.is_authenticated):
+        return False
+
     # Super admin always has access
     if user_is_super_admin(user):
         return True
 
-    # Get user's organisation
-    org = get_org_from_user(user)
-    if not org:
-        return False
-
-    # Check if organisation has active access to the API
     return OrganisationAPIAccess.objects.filter(
-        organisation=org, api_name=api_name, is_active=True
+        organisation__in=get_orgs_from_user(user),
+        api_name=api_name,
+        is_active=True,
     ).exists()
+
+
+INTEGRATION_DISPLAY_NAMES = {
+    "kmd": "KMD",
+    "speedadmin": "SpeedAdmin",
+    "winkas": "WinKAS",
+}
+
+
+def authorise_integration_request(request, api_name):
+    """
+    Authorise a request for the third-party integration `api_name`.
+
+    Accepts either a branch-scoped X-API-KEY (used by the slideshow players,
+    which have no user) or an authenticated user. Either way access requires an
+    active OrganisationAPIAccess row for the resolved organisation.
+
+    Args:
+        request: The DRF request object
+        api_name: The API name to check (e.g. 'winkas', 'kmd', 'speedadmin')
+
+    Returns:
+        Response or None: an error Response if access is denied, None if allowed
+    """
+    label = INTEGRATION_DISPLAY_NAMES.get(api_name, api_name)
+    no_access = Response(
+        {"error": f"Your organisation does not have access to {label} API"},
+        status=403,
+    )
+
+    api_key_value = request.headers.get("X-API-KEY")
+    if api_key_value:
+        invalid_key = Response({"error": "Invalid or inactive API key."}, status=403)
+        try:
+            key_obj = SlideshowPlayerAPIKey.objects.filter(
+                key=api_key_value, is_active=True
+            ).first()
+        except (DjangoValidationError, ValueError):
+            # `key` is a UUIDField, so a malformed header can never match.
+            return invalid_key
+        if not key_obj:
+            return invalid_key
+
+        # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch)
+        org = key_obj.branch.suborganisation.organisation
+        if not OrganisationAPIAccess.objects.filter(
+            organisation=org, api_name=api_name, is_active=True
+        ).exists():
+            return no_access
+        return None
+
+    if not check_api_access(request.user, api_name):
+        return no_access
+
+    return None
 
 
 def get_organisation_from_identifier(identifier):
