@@ -65,6 +65,60 @@ def user_can_manage_suborg(user, suborg):
     return False
 
 
+def user_can_access_suborg(user, suborg):
+    """
+    Returns True if 'user' holds a membership at or under the suborganisation.
+
+    The suborg-level analogue of user_can_access_branch, and wider than
+    user_can_manage_suborg: on top of super_admin, org_admin and suborg_admin it
+    admits branch-scoped members (branch_admin, employee) of any branch in the
+    suborganisation. Its caller today is template reads — branch members build
+    content from the suborg's templates — but the rule itself is about scope,
+    not about templates.
+    """
+    if user_can_manage_suborg(user, suborg):
+        return True
+
+    return OrganisationMembership.objects.filter(
+        user=user, branch__suborganisation=suborg
+    ).exists()
+
+
+def user_can_read_org_templates(user, org):
+    """
+    Returns True if 'user' may read the organisation's org-level templates.
+
+    Writing them is org_admin-only (see user_is_admin_in_org); reading is one
+    step wider, because a suborg_admin builds the suborg's templates from the
+    org's templates and browses them as parents. Branch-scoped members are not
+    admitted: they work from their suborg's templates, never from the org's
+    (see user_can_access_suborg).
+    """
+    if user_is_admin_in_org(user, org):
+        return True
+
+    return OrganisationMembership.objects.filter(
+        user=user, suborganisation__organisation=org, role="suborg_admin"
+    ).exists()
+
+
+def user_can_read_template(user, template):
+    """
+    Returns True if 'user' may read `template`, whichever scope it belongs to.
+
+    Both template routes take a bare SlideTemplate pk, so either can be handed a
+    row of either scope — the org-scope detail route is what the editor's
+    template picker previews suborg rows through. The rule therefore follows the
+    row, not the URL: suborg rows are readable by that suborg
+    (user_can_access_suborg), org-level ones by the org's and its suborgs'
+    admins (user_can_read_org_templates).
+    """
+    if template.suborganisation:
+        return user_can_access_suborg(user, template.suborganisation)
+
+    return user_can_read_org_templates(user, template.organisation)
+
+
 def get_suborg_from_request(request):
     """
     Checks for 'suborg_id' in request.data or request.query_params,
