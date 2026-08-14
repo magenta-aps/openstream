@@ -115,7 +115,7 @@ const loadTranslations = async () => {
     return translations
 }
 
-export const normalizeLang = (lang) => (SUPPORTED_LANGS.has(lang) ? lang : DEFAULT_LANG)
+export const normalizeLang = (lang) => (SUPPORTED_LANGS.includes(lang) ? lang : DEFAULT_LANG)
 
 // Mirrors gettext()/pgettext() in src/assets/utils/locales.js, which still
 // serve the ~800 keys used from JS. A key with per-context variants is stored
