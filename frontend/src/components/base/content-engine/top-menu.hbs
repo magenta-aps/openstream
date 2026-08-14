@@ -4,13 +4,13 @@
             <div class="d-flex h-100 gap-3">
                 <div class="py-2" id="settings-and-play-btn-container">
                     <div class="d-flex align-items-center gap-3">
-                        <button data-bs-toggle="tooltip" data-bs-title='{% trans " Play Slideshow" %}' id="playBtn"
+                        <button data-bs-toggle="tooltip" data-bs-title='{{t " Play Slideshow"}}' id="playBtn"
                             class="btn btn-primary btn-sm d-flex align-items-center">
                             <i class="material-symbols-outlined"
                                 style="font-variation-settings: 'FILL' 1">play_arrow</i>
                         </button>
                         <button type="button" id="publishNowBtn" data-bs-toggle="tooltip"
-                            data-bs-title='{% trans "Publish to screens" %}'
+                            data-bs-title='{{t "Publish to screens"}}'
                             class="btn btn-primary btn-sm d-flex align-items-center">
                             <i class="material-symbols-outlined">publish</i>
                         </button>
@@ -24,18 +24,18 @@
                         </div>
                         <div id="publishInfoPopover" popover class="text-muted small p-2"
                             style="position-anchor: --publish-info-anchor; position-area: bottom span-right; margin: 0; max-width: 18rem;">
-                            {% trans "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish." %}
+                            {{t "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish."}}
                         </div>
                     </div>
                 </div>
                 <div class="vr"></div>
                 <div id="undo-redo-container" class="d-flex align-items-center h-100">
                     <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
-                        data-bs-title='{% trans " Undo" %}' id="undoBtn">
+                        data-bs-title='{{t " Undo"}}' id="undoBtn">
                         <i class="material-symbols-outlined">undo</i>
                     </button>
                     <button type="button" class="btn btn-sm d-flex align-items-center py-0" data-bs-toggle="tooltip"
-                        data-bs-title='{% trans " Redo" %}' id="redoBtn">
+                        data-bs-title='{{t " Redo"}}' id="redoBtn">
                         <i class="material-symbols-outlined">redo</i>
                     </button>
                 </div>
@@ -49,32 +49,31 @@
                 <div class="d-flex align-items-center gap-2 py-2">
                     <button id="quick-add-textbox"
                         class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
-                        data-element-type="tiptap-textbox" data-bs-toggle="tooltip"
-                        data-bs-title='{% trans "Textbox" %}'>
+                        data-element-type="tiptap-textbox" data-bs-toggle="tooltip" data-bs-title='{{t "Textbox"}}'>
                         <i class="material-symbols-outlined">text_fields</i>
                     </button>
                     <button id="quick-add-image"
                         class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
-                        data-element-type="image" data-bs-toggle="tooltip" data-bs-title='{% trans "Image" %}'>
+                        data-element-type="image" data-bs-toggle="tooltip" data-bs-title='{{t "Image"}}'>
                         <i class="material-symbols-outlined">image</i>
                     </button>
                     <button id="quick-add-video"
                         class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
-                        data-element-type="video" data-bs-toggle="tooltip" data-bs-title='{% trans "Video" %}'>
+                        data-element-type="video" data-bs-toggle="tooltip" data-bs-title='{{t "Video"}}'>
                         <i class="material-symbols-outlined">videocam</i>
                     </button>
                     <button id="quick-add-integration"
                         class="btn border-secondary-light btn-sm d-flex align-items-center border-2"
                         data-element-type="dynamic-element" data-bs-toggle="tooltip"
-                        data-bs-title='{% trans "Integration" %}'>
+                        data-bs-title='{{t "Integration"}}'>
                         <i class="material-symbols-outlined">extension</i>
                     </button>
                     <button id="add-element-btn"
                         class="btn border-secondary-light btn-sm d-flex align-items-center gap-1 border-2"
-                        data-bs-toggle="tooltip" data-bs-title='{% trans "More elements" %}'>
+                        data-bs-toggle="tooltip" data-bs-title='{{t "More elements"}}'>
                         <i class="material-symbols-outlined">add</i>
-                        <span class="add-element-label-full">{% trans "More elements" %}</span>
-                        <span class="add-element-label-compact">{% trans "Add Element" %}</span>
+                        <span class="add-element-label-full">{{t "More elements"}}</span>
+                        <span class="add-element-label-compact">{{t "Add Element"}}</span>
                     </button>
                 </div>
             </div>

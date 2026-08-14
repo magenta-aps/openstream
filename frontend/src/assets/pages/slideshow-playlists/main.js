@@ -11,9 +11,8 @@ import {
   queryParams,
   updateNavbarUsername,
   setupDeleteConfirmation,
-  initOrgUrlRouting,
 } from "../../utils/utils";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import { buildReorderUpdates } from "../../utils/sortingUtils.js";
 import {
@@ -22,7 +21,6 @@ import {
 } from "../../utils/availableAspectRatios";
 import { mountPersistentRenderPreview } from "../content-engine/modules/utils/renderPreview";
 
-translateHTML();
 populatePlaylistAspectRatioSelect();
 
 makeActiveInNav("/slideshow-playlists");
@@ -771,9 +769,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   fetchSlideshowPlaylists();
-  document
-    .querySelector('a[href="/slideshow-playlists"]')
-    .classList.add("active");
 
   document
     .getElementById("open-add-playlist-btn")
@@ -859,5 +854,4 @@ document.addEventListener("DOMContentLoaded", () => {
         showToast(gettext("Failed to delete playlist."), "Error");
       }
     });
-  initOrgUrlRouting();
 });

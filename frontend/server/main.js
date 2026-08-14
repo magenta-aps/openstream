@@ -1,7 +1,7 @@
 import express from 'express'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import fs from 'fs/promises'
+import { renderPage, pageExists, normalizeLang } from './render.js'
 // NB: vite is imported dynamically in the dev-only branch below (see the
 // `else` in start()). It's a devDependency and is absent from the production
 // image, so it must never be imported at module load time.
@@ -14,10 +14,35 @@ const __dirname = path.dirname(__filename)
 
 const FRONTEND_ROOT = path.join(__dirname, '..')
 const DIST_PATH = path.join(FRONTEND_ROOT, 'dist')
-const PAGES_PATH = path.join(FRONTEND_ROOT, 'src', 'pages')
 const isProd = process.env.NODE_ENV === 'production'
 
+const HIDE_PAGES = process.env.HIDE_PAGES
+    ? process.env.HIDE_PAGES.split(',').map(page => page.trim()).filter(Boolean)
+    : []
+
 const serializeForInlineScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
+
+// The language the page is rendered in. Set by the user-settings page, which
+// reloads afterwards, so the next document request picks the new value up.
+const readCookie = (header, name) => {
+    for (const part of (header ?? '').split(';')) {
+        const separator = part.indexOf('=')
+
+        if (separator < 0) {
+            continue
+        }
+
+        if (part.slice(0, separator).trim() === name) {
+            try {
+                return decodeURIComponent(part.slice(separator + 1).trim())
+            } catch {
+                return undefined
+            }
+        }
+    }
+
+    return undefined
+}
 
 const injectContext = (html, context) => {
     const payload = {
@@ -31,7 +56,7 @@ const injectContext = (html, context) => {
         baseUrl: process.env.BASE_URL,
         pollingUrl: process.env.POLLING_URL,
         collabUrl: process.env.COLLAB_URL,
-        hidePages: process.env.HIDE_PAGES ? process.env.HIDE_PAGES.split(',').map(p => p.trim()).filter(Boolean) : [],
+        hidePages: HIDE_PAGES,
     }
 
     const scriptContent = [
@@ -141,19 +166,16 @@ const parsePageContext = (pathname) => {
 }
 
 const createPageLoader = (viteServer) => {
-    return async (pageSlug) => {
-        const cleanSlug = pageSlug.replace(/\.html$/, '')
+    return async (pageFile, context) => {
+        const html = await renderPage(pageFile, context)
 
-        if (isProd) {
-            const filePath = path.join(DIST_PATH, `${cleanSlug}.html`)
-            return fs.readFile(filePath, 'utf8')
+        if (!viteServer) {
+            return html
         }
 
-        const templatePath = path.join(PAGES_PATH, `${cleanSlug}.hbs`)
-        const rawTemplate = await fs.readFile(templatePath, 'utf8')
-        const virtualUrl = `/src/pages/${cleanSlug}.hbs.html`
-
-        return viteServer.transformIndexHtml(virtualUrl, rawTemplate)
+        // In development the {{assets}} helper emits the source paths, so hand
+        // the rendered page to Vite to resolve them and inject its HMR client.
+        return viteServer.transformIndexHtml(`/src/pages/${pageFile}.html`, html)
     }
 }
 
@@ -181,11 +203,11 @@ const BRANCH_PAGES_DIR = 'branch'
 const resolvePageFiles = (page, area) =>
     area ? [`${area}/${page}`] : [page, `${BRANCH_PAGES_DIR}/${page}`]
 
-// Load the first of `pageFiles` that exists, or undefined if none do.
-const loadFirstPage = async (loadPage, pageFiles) => {
+// Render the first of `pageFiles` that exists, or undefined if none do.
+const loadFirstPage = async (loadPage, pageFiles, context) => {
     for (const pageFile of pageFiles) {
         try {
-            return await loadPage(pageFile)
+            return await loadPage(pageFile, context)
         } catch (error) {
             if (error.code !== 'ENOENT') {
                 throw error
@@ -194,15 +216,6 @@ const loadFirstPage = async (loadPage, pageFiles) => {
     }
 
     return undefined
-}
-
-// Does a page file exist, without loading or transforming it?
-const pageFileExists = (pageFile) => {
-    const filePath = isProd
-        ? path.join(DIST_PATH, `${pageFile}.html`)
-        : path.join(PAGES_PATH, `${pageFile}.hbs`)
-
-    return fs.access(filePath).then(() => true, () => false)
 }
 
 // Where a settings page that used to sit at this flat slug lives now, query string
@@ -221,7 +234,7 @@ const resolveLegacyRedirect = async ({ area, orgName, page, subOrg, branch }, re
         ? 'edit-global-template'
         : `${suborgScope ? 'suborg' : 'global'}-settings/${page}`
 
-    if (!(await pageFileExists(pageFile))) {
+    if (!(await pageExists(pageFile))) {
         return null
     }
 
@@ -350,7 +363,20 @@ const start = async () => {
 
         try {
             const pageFiles = resolvePageFiles(pageContext.page, pageContext.area)
-            const template = await loadFirstPage(loadPage, pageFiles)
+
+            // Everything the template needs to resolve per request: the
+            // language for {{t}}, the org/suborg/branch for {{url}}, and the
+            // hidden-page list for {{hiddenClass}}.
+            const renderContext = {
+                lang: normalizeLang(readCookie(req.headers.cookie, 'django_language')),
+                orgName: pageContext.orgName,
+                subOrg: pageContext.subOrg,
+                branch: pageContext.branch,
+                scope: pageContext.scope,
+                hidePages: HIDE_PAGES
+            }
+
+            const template = await loadFirstPage(loadPage, pageFiles, renderContext)
 
             if (template === undefined) {
                 // Maybe a link to where a settings page used to live. 302, not 301,

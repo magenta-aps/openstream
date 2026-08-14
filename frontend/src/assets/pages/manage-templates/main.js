@@ -23,7 +23,6 @@ import {
   createUrl,
   genericFetch,
   getSelectedTagIds,
-  initOrgUrlRouting,
   initSignOutButton,
   isSuborgSettingsScope,
   labelSuborgNameDisplay,
@@ -38,7 +37,7 @@ import {
   updateNavbarUsername,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -119,7 +118,6 @@ const tableBody = document.querySelector("#manage-templates-table tbody");
 const emptyListAlert = document.getElementById("emptyListAlert");
 const searchInput = document.getElementById("searchInput");
 
-translateHTML();
 updateNavbarUsername();
 // The suborg-settings navbar has no branch switcher — initSuborgChrome() labels
 // its suborg switcher instead, so skip the branch fetch there.
@@ -145,8 +143,8 @@ makeActiveInNav(
 /**
  * Editor URL for one template: this scope's editor page (see EDITOR_PAGE) with the
  * scope params carried over. Built with createUrl so it includes the
- * org/suborg/branch path prefix — required for plain window.location navigations
- * (anchors that are already org-prefixed are left alone by initOrgUrlRouting).
+ * org/suborg/branch path prefix — the JS-side twin of the {{url}} helper the
+ * templates use, and required for both anchors and window.location navigations.
  *
  * The editor mode is not a param: the editor page derives it from the URL path —
  * either edit-template slug means template_editor, and the suborg-settings/ segment
@@ -1169,7 +1167,6 @@ async function init() {
     allTemplates = [];
   }
   applySearchFilterSort();
-  initOrgUrlRouting();
 }
 
 init();

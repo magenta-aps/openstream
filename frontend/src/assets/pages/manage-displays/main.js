@@ -9,9 +9,8 @@ import {
   showToast,
   autoHyphenate,
   initSignOutButton,
-  initOrgUrlRouting,
 } from "../../utils/utils";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import Sortable from "sortablejs";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -4648,8 +4647,6 @@ function initLiveReload() {
 document.addEventListener("DOMContentLoaded", async function () {
   initLiveReload();
 
-  translateHTML();
-
   await fetchAPIKey();
 
   initSignOutButton();
@@ -4726,7 +4723,6 @@ document.addEventListener("DOMContentLoaded", async function () {
   createContextMenu();
   initSidebarResize();
   initCalendar();
-  initOrgUrlRouting();
 
   document.getElementsByName("editScheduledContentType").forEach((elem) => {
     elem.addEventListener("change", function () {

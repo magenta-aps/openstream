@@ -13,25 +13,24 @@
                 <div id="admin-buttons" class="d-flex align-items-center">
                     <button id="add-suborg-btn"
                         class="btn btn-secondary btn-sm d-flex align-items-center justify-content-center">
-                        <span class="material-symbols-outlined">add</span>&nbsp;{% trans "Add Suborg" %}
+                        <span class="material-symbols-outlined">add</span>&nbsp;{{t "Add Suborg"}}
                     </button>
                     <!-- Manage Users Dropdown -->
                     <div class="dropdown ms-2">
                         <button class="btn btn-secondary btn-sm dropdown-toggle d-flex align-items-center" type="button"
                             id="manageUsersDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span
-                                class="material-symbols-outlined me-2">manage_accounts</span>{% trans "Manage Users" %}
+                            <span class="material-symbols-outlined me-2">manage_accounts</span>{{t "Manage Users"}}
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="manageUsersDropdown">
                             <li>
                                 <button class="dropdown-item d-none" id="add-user-btn">
-                                    <span class="material-symbols-outlined me-2">person_add</span>{% trans "Add User" %}
+                                    <span class="material-symbols-outlined me-2">person_add</span>{{t "Add User"}}
                                 </button>
                             </li>
                             <li>
                                 <button class="dropdown-item" id="manage-users-btn">
-                                    <span class="material-symbols-outlined me-2">people</span>{% trans "Manage Existing Users"
-                            %}
+                                    <span
+                                        class="material-symbols-outlined me-2">people</span>{{t "Manage Existing Users"}}
                                 </button>
                             </li>
                         </ul>

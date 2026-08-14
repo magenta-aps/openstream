@@ -8,9 +8,9 @@
 {{#> base/navbar/navbar_base }}
 
     {{#*inline "nav-links"}}
-        {{> base/navbar/nav_link href="/suborg-settings/manage-templates" icon="note_stack" title="Templates"}}
-        {{> base/navbar/nav_link href="/suborg-settings/manage-categories-and-tags" icon="sell" title="Categories & Tags"}}
-        {{> base/navbar/nav_link href="/suborg-settings/manage-media-files" icon="folder_shared" title="Media Files"}}
+        {{> base/navbar/nav_link href=(url "/suborg-settings/manage-templates") icon="note_stack" title="Templates"}}
+        {{> base/navbar/nav_link href=(url "/suborg-settings/manage-categories-and-tags") icon="sell" title="Categories & Tags"}}
+        {{> base/navbar/nav_link href=(url "/suborg-settings/manage-media-files") icon="folder_shared" title="Media Files"}}
     {{/inline}}
 
     {{#*inline "user-actions"}}

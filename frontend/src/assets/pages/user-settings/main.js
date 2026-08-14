@@ -1,6 +1,6 @@
 import "./style.scss";
 
-import { translateHTML, setLanguageCookie } from "../../utils/locales";
+import { setLanguageCookie } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
@@ -8,7 +8,6 @@ import {
   showToast,
   genericFetch,
   initSignOutButton,
-  initOrgUrlRouting,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -18,8 +17,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   makeActiveInNav("/user-settings");
   updateNavbarUsername();
-  translateHTML();
-  initOrgUrlRouting();
 
   const userForm = document.getElementById("user-form");
   const passwordForm = document.getElementById("password-form");

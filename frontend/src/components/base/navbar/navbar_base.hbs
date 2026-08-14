@@ -6,8 +6,9 @@
             <span class="material-symbols-outlined text-white" id="open-menu-icon">menu</span>
             <span class="material-symbols-outlined text-white d-none" id="close-menu-icon">close</span>
         </button>
-        <a href="/select-sub-org" class="me-4 order-xl-0 focus-ring" id="logo-link"><img
-                src="/openstream_logo_light.svg" class="rounded openstream-logo" alt="Openstream Logo" /></a>
+        <a href="{{url "/select-sub-org"}}" class="me-4 order-xl-0 focus-ring {{hiddenClass "/select-sub-org"}}"
+            id="logo-link"><img src="/openstream_logo_light.svg" class="rounded openstream-logo"
+                alt="Openstream Logo" /></a>
         <!-- User action group -->
         <div class="d-flex align-items-center ms-auto order-xl-2">
             {{> user-actions }}

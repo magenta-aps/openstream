@@ -3,7 +3,7 @@
  * Speed Admin School Schedule slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   fetchSlideTypeJson,
   generateSlideUrl,
@@ -53,7 +53,6 @@ export const SpeedAdminSlideType = {
         "/slide-types/speed-admin-form",
         "Speed Admin Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
         },
       );

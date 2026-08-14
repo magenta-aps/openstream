@@ -3,43 +3,43 @@
         <button type="button" id="shape-change-btn"
             class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
             <i class="material-symbols-outlined" style="font-size:1rem">interests</i>
-            {% trans "Change Shape" %}
+            {{t "Change Shape"}}
         </button>
         <div class="d-flex flex-column gap-1 w-100">
-            <small class="text-muted text-center">{% trans "Colors" %}</small>
+            <small class="text-muted text-center">{{t "Colors"}}</small>
             <div class="d-flex align-items-center gap-2 w-100">
-                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{% trans "Fill" %}</span>
+                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{{t "Fill"}}</span>
                 <button type="button" id="shape-fill-btn"
                     class="btn btn-sm btn-outline-secondary shape-color-btn flex-grow-1 d-flex align-items-center justify-content-center"
-                    title="{% trans 'Change Fill Color' %}">
+                    title="{{t "Change Fill Color"}}">
                     <i class="material-symbols-outlined" style="font-size:1rem">format_color_fill</i>
                 </button>
             </div>
             <div class="d-flex align-items-center gap-2 w-100">
-                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{% trans "Outline" %}</span>
+                <span class="small text-muted flex-shrink-0" style="min-width:4rem">{{t "Outline"}}</span>
                 <button type="button" id="shape-outline-toggle-btn"
                     class="btn btn-sm btn-outline-secondary flex-shrink-0 d-flex align-items-center justify-content-center"
-                    title="{% trans 'Toggle Outline Visibility' %}">
+                    title="{{t "Toggle Outline Visibility"}}">
                     <i class="material-symbols-outlined" style="font-size:1rem">visibility</i>
                 </button>
                 <button type="button" id="shape-outline-btn"
                     class="btn btn-sm btn-outline-secondary shape-color-btn flex-grow-1 d-flex align-items-center justify-content-center"
-                    title="{% trans 'Change Outline Color' %}">
+                    title="{{t "Change Outline Color"}}">
                     <i class="material-symbols-outlined" style="font-size:1rem">border_color</i>
                 </button>
             </div>
         </div>
         <div class="d-flex flex-column align-items-center gap-1 w-100">
-            <small class="text-muted">{% trans "Sizing" %}</small>
+            <small class="text-muted">{{t "Sizing"}}</small>
             <div class="btn-group btn-group-sm w-100">
                 <input type="radio" class="btn-check" name="shapeSize" id="shape-size-scale" value="scale"
                     autocomplete="off">
                 <label for="shape-size-scale" class="btn btn-outline-secondary"
-                    aria-label="{% trans 'Shape size scale' %}">{% trans "Scale" %}</label>
+                    aria-label="{{t "Shape size scale"}}">{{t "Scale"}}</label>
                 <input type="radio" class="btn-check" name="shapeSize" id="shape-size-stretch" value="stretch"
                     autocomplete="off">
                 <label for="shape-size-stretch" class="btn btn-outline-secondary"
-                    aria-label="{% trans 'Shape size stretch' %}">{% trans "Stretch" %}</label>
+                    aria-label="{{t "Shape size stretch"}}">{{t "Stretch"}}</label>
             </div>
         </div>
     </div>

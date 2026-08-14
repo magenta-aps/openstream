@@ -8,14 +8,14 @@
                 <!-- Search -->
                 <div class="toc-search mt-1 position-relative w-100">
                     <span class="material-symbols-outlined search-icon">search</span>
-                    <input type="text" id="doc-search" placeholder='{% trans "Search documentation" %}...'
+                    <input type="text" id="doc-search" placeholder='{{t "Search documentation"}}...'
                         class="search-input ps-5">
                     <div id="search-results" class="search-results"></div>
                 </div>
 
                 <!-- Table of Contents -->
                 <div class="d-flex align-items-center justify-content-between pt-3 pb-2 section-header border-bottom">
-                    <h4><strong>{% trans "Table of Contents" %}</strong></h4>
+                    <h4><strong>{{t "Table of Contents"}}</strong></h4>
                 </div>
 
                 <div class="toc-content mt-3"></div>
@@ -30,7 +30,7 @@
                             <div class="spinner-border text-primary mb-3" role="status">
                                 <span class="visually-hidden">Loading...</span>
                             </div>
-                            <div class="fw-bold">{% trans "Loading Documentation" %}...</div>
+                            <div class="fw-bold">{{t "Loading Documentation"}}...</div>
                         </div>
                     </div>
 
@@ -43,7 +43,7 @@
                     <div class="next-chapter-nav">
                         <button id="next-chapter-btn" class="btn btn-primary gap-2 align-items-center"
                             style="display: none;">
-                            {% trans "Next Chapter" %}:<span id="next-chapter-title"></span>
+                            {{t "Next Chapter"}}:<span id="next-chapter-title"></span>
                             <span class="material-symbols-outlined">arrow_forward</span>
                         </button>
                     </div>

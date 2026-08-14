@@ -16,7 +16,6 @@ import {
   updateNavbarUsername,
   initSignOutButton,
   setupDeleteConfirmation,
-  initOrgUrlRouting,
   createUrl,
   getSelectedTagIds,
   buildActionsMenu,
@@ -28,7 +27,7 @@ updateNavbarBranchName();
 
 import { BASE_URL } from "../../utils/constants";
 
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -40,8 +39,6 @@ import {
 } from "../../utils/availableAspectRatios";
 import { initializeMultiSelectDropdown } from "../../utils/multiSelectDropdownUtils";
 import { mountPersistentRenderPreview } from "../content-engine/modules/utils/renderPreview";
-
-translateHTML();
 
 makeActiveInNav("/manage-content");
 
@@ -580,7 +577,6 @@ function initCreateSlideshowFormSubmit(
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  initOrgUrlRouting();
   initSignOutButton();
   categoriesList = await fetchCategories();
   await fetchTags();
@@ -857,9 +853,8 @@ function renderSlideshowsTable(slideshows) {
     // Double-clicking the row opens the editor, same as the "Open" button.
     row.addEventListener("dblclick", (e) => {
       if (e.target.closest("a, button, i")) return;
-      // createUrl carries the org/suborg/branch path prefix. The "Open" anchor
-      // gets that prefix from initOrgUrlRouting, but a direct location.href
-      // assignment bypasses it, so build the prefixed URL explicitly here.
+      // createUrl carries the org/suborg/branch path prefix, the same one the
+      // {{url}} helper puts on the links the template renders.
       window.location.href = createUrl(
         `/edit-content?id=${ss.id}&mode=edit`,
         true,
@@ -931,7 +926,7 @@ function renderSlideshowsTable(slideshows) {
     const openBtn = document.createElement("a");
     openBtn.className = "btn btn-primary btn-sm me-2 px-3";
     openBtn.innerHTML = `${gettext("Open")}`;
-    openBtn.href = `/edit-content?id=${ss.id}&mode=edit`;
+    openBtn.href = createUrl(`/edit-content?id=${ss.id}&mode=edit`, true, true);
     actionsCell.appendChild(openBtn);
 
     // The secondary actions live behind a kebab menu to keep the column narrow.

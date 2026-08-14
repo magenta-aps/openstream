@@ -1,28 +1,28 @@
 {{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="mask-element-toolbar" title="comedy_mask" }}
     <div class="d-flex flex-column gap-3 w-100">
         <div class="d-flex flex-column gap-1 w-100">
-            <small class="text-muted">{% trans "Mask" %}</small>
+            <small class="text-muted">{{t "Mask"}}</small>
             <button type="button" id="mask-source-menu-btn"
                 class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
                 <i class="material-symbols-outlined" style="font-size:1rem">interests</i>
-                {% trans "Select Mask" %}
+                {{t "Select Mask"}}
             </button>
             <div class="d-flex flex-column gap-1 mt-1">
-                <small class="text-muted">{% trans "Fit" %}</small>
+                <small class="text-muted">{{t "Fit"}}</small>
                 {{> base/form/radio name="maskFit" id="mask-fit-contain" value="contain" text="Contain" autocomplete="off" ariaLabel="Mask fit contain" }}
                 {{> base/form/radio name="maskFit" id="mask-fit-stretch" value="stretch" text="Stretch" autocomplete="off" ariaLabel="Mask fit stretch" }}
             </div>
         </div>
         <hr class="my-1 w-100">
         <div class="d-flex flex-column gap-1 w-100">
-            <small class="text-muted">{% trans "Content" %}</small>
+            <small class="text-muted">{{t "Content"}}</small>
             <button type="button" id="mask-content-menu-btn"
                 class="btn btn-tertiary btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
                 <i class="material-symbols-outlined" style="font-size:1rem">imagesmode</i>
-                {% trans "Select Content" %}
+                {{t "Select Content"}}
             </button>
             <div class="d-flex flex-column gap-1 mt-1">
-                <small class="text-muted">{% trans "Fit" %}</small>
+                <small class="text-muted">{{t "Fit"}}</small>
                 {{> base/form/radio name="maskContentFit" id="mask-content-fit-cover" value="cover" text="Cover" autocomplete="off" ariaLabel="Mask content cover" }}
                 {{> base/form/radio name="maskContentFit" id="mask-content-fit-fill" value="fill" text="Fill" autocomplete="off" ariaLabel="Mask content fill" }}
             </div>

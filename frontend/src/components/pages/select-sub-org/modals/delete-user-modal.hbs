@@ -1,7 +1,7 @@
 {{#> base/modal/modal id="deleteUserModal" }}
     {{#*inline "header"}}
         <div class="bg-warning d-flex justify-content-between align-items-center w-100 p-3">
-            {{> base/modal/modal-title class="mb-0" content="<span class=\"material-symbols-outlined me-2\">warning</span>{% trans \"Confirm Remove User from Organization\" %}"}}
+            {{> base/modal/modal-title class="mb-0" icon="warning" title="Confirm Remove User from Organization"}}
             {{> base/modal/modal-header-close}}
         </div>
     {{/inline}}
@@ -22,7 +22,6 @@
 
     {{#*inline "footer"}}
         {{> base/modal/modal-footer-close id="deleteUserCancelBtn" btn-text="Cancel"}}
-        <button type="button" class="btn btn-danger" id="deleteUserConfirmBtn"
-            disabled>{% trans "Confirm Remove" %}</button>
+        <button type="button" class="btn btn-danger" id="deleteUserConfirmBtn" disabled>{{t "Confirm Remove"}}</button>
     {{/inline}}
 {{/base/modal/modal}}

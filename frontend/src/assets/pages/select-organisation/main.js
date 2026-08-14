@@ -1,8 +1,5 @@
 import "bootstrap";
 import "./style.scss";
-import { translateHTML } from "../../utils/locales";
-
-translateHTML();
 
 import { BASE_URL } from "../../utils/constants";
 import { escapeHTML, signOut } from "../../utils/utils";

@@ -3,7 +3,7 @@
  * Dreambroker Video slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   elementValueSetters,
   generateSlideUrl,
@@ -38,7 +38,6 @@ export const DreambrokerSlideType = {
         "/slide-types/dreambroker-form",
         "Dreambroker Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

@@ -1,6 +1,6 @@
 import "./style.scss";
 import * as bootstrap from "bootstrap";
-import { gettext, translateHTML } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 
 const CANNOT_DELETE_MSGS = {
   tag: gettext("This tag cannot be deleted because it is being used"),
@@ -21,7 +21,6 @@ import {
   parentOrgID,
   selectedSubOrgID,
   initSignOutButton,
-  initOrgUrlRouting,
   isSuborgSettingsScope,
   labelSuborgNameDisplay,
 } from "../../utils/utils";
@@ -92,7 +91,6 @@ const scopeQuery = isSuborgScope ? `&suborg_id=${selectedSubOrgID}` : "";
 // Initialize the page
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
-  translateHTML();
   // Each navbar variant authors its own href for this page, so the active link
   // has to be looked up under the scope's settings-area prefix.
   makeActiveInNav(
@@ -100,7 +98,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       ? "/suborg-settings/manage-categories-and-tags"
       : "/global-settings/manage-categories-and-tags",
   );
-  initOrgUrlRouting();
   await validateToken();
   updateNavbarUsername();
   // Suborg scope labels the suborg-settings navbar's own #suborg-name switcher;

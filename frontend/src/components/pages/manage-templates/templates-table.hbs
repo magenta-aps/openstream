@@ -4,7 +4,7 @@
         <div class="position-relative w-100">
             <i class="material-symbols-outlined search-icon text-darkest-gray">search</i>
             <input type="text" id="searchInput" style="border-radius: 3.125rem" class="form-control ps-5 "
-                placeholder="{% trans 'Search name, category, aspect ratio, or tags...' %}" autocomplete="off">
+                placeholder="{{t "Search name, category, aspect ratio, or tags..."}}" autocomplete="off">
         </div>
     </div>
 
@@ -18,21 +18,21 @@
                 <thead>
                     <tr>
                         <th id="th-name" class="sortable fs-medium semibold">
-                            {% trans "Name" %}<span class="material-symbols-outlined sort-indicator"
+                            {{t "Name"}}<span class="material-symbols-outlined sort-indicator"
                                 id="sortIndicatorName"></span>
                         </th>
                         <th id="th-category" class="sortable fs-medium semibold js-org-only-column">
-                            {% trans "Category" %}<span class="material-symbols-outlined sort-indicator"
+                            {{t "Category"}}<span class="material-symbols-outlined sort-indicator"
                                 id="sortIndicatorCategory"></span>
                         </th>
                         <th id="th-tags" class="fs-medium semibold js-org-only-column">
-                            {% trans "Tags" %}
+                            {{t "Tags"}}
                         </th>
                         <th id="th-aspect" class="sortable fs-medium semibold">
-                            {% trans "Aspect ratio" %}<span class="material-symbols-outlined sort-indicator"
+                            {{t "Aspect ratio"}}<span class="material-symbols-outlined sort-indicator"
                                 id="sortIndicatorAspect"></span>
                         </th>
-                        <th class="fs-medium semibold">{% trans "Actions" %}</th>
+                        <th class="fs-medium semibold">{{t "Actions"}}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -40,27 +40,28 @@
                 </tbody>
             </table>
             <div id="emptyListAlert" class="alert alert-primary text-center mx-0 d-none fs-3" role="alert">
-                {% trans "No templates found" %}</div>
+                {{t "No templates found"}}
+            </div>
         </div>
         <div class="preview-panel bg-lighter-gray p-3 d-flex flex-column gap-3 rounded" style="width: 22rem;">
-            <span class="preview-panel-title fs-medium semibold text-darker-gray">{% trans "Preview" %}</span>
+            <span class="preview-panel-title fs-medium semibold text-darker-gray">{{t "Preview"}}</span>
             <div id="templatePreview" class="preview-frame rounded shadow-sm"
                 style="width: 320px; height: 180px; position: relative; overflow: hidden;"></div>
             <dl class="preview-details mb-0">
                 <div class="preview-detail-row">
-                    <dt>{% trans "Title" %}</dt>
+                    <dt>{{t "Title"}}</dt>
                     <dd id="templateNamePreview"></dd>
                 </div>
                 <div class="preview-detail-row">
-                    <dt>{% trans "Category" %}</dt>
+                    <dt>{{t "Category"}}</dt>
                     <dd id="templateCategoryPreview"></dd>
                 </div>
                 <div class="preview-detail-row">
-                    <dt>{% trans "Tags" %}</dt>
+                    <dt>{{t "Tags"}}</dt>
                     <dd id="templateTagsPreview"></dd>
                 </div>
                 <div class="preview-detail-row">
-                    <dt>{% trans "Aspect ratio" %}</dt>
+                    <dt>{{t "Aspect ratio"}}</dt>
                     <dd id="templateAspectPreview"></dd>
                 </div>
             </dl>

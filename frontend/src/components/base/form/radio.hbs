@@ -3,7 +3,7 @@
         {{#if checked}}checked{{/if}} {{#if
         required}}required{{/if}} autocomplete="{{autocomplete}}">
     <label for="{{id}}" class="form-check-label d-flex align-items-center" aria-label="{{ariaLabel}}">
-        {{#if text}}{% trans "{{text}}" %}{{/if}}
+        {{#if text}}{{t text}}{{/if}}
         {{#if icon}}<i class="fs-4 material-symbols-outlined">{{icon}}</i>{{/if}}
     </label>
 </div>

@@ -1,5 +1,5 @@
 import "./style.scss";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import {
   queryParams,
   autoHyphenate,
@@ -8,7 +8,6 @@ import {
   makeActiveInNav,
   initSignOutButton,
   initCollapseLeftSidebarBtn,
-  initOrgUrlRouting,
   labelSuborgNameDisplay,
 } from "../../utils/utils.js";
 import { initAddElementMenu } from "./modules/core/addElementMenu.js";
@@ -74,7 +73,6 @@ import { initPublishVersions } from "./modules/core/publishVersions.js";
 import * as bootstrap from "bootstrap";
 
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
-translateHTML();
 
 let activeNavLink = "";
 
@@ -409,14 +407,6 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
   }
 }
 
-if (
-  queryParams.mode !== "template_editor" &&
-  queryParams.mode !== "suborg_templates"
-) {
-  const sideNavLink = document.querySelector('a[href="/manage-content/"]');
-  if (sideNavLink) sideNavLink.classList.add("active");
-}
-
 function generalInit() {
   window.openActivationModal = openActivationModal;
 
@@ -445,7 +435,6 @@ function generalInit() {
     );
   }, 2000);
   makeActiveInNav(activeNavLink);
-  initOrgUrlRouting();
 }
 
 initSignOutButton();

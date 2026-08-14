@@ -45,7 +45,6 @@
     "@tiptap/extension-underline": "^3.10.1",
     "@tiptap/pm": "^3.10.1",
     "@tiptap/starter-kit": "^3.10.1",
-    "@vituum/vite-plugin-handlebars": "^2.0.2",
     "bootstrap": "^5.3.8",
     "codemirror": "^6.0.2",
     "eslint": "^10.2.0",
@@ -66,11 +65,11 @@
     "vanilla-infinite-marquee": "^1.0.13",
     "vanilla-marquee": "^1.1.2",
     "vite": "^8.1.5",
-    "vituum": "^2.0.2",
     "y-websocket": "^2.1.0",
     "yjs": "^13.6.31"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "handlebars": "^4.7.8"
   }
 }

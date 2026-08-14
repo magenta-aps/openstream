@@ -16,7 +16,6 @@
 // repays that bootstrap.
 
 import "./style.scss";
-import { translateHTML } from "../../utils/locales";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initRenderMode } from "./modules/core/renderSlide.js";
@@ -26,7 +25,6 @@ import { playSlideshow, stopPlayback } from "./modules/core/slideshowPlayer.js";
 // renderSlide.js looks up. Without it, slides render with no element content.
 import "./modules/elements/registerElementRenderers.js";
 
-translateHTML();
 syncGridConfigWithCSS();
 
 // renderSlide calls into the player through this hook to auto-advance linear

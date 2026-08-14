@@ -1,41 +1,41 @@
 {{#*inline "size-options"}}
-    <option value="16">{% trans "Small"%}</option>
-    <option selected value="18">{% trans "Default"%}</option>
-    <option value="20">{% trans "Medium"%}</option>
-    <option value="24">{% trans "Large"%}</option>
-    <option value="28">{% trans "XL"%}</option>
-    <option value="32">{% trans "2XL"%}</option>
+    <option value="16">{{t "Small"}}</option>
+    <option selected value="18">{{t "Default"}}</option>
+    <option value="20">{{t "Medium"}}</option>
+    <option value="24">{{t "Large"}}</option>
+    <option value="28">{{t "XL"}}</option>
+    <option value="32">{{t "2XL"}}</option>
 {{/inline}}
 
 <div>
     <div class="card-body">
         <!-- Description Section -->
         <div class="alert alert-info mb-4 bg-secondary-accent-lighter border-gray" role="alert">
-            <strong>{% trans "About this widget:" %}</strong>
-            {% trans "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file." %}
+            <strong>{{t "About this widget:"}}</strong>
+            {{t "Displays upcoming events from an ICS calendar feed. Provide the URL to a public ICS file."}}
         </div>
 
         <!-- ICS URL -->
         <div class="mb-4">
             <label for="calendar-events-ics-url" class="form-label">
-                {% trans "ICS Calendar URL" %} <span class="text-danger">*</span>
+                {{t "ICS Calendar URL"}} <span class="text-danger">*</span>
             </label>
             <input type="url" id="calendar-events-ics-url" class="form-control border-gray"
                 placeholder="https://example.com/calendar.ics" required />
             <div class="form-text">
-                {% trans "The URL must point to a publicly accessible ICS file." %}
+                {{t "The URL must point to a publicly accessible ICS file."}}
             </div>
         </div>
 
         <!-- Max days -->
         <div class="mb-4">
             <label for="calendar-events-max-days" class="form-label">
-                {% trans "Number of days to display (From today):" %}
+                {{t "Number of days to display (From today):"}}
             </label>
             <input type="number" id="calendar-events-max-days" class="form-control border-gray" min="1" max="365"
                 value="7" />
             <div class="form-text">
-                {% trans "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days." %}
+                {{t "Show events from chosen amount of days (1–365). For example, 7 shows events from today through the next 7 days."}}
             </div>
         </div>
 
@@ -46,7 +46,7 @@
         <!-- Appearance settings -->
         <div class="mb-4">
             <label for="calendar-events-day-header-font-size"
-                class="form-label mb-1">{% trans "Font size of the day header:" %}</label>
+                class="form-label mb-1">{{t "Font size of the day header:"}}</label>
 
             <select id="calendar-events-day-header-font-size" class="form-select border-gray">
                 {{> size-options}}
@@ -55,7 +55,7 @@
 
         <div class="mb-4">
             <label for="calendar-events-event-header-font-size"
-                class="form-label mb-1">{% trans "Font size of the event:" %}</label>
+                class="form-label mb-1">{{t "Font size of the event:"}}</label>
 
             <select id="calendar-events-event-header-font-size" class="form-select border-gray">
                 {{> size-options}}
@@ -63,33 +63,33 @@
         </div>
 
         <div class="mb-4">
-            <label for="calendar-events-theme" class="form-label mb-1">{% trans "Theme" %}:</label>
+            <label for="calendar-events-theme" class="form-label mb-1">{{t "Theme"}}:</label>
             <select id="calendar-events-theme" class="form-select border-gray">
-                <option value="light">{% trans "Light" %}</option>
-                <option value="dark">{% trans "Dark" %}</option>
+                <option value="light">{{t "Light"}}</option>
+                <option value="dark">{{t "Dark"}}</option>
             </select>
         </div>
 
         <!-- Layout behavior (scroll/marquee or static) -->
         <div class="mb-4">
-            <label for="layout-behavior" class="form-label">{% trans "Layout" %}:</label>
+            <label for="layout-behavior" class="form-label">{{t "Layout"}}:</label>
             <select id="layout-behavior" class="form-select border-gray">
-                <option value="scroll">{% trans "Scrolling list" %}</option>
-                <option value="static">{% trans "Static list" %}</option>
+                <option value="scroll">{{t "Scrolling list"}}</option>
+                <option value="static">{{t "Static list"}}</option>
             </select>
             <div class="form-text">
-                {% trans "Show events in a scrolling or static list. If static is selected, only the number of events that there is room for in the element will be visible." %}
+                {{t "Show events in a scrolling or static list. If static is selected, only the number of events that there is room for in the element will be visible."}}
             </div>
         </div>
 
         <!-- Scroll speed-->
         <div class="mb-4" id="scroll-speed-container">
-            <label for="scroll-speed" class="form-label">{% trans "Scroll speed" %}:</label>
+            <label for="scroll-speed" class="form-label">{{t "Scroll speed"}}:</label>
             <div class="d-flex align-items-center">
                 <input id="scroll-speed-input" type="range" min="1" max="10" step="1" value="4" class="form-range me-3">
                 <span id="scroll-speed-display">4</span>
             </div>
-            <div class="form-text">{% trans "Higher values = faster scrolling. Adjust to taste." %}</div>
+            <div class="form-text">{{t "Higher values = faster scrolling. Adjust to taste."}}</div>
         </div>
     </div>
 </div>

@@ -11,15 +11,15 @@
                      global template the new suborg template is copied from.
                      Shown only in suborg scope (toggled in JS). -->
                 <div class="col-lg-7 d-none d-flex flex-column" id="createTemplateBrowserPanel">
-                    <h6 class="mb-1">{% trans "Base template" %}</h6>
-                    <p class="text-muted small mb-2">{% trans "Search and pick the template to copy." %}</p>
+                    <h6 class="mb-1">{{t "Base template"}}</h6>
+                    <p class="text-muted small mb-2">{{t "Search and pick the template to copy."}}</p>
                     <div class="d-flex gap-2 mb-2">
                         <input type="search" class="form-control" id="parentTemplateSearch">
                         <div class="dropdown">
                             <button class="btn btn-outline-secondary dropdown-toggle text-nowrap" type="button"
                                 id="parentCategoryFilterBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside"
                                 aria-expanded="false">
-                                <span class="parent-filter-label">{% trans "Category" %}</span>
+                                <span class="parent-filter-label">{{t "Category"}}</span>
                             </button>
                             <div class="dropdown-menu p-2" id="parentTemplateCategoryFilter"
                                 style="max-height: 320px; overflow-y: auto; min-width: 220px;"></div>
@@ -28,7 +28,7 @@
                             <button class="btn btn-outline-secondary dropdown-toggle text-nowrap" type="button"
                                 id="parentTagFilterBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside"
                                 aria-expanded="false">
-                                <span class="parent-filter-label">{% trans "Tags" %}</span>
+                                <span class="parent-filter-label">{{t "Tags"}}</span>
                             </button>
                             <div class="dropdown-menu p-2" id="parentTemplateTagFilter"
                                 style="max-height: 320px; overflow-y: auto; min-width: 220px;"></div>
@@ -38,10 +38,10 @@
                         <table class="table table-hover table-sm align-middle mb-0" id="parentTemplateTable">
                             <thead class="position-sticky top-0 bg-body">
                                 <tr>
-                                    <th data-sort="name">{% trans "Name" %}</th>
-                                    <th data-sort="category">{% trans "Category" %}</th>
-                                    <th data-sort="tags">{% trans "Tags" %}</th>
-                                    <th data-sort="aspect_ratio">{% trans "Aspect" %}</th>
+                                    <th data-sort="name">{{t "Name"}}</th>
+                                    <th data-sort="category">{{t "Category"}}</th>
+                                    <th data-sort="tags">{{t "Tags"}}</th>
+                                    <th data-sort="aspect_ratio">{{t "Aspect"}}</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -55,12 +55,12 @@
                 <div class="col" id="createTemplateDetailsPanel">
                     <!-- Preview of the selected base template (suborg scope only) -->
                     <div class="mb-3 d-none" id="createTemplatePreviewWrapper">
-                        <div class="small text-muted mb-1">{% trans "Preview of selected template" %}</div>
+                        <div class="small text-muted mb-1">{{t "Preview of selected template"}}</div>
                         <div id="parentTemplatePreview" class="border rounded"
                             style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;"></div>
                     </div>
 
-                    <h6 class="mb-3 d-none" id="newTemplateHeading">{% trans "New template" %}</h6>
+                    <h6 class="mb-3 d-none" id="newTemplateHeading">{{t "New template"}}</h6>
 
                     <!-- NAME -->
                     <div class="mb-3">
@@ -94,7 +94,7 @@
         {{#*inline "footer"}}
             {{> base/modal/modal-footer-close btn-text="Cancel"}}
             <button type="submit" class="btn btn-primary" id="confirmCreateTemplateButton">
-                <span class="material-symbols-outlined me-1">add</span>{% trans "Create" %}
+                <span class="material-symbols-outlined me-1">add</span>{{t "Create"}}
             </button>
         {{/inline}}
     {{/base/modal/modal}}

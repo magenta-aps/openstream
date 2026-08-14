@@ -44,11 +44,6 @@ FROM base AS build
 # Build the application
 RUN npm run build
 
-# Verify translations against the compiled output. Runs here (rather than a
-# separate CI job) so the frontend is compiled once per pipeline; --skip-build
-# reuses the dist/ produced above.
-RUN npm run checktranslations -- --skip-build
-
 # Production target
 FROM node:24-alpine AS production
 
@@ -58,14 +53,18 @@ WORKDIR /app
 # Reuse production dependencies from prod-deps stage (avoids a second npm ci)
 COPY --from=prod-deps /app/node_modules ./node_modules
 
-# Copy built application from build stage
+# Copy built assets from build stage. dist/.vite/manifest.json comes with them
+# and is how the {{assets}} helper resolves an entry to its hashed files.
 COPY --from=build /app/dist ./dist
 
 # Copy server code
 COPY server ./server
 
-# Copy source pages for the server (needed for development mode fallback)
+# Runtime template inputs: the server compiles these per request, so the pages,
+# the partials they pull in, and the translation catalogue all ship.
 COPY src/pages ./src/pages
+COPY src/components ./src/components
+COPY src/assets/utils/translations.json ./src/assets/utils/translations.json
 
 # Set environment to production
 ENV NODE_ENV=production

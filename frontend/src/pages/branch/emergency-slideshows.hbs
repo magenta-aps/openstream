@@ -9,12 +9,12 @@
                     style="min-height: 0;">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
                         <div>
-                            <p class="text-uppercase text-muted fw-semibold mb-1">{% trans "Emergency Response" %}</p>
-                            <h2 class="mb-0" style="line-height: 1;">{% trans "Activate Emergency Slideshow" %}</h2>
+                            <p class="text-uppercase text-muted fw-semibold mb-1">{{t "Emergency Response"}}</p>
+                            <h2 class="mb-0" style="line-height: 1;">{{t "Activate Emergency Slideshow"}}</h2>
                         </div>
                         <button id="activate-emergency-btn" class="btn bg-danger text-white px-4 py-2">
                             <span class="material-symbols-outlined align-middle me-1">notifications_active</span>
-                            {% trans "Activate" %}
+                            {{t "Activate"}}
                         </button>
                     </div>
                     <div id="emergency-feedback" class="alert alert-danger d-none" role="alert"></div>
@@ -22,34 +22,34 @@
                         <div class="select-slideshow h-100 border border-dark-gray flex-grow-1 p-3 rounded-3 bg-light d-flex flex-column overflow-hidden"
                             style="min-height: 0;">
                             <div class="d-flex justify-content-between align-items-center flex-wrap slideshow-toolbar">
-                                <h3 class="h5 mb-0">{% trans "Select Slideshow" %}</h3>
+                                <h3 class="h5 mb-0">{{t "Select Slideshow"}}</h3>
                                 <div class="d-flex gap-2 flex-wrap toolbar-actions justify-content-end">
                                     <button id="create-emergency-slideshow"
                                         class="btn btn-primary btn-sm d-flex align-items-center gap-1">
                                         <span class="material-symbols-outlined align-middle"
                                             aria-hidden="true">add</span>
-                                        {% trans "Create New Emergency Slideshow" %}
+                                        {{t "Create New Emergency Slideshow"}}
                                     </button>
                                     <button id="refresh-slideshows"
                                         class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
                                         <span class="material-symbols-outlined align-middle"
                                             aria-hidden="true">refresh</span>
-                                        {% trans "Reload" %}
+                                        {{t "Reload"}}
                                     </button>
                                 </div>
                             </div>
                             <hr>
                             <div class="mb-3">
                                 <label for="slideshow-search"
-                                    class="form-label small text-uppercase text-muted">{% trans "Quick Filter" %}</label>
+                                    class="form-label small text-uppercase text-muted">{{t "Quick Filter"}}</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text bg-white">
                                         <span class="material-symbols-outlined">search</span>
                                     </span>
                                     <input type="search" id="slideshow-search" class="form-control"
-                                        placeholder="{% trans 'Search by name or aspect ratio' %}">
+                                        placeholder="{{t "Search by name or aspect ratio"}}">
                                     <button class="btn btn-outline-secondary" id="clear-slideshow-filter" type="button">
-                                        {% trans "Clear" %}
+                                        {{t "Clear"}}
                                     </button>
                                 </div>
                             </div>
@@ -57,7 +57,7 @@
                                 class="slideshow-list border rounded-3 bg-white p-2 overflow-auto flex-grow-1"
                                 style="min-height: 0;">
                                 <p class="text-muted text-center my-4" id="slideshow-loading-text">
-                                    {% trans "Loading slideshows..." %}
+                                    {{t "Loading slideshows..."}}
                                 </p>
                                 <div id="slideshow-list-items" class="d-flex flex-column gap-2"></div>
                             </div>
@@ -65,31 +65,31 @@
                         <div class="select-groups h-100 border flex-grow-1 p-3 border-dark-gray rounded-3 bg-light d-flex flex-column overflow-hidden"
                             style="min-height: 0;">
                             <div class="d-flex justify-content-between align-items-center">
-                                <h3 class="h5 mb-0">{% trans "Select Display Groups" %}</h3>
+                                <h3 class="h5 mb-0">{{t "Select Display Groups"}}</h3>
                                 <div class="d-flex gap-2">
                                     <button class="btn btn-link btn-sm text-decoration-none" id="select-all-groups">
-                                        {% trans "Select all" %}
+                                        {{t "Select all"}}
                                     </button>
                                     <button class="btn btn-link btn-sm text-decoration-none" id="clear-all-groups">
-                                        {% trans "Clear" %}
+                                        {{t "Clear"}}
                                     </button>
                                 </div>
                             </div>
                             <hr>
                             <label for="group-search"
-                                class="form-label small text-uppercase text-muted">{% trans "Filter groups" %}</label>
+                                class="form-label small text-uppercase text-muted">{{t "Filter groups"}}</label>
                             <div class="input-group input-group-sm mb-3">
                                 <span class="input-group-text bg-white">
                                     <span class="material-symbols-outlined">travel_explore</span>
                                 </span>
                                 <input type="search" id="group-search" class="form-control"
-                                    placeholder="{% trans 'Search by group name or aspect ratio' %}">
+                                    placeholder="{{t "Search by group name or aspect ratio"}}">
                             </div>
                             <div id="display-groups-list"
                                 class="emergency-groups-list border rounded-3 bg-white p-2 overflow-auto flex-grow-1"
                                 style="min-height: 0;">
                                 <p class="text-muted text-center my-4" id="groups-loading-text">
-                                    {% trans "Loading groups..." %}
+                                    {{t "Loading groups..."}}
                                 </p>
                                 <div id="groups-list-items"></div>
                             </div>
@@ -102,7 +102,7 @@
                         <span class="material-symbols-outlined" aria-hidden="true">
                             warning
                         </span>
-                        <h2 class="mb-0">{% trans "Emergencies Status" %}</h2>
+                        <h2 class="mb-0">{{t "Emergencies Status"}}</h2>
                         <span class="material-symbols-outlined" aria-hidden="true">
                             warning
                         </span>
@@ -110,17 +110,17 @@
                     <hr>
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
                         <p class="mb-0 text-muted">
-                            {% trans "Overview of all emergency slideshows currently configured for this branch." %}
+                            {{t "Overview of all emergency slideshows currently configured for this branch."}}
                         </p>
                         <button id="refresh-emergencies" class="btn btn-outline-secondary btn-sm">
                             <span class="material-symbols-outlined align-middle me-1">refresh</span>
-                            {% trans "Refresh" %}
+                            {{t "Refresh"}}
                         </button>
                     </div>
                     <div id="active-emergencies-empty" class="border rounded-3 p-4 text-center bg-light">
-                        <p class="mb-1 fw-semibold">{% trans "No emergency slideshows" %}</p>
+                        <p class="mb-1 fw-semibold">{{t "No emergency slideshows"}}</p>
                         <p class="mb-0 text-muted">
-                            {% trans "Activate a slideshow to override normal scheduling when critical information needs to be broadcast." %}
+                            {{t "Activate a slideshow to override normal scheduling when critical information needs to be broadcast."}}
                         </p>
                     </div>
                     <div id="active-emergencies-list" class="d-flex flex-column gap-3 overflow-auto flex-grow-1"
@@ -134,53 +134,50 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <div>
-                            <p class="text-uppercase text-muted small mb-1">{% trans "Emergency content" %}</p>
-                            <h1 class="modal-title fs-5 mb-0">{% trans "Create emergency slideshow" %}</h1>
+                            <p class="text-uppercase text-muted small mb-1">{{t "Emergency content"}}</p>
+                            <h1 class="modal-title fs-5 mb-0">{{t "Create emergency slideshow"}}</h1>
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"
-                            aria-label="{% trans 'Close' %}"></button>
+                            aria-label="{{t "Close"}}"></button>
                     </div>
                     <form id="createEmergencyForm" class="needs-validation" novalidate>
                         <div class="modal-body">
                             <p class="text-muted small">
-                                {% trans "Emergency slideshows are listed on this page, where they can be activated for one or more display groups." %}
+                                {{t "Emergency slideshows are listed on this page, where they can be activated for one or more display groups."}}
                             </p>
                             <div id="create-emergency-feedback" class="alert alert-danger d-none" role="alert"></div>
                             <div class="mb-3">
-                                <label for="createEmergencyName" class="form-label">{% trans "Name" %}</label>
+                                <label for="createEmergencyName" class="form-label">{{t "Name"}}</label>
                                 <input type="text" class="form-control" id="createEmergencyName"
-                                    placeholder="{% trans 'City-wide alert' %}" required>
+                                    placeholder="{{t "City-wide alert"}}" required>
                             </div>
                             <div class="row g-3">
                                 <div class="col-lg-6">
-                                    <label for="createEmergencyCategory"
-                                        class="form-label">{% trans "Category" %}</label>
+                                    <label for="createEmergencyCategory" class="form-label">{{t "Category"}}</label>
                                     <select id="createEmergencyCategory" class="form-select"></select>
                                 </div>
                                 <div class="col-lg-6">
-                                    <label for="createEmergencyTags" class="form-label">{% trans "Tags" %}</label>
+                                    <label for="createEmergencyTags" class="form-label">{{t "Tags"}}</label>
                                     <select id="createEmergencyTags" class="form-select" multiple size="5"></select>
                                     <div class="form-text">
-                                        {% trans "Hold Ctrl (Windows) or Cmd (macOS) to select multiple tags." %}
+                                        {{t "Hold Ctrl (Windows) or Cmd (macOS) to select multiple tags."}}
                                     </div>
                                 </div>
                             </div>
                             <div class="mt-4">
-                                <label for="createEmergencyAspectRatio"
-                                    class="form-label">{% trans "Aspect ratio" %}</label>
+                                <label for="createEmergencyAspectRatio" class="form-label">{{t "Aspect ratio"}}</label>
                                 <select id="createEmergencyAspectRatio" class="form-select"></select>
                                 <div class="form-text">
-                                    {% trans "Choose the aspect ratio that matches the displays receiving this emergency message." %}
+                                    {{t "Choose the aspect ratio that matches the displays receiving this emergency message."}}
                                 </div>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-link"
-                                data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                            <button type="button" class="btn btn-link" data-bs-dismiss="modal">{{t "Cancel"}}</button>
                             <button type="submit" class="btn btn-primary" id="create-emergency-submit">
                                 <span class="spinner-border spinner-border-sm me-2 d-none" role="status"
                                     aria-hidden="true" id="create-emergency-spinner"></span>
-                                {% trans "Create slideshow" %}
+                                {{t "Create slideshow"}}
                             </button>
                         </div>
                     </form>
@@ -192,23 +189,24 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title fs-5">{% trans "Emergency slideshow created" %}</h1>
+                        <h1 class="modal-title fs-5">{{t "Emergency slideshow created"}}</h1>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"
-                            aria-label="{% trans 'Close' %}"></button>
+                            aria-label="{{t "Close"}}"></button>
                     </div>
                     <div class="modal-body">
-                        <p class="mb-2">{% trans "The slideshow" %} <strong id="createdEmergencySlideshowName"></strong>
-                            {% trans "was created successfully." %}</p>
+                        <p class="mb-2">{{t "The slideshow"}} <strong id="createdEmergencySlideshowName"></strong>
+                            {{t "was created successfully."}}
+                        </p>
                         <p class="text-muted mb-0">
-                            {% trans "Open it in the editor to customize the layout and slides immediately." %}
+                            {{t "Open it in the editor to customize the layout and slides immediately."}}
                         </p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-link" data-bs-dismiss="modal">{% trans "Close" %}</button>
+                        <button type="button" class="btn btn-link" data-bs-dismiss="modal">{{t "Close"}}</button>
                         <button type="button" class="btn btn-primary" id="openEmergencySlideshowBtn">
                             <span class="material-symbols-outlined align-middle me-1"
                                 aria-hidden="true">open_in_new</span>
-                            {% trans "Open in editor" %}
+                            {{t "Open in editor"}}
                         </button>
                     </div>
                 </div>

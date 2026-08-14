@@ -4,42 +4,42 @@
 {{#> base/containers/main-container }}
 
     <section class="p-5 d-flex flex-column h-100">
-        <h1 class="mb-4" id="page-title">{% trans "Manage Categories and Tags" %}</h1>
+        <h1 class="mb-4" id="page-title">{{t "Manage Categories and Tags"}}</h1>
         <p id="page-subtitle">
-            {% trans "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories." %}
+            {{t "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories."}}
         </p>
         <ul class="nav nav-tabs mb-4" id="domain-tabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" type="button" data-domain="slideshow">{% trans "Slideshows" %}</button>
+                <button class="nav-link active" type="button" data-domain="slideshow">{{t "Slideshows"}}</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" type="button" data-domain="template">{% trans "Templates" %}</button>
+                <button class="nav-link" type="button" data-domain="template">{{t "Templates"}}</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" type="button" data-domain="media">{% trans "Media" %}</button>
+                <button class="nav-link" type="button" data-domain="media">{{t "Media"}}</button>
             </li>
         </ul>
         <div class="d-flex flex-column flex-md-row justify-content-evenly gap-5 flex-grow-1">
             <!-- Categories Section -->
             <div class="w-100 d-flex flex-column gap-2">
                 <div class="d-flex justify-content-between align-items-center p-2">
-                    <h3 class="m-0 text-secondary">{% trans "Categories" %}</h3>
+                    <h3 class="m-0 text-secondary">{{t "Categories"}}</h3>
                     <button type="button" class="btn btn-primary" id="add-category-btn">
-                        <i class="material-symbols-outlined me-2">add</i>{% trans "Add Category" %}
+                        <i class="material-symbols-outlined me-2">add</i>{{t "Add Category"}}
                     </button>
                 </div>
                 <div class="card shadow-xl rounded-4 border-0 p-2 d-flex flex-column flex-grow-1">
                     <div class="text-center py-5" id="categories-loading">
                         <div class="spinner-border" role="status">
-                            <span class="visually-hidden">{% trans "Loading..." %}</span>
+                            <span class="visually-hidden">{{t "Loading..."}}</span>
                         </div>
                     </div>
                     <div class="overflow-auto flex-grow-1 table-content-container">
                         <table class="table table-hover mb-0">
                             <thead class="sticky-top bg-white">
                                 <tr>
-                                    <th class="fw-semibold w-50">{% trans "Name" %}</th>
-                                    <th class="fw-semibold">{% trans "Actions" %}</th>
+                                    <th class="fw-semibold w-50">{{t "Name"}}</th>
+                                    <th class="fw-semibold">{{t "Actions"}}</th>
                                 </tr>
                             </thead>
                             <tbody id="cateogry-table-body">
@@ -48,31 +48,31 @@
                         </table>
                     </div>
                     <div class="alert alert-info d-none" id="no-categories-alert">
-                        {% trans "No categories found. Use the Add Category button to create your first category." %}
+                        {{t "No categories found. Use the Add Category button to create your first category."}}
                     </div>
                 </div>
             </div>
             <!-- Tags Section -->
             <div class="w-100 d-flex flex-column gap-2">
                 <div class="d-flex justify-content-between align-items-center p-2">
-                    <h3 class="m-0 text-secondary">{% trans "Tags" %}</h3>
+                    <h3 class="m-0 text-secondary">{{t "Tags"}}</h3>
                     <button class="btn btn-primary" id="add-tag-btn">
                         <span class="material-symbols-outlined align-middle">add</span>
-                        <span class="align-middle">{% trans "Add Tag" %}</span>
+                        <span class="align-middle">{{t "Add Tag"}}</span>
                     </button>
                 </div>
                 <div class="card shadow-xl rounded-4 border-0 p-2 d-flex flex-column flex-grow-1">
                     <div class="text-center py-5" id="tags-loading">
                         <div class="spinner-border" role="status">
-                            <span class="visually-hidden">{% trans "Loading..." %}</span>
+                            <span class="visually-hidden">{{t "Loading..."}}</span>
                         </div>
                     </div>
                     <div class="overflow-auto flex-grow-1 table-content-container">
                         <table class="table table-hover mb-0">
                             <thead class="sticky-top bg-white">
                                 <tr>
-                                    <th class="fw-semibold w-50">{% trans "Name" %}</th>
-                                    <th class="fw-semibold">{% trans "Actions" %}</th>
+                                    <th class="fw-semibold w-50">{{t "Name"}}</th>
+                                    <th class="fw-semibold">{{t "Actions"}}</th>
                                 </tr>
                             </thead>
                             <tbody id="tags-table-body">
@@ -81,7 +81,7 @@
                         </table>
                     </div>
                     <div class="alert alert-info d-none" id="no-tags-alert">
-                        {% trans "No tags found. Use the Add Tag button to create your first tag." %}
+                        {{t "No tags found. Use the Add Tag button to create your first tag."}}
                     </div>
                 </div>
             </div>

@@ -1,11 +1,10 @@
 import * as bootstrap from "bootstrap";
 import "./style.scss";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 import {
   autoHyphenate,
   escapeHTML,
   genericFetch,
-  initOrgUrlRouting,
   initSignOutButton,
   makeActiveInNav,
   parentOrgID,
@@ -44,12 +43,9 @@ const elements = {};
 
 document.addEventListener("DOMContentLoaded", async () => {
   makeActiveInNav("/emergency-slideshows");
-  initOrgUrlRouting();
   initSignOutButton();
   updateNavbarUsername();
   updateNavbarBranchName();
-
-  translateHTML();
 
   cacheElements();
   bindEventListeners();

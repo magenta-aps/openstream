@@ -9,17 +9,17 @@
         <div class="mb-4">
             <h6 class="fw-bold mb-3">
                 <i class="material-symbols-outlined me-1">image</i>
-                {% trans "Background Image" %}
+                {{t "Background Image"}}
             </h6>
             {{> base/buttons/icon-button type='button' id='bgOption-changeImage' variant='primary' class='w-100 mb-2' icon='photo_library' text='Change Background Image'}}
-            <small class="text-muted">{% trans "Select a different image for the slide background" %}</small>
+            <small class="text-muted">{{t "Select a different image for the slide background"}}</small>
         </div>
         <hr>
         <!-- Sizing Options -->
         <div class="mb-4">
             <h6 class="fw-bold mb-3">
                 <i class="material-symbols-outlined me-1">aspect_ratio</i>
-                {% trans "Sizing & Repeat" %}
+                {{t "Sizing & Repeat"}}
             </h6>
             <div class="row g-2">
                 <div class="col-6">
@@ -41,7 +41,7 @@
         <div class="mb-4">
             <h6 class="fw-bold mb-3">
                 <i class="material-symbols-outlined me-1">center_focus_strong</i>
-                {% trans "Position" %}
+                {{t "Position"}}
             </h6>
             <div class="row g-2">
                 <div class="col-4">
@@ -68,7 +68,7 @@
         <div class="border-top pt-3">
             <h6 class="fw-bold mb-3">
                 <i class="material-symbols-outlined me-1">delete</i>
-                {% trans "Remove Background" %}
+                {{t "Remove Background"}}
             </h6>
             {{> base/buttons/icon-button type='button' id='bgOption-remove' class='w-100' variant='outline-danger' icon='no_photography' text='Remove Background Image'}}
         </div>

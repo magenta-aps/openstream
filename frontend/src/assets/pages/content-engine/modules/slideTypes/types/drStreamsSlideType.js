@@ -3,7 +3,7 @@
  * DR Video Streams slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -37,7 +37,6 @@ export const DrStreamsSlideType = {
         "/slide-types/dr-streams-form",
         "DR Streams Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },

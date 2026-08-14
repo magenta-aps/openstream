@@ -1,6 +1,6 @@
 import * as bootstrap from "bootstrap";
 import "./style.scss";
-import { translateHTML, gettext } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 
 const ROLE_LABELS = {
   employee: gettext("Employee"),
@@ -12,7 +12,6 @@ import {
   showToast,
   getOrgName,
   createUrl,
-  initOrgUrlRouting,
 } from "../../utils/utils";
 import { token } from "../../utils/utils";
 import { myUserId } from "../../utils/utils";
@@ -1961,7 +1960,6 @@ function bindDeleteSuborgConfirm() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  translateHTML();
   makeActiveInNav("/select-sub-org");
 
   await validateToken();
@@ -1989,6 +1987,4 @@ document.addEventListener("DOMContentLoaded", async () => {
   bindDeleteBranchConfirm();
   bindDeleteUserConfirm();
   bindDeleteSuborgConfirm();
-
-  initOrgUrlRouting();
 });

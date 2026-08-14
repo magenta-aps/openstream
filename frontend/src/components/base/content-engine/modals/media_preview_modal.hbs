@@ -1,6 +1,6 @@
 {{#> base/modal/modal  id="previewMediaModal" ariaLabelledby="previewMediaLabel" size="modal-lg" }}
     {{#*inline "header"}}
-        <h5 class="modal-title" id="previewMediaLabel">{% trans "Preview Media" %}</h5>
+        <h5 class="modal-title" id="previewMediaLabel">{{t "Preview Media"}}</h5>
         {{> base/modal/modal-header-close }}
     {{/inline}}
 
@@ -14,7 +14,7 @@
         <div class="d-flex justify-content-between align-items-center w-100">
             <!-- Background Pattern Toggle Group -->
             <div class="control-group d-flex align-items-center justify-content-between gap-2">
-                <p class="control-label m-0">{% trans 'Background:' %}</p>
+                <p class="control-label m-0">{{t "Background:"}}</p>
                 <div class="btn-group btn-group-sm d-flex gap-2" role="group" id="backgroundPatternToggleModal">
                     <input type="radio" class="btn-check pattern-light-btn" name="backgroundPatternModal"
                         id="lightPatternModal" autocomplete="off" checked>
@@ -33,7 +33,7 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" {{#if returnModal}}
                     data-bs-target="#{{returnModal}}" data-bs-toggle="modal" {{/if}}>
                     <span class="material-symbols-outlined me-1">cancel</span>
-                    {% trans "Cancel" %}
+                    {{t "Cancel"}}
                 </button>
             </div>
         </div>
