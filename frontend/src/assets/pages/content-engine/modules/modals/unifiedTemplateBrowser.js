@@ -216,9 +216,10 @@ export function loadUnifiedTemplatePreview(template) {
   // being edited. The iframe gives the preview its own isolated document, with a
   // spinner until it reports the first slide is painted.
   //
-  // Picker templates are SlideTemplate rows in the user's own org, so the
-  // org-scope detail endpoint (authorized by org membership) can always load
-  // them, including suborg-specific ones.
+  // Every picker template is a SlideTemplate row, so all of them — suborg-
+  // specific ones included — load through the org-scope detail endpoint: it
+  // authorizes per row scope rather than per URL (user_can_read_template), and
+  // the scopes it admits are exactly the ones the list above returned.
   if (currentTemplatePreview) currentTemplatePreview.destroy();
   currentTemplatePreview = mountRenderPreview(
     previewContainer,

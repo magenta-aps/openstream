@@ -28,10 +28,12 @@ logger = logging.getLogger(__name__)
 
 from app.permissions import (
     get_organisation_from_identifier,
-    user_belongs_to_organisation,
     user_can_access_branch,
     handle_branch_request,
+    user_can_access_suborg,
     user_can_manage_suborg,
+    user_can_read_org_templates,
+    user_can_read_template,
     user_is_admin_in_org,
     user_is_super_admin,
 )
@@ -477,7 +479,10 @@ class SlideTemplateAPIView(APIView):
         """
         if pk:
             template = get_object_or_404(SlideTemplate, pk=pk)
-            if not user_belongs_to_organisation(request.user, template.organisation):
+            # This route serves both scopes of SlideTemplate — the editor's
+            # template picker previews suborg rows through it — so the check
+            # follows the row (see user_can_read_template).
+            if not user_can_read_template(request.user, template):
                 return Response(
                     {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
                 )
@@ -494,7 +499,7 @@ class SlideTemplateAPIView(APIView):
         org = get_organisation_from_identifier(org_identifier)
         if not org:
             return Response({"detail": "Organization not found."}, status=404)
-        if not user_belongs_to_organisation(request.user, org):
+        if not user_can_read_org_templates(request.user, org):
             return Response({"detail": "Not allowed."}, status=403)
 
         templates = SlideTemplate.objects.filter(
@@ -664,19 +669,13 @@ class SuborgTemplateAPIView(APIView):
         """
         if pk:
             template = get_object_or_404(SlideTemplate, pk=pk)
-            # Check if user can access this template
-            if template.suborganisation:
-                if not user_can_manage_suborg(request.user, template.suborganisation):
-                    return Response(
-                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
-                    )
-            else:
-                if not user_belongs_to_organisation(
-                    request.user, template.organisation
-                ):
-                    return Response(
-                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
-                    )
+            # Reading a template only needs access to its scope, not the right to
+            # manage it: branch members build content from the suborg's templates,
+            # so they may read them here as well as list them below.
+            if not user_can_read_template(request.user, template):
+                return Response(
+                    {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
+                )
             serializer = SlideTemplateSerializer(template)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -689,21 +688,24 @@ class SuborgTemplateAPIView(APIView):
 
         suborg = get_object_or_404(SubOrganisation, pk=suborg_id)
 
-        # User must be able to access this suborg
-        if (
-            not user_can_access_branch(request.user, suborg.branches.first())
-            if suborg.branches.exists()
-            else user_can_manage_suborg(request.user, suborg)
-        ):
+        # User must be able to access this suborg. Branch-scoped members
+        # (branch_admin, employee) build slideshows from the suborg's templates,
+        # so they are allowed to list them alongside the suborg's admins.
+        if not user_can_access_suborg(request.user, suborg):
             return Response({"detail": "Not allowed."}, status=403)
 
-        # Get global templates (no suborganisation) and suborg-specific templates
-        global_templates = SlideTemplate.objects.filter(
-            organisation=suborg.organisation, suborganisation__isnull=True
-        )
-        suborg_templates = SlideTemplate.objects.filter(suborganisation=suborg)
+        # The suborg's own templates, plus — for those allowed to read them —
+        # the org-level templates they are created from. Branch members get the
+        # suborg's templates alone: the org's are only a parent to copy, which
+        # is a suborg_admin's job.
+        templates = SlideTemplate.objects.filter(suborganisation=suborg)
 
-        templates = (global_templates | suborg_templates).distinct().order_by("name")
+        if user_can_read_org_templates(request.user, suborg.organisation):
+            templates = templates | SlideTemplate.objects.filter(
+                organisation=suborg.organisation, suborganisation__isnull=True
+            )
+
+        templates = templates.distinct().order_by("name")
         serializer = SlideTemplateSerializer(templates, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
