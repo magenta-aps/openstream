@@ -27,7 +27,7 @@ const GLOBAL_STYLESHEET = 'src/assets/scss/main.scss'
 
 // Languages translations.json carries entries for. Anything else — including a
 // missing cookie — renders the source strings, which are the English ones.
-const SUPPORTED_LANGS = new Set(['da', 'sv', 'de', 'no'])
+export const SUPPORTED_LANGS = ['da', 'sv', 'de', 'no']
 const DEFAULT_LANG = 'en'
 
 // Path segments that mean a link is already absolute in a sense the org prefix
