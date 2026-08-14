@@ -5,9 +5,7 @@ import {
   makeGettextCallRegex,
   makePgettextCallRegex,
 } from "./src/assets/utils/translation-patterns.js";
-import { renderPage, listPages } from "./server/render.js";
-
-const SUPPORTED_LANGS = ["da", "sv", "de", "no"];
+import { renderPage, listPages, SUPPORTED_LANGS } from "./server/render.js";
 
 const srcDir = "src";
 const translationsFile = "src/assets/utils/translations.json";
