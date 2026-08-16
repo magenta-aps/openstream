@@ -575,7 +575,11 @@ class TagDetailAPIView(APIView):
 
 class TagListAPIView(APIView):
     """
-    Retrieve, update, or delete a single Tag.
+    Typeahead search over an organisation's tags.
+
+    Returns at most 10 tags whose name contains ?search_query, scoped the same
+    way as TagListCreateAPIView's listing (organisation-level rows, plus a
+    suborganisation's own rows when ?suborg_id is given).
     """
 
     permission_classes = [IsAuthenticated]
@@ -674,8 +678,7 @@ class BranchURLCollectionItemAPIView(APIView):
     @handle_branch_request
     def delete(self, request, branch, pk):
         """
-                Delete an existing BOg han arbejde videre på noget i går med det så tror Heini selv arbejder på at få sat det op nu, når han laver OpenStream opgaver altså
-        ranchURLCollectionItem.
+        Delete an existing BranchURLCollectionItem.
         """
         item = get_object_or_404(BranchURLCollectionItem, pk=pk, branch=branch)
         item.delete()

@@ -1,8 +1,10 @@
 """Endpoints supporting the collab-server sidecar (multiplayer editing).
 
-See collab-server/DESIGN.md. This module currently exposes the connection
-authorization endpoint the sidecar calls on every WebSocket join. The
-service-to-service seed/persist endpoints are added in a later phase.
+See collab-server/DESIGN.md. Two kinds of endpoint live here: the authorize
+views, which the sidecar calls with the end user's JWT on every WebSocket
+join, and the load/persist views, which it calls with the shared
+`X-COLLAB-KEY` secret to seed a room and write its content back. Both kinds
+exist in a slideshow flavour and a template flavour.
 """
 
 import logging

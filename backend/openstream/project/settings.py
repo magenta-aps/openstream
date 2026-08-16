@@ -14,10 +14,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 PRODUCTION = os.environ.get("DJANGO_ENV", "production") == "production"
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
-SLIDETYPE_BASE_API_URL = os.environ.get(
-    "SLIDETYPE_BASE_API_URL", "http://localhost:9000/api"
-)
-SPEEDADMIN_API_KEY = os.environ.get("SPEEDADMIN_API_KEY")
 KMD_API_KEY = os.environ.get("KMD_API_KEY")
 FRONTDESK_API_KEY = os.environ.get("FRONTDESK_API_KEY")
 WINKAS_USERNAME = os.environ.get("WINKAS_USERNAME")
@@ -371,9 +367,6 @@ LOGGING = {
 ###############################################################################
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
-
-USE_TZ = True
-TIME_ZONE = "Europe/Copenhagen"
 
 ###############################################################################
 # EMAIL
