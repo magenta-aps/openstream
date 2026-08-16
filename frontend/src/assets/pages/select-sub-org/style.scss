@@ -88,15 +88,9 @@
   vertical-align: middle;
 }
 
-/* Enhanced prompt modal styling */
-#customPromptModal .modal-header.bg-warning {
-  border-bottom: 2px solid $error-red;
-}
-
-#customPromptModal .modal-header .modal-title {
-  color: $orange;
-}
-
+/* The read-only box holding the text a user must retype to confirm a delete.
+   Rendered by the shared base/modal/confirmation-prompt partial, which the
+   delete-branch, delete-suborg and delete-user modals all pull in. */
 .confirmation-text-box {
   font-family: "Courier New", monospace;
   font-weight: bold;
@@ -108,53 +102,6 @@
   text-align: center;
   letter-spacing: 0.5px;
   box-shadow: inset 0 2px 4px rgba($error-red, 0.1);
-}
-
-#customPromptInput {
-  font-family: "Courier New", monospace;
-  font-size: 1rem;
-  border: 2px solid $gray;
-  transition: border-color 0.3s ease;
-}
-
-#customPromptInput:focus {
-  border-color: $error-red;
-  box-shadow: 0 0 0 0.2rem rgba($error-red, 0.25);
-}
-
-#customPromptInput.is-valid {
-  border-color: $success-green;
-  box-shadow: 0 0 0 0.2rem rgba($success-green, 0.25);
-}
-
-#customPromptInput.is-invalid {
-  border-color: $error-red;
-  box-shadow: 0 0 0 0.2rem rgba($error-red, 0.25);
-}
-
-/* Disabled state for the confirm button */
-#customPromptOkBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Add some animation to the confirmation requirement box */
-@keyframes pulse-border {
-  0% {
-    border-color: $error-red;
-  }
-
-  50% {
-    border-color: $orange;
-  }
-
-  100% {
-    border-color: $error-red;
-  }
-}
-
-.confirmation-text-box.highlight {
-  animation: pulse-border 2s infinite;
 }
 
 /* Edit and delete button styling for suborgs and branches */
