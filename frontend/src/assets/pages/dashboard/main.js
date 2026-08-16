@@ -171,18 +171,11 @@ function renderNowPlaying(items) {
   items.forEach((item) => {
     const { article, left, titleWrapper, title } =
       createCalendarEntryScaffold();
-    let name = "";
-    if (item.slideshow && item.slideshow.name) name = item.slideshow.name;
-    else if (
-      item.slideshow &&
-      item.slideshow_detail &&
-      item.slideshow_detail.name
-    )
-      name = item.slideshow_detail.name;
-    else if (item.slideshow_playlist && item.slideshow_playlist.name)
-      name = item.slideshow_playlist.name;
-    else if (item.slideshow && item.slideshow.title)
-      name = item.slideshow.title;
+    // get-active-content serializes each item's slideshow in full, so `name` is
+    // the only place a title lives: `slideshow_playlist` alongside it is a bare
+    // id rather than an object, and the serializer renames `slideshow_detail`
+    // to `slideshow` before emitting it.
+    const name = item.slideshow ? item.slideshow.name : "";
 
     // Prefer the display group name provided by the API; fall back to 'All screens'
     const groupName = item.display_website_group || gettext("All screens");
@@ -212,14 +205,8 @@ function renderNowPlayingGrouped(groups) {
     const { article, left, titleWrapper, title } =
       createCalendarEntryScaffold();
     const first = items[0];
-    let name = "";
-    if (first) {
-      if (first.slideshow && first.slideshow.name) name = first.slideshow.name;
-      else if (first.slideshow_playlist && first.slideshow_playlist.name)
-        name = first.slideshow_playlist.name;
-      else if (first.slideshow_detail && first.slideshow_detail.name)
-        name = first.slideshow_detail.name;
-    }
+    // See renderNowPlaying: only `slideshow.name` is ever populated.
+    const name = first && first.slideshow ? first.slideshow.name : "";
 
     const groupName = group.display_website_group || gettext("All screens");
     title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
@@ -240,12 +227,7 @@ function renderNowPlayingGrouped(groups) {
       items.slice(1).forEach((it) => {
         const row = document.createElement("div");
         row.className = "now-playing-popover-row";
-        let n =
-          it.slideshow?.name ||
-          it.slideshow_playlist?.name ||
-          it.slideshow_detail?.name ||
-          gettext("Unknown content");
-        row.textContent = n;
+        row.textContent = it.slideshow?.name || gettext("Unknown content");
         pop.appendChild(row);
       });
 
