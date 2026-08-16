@@ -25,7 +25,6 @@ from app.services import (
     fetch_cached_ddf_events,
     get_cached_ddf_categories,
     get_cached_ddf_locations,
-    fetch_speedadmin_data,
     winkas_cache,
     fetch_kmd_data,
     kmd_location_names,
@@ -512,70 +511,6 @@ class WeatherLocationsAPIView(APIView):
 
     def get(self, request):
         return Response({"locations": list(DMI_WEATHER_LOCATIONS.keys())})
-
-
-class SpeedAdminDataAPIView(APIView):
-    """Get SpeedAdmin data for a specific school"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        # Allow X-API-KEY auth or regular user-based auth for SpeedAdmin access.
-        auth_error = authorise_integration_request(request, "speedadmin")
-        if auth_error:
-            return auth_error
-
-        school_name = request.query_params.get("school_name")
-        if not school_name:
-            return Response(
-                {"error": "school_name parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Cache key
-        cache_key = "speedadmin_data"
-        cached_data = cache.get(cache_key)
-
-        if cached_data is None:
-            speedadmin_school_data, speedadmin_school_names = fetch_speedadmin_data()
-            # Cache for 15 minutes
-            cache.set(cache_key, (speedadmin_school_data, speedadmin_school_names), 900)
-        else:
-            speedadmin_school_data, speedadmin_school_names = cached_data
-
-        data_for_school = []
-        today = datetime.now().date()
-        for entry in speedadmin_school_data:
-            if entry["school"] == school_name:
-                date_obj = datetime.strptime(entry["date"], "%Y-%m-%dT%H:%M:%S")
-                if date_obj.date() == today:
-                    data_for_school.append(entry)
-        return Response(data_for_school)
-
-
-class SpeedAdminSchoolsAPIView(APIView):
-    """Get available SpeedAdmin schools"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        # Allow X-API-KEY auth or regular user-based auth for SpeedAdmin access.
-        auth_error = authorise_integration_request(request, "speedadmin")
-        if auth_error:
-            return auth_error
-
-        # Cache key
-        cache_key = "speedadmin_data"
-        cached_data = cache.get(cache_key)
-
-        if cached_data is None:
-            speedadmin_school_data, speedadmin_school_names = fetch_speedadmin_data()
-            # Cache for 15 minutes
-            cache.set(cache_key, (speedadmin_school_data, speedadmin_school_names), 900)
-        else:
-            speedadmin_school_data, speedadmin_school_names = cached_data
-
-        return Response(speedadmin_school_names)
 
 
 class WinKASLocationsAPIView(APIView):

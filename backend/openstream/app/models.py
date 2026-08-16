@@ -1300,7 +1300,6 @@ class OrganisationAPIAccess(models.Model):
     class ApiService(models.TextChoices):
         WINKAS = "winkas", "WinKAS"
         KMD = "kmd", "KMD"
-        SPEEDADMIN = "speedadmin", "SpeedAdmin"
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="api_access"
@@ -1338,7 +1337,6 @@ class RegisteredSlideTypes(models.Model):
         NEWSFEED_IMAGE = 3, "Newsfeed with Image"
         DREAMBROKER = 4, "Dreambroker"
         NEWSTICKER = 5, "Newsticker"
-        SPEED_ADMIN = 6, "Speed Admin"
         CLOCK = 7, "Clock"
         DR_STREAMS = 8, "DR Streams"
         KMD_FORENING = 9, "KMD Foreningsportalen"

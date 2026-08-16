@@ -232,7 +232,7 @@ def check_api_access(user, api_name):
 
     Args:
         user: The user making the request
-        api_name: The API name to check (e.g., 'winkas', 'kmd', 'speedadmin')
+        api_name: The API name to check (e.g., 'winkas', 'kmd')
 
     Returns:
         bool: True if access is granted, False otherwise
@@ -255,7 +255,6 @@ def check_api_access(user, api_name):
 
 INTEGRATION_DISPLAY_NAMES = {
     "kmd": "KMD",
-    "speedadmin": "SpeedAdmin",
     "winkas": "WinKAS",
 }
 
@@ -270,7 +269,7 @@ def authorise_integration_request(request, api_name):
 
     Args:
         request: The DRF request object
-        api_name: The API name to check (e.g. 'winkas', 'kmd', 'speedadmin')
+        api_name: The API name to check (e.g. 'winkas', 'kmd')
 
     Returns:
         Response or None: an error Response if access is denied, None if allowed

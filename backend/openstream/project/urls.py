@@ -49,19 +49,15 @@ from app.views.documents import (
     DocumentAPIView,
     DocumentBase64View,
     DocumentFileTokenView,
-    DocumentFileView,
     DocumentListView,
 )
 from app.views.integrations import (
     CalendarICSAPIView,
     DDFEventAPIView,
     DDFEventOptionsAPIView,
-    DDFProxyAPIView,
     KMDDataAPIView,
     KMDLocationsAPIView,
     RSSToJSONAPIView,
-    SpeedAdminDataAPIView,
-    SpeedAdminSchoolsAPIView,
     WeatherAPIView,
     WeatherLocationsAPIView,
     WinKASBookingsAPIView,
@@ -309,12 +305,6 @@ urlpatterns = [
         "api/rss/weather/locations/",
         WeatherLocationsAPIView.as_view(),
         name="weather_locations",
-    ),
-    path("api/speedadmin/", SpeedAdminDataAPIView.as_view(), name="speedadmin_data"),
-    path(
-        "api/speedadmin/schools/",
-        SpeedAdminSchoolsAPIView.as_view(),
-        name="speedadmin_schools",
     ),
     path(
         "api/winkas/locations/",
