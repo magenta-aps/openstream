@@ -179,7 +179,6 @@ class SlideshowSerializer(serializers.ModelSerializer):
             "created_by",
             "preview_width",
             "preview_height",
-            "is_custom_dimensions",
             "slideshow_data",
             "is_legacy",
             "aspect_ratio",
@@ -426,7 +425,6 @@ class SlideshowPlaylistSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch",)
 
     def get_items(self, obj):
-        include_slides = self.context.get("include_slides", False)
         items_qs = obj.items.order_by("position")
         return SlideshowPlaylistItemSerializer(
             items_qs, many=True, context=self.context

@@ -42,15 +42,6 @@ from app.services import (
 logger = logging.getLogger(__name__)
 
 
-class DDFProxyAPIView(APIView):
-    """Simple proxy endpoint for testing"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        return Response({"message": "Hello from DDF Proxy endpoint!"})
-
-
 DDF_KOMMUNER = DDF_EVENT_API_URLS["kommuner"]
 
 
