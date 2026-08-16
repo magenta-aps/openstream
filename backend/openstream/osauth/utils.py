@@ -390,7 +390,7 @@ def configure_keycloak_session(django_user: User, keycloak_token: TokenResponse)
     KeycloakSession.objects.filter(user=django_user).delete()
 
     # Create signin-session in DB
-    db_keycloak_session = KeycloakSession.objects.create(
+    KeycloakSession.objects.create(
         user=django_user,
         access_token=keycloak_token.access_token,
         refresh_token=keycloak_token.refresh_token,
