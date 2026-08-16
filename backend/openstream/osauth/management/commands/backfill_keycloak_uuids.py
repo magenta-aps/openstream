@@ -158,11 +158,10 @@ class Command(BaseCommand):
     def _list_realm_users(self, kc_adm_client, token, realm):
         """Every user in a realm, as raw dicts.
 
-        Deliberately not `list_realm_users`: that validates into
-        `UserRepresentation`, which requires `email`, and a Keycloak account is
-        allowed to have none (federated users in particular). Only `id` and
-        `username` are needed here, so the raw payload avoids rejecting a user
-        over a field this command does not read.
+        A Keycloak account is allowed to have no
+        `email` (federated users in particular), so parsing into a model that
+        requires one would reject users over a field this command never reads.
+        Only `id` and `username` are needed here.
         """
         users = []
         first = 0
