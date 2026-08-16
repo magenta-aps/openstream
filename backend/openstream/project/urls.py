@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path
 
 from osauth.views import (
     AccountConsoleAPIView,
@@ -23,7 +23,6 @@ from app.views.assets import (
 from app.views.auth import (
     BranchAPIKeyView,
     FrontdeskAPIKey,
-    GetUsernameFromTokenView,
     ValidateTokenView,
 )
 from app.views.collab import (
@@ -109,7 +108,6 @@ urlpatterns = [
     # Admin & developer tooling
     ###############################################################################
     path("admin/", admin.site.urls),
-    path("__reload__/", include("django_browser_reload.urls")),
     ###############################################################################
     # Assets (app.views.assets)
     ###############################################################################
@@ -154,7 +152,6 @@ urlpatterns = [
     # Auth (app.views.auth + osauth.views)
     ###############################################################################
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
-    path("api/get-username/", GetUsernameFromTokenView.as_view(), name="get-username"),
     path("api/branch-api-key", BranchAPIKeyView.as_view(), name="branch_api_key"),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",

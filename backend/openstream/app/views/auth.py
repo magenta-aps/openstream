@@ -1,4 +1,3 @@
-import logging
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -7,8 +6,6 @@ from app.models import (
     SlideshowPlayerAPIKey,
 )
 from django.conf import settings
-
-logger = logging.getLogger(__name__)
 
 from app.permissions import (
     handle_branch_request,
@@ -26,34 +23,6 @@ class ValidateTokenView(APIView):
 
     def get(self, request):
         return Response({"detail": "Token is valid"}, status=status.HTTP_200_OK)
-
-
-class GetUsernameFromTokenView(APIView):
-    """
-    Endpoint to retrieve the username based on the provided JWT token.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, *args, **kwargs) -> Response:
-        try:
-            from rest_framework_simplejwt.authentication import JWTAuthentication
-
-            jwt_authenticator = JWTAuthentication()
-            user, token = jwt_authenticator.authenticate(request)
-
-            if user:
-                return Response({"username": user.username}, status=status.HTTP_200_OK)
-            else:
-                return Response(
-                    {"detail": "Invalid token"}, status=status.HTTP_401_UNAUTHORIZED
-                )
-        except Exception as e:
-            logger.error(f"Error decoding token: {e}")
-            return Response(
-                {"detail": "An error occurred while processing the token."},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
 
 
 class BranchAPIKeyView(APIView):

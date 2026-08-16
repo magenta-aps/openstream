@@ -71,33 +71,6 @@ class TokenResponse(BaseModel):
     scope: str
 
 
-class UserRepresentationAttrs(BaseModel):
-    org_admin: List[str] = []
-    suborg_admin: List[str] = []
-    branch_admin: List[str] = []
-    employee: List[str] = []
-    sso_privilege_list: List[str] = []
-
-
-class UserRepresentation(BaseModel):
-    """Ref: https://www.keycloak.org/docs-api/latest/rest-api/index.html#UserRepresentation"""
-
-    id: str | None = None
-    username: str
-    email: str
-    emailVerified: bool
-    enabled: bool
-
-    attributes: UserRepresentationAttrs | None = None
-
-    totp: bool | None = None
-    disableableCredentialTypes: List[Any] | None = None
-    requiredActions: List[Any] | None = None
-    notBefore: int | None = None
-    access: Dict[str, Any] | None = None
-    createdTimestamp: int | None = None
-
-
 # Keycloak clients
 
 
@@ -318,19 +291,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
                 data=resp.json() if resp.content else None,
             )
 
-    def count_realm_users(self, token: TokenResponse, realm: str):
-        resp = requests.get(
-            f"{self.url()}/admin/realms/{realm}/users/count",
-            headers={"Authorization": f"Bearer {token.access_token}"},
-        )
-
-        if resp.status_code != 200:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
-
-        return int(resp.json())
-
     # --- ADDED: Generic method to find users by query (username, email) ---
     def get_users(self, token: TokenResponse, realm: str, query: Dict[str, str] = None):
         resp = requests.get(
@@ -366,71 +326,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
 
         # Extract ID from Location header
         return resp.headers["Location"].rstrip("/").split("/")[-1]
-
-    def list_realm_users(
-        self, token: TokenResponse, realm: str, total_count: int | None = None
-    ):
-        headers = {"Authorization": f"Bearer {token.access_token}"}
-        first = 0
-        max_fetch = 100
-
-        # only fetch first page if total_count is not defined
-        if total_count is None:
-            resp = requests.get(
-                f"{self.url()}/admin/realms/{realm}/users",
-                headers=headers,
-                params={"first": first, "max": max_fetch},
-            )
-
-            if resp.status_code != 200:
-                raise KeycloakError(
-                    resp.status_code, data=resp.json() if resp.content else None
-                )
-
-            return [UserRepresentation.model_validate(user) for user in resp.json()]
-
-        # Fetch in batches
-        users = []
-        for first in range(0, total_count, max_fetch):
-            resp = requests.get(
-                f"{self.url()}/admin/realms/{realm}/users",
-                headers=headers,
-                params={"first": first, "max": max_fetch},
-            )
-
-            if resp.status_code != 200:
-                raise KeycloakError(
-                    resp.status_code, data=resp.json() if resp.content else None
-                )
-
-            batch = resp.json()
-            users.extend(UserRepresentation.model_validate(user) for user in batch)
-
-            # Stop early if fewer than max_results users were returned
-            if len(batch) < max_fetch:
-                break
-
-        return users
-
-    def create_realm_user(
-        self, token: TokenResponse, realm: str, new_user: UserRepresentation
-    ):
-        resp = requests.post(
-            f"{self.url()}/admin/realms/{realm}/users",
-            headers={
-                "Authorization": f"Bearer {token.access_token}",
-                "Content-Type": f"application/json",
-            },
-            json=new_user.model_dump(),
-        )
-
-        if resp.status_code != 201:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
-
-        new_kc_user_id = resp.headers["Location"].rstrip("/").split("/")[-1]
-        return new_kc_user_id
 
     def add_realm_role_to_user(
         self, token: TokenResponse, realm: str, user_id: str, role
@@ -504,32 +399,6 @@ class KeycloakAdminClient(KeycloakBaseClient):
             )
 
         return resp.json()
-
-    def set_realm_user_password(
-        self,
-        token: TokenResponse,
-        realm: str,
-        user_id: str,
-        new_password: str,
-        temporary: bool = True,
-    ):
-        resp = requests.put(
-            f"{self.url()}/admin/realms/{realm}/users/{user_id}/reset-password",
-            headers={
-                "Authorization": f"Bearer {token.access_token}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "type": "password",
-                "value": new_password,
-                "temporary": temporary,
-            },
-        )
-
-        if resp.status_code != 204:
-            raise KeycloakError(
-                resp.status_code, data=resp.json() if resp.content else None
-            )
 
 
 def kc_client_from_settings(realm: str) -> KeycloakClient:
