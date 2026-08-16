@@ -57,7 +57,6 @@ export function addIframe(newElementOverrides = {}) {
         "Newsfeed with Image": "newsfeed",
         Newsticker: "newsticker",
         "KMD - Foreningsportalen": "kmd",
-        SpeedAdmin: "speedadmin",
         Dreambroker: "dreambroker",
         "DR Streams": "drstreams",
         Winkas: "winkas",
