@@ -35,7 +35,6 @@ from app.views.collab import (
 )
 from app.views.content import (
     GlobalSlideTemplateAPIView,
-    GlobalSlideTemplatePermissionAPIView,
     LatestEditedPlaylistsAPIView,
     LatestEditedSlideshowsAPIView,
     SlideTemplateAPIView,
@@ -92,7 +91,6 @@ from app.views.scheduling import (
 from app.views.screens import (
     CheckScreenGroupAPIView,
     CreateScreenAPIView,
-    RegisterScreenAPIView,
 )
 from app.views.users import (
     MembershipAPIView,
@@ -260,11 +258,6 @@ urlpatterns = [
         name="suborg_templates_detail",
     ),
     path(
-        "api/global-templates/permissions/",
-        GlobalSlideTemplatePermissionAPIView.as_view(),
-        name="global_templates_permissions",
-    ),
-    path(
         "api/global-templates/",
         GlobalSlideTemplateAPIView.as_view(),
         name="global_templates_list_create",
@@ -294,7 +287,6 @@ urlpatterns = [
         DocumentAPIView.as_view(),
         name="document-api",
     ),
-    path("api/documents/images/", DocumentAPIView.as_view(), name="document-images"),
     path(
         "api/documents/base64/<int:document_id>/",
         DocumentBase64View.as_view(),
@@ -305,15 +297,9 @@ urlpatterns = [
         DocumentFileTokenView.as_view(),
         name="document-file-token",
     ),
-    path(
-        "api/documents/file/<int:document_id>/",
-        DocumentFileView.as_view(),
-        name="document-file",
-    ),
     ###############################################################################
     # Integrations (app.views.integrations)
     ###############################################################################
-    path("api/ddf/proxy/", DDFProxyAPIView.as_view(), name="ddf_proxy"),
     path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
     path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
     path("api/calendar-ics/", CalendarICSAPIView.as_view(), name="calendar_ics"),
@@ -457,11 +443,6 @@ urlpatterns = [
     ###############################################################################
     # Screens (app.views.screens)
     ###############################################################################
-    path(
-        "api/register-screen/",
-        RegisterScreenAPIView.as_view(),
-        name="register_screen_api",
-    ),
     path("api/create-screen/", CreateScreenAPIView.as_view(), name="create_screen_api"),
     path(
         "api/check-screen-group/",

@@ -410,29 +410,6 @@ class BranchNameAPIView(APIView):
 class UserSuborganisationsAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def delete(self, request, pk):
-        """
-        Deletes the branch with the given pk if the user is authorized.
-        """
-        try:
-            branch = Branch.objects.get(pk=pk)
-        except Branch.DoesNotExist:
-            return Response({"detail": "Branch not found."}, status=404)
-
-        # Verify that the request's suborg matches the branch's suborganisation.
-        try:
-            suborg = get_suborg_from_request(request)
-        except ValueError as e:
-            return Response({"detail": str(e)}, status=403)
-
-        if branch.suborganisation != suborg:
-            return Response(
-                {"detail": "Not authorized to delete this branch."}, status=403
-            )
-
-        branch.delete()
-        return Response(status=204)
-
     def get(self, request):
         """
         Lists suborgs where the user has membership or is org_admin of the parent org.

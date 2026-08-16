@@ -5,14 +5,11 @@ from urllib.parse import urljoin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.core.signing import SignatureExpired, BadSignature, TimestampSigner
-from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
-    Branch,
     DisplayWebsite,
     Document,
     GlobalSlideTemplate,
@@ -518,52 +515,6 @@ class DocumentAPIView(APIView):
 
         doc.delete()
         return Response({"message": "Document deleted"}, status=204)
-
-
-class DocumentFileView(APIView):
-    """
-    Example of a 'tokened' file download if you want to allow direct access
-    with a secure link.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, document_id):
-        token = request.query_params.get("token")
-        branch_id = request.query_params.get("branch_id")
-        if not token or not branch_id:
-            raise Http404("Missing token or branch_id.")
-
-        signer = TimestampSigner()
-        try:
-            value = signer.unsign(token, max_age=3600)
-        except (SignatureExpired, BadSignature):
-            raise Http404("Invalid or expired token.")
-
-        expected = f"{document_id}:{branch_id}"
-        if value != expected:
-            raise Http404("Token mismatch.")
-
-        branch = get_object_or_404(Branch, id=branch_id)
-        doc = get_object_or_404(
-            Document,
-            id=document_id,
-            branch__suborganisation__organisation=branch.suborganisation.organisation,
-        )
-
-        try:
-            response = FileResponse(
-                doc.file.open("rb"), content_type="application/octet-stream"
-            )
-            response["Content-Disposition"] = f'inline; filename="{doc.file.name}"'
-            return response
-        except Exception as e:
-            logger.error(
-                f"Error retrieving file for document {document_id}: {str(e)}",
-                exc_info=True,
-                extra={"document_id": document_id, "branch_id": branch_id},
-            )
-            raise Http404("File not found")
 
 
 class DocumentFileTokenView(APIView):

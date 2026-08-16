@@ -100,16 +100,16 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class ShowUsernameAndEmailSerializer(serializers.ModelSerializer):
-    """Read-only username + email."""
+    """Read-only username + email.
 
-    username = serializers.CharField(source="username", read_only=True)
-    email = serializers.EmailField(source="email", read_only=True)
+    The declared fields this replaced were never reached: a hand-written
+    `to_representation` returned the same two keys directly, and touching
+    `.fields` would in fact have raised, because both declarations repeated
+    `source=` with the field's own name. `id` was listed in `Meta.fields` but
+    the override never emitted it, so it is not listed here either.
+    """
 
     class Meta:
         model = User
-        fields = ["id", "username", "email"]
-        read_only_fields = ("username", "email")
-
-    def to_representation(self, user_obj):
-        if user_obj.id:
-            return {"username": user_obj.username, "email": user_obj.email}
+        fields = ["username", "email"]
+        read_only_fields = fields

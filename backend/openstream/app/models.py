@@ -394,7 +394,6 @@ class Slideshow(models.Model):
     preview_height = models.IntegerField(
         validators=[MinValueValidator(1)], default=1080
     )
-    is_custom_dimensions = models.BooleanField(default=True)
     slideshow_data = models.JSONField(default=dict, blank=True, null=True)
     is_legacy = models.BooleanField(
         default=False,

@@ -45,11 +45,10 @@ class UserInfo(BaseModel):
 
     realm_access: Optional["RealmAccess"] = None
 
-    # Custom keycloak UserInfo-attributes
-    org_admin: Optional[str] = None
-    suborg_admin: Optional[str] = None
-    branch_admin: Optional[str] = None
-    employee: Optional[str] = None
+    # Custom keycloak UserInfo-attribute. The sign-in path reads organisation
+    # roles from `realm_access` and from this privilege list; the per-role
+    # attributes Keycloak may also send are not consulted, so they are not
+    # declared here (pydantic ignores unmodelled keys).
     sso_privilege_list: Optional[str] = None
 
 
@@ -89,7 +88,6 @@ class KeycloakBaseClient:
             schema=self.scheme,
             host=self.host,
             port=f":{self.port}" if self.port else "",
-            realm=self.realm,
         )
 
     def url_realm(self):

@@ -278,34 +278,6 @@ class MembershipAPIView(APIView):
         new_mship = ser.save()
         return Response(OrganisationMembershipSerializer(new_mship).data, status=201)
 
-    def patch(self, request, pk):
-        mship = get_object_or_404(OrganisationMembership, pk=pk)
-        data = request.data.copy()
-        # If organisation provided in patch, allow identifier forms
-        if "organisation" in data:
-            org_input = data.get("organisation")
-            if isinstance(org_input, dict) and "id" in org_input:
-                data["organisation"] = org_input.get("id")
-            else:
-                org_obj = get_organisation_from_identifier(org_input)
-                if not org_obj:
-                    return Response({"error": "Organisation not found"}, status=400)
-                data["organisation"] = org_obj.id
-
-        ser = OrganisationMembershipSerializer(mship, data=data, partial=True)
-        ser.is_valid(raise_exception=True)
-
-        org_id = ser.validated_data.get("organisation", mship.organisation).id
-        suborg = ser.validated_data.get("suborganisation", mship.suborganisation)
-        branch = ser.validated_data.get("branch", mship.branch)
-        role = ser.validated_data.get("role", mship.role)
-
-        if not self._can_manage_membership(request.user, org_id, suborg, branch, role):
-            return Response({"detail": "Not allowed to modify membership."}, status=403)
-
-        updated = ser.save()
-        return Response(OrganisationMembershipSerializer(updated).data, status=200)
-
     def _can_manage_membership(self, acting_user, org_id, suborg, branch, role):
         # If acting_user is super_admin => can manage any membership anywhere
         if user_is_super_admin(acting_user):

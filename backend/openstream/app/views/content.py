@@ -177,18 +177,14 @@ class SlideshowPlaylistAPIView(APIView):
     def get(self, request, branch):
 
         playlist_id = request.query_params.get("id")
-        include_slides = (
-            request.query_params.get("includeSlides", "false").lower() == "true"
-        )
-        context = {"include_slides": include_slides}
 
         if playlist_id:
             sp = get_object_or_404(SlideshowPlaylist, pk=playlist_id, branch=branch)
-            ser = SlideshowPlaylistSerializer(sp, context=context)
+            ser = SlideshowPlaylistSerializer(sp)
             return Response(ser.data)
         else:
             playlists = SlideshowPlaylist.objects.filter(branch=branch)
-            ser = SlideshowPlaylistSerializer(playlists, many=True, context=context)
+            ser = SlideshowPlaylistSerializer(playlists, many=True)
             return Response(ser.data)
 
     @handle_branch_request
@@ -649,13 +645,6 @@ class GlobalSlideTemplateAPIView(APIView):
         template = get_object_or_404(GlobalSlideTemplate, pk=pk)
         template.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-class GlobalSlideTemplatePermissionAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response({"can_manage": user_is_super_admin(request.user)})
 
 
 class SuborgTemplateAPIView(APIView):

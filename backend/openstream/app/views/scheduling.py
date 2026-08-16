@@ -37,18 +37,15 @@ from app.permissions import (
 from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
-# Serializer contexts that make the active-content endpoints emit each
+# Serializer context that makes the active-content endpoints emit each
 # slideshow's *published* snapshot (what screens render) instead of the live
-# working copy. Shared by both active-content views below so they stay in sync;
-# the playlist context propagates through the item serializer down to the nested
-# SlideshowSerializer.
+# working copy. Shared by both active-content views below so they stay in sync.
+# The same context serves playlists: SlideshowPlaylistSerializer passes it down
+# through the item serializer to the nested SlideshowSerializer, which is what
+# actually reads these keys.
 PUBLISHED_SLIDESHOW_CONTEXT = {
     "include_slideshow_data": True,
     "published_only": True,
-}
-PUBLISHED_PLAYLIST_CONTEXT = {
-    "include_slides": True,
-    **PUBLISHED_SLIDESHOW_CONTEXT,
 }
 
 
@@ -451,7 +448,7 @@ class GetActiveContentAPIView(APIView):
             return SlideshowSerializer(content, context=PUBLISHED_SLIDESHOW_CONTEXT)
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context=PUBLISHED_PLAYLIST_CONTEXT
+                content, context=PUBLISHED_SLIDESHOW_CONTEXT
             )
         return None
 
@@ -701,7 +698,7 @@ class BranchActiveContentAPIView(APIView):
             ]
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context=PUBLISHED_PLAYLIST_CONTEXT
+                content, context=PUBLISHED_SLIDESHOW_CONTEXT
             ).data.get("items", [])
         return []
 

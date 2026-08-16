@@ -1,4 +1,3 @@
-import logging
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -7,66 +6,6 @@ from app.models import (
     DisplayWebsite,
     SlideshowPlayerAPIKey,
 )
-from app.serializers import (
-    DisplayWebsiteSerializer,
-)
-
-logger = logging.getLogger(__name__)
-
-
-class RegisterScreenAPIView(APIView):
-    """
-    API endpoint for registering a new screen with an API key.
-    Replaces the register_screen Django template view.
-    """
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        api_key_value = request.query_params.get("apiKey")
-        if not api_key_value:
-            return Response(
-                {"error": "API key is required."}, status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Validate the API key using your branch-based logic.
-        try:
-            key_obj = SlideshowPlayerAPIKey.objects.get(
-                key=api_key_value, is_active=True
-            )
-        except SlideshowPlayerAPIKey.DoesNotExist:
-            return Response(
-                {"error": "Invalid API key."}, status=status.HTTP_400_BAD_REQUEST
-            )
-
-        branch = key_obj.branch
-        if branch is None:
-            return Response(
-                {"error": "API key does not map to a valid branch."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Attempt to get an existing screen from the client-provided screenId.
-        screen_id = request.query_params.get("screenId")
-        screen = None
-        if screen_id:
-            try:
-                screen = DisplayWebsite.objects.get(id=screen_id, branch=branch)
-                screen_data = DisplayWebsiteSerializer(screen).data
-            except DisplayWebsite.DoesNotExist:
-                screen_data = None
-        else:
-            screen_data = None
-
-        return Response(
-            {
-                "screen": screen_data,
-                "api_key": api_key_value,
-                "branch_id": branch.id,
-                "branch_name": branch.name,
-            }
-        )
-
 
 from rest_framework.throttling import SimpleRateThrottle
 
