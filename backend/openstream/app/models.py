@@ -689,12 +689,14 @@ class SlideshowPlaylistItem(AspectRatioValidatorMixin, models.Model):
 
 class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     name = models.CharField(max_length=255)
+    # Required: a group is always created under a branch (the only creation path
+    # is DisplayWebsiteGroupAPIView.post, which saves it with the branch from the
+    # URL), and everything that reads a group treats its branch as present --
+    # permission checks pass group.branch straight to user_can_access_branch.
     branch = models.ForeignKey(
         Branch,
         on_delete=models.CASCADE,
         related_name="display_website_groups",
-        null=True,
-        blank=True,
     )
     default_slideshow = models.ForeignKey(
         Slideshow,
