@@ -8092,5 +8092,107 @@
     "sv": "Ett fel uppstod när språket skulle ändras.",
     "de": "Beim Ändern der Sprache ist ein Fehler aufgetreten.",
     "no": "Det oppstod en feil under endring av språk."
+  },
+  "Continue?": {
+    "da": "Fortsæt?",
+    "sv": "Fortsätt?",
+    "de": "Fortfahren?",
+    "no": "Fortsett?"
+  },
+  "Only one emergency slideshow can be active on a display group at a time.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig."
+  },
+  "Activating this one will deactivate:": {
+    "da": "Aktivering af dette deaktiverer:",
+    "sv": "Om du aktiverar detta inaktiveras:",
+    "de": "Durch das Aktivieren wird deaktiviert:",
+    "no": "Aktivering av dette deaktiverer:"
+  },
+  "Deactivated the emergency slideshow that was already active:": {
+    "da": "Deaktiverede det nødsslideshow, der allerede var aktivt:",
+    "sv": "Inaktiverade det nöd-Slideshow som redan var aktivt:",
+    "de": "Die bereits aktive Notfall-Diashow wurde deaktiviert:",
+    "no": "Deaktiverte Nød-Slideshowet som allerede var aktivt:"
+  },
+  "Only one emergency slideshow can be active on a display group at a time. Activating one deactivates the emergency slideshow that is already active on the selected groups.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen. Når du aktiverer et nødsslideshow, deaktiveres det nødsslideshow, der allerede er aktivt på de valgte grupper.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget. När du aktiverar ett nöd-Slideshow inaktiveras det nöd-Slideshow som redan är aktivt på de valda grupperna.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein. Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf den ausgewählten Gruppen bereits aktiv ist.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig. Når du aktiverer et Nød-Slideshow, deaktiveres Nød-Slideshowet som allerede er aktivt på de valgte gruppene."
+  },
+  "Activating deactivates the emergency slideshow that is already active on the same display groups — including on any other groups it covered. No extra call is needed.": {
+    "da": "Aktivering deaktiverer det nødsslideshow, der allerede er aktivt på de samme skærmgrupper — også på alle andre grupper, det dækkede. Der kræves ikke et ekstra kald.",
+    "sv": "Aktivering inaktiverar det nöd-Slideshow som redan är aktivt på samma skärmgrupper — även på alla andra grupper som det omfattade. Inget extra anrop behövs.",
+    "de": "Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf denselben Anzeigegruppen bereits aktiv ist — auch auf allen anderen Gruppen, die sie umfasste. Ein zusätzlicher Aufruf ist nicht erforderlich.",
+    "no": "Aktivering deaktiverer Nød-Slideshowet som allerede er aktivt på de samme skjermgruppene — også på alle andre grupper det dekket. Det trengs ikke et ekstra kall."
+  },
+  "Disable All Emergencies": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfälle deaktivieren",
+    "no": "Deaktiver alle nødsituasjoner"
+  },
+  "Deactivate all emergency slideshows": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfall-Diashows deaktivieren",
+    "no": "Deaktiver alle Nød-Slideshow"
+  },
+  "Deactivate every active emergency slideshow in this branch?": {
+    "da": "Deaktivér alle aktive nødsslideshows i denne afdeling?",
+    "sv": "Inaktivera alla aktiva nöd-Slideshows i denna avdelning?",
+    "de": "Alle aktiven Notfall-Diashows in dieser Niederlassung deaktivieren?",
+    "no": "Deaktivere alle aktive Nød-Slideshow i denne avdelingen?"
+  },
+  "Emergency slideshows deactivated:": {
+    "da": "Nødsslideshows deaktiveret:",
+    "sv": "Nöd-Slideshows inaktiverade:",
+    "de": "Notfall-Diashows deaktiviert:",
+    "no": "Nød-Slideshow deaktivert:"
+  },
+  "No emergency slideshows are active": {
+    "da": "Der er ingen aktive nødsslideshows",
+    "sv": "Inga nöd-Slideshows är aktiva",
+    "de": "Es sind keine Notfall-Diashows aktiv",
+    "no": "Ingen Nød-Slideshow er aktive"
+  },
+  "The screens return to their normally scheduled content.": {
+    "da": "Skærmene vender tilbage til deres normalt planlagte indhold.",
+    "sv": "Skärmarna återgår till sitt normalt schemalagda innehåll.",
+    "de": "Die Bildschirme kehren zu ihren regulär geplanten Inhalten zurück.",
+    "no": "Skjermene går tilbake til det normalt planlagte innholdet."
+  },
+  "All emergencies": {
+    "da": "Alle nødsituationer",
+    "sv": "Alla nödsituationer",
+    "de": "Alle Notfälle",
+    "no": "Alle nødsituasjoner"
+  },
+  "Use this command to end every active emergency slideshow in this branch from an external system such as an alarm system.": {
+    "da": "Brug denne kommando til at afslutte alle aktive nødsslideshows i denne afdeling fra et eksternt system, f.eks. et alarmsystem.",
+    "sv": "Använd detta kommando för att avsluta alla aktiva nöd-Slideshows i denna avdelning från ett externt system, till exempel ett larmsystem.",
+    "de": "Verwenden Sie diesen Befehl, um alle aktiven Notfall-Diashows in dieser Niederlassung über ein externes System wie eine Alarmanlage zu beenden.",
+    "no": "Bruk denne kommandoen til å avslutte alle aktive Nød-Slideshow i denne avdelingen fra et eksternt system, for eksempel et alarmsystem."
+  },
+  "The API key selects the branch, so the command needs no ids and is safe to call when nothing is active.": {
+    "da": "API-nøglen vælger afdelingen, så kommandoen kræver ingen id'er og kan trygt kaldes, når intet er aktivt.",
+    "sv": "API-nyckeln väljer avdelningen, så kommandot behöver inga id:n och kan tryggt anropas när inget är aktivt.",
+    "de": "Der API-Schlüssel bestimmt die Niederlassung, daher benötigt der Befehl keine IDs und kann auch aufgerufen werden, wenn nichts aktiv ist.",
+    "no": "API-nøkkelen velger avdelingen, så kommandoen trenger ingen id-er og kan trygt kalles når ingenting er aktivt."
+  },
+  "Toggle on/off": {
+    "da": "Slå til/fra",
+    "sv": "Slå på/av",
+    "de": "Ein-/ausschalten",
+    "no": "Slå på/av"
+  },
+  "One call flips the current state, so a single button can switch this emergency on and off again. The response reports the state it ended up in.": {
+    "da": "Ét kald vender den nuværende tilstand, så én enkelt knap kan slå nødsslideshowet til og fra igen. Svaret oplyser, hvilken tilstand det endte i.",
+    "sv": "Ett anrop växlar det nuvarande läget, så en enda knapp kan slå på och av nöd-Slideshowet igen. Svaret anger vilket läge det hamnade i.",
+    "de": "Ein Aufruf kehrt den aktuellen Zustand um, sodass eine einzige Taste die Notfall-Diashow ein- und wieder ausschalten kann. Die Antwort nennt den Zustand, in dem sie gelandet ist.",
+    "no": "Ett kall snur den nåværende tilstanden, så én enkelt knapp kan slå Nød-Slideshowet på og av igjen. Svaret oppgir hvilken tilstand det endte i."
   }
 }

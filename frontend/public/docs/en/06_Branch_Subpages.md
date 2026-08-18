@@ -156,7 +156,9 @@ The **Select Slideshow** list shows every emergency slideshow in the branch alon
 2. Tick the groups that are to be taken over under **Select Display Groups**. "Select all" marks every group currently shown by the filter, and "Clear" removes the selection again. All selected groups must belong to the same branch.
 3. Click **Activate** in the upper right corner.
 
-The screens in the selected groups switch over as soon as the activation is registered — you do not have to wait for the next scheduled change. As long as the emergency is active, the default content of the group and all scheduled and recurring playbacks are ignored. If several active emergencies cover the same group, the most recently created one is the one that plays.
+The screens in the selected groups switch over as soon as the activation is registered — you do not have to wait for the next scheduled change. As long as the emergency is active, the default content of the group and all scheduled and recurring playbacks are ignored.
+
+A display group can only show one emergency at a time, so activating an emergency takes over from whichever one was already active on the selected groups. That emergency is switched off completely — including on any other groups it covered — and you are asked to confirm before it happens. The same rule applies to activations from an external system, which get the takeover without being asked.
 
 ### Emergencies Status
 The panel on the right lists every emergency configured for the branch with its slideshow, the affected display groups and whether it is **Active** or **Inactive**. Each row has the following actions:
@@ -166,9 +168,21 @@ The panel on the right lists every emergency configured for the branch with its 
 - **API:** Shows ready-made commands for activating and deactivating this exact emergency from an external system — see the next section.
 - **Delete:** Removes the emergency configuration. The slideshow itself is not deleted and can be used in a new emergency later.
 
-Use **Refresh** above the list to reload the status, for instance if a colleague or an external system has changed something.
+Above the list are two branch-wide buttons:
+
+- **Disable All Emergencies:** Ends every active emergency in the branch at once, so nobody has to find them one by one — useful when several were raised, or when an external system activated something you did not set up yourself. You are shown what is about to be switched off and asked to confirm. The button is greyed out when nothing is active.
+- **API:** Shows the command that does the same thing from an external system — see the next section.
+
+The list keeps itself up to date: when an emergency changes — whether a colleague did it in another browser or an alarm system did it over the API — the panel updates on its own within a moment. **Refresh** above the list is still there if you want to fetch everything again immediately.
 
 ### Activation from an external system
-An emergency can also be switched on and off without logging in, for example by an alarm system or a building management system. Click **API** on the row to get the exact commands for activating and deactivating that particular emergency, together with the branch API key that they authenticate with. Everything can be copied directly with the copy buttons next to the fields.
+An emergency can also be switched on and off without logging in, for example by an alarm system or a building management system. Click **API** on the row to get the exact commands for that particular emergency, together with the branch API key that they authenticate with. Everything can be copied directly with the copy buttons next to the fields.
+
+Three commands are available:
+
+- **Activate** and **Deactivate** each set the state explicitly. Use these when the external system knows which state it wants — an alarm that only ever raises the emergency, for instance.
+- **Toggle on/off** flips whichever state the emergency is in right now, so a single physical button can both raise and end it without keeping track of what the screens are showing. The answer reports the state it ended up in.
+
+The **API** button above the emergency list gives one further command, which ends every active emergency in the branch. It needs no ids — the API key decides which branch is cleared — and it is safe to call when nothing is active.
 
 The API key gives access to the emergencies of the branch, so treat it like a password and only pass it on to systems that are supposed to be able to trigger an emergency.

@@ -163,7 +163,9 @@ Listen **Vælg slideshow** viser alle afdelingens nødslideshows sammen med dere
 2. Markér de grupper, der skal overtages, under **Vælg skærmgrupper**. "Vælg alle" markerer alle de grupper, filteret viser lige nu, og "Ryd" fjerner markeringen igen. Alle valgte grupper skal tilhøre samme afdeling.
 3. Tryk på **Aktivér** i øverste højre hjørne.
 
-Skærmene i de valgte grupper skifter over, så snart aktiveringen er registreret — du skal ikke afvente det næste planlagte skift. Så længe nødsituationen er aktiv, ignoreres gruppens standardindhold og alle planlagte og tilbagevendende afspilninger. Hvis flere aktive nødsituationer dækker den samme gruppe, er det den senest oprettede, der afspilles.
+Skærmene i de valgte grupper skifter over, så snart aktiveringen er registreret — du skal ikke afvente det næste planlagte skift. Så længe nødsituationen er aktiv, ignoreres gruppens standardindhold og alle planlagte og tilbagevendende afspilninger.
+
+En skærmgruppe kan kun vise én nødsituation ad gangen, så når du aktiverer en nødsituation, overtager den fra den, der i forvejen var aktiv på de valgte grupper. Den nødsituation slås helt fra — også på eventuelle andre grupper, den dækkede — og du bliver bedt om at bekræfte, inden det sker. Den samme regel gælder for aktiveringer fra et eksternt system, som får overtagelsen uden at blive spurgt.
 
 ### Status for nødslideshows
 Panelet i højre side viser alle afdelingens nødsituationer med slideshow, de berørte skærmgrupper og om de er **Aktiv** eller **Inaktiv**. Hver række har følgende handlinger:
@@ -173,9 +175,21 @@ Panelet i højre side viser alle afdelingens nødsituationer med slideshow, de b
 - **API:** Viser færdige kommandoer til at aktivere og deaktivere netop denne nødsituation fra et eksternt system — se næste afsnit.
 - **Slet:** Fjerner opsætningen af nødsituationen. Selve slideshowet slettes ikke og kan bruges i en ny nødsituation senere.
 
-Brug **Opdater** over listen til at genindlæse status, fx hvis en kollega eller et eksternt system har ændret noget.
+Over listen er der to knapper, der gælder hele afdelingen:
+
+- **Deaktivér alle nødsslideshows:** Afslutter alle aktive nødsituationer i afdelingen på én gang, så ingen behøver at finde dem én for én — nyttigt, når der er udløst flere, eller når et eksternt system har aktiveret noget, du ikke selv har sat op. Du får vist, hvad der er ved at blive slået fra, og bliver bedt om at bekræfte. Knappen er nedtonet, når intet er aktivt.
+- **API:** Viser den kommando, der gør det samme fra et eksternt system — se næste afsnit.
+
+Listen holder sig selv opdateret: når en nødsituation ændrer sig — uanset om en kollega har gjort det i en anden browser, eller et alarmsystem har gjort det via API'et — opdaterer panelet sig selv i løbet af et øjeblik. **Opdater** over listen er stadig der, hvis du vil hente det hele igen med det samme.
 
 ### Aktivering fra et eksternt system
-En nødsituation kan også slås til og fra uden at logge ind, fx af et alarmsystem eller et bygningsstyringssystem. Tryk på **API** i rækken for at få de præcise kommandoer til at aktivere og deaktivere lige den nødsituation sammen med den afdelings-API-nøgle, de bruger til at autentificere sig med. Det hele kan kopieres direkte med kopiér-knapperne ved felterne.
+En nødsituation kan også slås til og fra uden at logge ind, fx af et alarmsystem eller et bygningsstyringssystem. Tryk på **API** i rækken for at få de præcise kommandoer til lige den nødsituation sammen med den afdelings-API-nøgle, de bruger til at autentificere sig med. Det hele kan kopieres direkte med kopiér-knapperne ved felterne.
+
+Der er tre kommandoer:
+
+- **Aktivér** og **Deaktivér** sætter tilstanden eksplicit. Brug dem, når det eksterne system ved, hvilken tilstand det vil have — fx en alarm, der kun udløser nødsituationen.
+- **Slå til/fra** vender den tilstand, nødsituationen står i lige nu, så en enkelt fysisk knap både kan udløse og afslutte den uden at holde styr på, hvad skærmene viser. Svaret oplyser, hvilken tilstand den endte i.
+
+**API**-knappen over listen af nødsituationer giver én kommando mere, som afslutter alle aktive nødsituationer i afdelingen. Den skal ikke have nogen id'er — API-nøglen afgør, hvilken afdeling der ryddes — og den er sikker at kalde, når intet er aktivt.
 
 API-nøglen giver adgang til afdelingens nødsituationer, så behandl den som et kodeord, og giv den kun videre til systemer, der skal kunne udløse en nødsituation.

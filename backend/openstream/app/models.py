@@ -692,7 +692,8 @@ class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     # Required: a group is always created under a branch (the only creation path
     # is DisplayWebsiteGroupAPIView.post, which saves it with the branch from the
     # URL), and everything that reads a group treats its branch as present --
-    # permission checks pass group.branch straight to user_can_access_branch.
+    # permission checks pass group.branch straight to user_can_access_branch, and
+    # the branch-wide emergency all-clear selects groups by branch.
     branch = models.ForeignKey(
         Branch,
         on_delete=models.CASCADE,
@@ -1033,6 +1034,78 @@ class EmergencySlideshow(models.Model):
 
     def __str__(self):
         return f"Emergency Slideshow: {self.slideshow.name}"
+
+    @staticmethod
+    def lock_display_groups(group_ids):
+        """Take the display-group locks that guard emergency activation.
+
+        Every write path that goes on to call `deactivate_conflicting()` must
+        call this first, inside the same transaction and *before* writing its own
+        EmergencySlideshow row. The takeover writes other emergencies' rows while
+        holding these group locks, so a request that wrote its own row first
+        would sit on a row the other request needs while waiting for a group the
+        other request holds -- two saves of active emergencies on a shared group
+        deadlock instead of queueing. Locking the groups up front turns that into
+        a plain wait.
+
+        The groups are locked in primary key order so overlapping claims cannot
+        deadlock against each other either.
+        """
+        group_ids = list(group_ids)
+        if not group_ids:
+            return
+        list(
+            DisplayWebsiteGroup.objects.select_for_update()
+            .filter(pk__in=group_ids)
+            .order_by("pk")
+        )
+
+    def deactivate_conflicting(self):
+        """Enforce one active emergency slideshow per display group.
+
+        A group can only ever show one emergency slideshow (screens read the
+        single winner in GetActiveContentAPIView), so activating one takes over
+        from whatever was already active on the groups it covers. Call this
+        after saving an active instance, inside the same transaction as that
+        save; the superseded rows are deactivated and returned so callers can
+        report what was taken over.
+
+        Must run in a transaction, and behind `lock_display_groups()`: the group
+        locks are what make two activations racing for the same group queue up
+        instead of each reading the other as active and switching it off, which
+        would leave the group with no active emergency at all.
+        """
+        if not self.is_active or self.pk is None:
+            return []
+
+        group_ids = list(self.display_website_groups.values_list("pk", flat=True))
+        if not group_ids:
+            return []
+
+        self.lock_display_groups(group_ids)
+
+        superseded = list(
+            EmergencySlideshow.objects.filter(
+                is_active=True,
+                display_website_groups__in=group_ids,
+            )
+            .exclude(pk=self.pk)
+            .select_related("slideshow")
+            .prefetch_related("display_website_groups")
+            .distinct()
+            # Primary key order so that two takeovers claiming different groups
+            # write any emergency they both supersede in the same order.
+            .order_by("pk")
+        )
+        # Saved one row at a time on purpose: `QuerySet.update()` sends no
+        # signals, and app.signals.notify_express_of_change is what tells the
+        # screens (and other admins' pages) over SSE that these emergencies
+        # stopped. A bulk update would switch them off silently and leave the
+        # superseded slideshow on screen until the next poll.
+        for other in superseded:
+            other.is_active = False
+            other.save(update_fields=["is_active"])
+        return superseded
 
 
 ###############################################################################
