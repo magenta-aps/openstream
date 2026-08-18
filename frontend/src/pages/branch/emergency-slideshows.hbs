@@ -18,6 +18,10 @@
                         </button>
                     </div>
                     <div id="emergency-feedback" class="alert alert-danger d-none" role="alert"></div>
+                    <p class="text-muted small mb-3">
+                        <span class="material-symbols-outlined align-middle me-1" aria-hidden="true">info</span>
+                        {{t "Only one emergency slideshow can be active on a display group at a time. Activating one deactivates the emergency slideshow that is already active on the selected groups."}}
+                    </p>
                     <div class="w-100 d-flex gap-4 flex-grow-1" style="min-height: 0;">
                         <div class="select-slideshow h-100 border border-dark-gray flex-grow-1 p-3 rounded-3 bg-light d-flex flex-column overflow-hidden"
                             style="min-height: 0;">
@@ -112,10 +116,22 @@
                         <p class="mb-0 text-muted">
                             {{t "Overview of all emergency slideshows currently configured for this branch."}}
                         </p>
-                        <button id="refresh-emergencies" class="btn btn-outline-secondary btn-sm">
-                            <span class="material-symbols-outlined align-middle me-1">refresh</span>
-                            {{t "Refresh"}}
-                        </button>
+                        <div class="d-flex gap-2 flex-wrap justify-content-end">
+                            <button id="disable-all-emergencies" class="btn btn-danger btn-sm" disabled>
+                                <span class="material-symbols-outlined align-middle me-1">notifications_off</span>
+                                {{t "Disable All Emergencies"}}
+                            </button>
+                            <button id="all-clear-api" class="btn btn-outline-secondary btn-sm"
+                                title="{{t "Deactivate all emergency slideshows"}}"
+                                aria-label="{{t "Deactivate all emergency slideshows"}}">
+                                <span class="material-symbols-outlined align-middle me-1">api</span>
+                                {{t "API"}}
+                            </button>
+                            <button id="refresh-emergencies" class="btn btn-outline-secondary btn-sm">
+                                <span class="material-symbols-outlined align-middle me-1">refresh</span>
+                                {{t "Refresh"}}
+                            </button>
+                        </div>
                     </div>
                     <div id="active-emergencies-empty" class="border rounded-3 p-4 text-center bg-light">
                         <p class="mb-1 fw-semibold">{{t "No emergency slideshows"}}</p>
