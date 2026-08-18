@@ -313,8 +313,7 @@ class EmergencySlideshowAPIView(APIView):
         return True
 
     def _groups_share_branch(self, groups):
-        branch_ids = {group.branch_id for group in groups if group.branch_id}
-        return len(branch_ids) <= 1
+        return len({group.branch_id for group in groups}) <= 1
 
     def get(self, request, pk=None):
         if pk is not None:
