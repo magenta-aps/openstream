@@ -16,7 +16,7 @@ import {
   updateNavbarBranchName,
   updateNavbarUsername,
 } from "../../utils/utils";
-import { BASE_URL } from "../../utils/constants";
+import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -50,6 +50,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   cacheElements();
   bindEventListeners();
   await bootstrapData();
+  // After bootstrapData: matching an incoming event needs this branch's groups.
+  initLiveReload();
 });
 
 function cacheElements() {
@@ -283,6 +285,66 @@ async function loadEmergencies(showToastOnSuccess = false) {
     syncDisableAllButton();
     showToast(extractErrorMessage(error), gettext("Error"));
   }
+}
+
+// Live updates. app.signals.notify_express_of_change pushes every
+// EmergencySlideshow change to the polling-server, which fans it out over SSE
+// (see createLiveReloadEventSource). That covers all the ways this list can move
+// without us touching it: an alarm system hitting the API, another admin in
+// another browser, or a takeover switching off a slideshow we still show as
+// active.
+const LIVE_REFRESH_DEBOUNCE_MS = 300;
+let liveRefreshTimer = null;
+
+function initLiveReload() {
+  const eventSource = createLiveReloadEventSource();
+
+  // "custom-event" is the single event name channel.broadcast() emits.
+  eventSource.addEventListener("custom-event", (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (error) {
+      console.error("Malformed live-reload payload", event.data, error);
+      return;
+    }
+    if (data.model !== "EmergencySlideshow") {
+      return;
+    }
+    if (!eventTouchesLoadedGroups(data)) {
+      return;
+    }
+    scheduleLiveRefresh();
+  });
+}
+
+// The payload scopes an emergency by the display groups it covers rather than by
+// branch, so match it against the groups this page loaded for the current
+// branch. Ids arrive as strings from the query params.
+function eventTouchesLoadedGroups(data) {
+  const groupIds = Array.isArray(data.groupIds) ? data.groupIds : [];
+  // A freshly created emergency fires post_save before its groups are attached,
+  // so that first event carries none. The m2m_changed signal that follows does
+  // carry them, which is the one worth acting on.
+  return groupIds.some((id) =>
+    state.groups.some((group) => String(group.id) === String(id)),
+  );
+}
+
+// One logical change fans out to several signals -- the row itself, its m2m
+// group links, and a save per slideshow the activation superseded. Debouncing
+// collapses that burst into a single refetch, and also absorbs the echo of a
+// change this browser just made itself.
+function scheduleLiveRefresh() {
+  clearTimeout(liveRefreshTimer);
+  liveRefreshTimer = setTimeout(() => {
+    liveRefreshTimer = null;
+    // Silent: the list's own active/inactive badges show what changed, and a
+    // toast per remote change would be noise on a page several people watch.
+    loadEmergencies().catch((error) =>
+      console.error("Live refresh of emergency slideshows failed", error),
+    );
+  }, LIVE_REFRESH_DEBOUNCE_MS);
 }
 
 async function loadReferenceData() {
