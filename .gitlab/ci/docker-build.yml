@@ -14,7 +14,8 @@
 # The fix here is `--cache-copy-layers=false`: COPY layers are cheap to re-run,
 # so application code is always fresh, while `--cache=true` still caches the
 # expensive `poetry install` / `npm ci` RUN layers (keyed on the lockfiles
-# copied just above them). CACHEBUSTER is therefore no longer needed.
+# copied just above them). The backend build additionally passes
+# CACHEBUSTER=$CI_COMMIT_SHA as a belt-and-braces guard against stale app code.
 #
 # Everything else is intentionally identical to docker-build-meta.v2.yml so the
 # four Build jobs keep working with the same variables (CONTEXT, DOCKERFILE,
