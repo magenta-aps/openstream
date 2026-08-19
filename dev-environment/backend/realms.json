@@ -7,7 +7,18 @@
       {
         "name": "Demo Suborg",
         "branches": [
-          "Demo Branch"
+          {
+            "name": "Demo Branch",
+            "display_groups": [
+              {
+                "name": "Lobby Displays",
+                "displays": [
+                  "Lobby Screen 1",
+                  "Lobby Screen 2"
+                ]
+              }
+            ]
+          }
         ]
       },
       {
@@ -79,7 +90,18 @@
       {
         "name": "Demo Suborg",
         "branches": [
-          "Demo Branch"
+          {
+            "name": "Demo Branch",
+            "display_groups": [
+              {
+                "name": "Lobby Displays",
+                "displays": [
+                  "Lobby Screen 1",
+                  "Lobby Screen 2"
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -133,7 +155,18 @@
       {
         "name": "Demo Suborg",
         "branches": [
-          "Demo Branch"
+          {
+            "name": "Demo Branch",
+            "display_groups": [
+              {
+                "name": "Lobby Displays",
+                "displays": [
+                  "Lobby Screen 1",
+                  "Lobby Screen 2"
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -187,7 +220,18 @@
       {
         "name": "Børn og Unge",
         "branches": [
-          "Skole Nord"
+          {
+            "name": "Skole Nord",
+            "display_groups": [
+              {
+                "name": "Skole Nord Skærme",
+                "displays": [
+                  "Kantine Skærm",
+                  "Indgang Skærm"
+                ]
+              }
+            ]
+          }
         ]
       }
     ],
@@ -228,6 +272,74 @@
             "role": "employee",
             "suborganisation": "Børn og Unge",
             "branch": "Skole Nord"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "uri": "e2e",
+    "name": "Playwright Testing Organisation",
+    "reset_password": true,
+    "suborganisations": [
+      {
+        "name": "Demo Suborg",
+        "branches": [
+          {
+            "name": "Demo Branch",
+            "api_key": "55555555-5555-5555-5555-555555555555",
+            "demo_emergency_slideshow": true,
+            "display_groups": [
+              {
+                "name": "Lobby Displays",
+                "demo_slideshow": true,
+                "displays": [
+                  "Lobby Screen 1",
+                  "Lobby Screen 2"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "users": [
+      {
+        "username": "e2e_org_admin",
+        "password": "e2e_org_admin",
+        "kc_role": "org_admin",
+        "first_name": "Organisation",
+        "last_name": "Admin",
+        "roles": [
+          {
+            "role": "org_admin"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee",
+        "password": "e2e_employee",
+        "kc_role": "org_user",
+        "first_name": "Organisation",
+        "last_name": "Employee",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_suborg_admin",
+        "password": "e2e_suborg_admin",
+        "kc_role": "org_user",
+        "first_name": "Sub-Organisation",
+        "last_name": "Admin",
+        "roles": [
+          {
+            "role": "suborg_admin",
+            "suborganisation": "Demo Suborg"
           }
         ]
       }
