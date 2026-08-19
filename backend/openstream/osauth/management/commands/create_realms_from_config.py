@@ -1,4 +1,5 @@
 import json
+import uuid
 from logging import getLogger
 
 from django.conf import settings
@@ -6,10 +7,21 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 
-from app.models import Branch, Organisation, OrganisationMembership, SubOrganisation
+from app.models import (
+    Branch,
+    DisplayWebsite,
+    DisplayWebsiteGroup,
+    EmergencySlideshow,
+    Organisation,
+    OrganisationMembership,
+    Slideshow,
+    SlideshowPlayerAPIKey,
+    SlideshowVersion,
+    SubOrganisation,
+)
 from app.views.organisation import ensure_shared_assets_branch
 from osauth.keycloak import KeycloakError, kc_adm_client_from_settings
 from osauth.utils import (
@@ -149,14 +161,25 @@ class Command(BaseCommand):
             # flow. Idempotent, so it also repairs suborgs created before this.
             ensure_shared_assets_branch(suborg)
 
-            for branch_name in suborg_config.get("branches", []):
-                if not str(branch_name).strip():
+            for branch_config in suborg_config.get("branches", []):
+                # A branch is either a plain name string, or a JSON object when
+                # it also needs pre-created display groups/displays.
+                if isinstance(branch_config, str):
+                    branch_config = {"name": branch_config}
+                elif not isinstance(branch_config, dict):
+                    raise CommandError(
+                        f"A branch in suborganisation '{suborg_name}' of realm"
+                        f" '{uri}' must be a string or a JSON object."
+                    )
+
+                branch_name = str(branch_config.get("name", "")).strip()
+                if not branch_name:
                     raise CommandError(
                         f"Empty branch name in suborganisation"
                         f" '{suborg_name}' of realm '{uri}'."
                     )
-                _, branch_created = Branch.objects.get_or_create(
-                    suborganisation=suborg, name=str(branch_name).strip()
+                branch, branch_created = Branch.objects.get_or_create(
+                    suborganisation=suborg, name=branch_name
                 )
                 logger.info(
                     "Branch '%s/%s' %s",
@@ -165,7 +188,192 @@ class Command(BaseCommand):
                     "created" if branch_created else "already exists",
                 )
 
+                if api_key := branch_config.get("api_key"):
+                    self._set_branch_api_key(uri, suborg_name, branch, api_key)
+
+                self._setup_display_groups(uri, suborg_name, branch, branch_config)
+
+                if branch_config.get("demo_emergency_slideshow"):
+                    self._setup_demo_emergency_slideshow(uri, suborg_name, branch)
+
         return org
+
+    def _set_branch_api_key(self, uri, suborg_name, branch, api_key):
+        try:
+            key = uuid.UUID(str(api_key))
+        except ValueError:
+            raise CommandError(
+                f"Branch '{suborg_name}/{branch.name}' in realm '{uri}':"
+                f" 'api_key' must be a valid UUID, got {api_key!r}."
+            )
+
+        # SlideshowPlayerAPIKey.key is unique, so a value reused across seeded
+        # branches would otherwise fail with a raw IntegrityError.
+        try:
+            SlideshowPlayerAPIKey.objects.update_or_create(
+                branch=branch, defaults={"key": key}
+            )
+        except IntegrityError:
+            raise CommandError(
+                f"Branch '{suborg_name}/{branch.name}' in realm '{uri}':"
+                f" 'api_key' {api_key!r} is already used by another branch."
+            )
+        logger.info(
+            "API key for branch '%s/%s' set to %s", suborg_name, branch.name, key
+        )
+
+    def _create_demo_slideshow(self, branch, name, is_emergency=False):
+        """A one-slide slideshow with a text box, published so it renders.
+
+        Screens only ever read `Slideshow.published_version`, not the live
+        `slideshow_data` (see SlideshowPublishAPIView), so the demo content
+        needs a published `SlideshowVersion` to actually show up on a display.
+        """
+        text = f"<p>{name}</p>"
+        slideshow_data = {
+            "slides": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "name": "Slide 1",
+                    "duration": 5,
+                    "backgroundColor": "#ffffff",
+                    "elements": [
+                        {
+                            "id": str(uuid.uuid4()),
+                            "type": "tiptap-textbox",
+                            "tiptapContent": text,
+                            "text": text,
+                            "gridX": 10,
+                            "gridY": 10,
+                            "gridWidth": 1056,
+                            "gridHeight": 189,
+                            "border": False,
+                            "backgroundColor": "transparent",
+                            "fontFamily": "Arial",
+                            "fontSize": "40",
+                            "lineHeight": "1.2",
+                            "textColor": "#000000",
+                            "textAlign": "left",
+                            "verticalAlign": "top",
+                            "zIndex": 1,
+                            "originSlideIndex": 0,
+                            "isLocked": False,
+                            "isHidden": False,
+                        }
+                    ],
+                }
+            ]
+        }
+
+        slideshow = Slideshow.objects.create(
+            name=name,
+            branch=branch,
+            is_emergency_slideshow=is_emergency,
+            slideshow_data=slideshow_data,
+        )
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name=slideshow.name,
+            mode=slideshow.mode,
+            preview_width=slideshow.preview_width,
+            preview_height=slideshow.preview_height,
+            slideshow_data=slideshow.slideshow_data,
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+        logger.info("Demo slideshow created and published: '%s'", name)
+        return slideshow
+
+    def _setup_display_groups(self, uri, suborg_name, branch, branch_config):
+        for group_config in branch_config.get("display_groups", []):
+            group_name = str(group_config.get("name", "")).strip()
+            if not group_name:
+                raise CommandError(
+                    f"A display group in branch '{suborg_name}/{branch.name}'"
+                    f" of realm '{uri}' is missing 'name'."
+                )
+
+            group = DisplayWebsiteGroup.objects.filter(
+                branch=branch, name=group_name
+            ).first()
+            if group is None:
+                # A group must always have a default slideshow or playlist
+                # (DisplayWebsiteGroup.clean()); an empty one is created here
+                # purely to satisfy that constraint for seeded environments,
+                # unless 'demo_slideshow' asks for one with actual content.
+                if group_config.get("demo_slideshow"):
+                    default_slideshow = self._create_demo_slideshow(
+                        branch, f"{group_name} (demo)"
+                    )
+                else:
+                    default_slideshow, _ = Slideshow.objects.get_or_create(
+                        branch=branch, name=f"{group_name} (default)"
+                    )
+                group = DisplayWebsiteGroup.objects.create(
+                    branch=branch,
+                    name=group_name,
+                    default_slideshow=default_slideshow,
+                )
+                logger.info(
+                    "DisplayWebsiteGroup '%s/%s' created", branch.name, group_name
+                )
+            else:
+                logger.info(
+                    "DisplayWebsiteGroup '%s/%s' already exists",
+                    branch.name,
+                    group_name,
+                )
+
+            for display_name in group_config.get("displays", []):
+                display_name = str(display_name).strip()
+                if not display_name:
+                    raise CommandError(
+                        f"Empty display name in display group '{group_name}'"
+                        f" of branch '{suborg_name}/{branch.name}' in realm '{uri}'."
+                    )
+                _, display_created = DisplayWebsite.objects.get_or_create(
+                    branch=branch,
+                    name=display_name,
+                    defaults={"display_website_group": group},
+                )
+                logger.info(
+                    "DisplayWebsite '%s/%s' %s",
+                    group_name,
+                    display_name,
+                    "created" if display_created else "already exists",
+                )
+
+    def _setup_demo_emergency_slideshow(self, uri, suborg_name, branch):
+        # An emergency slideshow only ever takes effect on the display groups
+        # it's linked to, so a branch needs at least one to seed a demo for.
+        groups = list(DisplayWebsiteGroup.objects.filter(branch=branch))
+        if not groups:
+            raise CommandError(
+                f"Branch '{suborg_name}/{branch.name}' in realm '{uri}' has"
+                " 'demo_emergency_slideshow' set but no display groups to attach"
+                " it to. Add a 'display_groups' entry to the branch first."
+            )
+
+        slideshow = Slideshow.objects.filter(
+            branch=branch, name="Demo Emergency Slideshow"
+        ).first()
+        if slideshow is None:
+            slideshow = self._create_demo_slideshow(
+                branch, "Demo Emergency Slideshow", is_emergency=True
+            )
+
+        # is_active is never set to True here or touched on an existing row --
+        # this only ever seeds a dormant demo, never a live emergency.
+        emergency, emergency_created = EmergencySlideshow.objects.get_or_create(
+            slideshow=slideshow, defaults={"is_active": False}
+        )
+        emergency.display_website_groups.set(groups)
+        logger.info(
+            "Demo emergency slideshow for branch '%s/%s' %s (inactive)",
+            suborg_name,
+            branch.name,
+            "created" if emergency_created else "already exists",
+        )
 
     def _fetch_keycloak_subs(self, realm, users):
         """Map each seeded username to its Keycloak id in `realm`.

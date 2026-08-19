@@ -41,7 +41,9 @@ path = [
     "**.hbs",
     "**.js",
     "**.py",
-    "**.scss"
+    "**.scss",
+    "**.ts",
+    "**.yml"
 ]
 SPDX-FileCopyrightText = "2026 Magenta ApS <info@magenta.dk>"
 SPDX-License-Identifier = "AGPL-3.0-only"
