@@ -29,14 +29,6 @@ import {
   TEXT_FORMATTING_FEATURES,
 } from "../../../../utils/textFormattingSettings.js";
 
-function autoResizeTextbox(textEl, containerEl, dataObj) {
-  const requiredHeight = Math.ceil(textEl.scrollHeight);
-  if (requiredHeight > dataObj.gridHeight) {
-    dataObj.gridHeight = requiredHeight;
-    containerEl.style.height = requiredHeight + "px";
-  }
-}
-
 // Font sizes and line heights are now directly mapped from dropdown values
 // The dropdown values correspond to the actual CSS values (px for font size, unitless for line height)
 
@@ -376,7 +368,10 @@ export function disposeEditorForElement(elementId, preserveContent = true) {
   const existing = tiptapEditors.get(elementId);
   if (!existing) return;
 
-  if (preserveContent) {
+  // A read-only instance's HTML is Tiptap/ProseMirror's own re-serialization
+  // of stored content, not something the user produced — capturing it would
+  // write that back into elementData with no local edit behind it.
+  if (preserveContent && existing.isEditable) {
     const html = existing.getHTML();
     const elementData = findElementDataById(elementId);
     if (elementData) {
@@ -992,7 +987,7 @@ function handleToolbarMousedown(e) {
   }
 }
 
-function createEditorForElement(elementData, wrapper, container) {
+function createEditorForElement(elementData, wrapper) {
   const editor = new Editor({
     element: wrapper,
     extensions: getTiptapExtensions(elementData),
@@ -1038,13 +1033,18 @@ function createEditorForElement(elementData, wrapper, container) {
   });
 
   editor.on("update", () => {
+    // A read-only (editable: false) instance is rendering remote/stored
+    // content, not producing it — Tiptap/ProseMirror's own HTML parse/
+    // normalize pass can still fire this event, and writing that
+    // re-serialized HTML back into elementData would broadcast it as a
+    // "local edit" and echo-loop with other clients doing the same. Only the
+    // instance the user is actually typing into should feed the store.
+    if (!editor.isEditable) return;
+
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
     applyGlyphOverflowPadding(wrapper, html, elementData);
-    if (container) {
-      autoResizeTextbox(wrapper, container, elementData);
-    }
     updateToolbarFromEditor(editor);
   });
 
@@ -1057,6 +1057,11 @@ function createEditorForElement(elementData, wrapper, container) {
   });
 
   editor.on("transaction", () => {
+    // Same reasoning as the "update" guard above: fires for every dispatched
+    // transaction, including selection-only ones (see resetEditorSelection),
+    // so it must not write back on a read-only instance either.
+    if (!editor.isEditable) return;
+
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
@@ -1083,9 +1088,6 @@ function createEditorForElement(elementData, wrapper, container) {
     elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML,
     elementData,
   );
-  if (container) {
-    autoResizeTextbox(wrapper, container, elementData);
-  }
   updateToolbarFromEditor(editor);
   return editor;
 }
@@ -1274,7 +1276,7 @@ export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
 
   container.appendChild(textWrapper);
 
-  const editor = createEditorForElement(el, textWrapper, container);
+  const editor = createEditorForElement(el, textWrapper);
 
   const isEditableContext =
     !isInteractivePlayback &&
