@@ -39,6 +39,9 @@ test('Create org template, suborg template, and use in slideshow', async ({ page
   await page.getByRole('textbox').fill(orgTemplateName);
   await page.locator('.slide-canvas').click();
 
+  // Wait for autosave to complete before navigating away
+  await page.waitForTimeout(1000);
+
   // 6. Navigate to Suborg Settings -> Templates
   await page.getByRole('link', { name: /Global/i }).click();
   await page.getByRole('button', { name: /Suborg Settings/i }).click();
@@ -64,6 +67,9 @@ test('Create org template, suborg template, and use in slideshow', async ({ page
   await page.getByRole('textbox').press('ControlOrMeta+a');
   await page.getByRole('textbox').fill(suborgTemplateName);
   await page.locator('.slide-canvas').click();
+
+  // Wait for autosave to complete
+  await page.waitForTimeout(1000);
 
   // 9. Navigate to Branch Content
   await page.getByRole('link', { name: /Demo/i }).click();
@@ -95,6 +101,9 @@ test('Create org template, suborg template, and use in slideshow', async ({ page
   await page.getByRole('textbox').press('ControlOrMeta+a');
   await page.getByRole('textbox').fill(slideshowName);
   await page.locator('.slide-canvas').click();
+
+  // Wait for autosave to complete
+  await page.waitForTimeout(1000);
 
   // 13. ASSERTION: Verify the final text is visible on the slide canvas
   await expect(page.locator('.slide-canvas').getByText(slideshowName)).toBeVisible();
