@@ -289,6 +289,11 @@
             "name": "Demo Branch",
             "api_key": "55555555-5555-5555-5555-555555555555",
             "demo_emergency_slideshow": true,
+            "slideshows": [
+              "Test Slideshow A",
+              "Test Slideshow B",
+              "Test Slideshow C"
+            ],
             "display_groups": [
               {
                 "name": "Lobby Displays",
