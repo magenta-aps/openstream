@@ -322,11 +322,277 @@
         ]
       },
       {
-        "username": "e2e_employee",
-        "password": "e2e_employee",
+        "username": "e2e_employee_1",
+        "password": "e2e_employee_1",
         "kc_role": "org_user",
-        "first_name": "Organisation",
-        "last_name": "Employee",
+        "first_name": "Employee",
+        "last_name": "One",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_2",
+        "password": "e2e_employee_2",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Two",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_3",
+        "password": "e2e_employee_3",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Three",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_4",
+        "password": "e2e_employee_4",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Four",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_5",
+        "password": "e2e_employee_5",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Five",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_6",
+        "password": "e2e_employee_6",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Six",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_7",
+        "password": "e2e_employee_7",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Seven",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_8",
+        "password": "e2e_employee_8",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Eight",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_9",
+        "password": "e2e_employee_9",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Nine",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_10",
+        "password": "e2e_employee_10",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Ten",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_11",
+        "password": "e2e_employee_11",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Eleven",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_12",
+        "password": "e2e_employee_12",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Twelve",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_13",
+        "password": "e2e_employee_13",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Thirteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_14",
+        "password": "e2e_employee_14",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Fourteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_15",
+        "password": "e2e_employee_15",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Fifteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_16",
+        "password": "e2e_employee_16",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Sixteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_17",
+        "password": "e2e_employee_17",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Seventeen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_18",
+        "password": "e2e_employee_18",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Eighteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_19",
+        "password": "e2e_employee_19",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Nineteen",
+        "roles": [
+          {
+            "role": "employee",
+            "suborganisation": "Demo Suborg",
+            "branch": "Demo Branch"
+          }
+        ]
+      },
+      {
+        "username": "e2e_employee_20",
+        "password": "e2e_employee_20",
+        "kc_role": "org_user",
+        "first_name": "Employee",
+        "last_name": "Twenty",
         "roles": [
           {
             "role": "employee",
