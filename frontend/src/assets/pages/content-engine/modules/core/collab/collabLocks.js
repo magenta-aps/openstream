@@ -21,14 +21,34 @@ let awareness = null;
 let lockAcquiredSlideId = null;
 
 // Deterministic, readable color from a string (stable per user name).
+//
+// The rolling `hash * 31 + char` accumulator alone is not usable as a hue: two
+// names that differ only in their last characters end up with hashes that
+// differ by about as much, so `% 360` puts them a couple of degrees apart and
+// they read as the same color. That is the common case rather than a corner
+// one — "user1"/"user2", or two addresses at the same domain. So finish the
+// hash with an avalanche mix (MurmurHash3's fmix32), which spreads any
+// one-character change across the whole range, and take the hue and a lightness
+// band from separate bits of the result.
 function colorFromString(str) {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = (hash << 5) - hash + str.charCodeAt(i);
     hash |= 0;
   }
-  const hue = Math.abs(hash) % 360;
-  return `hsl(${hue}, 65%, 45%)`;
+
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  const mixed = hash >>> 0;
+
+  const hue = mixed % 360;
+  // Two bands, both dark enough to keep the white initial legible. They give
+  // neighbouring hues a second axis to differ on.
+  const lightness = (mixed >>> 9) % 2 ? 35 : 47;
+  return `hsl(${hue}, 65%, ${lightness}%)`;
 }
 
 export function initLocks(awarenessHandle) {
