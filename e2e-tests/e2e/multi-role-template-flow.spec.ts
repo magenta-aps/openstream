@@ -72,6 +72,9 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await page.getByRole('textbox').fill('Textbox ');
     await page.locator('.slide-canvas').click();
 
+    // Wait for autosave to complete before signing out
+    await page.waitForTimeout(1000);
+
     // Sign out
     await page.getByRole('button', { name: /e2e_org_admin/i }).click();
     await page.getByRole('button', { name: /Sign Out/i }).click();
@@ -101,14 +104,17 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await expect(pageTitle).toBeVisible();
     await expect(pageTitle).toContainText(uniqueId);
 
-    // Edit inherited text on canvas
-    const canvasText = page.locator('.slide-canvas').getByRole('paragraph');
-    await expect(canvasText).toBeVisible();
-    await canvasText.dblclick();
+    // Verify inherited text from Org Template is present
+    const inheritedText = page.locator('.slide-canvas').getByRole('paragraph').filter({ hasText: 'Textbox ' });
+    await expect(inheritedText).toBeVisible();
+    await inheritedText.dblclick();
 
     await page.getByRole('textbox').press('ControlOrMeta+a');
     await page.getByRole('textbox').fill('Edited suborg template to use by employee');
     await page.locator('.slide-canvas').click();
+
+    // Wait for autosave to complete before signing out
+    await page.waitForTimeout(1000);
 
     // Sign out
     await page.getByRole('button', { name: /e2e_suborg_admin/i }).click();
@@ -147,8 +153,8 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await page.getByRole('cell', { name: suborgTemplateName }).click();
     await page.getByLabel('Select template').getByRole('button', { name: /Add Slide/i }).click();
 
-    // Edit text on slide
-    const slideText = page.locator('.slide-canvas').getByText('Edited suborg template to use by employee');
+    // Verify inherited text from Suborg Template is present, then edit it
+    const slideText = page.locator('.slide-canvas').getByRole('paragraph').filter({ hasText: 'Edited suborg template to use by employee' });
     await expect(slideText).toBeVisible();
     await slideText.dblclick();
 
@@ -156,10 +162,13 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await page.getByRole('textbox').fill(employeeEditedText);
     await page.locator('.slide-canvas').click();
 
+    // Wait for autosave to complete before publishing
+    await page.waitForTimeout(1000);
+
     // Publish Slideshow to screens
     await page.getByRole('button', { name: 'publish' }).click();
 
-    // FINAL ASSERTION: Verify published toast or edited text presence
-    await expect(page.locator('.slide-canvas').getByText(employeeEditedText)).toBeVisible();
+    // FINAL ASSERTION: Verify edited text is present on the published slide
+    await expect(page.locator('.slide-canvas').getByRole('paragraph').filter({ hasText: employeeEditedText })).toBeVisible();
   });
 });
