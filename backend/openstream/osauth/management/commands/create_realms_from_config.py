@@ -192,6 +192,7 @@ class Command(BaseCommand):
                     self._set_branch_api_key(uri, suborg_name, branch, api_key)
 
                 self._setup_display_groups(uri, suborg_name, branch, branch_config)
+                self._setup_blank_slideshows(uri, suborg_name, branch, branch_config)
 
                 if branch_config.get("demo_emergency_slideshow"):
                     self._setup_demo_emergency_slideshow(uri, suborg_name, branch)
@@ -283,6 +284,60 @@ class Command(BaseCommand):
         slideshow.save(update_fields=["published_version"])
         logger.info("Demo slideshow created and published: '%s'", name)
         return slideshow
+
+    def _create_blank_slideshow(self, branch, name):
+        """A one-slide slideshow with an empty slide, published so it renders.
+
+        Screens only ever read `Slideshow.published_version`, not the live
+        `slideshow_data` (see SlideshowPublishAPIView), so the seeded content
+        needs a published `SlideshowVersion` to actually show up on a display.
+        """
+        slideshow_data = {
+            "slides": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "name": "Slide 1",
+                    "duration": 5,
+                    "backgroundColor": "#ffffff",
+                    "elements": [],
+                }
+            ]
+        }
+
+        slideshow = Slideshow.objects.create(
+            name=name,
+            branch=branch,
+            slideshow_data=slideshow_data,
+        )
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name=slideshow.name,
+            mode=slideshow.mode,
+            preview_width=slideshow.preview_width,
+            preview_height=slideshow.preview_height,
+            slideshow_data=slideshow.slideshow_data,
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+        logger.info("Blank slideshow created and published: '%s'", name)
+        return slideshow
+
+    def _setup_blank_slideshows(self, uri, suborg_name, branch, branch_config):
+        for slideshow_name in branch_config.get("slideshows", []):
+            slideshow_name = str(slideshow_name).strip()
+            if not slideshow_name:
+                raise CommandError(
+                    f"Empty slideshow name in branch '{suborg_name}/{branch.name}'"
+                    f" of realm '{uri}'."
+                )
+
+            if Slideshow.objects.filter(branch=branch, name=slideshow_name).exists():
+                logger.info(
+                    "Slideshow '%s/%s' already exists", branch.name, slideshow_name
+                )
+                continue
+
+            self._create_blank_slideshow(branch, slideshow_name)
 
     def _setup_display_groups(self, uri, suborg_name, branch, branch_config):
         for group_config in branch_config.get("display_groups", []):
