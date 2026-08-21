@@ -1,3 +1,5 @@
+@use "colors" as *;
+
 /* Side panel with a live preview iframe and a tidy label/value detail list.
    Shared by the manage-content and manage-templates tables. */
 .preview-panel-title {

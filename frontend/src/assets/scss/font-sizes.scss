@@ -5,7 +5,11 @@ $h4-font-size: 1.125rem;
 $h5-font-size: 1rem;
 $h6-font-size: 0.9rem;
 
-.btn-sm {
+// Bootstrap's own `.btn-group-sm > .btn { @extend .btn-sm; }` only reaches
+// rules defined in the same module under the @use system, so it has to be
+// listed explicitly here to keep getting this override.
+.btn-sm,
+.btn-group-sm > .btn {
   font-size: 0.9rem !important;
 }
 

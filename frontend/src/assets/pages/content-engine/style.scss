@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../../scss/colors" as *;
 @use "../../scss/font-sizes" as *;
 @use "../../scss/font-weights" as *;
@@ -326,13 +327,13 @@ body.player-mode .persistent-elements-container {
   font-size: 0.75rem;
   text-align: center;
   outline: none;
+  -moz-appearance: textfield;
 
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  -moz-appearance: textfield;
 
   &:disabled {
     background: $gray;
@@ -1283,7 +1284,7 @@ select.slide-bg-select {
     background: rgba($warning, 0.1);
 
     &:hover {
-      color: darken($warning, 10%);
+      color: color.adjust($warning, $lightness: -10%);
       background: rgba($warning, 0.2);
     }
   }
