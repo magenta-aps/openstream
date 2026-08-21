@@ -657,9 +657,16 @@ span {
 .sidebar-collapse-btn {
   position: absolute;
   right: 0;
+  top: 0;
   width: 2rem;
   background-color: transparent !important;
   border: none;
+
+  // .slide-right-sidebar is its own stacking context (position: relative), so
+  // this only has to beat siblings within one sidebar. Without it, this button
+  // and any z-index:auto positioned content inside .sidebar-section paint in
+  // DOM order — a tie that can silently flip which one ends up on top.
+  z-index: 1;
 }
 
 .sidebar-collapse-btn .collapse-icon {
