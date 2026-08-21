@@ -2,10 +2,7 @@ import { store } from "./slideStore.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { showColorPalette, hexToRGBA } from "../utils/colorUtils.js";
 import { gettext } from "../../../../utils/locales.js";
-import {
-  registerListener,
-  attachSidebarToggleHandler,
-} from "./sidebarUtils.js";
+import { registerListener } from "./sidebarUtils.js";
 import { applyBorderToElement } from "../element_formatting/border.js";
 import { applyBorderRadiusToElement } from "../element_formatting/borderRadius.js";
 
@@ -959,5 +956,4 @@ export function renderElementStyleSidebar() {
 
 export function initElementStyleSidebar() {
   renderElementStyleSidebar();
-  attachSidebarToggleHandler(".element-styling-sidebar");
 }
