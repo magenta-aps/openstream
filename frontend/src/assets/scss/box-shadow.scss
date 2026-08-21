@@ -1,4 +1,4 @@
-@import "colors";
+@use "colors" as *;
 
 .shadow-xl {
   box-shadow: rgba($darkest-gray, 0.12) 1px 1px 10px 5px;

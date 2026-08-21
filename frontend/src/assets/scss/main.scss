@@ -1,18 +1,42 @@
-@import "colors";
-@import "font-weights";
-@import "font-sizes";
-@import "border-radius";
-@import "fonts";
+@use "colors" as *;
+@use "font-weights" as *;
+@use "font-sizes" as *;
+@use "border-radius" as *;
+@use "fonts";
 
-@import "material-symbols";
-@import "bootstrap";
-@import "navbar";
-@import "main-container";
-@import "sidebar";
-@import "page-title";
-@import "box-shadow";
-@import "dropdown";
-@import "preview-panel";
+@use "material-symbols";
+// Bootstrap reads its color/typography defaults as !default assignments, so
+// the legacy @import system used to let colors.scss etc. simply be imported
+// first and silently override them. @use needs those same values passed
+// explicitly instead.
+@use "bootstrap/scss/bootstrap" with (
+  $primary: $primary,
+  $secondary: $secondary,
+  $success: $success,
+  $info: $info,
+  $warning: $warning,
+  $danger: $danger,
+  $light: $light,
+  $dark: $dark,
+  $theme-colors: $theme-colors,
+  $font-weight-bold: $font-weight-bold,
+  $font-weight-bolder: $font-weight-bolder,
+  $h1-font-size: $h1-font-size,
+  $h2-font-size: $h2-font-size,
+  $h3-font-size: $h3-font-size,
+  $h4-font-size: $h4-font-size,
+  $h5-font-size: $h5-font-size,
+  $h6-font-size: $h6-font-size,
+  $font-sizes: $font-sizes,
+  $input-border-radius: $input-border-radius
+);
+@use "navbar";
+@use "main-container";
+@use "sidebar";
+@use "page-title";
+@use "box-shadow";
+@use "dropdown";
+@use "preview-panel";
 
 body {
   height: 100vh;
