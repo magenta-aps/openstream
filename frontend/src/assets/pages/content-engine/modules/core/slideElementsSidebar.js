@@ -20,7 +20,7 @@ import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
 import {
   beginRenderLifecycle,
   registerListener,
-  attachSidebarToggleHandler as attachCollapsibleSidebarToggle,
+  initSidebarToggle,
 } from "./sidebarUtils.js";
 import {
   isTemplateEditorMode,
@@ -253,32 +253,6 @@ function createRenderState(container) {
     showLinkSelect: isInteractiveEditMode(),
     rerender: renderSlideElementsSidebar,
   };
-}
-
-function applySidebarCollapsedState(container, collapsed) {
-  const sidebar =
-    container.closest(".slide-right-sidebar") ||
-    document.querySelector(".slide-right-sidebar");
-  if (!sidebar) return;
-
-  if (collapsed) {
-    sidebar.classList.add("collapsed");
-  } else {
-    sidebar.classList.remove("collapsed");
-  }
-
-  // Update collapse button icon
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (btn) {
-    const icon = btn.querySelector(".collapse-icon");
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    if (icon) {
-      icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-    }
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  }
 }
 
 function getElementFallbackName(elData) {
@@ -1326,28 +1300,6 @@ function createExpandCollapseButton() {
   return button;
 }
 
-function attachSidebarToggleHandler() {
-  // Scope to the layers sidebar (the one holding #slide-elements-list) rather
-  // than the first `.slide-right-sidebar` in the DOM — other sidebars (e.g. the
-  // left-docked publish panel) may now come earlier in document order.
-  const sidebar = document
-    .getElementById("slide-elements-list")
-    ?.closest(".slide-right-sidebar");
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (!btn) return;
-  // prevent double attaching
-  if (btn.__osToggleAttached) return;
-  btn.__osToggleAttached = true;
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    const container = document.getElementById("slide-elements-list");
-    if (container) applySidebarCollapsedState(container, collapsed);
-  });
-}
-
 function renderSlideElementsSidebar() {
   const container = document.getElementById("slide-elements-list");
   if (!container) return;
@@ -1424,17 +1376,8 @@ function startSidebarPolling() {
 }
 
 export function initSlideElementsSidebar() {
-  const container = document.getElementById("slide-elements-list");
-  if (container) {
-    const sidebar =
-      container.closest(".slide-right-sidebar") ||
-      document.querySelector(".slide-right-sidebar");
-    const collapsed = sidebar?.classList.contains("collapsed") || false;
-    applySidebarCollapsedState(container, collapsed);
-  }
-
   renderSlideElementsSidebar();
-  attachSidebarToggleHandler();
+  initSidebarToggle("layers-sidebar-toggle-btn");
   startSidebarPolling();
 }
 
@@ -1729,7 +1672,7 @@ function initElementEditSidebarResize(sidebar) {
 
 export function initElementSettingsSidebar() {
   renderElementSettingsSidebar();
-  attachCollapsibleSidebarToggle(".element-edit-sidebar");
+  initSidebarToggle("element-edit-sidebar-toggle-btn");
   const sidebar = document.querySelector(".element-edit-sidebar");
   initElementEditSidebarResize(sidebar);
 }

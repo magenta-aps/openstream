@@ -22,7 +22,7 @@ import {
 } from "../config/gridConfig.js";
 import { store } from "../core/slideStore.js";
 import { createToggleButton, createDropdown } from "./domUtils.js";
-import { attachSidebarToggleHandler } from "../core/sidebarUtils.js";
+import { initSidebarToggle } from "../core/sidebarUtils.js";
 import { showColorPalette } from "./colorUtils.js";
 import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import {
@@ -583,7 +583,7 @@ function createSnapControls() {
   const sidebar = panel.closest(".slide-settings-sidebar");
   if (sidebar) {
     sidebar.classList.remove("d-none");
-    attachSidebarToggleHandler(".slide-settings-sidebar");
+    initSidebarToggle("slide-settings-sidebar-toggle-btn");
   }
 
   updateSnapAmountOptions();
