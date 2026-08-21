@@ -35,6 +35,10 @@
     background-color: var(--bs-light);
     display: block;
 
+    // Default fallback
+    width: 400px;
+    height: 300px;
+
     // Dimensions based on aspect ratio
     &[data-aspect="16:9"] {
       width: 480px;
@@ -60,10 +64,6 @@
       width: 380px;
       height: 380px;
     }
-
-    // Default fallback
-    width: 400px;
-    height: 300px;
   }
 
   .card-title {

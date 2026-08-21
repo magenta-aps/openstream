@@ -27,6 +27,16 @@ const input = Object.fromEntries([
 ]);
 
 export default defineConfig({
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Vendored SCSS (Bootstrap, fontsource, etc.) has its own legacy-syntax
+        // deprecation warnings that aren't ours to fix; quietDeps keeps the
+        // build log limited to warnings from our own stylesheets.
+        quietDeps: true,
+      },
+    },
+  },
   build: {
     // server/render.js resolves an entry to its hashed script, modulepreloads
     // and stylesheets through dist/.vite/manifest.json. Vite used to inject

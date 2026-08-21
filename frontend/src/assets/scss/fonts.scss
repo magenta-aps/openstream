@@ -6,8 +6,8 @@
 // build error instead of a silent fallback to the browser default.
 @use "font-family" as *;
 
-@import "@fontsource-variable/figtree/index";
-@import "@fontsource-variable/figtree/wght-italic";
+@use "@fontsource-variable/figtree/index";
+@use "@fontsource-variable/figtree/wght-italic";
 
 * {
   font-family: $font-family-base;
