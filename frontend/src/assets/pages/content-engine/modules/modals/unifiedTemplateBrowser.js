@@ -1,4 +1,3 @@
-import { store } from "../core/slideStore.js";
 import { getCurrentAspectRatio } from "../core/resolutionController.js";
 import { buildRenderUrl, mountRenderPreview } from "../utils/renderPreview.js";
 import {
@@ -51,31 +50,13 @@ export function getFilteredTemplates() {
   return filteredTemplates;
 }
 
-/**
- * Determine if we're in suborg branch content creation mode
- * (as opposed to suborg template management mode)
- */
-function isSuborgContentCreationMode() {
-  // If we're managing templates, allow global templates
-  if (
-    store.editorMode === "template_editor" ||
-    store.editorMode === "suborg_templates"
-  ) {
-    return false;
-  }
-
-  // If we have a suborg selected but we're not managing templates,
-  // then we're creating content for the suborg branch
-  return true;
-}
-
 export async function fetchUnifiedTemplates() {
   const orgId = parentOrgID;
   const suborgId = selectedSubOrgID;
 
   try {
     let url;
-    // If we have a suborgId, fetch suborg-specific templates (includes global + suborg templates)
+    // If we have a suborgId, fetch that suborg's own templates
     // Otherwise, fetch only global templates for the org
     if (suborgId) {
       url = `${BASE_URL}/api/suborg-templates/?suborg_id=${suborgId}`;
@@ -92,16 +73,6 @@ export async function fetchUnifiedTemplates() {
       return;
     }
     unifiedTemplates = await resp.json();
-
-    // Filter out global templates when creating content for suborg branches
-    // Only allow global templates when managing suborg templates (editorMode = "suborg_templates")
-    if (suborgId && isSuborgContentCreationMode()) {
-      // Filter to only suborg-specific templates (suborganisation is not null)
-      // Global templates have suborganisation === null
-      unifiedTemplates = unifiedTemplates.filter(
-        (template) => template.suborganisation !== null,
-      );
-    }
 
     // Filter templates by aspect ratio to match current slideshow aspect ratio
     const currentAspectRatio = getCurrentAspectRatio();

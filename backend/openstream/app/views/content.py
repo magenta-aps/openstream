@@ -652,8 +652,7 @@ class SuborgTemplateAPIView(APIView):
 
     def get(self, request, pk=None):
         """
-        GET /api/suborg-templates/?suborg_id=<id> - List all templates available for a suborg
-          (includes global templates and suborg-specific templates)
+        GET /api/suborg-templates/?suborg_id=<id> - List a suborg's own templates
         GET /api/suborg-templates/<pk>/ - Get details of a specific template
         """
         if pk:
@@ -683,18 +682,9 @@ class SuborgTemplateAPIView(APIView):
         if not user_can_access_suborg(request.user, suborg):
             return Response({"detail": "Not allowed."}, status=403)
 
-        # The suborg's own templates, plus — for those allowed to read them —
-        # the org-level templates they are created from. Branch members get the
-        # suborg's templates alone: the org's are only a parent to copy, which
-        # is a suborg_admin's job.
-        templates = SlideTemplate.objects.filter(suborganisation=suborg)
-
-        if user_can_read_org_templates(request.user, suborg.organisation):
-            templates = templates | SlideTemplate.objects.filter(
-                organisation=suborg.organisation, suborganisation__isnull=True
-            )
-
-        templates = templates.distinct().order_by("name")
+        templates = SlideTemplate.objects.filter(suborganisation=suborg).order_by(
+            "name"
+        )
         serializer = SlideTemplateSerializer(templates, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -190,16 +190,7 @@ function templateEndpoint(templateId) {
 }
 
 async function fetchAllTemplates() {
-  let templates = (await genericFetch(listEndpoint())) || [];
-  if (scope === "suborg") {
-    // The suborg endpoint also returns the org's global templates (the possible
-    // parents). A suborg can't use those directly — they're only a base for its
-    // own templates, offered in the create modal's parent browser — and they
-    // can't be opened in suborg mode either (the collab room is suborg-only),
-    // so the overview lists the suborg's own templates exclusively.
-    templates = templates.filter((t) => t.suborganisation !== null);
-  }
-  allTemplates = templates;
+  allTemplates = (await genericFetch(listEndpoint())) || [];
 }
 
 // ---------------------------------------------------------------------------
