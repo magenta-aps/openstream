@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
+    Category,
     GlobalSlideTemplate,
     SlideTemplate,
     Slideshow,
@@ -14,6 +15,7 @@ from app.models import (
     SlideshowPlaylistItem,
     SlideshowVersion,
     SubOrganisation,
+    Tag,
 )
 from app.serializers import (
     GlobalSlideTemplateSerializer,
@@ -465,6 +467,29 @@ class LatestEditedPlaylistsAPIView(APIView):
         return Response(data)
 
 
+def _invalid_template_taxonomy_scope(org, category_id, tag_ids):
+    """
+    Category/Tag rows are org-scoped (see Category/Tag models), but the
+    serializer's category_id/tag_ids querysets only filter by domain, not by
+    organisation. Reject any id that isn't one of this org's own org-level
+    rows so a template can't be tagged with another org's vocabulary.
+    """
+    if (
+        category_id
+        and not Category.objects.filter(
+            pk=category_id, organisation=org, suborganisation__isnull=True
+        ).exists()
+    ):
+        return "Invalid category for this organisation."
+    if tag_ids:
+        valid_count = Tag.objects.filter(
+            pk__in=tag_ids, organisation=org, suborganisation__isnull=True
+        ).count()
+        if valid_count != len(set(tag_ids)):
+            return "Invalid tags for this organisation."
+    return None
+
+
 class SlideTemplateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -526,6 +551,19 @@ class SlideTemplateAPIView(APIView):
         data = request.data.copy()
         # The serializer expects 'organisation_id' or 'organisation' to be set
         data["organisation_id"] = org.id
+        # Org-level templates aren't scoped to a suborg or cloned from a
+        # parent through this endpoint — that's SuborgTemplateAPIView's job,
+        # and it runs its own permission check (user_can_manage_suborg) that
+        # this endpoint doesn't. Without stripping these, a client could
+        # attach the new template to a suborg in a different organisation.
+        data.pop("suborganisation_id", None)
+        data.pop("parent_template_id", None)
+
+        taxonomy_error = _invalid_template_taxonomy_scope(
+            org, data.get("category_id"), data.get("tag_ids")
+        )
+        if taxonomy_error:
+            return Response({"detail": taxonomy_error}, status=400)
 
         serializer = SlideTemplateSerializer(data=data)
         if serializer.is_valid():
@@ -543,10 +581,24 @@ class SlideTemplateAPIView(APIView):
         template = get_object_or_404(SlideTemplate, pk=pk)
         if not user_is_admin_in_org(request.user, template.organisation):
             return Response({"detail": "Not allowed."}, status=403)
+        if template.suborganisation is not None:
+            return Response(
+                {"detail": "This endpoint is only for organisation-level templates."},
+                status=400,
+            )
 
-        # We typically disallow changing organisation on PATCH
+        # Disallow changing organisation, suborganisation, or parent_template
+        # on PATCH — same reasoning as post() above.
         data = request.data.copy()
-        data.pop("organisation_id", None)  # ignore if present
+        data.pop("organisation_id", None)
+        data.pop("suborganisation_id", None)
+        data.pop("parent_template_id", None)
+
+        taxonomy_error = _invalid_template_taxonomy_scope(
+            template.organisation, data.get("category_id"), data.get("tag_ids")
+        )
+        if taxonomy_error:
+            return Response({"detail": taxonomy_error}, status=400)
 
         serializer = SlideTemplateSerializer(template, data=data, partial=True)
         if serializer.is_valid():
