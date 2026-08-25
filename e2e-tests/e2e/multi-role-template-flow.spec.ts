@@ -68,8 +68,9 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await defaultText.dblclick();
 
     // Fill new text and safely blur Tiptap focus by clicking background
-    await page.getByRole('textbox').press('ControlOrMeta+a');
-    await page.getByRole('textbox').fill('Textbox ');
+    const activeEditor = page.locator('.tiptap.ProseMirror.ProseMirror-focused');
+    await activeEditor.press('ControlOrMeta+a');
+    await activeEditor.fill('Textbox ');
     await page.locator('.slide-canvas').click();
 
     // Wait for autosave to complete before signing out
@@ -109,8 +110,9 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await expect(inheritedText).toBeVisible();
     await inheritedText.dblclick();
 
-    await page.getByRole('textbox').press('ControlOrMeta+a');
-    await page.getByRole('textbox').fill('Edited suborg template to use by employee');
+    const activeEditor = page.locator('.tiptap.ProseMirror.ProseMirror-focused');
+    await activeEditor.press('ControlOrMeta+a');
+    await activeEditor.fill('Edited suborg template to use by employee');
     await page.locator('.slide-canvas').click();
 
     // Wait for autosave to complete before signing out
@@ -129,7 +131,7 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
   // STEP 3: Employee Uses Suborg Template in Slideshow & Publishes
   // ---------------------------------------------------------------------------
   test('3. Employee creates slideshow using Suborg Template and publishes', async () => {
-    await login('e2e_employee');
+    await login('e2e_employee_1');
 
     // Navigate to Content Creation
     await page.locator('a.nav-link', { hasText: 'Content' }).click();
@@ -158,15 +160,16 @@ test.describe.serial('Multi-Role Template & Content Pipeline', () => {
     await expect(slideText).toBeVisible();
     await slideText.dblclick();
 
-    await page.getByRole('textbox').press('ControlOrMeta+a');
-    await page.getByRole('textbox').fill(employeeEditedText);
+    const activeEditor = page.locator('.tiptap.ProseMirror.ProseMirror-focused');
+    await activeEditor.press('ControlOrMeta+a');
+    await activeEditor.fill(employeeEditedText);
     await page.locator('.slide-canvas').click();
 
     // Wait for autosave to complete before publishing
     await page.waitForTimeout(1000);
 
     // Publish Slideshow to screens
-    await page.getByRole('button', { name: 'publish' }).click();
+    await page.locator('#publishNowBtn').click();
 
     // FINAL ASSERTION: Verify edited text is present on the published slide
     await expect(page.locator('.slide-canvas').getByRole('paragraph').filter({ hasText: employeeEditedText })).toBeVisible();
