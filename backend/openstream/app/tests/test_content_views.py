@@ -111,7 +111,7 @@ class SlideTemplateCrossTenantTests(APITestCase):
             SlideTemplate.objects.filter(name="Mistagged template").exists()
         )
 
-def test_patch_rejects_another_orgs_category(self):
+    def test_patch_rejects_another_orgs_category(self):
         template = SlideTemplate.objects.create(
             organisation=self.org_a, name="Org A template"
         )
@@ -145,8 +145,7 @@ def test_patch_rejects_another_orgs_category(self):
         template.refresh_from_db()
         self.assertFalse(
             template.tags.filter(pk=self.tag_b.id).exists(),
-            "org_a_admin was able to tag their template with Org B's "
-            "tag via PATCH.",
+            "org_a_admin was able to tag their template with Org B's " "tag via PATCH.",
         )
 
     def test_post_still_creates_a_normal_org_level_template(self):
