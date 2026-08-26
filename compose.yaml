@@ -37,7 +37,6 @@ services:
       - ./backend/openstream/app:/app/app:Z
       - ./backend/openstream/osauth:/app/osauth:Z
       - ./backend/locale:/app/locale:Z
-      - ./dev-environment/backend/fixtures:/app/fixtures:Z
       - ./dev-environment/backend/realms.json:/app/realms.json:ro,Z
     depends_on:
       - db
@@ -174,7 +173,6 @@ services:
       - ./collab-server:/app:Z
     depends_on:
       - openstream
-  # media_converter service removed
 
   minio:
     container_name: openstream-minio
@@ -189,14 +187,12 @@ services:
     volumes:
       - ./dev-environment/minio/data:/data:Z
     command: server /data --console-address ":9001"
-    # ADD THIS HEALTHCHECK SECTION
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  # ADD THIS NEW SERVICE
   minio-init:
     image: docker.io/minio/mc
     depends_on:
