@@ -3,7 +3,7 @@ from django.utils import timezone
 import logging
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +15,7 @@ from app.models import (
     EmergencySlideshow,
     RecurringScheduledContent,
     ScheduledContent,
+    SlideshowPlaylistItem,
 )
 from app.serializers import (
     DisplayWebsiteGroupSerializer,
@@ -50,6 +51,46 @@ PUBLISHED_SLIDESHOW_CONTEXT = {
     "include_slideshow_data": True,
     "published_only": True,
 }
+
+# Serializer context for the list endpoints below, none of which render slides —
+# they only need each slideshow's and playlist's id and name. Goes hand in hand
+# with prefetch_content_relations(), which leaves the slide-deck column out of
+# the query: the serializer has to be told not to ask for it.
+LIST_SLIDESHOW_CONTEXT = {"include_slideshow_data": False}
+
+
+def prefetch_content_relations(queryset, slideshow_field, playlist_field):
+    """Load a model's slideshow/playlist pair in a fixed number of queries.
+
+    SlideshowSerializer and SlideshowPlaylistSerializer both nest more than they
+    appear to: a slideshow carries its category and its tags, and a playlist
+    expands into its items, each of which nests a complete slideshow of its own.
+    Off a plain queryset that costs several queries per row, and several more
+    per playlist item.
+
+    The two relation names differ by model — scheduled content calls them
+    slideshow/playlist, display groups call them default_slideshow and
+    default_playlist — so pass whichever pair the model uses.
+
+    Slide decks are deliberately left behind: `slideshow_data` is by far the
+    largest column on a slideshow and none of these endpoints render it.
+    Serialize the result with LIST_SLIDESHOW_CONTEXT so nothing reaches for the
+    deferred column and triggers a reload.
+    """
+    playlist_items = (
+        SlideshowPlaylistItem.objects.select_related("slideshow__category")
+        .prefetch_related("slideshow__tags")
+        .defer("slideshow__slideshow_data")
+    )
+
+    return (
+        queryset.select_related(f"{slideshow_field}__category", playlist_field)
+        .prefetch_related(
+            f"{slideshow_field}__tags",
+            Prefetch(f"{playlist_field}__items", queryset=playlist_items),
+        )
+        .defer(f"{slideshow_field}__slideshow_data")
+    )
 
 
 def summarize_emergency_slideshow(emergency):
@@ -149,22 +190,14 @@ class DisplayWebsiteGroupAPIView(APIView):
         else:
             # The list view (manage-displays' group sidebar) only ever reads
             # id/name/mode off default_slideshow and id/name off
-            # default_playlist — select_related/prefetch_related collapses what
-            # was an N+1 (category, tags and published_version each refetched
-            # per group) into one query per relation, and
-            # include_slideshow_data=False drops the slide deck's full JSON,
-            # which the list view never uses, out of every group's payload.
-            groups = (
-                DisplayWebsiteGroup.objects.filter(branch=branch)
-                .select_related(
-                    "default_slideshow__category",
-                    "default_slideshow__published_version",
-                    "default_playlist",
-                )
-                .prefetch_related("default_slideshow__tags")
+            # default_playlist, so it wants nothing the slide decks carry.
+            groups = prefetch_content_relations(
+                DisplayWebsiteGroup.objects.filter(branch=branch),
+                "default_slideshow",
+                "default_playlist",
             )
             ser = DisplayWebsiteGroupSerializer(
-                groups, many=True, context={"include_slideshow_data": False}
+                groups, many=True, context=LIST_SLIDESHOW_CONTEXT
             )
             return Response(ser.data)
 
@@ -232,7 +265,12 @@ class ScheduledContentAPIView(APIView):
 
             results = ScheduledContent.objects.filter(display_website_group=group)
 
-        ser = ScheduledContentSerializer(results, many=True)
+        # The calendar (manage-displays' getFilteredEvents) labels each event
+        # with its slideshow's or playlist's name and never renders its slides.
+        results = prefetch_content_relations(results, "slideshow", "playlist")
+        ser = ScheduledContentSerializer(
+            results, many=True, context=LIST_SLIDESHOW_CONTEXT
+        )
         return Response(ser.data)
 
     def post(self, request):
@@ -314,9 +352,17 @@ class RecurringScheduledContentAPIView(APIView):
                 display_website_group=group
             )
 
+        # As with ScheduledContentAPIView.get: the calendar only needs the name
+        # behind each definition, never the slides.
+        recurring_content = prefetch_content_relations(
+            recurring_content, "slideshow", "playlist"
+        )
+
         # Return the recurring content definitions
         # Frontend will generate calendar instances as needed
-        ser = RecurringScheduledContentSerializer(recurring_content, many=True)
+        ser = RecurringScheduledContentSerializer(
+            recurring_content, many=True, context=LIST_SLIDESHOW_CONTEXT
+        )
         return Response(ser.data)
 
     def post(self, request):
