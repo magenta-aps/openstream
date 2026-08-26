@@ -3,8 +3,9 @@
     variants, so no client-side trimming is needed. The links sit under the
     suborg-settings/ area segment, which is what marks them as suborg-scoped, and
     are prefixed with the current suborg + shared-assets branch by
-    initOrgUrlRouting. The switcher shows the suborganisation name (populated by
-    JS into #suborg-name) with a back arrow to the sub-org picker. }}
+    initOrgUrlRouting. The switcher shows the suborganisation name, rendered into
+    #suborg-name before the page is sent (see server/main.js), with a back arrow to
+    the sub-org picker. }}
 {{#> base/navbar/navbar_base }}
 
     {{#*inline "nav-links"}}

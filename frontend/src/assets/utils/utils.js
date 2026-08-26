@@ -94,6 +94,70 @@ if (!queryParams.mode && TEMPLATE_EDITOR_PAGES.has(pageSlug)) {
 
 export const token = localStorage.getItem("accessToken");
 
+// The token is copied into a cookie as well as localStorage, because the express
+// server renders the parts of a page that depend on who is signed in — the
+// username, the branch and suborg names — and a cookie is the only part of the
+// request it can read. Every fetch still takes its token from localStorage; this
+// copy exists for the render path and nothing else.
+const ACCESS_TOKEN_COOKIE = "access_token";
+
+const readCookie = (name) =>
+  document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+// Seconds until the token itself expires, so the cookie cannot outlive what it
+// carries. The payload is decoded without verifying it — this is our own token,
+// read only to size a cookie — and base64url has to be converted first.
+const secondsUntilExpiry = (token) => {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload));
+    return Math.max(0, exp - Math.floor(Date.now() / 1000));
+  } catch {
+    return 0;
+  }
+};
+
+export function setAccessTokenCookie(token) {
+  const maxAge = secondsUntilExpiry(token);
+
+  if (!maxAge) {
+    return;
+  }
+
+  // Lax rather than Strict: the cookie has to survive the top-level redirect
+  // back from Keycloak, which is the first request we want rendered with a name
+  // in it. It authenticates nothing on its own — the API reads the Authorization
+  // header, never a cookie.
+  const secure = window.location.protocol === "https:" ? ";Secure" : "";
+  document.cookie = `${ACCESS_TOKEN_COOKIE}=${token};path=/;max-age=${maxAge};SameSite=Lax${secure}`;
+}
+
+/**
+ * Drop the access token, both copies of it.
+ *
+ * One function rather than two calls, because the two copies have to go
+ * together and a caller that remembers only the localStorage one leaves a
+ * bearer token in a cookie that outlives the app's own decision to stop
+ * trusting it — for the token's full lifetime, since that is what sizes the
+ * cookie. The render path would keep sending it upstream too: it still decodes
+ * as a well-formed JWT with a future `exp`, so nothing rejects it before the
+ * request goes out.
+ */
+export function forgetAccessToken() {
+  localStorage.removeItem("accessToken");
+  document.cookie = `${ACCESS_TOKEN_COOKIE}=;path=/;max-age=0;SameSite=Lax`;
+}
+
+// Sessions that signed in before this cookie existed hold a token in
+// localStorage and give the server nothing to read. Write it once here, so their
+// next document request can be rendered with their name and branch in it.
+if (token && !readCookie(ACCESS_TOKEN_COOKIE)) {
+  setAccessTokenCookie(token);
+}
+
 export const parentOrgID = window.ORG_NAME || "";
 
 export const selectedSubOrgID = window.SUB_ORG || "";
@@ -550,7 +614,7 @@ export async function signOut() {
   const resp_data = await signout_api_resp.json();
 
   // Remove local storage
-  localStorage.removeItem("accessToken");
+  forgetAccessToken();
 
   // API should actually never be set for a logged in user, but we remove it just in case it's there
   localStorage.removeItem("apiKey");
@@ -607,14 +671,10 @@ function showFlag(image, language) {
 
 // Mirror the active language onto the collapsed toggle. The name is read back out
 // of the option so the summary stays translated by the template rather than needing
-// its own copy of every language name.
+// its own copy of every language name. Only the name: the flags stay in the options
+// below, where they tell the choices apart.
 function summariseLanguage(option) {
   const name = document.getElementById("language-current-name");
-
-  showFlag(
-    document.getElementById("language-current-flag"),
-    option.dataset.language,
-  );
 
   if (name) {
     name.textContent =
@@ -888,51 +948,6 @@ export function makeActiveInNav(href) {
     link.classList.add("active");
     if (link.parentElement) link.parentElement.classList.add("active");
   }
-}
-
-export function updateNavbarUsername() {
-  const navbarUsername = document.getElementById("navbar-username");
-  if (navbarUsername) {
-    navbarUsername.innerText = localStorage.getItem("username");
-  }
-}
-
-// The "Global" branch is the organisation-wide settings context; wherever its raw
-// name surfaces in the switcher, show the friendlier "Global Settings" instead.
-function friendlyContextName(name) {
-  return name === "Global" ? gettext("Global Settings") : name;
-}
-
-export async function updateNavbarBranchName() {
-  const branchNameEl = document.getElementById("branch-name");
-  if (branchNameEl) {
-    const branchName = await getBranchName(selectedBranchID);
-    branchNameEl.innerText = branchName ? friendlyContextName(branchName) : "";
-  }
-}
-
-/**
- * The suborg-settings counterpart of updateNavbarBranchName(): that navbar names
- * the suborganisation rather than a branch, so it ships #suborg-name instead of
- * #branch-name. No friendlyContextName relabel is needed — these pages never run
- * in the "Global" suborg.
- *
- * Everything else about the suborg-settings navbar is server-rendered (the pages
- * ship one variant per settings area, and the {{url}} helper prefixes their links
- * like on any other page); the label is the one thing the template can't know at
- * render time.
- *
- * @param {string|number} suborgId
- * @returns {Promise<string>} the suborg name, or "" if unavailable, so callers
- *   can reuse it for the page title.
- */
-export async function labelSuborgNameDisplay(suborgId) {
-  const suborgName = await getSubOrgName(suborgId);
-  if (suborgName) {
-    const el = document.getElementById("suborg-name");
-    if (el) el.innerText = suborgName;
-  }
-  return suborgName || "";
 }
 
 export function promptDelete(
@@ -1331,38 +1346,7 @@ export async function updateTagSearchSuggestions(
   suggestionContainer.classList.remove("d-none");
 }
 
-/**
- * Fetches organisation/suborg/branch name by id and returns the name string or null
- */
-const orgNameCache = new Map();
-
-export async function getOrgName(id) {
-  const identifier = id || window.ORG_NAME;
-  if (!identifier) {
-    return null;
-  }
-
-  if (orgNameCache.has(identifier)) {
-    return orgNameCache.get(identifier);
-  }
-
-  const encoded = encodeURIComponent(identifier);
-
-  try {
-    const result = await genericFetch(
-      `${BASE_URL}/api/organisations/${encoded}/name/`,
-      "GET",
-    );
-    const resolvedName = result?.name ?? null;
-    orgNameCache.set(identifier, resolvedName);
-    return resolvedName;
-  } catch (error) {
-    console.error("Failed to fetch organisation name", error);
-    orgNameCache.set(identifier, null);
-    return null;
-  }
-}
-
+/** Fetches a suborganisation's name by id, or null. */
 export async function getSubOrgName(id) {
   if (!id) return null;
   try {
@@ -1373,20 +1357,6 @@ export async function getSubOrgName(id) {
     return res?.name ?? null;
   } catch (err) {
     console.error("getSuborgName error:", err);
-    return null;
-  }
-}
-
-async function getBranchName(id) {
-  if (!id) return null;
-  try {
-    const res = await genericFetch(
-      `${BASE_URL}/api/branches/${id}/name/`,
-      "GET",
-    );
-    return res?.name ?? null;
-  } catch (err) {
-    console.error("getBranchName error:", err);
     return null;
   }
 }

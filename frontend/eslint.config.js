@@ -62,6 +62,16 @@ export default [
     },
   },
   {
+    // The Express render path runs in Node, not a browser: it reads process.env
+    // and Buffer, neither of which the browser globals above cover.
+    files: ["server/**/*.js", "*.js", "*.cjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ["src/**/*.js"],
     ignores: ["src/assets/utils/locales.js"],
     plugins: {

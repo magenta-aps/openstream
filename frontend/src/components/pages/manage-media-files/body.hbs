@@ -1,9 +1,17 @@
 {{! Shared page body for the media library — reused by the global-settings and
     suborg-settings page variants, which differ only in the navbar they include. }}
 {{#> base/containers/main-container }}
-    {{#> base/containers/sidebar-and-content-container pageTitle="Media Management" }}
+    {{! subOrgName is empty outside suborg scope, so the suffix and the suborg intro
+        line below appear only on the suborg-settings variant — see server/main.js.
+        The intro used to be swapped in by JS after the first paint. }}
+    {{#> base/containers/sidebar-and-content-container pageTitle="Media Management" pageTitleSuffix=subOrgName }}
         {{#*inline "sidebarContent"}}
-            <p>{{t "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded."}}
+            <p>
+                {{#if subOrgName}}
+                    {{t "Media files belonging to this suborganisation's branches. Upload, edit, or clean up files here."}}
+                {{else}}
+                    {{t "Global media files are files that are available throughout the whole organization and in templates. Here files such as logos will be uploaded."}}
+                {{/if}}
             </p>
             <hr>
             {{> base/buttons/icon-button id="uploadNewMediaBtn" class="w-100 justify-content-center" type="button" variant="primary" icon="add" text="Upload New Media" }}

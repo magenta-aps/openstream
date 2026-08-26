@@ -3,13 +3,11 @@ import "./style.scss";
 import * as bootstrap from "bootstrap";
 import {
   makeActiveInNav,
-  updateNavbarBranchName,
   token,
   selectedBranchID,
   showToast,
   autoHyphenate,
   queryParams,
-  updateNavbarUsername,
   setupDeleteConfirmation,
 } from "../../utils/utils";
 import { gettext } from "../../utils/locales";
@@ -24,8 +22,6 @@ import { mountPersistentRenderPreview } from "../content-engine/modules/utils/re
 populatePlaylistAspectRatioSelect();
 
 makeActiveInNav("/slideshow-playlists");
-updateNavbarBranchName();
-updateNavbarUsername();
 
 // static/js_and_css/pages/slideshow_playlist/slideshow-playlists.js
 

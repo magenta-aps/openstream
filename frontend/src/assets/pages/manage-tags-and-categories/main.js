@@ -14,15 +14,12 @@ const ITEM_TYPE_LABELS = {
 import {
   validateToken,
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   showToast,
   genericFetch,
   parentOrgID,
   selectedSubOrgID,
   initSignOutButton,
   isSuborgSettingsScope,
-  labelSuborgNameDisplay,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 
@@ -99,42 +96,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       : "/global-settings/manage-categories-and-tags",
   );
   await validateToken();
-  updateNavbarUsername();
-  // Suborg scope labels the suborg-settings navbar's own #suborg-name switcher;
-  // at org level the global-settings navbar shows the branch switcher, which reads
-  // "Global Settings" here — same as every other global-settings page.
-  if (isSuborgScope) {
-    await applyTagsSuborgChrome(await labelSuborgNameDisplay(selectedSubOrgID));
-  } else {
-    updateNavbarBranchName();
-  }
   // Fetch data
   await Promise.all([fetchCategories(), fetchTags()]);
 
   // Set up event listeners
   setupEventListeners();
 });
-
-// Suborg-scope chrome for this page. The suborg-settings navbar is server-rendered
-// and its switcher is labelled by the load handler, so this only swaps the
-// subtitle and retitles the page. Only called in suborg scope (see load handler).
-async function applyTagsSuborgChrome(suborgName) {
-  const subtitle = document.getElementById("page-subtitle");
-  if (subtitle) {
-    subtitle.textContent = gettext(
-      "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page.",
-    );
-  }
-
-  // Reuse the suborg name (labelled onto the switcher by the load handler) in
-  // the page title.
-  if (suborgName) {
-    const title = document.getElementById("page-title");
-    if (title) {
-      title.textContent = `${gettext("Manage Categories and Tags")} – ${suborgName}`;
-    }
-  }
-}
 
 // Fetch all categories from the API
 async function fetchCategories() {

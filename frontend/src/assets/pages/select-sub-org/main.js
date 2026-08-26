@@ -7,19 +7,13 @@ const ROLE_LABELS = {
   suborg_admin: gettext("Suborg Admin"),
   org_admin: gettext("Org Admin"),
 };
-import {
-  parentOrgID,
-  showToast,
-  getOrgName,
-  createUrl,
-} from "../../utils/utils";
+import { parentOrgID, showToast, createUrl } from "../../utils/utils";
 import { token } from "../../utils/utils";
 import { myUserId } from "../../utils/utils";
 import { signOut } from "../../utils/utils";
 import { validateToken } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { makeActiveInNav } from "../../utils/utils";
-import { updateNavbarUsername } from "../../utils/utils";
 import { setupDeleteConfirmation } from "../../utils/utils";
 
 let subOrgsData = [];
@@ -722,19 +716,6 @@ async function fetchSubOrgs() {
 
     let isAnyTypeOfAdmin = isActingUserOrgAdmin || isSuborgAdmin;
 
-    if (isActingUserOrgAdmin) {
-      // Only org admins can see manage users buttons and add suborg button
-      document.getElementById(
-        "manageUsersDropdown",
-      ).parentElement.style.display = "block";
-      document.getElementById("add-suborg-btn").style.display = "inline-block";
-    } else {
-      // Hide manage users buttons for suborg admins and other users
-      document.getElementById(
-        "manageUsersDropdown",
-      ).parentElement.style.display = "none";
-      document.getElementById("add-suborg-btn").style.display = "none";
-    }
     subOrgsData = data;
     organisationIdCache.clear();
 
@@ -742,6 +723,33 @@ async function fetchSubOrgs() {
   } catch (error) {
     console.error(gettext("Error fetching suborganisations:"), error);
   }
+}
+
+// Show the org-admin-only controls, or hide them. One place rather than two:
+// this used to be decided inside fetchSubOrgs for the "Manage Users" toggle and
+// again in the load handler for the buttons, by two different mechanisms, so a
+// read that returned early hid the item inside the dropdown while leaving the
+// dropdown itself on screen. Driven purely by isActingUserOrgAdmin, so the
+// caller can run it on the failure path too.
+//
+// Two elements, not three: "Manage Existing Users" is the dropdown's only item,
+// so hiding the dropdown takes it with it.
+//
+// d-none rather than an inline style, which cannot win here: both buttons carry
+// Bootstrap's .d-flex, and an important author declaration outranks a
+// non-important inline one, so `style.display = "none"` left them on screen.
+// .d-none is the one thing that beats .d-flex — same specificity, later in
+// Bootstrap's sheet. It also replaces the older `className = "d-none"`, which
+// hid the button only by wiping every other class off it.
+function applyAdminVisibility() {
+  const isAdmin = isActingUserOrgAdmin;
+
+  document
+    .getElementById("manageUsersDropdown")
+    .parentElement.classList.toggle("d-none", !isAdmin);
+  document
+    .getElementById("add-suborg-btn")
+    .classList.toggle("d-none", !isAdmin);
 }
 
 // Remove any stale admin shortcut buttons (Global Settings, Global Templates)
@@ -814,7 +822,7 @@ function appendGlobalSettingsButton(suborg) {
   if (!globalBranch) return;
 
   const selectBtn = document.createElement("button");
-  selectBtn.innerHTML = `<span class="material-symbols-outlined">build_circle</span>&nbsp;${gettext(
+  selectBtn.innerHTML = `<span class="material-symbols-outlined">build_circle</span>${gettext(
     "Global Settings",
   )}`;
   selectBtn.className =
@@ -844,7 +852,7 @@ function appendGlobalTemplatesButton(suborg) {
   if (!globalTemplatesBranch) return false;
 
   const globalTemplatesBtn = document.createElement("button");
-  globalTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">dashboard_customize</span>&nbsp;${gettext(
+  globalTemplatesBtn.innerHTML = `<span class="material-symbols-outlined">dashboard_customize</span>${gettext(
     "Global Templates",
   )}`;
   globalTemplatesBtn.className =
@@ -1645,23 +1653,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   makeActiveInNav("/select-sub-org");
 
   await validateToken();
-  await fetchSubOrgs();
 
-  updateNavbarUsername();
+  try {
+    await fetchSubOrgs();
 
-  bindManageMembershipListeners();
-  bindActionButtons();
-  bindModalFormSubmits();
+    bindManageMembershipListeners();
+    bindActionButtons();
+    bindModalFormSubmits();
+  } finally {
+    // Both of these run on every path, which is the point of the finally.
+    //
+    // fetchSubOrgs swallows its own errors and returns early, so a failed read
+    // is indistinguishable here from a successful one that found no org_admin
+    // role — and that is the safe reading: isActingUserOrgAdmin defaults to
+    // false, so not knowing gates the row shut instead of leaving it as the
+    // markup shipped it.
+    applyAdminVisibility();
 
-  document.getElementById("navbar-username").innerText =
-    localStorage.getItem("username");
-
-  document.getElementById("org-name").innerText =
-    (await getOrgName(parentOrgID)) || "";
-
-  if (isActingUserOrgAdmin === false) {
-    document.getElementById("manage-users-btn").className = "d-none";
-    document.getElementById("add-suborg-btn").className = "d-none";
+    // Reveal the row only once its contents have settled. Which buttons this
+    // user gets is an API answer, and the Global shortcuts are appended from the
+    // same one, so revealing any earlier means showing buttons that are about to
+    // be hidden and shifting in ones that are about to appear. A row that ends
+    // up empty still beats a permanently blank corner of the page.
+    document.getElementById("admin-buttons")?.classList.remove("invisible");
   }
 
   bindDeleteBranchConfirm();

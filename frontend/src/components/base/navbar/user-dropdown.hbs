@@ -4,30 +4,52 @@
     <button class="btn btn-sm d-flex align-items-center text-white py-0 my-0" type="button" id="userDropdown"
         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
         <span class="material-symbols-outlined me-2">account_circle</span>
-        <span id="navbar-username" style="font-size: 0.9rem;" class="navbar-text"></span>
+        {{!-- Server-rendered from the request's access_token cookie, so the name is
+        there in the first paint, and empty for a request that carried no usable
+        token — nothing fills it in afterwards. See server/main.js. --}}
+        <span id="navbar-username" style="font-size: 0.9rem;" class="navbar-text">{{username}}</span>
         <span class="material-symbols-outlined ms-2">arrow_drop_down</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
         {{!-- Username, email, name and password all live in Keycloak, so this is the
         only place OpenStream points at them. Href is filled in by initUserDropdown in
-        utils.js, which is the only side that knows the Keycloak host. --}}
-        <li>
-            <a class="dropdown-item" id="sign-in-security-link" href="#">
-                <span class="material-symbols-outlined me-2">manage_accounts</span>{{t "Sign-in & security"}}
-            </a>
-        </li>
-        <li>
-            <hr class="dropdown-divider">
-        </li>
-        {{!-- Collapsed by default; initUserDropdown copies the active language's flag and
-        name onto this row, so the summary text stays translated by the options below.
-        "Language" is only the fallback for a language not in the list. --}}
+        utils.js, which is the only side that knows the Keycloak host.
+
+        Whether the row is offered at all is the organisation's show_user_settings
+        setting, which the express server resolves before rendering (see
+        server/api.js) — so the row is simply absent, rather than shown and then
+        taken away. Its divider goes with it. Omitting the markup is preferred over
+        the {{hiddenClass}}/d-none treatment used further down: that one exists for
+        links whose target page may be hidden, where the row has to keep its place
+        in a list the client can still reason about.
+
+        AccountConsoleAPIView enforces the same setting, so this is not the only
+        thing standing between a user and the console. --}}
+        {{#if showUserSettings}}
+            <li>
+                <a class="dropdown-item" id="sign-in-security-link" href="#">
+                    <span class="material-symbols-outlined me-2">manage_accounts</span>
+                    {{!-- flex-grow-1 rather than a margin, so this row's trailing icon
+                    lines up with the language row's arrow below. --}}
+                    <span class="flex-grow-1">{{t "Sign-in & security"}}</span>
+                    <span class="material-symbols-outlined ms-3">open_in_new</span>
+                </a>
+            </li>
+            <li>
+                <hr class="dropdown-divider">
+            </li>
+        {{/if}}
+        {{!-- Collapsed by default; initUserDropdown copies the active language's name
+        onto this row, so the summary text stays translated by the options below.
+        "Language" is only the fallback for a language not in the list. No flag here:
+        the row already carries the "language" icon, and a second graphic beside it
+        read as a control of its own rather than as a summary of what is inside. The
+        flags belong to the options below, where they distinguish one from another. --}}
         <li>
             <button class="dropdown-item d-flex align-items-center" type="button" data-bs-toggle="collapse"
                 data-bs-target="#language-options" aria-expanded="false" aria-controls="language-options">
-                <span class="material-symbols-outlined me-2">translate</span>
-                <img id="language-current-flag" class="me-2" alt="" width="21" height="14" hidden>
-                <span id="language-current-name">{{t "Language"}}</span>
+                <span class="material-symbols-outlined me-2">language</span>
+                <span class="flex-grow-1" id="language-current-name">{{t "Language"}}</span>
                 <span class="material-symbols-outlined ms-3" id="language-toggle-arrow">arrow_drop_down</span>
             </button>
         </li>

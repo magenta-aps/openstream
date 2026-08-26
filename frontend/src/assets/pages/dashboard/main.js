@@ -4,8 +4,6 @@ import { gettext } from "../../utils/locales";
 import { BASE_URL } from "../../utils/constants";
 import {
   token,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   makeActiveInNav,
   initSignOutButton,
   selectedBranchID,
@@ -500,8 +498,6 @@ function renderUpcoming(items) {
 fetchUpcoming();
 
 document.addEventListener("DOMContentLoaded", async () => {
-  updateNavbarUsername();
-  updateNavbarBranchName();
   makeActiveInNav("/dashboard");
   initSignOutButton();
 });

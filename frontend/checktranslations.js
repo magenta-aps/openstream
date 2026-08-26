@@ -46,8 +46,37 @@ async function extractUsedKeys() {
   // Render through the same engine the server uses, recording what {{t}}/{{pt}}
   // are asked for. dev:true keeps this off dist/.vite/manifest.json, so no
   // build is needed; the default language returns the source strings.
+  //
+  // Every page is rendered once with each flag that gates translated markup on
+  // and once with all of them off, and the two runs are unioned. Forcing them on
+  // alone is not enough: a gate with an {{else}} branch — the tags page opens
+  // with a different line in suborg scope — would hide the other branch's string,
+  // which would then read as unused and be dropped from the catalogue. Two runs
+  // cover both sides of every boolean gate without enumerating combinations.
+  //
+  // A new gate belongs in GATES, or the strings behind it go the same way.
+  const GATES = ["showUserSettings", "isGlobalBranch"];
+
+  // Not boolean gates but value ones: subOrgName is the suborganisation's name,
+  // which the pages that title themselves after it also gate their intro line on,
+  // so the "on" pass needs something non-empty for those branches to be taken. It
+  // is interpolated, never translated, so the placeholder is not a catalogue key.
+  const VALUE_GATES = { subOrgName: "Suborg" };
+
+  const RENDER_PASSES = [
+    { ...Object.fromEntries(GATES.map((gate) => [gate, true])), ...VALUE_GATES },
+    Object.fromEntries(GATES.map((gate) => [gate, false])),
+  ];
+
   for (const page of await listPages()) {
-    await renderPage(page, { dev: true, hidePages: [], onTranslate: record });
+    for (const gates of RENDER_PASSES) {
+      await renderPage(page, {
+        dev: true,
+        hidePages: [],
+        ...gates,
+        onTranslate: record,
+      });
+    }
   }
 
   // Scan JS source files for gettext() — bundled JS may be minified/mangled

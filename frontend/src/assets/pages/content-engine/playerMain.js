@@ -14,12 +14,7 @@
 // it only ran the shared top-level setup replicated below plus the player.
 
 import "./style.scss";
-import {
-  updateNavbarUsername,
-  updateNavbarBranchName,
-  makeActiveInNav,
-  initSignOutButton,
-} from "../../utils/utils.js";
+import { makeActiveInNav, initSignOutButton } from "../../utils/utils.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import {
@@ -36,8 +31,6 @@ import "./modules/elements/registerElementRenderers.js";
 // fetched inside initSlideshowPlayerMode (ensureFontsReady).
 await fetchTextFormattingSettings();
 
-updateNavbarUsername();
-updateNavbarBranchName();
 syncGridConfigWithCSS();
 
 // renderSlide drives playback through this hook; the editor-only hooks

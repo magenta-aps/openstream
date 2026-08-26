@@ -2,8 +2,6 @@ import "./style.scss";
 import {
   validateToken,
   makeActiveInNav,
-  updateNavbarUsername,
-  updateNavbarBranchName,
   initSignOutButton,
 } from "../../utils/utils";
 import initializeManageColorScheme from "./modules/color-scheme/manage-color-scheme.js";
@@ -14,8 +12,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
   makeActiveInNav("/global-settings/manage-fonts-and-color-scheme");
   await validateToken();
-  updateNavbarBranchName();
-  updateNavbarUsername();
 
   // Initialize color scheme management
   initializeManageColorScheme();

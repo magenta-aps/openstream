@@ -13,8 +13,6 @@ import {
   selectedSubOrgID,
   showToast,
   token,
-  updateNavbarBranchName,
-  updateNavbarUsername,
 } from "../../utils/utils";
 import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 import {
@@ -44,8 +42,6 @@ const elements = {};
 document.addEventListener("DOMContentLoaded", async () => {
   makeActiveInNav("/emergency-slideshows");
   initSignOutButton();
-  updateNavbarUsername();
-  updateNavbarBranchName();
 
   cacheElements();
   bindEventListeners();

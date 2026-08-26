@@ -2,8 +2,6 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   token,
   selectedBranchID,
   showToast,
@@ -19,8 +17,6 @@ import {
 } from "../../utils/availableAspectRatios";
 
 makeActiveInNav("/manage-displays");
-updateNavbarBranchName();
-updateNavbarUsername();
 
 import { Calendar } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
