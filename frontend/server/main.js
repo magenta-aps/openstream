@@ -1,4 +1,5 @@
 import express from 'express'
+import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { renderPage, pageExists, normalizeLang } from './render.js'
@@ -16,6 +17,11 @@ import {
 // image, so it must never be imported at module load time.
 
 const app = express()
+// Vite's dev middleware needs the real HTTP server to bind its HMR websocket
+// to (see the `else` branch in start() below) — otherwise it opens a second,
+// standalone websocket server on its default port (24678), which isn't
+// reachable from outside a container and breaks live reload.
+const httpServer = http.createServer(app)
 const PORT = process.env.PORT || 4174
 
 const __filename = fileURLToPath(import.meta.url)
@@ -376,7 +382,8 @@ const start = async () => {
             root: FRONTEND_ROOT,
             configFile: path.join(FRONTEND_ROOT, 'vite.config.js'),
             server: {
-                middlewareMode: true
+                middlewareMode: true,
+                hmr: { server: httpServer }
             },
             appType: 'custom'
         })
@@ -510,7 +517,7 @@ const start = async () => {
         app.use(viteServer.middlewares)
     }
 
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
         console.log(`Server listening at http://localhost:${PORT}`)
         console.log(`Try accessing: http://localhost:${PORT}/acme-corp/sign-in (serves modified Handlebars template)`)
     })
