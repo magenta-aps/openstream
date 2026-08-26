@@ -147,8 +147,25 @@ class DisplayWebsiteGroupAPIView(APIView):
             ser = DisplayWebsiteGroupSerializer(dwg)
             return Response(ser.data)
         else:
-            groups = DisplayWebsiteGroup.objects.filter(branch=branch)
-            ser = DisplayWebsiteGroupSerializer(groups, many=True)
+            # The list view (manage-displays' group sidebar) only ever reads
+            # id/name/mode off default_slideshow and id/name off
+            # default_playlist — select_related/prefetch_related collapses what
+            # was an N+1 (category, tags and published_version each refetched
+            # per group) into one query per relation, and
+            # include_slideshow_data=False drops the slide deck's full JSON,
+            # which the list view never uses, out of every group's payload.
+            groups = (
+                DisplayWebsiteGroup.objects.filter(branch=branch)
+                .select_related(
+                    "default_slideshow__category",
+                    "default_slideshow__published_version",
+                    "default_playlist",
+                )
+                .prefetch_related("default_slideshow__tags")
+            )
+            ser = DisplayWebsiteGroupSerializer(
+                groups, many=True, context={"include_slideshow_data": False}
+            )
             return Response(ser.data)
 
     @handle_branch_request
