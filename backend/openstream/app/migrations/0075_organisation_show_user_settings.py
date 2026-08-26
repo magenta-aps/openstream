@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("app", "0073_remove_speedadmin_integration"),
+        ("app", "0074_displaywebsitegroup_branch_required"),
     ]
 
     operations = [
