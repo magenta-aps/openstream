@@ -16,7 +16,7 @@ import {
   updateNavbarBranchName,
   updateNavbarUsername,
 } from "../../utils/utils";
-import { BASE_URL } from "../../utils/constants";
+import { BASE_URL, createLiveReloadEventSource } from "../../utils/constants";
 import {
   DEFAULT_ASPECT_RATIO,
   DISPLAYABLE_ASPECT_RATIOS,
@@ -50,6 +50,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   cacheElements();
   bindEventListeners();
   await bootstrapData();
+  // After bootstrapData: matching an incoming event needs this branch's groups.
+  initLiveReload();
 });
 
 function cacheElements() {
@@ -76,6 +78,10 @@ function cacheElements() {
   );
   elements.refreshSlideshows = document.getElementById("refresh-slideshows");
   elements.refreshEmergencies = document.getElementById("refresh-emergencies");
+  elements.disableAllEmergencies = document.getElementById(
+    "disable-all-emergencies",
+  );
+  elements.allClearApi = document.getElementById("all-clear-api");
   elements.createSlideshowButton = document.getElementById(
     "create-emergency-slideshow",
   );
@@ -142,6 +148,14 @@ function bindEventListeners() {
     await loadEmergencies(true);
   });
   elements.emergencyList?.addEventListener("click", handleEmergencyActionClick);
+  elements.disableAllEmergencies?.addEventListener("click", (event) => {
+    event.preventDefault();
+    disableAllEmergencies();
+  });
+  elements.allClearApi?.addEventListener("click", (event) => {
+    event.preventDefault();
+    openAllClearApiModal();
+  });
   elements.createSlideshowButton?.addEventListener(
     "click",
     openCreateEmergencyModal,
@@ -268,8 +282,69 @@ async function loadEmergencies(showToastOnSuccess = false) {
     )}</p>`;
     state.emergencies = [];
     toggleEmergencyEmptyState();
+    syncDisableAllButton();
     showToast(extractErrorMessage(error), gettext("Error"));
   }
+}
+
+// Live updates. app.signals.notify_express_of_change pushes every
+// EmergencySlideshow change to the polling-server, which fans it out over SSE
+// (see createLiveReloadEventSource). That covers all the ways this list can move
+// without us touching it: an alarm system hitting the API, another admin in
+// another browser, or a takeover switching off a slideshow we still show as
+// active.
+const LIVE_REFRESH_DEBOUNCE_MS = 300;
+let liveRefreshTimer = null;
+
+function initLiveReload() {
+  const eventSource = createLiveReloadEventSource();
+
+  // "custom-event" is the single event name channel.broadcast() emits.
+  eventSource.addEventListener("custom-event", (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (error) {
+      console.error("Malformed live-reload payload", event.data, error);
+      return;
+    }
+    if (data.model !== "EmergencySlideshow") {
+      return;
+    }
+    if (!eventTouchesLoadedGroups(data)) {
+      return;
+    }
+    scheduleLiveRefresh();
+  });
+}
+
+// The payload scopes an emergency by the display groups it covers rather than by
+// branch, so match it against the groups this page loaded for the current
+// branch. Ids arrive as strings from the query params.
+function eventTouchesLoadedGroups(data) {
+  const groupIds = Array.isArray(data.groupIds) ? data.groupIds : [];
+  // A freshly created emergency fires post_save before its groups are attached,
+  // so that first event carries none. The m2m_changed signal that follows does
+  // carry them, which is the one worth acting on.
+  return groupIds.some((id) =>
+    state.groups.some((group) => String(group.id) === String(id)),
+  );
+}
+
+// One logical change fans out to several signals -- the row itself, its m2m
+// group links, and a save per slideshow the activation superseded. Debouncing
+// collapses that burst into a single refetch, and also absorbs the echo of a
+// change this browser just made itself.
+function scheduleLiveRefresh() {
+  clearTimeout(liveRefreshTimer);
+  liveRefreshTimer = setTimeout(() => {
+    liveRefreshTimer = null;
+    // Silent: the list's own active/inactive badges show what changed, and a
+    // toast per remote change would be noise on a page several people watch.
+    loadEmergencies().catch((error) =>
+      console.error("Live refresh of emergency slideshows failed", error),
+    );
+  }, LIVE_REFRESH_DEBOUNCE_MS);
 }
 
 async function loadReferenceData() {
@@ -671,6 +746,7 @@ function renderEmergencies() {
   if (!elements.emergencyList) {
     return;
   }
+  syncDisableAllButton();
   elements.emergencyList.innerHTML = "";
 
   if (!state.emergencies.length) {
@@ -873,6 +949,65 @@ function toggleEmergencyEmptyState(forceEmpty = null) {
   elements.emergencyList?.classList.toggle("d-none", isEmpty);
 }
 
+// Only one emergency slideshow can be active on a display group at a time. The
+// backend enforces that on every activation, so an API caller (an alarm system,
+// say) just gets the takeover. In the UI the user confirms it first, because the
+// superseded slideshow is switched off completely — including on any other group
+// it covered.
+function findSupersededEmergencies(groupIds, excludeEmergencyId = null) {
+  const targetGroupIds = new Set(groupIds);
+  return state.emergencies.filter(
+    (emergency) =>
+      emergency.is_active &&
+      emergency.id !== excludeEmergencyId &&
+      (emergency.display_website_groups || []).some((group) =>
+        targetGroupIds.has(group.id),
+      ),
+  );
+}
+
+function describeEmergency(emergency) {
+  const slideshowName =
+    emergency.slideshow?.name || gettext("Untitled slideshow");
+  const groupNames = (emergency.display_website_groups || [])
+    .map((group) => group?.name || gettext("Untitled group"))
+    .join(", ");
+  return groupNames ? `${slideshowName} — ${groupNames}` : slideshowName;
+}
+
+function confirmSupersession(superseded) {
+  if (!superseded.length) {
+    return true;
+  }
+  return window.confirm(
+    [
+      gettext(
+        "Only one emergency slideshow can be active on a display group at a time.",
+      ),
+      "",
+      gettext("Activating this one will deactivate:"),
+      ...superseded.map((emergency) => `• ${describeEmergency(emergency)}`),
+      "",
+      gettext("Continue?"),
+    ].join("\n"),
+  );
+}
+
+function reportSupersessions(result) {
+  const deactivated = result?.deactivated;
+  if (!Array.isArray(deactivated) || !deactivated.length) {
+    return;
+  }
+  const names = deactivated
+    .map((entry) => entry.slideshow_name || gettext("Untitled slideshow"))
+    .join(", ");
+  // Style key, not display text — showToast looks it up untranslated.
+  showToast(
+    `${gettext("Deactivated the emergency slideshow that was already active:")} ${names}`,
+    "Warning",
+  );
+}
+
 async function handleActivationSubmit() {
   if (state.isSubmitting) {
     return;
@@ -888,6 +1023,9 @@ async function handleActivationSubmit() {
     showFeedback(gettext("Please select at least one display group."));
     return;
   }
+  if (!confirmSupersession(findSupersededEmergencies(groupIds))) {
+    return;
+  }
 
   hideFeedback();
   state.isSubmitting = true;
@@ -899,12 +1037,13 @@ async function handleActivationSubmit() {
       display_website_group_ids: groupIds,
       is_active: true,
     };
-    await genericFetch(
+    const result = await genericFetch(
       `${BASE_URL}/api/emergency-slideshows/`,
       "POST",
       payload,
     );
     showToast(gettext("Emergency slideshow activated"), gettext("Success"));
+    reportSupersessions(result);
     state.selectedGroupIds.clear();
     renderGroups();
     await loadEmergencies();
@@ -1031,9 +1170,22 @@ function openChangeSlideshowModal(emergencyId) {
       return;
     }
 
+    // An active emergency moving onto new groups takes those groups over too.
+    const isActive = state.emergencies.find(
+      (item) => item.id === emergencyId,
+    )?.is_active;
+    if (
+      isActive &&
+      !confirmSupersession(
+        findSupersededEmergencies(selectedGroupIds, emergencyId),
+      )
+    ) {
+      return;
+    }
+
     submit.disabled = true;
     try {
-      await genericFetch(
+      const result = await genericFetch(
         `${BASE_URL}/api/emergency-slideshows/${emergencyId}/`,
         "PATCH",
         {
@@ -1042,6 +1194,7 @@ function openChangeSlideshowModal(emergencyId) {
         },
       );
       showToast(gettext("Emergency slideshow updated"), gettext("Success"));
+      reportSupersessions(result);
       bsModal.hide();
       await loadEmergencies();
     } catch (err) {
@@ -1059,9 +1212,20 @@ function openChangeSlideshowModal(emergencyId) {
 }
 
 async function toggleEmergencyState(emergencyId, nextState, button) {
+  if (nextState) {
+    const emergency = state.emergencies.find((item) => item.id === emergencyId);
+    const groupIds = (emergency?.display_website_groups || []).map(
+      (group) => group.id,
+    );
+    if (
+      !confirmSupersession(findSupersededEmergencies(groupIds, emergencyId))
+    ) {
+      return;
+    }
+  }
   button?.classList.add("disabled");
   try {
-    await genericFetch(
+    const result = await genericFetch(
       `${BASE_URL}/api/emergency-slideshows/${emergencyId}/`,
       "PATCH",
       { is_active: nextState },
@@ -1072,12 +1236,68 @@ async function toggleEmergencyState(emergencyId, nextState, button) {
         : gettext("Emergency slideshow deactivated"),
       gettext("Success"),
     );
+    reportSupersessions(result);
     await loadEmergencies();
   } catch (error) {
     console.error("Failed to toggle emergency slideshow", error);
     showToast(extractErrorMessage(error), gettext("Error"));
   } finally {
     button?.classList.remove("disabled");
+  }
+}
+
+function syncDisableAllButton() {
+  if (!elements.disableAllEmergencies) {
+    return;
+  }
+  elements.disableAllEmergencies.disabled = !state.emergencies.some(
+    (emergency) => emergency.is_active,
+  );
+}
+
+// The all-clear: one call ends every emergency in the branch, so nobody has to
+// hunt down the individual slideshows that alarm systems may have activated.
+async function disableAllEmergencies() {
+  const active = state.emergencies.filter((emergency) => emergency.is_active);
+  if (!active.length) {
+    showToast(gettext("No emergency slideshows are active"), "Info");
+    return;
+  }
+  if (
+    !window.confirm(
+      [
+        gettext("Deactivate every active emergency slideshow in this branch?"),
+        "",
+        ...active.map((emergency) => `• ${describeEmergency(emergency)}`),
+        "",
+        gettext("The screens return to their normally scheduled content."),
+      ].join("\n"),
+    )
+  ) {
+    return;
+  }
+
+  elements.disableAllEmergencies.disabled = true;
+  try {
+    const result = await genericFetch(
+      `${BASE_URL}/api/emergency-slideshows/deactivate-all/?branch_id=${selectedBranchID}`,
+      "POST",
+    );
+    const count = result?.count ?? 0;
+    // Second argument is a style key, not display text -- showToast looks it up
+    // untranslated and falls back to the Info style on a miss.
+    showToast(
+      count
+        ? `${gettext("Emergency slideshows deactivated:")} ${count}`
+        : gettext("No emergency slideshows are active"),
+      "Success",
+    );
+    await loadEmergencies();
+  } catch (error) {
+    console.error("Failed to disable all emergency slideshows", error);
+    showToast(extractErrorMessage(error), "Error");
+  } finally {
+    syncDisableAllButton();
   }
 }
 
@@ -1141,6 +1361,18 @@ function _buildApiInstructionsModal() {
           <p class="text-muted small mb-4">${gettext("Use these commands to activate or deactivate this emergency slideshow from an external system such as an alarm system.")}</p>
 
           <div class="mb-4">
+            <label class="form-label fw-semibold">${gettext("Toggle on/off")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="apiToggleCmd" readonly>
+              <button class="btn btn-outline-secondary" id="apiToggleCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="apiToggleCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+            <div class="form-text">${gettext("One call flips the current state, so a single button can switch this emergency on and off again. The response reports the state it ended up in.")}</div>
+          </div>
+
+          <div class="mb-4">
             <label class="form-label fw-semibold">${gettext("Activate")}</label>
             <div class="input-group">
               <input type="text" class="form-control font-monospace small" id="apiActivateCmd" readonly>
@@ -1149,6 +1381,7 @@ function _buildApiInstructionsModal() {
               </button>
             </div>
             <div id="apiActivateCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+            <div class="form-text">${gettext("Activating deactivates the emergency slideshow that is already active on the same display groups — including on any other groups it covered. No extra call is needed.")}</div>
           </div>
 
           <div class="mb-4">
@@ -1181,31 +1414,40 @@ function _buildApiInstructionsModal() {
   `;
   document.body.appendChild(modalWrap);
 
-  function attachCopy(btnId, inputId, notifId) {
-    modalWrap
-      .querySelector(`#${btnId}`)
-      ?.addEventListener("click", async () => {
-        const el = modalWrap.querySelector(`#${inputId}`);
-        const val = el?.value || "";
-        try {
-          await navigator.clipboard.writeText(val);
-        } catch {
-          el?.select();
-          document.execCommand("copy");
-        }
-        const notif = modalWrap.querySelector(`#${notifId}`);
-        if (notif) {
-          notif.classList.remove("d-none");
-          setTimeout(() => notif.classList.add("d-none"), 2000);
-        }
-      });
-  }
-
-  attachCopy("apiActivateCopyBtn", "apiActivateCmd", "apiActivateCopied");
-  attachCopy("apiDeactivateCopyBtn", "apiDeactivateCmd", "apiDeactivateCopied");
-  attachCopy("apiKeyCopyBtn", "apiBranchKeyInput", "apiKeyCopied");
+  attachCopy(modalWrap, "apiToggleCopyBtn", "apiToggleCmd", "apiToggleCopied");
+  attachCopy(
+    modalWrap,
+    "apiActivateCopyBtn",
+    "apiActivateCmd",
+    "apiActivateCopied",
+  );
+  attachCopy(
+    modalWrap,
+    "apiDeactivateCopyBtn",
+    "apiDeactivateCmd",
+    "apiDeactivateCopied",
+  );
+  attachCopy(modalWrap, "apiKeyCopyBtn", "apiBranchKeyInput", "apiKeyCopied");
 
   return modalWrap;
+}
+
+function attachCopy(modalWrap, btnId, inputId, notifId) {
+  modalWrap.querySelector(`#${btnId}`)?.addEventListener("click", async () => {
+    const el = modalWrap.querySelector(`#${inputId}`);
+    const val = el?.value || "";
+    try {
+      await navigator.clipboard.writeText(val);
+    } catch {
+      el?.select();
+      document.execCommand("copy");
+    }
+    const notif = modalWrap.querySelector(`#${notifId}`);
+    if (notif) {
+      notif.classList.remove("d-none");
+      setTimeout(() => notif.classList.add("d-none"), 2000);
+    }
+  });
 }
 
 async function openApiInstructionsModal(emergencyId) {
@@ -1219,12 +1461,91 @@ async function openApiInstructionsModal(emergencyId) {
 
   const apiKey =
     (await fetchBranchApiKey()) || gettext("(API key not available)");
+  const toggleCmd = `curl -X POST ${BASE_URL}/api/emergency-slideshows/${emergencyId}/toggle/ -H "X-API-KEY: ${apiKey}"`;
   const activateCmd = `curl -X PATCH ${BASE_URL}/api/emergency-slideshows/${emergencyId}/ -H "X-API-KEY: ${apiKey}" -H "Content-Type: application/json" -d '{"is_active": true}'`;
   const deactivateCmd = `curl -X PATCH ${BASE_URL}/api/emergency-slideshows/${emergencyId}/ -H "X-API-KEY: ${apiKey}" -H "Content-Type: application/json" -d '{"is_active": false}'`;
 
+  modalEl.querySelector("#apiToggleCmd").value = toggleCmd;
   modalEl.querySelector("#apiActivateCmd").value = activateCmd;
   modalEl.querySelector("#apiDeactivateCmd").value = deactivateCmd;
   modalEl.querySelector("#apiBranchKeyInput").value = apiKey;
+
+  new bootstrap.Modal(modalEl).show();
+}
+
+// The all-clear is branch-wide, so it gets its own modal off the panel header
+// rather than living inside one slideshow's instructions.
+function _buildAllClearApiModal() {
+  const existing = document.getElementById("allClearApiModal");
+  if (existing) return existing;
+
+  const modalWrap = document.createElement("div");
+  modalWrap.id = "allClearApiModal";
+  modalWrap.className = "modal fade";
+  modalWrap.tabIndex = -1;
+  modalWrap.innerHTML = `
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <p class="text-uppercase text-muted small mb-1">${gettext("External integration")}</p>
+            <h5 class="modal-title mb-0">${gettext("API Instructions")} — ${gettext("All emergencies")}</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-4">${gettext("Use this command to end every active emergency slideshow in this branch from an external system such as an alarm system.")}</p>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">${gettext("Deactivate all emergency slideshows")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="allClearCmd" readonly>
+              <button class="btn btn-outline-secondary" id="allClearCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="allClearCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+            <div class="form-text">${gettext("The API key selects the branch, so the command needs no ids and is safe to call when nothing is active.")}</div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">${gettext("Branch API key")}</label>
+            <div class="input-group">
+              <input type="text" class="form-control font-monospace small" id="allClearBranchKeyInput" readonly>
+              <button class="btn btn-outline-secondary" id="allClearKeyCopyBtn" type="button">
+                <span class="material-symbols-outlined align-middle" style="font-size:1.1rem;">content_copy</span>
+              </button>
+            </div>
+            <div id="allClearKeyCopied" class="form-text text-success d-none">${gettext("Copied!")}</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${gettext("Close")}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalWrap);
+
+  attachCopy(modalWrap, "allClearCopyBtn", "allClearCmd", "allClearCopied");
+  attachCopy(
+    modalWrap,
+    "allClearKeyCopyBtn",
+    "allClearBranchKeyInput",
+    "allClearKeyCopied",
+  );
+
+  return modalWrap;
+}
+
+async function openAllClearApiModal() {
+  const modalEl = _buildAllClearApiModal();
+  const apiKey =
+    (await fetchBranchApiKey()) || gettext("(API key not available)");
+
+  modalEl.querySelector("#allClearCmd").value =
+    `curl -X POST ${BASE_URL}/api/emergency-slideshows/deactivate-all/ -H "X-API-KEY: ${apiKey}"`;
+  modalEl.querySelector("#allClearBranchKeyInput").value = apiKey;
 
   new bootstrap.Modal(modalEl).show();
 }

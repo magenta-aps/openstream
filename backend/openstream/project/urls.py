@@ -80,6 +80,8 @@ from app.views.scheduling import (
     DisplayWebsiteAPIView,
     DisplayWebsiteGroupAPIView,
     EmergencySlideshowAPIView,
+    EmergencySlideshowDeactivateAllAPIView,
+    EmergencySlideshowToggleAPIView,
     GetActiveContentAPIView,
     RecurringScheduledContentAPIView,
     ScheduledContentAPIView,
@@ -409,6 +411,16 @@ urlpatterns = [
         "api/emergency-slideshows/",
         EmergencySlideshowAPIView.as_view(),
         name="emergency_slideshows_crud",
+    ),
+    path(
+        "api/emergency-slideshows/deactivate-all/",
+        EmergencySlideshowDeactivateAllAPIView.as_view(),
+        name="emergency_slideshows_deactivate_all",
+    ),
+    path(
+        "api/emergency-slideshows/<int:pk>/toggle/",
+        EmergencySlideshowToggleAPIView.as_view(),
+        name="emergency_slideshows_toggle",
     ),
     path(
         "api/emergency-slideshows/<int:pk>/",
