@@ -9,6 +9,7 @@
 // NB: only `handlebars` may be imported here. This module runs in the
 // production image, where every build-time package is absent.
 import fs from 'fs/promises'
+import { existsSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import Handlebars from 'handlebars'
@@ -318,7 +319,24 @@ const fontPreloadTag = (dev, font) => {
 const fontPreloadTags = (dev) =>
     [MATERIAL_SYMBOLS_FONT, FIGTREE_FONT].map(font => fontPreloadTag(dev, font)).join('\n    ')
 
-const devAssetTags = (entry) => `<script type="module" src="/${manifestKey(entry)}"></script>`
+// Every entry that has page-specific CSS imports it as a sibling "style.scss"
+// (dashboard/main.js -> dashboard/style.scss, content-engine/editorMain.js ->
+// content-engine/style.scss, ...) — see the pages under src/assets/pages.
+// {{{assets}}} used to only emit the entry's <script>, so in dev — where that
+// import is JS-injected at runtime rather than fetched as a blocking
+// stylesheet the way {{{styles}}} and the prod build's own <link> tags are —
+// the page rendered unstyled until the script ran far enough to reach it.
+// Emitting the same <link> dev's global stylesheet gets, ahead of the script,
+// closes that gap.
+const siblingStylesheet = (key) => path.join(path.dirname(key), 'style.scss')
+
+const devAssetTags = (entry) => {
+    const key = manifestKey(entry)
+    const style = siblingStylesheet(key)
+    const styleTag = existsSync(path.join(FRONTEND_ROOT, style)) ? `${stylesheet(style)}\n    ` : ''
+
+    return `${styleTag}<script type="module" src="/${key}"></script>`
+}
 
 const productionAssetTags = (entry) => {
     const key = manifestKey(entry)
