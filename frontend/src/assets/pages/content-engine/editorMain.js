@@ -3,12 +3,9 @@ import { gettext } from "../../utils/locales";
 import {
   queryParams,
   autoHyphenate,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   makeActiveInNav,
   initSignOutButton,
   initCollapseLeftSidebarBtn,
-  labelSuborgNameDisplay,
 } from "../../utils/utils.js";
 import { initAddElementMenu } from "./modules/core/addElementMenu.js";
 import { initAddSlide } from "./modules/core/addSlide.js";
@@ -75,9 +72,6 @@ import * as bootstrap from "bootstrap";
 await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
 
 let activeNavLink = "";
-
-updateNavbarUsername();
-updateNavbarBranchName();
 
 // Sync grid configuration with CSS custom properties
 syncGridConfigWithCSS();
@@ -358,10 +352,6 @@ if (queryParams.mode === "suborg_templates" && queryParams.template_id) {
 
   if (suborgId) {
     renderSingleTemplatePreloadChrome();
-
-    // Label the suborg-settings navbar's switcher (#suborg-name) — this page
-    // ships that navbar, which names the suborganisation rather than a branch.
-    await labelSuborgNameDisplay(suborgId);
 
     // Single-template editor: open one suborg template by id (Phase T1/T3).
     let initSuccessful;

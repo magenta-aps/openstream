@@ -6,20 +6,27 @@
         <div class="container mt-4">
             <!-- Organization name and admin buttons on the same line -->
             <div class="d-flex justify-content-between align-items-center mb-5">
-                <h1 class="fw-bold" id="org-name">
-                    <!-- Will be inserted by JS -->
-                </h1>
-                <!-- Admin-only buttons row (org_admin) -->
-                <div id="admin-buttons" class="d-flex align-items-center">
+                {{!-- Server-rendered, read as the caller so a slug they are not a
+                member of stays a slug (see fetchOrgName). Empty for a request that
+                arrived without a usable token; the JS below does not fill it in. --}}
+                <h1 class="fw-bold" id="org-name">{{orgDisplayName}}</h1>
+                {{!-- Admin-only buttons row (org_admin). Held invisible until
+                fetchSubOrgs has decided which of these buttons this user gets and
+                appended the Global shortcuts: the row is built from an API answer,
+                so revealing it earlier means showing buttons that are about to be
+                hidden and shifting in ones that are about to appear. .invisible is
+                a Bootstrap utility, so it comes from the global stylesheet the head
+                links — unlike this page's own CSS, it is in force at first paint. --}}
+                <div id="admin-buttons" class="d-flex align-items-center invisible">
                     <button id="add-suborg-btn"
                         class="btn btn-secondary btn-sm d-flex align-items-center justify-content-center">
-                        <span class="material-symbols-outlined">add</span>&nbsp;{{t "Add Suborg"}}
+                        <span class="material-symbols-outlined">add</span>{{t "Add Suborg"}}
                     </button>
                     <!-- Manage Users Dropdown -->
                     <div class="dropdown ms-2">
                         <button class="btn btn-secondary btn-sm dropdown-toggle d-flex align-items-center" type="button"
                             id="manageUsersDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="material-symbols-outlined me-2">manage_accounts</span>{{t "Manage Users"}}
+                            <span class="material-symbols-outlined">manage_accounts</span>{{t "Manage Users"}}
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="manageUsersDropdown">
                             <li>

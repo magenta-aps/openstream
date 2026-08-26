@@ -1,6 +1,10 @@
 import secrets
 
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.conf import settings
+from django.core.exceptions import (
+    ImproperlyConfigured,
+    ValidationError as DjangoValidationError,
+)
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework.permissions import BasePermission
@@ -548,25 +552,64 @@ class CanAccessBranch(BasePermission):
         return None
 
 
-class HasCollabServerKey(BasePermission):
+class HasServiceKey(BasePermission):
     """
-    Service-to-service permission for the collab-server sidecar.
+    Base for the service-to-service permissions.
 
-    Grants access when the request carries the shared secret in the
-    `X-COLLAB-KEY` header matching settings.COLLAB_SERVER_API_KEY. Used by
-    the sidecar's write-back / seed endpoints, which act on behalf of the
-    collaborative session rather than an individual authenticated user.
+    A subclass names the header it reads and the setting holding the secret it
+    must match; the comparison itself is the same either way. An unset secret
+    fails closed rather than admitting every request.
     """
+
+    header = None
+    setting_name = None
+
+    def __init_subclass__(cls, **kwargs):
+        # Checked once at import, not on every request through every permission.
+        # A subclass that forgot one of these is a coding error, and letting
+        # getattr(settings, None) surface as a TypeError from inside a permission
+        # check points nowhere near the mistake.
+        super().__init_subclass__(**kwargs)
+
+        if not cls.header or not cls.setting_name:
+            raise ImproperlyConfigured(
+                f"{cls.__name__} must set both header and setting_name."
+            )
 
     def has_permission(self, request, view):
-        from django.conf import settings
-
-        expected = settings.COLLAB_SERVER_API_KEY
-        provided = request.headers.get("X-COLLAB-KEY")
+        expected = getattr(settings, self.setting_name)
+        provided = request.headers.get(self.header)
         if not expected or not provided:
             return False
         # Constant-time compare to avoid leaking the key via timing.
         return secrets.compare_digest(str(provided), str(expected))
+
+
+class HasCollabServerKey(HasServiceKey):
+    """
+    Service-to-service permission for the collab-server sidecar.
+
+    Used by the sidecar's write-back / seed endpoints, which act on behalf of
+    the collaborative session rather than an individual authenticated user.
+    """
+
+    header = "X-COLLAB-KEY"
+    setting_name = "COLLAB_SERVER_API_KEY"
+
+
+class HasFrontendServerKey(HasServiceKey):
+    """
+    Service-to-service permission for the frontend's Express render path.
+
+    Used by the endpoints server-side rendering reads before a page is sent:
+    what they return belongs to the organisation in the URL rather than to
+    whoever is looking at it, so the renderer authenticates as itself rather
+    than borrowing the caller's token. frontend/README.md ("Server-side data")
+    is where that trade-off is argued out.
+    """
+
+    header = "X-FRONTEND-KEY"
+    setting_name = "FRONTEND_SERVER_API_KEY"
 
 
 class HasAPIKeyOrIsAuthenticated(BasePermission):

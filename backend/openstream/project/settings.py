@@ -20,16 +20,38 @@ FRONTDESK_API_KEY = os.environ.get("FRONTDESK_API_KEY")
 WINKAS_USERNAME = os.environ.get("WINKAS_USERNAME")
 WINKAS_PW = os.environ.get("WINKAS_PW")
 WINKAS_CONTRACTCODE = os.environ.get("WINKAS_CONTRACTCODE")
+
+
+def _service_key(name, dev_default):
+    """
+    A shared service-to-service secret from the environment.
+
+    The dev defaults live in dev-environment/ and are therefore published, so
+    each one would grant its access to anyone who reads the repo; refuse to boot
+    production with one still in place. Absent is fine — HasServiceKey fails
+    closed on an unset secret, costing the feature rather than opening it.
+    """
+    value = os.environ.get(name)
+    if PRODUCTION and value == dev_default:
+        raise RuntimeError(
+            f"{name} is set to the published development default; "
+            "set a real secret in production."
+        )
+    return value
+
+
 # Shared secret used by the collab-server sidecar to authenticate its
-# service-to-service write-back calls (see collab-server/DESIGN.md).
-COLLAB_SERVER_API_KEY = os.environ.get("COLLAB_SERVER_API_KEY")
-if PRODUCTION and COLLAB_SERVER_API_KEY == "insecure-dev-collab-key":
-    # The committed dev default guards unscoped read/write of every org's
-    # content; refuse to run production with it.
-    raise RuntimeError(
-        "COLLAB_SERVER_API_KEY is set to the published development default; "
-        "set a real secret in production."
-    )
+# service-to-service write-back calls (see collab-server/DESIGN.md). Guards
+# unscoped read/write of every organisation's content.
+COLLAB_SERVER_API_KEY = _service_key("COLLAB_SERVER_API_KEY", "insecure-dev-collab-key")
+
+# Shared secret the frontend's Express server sends on its server-to-server
+# reads (see frontend/server/api.js, and frontend/README.md for why the render
+# path has an authority of its own). Guards read access to every organisation's
+# name and settings.
+FRONTEND_SERVER_API_KEY = _service_key(
+    "FRONTEND_SERVER_API_KEY", "insecure-dev-frontend-key"
+)
 
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
 # Public base URL of the Django/API host, where /media/ is served under

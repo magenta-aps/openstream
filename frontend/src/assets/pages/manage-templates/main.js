@@ -25,7 +25,6 @@ import {
   getSelectedTagIds,
   initSignOutButton,
   isSuborgSettingsScope,
-  labelSuborgNameDisplay,
   makeActiveInNav,
   parentOrgID,
   scrollRowIntoViewBelowHeader,
@@ -33,8 +32,6 @@ import {
   selectedSubOrgID,
   queryParams,
   showToast,
-  updateNavbarBranchName,
-  updateNavbarUsername,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -118,12 +115,6 @@ const tableBody = document.querySelector("#manage-templates-table tbody");
 const emptyListAlert = document.getElementById("emptyListAlert");
 const searchInput = document.getElementById("searchInput");
 
-updateNavbarUsername();
-// The suborg-settings navbar has no branch switcher — initSuborgChrome() labels
-// its suborg switcher instead, so skip the branch fetch there.
-if (scope !== "suborg") {
-  updateNavbarBranchName();
-}
 initSignOutButton();
 
 // Each navbar variant authors its own href for this page, so the active link has
@@ -1108,16 +1099,6 @@ document
   });
 
 // ---------------------------------------------------------------------------
-// Suborg page chrome (mirrors the old suborg template editor entry)
-// ---------------------------------------------------------------------------
-
-async function initSuborgChrome() {
-  // The suborg-settings navbar (Templates / Tags & Categories / Media Files) is
-  // server-rendered, so all that's left is labelling its suborg switcher.
-  await labelSuborgNameDisplay(suborgId);
-}
-
-// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 
@@ -1137,7 +1118,6 @@ async function init() {
       );
       return;
     }
-    await initSuborgChrome();
   }
 
   await fetchCategoriesAndTags();

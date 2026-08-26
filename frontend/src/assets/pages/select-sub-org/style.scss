@@ -6,14 +6,15 @@
   color: $white;
 }
 
-/* Hidden elements (initially) */
-#add-suborg-btn,
+/* Hidden elements (initially). The admin row's own buttons are deliberately not
+   in this list: every one of them carries Bootstrap's .d-flex, which is
+   !important and beats an id selector, so hiding them from here never worked.
+   #admin-buttons ships .invisible instead and applyAdminVisibility() decides. */
 #suborgDropdownContainer,
 #branchDropdownContainer,
 #branchSelectManage,
 #selectedUserDetails,
-#deleteUserBtn,
-#manageUsersDropdown {
+#deleteUserBtn {
   display: none;
 }
 
@@ -38,14 +39,6 @@
   vertical-align: middle;
 }
 
-#userDropdown:hover {
-  background-color: rgba($white, 0.1);
-}
-
-#userDropdown .material-symbols-outlined {
-  font-size: 1.2rem;
-}
-
 .material-symbols-outlined {
   vertical-align: middle;
 }
@@ -64,21 +57,23 @@
   align-items: center;
 }
 
-/* Ensure all admin buttons have consistent styling */
+/* Ensure all admin buttons have consistent styling. The gap is the single
+   spacing mechanism inside these buttons: it separates the leading icon from
+   the label, and the label from Bootstrap's .dropdown-toggle::after caret,
+   so neither needs a margin utility of its own. */
 #admin-buttons .btn {
   min-height: 31px;
-  display: flex !important;
+  /* Not !important: that outranked .d-none and pinned these buttons visible
+     however applyAdminVisibility() tried to hide them. It is only a default for
+     a button dropped in here without .d-flex of its own. */
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   padding: 4px 8px;
   font-size: 0.8rem;
   line-height: 1.5;
   white-space: nowrap;
-}
-
-/* Fix dropdown toggle button specific styling */
-#admin-buttons .dropdown-toggle::after {
-  margin-left: 0.5rem;
 }
 
 /* Ensure material icons are properly aligned */

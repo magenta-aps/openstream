@@ -1,6 +1,7 @@
 import logging
 from urllib.parse import urlencode, urlparse
 from django.conf import settings
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from app.models import Organisation
 from rest_framework import exceptions
@@ -100,10 +101,24 @@ class AccountConsoleAPIView(APIView):
     honours a referrer_uri that matches the named client's valid redirect URIs
     (the OpenStream client allows the whole frontend origin) and silently drops
     the link otherwise.
+
+    Gated on the organisation's show_user_settings: hiding the navbar row alone
+    would leave this reachable by URL. Note what the gate does and does not do —
+    it closes OpenStream's route to the console, not the console, which Keycloak
+    goes on serving to anyone who knows its URL until a realm setting says
+    otherwise.
     """
 
     def get(self, request: Request):
         org = _get_org_helper(request)
+
+        if not org.show_user_settings:
+            # The navbar omits the row that points here, but this endpoint takes
+            # its organisation from a query parameter and is reachable by URL. An
+            # organisation that turned credential self-service off has to have it
+            # off here too, or the setting was never more than cosmetic.
+            raise Http404("Account console is disabled for this organisation.")
+
         kc_client = kc_client_from_settings(org.uri_name)
 
         params = urlencode(

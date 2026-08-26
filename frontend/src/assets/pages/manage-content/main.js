@@ -12,8 +12,6 @@ import {
   showToast,
   parentOrgID,
   genericFetch,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   initSignOutButton,
   setupDeleteConfirmation,
   createUrl,
@@ -21,9 +19,6 @@ import {
   buildActionsMenu,
   scrollRowIntoViewBelowHeader,
 } from "../../utils/utils";
-
-updateNavbarUsername();
-updateNavbarBranchName();
 
 import { BASE_URL } from "../../utils/constants";
 
