@@ -25,6 +25,22 @@ const MANIFEST_FILE = path.join(FRONTEND_ROOT, 'dist', '.vite', 'manifest.json')
 // imports. Also a rollup input, so the manifest can resolve it.
 const GLOBAL_STYLESHEET = 'src/assets/scss/main.scss'
 
+// Fonts worth preloading: both are only discovered once the global stylesheet
+// has been fetched and parsed, so preloading them lets the fetch start in
+// parallel with that instead of after it — closing the window where Chromium
+// paints a pre-swap frame (invisible glyphs for the icon font, a fallback
+// face for Figtree) before repainting with the real one.
+//
+// The icon glyphs stay invisible until their font loads (font-display: block,
+// in material-symbols.scss). Figtree instead swaps in from a fallback font
+// (font-display: swap, set by Fontsource) — of its four weight/script files,
+// only the plain latin one is preloaded: SUPPORTED_LANGS (da, sv, de, no, en)
+// need no character outside U+0000-00FF, which that file alone covers (see
+// its unicode-range in node_modules/@fontsource-variable/figtree/index.css),
+// and body text is never italic.
+const MATERIAL_SYMBOLS_FONT = 'node_modules/@material-symbols/font-400/material-symbols-outlined.woff2'
+const FIGTREE_FONT = 'node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2'
+
 // Languages translations.json carries entries for. Anything else — including a
 // missing cookie — renders the source strings, which are the English ones.
 export const SUPPORTED_LANGS = ['da', 'sv', 'de', 'no']
@@ -290,6 +306,18 @@ const globalStyleTags = (dev) => {
     return [...styles].map(stylesheet).join('\n    ')
 }
 
+// In dev, node_modules assets are servable straight off their source path;
+// in prod they're hashed, so the manifest resolves the built file for us —
+// same lookup collectChunks does for JS/CSS chunks, just for these fonts.
+const fontPreloadTag = (dev, font) => {
+    const href = dev ? font : (manifest[font]?.file ?? font)
+
+    return `<link rel="preload" href="/${href}" as="font" type="font/woff2" crossorigin>`
+}
+
+const fontPreloadTags = (dev) =>
+    [MATERIAL_SYMBOLS_FONT, FIGTREE_FONT].map(font => fontPreloadTag(dev, font)).join('\n    ')
+
 const devAssetTags = (entry) => `<script type="module" src="/${manifestKey(entry)}"></script>`
 
 const productionAssetTags = (entry) => {
@@ -356,6 +384,13 @@ Handlebars.registerHelper('hiddenClass', function (target, options) {
 // {{{styles}}} — the shared stylesheet. Triple-stash: this is markup, not text.
 Handlebars.registerHelper('styles', function (options) {
     return new Handlebars.SafeString(globalStyleTags(rootData(options).dev))
+})
+
+// {{{fontPreload}}} — preload hints for the icon font and body font. Belongs
+// ahead of {{{styles}}} in <head>, so the fetches start before the stylesheet
+// is parsed.
+Handlebars.registerHelper('fontPreload', function (options) {
+    return new Handlebars.SafeString(fontPreloadTags(rootData(options).dev))
 })
 
 // {{{assets script-src}}} — the page's own CSS, modulepreloads and entry script.
