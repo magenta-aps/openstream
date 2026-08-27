@@ -116,6 +116,11 @@ Django Tests:
   # runner's helper image handles the checkout — so the ~1 GB full image is not
   # needed. Much faster to pull.
   image: python:3.13-slim
+  services:
+    # Alias "db" matches settings.py's DATABASE_HOST default, so no override
+    # is needed here. Version matches the postgres image in compose.yaml.
+    - name: docker.io/library/postgres:17
+      alias: db
   cache:
     - key:
         files:
@@ -138,14 +143,20 @@ Django Tests:
     POETRY_CACHE_DIR: "$CI_PROJECT_DIR/backend/.cache/pypoetry"
     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
     DJANGO_SECRET_KEY: django-insecure-7^ebk@&28nd-(#&crllcdn)u1=frq7669thh)eb591vb)^bw(8
+    POSTGRES_DB: db
+    POSTGRES_USER: db
+    POSTGRES_PASSWORD: dbpassword
   before_script:
     # Install Poetry from a cached wheel instead of the curl|python bootstrap.
     - pip install "poetry==$POETRY_VERSION"
     - cd $CI_PROJECT_DIR/backend && poetry install --no-root
   script:
-    # --parallel auto speeds up real runs; a no-op while the suite is empty.
-    # NB: once tests exist, add a `services: [postgres]` + DATABASE_HOST here.
-    - cd $CI_PROJECT_DIR/backend && poetry run python openstream/manage.py test --parallel auto
+    # --parallel auto speeds up real runs.
+    # NB: cwd must be the `openstream` dir (where manage.py lives) — running
+    # this from `backend/` makes Django's test discovery start one level too
+    # high, and since `backend/openstream/` isn't a package (no __init__.py),
+    # it silently finds 0 tests instead of erroring.
+    - cd $CI_PROJECT_DIR/backend/openstream && poetry run python manage.py test --parallel auto
 
 ###########
 #  Build  #
