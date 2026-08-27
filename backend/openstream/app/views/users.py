@@ -283,6 +283,16 @@ class MembershipAPIView(APIView):
         if user_is_super_admin(acting_user):
             return True
 
+        # super_admin is a global, maintainer-only role. It is granted through
+        # Keycloak onboarding, never through this endpoint, and it is not scoped
+        # to an organisation (user_is_super_admin ignores `organisation`). A
+        # tenant admin who could create one would escalate straight out of their
+        # own organisation into every other, so only an existing super_admin —
+        # handled above — may grant it. The scoped checks below deliberately
+        # never see this role.
+        if role == OrganisationMembership.Role.SUPER_ADMIN:
+            return False
+
         # If acting_user is org_admin for org_id => can manage any membership in that org
         is_org_admin = OrganisationMembership.objects.filter(
             user=acting_user, organisation_id=org_id, role="org_admin"
@@ -352,6 +362,13 @@ class MembershipDetailAPIView(APIView):
         # super_admin can delete any membership
         if user_is_super_admin(request.user):
             return self._revoke_and_delete(mship) or Response(status=204)
+
+        # The delete-side mirror of the create-side guard: super_admin is
+        # maintainer-only, so a tenant admin must not be able to strip it (which
+        # would let an org_admin lock the maintainers out of their own org).
+        # Only a super_admin — handled above — may delete a super_admin row.
+        if mship.role == OrganisationMembership.Role.SUPER_ADMIN:
+            return Response({"detail": "Not allowed."}, status=403)
 
         if (
             mship.organisation
