@@ -33,11 +33,37 @@ from zoneinfo import ZoneInfo
 
 from app.permissions import (
     authenticate_for_branch,
+    branch_organisation_id,
     user_can_access_branch,
     get_branch_and_authenticate,
     handle_branch_request,
     HasAPIKeyOrIsAuthenticated,
 )
+
+
+def _default_content_cross_org_error(branch, validated_data):
+    """Reject a group default slideshow/playlist from another organisation.
+
+    default_slideshow_id/default_playlist_id accept any pk (their querysets are
+    not organisation-scoped), while the group is created/updated under a branch
+    the caller can access. Without this a caller could set another
+    organisation's slideshow as their group's default -- and read its content
+    back through the nested read serializer. Returns an error Response or None.
+    """
+    target_org = branch_organisation_id(branch)
+    for key in ("default_slideshow", "default_playlist"):
+        content = validated_data.get(key)
+        if content is not None and branch_organisation_id(content) != target_org:
+            return Response(
+                {
+                    "detail": "Default content must belong to the same "
+                    "organisation as the display group."
+                },
+                status=400,
+            )
+    return None
+
+
 from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
@@ -205,6 +231,9 @@ class DisplayWebsiteGroupAPIView(APIView):
     def post(self, request, branch):
         ser = DisplayWebsiteGroupSerializer(data=request.data)
         if ser.is_valid():
+            error = _default_content_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             dwg = ser.save(branch=branch)
             return Response(DisplayWebsiteGroupSerializer(dwg).data, status=201)
         return Response(ser.errors, status=400)
@@ -214,6 +243,9 @@ class DisplayWebsiteGroupAPIView(APIView):
         dwg = get_object_or_404(DisplayWebsiteGroup, pk=pk, branch=branch)
         ser = DisplayWebsiteGroupSerializer(dwg, data=request.data, partial=True)
         if ser.is_valid():
+            error = _default_content_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             updated = ser.save()
             return Response(DisplayWebsiteGroupSerializer(updated).data)
         return Response(ser.errors, status=400)
