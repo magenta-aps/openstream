@@ -12,6 +12,7 @@ from app.models import (
 )
 from django.conf import settings
 
+from app.permissions import branch_organisation_id
 from app.utils import localize_wallclock
 
 from .content import SlideshowPlaylistSerializer, SlideshowSerializer
@@ -27,6 +28,25 @@ def _validate_timezone_value(value):
             f"'{value}' is not a valid IANA timezone."
         ) from exc
     return value
+
+
+def _reject_cross_org_content(group, slideshow, playlist):
+    """Reject a slideshow/playlist from a different organisation than `group`.
+
+    slideshow_id/playlist_id accept any pk (their querysets are not scoped to an
+    organisation), while the views only ever check access to the display group.
+    Without this, an admin of one organisation could link another organisation's
+    slideshow onto their own group -- and read its full content back through the
+    nested read serializer. Content is scoped to the group's organisation here;
+    the tenant boundary, not the branch, is what matters.
+    """
+    content = slideshow if slideshow is not None else playlist
+    if content is None or group is None:
+        return
+    if branch_organisation_id(content) != branch_organisation_id(group):
+        raise serializers.ValidationError(
+            "Content must belong to the same organisation as the display group."
+        )
 
 
 class ScheduledContentSerializer(serializers.ModelSerializer):
@@ -95,6 +115,8 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
             "timezone",
             self.instance.timezone if self.instance else settings.TIME_ZONE,
         )
+
+        _reject_cross_org_content(group, slideshow, playlist)
 
         if start_time and end_time and group:
             # A wall-clock supplied in this request is expressed in the chosen
@@ -201,6 +223,8 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
             self.instance.timezone if self.instance else settings.TIME_ZONE,
         )
 
+        _reject_cross_org_content(group, slideshow, playlist)
+
         if weekday is not None and start_time and end_time and group and active_from:
             try:
                 validate_recurring_content(
@@ -254,6 +278,27 @@ class EmergencySlideshowSerializer(serializers.ModelSerializer):
     def validate(self, data):
         if self.instance is None and "slideshow" not in data:
             raise serializers.ValidationError("slideshow_id is required.")
+
+        # The slideshow must belong to the same organisation as every display
+        # group it covers; slideshow_id's queryset is not organisation-scoped,
+        # so without this an admin could point an emergency at another
+        # organisation's slideshow (and read it back through the nested
+        # serializer). Groups sharing a branch is enforced separately in the
+        # view; here we only guard the tenant boundary.
+        slideshow = data.get("slideshow") or (
+            self.instance.slideshow if self.instance else None
+        )
+        groups = data.get("display_website_groups")
+        if groups is None and self.instance is not None:
+            groups = list(self.instance.display_website_groups.all())
+        if slideshow is not None and groups:
+            content_org = branch_organisation_id(slideshow)
+            if any(branch_organisation_id(g) != content_org for g in groups):
+                raise serializers.ValidationError(
+                    "Slideshow must belong to the same organisation as the "
+                    "display groups."
+                )
+
         return data
 
     def create(self, validated_data):
