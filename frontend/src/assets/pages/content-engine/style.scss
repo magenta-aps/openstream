@@ -646,10 +646,6 @@ span {
   overflow: hidden !important;
 }
 
-.slide-right-sidebar .sidebar-section {
-  transition: opacity 120ms ease;
-}
-
 .slide-right-sidebar.collapsed .sidebar-section {
   visibility: hidden;
 }
@@ -673,7 +669,6 @@ span {
   font-weight: 700;
   color: $darker-gray;
   margin-top: 0.5rem;
-  transition: transform 0.15s ease;
 }
 
 // Right-docked sidebars: the chevron points right while expanded ("collapse
@@ -800,8 +795,11 @@ span {
   background: $lighter-gray;
   border-left: 1px solid $dark-gray;
   box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
 
-  /* place to the right inside .slide-canvas flex layout */
+  /* Scroll vertically only; the content-engine layout must not overflow. */
+  overflow: hidden auto !important;
 }
 
 /* Publish & versions panel width. Needs !important and extra specificity to
@@ -1477,23 +1475,6 @@ select.slide-bg-select {
 
 .preview-container.zoom-mode::-webkit-scrollbar-corner {
   background: $secondary-accent-hover;
-}
-
-/* Ensure the slide sidebar is never affected by zoom transformations */
-.slide-right-sidebar {
-  transform: none !important;
-  scale: none !important;
-  zoom: 1 !important;
-  position: relative;
-
-  /* Ensure sidebar maintains its fixed width */
-  flex-shrink: 0;
-}
-
-/* Ensure sidebar children are also protected from zoom effects */
-.slide-right-sidebar * {
-  transform: none !important;
-  scale: none !important;
 }
 
 /* Ensure preview-column layout doesn't interfere with sidebar positioning */
@@ -2532,10 +2513,6 @@ $grid-overlay-z: 900;
 
 .preview-container {
   overflow: auto;
-}
-
-.slide-right-sidebar {
-  overflow: hidden auto !important;
 }
 
 /* Ensure flex containers don't cause overflow */
