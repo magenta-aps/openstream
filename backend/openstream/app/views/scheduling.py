@@ -64,6 +64,31 @@ def _default_content_cross_org_error(branch, validated_data):
     return None
 
 
+def _display_group_cross_org_error(branch, validated_data):
+    """Reject assigning a screen to a display group in another organisation.
+
+    DisplayWebsiteSerializer exposes `display_website_group` against an
+    unscoped queryset, and DisplayWebsite.clean() checks only the aspect ratio
+    (both sides default to "16:9", so it always passes). The view scopes only
+    the screen, by `branch=branch`. Without this a caller with access to their
+    own branch could point their screen at another organisation's group -- and
+    read that group's published content back through GetActiveContentAPIView,
+    which re-checks only the screen's branch. Returns an error Response or None.
+    """
+    group = validated_data.get("display_website_group")
+    if group is not None and branch_organisation_id(group) != branch_organisation_id(
+        branch
+    ):
+        return Response(
+            {
+                "detail": "Display group must belong to the same organisation "
+                "as the screen."
+            },
+            status=400,
+        )
+    return None
+
+
 from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
@@ -183,6 +208,9 @@ class DisplayWebsiteAPIView(APIView):
     def post(self, request, branch):
         ser = DisplayWebsiteSerializer(data=request.data)
         if ser.is_valid():
+            error = _display_group_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             dw = ser.save(branch=branch)
             return Response(DisplayWebsiteSerializer(dw).data, status=201)
         return Response(ser.errors, status=400)
@@ -192,6 +220,9 @@ class DisplayWebsiteAPIView(APIView):
         dw = get_object_or_404(DisplayWebsite, pk=pk, branch=branch)
         ser = DisplayWebsiteSerializer(dw, data=request.data, partial=True)
         if ser.is_valid():
+            error = _display_group_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             updated = ser.save()
             return Response(DisplayWebsiteSerializer(updated).data)
         return Response(ser.errors, status=400)

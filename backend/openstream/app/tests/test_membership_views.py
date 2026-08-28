@@ -1,12 +1,17 @@
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from rest_framework.test import APITestCase
 
 from app.models import (
+    Branch,
+    CustomColor,
     Organisation,
+    OrganisationAPIAccess,
     OrganisationMembership,
     SubOrganisation,
 )
 from app.permissions import (
+    check_api_access,
     user_belongs_to_organisation,
     user_is_admin_in_org,
     user_is_super_admin,
@@ -221,3 +226,243 @@ class MembershipRoleEscalationTests(APITestCase):
             ).exists()
         )
         self.assertFalse(user_is_super_admin(newcomer))
+
+
+class SuborgAdminCrossOrgMembershipTests(APITestCase):
+    """
+    Regression tests for a second privilege-escalation hole in
+    MembershipAPIView.post, independent of the super_admin one above.
+
+    `_can_manage_membership` validates the suborg/branch scope carefully on the
+    org_admin path -- `suborg.organisation_id != org_id` is rejected there --
+    but its suborg_admin path never compares the two:
+
+        if suborg:
+            is_suborg_admin = ...filter(suborganisation=suborg,
+                                        role="suborg_admin").exists()
+            if is_suborg_admin:
+                if branch and branch.suborganisation_id != suborg.id:
+                    return False
+                return True          # `org_id` is never looked at
+
+    The model does not catch it either. `_validate_hierarchy_consistency`
+    checks branch -> suborganisation but never suborganisation ->
+    organisation, so a row whose `organisation` and `suborganisation` belong to
+    *different* tenants passes `full_clean()`.
+
+    Together that lets a suborg_admin of Org A post
+    `{organisation: <Org B>, suborganisation: <own suborg in Org A>}` and have
+    the row created. It is a full tenant crossing, because everything
+    downstream reads the `organisation` column and ignores the suborganisation:
+    `user_belongs_to_organisation` and `get_orgs_from_user` both match on it, so
+    the forged row opens Org B's org-scoped endpoints (colours, fonts,
+    categories, tags, text-formatting settings) and, through
+    `check_api_access`, Org B's third-party integration entitlements.
+
+    The last three tests are controls: grants inside the caller's own
+    suborganisation must keep working, so the fix belongs in the missing
+    suborg -> organisation invariant, not in refusing the suborg_admin path.
+    """
+
+    def setUp(self):
+        self.org_a = Organisation.objects.create(name="Org A")
+        self.suborg_a = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org_a
+        )
+        self.branch_a = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg_a
+        )
+
+        # The unrelated tenant. The attacker holds no membership here at all,
+        # which is what any successful crossing is measured against.
+        self.org_b = Organisation.objects.create(name="Org B")
+        self.suborg_b = SubOrganisation.objects.create(
+            name="Suborg B1", organisation=self.org_b
+        )
+
+        self.suborg_a_admin = User.objects.create_user(
+            username="suborg_a_admin", password="testpass123"
+        )
+        OrganisationMembership.objects.create(
+            user=self.suborg_a_admin,
+            organisation=self.org_a,
+            suborganisation=self.suborg_a,
+            role="suborg_admin",
+        )
+
+        self.client.force_authenticate(user=self.suborg_a_admin)
+
+    def _grant(self, user, organisation, role, **extra):
+        return self.client.post(
+            "/api/memberships/",
+            {
+                "user": user.id,
+                "organisation": organisation.id,
+                "role": role,
+                **extra,
+            },
+            format="json",
+        )
+
+    def test_suborg_admin_cannot_grant_themselves_a_foreign_org_membership(self):
+        response = self._grant(
+            self.suborg_a_admin,
+            self.org_b,
+            "org_user",
+            suborganisation=self.suborg_a.id,
+        )
+
+        self.assertEqual(response.status_code, 403, response.data)
+        self.assertFalse(
+            user_belongs_to_organisation(self.suborg_a_admin, self.org_b),
+            "suborg_a_admin granted themselves membership of Org B by pairing "
+            "Org B's id with their own suborganisation.",
+        )
+
+    def test_suborg_admin_cannot_grant_a_foreign_org_membership_to_a_colleague(self):
+        colleague = User.objects.create_user(
+            username="colleague", password="testpass123"
+        )
+
+        response = self._grant(
+            colleague, self.org_b, "org_user", suborganisation=self.suborg_a.id
+        )
+
+        self.assertEqual(response.status_code, 403, response.data)
+        self.assertFalse(
+            user_belongs_to_organisation(colleague, self.org_b),
+            "suborg_a_admin let a user of their own suborganisation into Org B.",
+        )
+
+    def test_foreign_org_membership_does_not_reach_org_scoped_endpoints(self):
+        """What the crossing is worth, measured at an endpoint rather than a helper.
+
+        `CustomColorAPIView` gates on `user_belongs_to_organisation`, so it goes
+        from 403 to 200 on Org B's data the moment the forged row exists.
+        """
+        CustomColor.objects.create(
+            organisation=self.org_b,
+            name="Org B brand",
+            hex_value="#abcdef",
+            type="primary",
+        )
+
+        self._grant(
+            self.suborg_a_admin,
+            self.org_b,
+            "org_user",
+            suborganisation=self.suborg_a.id,
+        )
+
+        response = self.client.get(
+            f"/api/custom-colors/?organisation_id={self.org_b.id}"
+        )
+
+        self.assertEqual(
+            response.status_code,
+            403,
+            "suborg_a_admin read Org B's custom colours after forging a "
+            "membership row that pairs Org B with their own suborganisation.",
+        )
+
+    def test_foreign_org_membership_does_not_grant_integration_access(self):
+        """The same crossing also buys the victim's paid integrations."""
+        OrganisationAPIAccess.objects.create(
+            organisation=self.org_b, api_name="kmd", is_active=True
+        )
+
+        self._grant(
+            self.suborg_a_admin,
+            self.org_b,
+            "org_user",
+            suborganisation=self.suborg_a.id,
+        )
+
+        self.assertFalse(
+            check_api_access(self.suborg_a_admin, "kmd"),
+            "suborg_a_admin gained Org B's KMD integration entitlement.",
+        )
+
+    def test_model_rejects_a_suborganisation_from_another_organisation(self):
+        """The root cause, asserted at the layer that should hold the invariant.
+
+        `_validate_hierarchy_consistency` pins branch -> suborganisation but not
+        suborganisation -> organisation, so this row is currently valid. Every
+        writer shares the gap -- the membership API, the Keycloak role sync, the
+        Django admin and the management commands -- which is why the check
+        belongs here rather than only in the view.
+        """
+        stranger = User.objects.create_user(username="stranger", password="testpass123")
+        mismatched = OrganisationMembership(
+            user=stranger,
+            organisation=self.org_b,
+            suborganisation=self.suborg_a,
+            role="org_user",
+        )
+
+        with self.assertRaises(
+            ValidationError,
+            msg="a membership pairing Org B with a suborganisation of Org A "
+            "passed full_clean().",
+        ):
+            mismatched.full_clean()
+
+    def test_suborg_admin_can_still_grant_roles_in_their_own_suborganisation(self):
+        """Control: the ordinary suborg-scoped grant must keep working."""
+        newcomer = User.objects.create_user(username="newcomer", password="testpass123")
+
+        response = self._grant(
+            newcomer, self.org_a, "suborg_admin", suborganisation=self.suborg_a.id
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(
+            OrganisationMembership.objects.filter(
+                user=newcomer,
+                organisation=self.org_a,
+                suborganisation=self.suborg_a,
+                role="suborg_admin",
+            ).exists()
+        )
+
+    def test_suborg_admin_can_still_grant_branch_roles_in_their_own_suborg(self):
+        """The other half of the control: branch-scoped grants keep working."""
+        newcomer = User.objects.create_user(
+            username="newcomer_branch", password="testpass123"
+        )
+
+        response = self._grant(
+            newcomer,
+            self.org_a,
+            "employee",
+            suborganisation=self.suborg_a.id,
+            branch=self.branch_a.id,
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(
+            OrganisationMembership.objects.filter(
+                user=newcomer,
+                organisation=self.org_a,
+                suborganisation=self.suborg_a,
+                branch=self.branch_a,
+                role="employee",
+            ).exists()
+        )
+
+    def test_suborg_admin_still_cannot_touch_another_suborganisation(self):
+        """The pre-existing scope guard must survive the fix."""
+        newcomer = User.objects.create_user(
+            username="newcomer_foreign_sub", password="testpass123"
+        )
+
+        response = self._grant(
+            newcomer, self.org_b, "suborg_admin", suborganisation=self.suborg_b.id
+        )
+
+        self.assertEqual(response.status_code, 403, response.data)
+        self.assertFalse(
+            OrganisationMembership.objects.filter(
+                user=newcomer, suborganisation=self.suborg_b
+            ).exists()
+        )
