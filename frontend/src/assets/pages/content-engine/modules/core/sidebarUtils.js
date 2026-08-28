@@ -47,38 +47,21 @@ export function registerListener(target, eventName, handler, options) {
 }
 
 /**
- * Wire up a sidebar's collapse button (idempotent per button).
+ * Wire up a sidebar's collapse button by id (idempotent per button). The
+ * chevron direction and collapsed-rail layout are handled entirely by CSS
+ * off the "collapsed" class — this just toggles it.
  */
-export function attachSidebarToggleHandler(sidebarSelector, options = {}) {
-  const sidebar = document.querySelector(sidebarSelector);
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
+export function initSidebarToggle(buttonId) {
+  const btn = document.getElementById(buttonId);
   if (!btn || btn.__osSidebarToggleAttached) return;
   btn.__osSidebarToggleAttached = true;
 
-  // Left-docked panels collapse toward the left, so their chevrons point the
-  // opposite way from the default right-docked sidebars.
-  const leftDocked = options.leftDocked === true;
-  const expandedIcon = leftDocked ? "chevron_left" : "chevron_right";
-  const collapsedIcon = leftDocked ? "chevron_right" : "chevron_left";
-
-  const initIcon = (icon, collapsed) => {
-    if (!icon) return;
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    icon.textContent = collapsed ? collapsedIcon : expandedIcon;
-  };
-
-  initIcon(
-    btn.querySelector(".collapse-icon"),
-    sidebar.classList.contains("collapsed"),
-  );
+  const sidebar = btn.closest(".slide-right-sidebar");
+  if (!sidebar) return;
 
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     const collapsed = sidebar.classList.toggle("collapsed");
-    initIcon(btn.querySelector(".collapse-icon"), collapsed);
     btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
   });
 }

@@ -11,7 +11,7 @@
 //     other edit. Restoring does NOT change which version is published until
 //     the user publishes again.
 
-import { attachSidebarToggleHandler } from "./sidebarUtils.js";
+import { initSidebarToggle } from "./sidebarUtils.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
 import { showConfirmModal } from "../modals/confirmModal.js";
@@ -291,7 +291,7 @@ export function initPublishVersions(id) {
 
   // Collapse handle behaves like the layers / element panels. Refresh the
   // versions list each time the panel is expanded.
-  attachSidebarToggleHandler(PUBLISH_SIDEBAR_SELECTOR, { leftDocked: true });
+  initSidebarToggle("publish-sidebar-toggle-btn");
   const collapseBtn = sidebar?.querySelector(".sidebar-collapse-btn");
   if (collapseBtn) {
     collapseBtn.addEventListener("click", () => {

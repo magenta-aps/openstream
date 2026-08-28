@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../../scss/colors" as *;
 
 /* Ensure full-height context */
@@ -408,8 +409,8 @@ body {
     transition: all 0.2s ease;
 
     &:hover {
-      background-color: darken($primary, 10%);
-      border-color: darken($primary, 10%);
+      background-color: color.adjust($primary, $lightness: -10%);
+      border-color: color.adjust($primary, $lightness: -10%);
       transform: translateY(-2px);
       box-shadow: 0 6px 12px rgba($neutral-blue, 0.4);
     }
