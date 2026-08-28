@@ -208,13 +208,30 @@ class OrganisationMembership(models.Model):
             )
 
     def _validate_hierarchy_consistency(self):
-        """Ensure Branch belongs to the Suborganisation."""
+        """Ensure Branch belongs to the Suborganisation, and the
+        Suborganisation to the Organisation."""
         if self.branch and (
             not self.suborganisation
             or self.branch.suborganisation != self.suborganisation
         ):
             raise ValidationError(
                 "Branch must belong to the specified suborganisation."
+            )
+
+        # The Suborganisation must belong to the named Organisation. Without
+        # this, a suborg_admin can pair their own suborg with a *foreign*
+        # organisation and mint themselves org-level access to it, since every
+        # downstream access check reads the `organisation` field and ignores
+        # the suborganisation. Enforced here (not only in the membership view)
+        # so every writer -- the API, the Keycloak role sync, the Django admin
+        # and the management commands -- is covered.
+        if (
+            self.suborganisation
+            and self.organisation
+            and self.suborganisation.organisation_id != self.organisation_id
+        ):
+            raise ValidationError(
+                "Suborganisation must belong to the specified organisation."
             )
 
     def _validate_role_requirements(self):

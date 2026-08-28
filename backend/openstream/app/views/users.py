@@ -307,6 +307,15 @@ class MembershipAPIView(APIView):
 
         # If suborg_admin => can manage suborg/branch memberships
         if suborg:
+            # The suborg must belong to the organisation named on the
+            # membership. Otherwise a suborg_admin could pair their own suborg
+            # with a foreign organisation and grant themselves org-level access
+            # to it (the `organisation` field is what downstream access checks
+            # read). Mirrors the org_admin path above and the model invariant in
+            # OrganisationMembership._validate_hierarchy_consistency; this just
+            # returns a clean 403 rather than letting save() raise.
+            if suborg.organisation_id != org_id:
+                return False
             is_suborg_admin = OrganisationMembership.objects.filter(
                 user=acting_user, suborganisation=suborg, role="suborg_admin"
             ).exists()
