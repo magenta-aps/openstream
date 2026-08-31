@@ -21,9 +21,6 @@ from app.models import Organisation, OrganisationMembership, User, UserExtended
 
 logger = logging.getLogger(__name__)
 
-# Mirror the role keys available in OrganisationMembership to guard against stale imports.
-ROLE_CHOICES = OrganisationMembership.Role.choices
-
 # Django's own limit on User.username, read off the field so a change to it
 # cannot silently start producing names the database will reject.
 USERNAME_MAX_LENGTH = User._meta.get_field("username").max_length
@@ -330,9 +327,10 @@ def revoke_keycloak_org_roles(
 def sync_keycloak_realm_roles_org_memberships(
     organisation: Organisation, user: User, realm_roles: List[str]
 ) -> tuple[List[OrganisationMembership], List[OrganisationMembership]]:
-    # Only allow syncing roles that are valid local role keys (protect against
-    # long or unrelated Keycloak role names which may exceed DB field lengths).
-    valid_roles = {r[0] for r in ROLE_CHOICES}
+    # Only the two roles Keycloak is authoritative for (see keycloak_org_roles),
+    # never every local role key. `super_admin`, `suborg_admin`, `branch_admin`
+    # and `employee` are granted in OpenStream alone
+    valid_roles = set(keycloak_org_roles())
     filtered_roles = [r for r in realm_roles if r in valid_roles]
 
     memberships = [

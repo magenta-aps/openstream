@@ -350,6 +350,26 @@ def get_organisation_from_identifier(identifier):
     return None
 
 
+def branch_organisation_id(obj):
+    """The organisation id that owns a branch-scoped row, or None.
+
+    Content (Slideshow, SlideshowPlaylist) and containers (DisplayWebsiteGroup)
+    are all owned at the branch level; the organisation is
+    branch.suborganisation.organisation. A Branch may be passed directly. This
+    is the tenant key used to check that a referenced slideshow/playlist belongs
+    to the same organisation as the group/branch being written to -- the scope
+    the scheduling/emergency/display-group serializers' slideshow_id/playlist_id
+    querysets (Slideshow.objects.all()) do not enforce on their own.
+
+    None is returned when the organisation cannot be resolved (e.g. a branchless
+    row); callers treat that as "not the same organisation" and reject, since an
+    unownable row must not be attachable across a tenant boundary.
+    """
+    branch = obj if isinstance(obj, Branch) else getattr(obj, "branch", None)
+    suborg = getattr(branch, "suborganisation", None)
+    return getattr(suborg, "organisation_id", None)
+
+
 def user_belongs_to_organisation(user, organisation):
     """
     Returns True if the user has any membership (org_admin, suborg_admin,
