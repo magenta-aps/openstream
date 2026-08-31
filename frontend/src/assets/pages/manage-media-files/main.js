@@ -2,8 +2,6 @@ import "./style.scss";
 import {
   validateToken,
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   showToast,
   genericFetch,
   selectedBranchID,
@@ -16,7 +14,6 @@ import {
   getSelectedExtensions,
   initSignOutButton,
   isSuborgSettingsScope,
-  labelSuborgNameDisplay,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
 } from "../../utils/utils";
@@ -52,15 +49,10 @@ document.addEventListener("DOMContentLoaded", async function () {
       : "/global-settings/manage-media-files",
   );
   await validateToken();
-  updateNavbarUsername();
-  // The navbar itself is server-rendered per scope (global-settings vs
-  // suborg-settings variant); here we only fill the switcher label + dynamic
-  // chrome. Suborg scope shows the suborg name (#suborg-name) and retitles;
-  // org level shows the branch, which reads "Global Settings" here.
+  // The navbar and its switcher are server-rendered per scope (global-settings
+  // vs suborg-settings variant); suborg scope adds the dynamic chrome below.
   if (isSuborgScope) {
-    await applyMediaSuborgChrome();
-  } else {
-    updateNavbarBranchName();
+    applyMediaSuborgChrome();
   }
   await initPage();
   initSignOutButton();
@@ -90,19 +82,16 @@ function createSuborgBranchFilter() {
     ?.classList.remove("d-none");
 }
 
-// Suborg-scope chrome for this page. The navbar is server-rendered
-// (navbar_suborg_settings), so here we only label the suborg switcher, swap the
-// intro text, add the shared-media toggle, and retitle the page. Only called in
-// suborg scope (see load handler).
-async function applyMediaSuborgChrome() {
+// Suborg-scope chrome for this page. The navbar, its switcher, the page title and
+// the intro line are all server-rendered, so what is left is the one thing that
+// cannot be: a control that needs a listener. Only called in suborg scope (see
+// load handler).
+function applyMediaSuborgChrome() {
   const intro = document.querySelector("#sidebar-content > p");
   if (intro) {
-    intro.textContent = gettext(
-      "Media files belonging to this suborganisation's branches. Upload, edit, or clean up files here.",
-    );
-
     // Toggle to additionally show the organisation's shared (Global) media,
-    // which is read-only here. Off by default.
+    // which is read-only here. Off by default. Anchored after the intro, which
+    // the template has already put in suborg wording.
     const toggleWrap = document.createElement("div");
     toggleWrap.className = "form-check mt-2";
     const toggle = document.createElement("input");
@@ -120,15 +109,6 @@ async function applyMediaSuborgChrome() {
     toggleWrap.appendChild(toggle);
     toggleWrap.appendChild(label);
     intro.insertAdjacentElement("afterend", toggleWrap);
-  }
-
-  // Label the suborg switcher (#suborg-name) and reuse the name in the title.
-  const suborgName = await labelSuborgNameDisplay(selectedSubOrgID);
-  if (suborgName) {
-    const title = document.querySelector(".page-title");
-    if (title) {
-      title.textContent = `${gettext("Media Management")} – ${suborgName}`;
-    }
   }
 }
 

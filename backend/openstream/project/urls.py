@@ -68,6 +68,7 @@ from app.views.organisation import (
     BranchListCreateAPIView,
     BranchNameAPIView,
     OrganisationAPIView,
+    OrganisationConfigAPIView,
     OrganisationNameAPIView,
     SubOrganisationDetailAPIView,
     SubOrganisationListCreateAPIView,
@@ -328,6 +329,11 @@ urlpatterns = [
         "api/organisations/<str:identifier>/name/",
         OrganisationNameAPIView.as_view(),
         name="organisation_name",
+    ),
+    path(
+        "api/organisations/<str:identifier>/config/",
+        OrganisationConfigAPIView.as_view(),
+        name="organisation_config",
     ),
     path(
         "api/suborganisations/",

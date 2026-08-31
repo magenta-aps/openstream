@@ -63,7 +63,7 @@ class UserExtendedAdmin(admin.ModelAdmin):
 
 @admin.register(Organisation)
 class OrganisationAdmin(admin.ModelAdmin):
-    list_display = ("id", "name")
+    list_display = ("id", "name", "show_user_settings")
     search_fields = ("name",)
 
 

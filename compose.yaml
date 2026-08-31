@@ -104,6 +104,14 @@ services:
     pull_policy: never
     env_file:
       - *env-frontend
+    environment:
+      # Compose does not interpolate inside an env_file, so the shared secret
+      # needs an entry here for the root .env to be able to override it — the
+      # backend gets that by listing .env as a second env_file, which this
+      # service deliberately does not do (the root .env is backend secrets). The
+      # fallback matches the dev default in dev-environment/frontend/frontend.env;
+      # same arrangement as collab-server below.
+      FRONTEND_SERVER_API_KEY: ${FRONTEND_SERVER_API_KEY:-insecure-dev-frontend-key}
     networks: *common-networks
     ports:
       - "4174:4174"  # Development port (Express server with Vite middleware)

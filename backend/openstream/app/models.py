@@ -56,6 +56,17 @@ class UserExtended(models.Model):
 class Organisation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     uri_name = models.SlugField(max_length=255, unique=True)
+    show_user_settings = models.BooleanField(
+        default=False,
+        help_text=(
+            "Offer users the Keycloak account console, where they manage their "
+            "own username, email, name and password. Turn off for an "
+            "organisation whose accounts are administered centrally: this hides "
+            "the navbar row and makes OpenStream's link to the console 404. It "
+            "does not close the console itself — Keycloak still serves it to "
+            "anyone who knows its URL, which only a realm setting there changes."
+        ),
+    )
 
     def __str__(self):
         return self.name

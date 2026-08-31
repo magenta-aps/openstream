@@ -2,7 +2,7 @@ import "bootstrap";
 import "./style.scss";
 
 import { BASE_URL } from "../../utils/constants";
-import { escapeHTML, signOut } from "../../utils/utils";
+import { escapeHTML, forgetAccessToken, signOut } from "../../utils/utils";
 // Get DOM elements
 const errorMessage = document.getElementById("error-message");
 const errorText = document.getElementById("error-text");
@@ -54,8 +54,10 @@ async function fetchOrganisations() {
 
     if (!response.ok) {
       if (response.status === 401) {
-        // Token expired or invalid
-        localStorage.removeItem("accessToken");
+        // Token expired or invalid. Both copies go — the cookie the render path
+        // reads is sized by the token's own expiry, so leaving it behind would
+        // keep a token the API has just rejected on disk for weeks.
+        forgetAccessToken();
         window.location.href = "/";
         return;
       }

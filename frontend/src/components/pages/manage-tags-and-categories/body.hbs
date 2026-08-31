@@ -4,9 +4,18 @@
 {{#> base/containers/main-container }}
 
     <section class="p-5 d-flex flex-column h-100">
-        <h1 class="mb-4" id="page-title">{{t "Manage Categories and Tags"}}</h1>
+        {{! subOrgName is set only on the suborg-settings variant, and only once the
+            name has resolved (see server/main.js), so it decides both the suffix and
+            which intro line this page opens with. Both used to be swapped in by JS
+            after the first paint. }}
+        <h1 class="mb-4" id="page-title">{{t "Manage Categories and Tags"}}{{#if subOrgName}} –
+                {{subOrgName}}{{/if}}</h1>
         <p id="page-subtitle">
-            {{t "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories."}}
+            {{#if subOrgName}}
+                {{t "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page."}}
+            {{else}}
+                {{t "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories."}}
+            {{/if}}
         </p>
         <ul class="nav nav-tabs mb-4" id="domain-tabs" role="tablist">
             <li class="nav-item" role="presentation">

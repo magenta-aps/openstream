@@ -1,12 +1,27 @@
 import express from 'express'
+import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { renderPage, pageExists, normalizeLang } from './render.js'
+import {
+    fetchOrganisation,
+    fetchUsername,
+    fetchOrgName,
+    fetchBranchName,
+    fetchSubOrgName,
+    isConfigured as apiIsConfigured,
+    usesFallbackUrl as apiUsesFallbackUrl
+} from './api.js'
 // NB: vite is imported dynamically in the dev-only branch below (see the
 // `else` in start()). It's a devDependency and is absent from the production
 // image, so it must never be imported at module load time.
 
 const app = express()
+// Vite's dev middleware needs the real HTTP server to bind its HMR websocket
+// to (see the `else` branch in start() below) — otherwise it opens a second,
+// standalone websocket server on its default port (24678), which isn't
+// reachable from outside a container and breaks live reload.
+const httpServer = http.createServer(app)
 const PORT = process.env.PORT || 4174
 
 const __filename = fileURLToPath(import.meta.url)
@@ -22,9 +37,11 @@ const HIDE_PAGES = process.env.HIDE_PAGES
 
 const serializeForInlineScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
 
-// The language the page is rendered in. Set by the language menu in the user
-// dropdown, which reloads afterwards, so the next document request picks the
-// new value up.
+// Cookies are the only part of the request that can tell the render who is
+// asking. Two are read: django_language, set by the language menu in the user
+// dropdown, which reloads afterwards so the next document request picks the new
+// value up; and access_token, copied out of localStorage at sign-in so the
+// user's own name and branches can be resolved before the page is sent.
 const readCookie = (header, name) => {
     for (const part of (header ?? '').split(';')) {
         const separator = part.indexOf('=')
@@ -252,6 +269,28 @@ const start = async () => {
         throw new Error(`Missing required environment variables: ${missing.join(', ')}`)
     }
 
+    if (!apiIsConfigured()) {
+        // Not fatal: every server-side read has a documented fallback, so the
+        // app still serves — it just cannot render org-specific chrome any
+        // earlier than the client can. Loud, because that is a misconfiguration
+        // and not a mode anyone should be running in on purpose.
+        console.warn(
+            'FRONTEND_SERVER_API_KEY or INTERNAL_BASE_URL is unset: '
+            + 'organisation settings will not be server-side rendered.'
+        )
+    } else if (apiUsesFallbackUrl()) {
+        // The quieter misconfiguration of the two, and the reason it gets its
+        // own warning: unset, INTERNAL_BASE_URL falls back to BASE_URL and
+        // everything still works — over the public name, through TLS and the
+        // proxy, on the render path, inside a two-second budget. That reads as
+        // "the app is slow", which is a long way from "one variable is missing".
+        console.warn(
+            `INTERNAL_BASE_URL is unset: server-side reads will use BASE_URL `
+            + `(${process.env.BASE_URL}). Correct only if the API is reachable `
+            + `at that address from inside this container.`
+        )
+    }
+
     let viteServer
 
     app.use((req, res, next) => {
@@ -343,7 +382,8 @@ const start = async () => {
             root: FRONTEND_ROOT,
             configFile: path.join(FRONTEND_ROOT, 'vite.config.js'),
             server: {
-                middlewareMode: true
+                middlewareMode: true,
+                hmr: { server: httpServer }
             },
             appType: 'custom'
         })
@@ -365,15 +405,85 @@ const start = async () => {
         try {
             const pageFiles = resolvePageFiles(pageContext.page, pageContext.area)
 
+            // The reads this page needs, together: the organisation's settings
+            // by the slug in the URL, and — for a request that carries a token —
+            // the caller's name and whichever labels this page actually renders.
+            // Concurrent, because none of them depends on another, and the page
+            // waits for all of them.
+            //
+            // Each label is gated on its consumer, because a read nothing renders
+            // still costs an upstream request on every cache miss, and the URL
+            // carries more ids than any one page has a use for. Two of the gates
+            // are the scope rather than the page, because it is the scope that
+            // decides which navbar ships:
+            //
+            //   branchName      base/navbar/branch-switcher — in the branch,
+            //                   global-settings and global-templates navbars, and
+            //                   not the suborg-settings one, whose URLs carry a
+            //                   /branch/<id> pair all the same.
+            //   subOrgName      base/navbar/suborg-name-display — the
+            //                   suborg-settings navbar and nothing else.
+            //   orgDisplayName  select-sub-org's own heading: the one consumer
+            //                   that is a page rather than a scope. Widen this if
+            //                   a second template renders {{orgDisplayName}}.
+            const accessToken = readCookie(req.headers.cookie, 'access_token')
+            const isSuborgScope = pageContext.scope === 'suborg'
+
+            const [org, username, orgDisplayName, branchName, subOrgName] = await Promise.all([
+                fetchOrganisation(pageContext.orgName),
+                accessToken ? fetchUsername(accessToken) : null,
+                accessToken && pageContext.orgName && pageContext.page === 'select-sub-org'
+                    ? fetchOrgName(accessToken, pageContext.orgName)
+                    : null,
+                accessToken && pageContext.branch && !isSuborgScope
+                    ? fetchBranchName(accessToken, pageContext.branch)
+                    : null,
+                accessToken && pageContext.subOrg && isSuborgScope
+                    ? fetchSubOrgName(accessToken, pageContext.subOrg)
+                    : null
+            ])
+
             // Everything the template needs to resolve per request: the
-            // language for {{t}}, the org/suborg/branch for {{url}}, and the
-            // hidden-page list for {{hiddenClass}}.
+            // language for {{t}}, the org/suborg/branch for {{url}}, the
+            // organisation's own settings, and the hidden-page list for
+            // {{hiddenClass}}. None of it is injected for the client: these are
+            // decisions the render makes, not state the page keeps.
             const renderContext = {
                 lang: normalizeLang(readCookie(req.headers.cookie, 'django_language')),
                 orgName: pageContext.orgName,
                 subOrg: pageContext.subOrg,
                 branch: pageContext.branch,
                 scope: pageContext.scope,
+                // The navbar labels. This is now the only way they arrive:
+                // nothing on the client fills them in, so a request with no
+                // usable token — or a branch this caller may not see — renders
+                // them empty rather than late.
+                username,
+                branchName,
+                // The organisation-wide settings context is stored under the name
+                // "Global" but shown as "Global Settings"; the relabel lives in
+                // the template, where {{t}} can translate it.
+                isGlobalBranch: branchName === 'Global',
+                // Set only in suborg scope, and only once the name has
+                // actually resolved, which is what lets the pages that present
+                // themselves as one suborganisation's rather than the whole
+                // organisation's key their title and intro line on it too: a
+                // page titled "Media Management – " is worse than one titled
+                // "Media Management". That is what replaced the client-side
+                // retitling those pages used to do.
+                subOrgName,
+                // The organisation's display name — read as the caller rather
+                // than taken from the settings above, so a slug someone is not a
+                // member of stays a slug. See fetchOrgName.
+                orgDisplayName,
+                // Falls back to the model's own default, which is off: the
+                // account console is offered by an organisation that opted in,
+                // so most have not, and a settings read we could not make must
+                // not turn the row on for all of them. Erring the other way is
+                // only cosmetic — AccountConsoleAPIView checks the setting
+                // itself, so the row would lead to a 404 — but a menu item that
+                // 404s is worse than one that is absent.
+                showUserSettings: org?.showUserSettings ?? false,
                 hidePages: HIDE_PAGES
             }
 
@@ -388,6 +498,10 @@ const start = async () => {
             }
 
             res.setHeader('Content-Type', 'text/html')
+            // The render now depends on who asked — their username, and the
+            // branch names they are allowed to see — so no shared cache may keep
+            // a copy of it.
+            res.setHeader('Cache-Control', 'private, no-store')
             res.send(injectContext(template, pageContext))
         } catch (error) {
             if (viteServer) {
@@ -403,7 +517,7 @@ const start = async () => {
         app.use(viteServer.middlewares)
     }
 
-    app.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
         console.log(`Server listening at http://localhost:${PORT}`)
         console.log(`Try accessing: http://localhost:${PORT}/acme-corp/sign-in (serves modified Handlebars template)`)
     })

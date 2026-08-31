@@ -194,7 +194,7 @@ a {
 
 .group-title {
   font-weight: bold;
-  max-width: calc(var(--sidebar-width, 16rem) - 8rem);
+  max-width: calc(var(--sidebar-width, 380px) - 11rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -509,6 +509,18 @@ a {
   outline-offset: 2px;
   border-radius: 6px;
   cursor: copy;
+}
+
+/* ========== Sidebar ========== */
+/* Starting width, kept in sync with the 380px floor in initSidebarResize()
+   (main.js). It has to be declared here rather than left to that JS: the JS
+   runs after `await refreshData()`, so the sidebar would paint at the global
+   14.5rem from scss/sidebar.scss and only jump to 380px once the display data
+   came back. flex-basis (not width) because #sidebar is a flex item whose
+   basis is set by `flex: 0 0 14.5rem` — a `width` here would be ignored. */
+#sidebar {
+  flex-basis: 380px;
+  --sidebar-width: 380px;
 }
 
 /* ========== Sidebar Resize Handle ========== */
