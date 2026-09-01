@@ -510,6 +510,15 @@ DDF_EVENT_API_URLS = {
                 {"name": "Erritsø Idrætscenter", "branch_id": 36},
             ],
         },
+        "Holbæk": {
+            "base_url": "https://bibliotek.holbaek.dk/api/v1",
+            "libraries": [
+                {"name": "Holbæk Bibliotek", "branch_id": 78},
+                {"name": "Jyderup Bibliotek", "branch_id": 75},
+                {"name": "Svinninge Bibliotek", "branch_id": 76},
+                {"name": "Tølløse Bibliotek", "branch_id": 77},
+            ],
+        },
     },
 }
 
