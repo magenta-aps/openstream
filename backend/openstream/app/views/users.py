@@ -1,4 +1,5 @@
 import logging
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404
@@ -9,79 +10,61 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
+    Organisation,
     UserExtended,
     OrganisationMembership,
 )
 from app.serializers import (
-    UpdateUserSerializer,
     UserSerializer,
     ShowUsernameAndEmailSerializer,
-    ShowAllUserInfoSerializer,
     UserMembershipDetailSerializer,
     OrganisationMembershipSerializer,
 )
-
-logger = logging.getLogger(__name__)
 
 from app.permissions import (
     get_organisation_from_identifier,
     user_is_super_admin,
 )
+from osauth.keycloak import KeycloakError
+from osauth.utils import keycloak_org_roles, revoke_keycloak_org_roles
+
+logger = logging.getLogger(__name__)
 
 
-class CreateUserAPIView(APIView):
+def _revoke_in_keycloak(target_user, realms_to_roles):
+    """Strip Keycloak roles before the local memberships go.
+
+    Removing a membership without this revokes nothing: the realm role survives
+    and the next sign-in re-creates the membership from it, so the caller would
+    report a success that quietly undoes itself.
+
+    Keycloak is done first on purpose. If it fails, the memberships are still in
+    place and the operator can retry; the reverse order would leave the person
+    locally removed but able to sign straight back in with the role intact.
+    Returns an error Response to return as-is, or None on success.
     """
-    Creates a basic Django user + associated UserExtended.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        username = request.data.get("username")
-        email = request.data.get("email")
-        password = request.data.get("password")
-        first_name = request.data.get("first_name", "")
-        last_name = request.data.get("last_name", "")
-        language_preference = request.data.get("language_preference", "en")
-
-        if not username or not email or not password:
-            return Response(
-                {"error": "username, email, and password required."}, status=400
+    for realm, roles in realms_to_roles.items():
+        try:
+            revoke_keycloak_org_roles(target_user, realm, roles=roles)
+        except KeycloakError as e:
+            logger.error(
+                "Keycloak role removal failed for '%s' in realm '%s': %s",
+                target_user.username,
+                realm,
+                e,
             )
-
-        if User.objects.filter(username=username).exists():
-            return Response({"error": "Username already taken."}, status=400)
-
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-        )
-        UserExtended.objects.create(user=user, language_preference=language_preference)
-        return Response(
-            {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "language_preference": language_preference,
-            },
-            status=201,
-        )
-
-
-class UpdateUserAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def patch(self, request):
-        ue = get_object_or_404(UserExtended, user=request.user)
-        ser = UpdateUserSerializer(ue, data=request.data, partial=True)
-        ser.is_valid(raise_exception=True)
-        updated = ser.save()
-        return Response(UpdateUserSerializer(updated).data, status=200)
+            return Response(
+                {
+                    "error": (
+                        "Could not remove the user's roles in Keycloak. No "
+                        "memberships were removed, but some Keycloak roles may "
+                        "already have been. Retrying is safe and will finish the "
+                        "job; until it succeeds the user keeps their access."
+                    )
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+    return None
 
 
 class UserDetailAPIView(APIView):
@@ -134,6 +117,21 @@ class UserDetailAPIView(APIView):
                 status=403,
             )
 
+        # Every realm the user is being removed from loses both organisation-level
+        # roles — that is what "remove from the organisation" means. Suborg and
+        # branch memberships go too, but Keycloak never knew about those.
+        realms_to_roles = {
+            org.uri_name: keycloak_org_roles()
+            for org in Organisation.objects.filter(
+                id__in=memberships_to_remove.values_list(
+                    "organisation_id", flat=True
+                ).distinct()
+            )
+        }
+        error = _revoke_in_keycloak(target_user, realms_to_roles)
+        if error:
+            return error
+
         memberships_to_remove.delete()
 
         if user_is_super_admin(request.user):
@@ -152,20 +150,6 @@ class ShowUsernameAndEmailView(APIView):
 
     def get(self, request):
         ser = ShowUsernameAndEmailSerializer(request.user)
-        return Response(ser.data, status=200)
-
-
-class ShowAllUserInfoView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        ue, created = UserExtended.objects.get_or_create(user=request.user)
-        if created:
-            # Optionally log that a UserExtended record was created on-the-fly
-            logger.info(
-                f"UserExtended record created for user {request.user.username} in ShowAllUserInfoView"
-            )
-        ser = ShowAllUserInfoSerializer(ue)
         return Response(ser.data, status=200)
 
 
@@ -294,38 +278,20 @@ class MembershipAPIView(APIView):
         new_mship = ser.save()
         return Response(OrganisationMembershipSerializer(new_mship).data, status=201)
 
-    def patch(self, request, pk):
-        mship = get_object_or_404(OrganisationMembership, pk=pk)
-        data = request.data.copy()
-        # If organisation provided in patch, allow identifier forms
-        if "organisation" in data:
-            org_input = data.get("organisation")
-            if isinstance(org_input, dict) and "id" in org_input:
-                data["organisation"] = org_input.get("id")
-            else:
-                org_obj = get_organisation_from_identifier(org_input)
-                if not org_obj:
-                    return Response({"error": "Organisation not found"}, status=400)
-                data["organisation"] = org_obj.id
-
-        ser = OrganisationMembershipSerializer(mship, data=data, partial=True)
-        ser.is_valid(raise_exception=True)
-
-        org_id = ser.validated_data.get("organisation", mship.organisation).id
-        suborg = ser.validated_data.get("suborganisation", mship.suborganisation)
-        branch = ser.validated_data.get("branch", mship.branch)
-        role = ser.validated_data.get("role", mship.role)
-
-        if not self._can_manage_membership(request.user, org_id, suborg, branch, role):
-            return Response({"detail": "Not allowed to modify membership."}, status=403)
-
-        updated = ser.save()
-        return Response(OrganisationMembershipSerializer(updated).data, status=200)
-
     def _can_manage_membership(self, acting_user, org_id, suborg, branch, role):
         # If acting_user is super_admin => can manage any membership anywhere
         if user_is_super_admin(acting_user):
             return True
+
+        # super_admin is a global, maintainer-only role. It is granted through
+        # Keycloak onboarding, never through this endpoint, and it is not scoped
+        # to an organisation (user_is_super_admin ignores `organisation`). A
+        # tenant admin who could create one would escalate straight out of their
+        # own organisation into every other, so only an existing super_admin —
+        # handled above — may grant it. The scoped checks below deliberately
+        # never see this role.
+        if role == OrganisationMembership.Role.SUPER_ADMIN:
+            return False
 
         # If acting_user is org_admin for org_id => can manage any membership in that org
         is_org_admin = OrganisationMembership.objects.filter(
@@ -341,6 +307,15 @@ class MembershipAPIView(APIView):
 
         # If suborg_admin => can manage suborg/branch memberships
         if suborg:
+            # The suborg must belong to the organisation named on the
+            # membership. Otherwise a suborg_admin could pair their own suborg
+            # with a foreign organisation and grant themselves org-level access
+            # to it (the `organisation` field is what downstream access checks
+            # read). Mirrors the org_admin path above and the model invariant in
+            # OrganisationMembership._validate_hierarchy_consistency; this just
+            # returns a clean 403 rather than letting save() raise.
+            if suborg.organisation_id != org_id:
+                return False
             is_suborg_admin = OrganisationMembership.objects.filter(
                 user=acting_user, suborganisation=suborg, role="suborg_admin"
             ).exists()
@@ -356,6 +331,37 @@ class MembershipAPIView(APIView):
 class MembershipDetailAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def _revoke_and_delete(self, mship):
+        """Delete a membership, first removing its Keycloak role if it has one.
+
+        Only organisation-level rows have a Keycloak counterpart: `org_admin`
+        and `org_user` are the only roles Keycloak asserts, and the role sync
+        only ever creates them org-level. `_validate_role_requirements`
+        (`app/models.py:209`) pins `org_admin` there too, but not `org_user` —
+        a suborg-scoped `org_user` row is creatable through the membership API.
+        Skipping the Keycloak call for such a row is still right: the realm role
+        belongs to the unscoped row, which this method does handle, and nothing
+        re-creates a scoped one, so the local delete stands. Suborg and branch
+        memberships are OpenStream's alone and need no Keycloak call at all.
+
+        Returns an error Response to return as-is, or None once deleted.
+        """
+        keycloak_owned = (
+            mship.organisation is not None
+            and mship.suborganisation is None
+            and mship.branch is None
+            and mship.role in keycloak_org_roles()
+        )
+        if keycloak_owned:
+            error = _revoke_in_keycloak(
+                mship.user, {mship.organisation.uri_name: [mship.role]}
+            )
+            if error:
+                return error
+
+        mship.delete()
+        return None
+
     def delete(self, request, pk):
         mship = get_object_or_404(OrganisationMembership, pk=pk)
         # If you want the same checks as above:
@@ -364,8 +370,14 @@ class MembershipDetailAPIView(APIView):
 
         # super_admin can delete any membership
         if user_is_super_admin(request.user):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
+
+        # The delete-side mirror of the create-side guard: super_admin is
+        # maintainer-only, so a tenant admin must not be able to strip it (which
+        # would let an org_admin lock the maintainers out of their own org).
+        # Only a super_admin — handled above — may delete a super_admin row.
+        if mship.role == OrganisationMembership.Role.SUPER_ADMIN:
+            return Response({"detail": "Not allowed."}, status=403)
 
         if (
             mship.organisation
@@ -373,8 +385,7 @@ class MembershipDetailAPIView(APIView):
                 user=request.user, organisation=mship.organisation, role="org_admin"
             ).exists()
         ):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
 
         if (
             mship.suborganisation
@@ -384,8 +395,7 @@ class MembershipDetailAPIView(APIView):
                 role="suborg_admin",
             ).exists()
         ):
-            mship.delete()
-            return Response(status=204)
+            return self._revoke_and_delete(mship) or Response(status=204)
 
         return Response({"detail": "Not allowed."}, status=403)
 
@@ -394,18 +404,15 @@ class UserLanguagePreferenceView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        try:
-            user_extended = UserExtended.objects.get(user=request.user)
-            return Response({"language_preference": user_extended.language_preference})
-        except UserExtended.DoesNotExist:
-            # Create a UserExtended record for this user with a default language
-            user_extended = UserExtended.objects.create(
-                user=request.user, language_preference="en"  # Default language
-            )
-            return Response({"language_preference": user_extended.language_preference})
+        user_extended, _ = UserExtended.objects.get_or_create(user=request.user)
+        return Response({"language_preference": user_extended.language_preference})
 
     def post(self, request):
-        user_extended = get_object_or_404(UserExtended, user=request.user)
+        # get_or_create, not get_object_or_404: app.signals.create_user_extended
+        # makes the row for every user created through the ORM, so this only has
+        # to cover rows predating that signal or users created by a path that
+        # skips signals.
+        user_extended, _ = UserExtended.objects.get_or_create(user=request.user)
         language_code = request.data.get("language_preference")
 
         if not language_code:

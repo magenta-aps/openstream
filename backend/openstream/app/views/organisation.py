@@ -13,6 +13,7 @@ from app.models import (
     Branch,
 )
 from app.serializers import (
+    OrganisationConfigSerializer,
     OrganisationSerializer,
     SubOrganisationSerializer,
     BranchSerializer,
@@ -29,6 +30,7 @@ from app.permissions import (
     user_is_admin_in_org,
     get_organisation_from_identifier,
     CanAccessBranch,
+    HasFrontendServerKey,
 )
 
 
@@ -119,6 +121,34 @@ class OrganisationNameAPIView(APIView):
             return Response({"detail": "Not allowed."}, status=403)
 
         return Response({"name": org.name}, status=200)
+
+
+class OrganisationConfigAPIView(APIView):
+    """
+    An organisation's presentation settings, for whoever renders its pages.
+
+    Read by the frontend's Express server on the render path, so the first HTML
+    response already reflects them rather than having them applied to the DOM
+    afterwards. Authorised by the service key and with no membership check,
+    because the caller is a renderer rather than a user; frontend/README.md
+    ("Server-side data") argues that trade-off and records when this endpoint
+    could collapse back into a user-scoped read.
+
+    Browsers have no reason to call this: the settings are decided before the
+    page is built, and nothing client-side reads them.
+
+    What may be served here is bounded by OrganisationConfigSerializer, which is
+    settings-only for reasons the same README section gives.
+    """
+
+    permission_classes = [HasFrontendServerKey]
+
+    def get(self, request, identifier):
+        org = get_organisation_from_identifier(identifier)
+        if not org:
+            raise Http404("Organization not found.")
+
+        return Response(OrganisationConfigSerializer(org).data, status=200)
 
 
 class SubOrganisationListCreateAPIView(APIView):
@@ -409,29 +439,6 @@ class BranchNameAPIView(APIView):
 
 class UserSuborganisationsAPIView(APIView):
     permission_classes = [IsAuthenticated]
-
-    def delete(self, request, pk):
-        """
-        Deletes the branch with the given pk if the user is authorized.
-        """
-        try:
-            branch = Branch.objects.get(pk=pk)
-        except Branch.DoesNotExist:
-            return Response({"detail": "Branch not found."}, status=404)
-
-        # Verify that the request's suborg matches the branch's suborganisation.
-        try:
-            suborg = get_suborg_from_request(request)
-        except ValueError as e:
-            return Response({"detail": str(e)}, status=403)
-
-        if branch.suborganisation != suborg:
-            return Response(
-                {"detail": "Not authorized to delete this branch."}, status=403
-            )
-
-        branch.delete()
-        return Response(status=204)
 
     def get(self, request):
         """

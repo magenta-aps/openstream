@@ -762,21 +762,6 @@ def get_cached_ddf_locations(kommune, events=None):
 
 
 ###############################################################################
-# SpeedAdmin Services
-###############################################################################
-
-SPEEDADMIN_API_URL = "https://speedadmin.dk/api/v1/bookings"  # Placeholder URL
-
-
-def fetch_speedadmin_data():
-    # This is a placeholder implementation based on what was in views.py
-    # In a real implementation, this would fetch from the API
-
-    # Return empty data and names for now
-    return [], []
-
-
-###############################################################################
 # WinKAS Services
 ###############################################################################
 

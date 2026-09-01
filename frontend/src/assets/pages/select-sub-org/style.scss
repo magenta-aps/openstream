@@ -6,14 +6,15 @@
   color: $white;
 }
 
-/* Hidden elements (initially) */
-#add-suborg-btn,
+/* Hidden elements (initially). The admin row's own buttons are deliberately not
+   in this list: every one of them carries Bootstrap's .d-flex, which is
+   !important and beats an id selector, so hiding them from here never worked.
+   #admin-buttons ships .invisible instead and applyAdminVisibility() decides. */
 #suborgDropdownContainer,
 #branchDropdownContainer,
 #branchSelectManage,
 #selectedUserDetails,
-#deleteUserBtn,
-#manageUsersDropdown {
+#deleteUserBtn {
   display: none;
 }
 
@@ -38,14 +39,6 @@
   vertical-align: middle;
 }
 
-#userDropdown:hover {
-  background-color: rgba($white, 0.1);
-}
-
-#userDropdown .material-symbols-outlined {
-  font-size: 1.2rem;
-}
-
 .material-symbols-outlined {
   vertical-align: middle;
 }
@@ -64,21 +57,23 @@
   align-items: center;
 }
 
-/* Ensure all admin buttons have consistent styling */
+/* Ensure all admin buttons have consistent styling. The gap is the single
+   spacing mechanism inside these buttons: it separates the leading icon from
+   the label, and the label from Bootstrap's .dropdown-toggle::after caret,
+   so neither needs a margin utility of its own. */
 #admin-buttons .btn {
   min-height: 31px;
-  display: flex !important;
+  /* Not !important: that outranked .d-none and pinned these buttons visible
+     however applyAdminVisibility() tried to hide them. It is only a default for
+     a button dropped in here without .d-flex of its own. */
+  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   padding: 4px 8px;
   font-size: 0.8rem;
   line-height: 1.5;
   white-space: nowrap;
-}
-
-/* Fix dropdown toggle button specific styling */
-#admin-buttons .dropdown-toggle::after {
-  margin-left: 0.5rem;
 }
 
 /* Ensure material icons are properly aligned */
@@ -88,15 +83,9 @@
   vertical-align: middle;
 }
 
-/* Enhanced prompt modal styling */
-#customPromptModal .modal-header.bg-warning {
-  border-bottom: 2px solid $error-red;
-}
-
-#customPromptModal .modal-header .modal-title {
-  color: $orange;
-}
-
+/* The read-only box holding the text a user must retype to confirm a delete.
+   Rendered by the shared base/modal/confirmation-prompt partial, which the
+   delete-branch, delete-suborg and delete-user modals all pull in. */
 .confirmation-text-box {
   font-family: "Courier New", monospace;
   font-weight: bold;
@@ -108,53 +97,6 @@
   text-align: center;
   letter-spacing: 0.5px;
   box-shadow: inset 0 2px 4px rgba($error-red, 0.1);
-}
-
-#customPromptInput {
-  font-family: "Courier New", monospace;
-  font-size: 1rem;
-  border: 2px solid $gray;
-  transition: border-color 0.3s ease;
-}
-
-#customPromptInput:focus {
-  border-color: $error-red;
-  box-shadow: 0 0 0 0.2rem rgba($error-red, 0.25);
-}
-
-#customPromptInput.is-valid {
-  border-color: $success-green;
-  box-shadow: 0 0 0 0.2rem rgba($success-green, 0.25);
-}
-
-#customPromptInput.is-invalid {
-  border-color: $error-red;
-  box-shadow: 0 0 0 0.2rem rgba($error-red, 0.25);
-}
-
-/* Disabled state for the confirm button */
-#customPromptOkBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Add some animation to the confirmation requirement box */
-@keyframes pulse-border {
-  0% {
-    border-color: $error-red;
-  }
-
-  50% {
-    border-color: $orange;
-  }
-
-  100% {
-    border-color: $error-red;
-  }
-}
-
-.confirmation-text-box.highlight {
-  animation: pulse-border 2s infinite;
 }
 
 /* Edit and delete button styling for suborgs and branches */

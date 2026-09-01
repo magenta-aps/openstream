@@ -1,10 +1,9 @@
 """Serializers for user accounts and memberships."""
 
-from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from app.models import OrganisationMembership, SubOrganisation, UserExtended
+from app.models import OrganisationMembership, SubOrganisation
 
 from .organisation import BranchSerializer
 
@@ -100,128 +99,17 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "email"]
 
 
-class CreateUserSerializer(serializers.ModelSerializer):
-    """Create a user and set password."""
-
-    class Meta:
-        model = User
-        fields = ["id", "username", "email", "password"]
-        extra_kwargs = {"password": {"write_only": True}}
-
-    def create(self, validated_data):
-        user = User.objects.create_user(
-            username=validated_data["username"],
-            email=validated_data.get("email"),
-            password=validated_data["password"],
-        )
-        return user
-
-
-class UpdateUserSerializer(serializers.ModelSerializer):
-    """Update Django User and UserExtended fields in one go."""
-
-    username = serializers.CharField(source="user.username")
-    email = serializers.EmailField(source="user.email")
-    first_name = serializers.CharField(source="user.first_name")
-    last_name = serializers.CharField(source="user.last_name")
-
-    class Meta:
-        model = UserExtended
-        fields = [
-            "id",
-            "username",
-            "email",
-            "first_name",
-            "last_name",
-            "language_preference",
-        ]
-
-    def update(self, instance, validated_data):
-        user_data = validated_data.pop("user", {})
-        language_preference = validated_data.get(
-            "language_preference", instance.language_preference
-        )
-        instance.update_user_info(user_data, language_preference)
-        return instance
-
-
-class ChangePasswordSerializer(serializers.Serializer):
-    """Change the authenticated user's password."""
-
-    old_password = serializers.CharField(write_only=True, required=True)
-    new_password = serializers.CharField(write_only=True, required=True)
-    confirm_password = serializers.CharField(write_only=True, required=True)
-
-    def validate(self, data):
-        user = self.context["request"].user
-        if not check_password(data["old_password"], user.password):
-            raise serializers.ValidationError(
-                {"old_password": "Old password is incorrect."}
-            )
-        if data["new_password"] != data["confirm_password"]:
-            raise serializers.ValidationError(
-                {"confirm_password": "New passwords do not match."}
-            )
-        return data
-
-    def save(self, **kwargs):
-        user = self.context["request"].user
-        user.set_password(self.validated_data["new_password"])
-        user.save()
-        return user
-
-
 class ShowUsernameAndEmailSerializer(serializers.ModelSerializer):
-    """Read-only username + email."""
+    """Read-only username + email.
 
-    username = serializers.CharField(source="username", read_only=True)
-    email = serializers.EmailField(source="email", read_only=True)
+    The declared fields this replaced were never reached: a hand-written
+    `to_representation` returned the same two keys directly, and touching
+    `.fields` would in fact have raised, because both declarations repeated
+    `source=` with the field's own name. `id` was listed in `Meta.fields` but
+    the override never emitted it, so it is not listed here either.
+    """
 
     class Meta:
         model = User
-        fields = ["id", "username", "email"]
-        read_only_fields = ("username", "email")
-
-    def to_representation(self, user_obj):
-        if user_obj.id:
-            return {"username": user_obj.username, "email": user_obj.email}
-
-
-class ShowAllUserInfoSerializer(ShowUsernameAndEmailSerializer):
-    """Extended read-only view with names and language preference."""
-
-    username = serializers.CharField(source="user.username", read_only=True)
-    first_name = serializers.CharField(source="user.first_name", read_only=True)
-    last_name = serializers.CharField(source="user.last_name", read_only=True)
-    language_preference = serializers.CharField(
-        source="language_preference", read_only=True
-    )
-
-    class Meta:
-        model = UserExtended
-        fields = [
-            "id",
-            "username",
-            "first_name",
-            "last_name",
-            "email",
-            "language_preference",
-        ]
-        read_only_fields = (
-            "username",
-            "first_name",
-            "last_name",
-            "email",
-            "language_preference",
-        )
-
-    def to_representation(self, user_obj):
-        if user_obj.id:
-            return {
-                "id": user_obj.id,
-                "username": user_obj.user.username,
-                "first_name": user_obj.user.first_name,
-                "last_name": user_obj.user.last_name,
-                "email": user_obj.user.email,
-                "language_preference": user_obj.language_preference,
-            }
+        fields = ["username", "email"]
+        read_only_fields = fields

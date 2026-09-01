@@ -179,7 +179,6 @@ class SlideshowSerializer(serializers.ModelSerializer):
             "created_by",
             "preview_width",
             "preview_height",
-            "is_custom_dimensions",
             "slideshow_data",
             "is_legacy",
             "aspect_ratio",
@@ -187,8 +186,33 @@ class SlideshowSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ("branch", "created_by", "aspect_ratio")
 
+    def get_fields(self):
+        """The serialized fields, minus the slide deck if the caller opted out.
+
+        `slideshow_data` holds an entire deck and dwarfs every other field on
+        the model, so callers that only need a slideshow's name and id — list
+        endpoints, pickers, dropdowns — pass `include_slideshow_data=False` in
+        the context to leave it out.
+
+        Leaving it out here rather than stripping it off the finished dict in
+        `to_representation` means the attribute is never read at all, so those
+        callers can pair this with `.defer("slideshow_data")` and skip loading
+        the column from the database too.
+
+        Only read paths set the flag. The write views build their serializer
+        without a context, so the field stays writable.
+        """
+        fields = super().get_fields()
+
+        if not self.context.get("include_slideshow_data", True):
+            fields.pop("slideshow_data", None)
+
+        return fields
+
     def get_is_published(self, instance):
-        return instance.published_version is not None
+        # The FK's id lives on the slideshow row itself, so testing it answers
+        # "has this ever been published?" without loading the SlideshowVersion.
+        return instance.published_version_id is not None
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
@@ -207,6 +231,9 @@ class SlideshowSerializer(serializers.ModelSerializer):
             else:
                 ret["slideshow_data"] = {"slides": []}
 
+        # get_fields() already omits slideshow_data when the caller opted out
+        # of it. This covers the one case it cannot: the published_only branch
+        # above puts the key back unconditionally.
         include_slideshow_data = self.context.get("include_slideshow_data", True)
         if not include_slideshow_data:
             ret.pop("slideshow_data", None)
@@ -426,8 +453,12 @@ class SlideshowPlaylistSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch",)
 
     def get_items(self, obj):
-        include_slides = self.context.get("include_slides", False)
-        items_qs = obj.items.order_by("position")
+        # Items already arrive in position order — SlideshowPlaylistItem.Meta
+        # sets that ordering. Don't re-sort with .order_by() here: it builds a
+        # fresh queryset that ignores whatever the caller prefetched, which
+        # turns one prefetched playlist back into a query for its items plus a
+        # query per item for the slideshow nested underneath.
+        items_qs = obj.items.all()
         return SlideshowPlaylistItemSerializer(
             items_qs, many=True, context=self.context
         ).data

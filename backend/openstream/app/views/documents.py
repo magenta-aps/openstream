@@ -5,14 +5,11 @@ from urllib.parse import urljoin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.core.signing import SignatureExpired, BadSignature, TimestampSigner
-from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
-    Branch,
     DisplayWebsite,
     Document,
     GlobalSlideTemplate,
@@ -35,7 +32,6 @@ logger = logging.getLogger(__name__)
 from app.permissions import (
     get_branch_from_request,
     user_can_access_branch,
-    get_org_from_user,
     handle_branch_request,
 )
 
@@ -521,52 +517,6 @@ class DocumentAPIView(APIView):
         return Response({"message": "Document deleted"}, status=204)
 
 
-class DocumentFileView(APIView):
-    """
-    Example of a 'tokened' file download if you want to allow direct access
-    with a secure link.
-    """
-
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, document_id):
-        token = request.query_params.get("token")
-        branch_id = request.query_params.get("branch_id")
-        if not token or not branch_id:
-            raise Http404("Missing token or branch_id.")
-
-        signer = TimestampSigner()
-        try:
-            value = signer.unsign(token, max_age=3600)
-        except (SignatureExpired, BadSignature):
-            raise Http404("Invalid or expired token.")
-
-        expected = f"{document_id}:{branch_id}"
-        if value != expected:
-            raise Http404("Token mismatch.")
-
-        branch = get_object_or_404(Branch, id=branch_id)
-        doc = get_object_or_404(
-            Document,
-            id=document_id,
-            branch__suborganisation__organisation=branch.suborganisation.organisation,
-        )
-
-        try:
-            response = FileResponse(
-                doc.file.open("rb"), content_type="application/octet-stream"
-            )
-            response["Content-Disposition"] = f'inline; filename="{doc.file.name}"'
-            return response
-        except Exception as e:
-            logger.error(
-                f"Error retrieving file for document {document_id}: {str(e)}",
-                exc_info=True,
-                extra={"document_id": document_id, "branch_id": branch_id},
-            )
-            raise Http404("File not found")
-
-
 class DocumentFileTokenView(APIView):
     """
     Unified endpoint:
@@ -632,32 +582,12 @@ class DocumentFileTokenView(APIView):
                     return Response(
                         {"detail": "Invalid or inactive API key."}, status=403
                     )
-                # If the key is branch-limited, ensure it matches dw.branch
-                if key_obj.branch:
-                    if key_obj.branch != dw.branch:
-                        return Response(
-                            {"detail": "API key not valid for this branch."},
-                            status=403,
-                        )
-                    key_org = key_obj.branch.suborganisation.organisation
-                else:
-                    # Unscoped keys must still match the display website's organisation
-                    key_org = get_org_from_user(getattr(key_obj, "user", None))
-                    if not key_org:
-                        return Response(
-                            {
-                                "detail": "API key is not linked to an organisation and cannot access documents.",
-                            },
-                            status=403,
-                        )
-                    dw_org = dw.branch.suborganisation.organisation
-                    if key_org != dw_org:
-                        return Response(
-                            {
-                                "detail": "API key does not grant access to this organisation.",
-                            },
-                            status=403,
-                        )
+                # API keys are always branch-scoped; ensure it matches dw.branch
+                if key_obj.branch != dw.branch:
+                    return Response(
+                        {"detail": "API key not valid for this branch."},
+                        status=403,
+                    )
             else:
                 if not request.user or not request.user.is_authenticated:
                     return Response({"detail": "Authentication required."}, status=401)

@@ -8,10 +8,10 @@
         <!-- Left sidebar: publish & versions (slideshow-wide; sits next to the slides
          panel since it concerns the whole slideshow, not the selected slide).
          Slideshow edit mode only; shown via JS. -->
-        <div class="slide-right-sidebar publish-sidebar left-docked collapsed d-none" aria-hidden="true">
-            <button type="button" class="sidebar-collapse-btn" aria-label="Toggle publish sidebar"
-                title="{{t "Toggle publish sidebar"}}">
-                <span class="collapse-icon">&gt;&gt;</span>
+        <div class="slide-right-sidebar publish-sidebar left-docked collapsed d-none">
+            <button id="publish-sidebar-toggle-btn" type="button" class="sidebar-collapse-btn"
+                aria-label="Toggle publish sidebar" aria-pressed="true" title="{{t "Toggle publish sidebar"}}">
+                <span class="collapse-icon material-symbols-outlined">chevron_right</span>
             </button>
             <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">publish</span>
             <div class="sidebar-section p-2">
@@ -37,11 +37,11 @@
          can be capped/scrolled as a group when horizontal space runs out. -->
         <div class="right-panels">
             <!-- Right sidebar: layers list -->
-            <div class="slide-right-sidebar" aria-hidden="true">
+            <div class="slide-right-sidebar">
                 <!-- Collapse/expand handle -->
-                <button type="button" class="sidebar-collapse-btn" aria-label="Toggle sidebar"
-                    title="{{t "Toggle sidebar"}}">
-                    <span class="collapse-icon">&gt;&gt;</span>
+                <button id="layers-sidebar-toggle-btn" type="button" class="sidebar-collapse-btn"
+                    aria-label="Toggle sidebar" aria-pressed="false" title="{{t "Toggle sidebar"}}">
+                    <span class="collapse-icon material-symbols-outlined">chevron_right</span>
                 </button>
                 <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">layers</span>
                 <div class="sidebar-section">
@@ -56,10 +56,10 @@
             </div>
 
             <!-- Right sidebar: unified element panel (type controls + styling + settings) -->
-            <div class="slide-right-sidebar element-edit-sidebar" aria-hidden="true">
-                <button type="button" class="sidebar-collapse-btn" aria-label="Toggle element sidebar"
-                    title="{{t "Toggle element sidebar"}}">
-                    <span class="collapse-icon">&gt;&gt;</span>
+            <div class="slide-right-sidebar element-edit-sidebar">
+                <button id="element-edit-sidebar-toggle-btn" type="button" class="sidebar-collapse-btn"
+                    aria-label="Toggle element sidebar" aria-pressed="false" title="{{t "Toggle element sidebar"}}">
+                    <span class="collapse-icon material-symbols-outlined">chevron_right</span>
                 </button>
                 <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">tune</span>
                 <div class="sidebar-section p-2">
@@ -142,10 +142,11 @@
 
             <!-- Right sidebar: slide-wide settings (snapping & grid). Editor modes only;
          revealed via JS once the snap controls mount. -->
-            <div class="slide-right-sidebar slide-settings-sidebar collapsed d-none" aria-hidden="true">
-                <button type="button" class="sidebar-collapse-btn" aria-label="Toggle slide settings sidebar"
+            <div class="slide-right-sidebar slide-settings-sidebar collapsed d-none">
+                <button id="slide-settings-sidebar-toggle-btn" type="button" class="sidebar-collapse-btn"
+                    aria-label="Toggle slide settings sidebar" aria-pressed="true"
                     title="{{t "Toggle slide settings sidebar"}}">
-                    <span class="collapse-icon">&gt;&gt;</span>
+                    <span class="collapse-icon material-symbols-outlined">chevron_right</span>
                 </button>
                 <span class="sidebar-collapsed-icon material-symbols-outlined" aria-hidden="true">grid_on</span>
                 <div class="sidebar-section p-2">

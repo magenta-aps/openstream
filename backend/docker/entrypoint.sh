@@ -8,7 +8,6 @@ set -e
 
 MAKE_MIGRATIONS=${MAKE_MIGRATIONS:=false}
 MIGRATE=${MIGRATE:=true}
-LOAD_FIXTURES=${LOAD_FIXTURES:=false}
 DJANGO_ENV=${DJANGO_ENV:=production}
 REALM_CONFIG_FILE=${REALM_CONFIG_FILE:=}
 KEYCLOAK_WAIT_TIMEOUT=${KEYCLOAK_WAIT_TIMEOUT:=60}
@@ -67,16 +66,6 @@ fi
 if [ "${MIGRATE}" = true ]; then
   echo 'running migrations'
   ./manage.py migrate
-fi
-
-# Load fixtures
-if [ "${LOAD_FIXTURES}" = true ]; then
-  echo 'loading fixtures'
-  if [ -f "/app/fixtures/app/data.json" ]; then
-    ./manage.py loaddata /app/fixtures/app/data.json
-  else
-    echo 'No fixtures found at /app/fixtures/app/data.json'
-  fi
 fi
 
 if [ -n "${REALM_CONFIG_FILE}" ]; then

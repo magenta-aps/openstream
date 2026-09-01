@@ -34,21 +34,18 @@ class UserExtended(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     language_preference = models.CharField(max_length=255, default="en")
 
+    # The Keycloak `sub` — the only stable, realm-independent handle on the
+    # identity behind this account. `username` cannot serve that purpose: it is
+    # unique only within a Keycloak realm, so two realms may each hold a
+    # different person named `anders.jensen`.
+    # Keycloak IDs are unique across the whole instance, hence no realm column.
+    # Nullable because a Django account need not have a Keycloak identity at all
+    # (`root`), and because it is backfilled — see the
+    # `backfill_keycloak_uuids` management command.
+    kc_uuid = models.UUIDField(null=True, blank=True, unique=True)
+
     def __str__(self):
         return self.user.username
-
-    def update_user_info(self, user_data, language_preference=None):
-        with transaction.atomic():
-            self.user.username = user_data.get("username", self.user.username)
-            self.user.email = user_data.get("email", self.user.email)
-            self.user.first_name = user_data.get("first_name", self.user.first_name)
-            self.user.last_name = user_data.get("last_name", self.user.last_name)
-            self.user.save()
-
-            if language_preference is not None:
-                self.language_preference = language_preference
-
-            self.save()
 
 
 ###############################################################################
@@ -59,6 +56,17 @@ class UserExtended(models.Model):
 class Organisation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     uri_name = models.SlugField(max_length=255, unique=True)
+    show_user_settings = models.BooleanField(
+        default=False,
+        help_text=(
+            "Offer users the Keycloak account console, where they manage their "
+            "own username, email, name and password. Turn off for an "
+            "organisation whose accounts are administered centrally: this hides "
+            "the navbar row and makes OpenStream's link to the console 404. It "
+            "does not close the console itself — Keycloak still serves it to "
+            "anyone who knows its URL, which only a realm setting there changes."
+        ),
+    )
 
     def __str__(self):
         return self.name
@@ -200,13 +208,30 @@ class OrganisationMembership(models.Model):
             )
 
     def _validate_hierarchy_consistency(self):
-        """Ensure Branch belongs to the Suborganisation."""
+        """Ensure Branch belongs to the Suborganisation, and the
+        Suborganisation to the Organisation."""
         if self.branch and (
             not self.suborganisation
             or self.branch.suborganisation != self.suborganisation
         ):
             raise ValidationError(
                 "Branch must belong to the specified suborganisation."
+            )
+
+        # The Suborganisation must belong to the named Organisation. Without
+        # this, a suborg_admin can pair their own suborg with a *foreign*
+        # organisation and mint themselves org-level access to it, since every
+        # downstream access check reads the `organisation` field and ignores
+        # the suborganisation. Enforced here (not only in the membership view)
+        # so every writer -- the API, the Keycloak role sync, the Django admin
+        # and the management commands -- is covered.
+        if (
+            self.suborganisation
+            and self.organisation
+            and self.suborganisation.organisation_id != self.organisation_id
+        ):
+            raise ValidationError(
+                "Suborganisation must belong to the specified organisation."
             )
 
     def _validate_role_requirements(self):
@@ -397,7 +422,6 @@ class Slideshow(models.Model):
     preview_height = models.IntegerField(
         validators=[MinValueValidator(1)], default=1080
     )
-    is_custom_dimensions = models.BooleanField(default=True)
     slideshow_data = models.JSONField(default=dict, blank=True, null=True)
     is_legacy = models.BooleanField(
         default=False,
@@ -693,12 +717,15 @@ class SlideshowPlaylistItem(AspectRatioValidatorMixin, models.Model):
 
 class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     name = models.CharField(max_length=255)
+    # Required: a group is always created under a branch (the only creation path
+    # is DisplayWebsiteGroupAPIView.post, which saves it with the branch from the
+    # URL), and everything that reads a group treats its branch as present --
+    # permission checks pass group.branch straight to user_can_access_branch, and
+    # the branch-wide emergency all-clear selects groups by branch.
     branch = models.ForeignKey(
         Branch,
         on_delete=models.CASCADE,
         related_name="display_website_groups",
-        null=True,
-        blank=True,
     )
     default_slideshow = models.ForeignKey(
         Slideshow,
@@ -1036,19 +1063,82 @@ class EmergencySlideshow(models.Model):
     def __str__(self):
         return f"Emergency Slideshow: {self.slideshow.name}"
 
+    @staticmethod
+    def lock_display_groups(group_ids):
+        """Take the display-group locks that guard emergency activation.
+
+        Every write path that goes on to call `deactivate_conflicting()` must
+        call this first, inside the same transaction and *before* writing its own
+        EmergencySlideshow row. The takeover writes other emergencies' rows while
+        holding these group locks, so a request that wrote its own row first
+        would sit on a row the other request needs while waiting for a group the
+        other request holds -- two saves of active emergencies on a shared group
+        deadlock instead of queueing. Locking the groups up front turns that into
+        a plain wait.
+
+        The groups are locked in primary key order so overlapping claims cannot
+        deadlock against each other either.
+        """
+        group_ids = list(group_ids)
+        if not group_ids:
+            return
+        list(
+            DisplayWebsiteGroup.objects.select_for_update()
+            .filter(pk__in=group_ids)
+            .order_by("pk")
+        )
+
+    def deactivate_conflicting(self):
+        """Enforce one active emergency slideshow per display group.
+
+        A group can only ever show one emergency slideshow (screens read the
+        single winner in GetActiveContentAPIView), so activating one takes over
+        from whatever was already active on the groups it covers. Call this
+        after saving an active instance, inside the same transaction as that
+        save; the superseded rows are deactivated and returned so callers can
+        report what was taken over.
+
+        Must run in a transaction, and behind `lock_display_groups()`: the group
+        locks are what make two activations racing for the same group queue up
+        instead of each reading the other as active and switching it off, which
+        would leave the group with no active emergency at all.
+        """
+        if not self.is_active or self.pk is None:
+            return []
+
+        group_ids = list(self.display_website_groups.values_list("pk", flat=True))
+        if not group_ids:
+            return []
+
+        self.lock_display_groups(group_ids)
+
+        superseded = list(
+            EmergencySlideshow.objects.filter(
+                is_active=True,
+                display_website_groups__in=group_ids,
+            )
+            .exclude(pk=self.pk)
+            .select_related("slideshow")
+            .prefetch_related("display_website_groups")
+            .distinct()
+            # Primary key order so that two takeovers claiming different groups
+            # write any emergency they both supersede in the same order.
+            .order_by("pk")
+        )
+        # Saved one row at a time on purpose: `QuerySet.update()` sends no
+        # signals, and app.signals.notify_express_of_change is what tells the
+        # screens (and other admins' pages) over SSE that these emergencies
+        # stopped. A bulk update would switch them off silently and leave the
+        # superseded slideshow on screen until the next poll.
+        for other in superseded:
+            other.is_active = False
+            other.save(update_fields=["is_active"])
+        return superseded
+
 
 ###############################################################################
 # Documents
 ###############################################################################
-
-
-class DocumentCategory(models.Model):
-    """Document-specific category that mirrors frontend documents view."""
-
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
 
 
 class Document(models.Model):
@@ -1313,7 +1403,6 @@ class OrganisationAPIAccess(models.Model):
     class ApiService(models.TextChoices):
         WINKAS = "winkas", "WinKAS"
         KMD = "kmd", "KMD"
-        SPEEDADMIN = "speedadmin", "SpeedAdmin"
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="api_access"
@@ -1351,7 +1440,6 @@ class RegisteredSlideTypes(models.Model):
         NEWSFEED_IMAGE = 3, "Newsfeed with Image"
         DREAMBROKER = 4, "Dreambroker"
         NEWSTICKER = 5, "Newsticker"
-        SPEED_ADMIN = 6, "Speed Admin"
         CLOCK = 7, "Clock"
         DR_STREAMS = 8, "DR Streams"
         KMD_FORENING = 9, "KMD Foreningsportalen"

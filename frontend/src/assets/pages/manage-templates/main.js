@@ -25,7 +25,6 @@ import {
   getSelectedTagIds,
   initSignOutButton,
   isSuborgSettingsScope,
-  labelSuborgNameDisplay,
   makeActiveInNav,
   parentOrgID,
   scrollRowIntoViewBelowHeader,
@@ -33,8 +32,6 @@ import {
   selectedSubOrgID,
   queryParams,
   showToast,
-  updateNavbarBranchName,
-  updateNavbarUsername,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -118,12 +115,6 @@ const tableBody = document.querySelector("#manage-templates-table tbody");
 const emptyListAlert = document.getElementById("emptyListAlert");
 const searchInput = document.getElementById("searchInput");
 
-updateNavbarUsername();
-// The suborg-settings navbar has no branch switcher — initSuborgChrome() labels
-// its suborg switcher instead, so skip the branch fetch there.
-if (scope !== "suborg") {
-  updateNavbarBranchName();
-}
 initSignOutButton();
 
 // Each navbar variant authors its own href for this page, so the active link has
@@ -190,16 +181,7 @@ function templateEndpoint(templateId) {
 }
 
 async function fetchAllTemplates() {
-  let templates = (await genericFetch(listEndpoint())) || [];
-  if (scope === "suborg") {
-    // The suborg endpoint also returns the org's global templates (the possible
-    // parents). A suborg can't use those directly — they're only a base for its
-    // own templates, offered in the create modal's parent browser — and they
-    // can't be opened in suborg mode either (the collab room is suborg-only),
-    // so the overview lists the suborg's own templates exclusively.
-    templates = templates.filter((t) => t.suborganisation !== null);
-  }
-  allTemplates = templates;
+  allTemplates = (await genericFetch(listEndpoint())) || [];
 }
 
 // ---------------------------------------------------------------------------
@@ -1117,16 +1099,6 @@ document
   });
 
 // ---------------------------------------------------------------------------
-// Suborg page chrome (mirrors the old suborg template editor entry)
-// ---------------------------------------------------------------------------
-
-async function initSuborgChrome() {
-  // The suborg-settings navbar (Templates / Tags & Categories / Media Files) is
-  // server-rendered, so all that's left is labelling its suborg switcher.
-  await labelSuborgNameDisplay(suborgId);
-}
-
-// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 
@@ -1146,7 +1118,6 @@ async function init() {
       );
       return;
     }
-    await initSuborgChrome();
   }
 
   await fetchCategoriesAndTags();

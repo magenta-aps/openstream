@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../../scss/colors" as *;
 @use "../../scss/font-sizes" as *;
 @use "../../scss/font-weights" as *;
@@ -21,7 +22,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  width: 219px !important;
 }
 
 .player-mode {
@@ -326,13 +326,13 @@ body.player-mode .persistent-elements-container {
   font-size: 0.75rem;
   text-align: center;
   outline: none;
+  -moz-appearance: textfield;
 
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  -moz-appearance: textfield;
 
   &:disabled {
     background: $gray;
@@ -645,10 +645,6 @@ span {
   overflow: hidden !important;
 }
 
-.slide-right-sidebar .sidebar-section {
-  transition: opacity 120ms ease;
-}
-
 .slide-right-sidebar.collapsed .sidebar-section {
   visibility: hidden;
 }
@@ -656,15 +652,40 @@ span {
 .sidebar-collapse-btn {
   position: absolute;
   right: 0;
+  top: 0;
   width: 2rem;
   background-color: transparent !important;
   border: none;
+
+  // .slide-right-sidebar is its own stacking context (position: relative), so
+  // this only has to beat siblings within one sidebar. Without it, this button
+  // and any z-index:auto positioned content inside .sidebar-section paint in
+  // DOM order — a tie that can silently flip which one ends up on top.
+  z-index: 1;
 }
 
 .sidebar-collapse-btn .collapse-icon {
   font-weight: 700;
   color: $darker-gray;
   margin-top: 0.5rem;
+}
+
+// Right-docked sidebars: the chevron points right while expanded ("collapse
+// this way") and left once collapsed ("expand this way"). Left-docked panels
+// (the publish sidebar) collapse toward the left, so their chevron starts
+// pointing the opposite way and flips back when collapsed.
+.slide-right-sidebar.collapsed .sidebar-collapse-btn .collapse-icon {
+  transform: rotate(180deg);
+}
+
+.slide-right-sidebar.left-docked .sidebar-collapse-btn .collapse-icon {
+  transform: rotate(180deg);
+}
+
+.slide-right-sidebar.left-docked.collapsed
+  .sidebar-collapse-btn
+  .collapse-icon {
+  transform: rotate(0deg);
 }
 
 .slide-name {
@@ -773,8 +794,11 @@ span {
   background: $lighter-gray;
   border-left: 1px solid $dark-gray;
   box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
 
-  /* place to the right inside .slide-canvas flex layout */
+  /* Scroll vertically only; the content-engine layout must not overflow. */
+  overflow: hidden auto !important;
 }
 
 /* Publish & versions panel width. Needs !important and extra specificity to
@@ -1283,7 +1307,7 @@ select.slide-bg-select {
     background: rgba($warning, 0.1);
 
     &:hover {
-      color: darken($warning, 10%);
+      color: color.adjust($warning, $lightness: -10%);
       background: rgba($warning, 0.2);
     }
   }
@@ -1450,23 +1474,6 @@ select.slide-bg-select {
 
 .preview-container.zoom-mode::-webkit-scrollbar-corner {
   background: $secondary-accent-hover;
-}
-
-/* Ensure the slide sidebar is never affected by zoom transformations */
-.slide-right-sidebar {
-  transform: none !important;
-  scale: none !important;
-  zoom: 1 !important;
-  position: relative;
-
-  /* Ensure sidebar maintains its fixed width */
-  flex-shrink: 0;
-}
-
-/* Ensure sidebar children are also protected from zoom effects */
-.slide-right-sidebar * {
-  transform: none !important;
-  scale: none !important;
 }
 
 /* Ensure preview-column layout doesn't interfere with sidebar positioning */
@@ -2505,10 +2512,6 @@ $grid-overlay-z: 900;
 
 .preview-container {
   overflow: auto;
-}
-
-.slide-right-sidebar {
-  overflow: hidden auto !important;
 }
 
 /* Ensure flex containers don't cause overflow */

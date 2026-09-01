@@ -47,7 +47,7 @@ class Command(BaseCommand):
 
         for org in organisations:
             created_count = 0
-            for slide_type_id, label in RegisteredSlideTypes.SlideType.choices:
+            for slide_type_id, _label in RegisteredSlideTypes.SlideType.choices:
                 _, created = RegisteredSlideTypes.objects.get_or_create(
                     organisation=org, slide_type_id=slide_type_id
                 )

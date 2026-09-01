@@ -2,17 +2,20 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 import logging
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
+    Branch,
     DisplayWebsite,
     DisplayWebsiteGroup,
     EmergencySlideshow,
     RecurringScheduledContent,
     ScheduledContent,
+    SlideshowPlaylistItem,
 )
 from app.serializers import (
     DisplayWebsiteGroupSerializer,
@@ -29,27 +32,161 @@ logger = logging.getLogger(__name__)
 from zoneinfo import ZoneInfo
 
 from app.permissions import (
+    authenticate_for_branch,
+    branch_organisation_id,
     user_can_access_branch,
     get_branch_and_authenticate,
     handle_branch_request,
     HasAPIKeyOrIsAuthenticated,
 )
+
+
+def _default_content_cross_org_error(branch, validated_data):
+    """Reject a group default slideshow/playlist from another organisation.
+
+    default_slideshow_id/default_playlist_id accept any pk (their querysets are
+    not organisation-scoped), while the group is created/updated under a branch
+    the caller can access. Without this a caller could set another
+    organisation's slideshow as their group's default -- and read its content
+    back through the nested read serializer. Returns an error Response or None.
+    """
+    target_org = branch_organisation_id(branch)
+    for key in ("default_slideshow", "default_playlist"):
+        content = validated_data.get(key)
+        if content is not None and branch_organisation_id(content) != target_org:
+            return Response(
+                {
+                    "detail": "Default content must belong to the same "
+                    "organisation as the display group."
+                },
+                status=400,
+            )
+    return None
+
+
+def _display_group_cross_org_error(branch, validated_data):
+    """Reject assigning a screen to a display group in another organisation.
+
+    DisplayWebsiteSerializer exposes `display_website_group` against an
+    unscoped queryset, and DisplayWebsite.clean() checks only the aspect ratio
+    (both sides default to "16:9", so it always passes). The view scopes only
+    the screen, by `branch=branch`. Without this a caller with access to their
+    own branch could point their screen at another organisation's group -- and
+    read that group's published content back through GetActiveContentAPIView,
+    which re-checks only the screen's branch. Returns an error Response or None.
+    """
+    group = validated_data.get("display_website_group")
+    if group is not None and branch_organisation_id(group) != branch_organisation_id(
+        branch
+    ):
+        return Response(
+            {
+                "detail": "Display group must belong to the same organisation "
+                "as the screen."
+            },
+            status=400,
+        )
+    return None
+
+
 from app.services import compute_next_change_seconds, filter_active_recurring
 from app.utils import localize_wallclock
 
-# Serializer contexts that make the active-content endpoints emit each
+# Serializer context that makes the active-content endpoints emit each
 # slideshow's *published* snapshot (what screens render) instead of the live
-# working copy. Shared by both active-content views below so they stay in sync;
-# the playlist context propagates through the item serializer down to the nested
-# SlideshowSerializer.
+# working copy. Shared by both active-content views below so they stay in sync.
+# The same context serves playlists: SlideshowPlaylistSerializer passes it down
+# through the item serializer to the nested SlideshowSerializer, which is what
+# actually reads these keys.
 PUBLISHED_SLIDESHOW_CONTEXT = {
     "include_slideshow_data": True,
     "published_only": True,
 }
-PUBLISHED_PLAYLIST_CONTEXT = {
-    "include_slides": True,
-    **PUBLISHED_SLIDESHOW_CONTEXT,
-}
+
+# Serializer context for the list endpoints below, none of which render slides —
+# they only need each slideshow's and playlist's id and name. Goes hand in hand
+# with prefetch_content_relations(), which leaves the slide-deck column out of
+# the query: the serializer has to be told not to ask for it.
+LIST_SLIDESHOW_CONTEXT = {"include_slideshow_data": False}
+
+
+def prefetch_content_relations(queryset, slideshow_field, playlist_field):
+    """Load a model's slideshow/playlist pair in a fixed number of queries.
+
+    SlideshowSerializer and SlideshowPlaylistSerializer both nest more than they
+    appear to: a slideshow carries its category and its tags, and a playlist
+    expands into its items, each of which nests a complete slideshow of its own.
+    Off a plain queryset that costs several queries per row, and several more
+    per playlist item.
+
+    The two relation names differ by model — scheduled content calls them
+    slideshow/playlist, display groups call them default_slideshow and
+    default_playlist — so pass whichever pair the model uses.
+
+    Slide decks are deliberately left behind: `slideshow_data` is by far the
+    largest column on a slideshow and none of these endpoints render it.
+    Serialize the result with LIST_SLIDESHOW_CONTEXT so nothing reaches for the
+    deferred column and triggers a reload.
+    """
+    playlist_items = (
+        SlideshowPlaylistItem.objects.select_related("slideshow__category")
+        .prefetch_related("slideshow__tags")
+        .defer("slideshow__slideshow_data")
+    )
+
+    return (
+        queryset.select_related(f"{slideshow_field}__category", playlist_field)
+        .prefetch_related(
+            f"{slideshow_field}__tags",
+            Prefetch(f"{playlist_field}__items", queryset=playlist_items),
+        )
+        .defer(f"{slideshow_field}__slideshow_data")
+    )
+
+
+def summarize_emergency_slideshow(emergency):
+    """Compact description of an emergency slideshow that was switched off.
+
+    Used to report which emergency slideshows an activation took over and which
+    ones an all-clear switched off, without shipping the whole slideshow payload.
+    """
+    return {
+        "id": emergency.pk,
+        "slideshow_id": emergency.slideshow_id,
+        "slideshow_name": emergency.slideshow.name,
+        "display_website_groups": [
+            {"id": group.pk, "name": group.name}
+            for group in emergency.display_website_groups.all()
+        ],
+    }
+
+
+def can_access_emergency_groups(request, groups):
+    """Whether the caller may touch an emergency covering `groups`.
+
+    A branch-bound API key may only reach its own branch; a user needs access to
+    every branch the groups belong to. Shared by the CRUD view, the toggle
+    endpoint and the all-clear so they gate on exactly the same rule.
+
+    Every group has a branch (DisplayWebsiteGroup.branch is required), so there is
+    no unscoped group to wave through.
+    """
+    if hasattr(request, "api_key_obj"):
+        api_key_branch_id = request.api_key_obj.branch_id
+        return all(group.branch_id == api_key_branch_id for group in groups)
+    return all(user_can_access_branch(request.user, group.branch) for group in groups)
+
+
+def emergency_response(emergency, superseded, status=200):
+    """Serialize `emergency` alongside the rows its activation took over.
+
+    Callers pass the list returned by `deactivate_conflicting()`; it is reported
+    under `deactivated` so clients (alarm systems and the like) can tell the user
+    what was switched off without a second call.
+    """
+    data = EmergencySlideshowSerializer(emergency).data
+    data["deactivated"] = [summarize_emergency_slideshow(other) for other in superseded]
+    return Response(data, status=status)
 
 
 class DisplayWebsiteAPIView(APIView):
@@ -71,6 +208,9 @@ class DisplayWebsiteAPIView(APIView):
     def post(self, request, branch):
         ser = DisplayWebsiteSerializer(data=request.data)
         if ser.is_valid():
+            error = _display_group_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             dw = ser.save(branch=branch)
             return Response(DisplayWebsiteSerializer(dw).data, status=201)
         return Response(ser.errors, status=400)
@@ -80,6 +220,9 @@ class DisplayWebsiteAPIView(APIView):
         dw = get_object_or_404(DisplayWebsite, pk=pk, branch=branch)
         ser = DisplayWebsiteSerializer(dw, data=request.data, partial=True)
         if ser.is_valid():
+            error = _display_group_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             updated = ser.save()
             return Response(DisplayWebsiteSerializer(updated).data)
         return Response(ser.errors, status=400)
@@ -102,14 +245,26 @@ class DisplayWebsiteGroupAPIView(APIView):
             ser = DisplayWebsiteGroupSerializer(dwg)
             return Response(ser.data)
         else:
-            groups = DisplayWebsiteGroup.objects.filter(branch=branch)
-            ser = DisplayWebsiteGroupSerializer(groups, many=True)
+            # The list view (manage-displays' group sidebar) only ever reads
+            # id/name/mode off default_slideshow and id/name off
+            # default_playlist, so it wants nothing the slide decks carry.
+            groups = prefetch_content_relations(
+                DisplayWebsiteGroup.objects.filter(branch=branch),
+                "default_slideshow",
+                "default_playlist",
+            )
+            ser = DisplayWebsiteGroupSerializer(
+                groups, many=True, context=LIST_SLIDESHOW_CONTEXT
+            )
             return Response(ser.data)
 
     @handle_branch_request
     def post(self, request, branch):
         ser = DisplayWebsiteGroupSerializer(data=request.data)
         if ser.is_valid():
+            error = _default_content_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             dwg = ser.save(branch=branch)
             return Response(DisplayWebsiteGroupSerializer(dwg).data, status=201)
         return Response(ser.errors, status=400)
@@ -119,6 +274,9 @@ class DisplayWebsiteGroupAPIView(APIView):
         dwg = get_object_or_404(DisplayWebsiteGroup, pk=pk, branch=branch)
         ser = DisplayWebsiteGroupSerializer(dwg, data=request.data, partial=True)
         if ser.is_valid():
+            error = _default_content_cross_org_error(branch, ser.validated_data)
+            if error:
+                return error
             updated = ser.save()
             return Response(DisplayWebsiteGroupSerializer(updated).data)
         return Response(ser.errors, status=400)
@@ -170,7 +328,12 @@ class ScheduledContentAPIView(APIView):
 
             results = ScheduledContent.objects.filter(display_website_group=group)
 
-        ser = ScheduledContentSerializer(results, many=True)
+        # The calendar (manage-displays' getFilteredEvents) labels each event
+        # with its slideshow's or playlist's name and never renders its slides.
+        results = prefetch_content_relations(results, "slideshow", "playlist")
+        ser = ScheduledContentSerializer(
+            results, many=True, context=LIST_SLIDESHOW_CONTEXT
+        )
         return Response(ser.data)
 
     def post(self, request):
@@ -252,9 +415,17 @@ class RecurringScheduledContentAPIView(APIView):
                 display_website_group=group
             )
 
+        # As with ScheduledContentAPIView.get: the calendar only needs the name
+        # behind each definition, never the slides.
+        recurring_content = prefetch_content_relations(
+            recurring_content, "slideshow", "playlist"
+        )
+
         # Return the recurring content definitions
         # Frontend will generate calendar instances as needed
-        ser = RecurringScheduledContentSerializer(recurring_content, many=True)
+        ser = RecurringScheduledContentSerializer(
+            recurring_content, many=True, context=LIST_SLIDESHOW_CONTEXT
+        )
         return Response(ser.data)
 
     def post(self, request):
@@ -303,27 +474,14 @@ class RecurringScheduledContentAPIView(APIView):
 class EmergencySlideshowAPIView(APIView):
     permission_classes = [HasAPIKeyOrIsAuthenticated]
 
-    def _user_can_access_groups(self, request, groups):
-        if hasattr(request, "api_key_obj"):
-            api_key_branch_id = request.api_key_obj.branch_id
-            for group in groups:
-                if group.branch_id and group.branch_id != api_key_branch_id:
-                    return False
-            return True
-        for group in groups:
-            if group.branch and not user_can_access_branch(request.user, group.branch):
-                return False
-        return True
-
     def _groups_share_branch(self, groups):
-        branch_ids = {group.branch_id for group in groups if group.branch_id}
-        return len(branch_ids) <= 1
+        return len({group.branch_id for group in groups}) <= 1
 
     def get(self, request, pk=None):
         if pk is not None:
             emergency = get_object_or_404(EmergencySlideshow, pk=pk)
             groups = list(emergency.display_website_groups.all())
-            if not self._user_can_access_groups(request, groups):
+            if not can_access_emergency_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             serializer = EmergencySlideshowSerializer(emergency)
             return Response(serializer.data)
@@ -361,7 +519,7 @@ class EmergencySlideshowAPIView(APIView):
         if groups.count() != len(requested_set):
             return Response({"detail": "Unknown display website group."}, status=404)
 
-        if not self._user_can_access_groups(request, groups):
+        if not can_access_emergency_groups(request, groups):
             return Response({"detail": "Not allowed."}, status=403)
 
         emergencies = EmergencySlideshow.objects.filter(
@@ -374,7 +532,7 @@ class EmergencySlideshowAPIView(APIView):
         serializer = EmergencySlideshowSerializer(data=request.data)
         if serializer.is_valid():
             groups = list(serializer.validated_data["display_website_groups"])
-            if not self._user_can_access_groups(request, groups):
+            if not can_access_emergency_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             if not self._groups_share_branch(groups):
                 return Response(
@@ -384,17 +542,21 @@ class EmergencySlideshowAPIView(APIView):
                     status=400,
                 )
 
-            emergency = serializer.save()
-            return Response(
-                EmergencySlideshowSerializer(emergency).data,
-                status=201,
-            )
+            # One transaction for the create and the takeover it triggers: the
+            # "one active emergency per group" invariant is only enforceable if
+            # no other activation can land between the two writes. The group
+            # locks come first -- see EmergencySlideshow.lock_display_groups.
+            with transaction.atomic():
+                EmergencySlideshow.lock_display_groups(group.pk for group in groups)
+                emergency = serializer.save()
+                superseded = emergency.deactivate_conflicting()
+            return emergency_response(emergency, superseded, status=201)
         return Response(serializer.errors, status=400)
 
     def patch(self, request, pk):
         emergency = get_object_or_404(EmergencySlideshow, pk=pk)
         existing_groups = list(emergency.display_website_groups.all())
-        if not self._user_can_access_groups(request, existing_groups):
+        if not can_access_emergency_groups(request, existing_groups):
             return Response({"detail": "Not allowed."}, status=403)
 
         serializer = EmergencySlideshowSerializer(
@@ -405,7 +567,7 @@ class EmergencySlideshowAPIView(APIView):
                 "display_website_groups", existing_groups
             )
             groups = list(groups)
-            if not self._user_can_access_groups(request, groups):
+            if not can_access_emergency_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
             if not self._groups_share_branch(groups):
                 return Response(
@@ -415,17 +577,142 @@ class EmergencySlideshowAPIView(APIView):
                     status=400,
                 )
 
-            updated = serializer.save()
-            return Response(EmergencySlideshowSerializer(updated).data)
+            with transaction.atomic():
+                # Before the row is written, so this save cannot deadlock against
+                # another one on a shared group. `groups` is the set the emergency
+                # ends up on, which is the set the takeover will claim.
+                EmergencySlideshow.lock_display_groups(group.pk for group in groups)
+                updated = serializer.save()
+                superseded = updated.deactivate_conflicting()
+            return emergency_response(updated, superseded)
         return Response(serializer.errors, status=400)
 
     def delete(self, request, pk):
         emergency = get_object_or_404(EmergencySlideshow, pk=pk)
         groups = list(emergency.display_website_groups.all())
-        if not self._user_can_access_groups(request, groups):
+        if not can_access_emergency_groups(request, groups):
             return Response({"detail": "Not allowed."}, status=403)
         emergency.delete()
         return Response(status=204)
+
+
+class EmergencySlideshowToggleAPIView(APIView):
+    """Flip one emergency slideshow between active and inactive.
+
+    Lets an integration wire a single physical button to an emergency: the same
+    call switches it on and off again, so the button needs no memory of what the
+    screens are currently showing. The explicit PATCH `is_active` route stays
+    available for callers that know which state they want (an alarm system that
+    only ever raises the alarm, say).
+
+    Answers with the emergency in its new state, plus `deactivated` listing what
+    switching it on took over.
+    """
+
+    permission_classes = [HasAPIKeyOrIsAuthenticated]
+
+    def post(self, request, pk):
+        emergency = get_object_or_404(EmergencySlideshow, pk=pk)
+        groups = list(emergency.display_website_groups.all())
+        if not can_access_emergency_groups(request, groups):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        with transaction.atomic():
+            # Groups first, row second: writing the row before taking the group
+            # locks is what deadlocks two activations on a shared group. See
+            # EmergencySlideshow.lock_display_groups.
+            EmergencySlideshow.lock_display_groups(group.pk for group in groups)
+            # Re-read behind the lock, because the state this flips is whatever
+            # the winner of that lock left behind. Locked for the
+            # read-modify-write too: two presses of the same button arriving
+            # together must flip the state once, not race and land on whichever
+            # wrote last.
+            emergency = get_object_or_404(
+                EmergencySlideshow.objects.select_for_update(), pk=pk
+            )
+
+            emergency.is_active = not emergency.is_active
+            emergency.save(update_fields=["is_active"])
+            # Inside the same transaction as the flip, so a concurrent
+            # activation on a shared group cannot read this row as active
+            # before the takeover has run.
+            superseded = emergency.deactivate_conflicting()
+
+        return emergency_response(emergency, superseded)
+
+
+class EmergencySlideshowDeactivateAllAPIView(APIView):
+    """All-clear: switch off every active emergency slideshow in a branch.
+
+    The counterpart to activating one, for integrations (alarm systems and the
+    like) that need to end an emergency without knowing which slideshows are
+    running. An API key is scoped to its own branch; users pass `branch_id`.
+    Deactivating is idempotent, so calling this when nothing is active is a
+    no-op that still answers 200.
+    """
+
+    permission_classes = [HasAPIKeyOrIsAuthenticated]
+
+    def post(self, request):
+        branch_id = request.query_params.get("branch_id")
+        if branch_id:
+            try:
+                branch_id = int(branch_id)
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid branch_id."}, status=400)
+            branch = get_object_or_404(Branch, pk=branch_id)
+            # Rejects a key aimed at someone else's branch, so a misconfigured
+            # integration cannot end another branch's emergency.
+            error_response = authenticate_for_branch(request, branch)
+            if error_response:
+                return error_response
+        elif hasattr(request, "api_key_obj"):
+            branch_id = request.api_key_obj.branch_id
+        else:
+            return Response({"detail": "branch_id is required."}, status=400)
+
+        # The whole all-clear in one transaction. An emergency activated while
+        # this runs must either be switched off by it or queue up behind it --
+        # never slip through the gap between the read and the writes and stay on
+        # screen after the operator was told the branch was clear. Nothing is
+        # written until every row is off either, so a failure part-way through
+        # cannot leave the branch half-cleared.
+        with transaction.atomic():
+            # Every display group in the branch, locked before any emergency row
+            # is read or written, in the order EmergencySlideshow requires. This
+            # is what an activation racing the all-clear queues up behind, and it
+            # covers the whole branch rather than one emergency's groups, so it
+            # blocks activations on groups that had nothing active yet.
+            EmergencySlideshow.lock_display_groups(
+                DisplayWebsiteGroup.objects.filter(branch_id=branch_id).values_list(
+                    "pk", flat=True
+                )
+            )
+            active = list(
+                EmergencySlideshow.objects.filter(
+                    is_active=True, display_website_groups__branch_id=branch_id
+                )
+                .select_related("slideshow")
+                .prefetch_related("display_website_groups")
+                .distinct()
+                .order_by("pk")
+            )
+            # One save per row rather than a bulk update: `QuerySet.update()` sends
+            # no signals, and the post_save receiver in app.signals is what pushes
+            # the all-clear out over SSE. Switching them off in one statement would
+            # leave every screen showing its emergency until the next poll.
+            for emergency in active:
+                emergency.is_active = False
+                emergency.save(update_fields=["is_active"])
+
+        return Response(
+            {
+                "deactivated": [
+                    summarize_emergency_slideshow(emergency) for emergency in active
+                ],
+                "count": len(active),
+            }
+        )
 
 
 class GetActiveContentAPIView(APIView):
@@ -451,7 +738,7 @@ class GetActiveContentAPIView(APIView):
             return SlideshowSerializer(content, context=PUBLISHED_SLIDESHOW_CONTEXT)
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context=PUBLISHED_PLAYLIST_CONTEXT
+                content, context=PUBLISHED_SLIDESHOW_CONTEXT
             )
         return None
 
@@ -701,7 +988,7 @@ class BranchActiveContentAPIView(APIView):
             ]
         elif content_type == "playlist":
             return SlideshowPlaylistSerializer(
-                content, context=PUBLISHED_PLAYLIST_CONTEXT
+                content, context=PUBLISHED_SLIDESHOW_CONTEXT
             ).data.get("items", [])
         return []
 

@@ -152,8 +152,6 @@ def convert_document_pdf(doc_id):
             # We are updating an existing record.
             # Note: The original file is still on storage.
             # We might want to delete it, but let's focus on replacing the reference.
-            old_file_name = doc.file.name
-
             doc.file = png_file
             content_hash = generate_content_hash(doc.file)
             doc.file.name = create_hashed_filename(doc.file.name, content_hash)
@@ -200,11 +198,6 @@ def get_event_location_additional(event):
     return ""
 
 
-def update_if_minutes_elapsed(minutes, last_update, update_func):
-    if time.time() > last_update + 60 * minutes:
-        update_func()
-
-
 class CacheHandler:
     """
     Helper class that tracks cache timing for individual entries
@@ -238,7 +231,7 @@ class CacheHandler:
 
         if "bookables" in filtered_data:
             filtered_data["bookings"] = []
-            for key, bookable in filtered_data["bookables"].items():
+            for bookable in filtered_data["bookables"].values():
                 bookings = bookable.get("bookings")
                 if bookings:
                     bookable.pop("_last_refresh_booking_data", None)

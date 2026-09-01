@@ -7,8 +7,6 @@ import {
   parentOrgID,
   initSignOutButton,
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
 } from "../../utils/utils";
 import { DEFAULT_ASPECT_RATIO } from "../../utils/availableAspectRatios";
 import { BASE_URL } from "../../utils/constants";
@@ -826,10 +824,8 @@ async function parseErrorResponse(response) {
   }
 }
 
-// Navbar chrome, same as every other global-settings page: the switcher shows the
-// context ("Global Settings" at organisation level), the dropdown the username, and
-// the sign-out button needs wiring.
+// Navbar chrome, same as every other global-settings page. The switcher and the
+// username are server-rendered now, so all that is left here is marking the active
+// link and wiring the sign-out button.
 makeActiveInNav("/global-settings/template-store");
-updateNavbarBranchName();
-updateNavbarUsername();
 initSignOutButton();

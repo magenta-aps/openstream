@@ -299,11 +299,10 @@ async function fetchOrgFontsFromApi() {
 
   let fontsUrl = `${BASE_URL}/api/fonts/?organisation_id=${parentOrgID}`;
   if (queryParams.mode === "slideshow-player") {
-    const displayWebsiteId =
-      queryParams.displayWebsiteId ||
-      queryParams.display_website_id ||
-      queryParams.id ||
-      queryParams.dw_id;
+    // Both builders of an /open-screen URL — connect-screen's redirect and the
+    // copyable link in manage-displays — spell this `displayWebsiteId`, and no
+    // other spelling has ever been emitted, so there is nothing to fall back to.
+    const displayWebsiteId = queryParams.displayWebsiteId;
     if (displayWebsiteId) {
       fontsUrl = `${BASE_URL}/api/fonts/?displayWebsiteId=${displayWebsiteId}`;
     } else {

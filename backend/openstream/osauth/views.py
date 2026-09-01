@@ -1,20 +1,20 @@
 import logging
-from typing import List
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.utils.translation import gettext_lazy as _
-from app.models import Organisation, OrganisationMembership
+from app.models import Organisation
 from rest_framework import exceptions
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from osauth.utils import (
     configure_keycloak_session,
+    create_local_user,
+    match_local_user,
+    mirror_keycloak_identity,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
     sync_keycloak_realm_roles_org_memberships,
@@ -24,12 +24,11 @@ from osauth.errors import handle_keycloak_error
 from osauth.keycloak import (
     KeycloakClient,
     KeycloakError,
+    kc_client_from_settings,
 )
-from osauth.serializers import SignOutResponseSerializer, TokenResponseSerializer
+from osauth.serializers import SignOutResponseSerializer
 
 logger = logging.getLogger(__name__)
-
-User = get_user_model()
 
 
 def _get_org_helper(request: Request):
@@ -67,9 +66,74 @@ class SignInViewAPIView(APIView):
         )
 
 
-class AuthCodeAPIView(APIView):
-    serializer_class = TokenResponseSerializer
+def _return_url_helper(request: Request, org: Organisation) -> str:
+    """Where Keycloak should offer to send the user back to.
 
+    The value ends up as a redirect target, so only URLs on our own frontend are
+    accepted — otherwise this endpoint would be an open redirect. Anything else
+    (including a missing parameter) falls back to the organisation's landing page.
+    """
+    default = f"{settings.FRONTEND_HOST}/{org.uri_name}/select-organisation"
+
+    requested = request.GET.get("return_to")
+    if not requested:
+        return default
+
+    frontend = urlparse(settings.FRONTEND_HOST)
+    candidate = urlparse(requested)
+    if (candidate.scheme, candidate.netloc) != (frontend.scheme, frontend.netloc):
+        logger.warning("Ignoring off-site account-console return_to: %s", requested)
+        return default
+
+    return requested
+
+
+class AccountConsoleAPIView(APIView):
+    """Redirect the user to their realm's Keycloak account console.
+
+    Credentials live in Keycloak, not Django, so password changes belong in
+    Keycloak's own account console rather than in an OpenStream form. The
+    deep link targets the "signing in" section; Keycloak falls back to the
+    console home if the fragment is unknown to its account theme.
+
+    `referrer`/`referrer_uri` are what make Keycloak render a link back to
+    OpenStream, so the user is not stranded in the console. Keycloak only
+    honours a referrer_uri that matches the named client's valid redirect URIs
+    (the OpenStream client allows the whole frontend origin) and silently drops
+    the link otherwise.
+
+    Gated on the organisation's show_user_settings: hiding the navbar row alone
+    would leave this reachable by URL. Note what the gate does and does not do —
+    it closes OpenStream's route to the console, not the console, which Keycloak
+    goes on serving to anyone who knows its URL until a realm setting says
+    otherwise.
+    """
+
+    def get(self, request: Request):
+        org = _get_org_helper(request)
+
+        if not org.show_user_settings:
+            # The navbar omits the row that points here, but this endpoint takes
+            # its organisation from a query parameter and is reachable by URL. An
+            # organisation that turned credential self-service off has to have it
+            # off here too, or the setting was never more than cosmetic.
+            raise Http404("Account console is disabled for this organisation.")
+
+        kc_client = kc_client_from_settings(org.uri_name)
+
+        params = urlencode(
+            {
+                "referrer": kc_client.client_id,
+                "referrer_uri": _return_url_helper(request, org),
+            }
+        )
+
+        return redirect(
+            f"{kc_client.url_realm()}/account/?{params}#/security/signingin"
+        )
+
+
+class AuthCodeAPIView(APIView):
     def get(self, request: Request):
         org = _get_org_helper(request)
         code = request.GET.get("code")
@@ -124,10 +188,10 @@ class AuthCodeAPIView(APIView):
             else {}
         )
 
-        # Get local django user - if it exists
-        django_user = User.objects.filter(
-            username=keycloak_user_info.preferred_username
-        ).first()
+        # Get local django user - if it exists. Keyed on the Keycloak `sub`, not
+        # the username: the token was issued by this org's realm, and a username
+        # is only unique inside one.
+        django_user = match_local_user(keycloak_user_info, org)
 
         # Verify first time login / new user - make sure they have access to OpenStream
         keycloak_realm_roles_org_memberships = [
@@ -144,22 +208,13 @@ class AuthCodeAPIView(APIView):
         if not django_user and not kc_user_has_access:
             raise exceptions.PermissionDenied("You don't have access to OpenStream")
 
-        # Create the local django user if missing
+        # Create the local django user if missing, otherwise refresh the fields
+        # Keycloak owns — it is where the user edits them, so a change made
+        # there reaches OpenStream on their next sign-in.
         if not django_user:
-            django_user = User.objects.create(
-                username=keycloak_user_info.preferred_username,
-                email=keycloak_user_info.email,
-                first_name=(
-                    keycloak_user_info.given_name
-                    if keycloak_user_info.given_name
-                    else ""
-                ),
-                last_name=(
-                    keycloak_user_info.family_name
-                    if keycloak_user_info.family_name
-                    else ""
-                ),
-            )
+            django_user = create_local_user(keycloak_user_info, org)
+        else:
+            mirror_keycloak_identity(django_user, keycloak_user_info)
 
         # ---------------------------------------------------------
         # Sync Keycloak roles OrganisationMemberships

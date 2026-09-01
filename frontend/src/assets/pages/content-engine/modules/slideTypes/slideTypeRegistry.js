@@ -246,12 +246,6 @@ class SlideTypeRegistry {
       );
       this.registerSlideType(9, KmdForeningsportalenSlideType);
 
-      // Import Speed Admin slide type
-      const { SpeedAdminSlideType } = await import(
-        "./types/speedAdminSlideType.js"
-      );
-      this.registerSlideType(6, SpeedAdminSlideType);
-
       // Import Frontdesk LTK Borgerservice slide type
       const { FrontdeskLtkBorgerserviceSlideType } = await import(
         "./types/frontdeskLtkBorgerserviceSlideType.js"

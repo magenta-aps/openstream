@@ -1,7 +1,29 @@
 import MiniSearch from "minisearch";
 import * as bootstrap from "bootstrap";
+import flagDA from "country-flag-icons/string/3x2/DK";
+import flagDE from "country-flag-icons/string/3x2/DE";
+import flagEN from "country-flag-icons/string/3x2/GB";
+import flagNO from "country-flag-icons/string/3x2/NO";
+import flagSV from "country-flag-icons/string/3x2/SE";
 import { BASE_URL } from "./constants";
-import { gettext } from "./locales";
+import { getLanguageCookie, gettext, setLanguageCookie } from "./locales";
+
+// country-flag-icons exposes flags as SVG source strings, not as files, so each one
+// becomes a data URI for use as an <img> src. encodeURIComponent is required rather
+// than cosmetic: the markup contains "#" colour values, which would otherwise be
+// read as the start of a URL fragment.
+const flagDataUri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+
+// Imported one country at a time so the bundle carries only the five flags we show
+// rather than the whole pack. A language is not a country — these are a recognition
+// aid beside the language name, not a claim about locale.
+const LANGUAGE_FLAGS = {
+  da: flagDataUri(flagDA),
+  sv: flagDataUri(flagSV),
+  en: flagDataUri(flagEN),
+  de: flagDataUri(flagDE),
+  no: flagDataUri(flagNO),
+};
 
 const urlSearchParams = new URLSearchParams(window.location.search);
 
@@ -71,6 +93,70 @@ if (!queryParams.mode && TEMPLATE_EDITOR_PAGES.has(pageSlug)) {
 }
 
 export const token = localStorage.getItem("accessToken");
+
+// The token is copied into a cookie as well as localStorage, because the express
+// server renders the parts of a page that depend on who is signed in — the
+// username, the branch and suborg names — and a cookie is the only part of the
+// request it can read. Every fetch still takes its token from localStorage; this
+// copy exists for the render path and nothing else.
+const ACCESS_TOKEN_COOKIE = "access_token";
+
+const readCookie = (name) =>
+  document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+// Seconds until the token itself expires, so the cookie cannot outlive what it
+// carries. The payload is decoded without verifying it — this is our own token,
+// read only to size a cookie — and base64url has to be converted first.
+const secondsUntilExpiry = (token) => {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload));
+    return Math.max(0, exp - Math.floor(Date.now() / 1000));
+  } catch {
+    return 0;
+  }
+};
+
+export function setAccessTokenCookie(token) {
+  const maxAge = secondsUntilExpiry(token);
+
+  if (!maxAge) {
+    return;
+  }
+
+  // Lax rather than Strict: the cookie has to survive the top-level redirect
+  // back from Keycloak, which is the first request we want rendered with a name
+  // in it. It authenticates nothing on its own — the API reads the Authorization
+  // header, never a cookie.
+  const secure = window.location.protocol === "https:" ? ";Secure" : "";
+  document.cookie = `${ACCESS_TOKEN_COOKIE}=${token};path=/;max-age=${maxAge};SameSite=Lax${secure}`;
+}
+
+/**
+ * Drop the access token, both copies of it.
+ *
+ * One function rather than two calls, because the two copies have to go
+ * together and a caller that remembers only the localStorage one leaves a
+ * bearer token in a cookie that outlives the app's own decision to stop
+ * trusting it — for the token's full lifetime, since that is what sizes the
+ * cookie. The render path would keep sending it upstream too: it still decodes
+ * as a well-formed JWT with a future `exp`, so nothing rejects it before the
+ * request goes out.
+ */
+export function forgetAccessToken() {
+  localStorage.removeItem("accessToken");
+  document.cookie = `${ACCESS_TOKEN_COOKIE}=;path=/;max-age=0;SameSite=Lax`;
+}
+
+// Sessions that signed in before this cookie existed hold a token in
+// localStorage and give the server nothing to read. Write it once here, so their
+// next document request can be rendered with their name and branch in it.
+if (token && !readCookie(ACCESS_TOKEN_COOKIE)) {
+  setAccessTokenCookie(token);
+}
 
 export const parentOrgID = window.ORG_NAME || "";
 
@@ -528,7 +614,7 @@ export async function signOut() {
   const resp_data = await signout_api_resp.json();
 
   // Remove local storage
-  localStorage.removeItem("accessToken");
+  forgetAccessToken();
 
   // API should actually never be set for a logged in user, but we remove it just in case it's there
   localStorage.removeItem("apiKey");
@@ -551,6 +637,123 @@ export function initSignOutButton() {
   if (signOutBtn) {
     signOutBtn.addEventListener("click", signOut);
   }
+}
+
+// Point the dropdown's "Sign-in & security" entry at this organisation's Keycloak
+// account console. Only the backend knows the Keycloak host, so it builds the URL
+// and we just hand it the realm plus where to come back to — Keycloak turns the
+// latter into a link back into OpenStream.
+function initSignInSecurityLink() {
+  const link = document.getElementById("sign-in-security-link");
+  if (!link || !window.ORG_NAME) {
+    return;
+  }
+
+  const params = new URLSearchParams({
+    org: window.ORG_NAME,
+    return_to: window.location.href,
+  });
+
+  link.href = `${BASE_URL}/auth/account/?${params}`;
+}
+
+// Fill in a flag image, or leave it hidden for a language we have no flag for. The
+// markup ships without a src so nothing flashes before this runs.
+function showFlag(image, language) {
+  const source = LANGUAGE_FLAGS[language];
+  if (!image || !source) {
+    return;
+  }
+
+  image.src = source;
+  image.hidden = false;
+}
+
+// Mirror the active language onto the collapsed toggle. The name is read back out
+// of the option so the summary stays translated by the template rather than needing
+// its own copy of every language name. Only the name: the flags stay in the options
+// below, where they tell the choices apart.
+function summariseLanguage(option) {
+  const name = document.getElementById("language-current-name");
+
+  if (name) {
+    name.textContent =
+      option.querySelector(".language-name")?.textContent.trim() ?? "";
+  }
+}
+
+// Point the collapse arrow at where it will go, without needing a stylesheet for
+// the shared navbar.
+function initLanguageArrow() {
+  const options = document.getElementById("language-options");
+  const arrow = document.getElementById("language-toggle-arrow");
+  if (!options || !arrow) {
+    return;
+  }
+
+  options.addEventListener("show.bs.collapse", () => {
+    arrow.textContent = "arrow_drop_up";
+  });
+  options.addEventListener("hide.bs.collapse", () => {
+    arrow.textContent = "arrow_drop_down";
+  });
+}
+
+// Tick the active language and switch on click. The page renders its strings once
+// at load, so applying a change means reloading — acceptable because switching
+// language is a rare, deliberate act.
+function initLanguageMenu() {
+  const options = document.querySelectorAll(".language-option");
+  if (!options.length) {
+    return;
+  }
+
+  const current = getLanguageCookie() || document.documentElement.lang;
+
+  for (const option of options) {
+    const language = option.dataset.language;
+    showFlag(option.querySelector(".language-flag"), language);
+
+    if (language === current) {
+      option.querySelector(".language-check")?.classList.remove("invisible");
+      option.setAttribute("aria-current", "true");
+      summariseLanguage(option);
+      continue;
+    }
+
+    option.addEventListener("click", async () => {
+      try {
+        await genericFetch(
+          `${BASE_URL}/api/user-language-preference/`,
+          "POST",
+          { language_preference: language },
+        );
+        setLanguageCookie(language);
+        window.location.reload();
+      } catch (error) {
+        console.error("Failed to change language", error);
+        showToast(
+          gettext("An error occurred while changing language."),
+          "danger",
+        );
+      }
+    });
+  }
+
+  initLanguageArrow();
+}
+
+// The user dropdown is shared navbar furniture rather than any one page's concern,
+// so it wires itself up here. Both steps no-op on pages without a navbar.
+function initUserDropdown() {
+  initSignInSecurityLink();
+  initLanguageMenu();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initUserDropdown);
+} else {
+  initUserDropdown();
 }
 
 export function createMiniSearchInstance(fields, options = {}) {
@@ -745,51 +948,6 @@ export function makeActiveInNav(href) {
     link.classList.add("active");
     if (link.parentElement) link.parentElement.classList.add("active");
   }
-}
-
-export function updateNavbarUsername() {
-  const navbarUsername = document.getElementById("navbar-username");
-  if (navbarUsername) {
-    navbarUsername.innerText = localStorage.getItem("username");
-  }
-}
-
-// The "Global" branch is the organisation-wide settings context; wherever its raw
-// name surfaces in the switcher, show the friendlier "Global Settings" instead.
-function friendlyContextName(name) {
-  return name === "Global" ? gettext("Global Settings") : name;
-}
-
-export async function updateNavbarBranchName() {
-  const branchNameEl = document.getElementById("branch-name");
-  if (branchNameEl) {
-    const branchName = await getBranchName(selectedBranchID);
-    branchNameEl.innerText = branchName ? friendlyContextName(branchName) : "";
-  }
-}
-
-/**
- * The suborg-settings counterpart of updateNavbarBranchName(): that navbar names
- * the suborganisation rather than a branch, so it ships #suborg-name instead of
- * #branch-name. No friendlyContextName relabel is needed — these pages never run
- * in the "Global" suborg.
- *
- * Everything else about the suborg-settings navbar is server-rendered (the pages
- * ship one variant per settings area, and the {{url}} helper prefixes their links
- * like on any other page); the label is the one thing the template can't know at
- * render time.
- *
- * @param {string|number} suborgId
- * @returns {Promise<string>} the suborg name, or "" if unavailable, so callers
- *   can reuse it for the page title.
- */
-export async function labelSuborgNameDisplay(suborgId) {
-  const suborgName = await getSubOrgName(suborgId);
-  if (suborgName) {
-    const el = document.getElementById("suborg-name");
-    if (el) el.innerText = suborgName;
-  }
-  return suborgName || "";
 }
 
 export function promptDelete(
@@ -1188,38 +1346,7 @@ export async function updateTagSearchSuggestions(
   suggestionContainer.classList.remove("d-none");
 }
 
-/**
- * Fetches organisation/suborg/branch name by id and returns the name string or null
- */
-const orgNameCache = new Map();
-
-export async function getOrgName(id) {
-  const identifier = id || window.ORG_NAME;
-  if (!identifier) {
-    return null;
-  }
-
-  if (orgNameCache.has(identifier)) {
-    return orgNameCache.get(identifier);
-  }
-
-  const encoded = encodeURIComponent(identifier);
-
-  try {
-    const result = await genericFetch(
-      `${BASE_URL}/api/organisations/${encoded}/name/`,
-      "GET",
-    );
-    const resolvedName = result?.name ?? null;
-    orgNameCache.set(identifier, resolvedName);
-    return resolvedName;
-  } catch (error) {
-    console.error("Failed to fetch organisation name", error);
-    orgNameCache.set(identifier, null);
-    return null;
-  }
-}
-
+/** Fetches a suborganisation's name by id, or null. */
 export async function getSubOrgName(id) {
   if (!id) return null;
   try {
@@ -1230,20 +1357,6 @@ export async function getSubOrgName(id) {
     return res?.name ?? null;
   } catch (err) {
     console.error("getSuborgName error:", err);
-    return null;
-  }
-}
-
-async function getBranchName(id) {
-  if (!id) return null;
-  try {
-    const res = await genericFetch(
-      `${BASE_URL}/api/branches/${id}/name/`,
-      "GET",
-    );
-    return res?.name ?? null;
-  } catch (err) {
-    console.error("getBranchName error:", err);
     return null;
   }
 }

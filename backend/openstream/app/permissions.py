@@ -1,5 +1,10 @@
 import secrets
 
+from django.conf import settings
+from django.core.exceptions import (
+    ImproperlyConfigured,
+    ValidationError as DjangoValidationError,
+)
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework.permissions import BasePermission
@@ -19,32 +24,18 @@ def user_is_super_admin(user):
     return OrganisationMembership.objects.filter(user=user, role="super_admin").exists()
 
 
-def user_is_org_admin(user):
-    return OrganisationMembership.objects.filter(user=user, role="org_admin").exists()
+def get_orgs_from_user(user):
+    """
+    Every organisation the user holds a membership in.
 
+    A user may be a member of more than one organisation, so this returns a
+    queryset rather than picking one arbitrarily.
 
-def has_sufficient_roles(user, roles=None):
-    """Return True if the user's primary membership matches any role in roles."""
-
-    if roles is None:
-        roles = ["org_admin", "suborg_admin"]
-
-    membership = OrganisationMembership.objects.filter(user=user).first()
-    return bool(membership and membership.role in roles)
-
-
-def user_is_org_admin_or_super_admin(user):
-    """Check if user is either org_admin or super_admin"""
-    return OrganisationMembership.objects.filter(
-        user=user, role__in=["org_admin", "super_admin"]
-    ).exists()
-
-
-def get_org_from_user(user):
-    membership = OrganisationMembership.objects.filter(user=user).first()
-    if membership:
-        return membership.organisation
-    return None
+    Reading `organisation` alone is sufficient: OrganisationMembership.save()
+    runs full_clean(), which requires an organisation on every role except
+    super_admin, so suborg- and branch-scoped rows carry it too.
+    """
+    return Organisation.objects.filter(memberships__user=user).distinct()
 
 
 def user_is_admin_in_org(user, org):
@@ -76,6 +67,60 @@ def user_can_manage_suborg(user, suborg):
         return True
 
     return False
+
+
+def user_can_access_suborg(user, suborg):
+    """
+    Returns True if 'user' holds a membership at or under the suborganisation.
+
+    The suborg-level analogue of user_can_access_branch, and wider than
+    user_can_manage_suborg: on top of super_admin, org_admin and suborg_admin it
+    admits branch-scoped members (branch_admin, employee) of any branch in the
+    suborganisation. Its caller today is template reads — branch members build
+    content from the suborg's templates — but the rule itself is about scope,
+    not about templates.
+    """
+    if user_can_manage_suborg(user, suborg):
+        return True
+
+    return OrganisationMembership.objects.filter(
+        user=user, branch__suborganisation=suborg
+    ).exists()
+
+
+def user_can_read_org_templates(user, org):
+    """
+    Returns True if 'user' may read the organisation's org-level templates.
+
+    Writing them is org_admin-only (see user_is_admin_in_org); reading is one
+    step wider, because a suborg_admin builds the suborg's templates from the
+    org's templates and browses them as parents. Branch-scoped members are not
+    admitted: they work from their suborg's templates, never from the org's
+    (see user_can_access_suborg).
+    """
+    if user_is_admin_in_org(user, org):
+        return True
+
+    return OrganisationMembership.objects.filter(
+        user=user, suborganisation__organisation=org, role="suborg_admin"
+    ).exists()
+
+
+def user_can_read_template(user, template):
+    """
+    Returns True if 'user' may read `template`, whichever scope it belongs to.
+
+    Both template routes take a bare SlideTemplate pk, so either can be handed a
+    row of either scope — the org-scope detail route is what the editor's
+    template picker previews suborg rows through. The rule therefore follows the
+    row, not the URL: suborg rows are readable by that suborg
+    (user_can_access_suborg), org-level ones by the org's and its suborgs'
+    admins (user_can_read_org_templates).
+    """
+    if template.suborganisation:
+        return user_can_access_suborg(user, template.suborganisation)
+
+    return user_can_read_org_templates(user, template.organisation)
 
 
 def get_suborg_from_request(request):
@@ -182,29 +227,88 @@ def get_branch_from_request(request):
 
 def check_api_access(user, api_name):
     """
-    Check if user's organisation has access to the specified API.
+    Check if any organisation the user belongs to has access to the specified API.
     Returns True if access is granted, False otherwise.
+
+    The integration endpoints guarded by this check are not org-scoped — they
+    return the whole third-party dataset — so a user is entitled to the
+    integration if any of their organisations has it enabled.
 
     Args:
         user: The user making the request
-        api_name: The API name to check (e.g., 'winkas', 'kmd', 'speedadmin')
+        api_name: The API name to check (e.g., 'winkas', 'kmd')
 
     Returns:
         bool: True if access is granted, False otherwise
     """
+    # The integration views are AllowAny, so unauthenticated requests reach
+    # this with an AnonymousUser, which cannot be used in a membership lookup.
+    if not (user and user.is_authenticated):
+        return False
+
     # Super admin always has access
     if user_is_super_admin(user):
         return True
 
-    # Get user's organisation
-    org = get_org_from_user(user)
-    if not org:
-        return False
-
-    # Check if organisation has active access to the API
     return OrganisationAPIAccess.objects.filter(
-        organisation=org, api_name=api_name, is_active=True
+        organisation__in=get_orgs_from_user(user),
+        api_name=api_name,
+        is_active=True,
     ).exists()
+
+
+INTEGRATION_DISPLAY_NAMES = {
+    "kmd": "KMD",
+    "winkas": "WinKAS",
+}
+
+
+def authorise_integration_request(request, api_name):
+    """
+    Authorise a request for the third-party integration `api_name`.
+
+    Accepts either a branch-scoped X-API-KEY (used by the slideshow players,
+    which have no user) or an authenticated user. Either way access requires an
+    active OrganisationAPIAccess row for the resolved organisation.
+
+    Args:
+        request: The DRF request object
+        api_name: The API name to check (e.g. 'winkas', 'kmd')
+
+    Returns:
+        Response or None: an error Response if access is denied, None if allowed
+    """
+    label = INTEGRATION_DISPLAY_NAMES.get(api_name, api_name)
+    no_access = Response(
+        {"error": f"Your organisation does not have access to {label} API"},
+        status=403,
+    )
+
+    api_key_value = request.headers.get("X-API-KEY")
+    if api_key_value:
+        invalid_key = Response({"error": "Invalid or inactive API key."}, status=403)
+        try:
+            key_obj = SlideshowPlayerAPIKey.objects.filter(
+                key=api_key_value, is_active=True
+            ).first()
+        except (DjangoValidationError, ValueError):
+            # `key` is a UUIDField, so a malformed header can never match.
+            return invalid_key
+        if not key_obj:
+            return invalid_key
+
+        # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch)
+        org = key_obj.branch.suborganisation.organisation
+        if not OrganisationAPIAccess.objects.filter(
+            organisation=org, api_name=api_name, is_active=True
+        ).exists():
+            return no_access
+        return None
+
+    if not check_api_access(request.user, api_name):
+        return no_access
+
+    return None
 
 
 def get_organisation_from_identifier(identifier):
@@ -244,6 +348,26 @@ def get_organisation_from_identifier(identifier):
             continue
 
     return None
+
+
+def branch_organisation_id(obj):
+    """The organisation id that owns a branch-scoped row, or None.
+
+    Content (Slideshow, SlideshowPlaylist) and containers (DisplayWebsiteGroup)
+    are all owned at the branch level; the organisation is
+    branch.suborganisation.organisation. A Branch may be passed directly. This
+    is the tenant key used to check that a referenced slideshow/playlist belongs
+    to the same organisation as the group/branch being written to -- the scope
+    the scheduling/emergency/display-group serializers' slideshow_id/playlist_id
+    querysets (Slideshow.objects.all()) do not enforce on their own.
+
+    None is returned when the organisation cannot be resolved (e.g. a branchless
+    row); callers treat that as "not the same organisation" and reject, since an
+    unownable row must not be attachable across a tenant boundary.
+    """
+    branch = obj if isinstance(obj, Branch) else getattr(obj, "branch", None)
+    suborg = getattr(branch, "suborganisation", None)
+    return getattr(suborg, "organisation_id", None)
 
 
 def user_belongs_to_organisation(user, organisation):
@@ -286,13 +410,8 @@ def validate_api_key_for_branch(api_key_value, branch):
     if not key_obj:
         return False, Response({"detail": "Invalid or inactive API key."}, status=403)
 
-    if not key_obj.branch:
-        return False, Response(
-            {"detail": "API key must be bound to a branch."},
-            status=403,
-        )
-
-    if key_obj.branch and key_obj.branch != branch:
+    # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch)
+    if key_obj.branch != branch:
         return False, Response(
             {"detail": "API key not valid for this branch."}, status=403
         )
@@ -378,148 +497,6 @@ def handle_branch_request(request_func):
 ###############################################################################
 
 
-class IsSuperAdmin(BasePermission):
-    """
-    Permission class that allows only super admins.
-    """
-
-    def has_permission(self, request, view):
-        return (
-            request.user
-            and request.user.is_authenticated
-            and user_is_super_admin(request.user)
-        )
-
-
-class IsOrgAdmin(BasePermission):
-    """
-    Permission class that allows org admins for a specific organisation.
-    Expects the view to provide 'get_organisation()' method or 'organisation' in view kwargs.
-    """
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        # Allow super admins
-        if user_is_super_admin(request.user):
-            return True
-
-        # Try to get organisation from view
-        organisation = self._get_organisation(request, view)
-        if not organisation:
-            return False
-
-        return OrganisationMembership.objects.filter(
-            user=request.user, organisation=organisation, role="org_admin"
-        ).exists()
-
-    def _get_organisation(self, request, view):
-        """Helper to extract organisation from various sources."""
-        # Check if view has get_organisation method
-        if hasattr(view, "get_organisation"):
-            return view.get_organisation()
-
-        # Check query params or request data for org_id/organisation_id
-        org_identifier = (
-            request.query_params.get("org_id")
-            or request.query_params.get("organisation_id")
-            or request.data.get("org_id")
-            or request.data.get("organisation_id")
-        )
-
-        if org_identifier:
-            return get_organisation_from_identifier(org_identifier)
-
-        return None
-
-
-class IsOrgAdminOrSuperAdmin(BasePermission):
-    """
-    Permission class that allows org admins or super admins for a specific organisation.
-    """
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        # Check if user is org_admin in any organisation
-        return OrganisationMembership.objects.filter(
-            user=request.user, role="org_admin"
-        ).exists()
-
-
-class CanManageSubOrg(BasePermission):
-    """
-    Permission class that checks if user can manage a specific sub-organisation.
-    User must be org_admin for the parent organisation, suborg_admin for the suborg, or super_admin.
-    """
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        suborg = self._get_suborg(request, view)
-        if not suborg:
-            return False
-
-        return user_can_manage_suborg(request.user, suborg)
-
-    def has_object_permission(self, request, view, obj):
-        """Check permission for a specific SubOrganisation object."""
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        # obj should be a SubOrganisation
-        if isinstance(obj, SubOrganisation):
-            return user_can_manage_suborg(request.user, obj)
-
-        # If obj has a suborganisation attribute (like Branch)
-        if hasattr(obj, "suborganisation"):
-            return user_can_manage_suborg(request.user, obj.suborganisation)
-
-        return False
-
-    def _get_suborg(self, request, view):
-        """Helper to extract suborg from various sources."""
-        if hasattr(view, "get_suborg"):
-            return view.get_suborg()
-
-        # Check for suborg_id in various places
-        suborg_id = (
-            request.query_params.get("suborg_id")
-            or request.data.get("suborg_id")
-            or view.kwargs.get("suborg_id")
-        )
-
-        if suborg_id:
-            try:
-                return SubOrganisation.objects.get(id=suborg_id)
-            except SubOrganisation.DoesNotExist:
-                return None
-
-        # Check for pk if this is a detail view on SubOrganisation
-        pk = view.kwargs.get("pk")
-        if pk and hasattr(view, "get_object"):
-            try:
-                obj = view.get_object()
-                if isinstance(obj, SubOrganisation):
-                    return obj
-            except Exception:
-                pass
-
-        return None
-
-
 class CanAccessBranch(BasePermission):
     """
     Permission class that checks if user can access a specific branch.
@@ -595,128 +572,64 @@ class CanAccessBranch(BasePermission):
         return None
 
 
-class CanManageBranch(BasePermission):
+class HasServiceKey(BasePermission):
     """
-    Permission class that checks if user can manage a branch (higher privilege than access).
-    User must be org_admin, suborg_admin for the parent suborg, or super_admin.
+    Base for the service-to-service permissions.
+
+    A subclass names the header it reads and the setting holding the secret it
+    must match; the comparison itself is the same either way. An unset secret
+    fails closed rather than admitting every request.
     """
+
+    header = None
+    setting_name = None
+
+    def __init_subclass__(cls, **kwargs):
+        # Checked once at import, not on every request through every permission.
+        # A subclass that forgot one of these is a coding error, and letting
+        # getattr(settings, None) surface as a TypeError from inside a permission
+        # check points nowhere near the mistake.
+        super().__init_subclass__(**kwargs)
+
+        if not cls.header or not cls.setting_name:
+            raise ImproperlyConfigured(
+                f"{cls.__name__} must set both header and setting_name."
+            )
 
     def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        branch = self._get_branch(request, view)
-        if not branch:
-            return False
-
-        return user_can_manage_suborg(request.user, branch.suborganisation)
-
-    def has_object_permission(self, request, view, obj):
-        """Check permission for a specific Branch object."""
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        if isinstance(obj, Branch):
-            return user_can_manage_suborg(request.user, obj.suborganisation)
-
-        if hasattr(obj, "branch"):
-            return user_can_manage_suborg(request.user, obj.branch.suborganisation)
-
-        return False
-
-    def _get_branch(self, request, view):
-        """Helper to extract branch from various sources."""
-        if hasattr(view, "get_branch"):
-            return view.get_branch()
-
-        branch_id = (
-            request.query_params.get("branch_id")
-            or request.data.get("branch_id")
-            or view.kwargs.get("branch_id")
-        )
-
-        if branch_id:
-            try:
-                return Branch.objects.get(id=branch_id)
-            except Branch.DoesNotExist:
-                return None
-
-        pk = view.kwargs.get("pk")
-        if pk and hasattr(view, "get_object"):
-            try:
-                obj = view.get_object()
-                if isinstance(obj, Branch):
-                    return obj
-                if hasattr(obj, "branch"):
-                    return obj.branch
-            except Exception:
-                pass
-
-        return None
-
-
-class BelongsToOrganisation(BasePermission):
-    """
-    Permission class that checks if user belongs to a specific organisation.
-    """
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        organisation = self._get_organisation(request, view)
-        if not organisation:
-            return False
-
-        return user_belongs_to_organisation(request.user, organisation)
-
-    def _get_organisation(self, request, view):
-        """Helper to extract organisation from various sources."""
-        if hasattr(view, "get_organisation"):
-            return view.get_organisation()
-
-        org_identifier = (
-            request.query_params.get("org_id")
-            or request.query_params.get("organisation_id")
-            or request.data.get("org_id")
-            or request.data.get("organisation_id")
-            or view.kwargs.get("identifier")
-        )
-
-        if org_identifier:
-            return get_organisation_from_identifier(org_identifier)
-
-        return None
-
-
-class HasCollabServerKey(BasePermission):
-    """
-    Service-to-service permission for the collab-server sidecar.
-
-    Grants access when the request carries the shared secret in the
-    `X-COLLAB-KEY` header matching settings.COLLAB_SERVER_API_KEY. Used by
-    the sidecar's write-back / seed endpoints, which act on behalf of the
-    collaborative session rather than an individual authenticated user.
-    """
-
-    def has_permission(self, request, view):
-        from django.conf import settings
-
-        expected = settings.COLLAB_SERVER_API_KEY
-        provided = request.headers.get("X-COLLAB-KEY")
+        expected = getattr(settings, self.setting_name)
+        provided = request.headers.get(self.header)
         if not expected or not provided:
             return False
         # Constant-time compare to avoid leaking the key via timing.
         return secrets.compare_digest(str(provided), str(expected))
+
+
+class HasCollabServerKey(HasServiceKey):
+    """
+    Service-to-service permission for the collab-server sidecar.
+
+    Used by the sidecar's write-back / seed endpoints, which act on behalf of
+    the collaborative session rather than an individual authenticated user.
+    """
+
+    header = "X-COLLAB-KEY"
+    setting_name = "COLLAB_SERVER_API_KEY"
+
+
+class HasFrontendServerKey(HasServiceKey):
+    """
+    Service-to-service permission for the frontend's Express render path.
+
+    Used by the endpoints server-side rendering reads before a page is sent:
+    what they return belongs to the organisation in the URL rather than to
+    whoever is looking at it, so the renderer authenticates as itself rather
+    than borrowing the caller's token. frontend/README.md ("Server-side data")
+    is where that trade-off is argued out.
+    """
+
+    header = "X-FRONTEND-KEY"
+    setting_name = "FRONTEND_SERVER_API_KEY"
 
 
 class HasAPIKeyOrIsAuthenticated(BasePermission):
@@ -741,62 +654,6 @@ class HasAPIKeyOrIsAuthenticated(BasePermission):
 
         # Fall back to user authentication
         return request.user and request.user.is_authenticated
-
-
-class HasBranchAPIKeyOrCanAccessBranch(BasePermission):
-    """
-    Permission class that allows access via branch-specific API key or if user can access the branch.
-    """
-
-    def has_permission(self, request, view):
-        # Check for API key authentication
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            try:
-                api_key_obj = SlideshowPlayerAPIKey.objects.get(
-                    key=api_key_value, is_active=True
-                )
-                request.api_key_obj = api_key_obj
-
-                # If API key has a branch, verify it matches the requested branch
-                if hasattr(api_key_obj, "branch"):
-                    branch = self._get_branch(request, view)
-                    if branch and api_key_obj.branch.id != branch.id:
-                        return False
-
-                return True
-            except SlideshowPlayerAPIKey.DoesNotExist:
-                pass
-
-        # Fall back to user authentication and branch access check
-        if not (request.user and request.user.is_authenticated):
-            return False
-
-        if user_is_super_admin(request.user):
-            return True
-
-        branch = self._get_branch(request, view)
-        if not branch:
-            return False
-
-        return user_can_access_branch(request.user, branch)
-
-    def _get_branch(self, request, view):
-        """Helper to extract branch from various sources."""
-        if hasattr(view, "get_branch"):
-            return view.get_branch()
-
-        branch_id = request.query_params.get("branch_id") or request.data.get(
-            "branch_id"
-        )
-
-        if branch_id:
-            try:
-                return Branch.objects.get(id=branch_id)
-            except Branch.DoesNotExist:
-                return None
-
-        return None
 
 
 class CanManageBranchAPIKey(BasePermission):

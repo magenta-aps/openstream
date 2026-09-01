@@ -1,3 +1,6 @@
+@use "colors" as *;
+@use "font-sizes" as *;
+
 .navbar {
   background-color: $secondary !important;
   height: 3.5rem;

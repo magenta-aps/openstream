@@ -5,42 +5,6 @@
     "de": "Zurück",
     "no": "Gå tilbake"
   },
-  "Update User Information": {
-    "da": "Opdater Brugerinformation",
-    "sv": "Uppdatera användarinformation",
-    "de": "Benutzerinformationen aktualisieren",
-    "no": "Oppdater brukerinformasjon"
-  },
-  "Username:": {
-    "da": "Brugernavn:",
-    "sv": "Användarnamn:",
-    "de": "Benutzername:",
-    "no": "Brukernavn:"
-  },
-  "Email:": {
-    "da": "E-mail:",
-    "sv": "E-post:",
-    "de": "E-Mail:",
-    "no": "E-post:"
-  },
-  "First Name:": {
-    "da": "Fornavn:",
-    "sv": "Förnamn:",
-    "de": "Vorname:",
-    "no": "Fornavn:"
-  },
-  "Last Name:": {
-    "da": "Efternavn:",
-    "sv": "Efternamn:",
-    "de": "Nachname:",
-    "no": "Etternavn:"
-  },
-  "Language Preference:": {
-    "da": "Sprogpræference:",
-    "sv": "Språkpreferens:",
-    "de": "Sprachpräferenz:",
-    "no": "Språkpreferanse:"
-  },
   "Dansk": {
     "da": "Dansk",
     "sv": "Danska",
@@ -64,30 +28,6 @@
     "sv": "Spara ändringar",
     "de": "Änderungen speichern",
     "no": "Lagre endringer"
-  },
-  "Change Password": {
-    "da": "Skift Adgangskode",
-    "sv": "Ändra lösenord",
-    "de": "Passwort ändern",
-    "no": "Endre passord"
-  },
-  "Old Password:": {
-    "da": "Gammel Adgangskode:",
-    "sv": "Gammalt lösenord:",
-    "de": "Altes Passwort:",
-    "no": "Gammelt passord:"
-  },
-  "New Password:": {
-    "da": "Ny Adgangskode:",
-    "sv": "Nytt lösenord:",
-    "de": "Neues Passwort:",
-    "no": "Nytt passord:"
-  },
-  "Confirm New Password:": {
-    "da": "Bekræft Ny Adgangskode:",
-    "sv": "Bekräfta nytt lösenord:",
-    "de": "Neues Passwort bestätigen:",
-    "no": "Bekreft nytt passord:"
   },
   "Add Playlist": {
     "da": "Tilføj Afspilningsliste",
@@ -220,12 +160,6 @@
     "sv": "Hantera användare",
     "de": "Benutzer verwalten",
     "no": "Administrer brukere"
-  },
-  "Add User": {
-    "da": "Tilføj Bruger",
-    "sv": "Lägg till användare",
-    "de": "Benutzer hinzufügen",
-    "no": "Legg til bruker"
   },
   "Manage Existing Users": {
     "da": "Administrer Eksisterende Brugere",
@@ -713,12 +647,6 @@
     "de": "Alle auswählen",
     "no": "Velg alle"
   },
-  "User Settings": {
-    "da": "Brugerindstillinger",
-    "sv": "Användarinställningar",
-    "de": "Benutzereinstellungen",
-    "no": "Brukerinnstillinger"
-  },
   "Change Organisation": {
     "da": "Skift Organisation",
     "sv": "Byt organisation",
@@ -796,60 +724,6 @@
     "sv": "Lägg till Slide",
     "de": "Folie hinzufügen",
     "no": "Legg til slide"
-  },
-  "Error fetching user data:": {
-    "da": "Fejl ved hentning af brugerdata:",
-    "sv": "Fel vid hämtning av användardata:",
-    "de": "Fehler beim Abrufen der Benutzerdaten:",
-    "no": "Feil ved henting av brukerdata:"
-  },
-  "An error occurred while fetching user data.": {
-    "da": "En fejl opstod under hentning af brugerdata.",
-    "sv": "Ett fel uppstod vid hämtning av användardata.",
-    "de": "Beim Abrufen der Benutzerdaten ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved henting av brukerdata."
-  },
-  "User information updated successfully!": {
-    "da": "Brugerinformation opdateret succesfuldt!",
-    "sv": "Användarinformation uppdaterades!",
-    "de": "Benutzerinformationen erfolgreich aktualisiert!",
-    "no": "Brukerinformasjon oppdatert!"
-  },
-  "Error updating user info:": {
-    "da": "Fejl ved opdatering af brugerinfo:",
-    "sv": "Fel vid uppdatering av användarinfo:",
-    "de": "Fehler beim Aktualisieren der Benutzerinformationen:",
-    "no": "Feil ved oppdatering av brukerinformasjon:"
-  },
-  "An error occurred while updating user information.": {
-    "da": "En fejl opstod under opdatering af brugerinformation.",
-    "sv": "Ett fel uppstod vid uppdatering av användarinformation.",
-    "de": "Beim Aktualisieren der Benutzerinformationen ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved oppdatering av brukerinformasjon."
-  },
-  "New passwords do not match.": {
-    "da": "Nye adgangskoder matcher ikke.",
-    "sv": "De nya lösenorden stämmer inte överens.",
-    "de": "Neue Passwörter stimmen nicht überein.",
-    "no": "De nye passordene stemmer ikke overens."
-  },
-  "Password changed successfully!": {
-    "da": "Adgangskode ændret succesfuldt!",
-    "sv": "Lösenordet ändrades!",
-    "de": "Passwort erfolgreich geändert!",
-    "no": "Passordet ble endret!"
-  },
-  "Error changing password:": {
-    "da": "Fejl ved ændring af adgangskode:",
-    "sv": "Fel vid ändring av lösenord:",
-    "de": "Fehler beim Ändern des Passworts:",
-    "no": "Feil ved endring av passord:"
-  },
-  "An error occurred while changing password.": {
-    "da": "En fejl opstod under ændring af adgangskode.",
-    "sv": "Ett fel uppstod vid ändring av lösenord.",
-    "de": "Beim Ändern des Passworts ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved endring av passord."
   },
   "Failed to fetch slideshow playlists.": {
     "da": "Kunne ikke hente slideshow afspilningslister.",
@@ -964,12 +838,6 @@
     "sv": "Det gick inte att lägga till Slideshow.",
     "de": "Diashow konnte nicht hinzugefügt werden.",
     "no": "Kunne ikke legge til Slideshow."
-  },
-  "Unexpected response format: ": {
-    "da": "Uventet svar format: ",
-    "sv": "Oväntat svarsformat: ",
-    "de": "Unerwartetes Antwortformat: ",
-    "no": "Uventet svarformat: "
   },
   "Error creating suborg: ": {
     "da": "Fejl ved oprettelse af underorganisation: ",
@@ -1103,12 +971,6 @@
     "de": "Keine Niederlassungen gefunden.",
     "no": "Ingen avdelinger funnet."
   },
-  "Error creating user: ": {
-    "da": "Fejl ved oprettelse af bruger: ",
-    "sv": "Fel vid skapande av användare: ",
-    "de": "Fehler beim Erstellen des Benutzers: ",
-    "no": "Feil ved oppretting av bruker: "
-  },
   "Error creating membership: ": {
     "da": "Fejl ved oprettelse af medlemskab: ",
     "sv": "Fel vid skapande av medlemskap: ",
@@ -1156,18 +1018,6 @@
     "sv": "Avdelningen uppdaterades!",
     "de": "Niederlassung erfolgreich aktualisiert!",
     "no": "Avdeling oppdatert!"
-  },
-  "Please fill out all required fields.": {
-    "da": "Udfyld alle påkrævede felter.",
-    "sv": "Fyll i alla obligatoriska fält.",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus.",
-    "no": "Fyll ut alle obligatoriske felt."
-  },
-  "User created successfully!": {
-    "da": "Bruger oprettet succesfuldt!",
-    "sv": "Användaren skapades!",
-    "de": "Benutzer erfolgreich erstellt!",
-    "no": "Bruker opprettet!"
   },
   "No user selected.": {
     "da": "Ingen bruger valgt.",
@@ -2105,53 +1955,17 @@
     "de": "Organisationsadministrator",
     "no": "Organisasjonsadministrator"
   },
-  "Suborganisation Admin": {
-    "da": "Underorganisation Admin",
-    "sv": "Underorganisationsadmin",
-    "de": "Unterorganisationsadministrator",
-    "no": "Underorganisasjonsadministrator"
-  },
   "Suborganisation": {
     "da": "Underorganisation",
     "sv": "Underorganisation",
     "de": "Unterorganisation",
     "no": "Underorganisasjon"
   },
-  "Select Branch": {
-    "da": "Vælg Afdeling",
-    "sv": "Välj avdelning",
-    "de": "Niederlassung auswählen",
-    "no": "Velg avdeling"
-  },
-  "First Name": {
-    "da": "Fornavn",
-    "sv": "Förnamn",
-    "de": "Vorname",
-    "no": "Fornavn"
-  },
-  "Last Name": {
-    "da": "Efternavn",
-    "sv": "Efternamn",
-    "de": "Nachname",
-    "no": "Etternavn"
-  },
-  "Password": {
-    "da": "Adgangskode",
-    "sv": "Lösenord",
-    "de": "Passwort",
-    "no": "Passord"
-  },
   "Language": {
     "da": "Sprog",
     "sv": "Språk",
     "de": "Sprache",
     "no": "Språk"
-  },
-  "Create User": {
-    "da": "Opret Bruger",
-    "sv": "Skapa användare",
-    "de": "Benutzer erstellen",
-    "no": "Opprett bruker"
   },
   "New Name": {
     "da": "Nyt Navn",
@@ -2812,48 +2626,6 @@
     "sv": "Om denna widget:",
     "de": "Über dieses Widget:",
     "no": "Om denne widgeten:"
-  },
-  "Displays the daily schedule for a selected school from Speed Admin, showing courses, rooms, times, and teachers.": {
-    "da": "Viser den daglige plan for en valgt skole fra Speed Admin og viser fag, lokaler, tidspunkter og lærere.",
-    "sv": "Visar det dagliga schemat för en vald skola från Speed Admin, med kurser, rum, tider och lärare.",
-    "de": "Zeigt den Tagesplan einer ausgewählten Schule aus Speed Admin an, einschließlich Kurse, Räume, Zeiten und Lehrer.",
-    "no": "Viser den daglige timeplanen for en valgt skole fra Speed Admin, med kurs, rom, tider og lærere."
-  },
-  "Select School": {
-    "da": "Vælg skole",
-    "sv": "Välj skola",
-    "de": "Schule auswählen",
-    "no": "Velg skole"
-  },
-  "Displayed Information": {
-    "da": "Viste oplysninger",
-    "sv": "Visad information",
-    "de": "Angezeigte Informationen",
-    "no": "Vist informasjon"
-  },
-  "Course Titles": {
-    "da": "Fagtitler",
-    "sv": "Kurstitlar",
-    "de": "Kurstitel",
-    "no": "Kurstitler"
-  },
-  "Room Assignments": {
-    "da": "Lokaletildelinger",
-    "sv": "Rumstilldelningar",
-    "de": "Raumzuweisungen",
-    "no": "Romtildelinger"
-  },
-  "Start & End Times": {
-    "da": "Start- og sluttider",
-    "sv": "Start- och sluttider",
-    "de": "Start- & Endzeiten",
-    "no": "Start- og sluttider"
-  },
-  "Teacher Information": {
-    "da": "Læreroplysninger",
-    "sv": "Lärarinformation",
-    "de": "Lehrerinformationen",
-    "no": "Lærerinformasjon"
   },
   "This element displays the live frontdesk queue for LTK Borgerservice, helping customers see current wait times and queue status.": {
     "da": "Dette element viser live frontdesk-køen for LTK Borgerservice, og hjælper kunder med at se aktuelle ventetider og køstatus.",
@@ -4205,12 +3977,6 @@
     "de": "Warnung",
     "no": "Advarsel"
   },
-  "Add New User": {
-    "da": "Tilføj Ny Bruger",
-    "sv": "Lägg till ny användare",
-    "de": "Neuen Benutzer hinzufügen",
-    "no": "Legg til ny bruker"
-  },
   "Add New Suborganisation": {
     "da": "Tilføj Ny Underorganisation",
     "sv": "Lägg till ny underorganisation",
@@ -4294,12 +4060,6 @@
     "sv": "WinKAS Booknings-Slide",
     "de": "WinKAS-Buchungen-Folie",
     "no": "WinKAS Bookings Slide"
-  },
-  "Speed Admin Schedule Slide": {
-    "da": "Speed Admin Schedule Slide",
-    "sv": "Speed Admin Schema-Slide",
-    "de": "Speed Admin Stundenplanfolie",
-    "no": "Speed Admin Schedule Slide"
   },
   "News Ticker Widget": {
     "da": "Nyhedsticker Widget",
@@ -4390,18 +4150,6 @@
     "sv": "Globala inställningar",
     "de": "Globale Einstellungen",
     "no": "Globale innstillinger"
-  },
-  "Danish": {
-    "da": "Dansk",
-    "sv": "Danska",
-    "de": "Dänisch",
-    "no": "Dansk"
-  },
-  "Swedish": {
-    "da": "Svensk",
-    "sv": "Svenska",
-    "de": "Schwedisch",
-    "no": "Svensk"
   },
   "Suborganisation Name": {
     "da": "Underorganisationsnavn",
@@ -4751,12 +4499,6 @@
     "de": "Seitenverhältnis:",
     "no": "Størrelsesforhold:"
   },
-  "Reset Password": {
-    "da": "Nulstil adgangskode",
-    "sv": "Återställ lösenord",
-    "de": "Passwort zurücksetzen",
-    "no": "Tilbakestill passord"
-  },
   "Reorder": {
     "da": "Omarranger",
     "sv": "Ordna om",
@@ -4840,42 +4582,6 @@
     "sv": "Användaren togs bort från organisationen!",
     "de": "Benutzer erfolgreich aus der Organisation entfernt!",
     "no": "Brukeren ble fjernet fra organisasjonen!"
-  },
-  "Both password fields are required.": {
-    "da": "Begge adgangskodefelter er påkrævet.",
-    "sv": "Båda lösenordsfälten krävs.",
-    "de": "Beide Passwortfelder sind erforderlich.",
-    "no": "Begge passordfeltene er påkrevd."
-  },
-  "The passwords do not match. Please try again.": {
-    "da": "Adgangskoderne matcher ikke. Prøv igen.",
-    "sv": "Lösenorden stämmer inte överens. Försök igen.",
-    "de": "Die Passwörter stimmen nicht überein. Bitte versuchen Sie es erneut.",
-    "no": "Passordene stemmer ikke overens. Prøv igjen."
-  },
-  "Password must be at least 8 characters long.": {
-    "da": "Adgangskoden skal være mindst 8 tegn lang.",
-    "sv": "Lösenordet måste vara minst 8 tecken långt.",
-    "de": "Das Passwort muss mindestens 8 Zeichen lang sein.",
-    "no": "Passordet må være minst 8 tegn langt."
-  },
-  "Unable to reset password. Please try again.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen."
-  },
-  "Your password has been updated. Redirecting to sign in...": {
-    "da": "Din adgangskode er opdateret. Omdirigerer til log ind...",
-    "sv": "Ditt lösenord har uppdaterats. Omdirigerar till inloggning...",
-    "de": "Ihr Passwort wurde aktualisiert. Weiterleitung zur Anmeldung...",
-    "no": "Passordet ditt er oppdatert. Omdirigerer til innlogging..."
-  },
-  "Unable to reset password. Please try again later.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen senere.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen senare.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es später erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen senere."
   },
   "Default (16:9)": {
     "da": "Standard (16:9)",
@@ -6317,12 +6023,6 @@
     "de": "Das ausgewählte Bild konnte nicht gelesen werden.",
     "no": "Kan ikke lese det valgte bildet."
   },
-  "Unable to resolve organisation identifier for membership creation.": {
-    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab.",
-    "sv": "Kan inte lösa organisations-ID för skapande av medlemskap.",
-    "de": "Organisationskennung für die Mitgliedschaftserstellung konnte nicht aufgelöst werden.",
-    "no": "Kan ikke behandle organisasjons-ID for opprettelse av medlemskap."
-  },
   "Unexpected error": {
     "da": "Uventet fejl",
     "sv": "Oväntat fel",
@@ -6497,12 +6197,6 @@
     "de": "Text kursiv machen",
     "no": "Gjør tekst kursiv"
   },
-  "Please fill out all required fields": {
-    "da": "Udfyld venligst alle påkrævede felter",
-    "sv": "Fyll i alla obligatoriska fält",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus",
-    "no": "Fyll ut alle påkrevde felt"
-  },
   "Start Date & Time": {
     "da": "Startdato & Tid",
     "sv": "Startdatum & tid",
@@ -6635,12 +6329,6 @@
     "de": "Element sperren, um Verschieben und Größenänderung zu verhindern, wenn die Vorlage verwendet wird",
     "no": "Lås element for å hindre bevegelse og størrelsesjustering når malen brukes"
   },
-  "Missing or invalid password reset token. Please request a new reset link.": {
-    "da": "Manglende eller ugyldig nulstillingstoken. Anmod om et nyt nulstillingslink.",
-    "sv": "Token för lösenordsåterställning saknas eller är ogiltig. Begär en ny återställningslänk.",
-    "de": "Fehlender oder ungültiger Passwort-Reset-Token. Bitte fordern Sie einen neuen Reset-Link an.",
-    "no": "Manglende eller ugyldig token for tilbakestilling av passord. Be om en ny tilbakestillingslenke."
-  },
   "No content found. Use the 'Add Content' button to the left": {
     "da": "Intet indhold fundet. Brug knappen 'Tilføj indhold' til venstre",
     "sv": "Inget innehåll hittades. Använd knappen 'Lägg till innehåll' till vänster",
@@ -6664,12 +6352,6 @@
     "sv": "Inga Slideshows matchar din sökning",
     "de": "Keine Diashows entsprechen Ihrer Suche",
     "no": "Ingen Slideshows samsvarer med søket ditt"
-  },
-  "Please fill in all required fields (Username, Email, First Name, Last Name).": {
-    "da": "Udfyld alle påkrævede felter (brugernavn, e-mail, fornavn, efternavn).",
-    "sv": "Fyll i alla obligatoriska fält (Användarnamn, E-post, Förnamn, Efternamn).",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus (Benutzername, E-Mail, Vorname, Nachname).",
-    "no": "Fyll ut alle påkrevde felt (Brukernavn, E-post, Fornavn, Etternavn)."
   },
   "Prevent users from modifying this element's position, size, and other settings when using this template": {
     "da": "Forhindre brugere i at ændre dette elements position, størrelse og andre indstillinger, når skabelonen bruges",
@@ -7018,12 +6700,6 @@
     "sv": "Nyhetsrullare",
     "de": "Nachrichtenticker",
     "no": "Nyhetsrullefelt"
-  },
-  "Speed Admin": {
-    "da": "Speed Admin",
-    "sv": "Speed Admin",
-    "de": "Speed Admin",
-    "no": "Speed Admin"
   },
   "Widgets": {
     "da": "Widgets",
@@ -8404,5 +8080,119 @@
     "sv": "Bekräfta borttagning av spellista",
     "de": "Löschen der Wiedergabeliste bestätigen",
     "no": "Bekreft sletting av spilleliste"
+  },
+  "Sign-in & security": {
+    "da": "Login & sikkerhed",
+    "sv": "Inloggning & säkerhet",
+    "de": "Anmeldung & Sicherheit",
+    "no": "Pålogging & sikkerhet"
+  },
+  "An error occurred while changing language.": {
+    "da": "Der opstod en fejl under skift af sprog.",
+    "sv": "Ett fel uppstod när språket skulle ändras.",
+    "de": "Beim Ändern der Sprache ist ein Fehler aufgetreten.",
+    "no": "Det oppstod en feil under endring av språk."
+  },
+  "Continue?": {
+    "da": "Fortsæt?",
+    "sv": "Fortsätt?",
+    "de": "Fortfahren?",
+    "no": "Fortsett?"
+  },
+  "Only one emergency slideshow can be active on a display group at a time.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig."
+  },
+  "Activating this one will deactivate:": {
+    "da": "Aktivering af dette deaktiverer:",
+    "sv": "Om du aktiverar detta inaktiveras:",
+    "de": "Durch das Aktivieren wird deaktiviert:",
+    "no": "Aktivering av dette deaktiverer:"
+  },
+  "Deactivated the emergency slideshow that was already active:": {
+    "da": "Deaktiverede det nødsslideshow, der allerede var aktivt:",
+    "sv": "Inaktiverade det nöd-Slideshow som redan var aktivt:",
+    "de": "Die bereits aktive Notfall-Diashow wurde deaktiviert:",
+    "no": "Deaktiverte Nød-Slideshowet som allerede var aktivt:"
+  },
+  "Only one emergency slideshow can be active on a display group at a time. Activating one deactivates the emergency slideshow that is already active on the selected groups.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen. Når du aktiverer et nødsslideshow, deaktiveres det nødsslideshow, der allerede er aktivt på de valgte grupper.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget. När du aktiverar ett nöd-Slideshow inaktiveras det nöd-Slideshow som redan är aktivt på de valda grupperna.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein. Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf den ausgewählten Gruppen bereits aktiv ist.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig. Når du aktiverer et Nød-Slideshow, deaktiveres Nød-Slideshowet som allerede er aktivt på de valgte gruppene."
+  },
+  "Activating deactivates the emergency slideshow that is already active on the same display groups — including on any other groups it covered. No extra call is needed.": {
+    "da": "Aktivering deaktiverer det nødsslideshow, der allerede er aktivt på de samme skærmgrupper — også på alle andre grupper, det dækkede. Der kræves ikke et ekstra kald.",
+    "sv": "Aktivering inaktiverar det nöd-Slideshow som redan är aktivt på samma skärmgrupper — även på alla andra grupper som det omfattade. Inget extra anrop behövs.",
+    "de": "Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf denselben Anzeigegruppen bereits aktiv ist — auch auf allen anderen Gruppen, die sie umfasste. Ein zusätzlicher Aufruf ist nicht erforderlich.",
+    "no": "Aktivering deaktiverer Nød-Slideshowet som allerede er aktivt på de samme skjermgruppene — også på alle andre grupper det dekket. Det trengs ikke et ekstra kall."
+  },
+  "Disable All Emergencies": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfälle deaktivieren",
+    "no": "Deaktiver alle nødsituasjoner"
+  },
+  "Deactivate all emergency slideshows": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfall-Diashows deaktivieren",
+    "no": "Deaktiver alle Nød-Slideshow"
+  },
+  "Deactivate every active emergency slideshow in this branch?": {
+    "da": "Deaktivér alle aktive nødsslideshows i denne afdeling?",
+    "sv": "Inaktivera alla aktiva nöd-Slideshows i denna avdelning?",
+    "de": "Alle aktiven Notfall-Diashows in dieser Niederlassung deaktivieren?",
+    "no": "Deaktivere alle aktive Nød-Slideshow i denne avdelingen?"
+  },
+  "Emergency slideshows deactivated:": {
+    "da": "Nødsslideshows deaktiveret:",
+    "sv": "Nöd-Slideshows inaktiverade:",
+    "de": "Notfall-Diashows deaktiviert:",
+    "no": "Nød-Slideshow deaktivert:"
+  },
+  "No emergency slideshows are active": {
+    "da": "Der er ingen aktive nødsslideshows",
+    "sv": "Inga nöd-Slideshows är aktiva",
+    "de": "Es sind keine Notfall-Diashows aktiv",
+    "no": "Ingen Nød-Slideshow er aktive"
+  },
+  "The screens return to their normally scheduled content.": {
+    "da": "Skærmene vender tilbage til deres normalt planlagte indhold.",
+    "sv": "Skärmarna återgår till sitt normalt schemalagda innehåll.",
+    "de": "Die Bildschirme kehren zu ihren regulär geplanten Inhalten zurück.",
+    "no": "Skjermene går tilbake til det normalt planlagte innholdet."
+  },
+  "All emergencies": {
+    "da": "Alle nødsituationer",
+    "sv": "Alla nödsituationer",
+    "de": "Alle Notfälle",
+    "no": "Alle nødsituasjoner"
+  },
+  "Use this command to end every active emergency slideshow in this branch from an external system such as an alarm system.": {
+    "da": "Brug denne kommando til at afslutte alle aktive nødsslideshows i denne afdeling fra et eksternt system, f.eks. et alarmsystem.",
+    "sv": "Använd detta kommando för att avsluta alla aktiva nöd-Slideshows i denna avdelning från ett externt system, till exempel ett larmsystem.",
+    "de": "Verwenden Sie diesen Befehl, um alle aktiven Notfall-Diashows in dieser Niederlassung über ein externes System wie eine Alarmanlage zu beenden.",
+    "no": "Bruk denne kommandoen til å avslutte alle aktive Nød-Slideshow i denne avdelingen fra et eksternt system, for eksempel et alarmsystem."
+  },
+  "The API key selects the branch, so the command needs no ids and is safe to call when nothing is active.": {
+    "da": "API-nøglen vælger afdelingen, så kommandoen kræver ingen id'er og kan trygt kaldes, når intet er aktivt.",
+    "sv": "API-nyckeln väljer avdelningen, så kommandot behöver inga id:n och kan tryggt anropas när inget är aktivt.",
+    "de": "Der API-Schlüssel bestimmt die Niederlassung, daher benötigt der Befehl keine IDs und kann auch aufgerufen werden, wenn nichts aktiv ist.",
+    "no": "API-nøkkelen velger avdelingen, så kommandoen trenger ingen id-er og kan trygt kalles når ingenting er aktivt."
+  },
+  "Toggle on/off": {
+    "da": "Slå til/fra",
+    "sv": "Slå på/av",
+    "de": "Ein-/ausschalten",
+    "no": "Slå på/av"
+  },
+  "One call flips the current state, so a single button can switch this emergency on and off again. The response reports the state it ended up in.": {
+    "da": "Ét kald vender den nuværende tilstand, så én enkelt knap kan slå nødsslideshowet til og fra igen. Svaret oplyser, hvilken tilstand det endte i.",
+    "sv": "Ett anrop växlar det nuvarande läget, så en enda knapp kan slå på och av nöd-Slideshowet igen. Svaret anger vilket läge det hamnade i.",
+    "de": "Ein Aufruf kehrt den aktuellen Zustand um, sodass eine einzige Taste die Notfall-Diashow ein- und wieder ausschalten kann. Die Antwort nennt den Zustand, in dem sie gelandet ist.",
+    "no": "Ett kall snur den nåværende tilstanden, så én enkelt knapp kan slå Nød-Slideshowet på og av igjen. Svaret oppgir hvilken tilstand det endte i."
   }
 }
