@@ -25,6 +25,7 @@ from osauth.keycloak import (
     KeycloakClient,
     KeycloakError,
     kc_client_from_settings,
+    realm_from_token,
 )
 from osauth.serializers import SignOutResponseSerializer
 
@@ -271,15 +272,36 @@ class SignOutAPIView(APIView):
         if not db_keycloak_session:
             raise exceptions.ValidationError("No login session for user")
 
+        # The realm to end the session in is the one that issued the stored
+        # id_token, and not the organisation the caller is looking at. Those are
+        # the same realm for almost everyone, and different for a user with
+        # memberships in two organisations: an organisation *is* a realm, so
+        # their one Keycloak identity lives in the realm they signed in to, and
+        # Change Organisation can leave them viewing the other one. Sending that
+        # realm another realm's token used to get an "Invalid parameter:
+        # id_token_hint" error page out of Keycloak, having already cleared the
+        # client's own session — signed out of OpenStream, still signed in to
+        # Keycloak, with no page left to retry from.
+        #
+        # `org` stays the fallback, for a token whose issuer cannot be read: it
+        # is the realm this request is about, so it is the best guess available,
+        # and it is what every single-organisation sign-out resolves to anyway.
+        realm = realm_from_token(db_keycloak_session.id_token) or org.uri_name
+
         # Generate signout redirect URL for user
         kc_client = KeycloakClient(
             host=settings.KEYCLOAK_HOST,
             port=settings.KEYCLOAK_PORT,
-            realm=org.uri_name,
+            realm=realm,
             client_id=settings.KEYCLOAK_CLIENT_ID,
             scheme=settings.KEYCLOAK_SCHEME,
         )
 
+        # Keycloak sends the browser on to this once the session is closed, and
+        # it is the issuing realm's sign-in page for the same reason the logout
+        # is: signing in again means signing in where the identity is. For the
+        # switched-into case that is not the organisation just left — its sign-in
+        # page would refuse the account, because the realm has never heard of it.
         serializer = SignOutResponseSerializer(
             instance={
                 "redirect_url": kc_client.url_signout(
