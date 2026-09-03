@@ -238,7 +238,7 @@ async function duplicateSuborgTemplate(templateId, suborgIdInt) {
       errorPrefix: "Failed to update duplicated template",
     },
   );
-  showToast(gettext("Template duplicated successfully."), "success");
+  showToast(gettext("Template duplicated successfully."), "Success");
 
   navigateToTemplate(duplicatedTemplate.id);
 
@@ -269,7 +269,7 @@ async function duplicateGlobalTemplate(templateId) {
       errorPrefix: "Failed to create duplicate template",
     },
   );
-  showToast(gettext("Template duplicated successfully."), "success");
+  showToast(gettext("Template duplicated successfully."), "Success");
   navigateToTemplate(duplicatedTemplate.id);
   return duplicatedTemplate;
 }
@@ -300,7 +300,7 @@ async function duplicateOrgTemplate(templateId) {
       errorPrefix: "Failed to create duplicate template",
     },
   );
-  showToast(gettext("Template duplicated successfully."), "success");
+  showToast(gettext("Template duplicated successfully."), "Success");
   navigateToTemplate(duplicatedTemplate.id);
 
   return duplicatedTemplate;
@@ -374,7 +374,7 @@ export async function deleteTemplateOnBackend(templateId) {
       method: "DELETE",
       errorPrefix: "Failed to delete template",
     });
-    showToast(gettext("Template deleted successfully."), "success");
+    showToast(gettext("Template deleted successfully."), "Success");
 
     // The open template no longer exists; go back to the template overview.
     navigateToTemplateList();
