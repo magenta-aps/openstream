@@ -7439,6 +7439,12 @@
     "de": "Beim Wiederherstellen dieser Version wird Ihre aktuelle Diashow ersetzt und alle nicht veröffentlichten Änderungen gehen verloren. Fortfahren?",
     "no": "Å gjenopprette denne versjonen erstatter det gjeldende lysbildeshowet, og alt upublisert arbeid går tapt. Fortsette?"
   },
+  "Could not save your latest changes, so nothing was published: ": {
+    "da": "Kunne ikke gemme dine seneste ændringer, så intet blev udgivet: ",
+    "sv": "Kunde inte spara dina senaste ändringar, så ingenting publicerades: ",
+    "de": "Die letzten Änderungen konnten nicht gespeichert werden, daher wurde nichts veröffentlicht: ",
+    "no": "Kunne ikke lagre de siste endringene dine, så ingenting ble publisert: "
+  },
   "Slideshow published to screens.": {
     "da": "Slideshow udgivet til skærme.",
     "sv": "Bildspel publicerat till skärmar.",
