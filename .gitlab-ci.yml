@@ -158,6 +158,15 @@ Django Tests:
     # it silently finds 0 tests instead of erroring.
     - cd $CI_PROJECT_DIR/backend/openstream && poetry run python manage.py test --parallel auto
 
+# Vitest unit tests over frontend/tests/. Reuses .frontend-node for the cached
+# `npm ci`, but overrides the stage it inherits from .lint-default: these are
+# tests, and the frontend image build below waits on them.
+Frontend Tests:
+  extends: .frontend-node
+  stage: test
+  script:
+    - npm test
+
 ###########
 #  Build  #
 ###########
@@ -177,7 +186,10 @@ Build Frontend image:
     CONTEXT: $FRONTEND_CONTEXT
     IMAGE_SHA: $FRONTEND_IMAGE_SHA
     TARGET: production
-  needs: []
+  # Mirrors how Django Tests gates "Build app image": a red unit suite should
+  # not produce an image. "Frontend checks" is deliberately left out, so
+  # linting stays non-blocking exactly as it was before.
+  needs: [Frontend Tests]
 
 Build Polling Server image:
   extends: .build-docker

@@ -233,7 +233,7 @@ async function initPage() {
     // await createUploadedBySelect();
   } catch (error) {
     console.error("Error fetching organisation branches:", error);
-    showToast(gettext("Error fetching branches."), "error");
+    showToast(gettext("Error fetching branches."), "Error");
     associatedBranches = [];
   }
 

@@ -666,7 +666,7 @@ async function initMediaModalInternal() {
     );
   } catch (error) {
     console.error("Error fetching organisation branches:", error);
-    showToast(gettext("Error fetching branches."), "error");
+    showToast(gettext("Error fetching branches."), "Error");
     associatedBranches = [];
   }
   await createUploadedBySelect();
@@ -1459,7 +1459,7 @@ export async function refreshModalTags() {
     );
   } catch (e) {
     console.error("Failed to fetch tags for modal:", e);
-    showToast(gettext("Error fetching tags"), "error");
+    showToast(gettext("Error fetching tags"), "Error");
     tags = [];
   }
 

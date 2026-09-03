@@ -1,0 +1,260 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  SKIP_SEPARATOR,
+  autoHyphenate,
+  comparePositionThenName,
+  escapeHTML,
+  greatestCommonDivisor,
+  showToast,
+  splitSkipValues,
+  splitSkipValuesStrict,
+} from "../../src/assets/utils/utils.js";
+
+// The pure helpers out of src/assets/utils/utils.js.
+//
+// This file doubles as the proof that the unit-test environment works end to
+// end: utils.js reads window.location and localStorage at module scope and
+// imports bootstrap, minisearch and country-flag-icons, so merely importing it
+// exercises jsdom, Vite's module resolution and the npm dependency tree. If
+// this file passes, a test can import anything under src/assets/.
+//
+// The functions here were picked because they are pure and because each one is
+// load-bearing somewhere a bug would be quiet rather than loud: escaping feeds
+// innerHTML, the skip-value splitters parse persisted slide-type config, and
+// the comparator decides playlist order.
+
+const SOFT_HYPHEN = "­";
+
+describe("escapeHTML", () => {
+  it("escapes the five characters that break out of markup", () => {
+    expect(escapeHTML(`&<>"'`)).toBe("&amp;&lt;&gt;&quot;&#39;");
+  });
+
+  it("returns an empty string for null and undefined rather than 'null'", () => {
+    // These land in innerHTML, so the nullish case has to be empty text and
+    // not the string "null" or "undefined".
+    expect(escapeHTML(null)).toBe("");
+    expect(escapeHTML(undefined)).toBe("");
+  });
+
+  it("coerces non-strings", () => {
+    expect(escapeHTML(0)).toBe("0");
+    expect(escapeHTML(false)).toBe("false");
+  });
+
+  it("neutralises a script tag", () => {
+    expect(escapeHTML('<script>alert("x")</script>')).toBe(
+      "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
+    );
+  });
+});
+
+describe("autoHyphenate", () => {
+  it("puts a soft hyphen between every character so long names can wrap", () => {
+    expect(autoHyphenate("abc")).toBe(`a${SOFT_HYPHEN}b${SOFT_HYPHEN}c`);
+  });
+
+  it("escapes after hyphenating, leaving the entity itself unbroken", () => {
+    // Order matters: hyphenating first and escaping second means the soft
+    // hyphens sit around the original "&", never inside the "&amp;" it
+    // becomes. Escaping first would scatter soft hyphens through the entity
+    // and render it as literal text.
+    expect(autoHyphenate("a&b")).toBe(`a${SOFT_HYPHEN}&amp;${SOFT_HYPHEN}b`);
+  });
+
+  it("returns an empty string for null and undefined", () => {
+    expect(autoHyphenate(null)).toBe("");
+    expect(autoHyphenate(undefined)).toBe("");
+  });
+
+  it("leaves a single character alone", () => {
+    expect(autoHyphenate("a")).toBe("a");
+  });
+});
+
+describe("splitSkipValues", () => {
+  it("splits on the explicit separator", () => {
+    expect(splitSkipValues(`Hall A${SKIP_SEPARATOR}Hall B`)).toEqual([
+      "Hall A",
+      "Hall B",
+    ]);
+  });
+
+  it("still splits legacy double-underscore data", () => {
+    // Config saved before SKIP_SEPARATOR existed is still in the database, so
+    // dropping this fallback would silently turn one stored value into a list
+    // of one wrong value.
+    expect(splitSkipValues("Hall A__Hall B")).toEqual(["Hall A", "Hall B"]);
+  });
+
+  it("trims and drops empties", () => {
+    expect(
+      splitSkipValues(`  Hall A  ${SKIP_SEPARATOR}${SKIP_SEPARATOR}`),
+    ).toEqual(["Hall A"]);
+  });
+
+  it("returns an empty list for no value", () => {
+    expect(splitSkipValues("")).toEqual([]);
+    expect(splitSkipValues(null)).toEqual([]);
+    expect(splitSkipValues(undefined)).toEqual([]);
+  });
+});
+
+describe("splitSkipValuesStrict", () => {
+  it("splits only on the explicit separator", () => {
+    expect(splitSkipValuesStrict(`Ali${SKIP_SEPARATOR}Bo`)).toEqual([
+      "Ali",
+      "Bo",
+    ]);
+  });
+
+  it("keeps a double underscore inside a single value", () => {
+    // This is the whole reason the strict variant exists: an organiser name
+    // may legitimately contain "__", and the loose splitter would tear it in
+    // two.
+    expect(splitSkipValuesStrict("Ali__Bo")).toEqual(["Ali__Bo"]);
+  });
+
+  it("returns an empty list for no value", () => {
+    expect(splitSkipValuesStrict("")).toEqual([]);
+    expect(splitSkipValuesStrict(null)).toEqual([]);
+  });
+});
+
+describe("greatestCommonDivisor", () => {
+  it("reduces the aspect ratios the app uses", () => {
+    expect(greatestCommonDivisor(1920, 1080)).toBe(120);
+    expect(greatestCommonDivisor(1080, 1920)).toBe(120);
+    expect(greatestCommonDivisor(1080, 1440)).toBe(360);
+  });
+
+  it("treats zero as the identity rather than dividing by it", () => {
+    expect(greatestCommonDivisor(0, 9)).toBe(9);
+    expect(greatestCommonDivisor(16, 0)).toBe(16);
+    expect(greatestCommonDivisor(0, 0)).toBe(0);
+  });
+
+  it("ignores sign", () => {
+    expect(greatestCommonDivisor(-1920, 1080)).toBe(120);
+    expect(greatestCommonDivisor(-16, -9)).toBe(1);
+  });
+
+  it("is 1 for coprime sides", () => {
+    expect(greatestCommonDivisor(16, 9)).toBe(1);
+  });
+});
+
+describe("comparePositionThenName", () => {
+  const sorted = (items) =>
+    [...items].sort(comparePositionThenName).map((i) => i.name);
+
+  it("orders by position first", () => {
+    expect(
+      sorted([
+        { position: 2, name: "second" },
+        { position: 1, name: "first" },
+      ]),
+    ).toEqual(["first", "second"]);
+  });
+
+  it("breaks a tie on name", () => {
+    expect(
+      sorted([
+        { position: 1, name: "Beta" },
+        { position: 1, name: "Alpha" },
+      ]),
+    ).toEqual(["Alpha", "Beta"]);
+  });
+
+  it("sorts a missing or non-numeric position last, not first", () => {
+    // A row with no position must not jump to the front of a playlist. null
+    // and undefined both fail the typeof check and fall back to
+    // MAX_SAFE_INTEGER; position 0 is a real position and must not.
+    expect(
+      sorted([
+        { name: "no position" },
+        { position: null, name: "null position" },
+        { position: 0, name: "zeroth" },
+      ]),
+    ).toEqual(["zeroth", "no position", "null position"]);
+  });
+
+  it("compares names with locale rules, not code points", () => {
+    // localeCompare, so the Danish letters sort where a reader expects rather
+    // than after "z".
+    expect(
+      sorted([
+        { position: 1, name: "Ærø" },
+        { position: 1, name: "Aarhus" },
+      ]),
+    ).toEqual(["Aarhus", "Ærø"]);
+  });
+});
+
+describe("showToast", () => {
+  afterEach(() => {
+    document.getElementById("toast-container-main")?.remove();
+    vi.restoreAllMocks();
+  });
+
+  const header = () => document.querySelector(".toast-header");
+
+  it("styles each of the four types as itself", () => {
+    for (const [type, expected] of [
+      ["Success", "bg-success"],
+      ["Info", "bg-info"],
+      ["Error", "bg-danger"],
+      ["Warning", "bg-warning"],
+    ]) {
+      showToast("message", type);
+
+      expect(header().className).toContain(expected);
+      expect(header().querySelector("strong").textContent).toBe(type);
+
+      document.getElementById("toast-container-main").remove();
+    }
+  });
+
+  // The lookup was exact against capitalised names, so every one of these came
+  // out blue and titled "Info" — including the one raised when changing
+  // language fails, which is where it was noticed (release-guide case 1.8).
+  it.each([
+    ["error", "bg-danger", "Error"],
+    ["success", "bg-success", "Success"],
+    ["danger", "bg-danger", "Error"],
+    ["ERROR", "bg-danger", "Error"],
+  ])("reads %s as %s", (requested, background, title) => {
+    showToast("message", requested);
+
+    expect(header().className).toContain(background);
+    expect(header().querySelector("strong").textContent).toBe(title);
+  });
+
+  it("falls back to Info for a name it does not know, and says so", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    showToast("message", "chartreuse");
+
+    // Still a toast: these are raised from catch blocks, where throwing would
+    // lose the message the user needs.
+    expect(header().className).toContain("bg-info");
+    expect(error).toHaveBeenCalledWith(
+      'showToast: unknown type "chartreuse", showing it as Info',
+    );
+  });
+
+  it("defaults to Info when no type is given", () => {
+    showToast("message");
+
+    expect(header().className).toContain("bg-info");
+  });
+
+  it("puts the message in as text, not markup", () => {
+    showToast("<img src=x onerror=alert(1)>", "Info");
+
+    const body = document.querySelector(".toast-body");
+    expect(body.textContent).toBe("<img src=x onerror=alert(1)>");
+    expect(body.querySelector("img")).toBeNull();
+  });
+});
