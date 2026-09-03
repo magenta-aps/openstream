@@ -3,6 +3,7 @@
 
 @use "../../scss/colors" as *;
 @use "../../scss/font-weights" as *;
+@use "../../scss/font-family" as *;
 
 /* Removed :root CSS variables for --ticker-distance and --ticker-duration */
 
@@ -10,7 +11,7 @@ body {
   margin: 0;
   height: 100vh;
   overflow: hidden;
-  font-family: Arial, sans-serif;
+  font-family: Arial, sans-serif, $font-family-emoji;
   background: $black;
 }
 

@@ -10,6 +10,7 @@ import {
   getDefaultFonts,
   getDefaultFont,
   getFontDisplayLabel,
+  withEmojiFallback,
 } from "../utils/fontUtils.js";
 import { getDefaultElementSize } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -97,7 +98,9 @@ function createTableHeaderCell(cellText, element, isInteractivePlayback) {
   th.textContent = cellText;
   th.style.padding = "8px";
   th.style.fontSize = `${element.headerFontSize || 2.3}rem`;
-  th.style.fontFamily = `'${element.headerFontFamily || getDefaultFont()}'`;
+  th.style.fontFamily = withEmojiFallback(
+    `'${element.headerFontFamily || getDefaultFont()}'`,
+  );
 
   // Apply header colors with higher specificity
   if (element.useHeaderBgColor) {
@@ -126,7 +129,9 @@ function createTableBodyCell(cellText, element, isInteractivePlayback) {
   td.textContent = cellText;
   td.style.padding = "8px";
   td.style.fontSize = `${element.rowFontSize || 1.7}rem`;
-  td.style.fontFamily = `'${element.rowFontFamily || getDefaultFont()}'`;
+  td.style.fontFamily = withEmojiFallback(
+    `'${element.rowFontFamily || getDefaultFont()}'`,
+  );
 
   // Setup edit mode functionality
   setupTableCellEditMode(td, element, isInteractivePlayback);
@@ -624,13 +629,17 @@ function updateTableFontFamilies(tableElement, element) {
   // Update header font families
   const headerCells = tableElement.querySelectorAll("thead th");
   headerCells.forEach((th) => {
-    th.style.fontFamily = `'${element.headerFontFamily || getDefaultFont()}'`;
+    th.style.fontFamily = withEmojiFallback(
+      `'${element.headerFontFamily || getDefaultFont()}'`,
+    );
   });
 
   // Update row font families
   const bodyCells = tableElement.querySelectorAll("tbody td");
   bodyCells.forEach((td) => {
-    td.style.fontFamily = `'${element.rowFontFamily || getDefaultFont()}'`;
+    td.style.fontFamily = withEmojiFallback(
+      `'${element.rowFontFamily || getDefaultFont()}'`,
+    );
   });
 }
 

@@ -3,6 +3,7 @@
   "project": ["src/**/*.js", "server/**/*.js"],
   "ignoreDependencies": [
     "@fontsource-variable/figtree",
+    "@infolektuell/noto-color-emoji",
     "@material-symbols/font-400"
   ]
 }

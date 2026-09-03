@@ -19,6 +19,8 @@ import {
   getDefaultFonts,
   getFontDisplayLabel,
   getMaxFontSizeFromHtml,
+  stripEmojiFallback,
+  withEmojiFallback,
 } from "../utils/fontUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getNewZIndex } from "../utils/domUtils.js";
@@ -252,8 +254,12 @@ function getTiptapExtensions(elementData) {
           ...this.parent?.(),
           fontFamily: {
             default: null,
+            // stripEmojiFallback, not a bare quote-strip: renderHTML below
+            // appends the bundled emoji family, and this attribute must stay a
+            // bare family NAME — it feeds the toolbar dropdown and
+            // store.selectedElementData.fontFamily.
             parseHTML: (element) =>
-              element.style.fontFamily?.replace(/['"]/g, ""),
+              stripEmojiFallback(element.style.fontFamily),
             renderHTML: (attributes) => {
               if (!attributes.fontFamily) {
                 return {};
@@ -261,7 +267,9 @@ function getTiptapExtensions(elementData) {
               // Always quote font family names to handle names starting with numbers
               const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
               return {
-                style: `font-family: ${quotedFamily}`,
+                // The chosen family alone has no emoji coverage, and a signage
+                // device may have none either, so append the bundled one.
+                style: `font-family: ${withEmojiFallback(quotedFamily)}`,
               };
             },
           },
@@ -276,7 +284,9 @@ function getTiptapExtensions(elementData) {
     FontFamily.configure({
       parseHTML: (element) => {
         return {
-          fontFamily: element.style.fontFamily?.replace(/['"]/g, ""),
+          // See the TextStyle extension above: strip the appended emoji
+          // fallback so the attribute stays a bare family name.
+          fontFamily: stripEmojiFallback(element.style.fontFamily),
         };
       },
       renderHTML: (attributes) => {
@@ -287,7 +297,7 @@ function getTiptapExtensions(elementData) {
         // or containing special characters
         const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
         return {
-          style: `font-family: ${quotedFamily}`,
+          style: `font-family: ${withEmojiFallback(quotedFamily)}`,
         };
       },
     }),

@@ -9,6 +9,13 @@
 @use "@fontsource-variable/figtree/index";
 @use "@fontsource-variable/figtree/wght-italic";
 
+// Emoji coverage for devices that ship no emoji font of their own. This is
+// pulled in next to Figtree rather than only where emoji are expected, because
+// emoji arrive in user-authored slide text and in third-party feed content —
+// there is no page that can be ruled out ahead of time. Costs nothing on pages
+// without emoji; see emoji-font.scss.
+@use "emoji-font";
+
 * {
   font-family: $font-family-base;
 }

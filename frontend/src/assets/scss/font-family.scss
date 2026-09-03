@@ -1,7 +1,24 @@
-// The application font family — single source of truth for the family NAME.
-// Referencing this instead of retyping the string keeps every stylesheet on one
-// definition, and a mistyped variable is a build error where a mistyped family
-// name would just silently fall back to the browser default.
+// The application font family — single source of truth for the family NAMES.
+// Referencing these instead of retyping the strings keeps every stylesheet on
+// one definition, and a mistyped variable is a build error where a mistyped
+// family name would just silently fall back to the browser default.
 //
-// The @font-face rules that define the family live in fonts.scss.
-$font-family-base: "Figtree Variable", sans-serif;
+// The @font-face rules that define the families live in fonts.scss (Figtree)
+// and emoji-font.scss (Noto Color Emoji).
+
+// Bundled emoji fallback. Append it to every font stack the app controls —
+// including stacks that have nothing to do with Figtree, such as the
+// slide-types' Arial — because the point is coverage of the emoji codepoints,
+// which no text font in any of those stacks provides.
+//
+// Deliberately LAST, after the generic family. A stack ending
+// `..., sans-serif, $font-family-emoji` still reaches the emoji font: the
+// browser walks the whole list before giving up, and the concrete font that
+// `sans-serif` resolves to has no emoji glyphs, so lookup falls through to
+// here. Putting it BEFORE `sans-serif` would instead risk hijacking plain
+// text — Noto's subsets cover U+0023, U+002A and U+0030-0039 for keycap
+// sequences, so a page that failed to load its text font would render bare
+// digits as emoji glyphs.
+$font-family-emoji: "Noto Color Emoji";
+
+$font-family-base: "Figtree Variable", sans-serif, $font-family-emoji;
