@@ -264,6 +264,32 @@ AUTH_PASSWORD_VALIDATORS = [
 USE_TZ = True
 TIME_ZONE = "Europe/Copenhagen"
 
+# The languages the admin site actually offers, and the only setting that says
+# so on this side. Undeclared, Django's own 99-language default applied, and
+# UserLanguagePreferenceView — the one thing in this project that reads
+# LANGUAGES — validated against that. Which was wrong in both directions: it
+# accepted 94 codes the frontend cannot render, and it rejected "no", because
+# Django ships Norwegian as "nb"/"nn" and has no plain "no". Picking Norsk in
+# the user menu therefore 400ed and the language silently stayed as it was.
+#
+# These five are the frontend's five: the options in
+# base/navbar/user-dropdown.hbs, the keys in assets/utils/translations.json and
+# SUPPORTED_LANGS + DEFAULT_LANG in frontend/server/render.js. "no" rather than
+# "nb" because that is the code every one of those uses; the pair has to agree,
+# and the frontend's is the one written into a cookie and an <html lang>.
+# Adding a language means adding it there too, or the preference will save and
+# then render in English.
+#
+# LANGUAGE_CODE is left at its "en-us" default: nothing here serves Django's own
+# translated strings, and the consistency check allows it regardless.
+LANGUAGES = [
+    ("da", "Dansk"),
+    ("sv", "Svenska"),
+    ("de", "Deutsch"),
+    ("no", "Norsk"),
+    ("en", "English"),
+]
+
 
 ###############################################################################
 # Static Files
