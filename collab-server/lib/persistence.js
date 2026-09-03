@@ -168,8 +168,18 @@ async function flush(docName, ydoc) {
     w.idleTimer = setTimeout(() => flush(docName, ydoc), IDLE_MS);
     return;
   }
+  await persistNow(docName, w, ydoc);
+}
+
+// Materialize one room and PATCH it to Django, with the bookkeeping both
+// callers need: timer teardown, the redundant-payload signature check,
+// terminal-4xx blocking and retry rescheduling. Callers own the pre-flight
+// guards — the timer-driven flush() reschedules while a seed is pending,
+// flushRoom() reports the reason back to the publishing client instead.
+// Returns a status object and never throws.
+async function persistNow(docName, w, ydoc) {
   const room = parseRoom(docName);
-  if (!room) return;
+  if (!room) return { flushed: false, reason: "unknown-room" };
   clearTimers(w);
   w.flushing = true;
   w.dirty = false;
@@ -179,13 +189,15 @@ async function flush(docName, ydoc) {
     // Doc emitted updates but serializes to what Django already holds (e.g.
     // idempotent reconciliation writes). Skip the PATCH and DB write entirely.
     w.flushing = false;
-    return;
+    return { flushed: false, reason: "unchanged" };
   }
   const p = persistDoc(room, materialized);
   w.promise = p;
+  let result;
   try {
     await p;
     w.lastSig = sig;
+    result = { flushed: true };
   } catch (err) {
     if (isTerminalPersistStatus(err.status)) {
       // The row is gone/forbidden — looping the same 4xx wastes Django calls
@@ -197,9 +209,11 @@ async function flush(docName, ydoc) {
           `write-back STOPPED for this room (backing row deleted or ` +
           `forbidden). Edits in this session will not be saved.`,
       );
+      result = { flushed: false, reason: "blocked", error: err.message };
     } else {
       console.error("[collab]", err.message);
       w.dirty = true; // keep dirty so we retry
+      result = { flushed: false, reason: "error", error: err.message };
     }
   } finally {
     w.flushing = false;
@@ -208,6 +222,28 @@ async function flush(docName, ydoc) {
     // deleted it while the persist was in flight).
     if (w.dirty && writers.get(docName) === w) scheduleFlush(docName, ydoc);
   }
+  return result;
+}
+
+// Force an immediate write-back of one room and await the Django PATCH.
+// Publishing snapshots Django's row (SlideshowPublishAPIView), so without this
+// a publish can ship content up to MAX_MS stale — including edits made by other
+// editors that are still sitting in this room's debounce. Called from the
+// POST /flush/<room> endpoint in main.js.
+export async function flushRoom(docName) {
+  const w = writers.get(docName);
+  // No writer means the room has never gone dirty: Django already holds the
+  // document's content, so there is nothing to wait for.
+  if (!w) return { flushed: false, reason: "clean" };
+  if (seedPending.has(docName)) return { flushed: false, reason: "seeding" };
+  if (seedFailed.has(docName)) return { flushed: false, reason: "seed-failed" };
+  if (persistBlocked.has(docName)) return { flushed: false, reason: "blocked" };
+  // Never overlap with an in-flight idle/max flush — two PATCHes for one room
+  // can land out of order. Its result may already cover us; re-check dirty.
+  if (w.flushing && w.promise) await w.promise.catch(() => {});
+  if (!w.dirty || !w.ydoc) return { flushed: false, reason: "clean" };
+  if (writers.get(docName) !== w) return { flushed: false, reason: "clean" };
+  return persistNow(docName, w, w.ydoc);
 }
 
 // Final shutdown flush for one writer: wait out any in-flight idle/max flush

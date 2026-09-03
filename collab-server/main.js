@@ -11,13 +11,34 @@
 import http from "http";
 import express from "express";
 import { WebSocketServer } from "ws";
-import { setupWSConnection } from "y-websocket/bin/utils";
+import { docs, setupWSConnection } from "y-websocket/bin/utils";
+
+// Use the same (CommonJS) Yjs instance as y-websocket — see lib/slidesDoc.js.
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const Y = require("yjs");
 
 import { authorizeRoom, hasServiceKey } from "./lib/django.js";
 import { parseRoom } from "./lib/slidesDoc.js";
-import { setupPersistence, flushAll } from "./lib/persistence.js";
+import { setupPersistence, flushAll, flushRoom } from "./lib/persistence.js";
 
 const PORT = Number(process.env.PORT || 3001);
+
+// How long POST /flush waits for the caller's own edits to arrive over its
+// WebSocket before giving up. The edits are sent before the HTTP call, but the
+// two travel on different connections, so ordering isn't guaranteed; this
+// bounds the wait rather than publishing content that misses them.
+const FLUSH_SYNC_TIMEOUT_MS = Number(process.env.FLUSH_SYNC_TIMEOUT_MS || 2000);
+
+// Origins allowed to call POST /flush from a browser (comma-separated). The
+// frontend is served from a different host than the sidecar, so CORS applies.
+// Unset (the default) reflects the request origin: the endpoint authenticates
+// with an explicit Bearer token and never cookies, so it carries no ambient
+// authority a reflected origin could borrow.
+const ALLOWED_ORIGINS = (process.env.COLLAB_ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
 
 // Cap inbound WS frame size (ws default is 100 MiB). Yjs updates are compact;
 // even an initial full-doc sync for a large slideshow stays well under this, so
@@ -91,6 +112,115 @@ const app = express();
 
 app.get("/healthz", (_req, res) => {
   res.json({ status: "ok", service: "collab-server" });
+});
+
+function allowCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) return false;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Max-Age", "600");
+  return true;
+}
+
+app.options("/flush/:room", (req, res) => {
+  if (!allowCors(req, res)) return res.sendStatus(403);
+  res.sendStatus(204);
+});
+
+// Does this room's doc already contain every update the caller had locally?
+// `want` is the caller's state vector (clientID -> clock); the doc has caught
+// up once its own clock for each of those clients is at least as high.
+function docHasState(ydoc, want) {
+  const have = Y.decodeStateVector(Y.encodeStateVector(ydoc));
+  for (const [client, clock] of want) {
+    if ((have.get(client) || 0) < clock) return false;
+  }
+  return true;
+}
+
+// Resolve once the doc has caught up to `stateVectorB64`, or false on timeout.
+// An unparseable/absent vector resolves immediately: the endpoint still flushes
+// what the server has, which is never worse than not calling it at all.
+function waitForClientState(ydoc, stateVectorB64, timeoutMs) {
+  let want;
+  try {
+    const bytes = new Uint8Array(Buffer.from(stateVectorB64, "base64"));
+    want = Y.decodeStateVector(bytes);
+  } catch {
+    return Promise.resolve(true);
+  }
+  if (docHasState(ydoc, want)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const finish = (value) => {
+      clearTimeout(timer);
+      ydoc.off("update", onUpdate);
+      resolve(value);
+    };
+    const onUpdate = () => {
+      if (docHasState(ydoc, want)) finish(true);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    ydoc.on("update", onUpdate);
+  });
+}
+
+// Force this room's pending write-back to Django and wait for it to land.
+// Called by the editor immediately before publishing: publishing snapshots
+// Django's row, so without this it can ship content up to WRITEBACK_MAX_MS
+// stale — including other editors' edits still sitting in the debounce.
+// Authorized exactly like a WebSocket join (end-user JWT + branch), since the
+// caller is the browser, not Django.
+app.post("/flush/:room", express.json({ limit: "64kb" }), async (req, res) => {
+  if (!allowCors(req, res)) return res.sendStatus(403);
+  const info = parseRoom(req.params.room);
+  if (!info) return res.status(400).json({ error: "bad room" });
+  const parsed = { name: req.params.room, info };
+
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : req.query.token;
+  const branchId = req.query.branch_id;
+  const user = await authorizeCached(parsed, token, branchId);
+  if (!user) return res.status(403).json({ error: "not authorized" });
+
+  // No in-memory doc means no unflushed edits: Django already holds the
+  // content and the caller can publish straight away.
+  const ydoc = docs.get(parsed.name);
+  if (!ydoc) return res.json({ flushed: false, reason: "room-not-loaded" });
+
+  const stateVector = req.body?.stateVector;
+  if (stateVector) {
+    const caughtUp = await waitForClientState(
+      ydoc,
+      stateVector,
+      FLUSH_SYNC_TIMEOUT_MS,
+    );
+    if (!caughtUp) {
+      console.warn(
+        `[collab] flush of ${parsed.name} timed out waiting for the caller's ` +
+          `updates after ${FLUSH_SYNC_TIMEOUT_MS}ms`,
+      );
+      return res
+        .status(504)
+        .json({ error: "timed out waiting for your changes" });
+    }
+  }
+
+  const result = await flushRoom(parsed.name);
+  if (result.reason === "error" || result.reason === "blocked") {
+    return res.status(502).json({ error: result.error || result.reason });
+  }
+  if (result.reason === "seeding" || result.reason === "seed-failed") {
+    return res.status(503).json({ error: result.reason });
+  }
+  console.info(
+    `[collab] flush ${parsed.name} by ${user.username || "user"} ` +
+      `(${result.flushed ? "persisted" : result.reason})`,
+  );
+  res.json(result);
 });
 
 const server = http.createServer(app);
