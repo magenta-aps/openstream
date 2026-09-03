@@ -27,7 +27,10 @@ from osauth.keycloak import (
     kc_client_from_settings,
     realm_from_token,
 )
-from osauth.serializers import SignOutResponseSerializer
+from osauth.serializers import (
+    AccountConsoleResponseSerializer,
+    SignOutResponseSerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -90,18 +93,36 @@ def _return_url_helper(request: Request, org: Organisation) -> str:
 
 
 class AccountConsoleAPIView(APIView):
-    """Redirect the user to their realm's Keycloak account console.
+    """Hand back the URL of the user's Keycloak account console.
 
     Credentials live in Keycloak, not Django, so password changes belong in
     Keycloak's own account console rather than in an OpenStream form. The
     deep link targets the "signing in" section; Keycloak falls back to the
     console home if the fragment is unknown to its account theme.
 
+    The console is the one in the realm that issued the user's token, and not
+    the one belonging to the organisation on screen. Those are the same realm
+    for almost everyone, and different for a user with memberships in two
+    organisations: an organisation *is* a realm, so their one Keycloak identity
+    lives in the realm they signed in to, and Change Organisation can leave them
+    viewing the other one. Sending them to that realm's console offered them the
+    sign-in of a realm that has never heard of their account, to manage
+    credentials it does not hold. Same reasoning as SignOutAPIView, which is
+    where realm_from_token is explained; `org` is the fallback here too, for a
+    token whose issuer cannot be read.
+
+    Answering with a URL rather than a redirect is what makes that possible: the
+    realm can only be read off the stored token, which means knowing who is
+    asking, and a plain <a href> to this endpoint carries no Authorization
+    header. The caller fetches the URL with its token and navigates, exactly as
+    sign-out does.
+
     `referrer`/`referrer_uri` are what make Keycloak render a link back to
     OpenStream, so the user is not stranded in the console. Keycloak only
     honours a referrer_uri that matches the named client's valid redirect URIs
     (the OpenStream client allows the whole frontend origin) and silently drops
-    the link otherwise.
+    the link otherwise. The return trip goes to the organisation being viewed,
+    which is where the user was, and not to the one that issued the token.
 
     Gated on the organisation's show_user_settings: hiding the navbar row alone
     would leave this reachable by URL. Note what the gate does and does not do —
@@ -109,6 +130,8 @@ class AccountConsoleAPIView(APIView):
     goes on serving to anyone who knows its URL until a realm setting says
     otherwise.
     """
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request: Request):
         org = _get_org_helper(request)
@@ -120,7 +143,17 @@ class AccountConsoleAPIView(APIView):
             # off here too, or the setting was never more than cosmetic.
             raise Http404("Account console is disabled for this organisation.")
 
-        kc_client = kc_client_from_settings(org.uri_name)
+        # A user signed in through Keycloak has a session row; one signed in some
+        # other way (a Django superuser, say) has none, and falls back to the
+        # organisation in the request like a token with an unreadable issuer.
+        db_keycloak_session = KeycloakSession.objects.filter(user=request.user).first()
+        realm = (
+            realm_from_token(db_keycloak_session.id_token)
+            if db_keycloak_session
+            else None
+        ) or org.uri_name
+
+        kc_client = kc_client_from_settings(realm)
 
         params = urlencode(
             {
@@ -129,9 +162,16 @@ class AccountConsoleAPIView(APIView):
             }
         )
 
-        return redirect(
-            f"{kc_client.url_realm()}/account/?{params}#/security/signingin"
+        serializer = AccountConsoleResponseSerializer(
+            instance={
+                "redirect_url": (
+                    f"{kc_client.url_realm()}/account/?{params}#/security/signingin"
+                ),
+            },
+            context={"request": request},
         )
+
+        return Response(serializer.data, status=200)
 
 
 class AuthCodeAPIView(APIView):
