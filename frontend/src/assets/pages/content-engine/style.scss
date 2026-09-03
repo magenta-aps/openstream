@@ -52,6 +52,19 @@ body.player-mode .gradient-border-wrapper {
   display: none !important;
 }
 
+/* The sidebars live inside .slide-canvas, so the rules above (which only hide
+   .slide-canvas' siblings) leave them in place while playing. Their collapse
+   handles are position: absolute with z-index: 1, so they paint on top of the
+   fullscreen preview even after the panels themselves are squeezed to nothing.
+   Dropping the z-index alone wouldn't help — a positioned element still paints
+   above the non-positioned preview content — so hide the whole editor chrome
+   for the duration of playback. Purely class-driven, so exiting player mode
+   restores whatever collapsed/expanded state the panels had. */
+body.player-mode .right-panels,
+body.player-mode .slide-canvas-body > .publish-sidebar {
+  display: none !important;
+}
+
 /* Make the slide canvas occupy the full viewport in player mode */
 body.player-mode .slide-canvas {
   position: fixed !important;
