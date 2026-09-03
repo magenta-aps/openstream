@@ -668,22 +668,58 @@ export function initSignOutButton() {
   }
 }
 
-// Point the dropdown's "Sign-in & security" entry at this organisation's Keycloak
-// account console. Only the backend knows the Keycloak host, so it builds the URL
-// and we just hand it the realm plus where to come back to — Keycloak turns the
-// latter into a link back into OpenStream.
+// Open this user's Keycloak account console from the dropdown's "Sign-in &
+// security" entry.
+//
+// The URL is asked for rather than assembled, because only the backend can say
+// which realm it belongs to: an organisation *is* a realm, and a user with
+// memberships in two of them has one identity, in one realm, which Change
+// Organisation can leave them viewing from the other. Pointing them at the
+// organisation on screen offered them the sign-in of a realm that has never
+// heard of their account. AccountConsoleAPIView reads the realm off their
+// stored token, so the request has to carry one — which is why this is a click
+// handler and not an href. Sign-out asks for its redirect the same way.
 function initSignInSecurityLink() {
   const link = document.getElementById("sign-in-security-link");
   if (!link || !window.ORG_NAME) {
     return;
   }
 
-  const params = new URLSearchParams({
-    org: window.ORG_NAME,
-    return_to: window.location.href,
-  });
+  link.addEventListener("click", async (event) => {
+    // The href stays "#" — there is nothing to navigate to until the answer is
+    // back — so the default would scroll to the top of the page behind the
+    // still-open menu.
+    event.preventDefault();
 
-  link.href = `${BASE_URL}/auth/account/?${params}`;
+    const params = new URLSearchParams({
+      org: window.ORG_NAME,
+      // Keycloak turns this into a link back into OpenStream, so the user
+      // returns to the page they left rather than to the console's idea of home.
+      return_to: window.location.href,
+    });
+
+    try {
+      const response = await fetch(`${BASE_URL}/auth/account/?${params}`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Account console request failed: ${response.status}`);
+      }
+
+      const { redirect_url } = await response.json();
+      window.location.href = redirect_url;
+    } catch (error) {
+      console.error("Failed to open user settings", error);
+      showToast(
+        gettext("An error occurred while opening user settings."),
+        "danger",
+      );
+    }
+  });
 }
 
 // Fill in a flag image, or leave it hidden for a language we have no flag for. The

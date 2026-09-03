@@ -12,8 +12,10 @@
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
         {{!-- Username, email, name and password all live in Keycloak, so this is the
-        only place OpenStream points at them. Href is filled in by initUserDropdown in
-        utils.js, which is the only side that knows the Keycloak host.
+        only place OpenStream points at them. The href stays "#": initUserDropdown in
+        utils.js asks the backend where this user's account console is — only the
+        backend knows the Keycloak host, and only it can tell which realm holds the
+        account, which for a user in two organisations is not the one on screen.
 
         Whether the row is offered at all is the organisation's show_user_settings
         setting, which the express server resolves before rendering (see
