@@ -207,19 +207,48 @@ export async function validateToken() {
   }
 }
 
-export function showToast(message, type = "Info") {
-  // Define type-specific properties
-  const toastTypes = {
-    Success: {
-      bg: "bg-success text-white",
-      icon: "check_circle",
-      title: "Success",
-    },
-    Info: { bg: "bg-info text-white", icon: "info", title: "Info" },
-    Error: { bg: "bg-danger text-white", icon: "error", title: "Error" },
-    Warning: { bg: "bg-warning text-dark", icon: "warning", title: "Warning" },
-  };
+const TOAST_TYPES = {
+  Success: {
+    bg: "bg-success text-white",
+    icon: "check_circle",
+    title: "Success",
+  },
+  Info: { bg: "bg-info text-white", icon: "info", title: "Info" },
+  Error: { bg: "bg-danger text-white", icon: "error", title: "Error" },
+  Warning: { bg: "bg-warning text-dark", icon: "warning", title: "Warning" },
+};
 
+// Bootstrap's own name for the red one, which is what a caller writing the
+// markup's language reaches for. Aliased rather than added as a fifth type: it
+// is a spelling of Error, not a style of its own.
+const TOAST_TYPE_ALIASES = { danger: "Error" };
+
+/**
+ * Which of the four types `type` means, whatever case it was written in.
+ *
+ * The names are capitalised and the lookup used to be exact, so "error",
+ * "success" and "danger" all fell through to the Info branch: a failure
+ * announced in blue, with the word "Info" on it, which is the one thing a toast
+ * exists to get right. Unknown names are still shown as Info — a toast is
+ * better than a thrown error in a catch block — but they say so on the console
+ * now, the way a missing translation does.
+ */
+function resolveToastType(type) {
+  const requested = String(type).toLowerCase();
+
+  const canonical =
+    Object.keys(TOAST_TYPES).find((name) => name.toLowerCase() === requested) ??
+    TOAST_TYPE_ALIASES[requested];
+
+  if (!canonical) {
+    console.error(`showToast: unknown type "${type}", showing it as Info`);
+    return "Info";
+  }
+
+  return canonical;
+}
+
+export function showToast(message, type = "Info") {
   // 1. Find or create the toast container
   const containerId = "toast-container-main";
   let toastContainer = document.getElementById(containerId);
@@ -238,7 +267,7 @@ export function showToast(message, type = "Info") {
   toastEl.setAttribute("aria-live", "assertive");
   toastEl.setAttribute("aria-atomic", "true");
 
-  const { bg, icon, title } = toastTypes[type] || toastTypes["Info"];
+  const { bg, icon, title } = TOAST_TYPES[resolveToastType(type)];
 
   // Note: For translations, you would need a different mechanism
   // than Django's template tags here. This example uses plain text.
@@ -734,7 +763,7 @@ function initLanguageMenu() {
         console.error("Failed to change language", error);
         showToast(
           gettext("An error occurred while changing language."),
-          "danger",
+          "Error",
         );
       }
     });
