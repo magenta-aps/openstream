@@ -17,16 +17,20 @@
         backend knows the Keycloak host, and only it can tell which realm holds the
         account, which for a user in two organisations is not the one on screen.
 
-        Whether the row is offered at all is the organisation's show_user_settings
-        setting, which the express server resolves before rendering (see
-        server/api.js) — so the row is simply absent, rather than shown and then
-        taken away. Its divider goes with it. Omitting the markup is preferred over
-        the {{hiddenClass}}/d-none treatment used further down: that one exists for
-        links whose target page may be hidden, where the row has to keep its place
-        in a list the client can still reason about.
+        Whether the row is offered at all is show_user_settings on the organisation
+        that issued this caller's Keycloak identity — not the one in the URL, since
+        a member of more than one organisation can be browsing one while signed in
+        through another. The express server resolves it before rendering (see
+        fetchUserInfo in server/api.js) — so the row is simply absent,
+        rather than shown and then taken away. Its divider goes with it. Omitting
+        the markup is preferred over the {{hiddenClass}}/d-none treatment used
+        further down: that one exists for links whose target page may be hidden,
+        where the row has to keep its place in a list the client can still reason
+        about.
 
-        AccountConsoleAPIView enforces the same setting, so this is not the only
-        thing standing between a user and the console. --}}
+        AccountConsoleAPIView enforces the same setting, on the same
+        identity-resolved organisation, so this is not the only thing standing
+        between a user and the console. --}}
         {{#if showUserSettings}}
             <li>
                 <a class="dropdown-item" id="sign-in-security-link" href="#">

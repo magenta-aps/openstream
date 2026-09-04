@@ -68,7 +68,6 @@ from app.views.organisation import (
     BranchListCreateAPIView,
     BranchNameAPIView,
     OrganisationAPIView,
-    OrganisationConfigAPIView,
     OrganisationNameAPIView,
     SubOrganisationDetailAPIView,
     SubOrganisationListCreateAPIView,
@@ -95,8 +94,8 @@ from app.views.users import (
     MembershipAPIView,
     MembershipDetailAPIView,
     OrganisationUsersListAPIView,
-    ShowUsernameAndEmailView,
     UserDetailAPIView,
+    UserInfoView,
     UserLanguagePreferenceView,
 )
 
@@ -331,11 +330,6 @@ urlpatterns = [
         name="organisation_name",
     ),
     path(
-        "api/organisations/<str:identifier>/config/",
-        OrganisationConfigAPIView.as_view(),
-        name="organisation_config",
-    ),
-    path(
         "api/suborganisations/",
         SubOrganisationListCreateAPIView.as_view(),
         name="suborg_list_create",
@@ -461,7 +455,11 @@ urlpatterns = [
     # Users (app.views.users)
     ###############################################################################
     path("api/users/<int:pk>/", UserDetailAPIView.as_view(), name="user_detail"),
-    path("api/user/info/", ShowUsernameAndEmailView.as_view(), name="user_detail"),
+    # Not "user_detail" as well: two patterns under one name resolve by whichever
+    # matches the arguments given, so reverse("user_detail") with none happened to
+    # land here — a coincidence of this route taking no pk, and not something for
+    # a caller to rely on.
+    path("api/user/info/", UserInfoView.as_view(), name="user_info"),
     path(
         "api/organisations/<str:org_identifier>/users/",
         OrganisationUsersListAPIView.as_view(),

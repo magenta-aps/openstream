@@ -4,12 +4,10 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { renderPage, pageExists, normalizeLang } from './render.js'
 import {
-    fetchOrganisation,
-    fetchUsername,
+    fetchUserInfo,
     fetchOrgName,
     fetchBranchName,
     fetchSubOrgName,
-    isConfigured as apiIsConfigured,
     usesFallbackUrl as apiUsesFallbackUrl
 } from './api.js'
 // NB: vite is imported dynamically in the dev-only branch below (see the
@@ -269,21 +267,17 @@ const start = async () => {
         throw new Error(`Missing required environment variables: ${missing.join(', ')}`)
     }
 
-    if (!apiIsConfigured()) {
-        // Not fatal: every server-side read has a documented fallback, so the
-        // app still serves — it just cannot render org-specific chrome any
-        // earlier than the client can. Loud, because that is a misconfiguration
-        // and not a mode anyone should be running in on purpose.
-        console.warn(
-            'FRONTEND_SERVER_API_KEY or INTERNAL_BASE_URL is unset: '
-            + 'organisation settings will not be server-side rendered.'
-        )
-    } else if (apiUsesFallbackUrl()) {
-        // The quieter misconfiguration of the two, and the reason it gets its
-        // own warning: unset, INTERNAL_BASE_URL falls back to BASE_URL and
-        // everything still works — over the public name, through TLS and the
-        // proxy, on the render path, inside a two-second budget. That reads as
-        // "the app is slow", which is a long way from "one variable is missing".
+    // The only startup check the API reads need, and unconditional now that
+    // there is nothing to condition it on: every read authenticates as the
+    // caller, and BASE_URL above guarantees *an* address to send it to. It used
+    // to sit in the `else` of a check for a shared secret that no longer
+    // exists, which meant a deployment missing both lost the warning below.
+    if (apiUsesFallbackUrl()) {
+        // The quiet misconfiguration, and the reason it gets a warning at all:
+        // unset, INTERNAL_BASE_URL falls back to BASE_URL and everything still
+        // works — over the public name, through TLS and the proxy, on the
+        // render path, inside a two-second budget. That reads as "the app is
+        // slow", which is a long way from "one variable is missing".
         console.warn(
             `INTERNAL_BASE_URL is unset: server-side reads will use BASE_URL `
             + `(${process.env.BASE_URL}). Correct only if the API is reachable `
@@ -405,9 +399,10 @@ const start = async () => {
         try {
             const pageFiles = resolvePageFiles(pageContext.page, pageContext.area)
 
-            // The reads this page needs, together: the organisation's settings
-            // by the slug in the URL, and — for a request that carries a token —
-            // the caller's name and whichever labels this page actually renders.
+            // The reads this page needs, together: for a request that carries a
+            // token, what the navbar needs about the caller — their name, and
+            // whether their identity offers the account console, which are one
+            // read — plus whichever labels this page actually renders.
             // Concurrent, because none of them depends on another, and the page
             // waits for all of them.
             //
@@ -429,9 +424,13 @@ const start = async () => {
             const accessToken = readCookie(req.headers.cookie, 'access_token')
             const isSuborgScope = pageContext.scope === 'suborg'
 
-            const [org, username, orgDisplayName, branchName, subOrgName] = await Promise.all([
-                fetchOrganisation(pageContext.orgName),
-                accessToken ? fetchUsername(accessToken) : null,
+            const [userInfo, orgDisplayName, branchName, subOrgName] = await Promise.all([
+                // Ungated, unlike the labels below: fetchUserInfo owns the
+                // no-token answer and returns those defaults without spending a
+                // request, so a gate here would be a second copy of them to keep
+                // in step with it — and a field added to that reader would
+                // arrive undefined on this path until someone remembered to.
+                fetchUserInfo(accessToken),
                 accessToken && pageContext.orgName && pageContext.page === 'select-sub-org'
                     ? fetchOrgName(accessToken, pageContext.orgName)
                     : null,
@@ -445,7 +444,7 @@ const start = async () => {
 
             // Everything the template needs to resolve per request: the
             // language for {{t}}, the org/suborg/branch for {{url}}, the
-            // organisation's own settings, and the hidden-page list for
+            // caller's own settings, and the hidden-page list for
             // {{hiddenClass}}. None of it is injected for the client: these are
             // decisions the render makes, not state the page keeps.
             const renderContext = {
@@ -458,7 +457,7 @@ const start = async () => {
                 // nothing on the client fills them in, so a request with no
                 // usable token — or a branch this caller may not see — renders
                 // them empty rather than late.
-                username,
+                username: userInfo.username,
                 branchName,
                 // The organisation-wide settings context is stored under the name
                 // "Global" but shown as "Global Settings"; the relabel lives in
@@ -472,18 +471,19 @@ const start = async () => {
                 // "Media Management". That is what replaced the client-side
                 // retitling those pages used to do.
                 subOrgName,
-                // The organisation's display name — read as the caller rather
-                // than taken from the settings above, so a slug someone is not a
+                // The organisation's display name — read as the caller, and
+                // gated on membership at the API, so a slug someone is not a
                 // member of stays a slug. See fetchOrgName.
                 orgDisplayName,
-                // Falls back to the model's own default, which is off: the
-                // account console is offered by an organisation that opted in,
-                // so most have not, and a settings read we could not make must
-                // not turn the row on for all of them. Erring the other way is
-                // only cosmetic — AccountConsoleAPIView checks the setting
-                // itself, so the row would lead to a 404 — but a menu item that
-                // 404s is worse than one that is absent.
-                showUserSettings: org?.showUserSettings ?? false,
+                // Read from the caller's own identity (see fetchUserInfo), not
+                // from the organisation in the URL: a member of more than one
+                // organisation can be browsing one while their Keycloak identity
+                // lives in another, and it is the identity's organisation that
+                // AccountConsoleAPIView gates on. Defaults closed — for a request
+                // with no usable token, or a read we could not make — since erring
+                // the other way would offer a row that leads to a 404, which is
+                // worse than one that is absent.
+                showUserSettings: userInfo.showUserSettings,
                 hidePages: HIDE_PAGES
             }
 

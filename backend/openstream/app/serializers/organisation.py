@@ -12,25 +12,6 @@ class OrganisationSerializer(serializers.ModelSerializer):
         read_only_fields = ["uri_name"]
 
 
-class OrganisationConfigSerializer(serializers.ModelSerializer):
-    """
-    The presentation settings the frontend's render path reads.
-
-    Kept apart from OrganisationSerializer because that one is nested read-only
-    in the content serializers, where an organisation's settings have no
-    business riding along on every slideshow and playlist payload.
-
-    Settings only, deliberately — no `name`, and nothing else identifying. This
-    answers to a shared service key rather than to a member; frontend/README.md
-    ("Server-side data") is where that constraint is argued out.
-    """
-
-    class Meta:
-        model = Organisation
-        fields = ["show_user_settings"]
-        read_only_fields = fields
-
-
 class BranchURLCollectionItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = BranchURLCollectionItem

@@ -13,8 +13,11 @@ from rest_framework.views import APIView
 from osauth.utils import (
     configure_keycloak_session,
     create_local_user,
+    identity_realm,
     match_local_user,
     mirror_keycloak_identity,
+    offers_account_console,
+    organisation_for_realm,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
     sync_keycloak_realm_roles_org_memberships,
@@ -124,9 +127,12 @@ class AccountConsoleAPIView(APIView):
     the link otherwise. The return trip goes to the organisation being viewed,
     which is where the user was, and not to the one that issued the token.
 
-    Gated on the organisation's show_user_settings: hiding the navbar row alone
-    would leave this reachable by URL. Note what the gate does and does not do —
-    it closes OpenStream's route to the console, not the console, which Keycloak
+    Gated on show_user_settings, and on the same organisation the realm above
+    resolves to rather than the one being viewed: it is the organisation that
+    issued the identity which holds the credentials, and so the one whose say
+    it is whether they are self-managed. Hiding the navbar row alone would
+    leave this reachable by URL. Note what the gate does and does not do — it
+    closes OpenStream's route to the console, not the console, which Keycloak
     goes on serving to anyone who knows its URL until a realm setting says
     otherwise.
     """
@@ -136,22 +142,51 @@ class AccountConsoleAPIView(APIView):
     def get(self, request: Request):
         org = _get_org_helper(request)
 
-        if not org.show_user_settings:
+        # A user signed in through Keycloak has a token naming their realm; one
+        # signed in some other way (a Django superuser, say) has none, and falls
+        # back to the organisation in the request.
+        realm = identity_realm(request.user)
+
+        if realm is None:
+            identity_org, realm = org, org.uri_name
+        else:
+            # The organisation this realm belongs to may differ from `org` (the
+            # one being viewed), so resolve it: the gate below has to be the
+            # organisation whose console is about to open, not the one on screen.
+            # A real realm that no Organisation claims must not fall back to
+            # `org` either — an unmapped identity has no policy that could have
+            # approved this — which is what None here goes on to close.
+            identity_org = organisation_for_realm(realm)
+
+            if identity_org is None:
+                # The one way to reach the 404 below that means misconfiguration
+                # rather than policy: Keycloak minted this token in a realm that
+                # has no Organisation here. Said out loud because the refusal
+                # itself is indistinguishable from an ordinary opt-out — a realm
+                # that drifted out of step with its organisation would otherwise
+                # present as "the console 404s" for everyone in it, with nothing
+                # in the log to separate it from a setting someone meant to turn
+                # off.
+                logger.warning(
+                    "No organisation for realm %s: refusing the account console "
+                    "for user %s",
+                    realm,
+                    request.user.pk,
+                )
+
+        if not offers_account_console(identity_org):
             # The navbar omits the row that points here, but this endpoint takes
             # its organisation from a query parameter and is reachable by URL. An
             # organisation that turned credential self-service off has to have it
-            # off here too, or the setting was never more than cosmetic.
-            raise Http404("Account console is disabled for this organisation.")
-
-        # A user signed in through Keycloak has a session row; one signed in some
-        # other way (a Django superuser, say) has none, and falls back to the
-        # organisation in the request like a token with an unreadable issuer.
-        db_keycloak_session = KeycloakSession.objects.filter(user=request.user).first()
-        realm = (
-            realm_from_token(db_keycloak_session.id_token)
-            if db_keycloak_session
-            else None
-        ) or org.uri_name
+            # off here too, or the setting was never more than cosmetic. Same
+            # predicate the navbar decides on, so the row cannot promise what
+            # this refuses.
+            #
+            # "this account" rather than "this organisation": the organisation
+            # this closes over is the caller's own and not the one they named in
+            # the request, and one of the three ways to arrive here — a realm no
+            # Organisation claims — has no organisation behind it to name.
+            raise Http404("Account console is not available for this account.")
 
         kc_client = kc_client_from_settings(realm)
 
@@ -307,8 +342,12 @@ class SignOutAPIView(APIView):
     def get(self, request: Request):
         org = _get_org_helper(request)
 
-        # Fetch auth-session "id_token" from DB
-        db_keycloak_session = KeycloakSession.objects.get(user=request.user)
+        # Fetch auth-session "id_token" from DB. Filtered rather than `get()`,
+        # which raised DoesNotExist for a caller signed in some other way (a
+        # Django superuser, say) and made that a 500 — while the check below it,
+        # a model instance never being falsy, could not fire. At most one row to
+        # find either way: KeycloakSession.user is a OneToOneField.
+        db_keycloak_session = KeycloakSession.objects.filter(user=request.user).first()
         if not db_keycloak_session:
             raise exceptions.ValidationError("No login session for user")
 
@@ -326,6 +365,10 @@ class SignOutAPIView(APIView):
         # `org` stays the fallback, for a token whose issuer cannot be read: it
         # is the realm this request is about, so it is the best guess available,
         # and it is what every single-organisation sign-out resolves to anyway.
+        #
+        # osauth.utils.identity_realm is this same resolution for a caller that
+        # wants only the realm; done inline here because this view needs the row
+        # itself for the id_token_hint below, and would otherwise read it twice.
         realm = realm_from_token(db_keycloak_session.id_token) or org.uri_name
 
         # Generate signout redirect URL for user

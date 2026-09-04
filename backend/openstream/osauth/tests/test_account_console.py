@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from app.models import Organisation
 from osauth.models import KeycloakSession
-from osauth.tests.test_sign_out import id_token_from
+from osauth.tests.helpers import id_token_from
 
 
 class AccountConsoleRealmTests(TestCase):
@@ -95,9 +95,55 @@ class AccountConsoleRealmTests(TestCase):
 
         self.assertEqual(response.status_code, 401)
 
-    def test_stays_closed_for_an_organisation_that_opted_out(self):
+    def test_stays_closed_when_the_issuing_organisation_opted_out(self):
+        # The gate follows the same organisation as the realm: the one that
+        # issued the token, not the one on screen. A user who opted their
+        # account out of self-service must not regain it just by switching to
+        # viewing a different organisation that left it on.
+        self.issuing_org.show_user_settings = False
+        self.issuing_org.save()
+
+        response = self.client.get(
+            reverse("osauth_account"), {"org": self.other_org.uri_name}
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_stays_open_when_only_the_viewed_organisation_opted_out(self):
+        # The mirror image of the case above, and the bug this replaces: the
+        # organisation being browsed has no say over an account it did not
+        # issue.
         self.other_org.show_user_settings = False
         self.other_org.save()
+
+        response = self.client.get(
+            reverse("osauth_account"), {"org": self.other_org.uri_name}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_stays_closed_when_the_fallback_organisation_opted_out(self):
+        # When the issuer can't be read, the gate falls back to the same
+        # organisation the realm resolution falls back to.
+        self.session.id_token = "not-a-jwt"
+        self.session.save()
+        self.other_org.show_user_settings = False
+        self.other_org.save()
+
+        response = self.client.get(
+            reverse("osauth_account"), {"org": self.other_org.uri_name}
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_stays_closed_for_a_realm_no_organisation_claims(self):
+        # A readable issuer naming a realm OpenStream has no Organisation for
+        # is not the same as an unreadable one, and must not fall back to the
+        # organisation on screen: there is no opted-in organisation behind this
+        # identity, so nothing has approved self-service for it. The viewed
+        # organisation's own setting is left on to show it has no say here.
+        self.session.id_token = id_token_from("realm-with-no-organisation")
+        self.session.save()
 
         response = self.client.get(
             reverse("osauth_account"), {"org": self.other_org.uri_name}

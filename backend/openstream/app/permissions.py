@@ -617,21 +617,6 @@ class HasCollabServerKey(HasServiceKey):
     setting_name = "COLLAB_SERVER_API_KEY"
 
 
-class HasFrontendServerKey(HasServiceKey):
-    """
-    Service-to-service permission for the frontend's Express render path.
-
-    Used by the endpoints server-side rendering reads before a page is sent:
-    what they return belongs to the organisation in the URL rather than to
-    whoever is looking at it, so the renderer authenticates as itself rather
-    than borrowing the caller's token. frontend/README.md ("Server-side data")
-    is where that trade-off is argued out.
-    """
-
-    header = "X-FRONTEND-KEY"
-    setting_name = "FRONTEND_SERVER_API_KEY"
-
-
 class HasAPIKeyOrIsAuthenticated(BasePermission):
     """
     Permission class that allows access via valid API key or user authentication.
