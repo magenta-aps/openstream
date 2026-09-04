@@ -1,0 +1,32 @@
+// Noto Color Emoji, self-hosted from npm for the same reason Figtree is: no
+// runtime dependency on a CDN, so offline on-prem installs and signage players
+// behind a locked-down network still render.
+//
+// It exists because emoji are NOT guaranteed by the device. A minimal Ubuntu
+// Server signage box ships no emoji font at all, so anything the app can't
+// supply itself renders as tofu — that is how ☀️/💦 in the newsticker's weather
+// went missing. Bundling one font also makes the glyphs identical on every
+// screen instead of "whatever this OS happened to install".
+//
+// Why @infolektuell and not @fontsource/noto-color-emoji, which every other
+// font here comes from: there are two competing colour-font formats, and the
+// Fontsource package ships only OpenType-SVG. Chromium does not implement
+// OpenType-SVG — verified headless with the system emoji font removed, where
+// the Fontsource file renders tofu while Firefox renders it in colour. Since
+// the signage players are Chromium, that package fixes nothing on the exact
+// devices this is for. This package is the same Google font in COLRv1, which
+// Chromium, Edge and Firefox all render. Do not "consolidate" it back onto
+// Fontsource without re-running that check.
+//
+// The tech(color-COLRv1) hint in its @font-face rules means browsers older
+// than Chrome 106 / Firefox 108 skip the src and fall back to whatever the
+// system has, and Safari before 18.4 has no COLRv1 at all. Both are editor-
+// side only; the players are current Chromium.
+//
+// The stylesheet is 11 unicode-range subsets, so the browser fetches only the
+// subsets a page actually uses: no emoji on the page means no bytes, and the
+// newsticker's weather pulls a single ~200 KB file.
+//
+// The family name lives in font-family.scss as $font-family-emoji; use that
+// variable rather than retyping the string.
+@use "@infolektuell/noto-color-emoji/index.css";

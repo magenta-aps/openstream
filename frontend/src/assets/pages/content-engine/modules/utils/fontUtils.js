@@ -417,6 +417,53 @@ export function getDefaultFont() {
   return defaults.length > 0 ? defaults[0] : "Arial";
 }
 
+/**
+ * The bundled emoji family, mirroring $font-family-emoji in scss/font-family.scss.
+ * The @font-face rules come from scss/emoji-font.scss, which main.scss loads on
+ * every page.
+ */
+const EMOJI_FONT_FAMILY = "Noto Color Emoji";
+
+/**
+ * Appends the bundled emoji family to a font stack.
+ *
+ * Stylesheets get this from $font-family-base, but a font chosen in the editor
+ * is written as an inline `font-family` on the element, and an inline stack of
+ * one custom family has no emoji coverage — an emoji typed into a textbox or a
+ * table cell then renders as tofu on any device without a system emoji font,
+ * which is the normal state of a bare Ubuntu Server signage box.
+ *
+ * Emoji goes last, after the generic family, for the reason spelled out in
+ * font-family.scss: the browser walks the whole stack, so it is still reached,
+ * and it cannot hijack digits if the text font fails to load.
+ *
+ * @param {string} family Quoted or bare family name chosen for the element.
+ * @returns {string} The same stack with the emoji fallback appended.
+ */
+export function withEmojiFallback(family) {
+  return `${family}, sans-serif, "${EMOJI_FONT_FAMILY}"`;
+}
+
+/**
+ * Inverse of withEmojiFallback: recovers the chosen family from a stack read
+ * back out of the DOM. The editor's font dropdown and the stored element data
+ * hold a bare family NAME, so the fallback this module appends on the way out
+ * has to come off on the way back in — otherwise reopening a slide leaves the
+ * dropdown with no matching option.
+ *
+ * Slides saved before the emoji fallback existed carry a bare name and pass
+ * through untouched.
+ *
+ * @param {string} [family] Inline font-family value, quotes included.
+ * @returns {string} The chosen family name, unquoted.
+ */
+export function stripEmojiFallback(family) {
+  if (typeof family !== "string") {
+    return family;
+  }
+  return family.split(",")[0].replace(/['"]/g, "").trim();
+}
+
 export function getFontDisplayLabel(font) {
   if (!font || !font.name) {
     return "";

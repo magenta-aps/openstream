@@ -2,13 +2,14 @@
 // Inherits from main.scss and adds slide-specific styling
 
 @use "../../scss/colors" as *;
+@use "../../scss/font-family" as *;
 
 // Override body styles for slide display
 body {
   margin: 0;
   height: 100vh;
   overflow: hidden;
-  font-family: Arial, sans-serif;
+  font-family: Arial, sans-serif, $font-family-emoji;
   background-color: $white;
   color: $darkest-gray;
 }
