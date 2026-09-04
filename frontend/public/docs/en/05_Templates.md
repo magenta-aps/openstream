@@ -41,6 +41,24 @@ It is possible to lock the settings of an element when creating a template. This
 ![Block editing of settings](/docs/docs_images/en/blocking_settings_templates_en.png)  
 Read more about the other types of element settings in the "Edit content" chapter under [Element settings](#07_Edit_Content).  
 
+### Template Locks
+For both global and sub-organization templates, it is possible to lock the template's slide settings. This includes locking background, margin, and movement settings. This allows you to lock the template so that users work with the slide exactly as you intend. Once a setting is defined for a global template, it cannot be changed when that template is used for a sub-organization template. The template lock settings are located at the bottom of the slide settings panel:   
+![Template locks](/docs/docs_images/en/template_locks_en.png)   
+
+Available lock settings:   
+**Background:**   
+- **Lock background color:** Locks the set background color.
+- **Lock background image:** Locks the set background image.   
+
+**Margins:**   
+- **Force enable margins:** Forces template users to have margins enabled *(**Note**: It is still possible to resize the margins if the next setting is not enabled)*.
+- **Lock margin settings:** Locks the set margins *(**Note**: It is still possible to disable margins if the previous setting is not enabled)*.
+
+**Movement:**   
+- **Allowed movement modes (Free, Pixel-snap, and Grid):** The movement modes allowed in the template. For example, if a Grid layout is used and must not be disrupted, then Free and Pixel-snap should be disabled as allowed movement modes.
+- **Lock pixel snap step:** Locks the set pixel-snap setting *(**Note**: If other movement modes are allowed, template users can bypass the pixel-snap settings by using a different movement mode)*.
+- **Lock grid settings:** Locks the grid settings *(**Note**: If other movement modes are allowed, template users can bypass the pixel-snap settings by using a different movement mode)*.
+
 ### Categories and tags for templates
 You can assign a category and one or more tags to **Global and sub-organization templates**, just like for content. This makes it easier to identify and find a template.
 
