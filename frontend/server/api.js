@@ -5,9 +5,10 @@
 // read here, over the internal network, and handed to the template. Nothing is
 // injected for the client and nothing client-side reads these endpoints.
 //
-// Two authorities, because the two kinds of data are not the same kind of
-// secret; frontend/README.md ("Server-side data") is the single place that
-// explains why, and what it costs.
+// Everything read here is the caller's own to see, and is read as them, with
+// the access token the browser copied into a cookie at sign-in;
+// frontend/README.md ("Server-side data") is the single place that explains why
+// the render path borrows an identity rather than having one.
 //
 // NB: only Node built-ins may be imported here. Like render.js, this module
 // runs in the production image, where every build-time package is absent.
@@ -21,8 +22,6 @@ import { createHash } from 'node:crypto'
 const INTERNAL_URL = (
     process.env.INTERNAL_BASE_URL || process.env.BASE_URL || ''
 ).replace(/\/$/, '')
-
-const API_KEY = process.env.FRONTEND_SERVER_API_KEY || ''
 
 // A misspelt value would otherwise be NaN, and both of these fail quietly that
 // way: NaN makes AbortSignal.timeout throw on every read, and an NaN expiry
@@ -49,8 +48,6 @@ const TIMEOUT_MS = readMs('INTERNAL_API_TIMEOUT_MS', 2000)
 const TTL_MS = readMs('INTERNAL_API_TTL_MS', 30_000)
 const FAILURE_TTL_MS = 5_000
 
-export const isConfigured = () => Boolean(INTERNAL_URL && API_KEY)
-
 // True when the API address is only a guess. INTERNAL_BASE_URL falling back to
 // BASE_URL is correct for a single-host setup and quietly wrong everywhere else:
 // it works, but every read goes back out through the public name — TLS, proxy
@@ -62,12 +59,12 @@ export const usesFallbackUrl = () =>
 /**
  * A bounded, promise-coalescing cache.
  *
- * Two of these rather than one shared Map, because the two key spaces are not
- * comparable. There are as many organisations as there are customers, and their
- * entry is the one thing every viewer of an org shares; user entries key on a
- * token and arrive at whatever rate requests do. Evicting them from one Map
- * would let the second push out the first — the most valuable entry in the
- * process, dropped to make room for a single viewer's username.
+ * One instance today, keyed on (caller, thing asked about) — a key space that
+ * arrives at whatever rate requests do, hence a bound well short of memory.
+ * Still a factory rather than a module-level Map because a reader keyed on
+ * something scarcer would want a bound of its own rather than a share of this
+ * one: two key spaces in a single Map evict each other, and the one that
+ * arrives faster wins.
  */
 const createCache = (maxEntries) => {
     const entries = new Map()
@@ -114,9 +111,6 @@ const createCache = (maxEntries) => {
         return request
     }
 }
-
-// One entry per organisation, so this only has to outlast the customer list.
-const cachedOrg = createCache(100)
 
 // One entry per (caller, thing asked about). Bounded because the key space is
 // whatever arrives; see tokenKey for what is allowed to take a slot.
@@ -181,17 +175,6 @@ const get = async (path, label, headers, isExpected) => {
 }
 
 /**
- * Read something that belongs to the organisation in the URL, as the renderer
- * itself. 404 is a normal answer (an org in the URL that does not exist), so it
- * is not worth a stack trace like the rest.
- */
-const asService = (key, path, label) =>
-    isConfigured()
-        ? cachedOrg(key, () =>
-            get(path, label, { 'X-FRONTEND-KEY': API_KEY }, (status) => status === 404))
-        : Promise.resolve(null)
-
-/**
  * Read something that is the caller's to see or not, as them.
  *
  * The render path has no identity of its own, so the parts of a page that depend
@@ -240,24 +223,46 @@ const fetchName = async (token, kind, id) => {
 }
 
 /**
- * The signed-in user's username, for the navbar.
+ * What the navbar needs to know about the caller: their name, and whether
+ * their own identity offers Keycloak's account console.
  *
- * @param {string} token the caller's access token, from the request cookie
- * @returns {Promise<string|null>} null when the request carried no usable
- *     token, in which case the navbar renders without a name.
+ * One reader for one endpoint, rather than one per field. Two readers would
+ * cost one upstream request between them only for as long as they happened to
+ * share a cache key and be called in the same tick — a property of the cache
+ * that nothing states and nothing checks, and a rename away from doubling the
+ * reads on every render.
+ *
+ * `showUserSettings` is here, and read as the caller, rather than being keyed
+ * on the organisation in the URL as it once was: a member of more than one
+ * organisation can be browsing one while their Keycloak identity lives in
+ * another, and it is the identity's organisation — the one
+ * AccountConsoleAPIView gates on — that decides whether the row leads anywhere.
+ *
+ * @param {string|undefined} token the caller's access token, from the request
+ *     cookie, or undefined when the request carried none — callers hand this
+ *     over unguarded and let the defaults below answer.
+ * @returns {Promise<{username: string|null, showUserSettings: boolean}>} the
+ *     safe defaults when the request carried no usable token or the read
+ *     failed: no name, and no account-console row rather than a guess. No
+ *     upstream request is spent on a token that could not be one of ours.
  */
-export const fetchUsername = async (token) => {
+export const fetchUserInfo = async (token) => {
     const data = await asUser(token, 'user', '/api/user/info/', 'user info')
 
-    return data?.username ?? null
+    // camelCase at the boundary, so the templates carry no snake_case.
+    return {
+        username: data?.username ?? null,
+        showUserSettings: data?.show_user_settings ?? false
+    }
 }
 
 /**
  * An organisation's display name, if this caller is a member.
  *
- * Read as the user, and deliberately not from the settings endpoint below —
- * see frontend/README.md ("Server-side data") for why the service key is the
- * wrong authority for a name.
+ * Read as the user, and gated on membership at the API. A name is not public:
+ * served on a renderer's own authority it would be one guessed slug away from
+ * anyone holding that authority, which is part of why the render path has none.
+ * See frontend/README.md ("Server-side data").
  */
 export const fetchOrgName = (token, identifier) =>
     fetchName(token, 'organisations', identifier)
@@ -269,32 +274,3 @@ export const fetchBranchName = (token, id) => fetchName(token, 'branches', id)
 export const fetchSubOrgName = (token, id) =>
     fetchName(token, 'suborganisations', id)
 
-/**
- * An organisation's presentation settings, by the uri_name in the URL.
- *
- * @param {string} identifier the org segment of the request path
- * @returns {Promise<{showUserSettings: boolean}|null>} null when the org is
- *     unknown, the API is unreachable, or no key is configured — callers must
- *     have a default for every field they read.
- */
-export const fetchOrganisation = async (identifier) => {
-    if (!identifier) {
-        return null
-    }
-
-    const data = await asService(
-        `org:${identifier}`,
-        `/api/organisations/${encodeURIComponent(identifier)}/config/`,
-        `organisation config for '${identifier}'`
-    )
-
-    if (!data) {
-        return null
-    }
-
-    // camelCase at the boundary, so neither the templates nor the injected
-    // client context carry the API's snake_case.
-    return {
-        showUserSettings: data.show_user_settings
-    }
-}

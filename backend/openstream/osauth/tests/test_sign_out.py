@@ -10,15 +10,7 @@ from rest_framework.test import APIClient
 from app.models import Organisation
 from osauth.keycloak import realm_from_token
 from osauth.models import KeycloakSession
-
-
-def id_token_from(realm: str) -> str:
-    """An id_token shaped like Keycloak's: the issuer names the realm."""
-    return jwt.encode(
-        {"iss": f"http://keycloak:8080/realms/{realm}", "sub": "abc"},
-        "irrelevant-signing-key",
-        algorithm="HS256",
-    )
+from osauth.tests.helpers import id_token_from
 
 
 class RealmFromTokenTests(SimpleTestCase):
@@ -110,6 +102,19 @@ class SignOutRealmTests(TestCase):
             f"/realms/{self.issuing_org.uri_name}/protocol/openid-connect/logout",
             redirect_url,
         )
+
+    def test_answers_400_for_a_caller_with_no_keycloak_session(self):
+        # Someone signed in another way — a Django superuser, say. There is no
+        # id_token to hand Keycloak and so no logout URL to build, which the
+        # view has always meant to say with a 400. It said it with an unhandled
+        # DoesNotExist instead, making a merely unusual request a 500.
+        self.session.delete()
+
+        response = self.client.get(
+            reverse("osauth_signout_api"), {"org": self.issuing_org.uri_name}
+        )
+
+        self.assertEqual(response.status_code, 400)
 
     def test_falls_back_to_the_requested_organisation_when_the_issuer_is_unreadable(
         self,
