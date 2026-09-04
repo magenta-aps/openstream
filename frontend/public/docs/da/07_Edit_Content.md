@@ -54,7 +54,7 @@ Ved klik på ellipse tegnet (de tre prikker) ved hvert billede / video, kan file
 ![Indsæt billede](/docs/docs_images/da/edit_content_add_image_da.png) 
 
 **Billede indstillinger**  
-Når der klikkes på et billedelement på slidet i editoren, kan dens indstillinger ses i element-panelet længst til højre. Her kan billedet skiftes ud og en **billede editor** kan åbnes (beskæring, rotation mm.). Billedets **indstillinger for justering** (horisontalt og vertikalt) og **størrelse** (skaler, stræk eller original) kan også redigeres her.  
+Når der klikkes på et billedelement på slidet i editoren, kan dens indstillinger ses i element-panelet. Her kan billedet skiftes ud og en **billede editor** kan åbnes (beskæring, rotation mm.). Billedets **indstillinger for justering** (horisontalt og vertikalt) og **størrelse** (skaler, stræk eller original) kan også redigeres her.  
 
 **Video indstillinger**  
 Ved markering af et videoelement på slidet, dukker ligende indstillinger op i element-panelet. Her kan videoen skiftes ud og dens indstillinger for **lydstyrke** og **indstillinger for justering** (horisontalt og vertikalt) kan redigeres.  
@@ -103,7 +103,7 @@ Boks elementet minder om form elementet, men har en fast form af en boks. Dette 
 **Tip:** Indsæt et boks element og træk dens størrelse ud til at fylde hele slidet. Derved er det muligt at sætte en baggrundsfarve på hele slidet.
 
 ### HTML element
-HTML elementet gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved valg af HTML elementet bliver elementet tilføjet til slidet, hvor noget standard HTML er sat ind. Dette HTML kan redigeres fra element-panelet til højre, som kan udvides ved klip på "Pop ud-editor" knappen. I denne HTML kode kan der tilføjes CSS og JavaScript kode i hendholdsvis dens style og script tags.
+HTML elementet gør det muligt at skabe HTML, CSS og JavaScript kode, der vil fungere som sit eget element på slidet. Ved valg af HTML elementet bliver elementet tilføjet til slidet, hvor noget standard HTML er sat ind. Dette HTML kan redigeres fra element-panelet, som kan udvides ved at trække i element panelet og gøre det breddere. I denne HTML kode kan der tilføjes CSS og JavaScript kode i hendholdsvis dens style og script tags.
 
 ![HTML element](/docs/docs_images/da/edit_content_html_da.png) 
 
@@ -117,7 +117,7 @@ Dette elementet gør det muligt at oprette en QR-kode på et slide. URL'en, som 
 **OBS:** Hver opmærksom på at sætte en forgrunds- og baggrundsfarven med en vis konstrast, så koden bliver tydelig nok for brugerne at scanne.
 
 ## Lag panel
-I højre side af indholds editoren kan to paneler ses. Det første panel er lag panelet:  
+I højre side af indholds editoren kan tre paneler ses. Det første panel er lag panelet:  
 ![Lag panel](/docs/docs_images/da/edit_content_layer_panel_da.png) 
 I lag panelet ses alle elementerne på det viste slide. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
 
