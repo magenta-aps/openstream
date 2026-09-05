@@ -5,6 +5,11 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { dreambrokerSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   elementValueSetters,
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -23,11 +28,7 @@ export const DreambrokerSlideType = {
   ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      userInputUrl: config.userInputUrl || "",
-      muted: config.muted !== false, // Default to muted
-    };
+    return applyDefaults(dreambrokerSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -90,20 +91,18 @@ export const DreambrokerSlideType = {
     // No cleanup needed for this slide type
   },
 
-  async generateSlide(config) {
+  generateSlide(config) {
     const videoLink = this.extractVideoLink(config.userInputUrl);
 
     if (!videoLink) {
       throw new Error("Invalid Dreambroker URL provided");
     }
 
-    const params = {
-      video_url: videoLink,
-      muted: config.muted ? "true" : "false",
-      userInputUrl: config.userInputUrl, // Keep original URL for editing
-    };
-
-    return generateSlideUrl("/slide-types/dreambroker", params, "Dreambroker");
+    return generateSlideUrl(
+      "/slide-types/dreambroker",
+      encodeParams(dreambrokerSpec, { ...config, video_url: videoLink }),
+      "Dreambroker",
+    );
   },
 
   extractFormData() {
@@ -135,11 +134,8 @@ export const DreambrokerSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-
     return {
       backgroundColor: "transparent",
-      config: config,
       integrationName: "Dreambroker Video",
     };
   },

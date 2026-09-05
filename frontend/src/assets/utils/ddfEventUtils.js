@@ -184,6 +184,33 @@ export function buildLibraryMatchSet(libraries) {
   return set;
 }
 
+/**
+ * Append a list to a URLSearchParams as repeated parameters — `?key=a&key=b`,
+ * never one joined value.
+ *
+ * The events API accepts both forms, but it falls back to splitting a value on
+ * commas, and every list it takes carries text that can contain one: branch and
+ * venue names do, and an event identifier falls back to `title|start` when the
+ * feed supplies no id (see getEventIdCandidates below). One parameter per entry
+ * lets the backend match the whole value against the names it knows before it
+ * reaches that fallback, rather than guessing where an entry ends.
+ *
+ * Entries are trimmed and empty ones dropped, so an empty list appends
+ * nothing instead of reaching the backend as a literal "undefined".
+ *
+ * @param {URLSearchParams} params Mutated in place.
+ * @param {string} key
+ * @param {Array<string|number>} values
+ */
+export function appendListParam(params, key, values) {
+  if (!Array.isArray(values)) return;
+
+  values.forEach((value) => {
+    const text = String(value ?? "").trim();
+    if (text) params.append(key, text);
+  });
+}
+
 export function getEventIdCandidates(event) {
   const candidates = [];
   if (!event || typeof event !== "object") return candidates;
@@ -294,13 +321,9 @@ export async function fetchDdfEvents({
       .map((lib) => lib.toLowerCase().trim())
       .filter((lib) => lib.length > 0);
     if (normalizedLibraries.length > 0) {
-      // One parameter per library rather than a comma-joined value: a branch
-      // name can contain a comma, which the API would otherwise split on.
-      normalizedLibraries.forEach((name) => {
-        params.append("libraries", name);
-        // Retain backward compatibility with earlier API versions.
-        params.append("branches", name);
-      });
+      appendListParam(params, "libraries", normalizedLibraries);
+      // Retain backward compatibility with earlier API versions.
+      appendListParam(params, "branches", normalizedLibraries);
       params.set("library", normalizedLibraries[0]);
     } else if (library) {
       const normalizedLibrary = library.toLowerCase().trim();
@@ -309,13 +332,12 @@ export async function fetchDdfEvents({
     }
 
     // Selected off-site venues are additive: they widen the result set beyond
-    // the selected libraries rather than narrowing it. Venue names are free
-    // text and often contain a comma, so each one is sent as its own
-    // parameter instead of being joined into a single value.
-    locations
-      .map((location) => String(location).toLowerCase().trim())
-      .filter((location) => location.length > 0)
-      .forEach((location) => params.append("locations", location));
+    // the selected libraries rather than narrowing it.
+    appendListParam(
+      params,
+      "locations",
+      locations.map((location) => String(location).toLowerCase()),
+    );
 
     // In automatic mode, apply category filtering
     // In manual mode, don't filter by categories - show all selected events
@@ -324,12 +346,7 @@ export async function fetchDdfEvents({
         .map((cat) => cat.toLowerCase().trim())
         .filter((cat) => cat.length > 0);
       if (normalizedCategories.length > 0) {
-        // One parameter per category, for the same reason as the libraries
-        // above: the names come from the same free-text feed fields and a
-        // joined value would be split on any comma inside a name.
-        normalizedCategories.forEach((name) =>
-          params.append("categories", name),
-        );
+        appendListParam(params, "categories", normalizedCategories);
         params.set("category", normalizedCategories[0]);
       } else if (category) {
         params.set("category", category.toLowerCase().trim());
@@ -338,13 +355,11 @@ export async function fetchDdfEvents({
 
     if (selectionMode === "manual") {
       params.set("selectionMode", "manual");
-      if (selectedEventIds.length > 0) {
-        params.set("eventIds", selectedEventIds.join(","));
-      }
+      appendListParam(params, "eventIds", selectedEventIds);
     }
 
     const response = await fetch(
-      `${baseUrl}/api/ddf/events?${params.toString()}`,
+      `${baseUrl}/api/ddf/events/?${params.toString()}`,
       { method: "GET", headers },
     );
 

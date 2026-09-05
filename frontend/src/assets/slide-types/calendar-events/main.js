@@ -1,6 +1,8 @@
 import "./style.scss";
-import { queryParams } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
+import { isEditorPreview } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { calendarEventsSpec } from "../shared/paramSpecs.js";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 
 /**
@@ -12,19 +14,7 @@ import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
  * @property {string} location
  */
 
-const config = {
-  mode: queryParams.mode,
-  icsUrl: queryParams.icsUrl || "",
-  maxDays: Math.max(1, Math.min(365, parseInt(queryParams.maxDays, 10) || 7)),
-  dayHeaderFontSize: queryParams.dayHeaderFontSize || "20",
-  eventHeaderFontSize: queryParams.eventHeaderFontSize || "18",
-  theme: queryParams.theme || "light",
-  scrollSpeed: Math.max(
-    1,
-    Math.min(10, parseInt(queryParams.scrollSpeed, 10) || 4),
-  ),
-  layout: queryParams.layout || "scroll",
-};
+const config = decodeParams(calendarEventsSpec);
 
 let teardownStickyHeader = null;
 let destroyMarquee = null;
@@ -291,7 +281,7 @@ function setupScrollLayout(list) {
     }
   }
 
-  if (config.mode === "edit") {
+  if (isEditorPreview()) {
     window.addEventListener("resize", () => {
       update();
     });
@@ -317,7 +307,7 @@ function setupStaticFadeLayout(list) {
 
   manageFade();
 
-  if (config.mode === "edit") {
+  if (isEditorPreview()) {
     window.addEventListener("resize", () => {
       manageFade();
     });

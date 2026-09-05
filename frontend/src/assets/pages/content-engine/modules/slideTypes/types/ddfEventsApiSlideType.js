@@ -1,4 +1,5 @@
 import { gettext } from "../../../../../utils/locales.js";
+import { ddfEventsApiSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -18,61 +19,6 @@ import { DDFEventsSharedMixin } from "./ddfEventsShared.js";
 function _normalizeConfigList(plural, singular) {
   if (Array.isArray(plural)) return plural;
   return singular ? [singular] : [];
-}
-
-/**
- * Set the plural and singular URL params from a resolved list, falling back
- * to the raw legacy singular value when the list is empty.
- *
- * @param {Object} params      Mutable params object built for generateSlideUrl.
- * @param {string} pluralKey   e.g. "libraries"
- * @param {string} singularKey e.g. "library"
- * @param {Array}  list        Resolved list (from _normalizeConfigList).
- * @param {string} legacyValue The raw config.[singularKey] fallback.
- */
-function _applyListParams(params, pluralKey, singularKey, list, legacyValue) {
-  if (list.length > 0) {
-    // An array becomes one parameter per entry, so entries containing a comma
-    // (branch names do) survive the round trip.
-    params[pluralKey] = list;
-    params[singularKey] = list[0];
-  } else if (legacyValue) {
-    params[singularKey] = legacyValue;
-  }
-}
-
-/**
- * Append eventIds to params when in manual mode and IDs are available.
- *
- * @param {Object}   params
- * @param {string}   selectionMode
- * @param {string[]} selectedEventIds
- */
-function _applyManualEventIds(params, selectionMode, selectedEventIds) {
-  if (selectionMode === "manual" && selectedEventIds.length > 0) {
-    params.eventIds = selectedEventIds.join(",");
-  }
-}
-
-/**
- * Build the display-specific slide params on top of the common base.
- *
- * @param {Object} commonParams  Result of _buildCommonSlideParams.
- * @param {Object} config        Raw slide config.
- * @returns {Object}
- */
-function _buildApiSlideParams(commonParams, config) {
-  return {
-    ...commonParams,
-    slideDuration: config.slideDuration || "",
-    layout: config.layout || "vertical",
-    showTitle: config.showTitle === false ? "false" : "true",
-    showSubtitle: config.showSubtitle ? "true" : "false",
-    showDescription: config.showDescription ? "true" : "false",
-    showQr: config.showQr === false ? "false" : "true",
-    showDateTime: config.showDateTime === false ? "false" : "true",
-    showLocation: config.showLocation === false ? "false" : "true",
-  };
 }
 
 export const DDFEventsApiSlideType = {
@@ -202,38 +148,24 @@ export const DDFEventsApiSlideType = {
     };
   },
 
-  async generateSlide(config) {
+  generateSlide(config) {
+    // The lists are resolved first so the legacy singular mirrors (`library`,
+    // `category`) can be pinned to their first entry; the backend and slides
+    // saved before the plural forms existed still read those.
     const libraries = _normalizeConfigList(config.libraries, config.library);
     const categories = _normalizeConfigList(config.categories, config.category);
 
-    const selectionMode =
-      config.selectionMode === "manual" ? "manual" : "automatic";
-    const selectedEventIds = this._getValidSelectedEventIds(config);
-
-    const params = _buildApiSlideParams(
-      this._buildCommonSlideParams(config, selectionMode),
-      config,
+    return generateSlideUrl(
+      "/slide-types/ddf-events",
+      this._encodeSlideParams(ddfEventsApiSpec, {
+        ...config,
+        libraries,
+        categories,
+        library: libraries[0] || config.library,
+        category: categories[0] || config.category,
+      }),
+      "DDF Events",
     );
-
-    _applyListParams(params, "libraries", "library", libraries, config.library);
-
-    // Passed as an array so generateSlideUrl emits one parameter per venue;
-    // venue names frequently contain a comma.
-    const locations = Array.isArray(config.locations) ? config.locations : [];
-    if (locations.length > 0) {
-      params.locations = locations;
-    }
-
-    _applyListParams(
-      params,
-      "categories",
-      "category",
-      categories,
-      config.category,
-    );
-    _applyManualEventIds(params, selectionMode, selectedEventIds);
-
-    return generateSlideUrl("/slide-types/ddf-events", params, "DDF Events");
   },
 
   // Show event subtitles in the preview list (see shared renderPreviewEvents)

@@ -1,21 +1,11 @@
 import "./style.scss";
 import VanillaMarquee from "vanilla-marquee"; // Import vanilla-marquee
 import { BASE_URL } from "../../utils/constants";
-import { queryParams } from "../../utils/utils";
 import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { newstickerSpec } from "../shared/paramSpecs.js";
 
-// Parse config from query parameters
-const config = {
-  showNews: queryParams.showNews === "true",
-  showClock: queryParams.showClock === "true",
-  showWeather: queryParams.showWeather === "true",
-  selectedLocation: queryParams.selectedLocation || "",
-  tickerSpeed: parseInt(queryParams.tickerSpeed) || 80, // Used by vanilla-marquee as px/sec
-  fontSize: parseFloat(queryParams.fontSize) || 2,
-  lightMode: queryParams.lightMode === "true",
-};
-
-const baseUrl = queryParams.baseUrl || BASE_URL;
+const config = decodeParams(newstickerSpec);
 
 // Authentication setup
 const headers = buildSlideTypeAuthHeaders();
@@ -31,8 +21,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const items1 = document.getElementById("news-items-1");
   const weatherEl = document.getElementById("weather");
 
-  const rssUrl = `${baseUrl}/api/rss/rss-to-json/`;
-  const weatherUrl = `${baseUrl}/api/rss/weather/`;
+  const rssUrl = `${BASE_URL}/api/rss/rss-to-json/`;
+  const weatherUrl = `${BASE_URL}/api/rss/weather/`;
 
   // Set font size
   document.documentElement.style.setProperty(

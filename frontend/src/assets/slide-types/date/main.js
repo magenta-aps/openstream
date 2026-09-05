@@ -1,16 +1,11 @@
 import "./style.scss";
-import { createFormattedDate, queryParams } from "../../utils/utils";
+import { createFormattedDate } from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { dateSpec } from "../shared/paramSpecs.js";
 
 const displayEl = document.getElementById("date-display");
 
-const ctx = {
-  weekday: queryParams.weekday,
-  day: queryParams.day,
-  month: queryParams.month,
-  color: queryParams.color,
-  fontSize: queryParams.fontSize,
-  lang: queryParams.lang,
-};
+const ctx = decodeParams(dateSpec);
 
 const formattedDate = createFormattedDate(ctx.lang, {
   weekday: ctx.weekday,

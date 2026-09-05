@@ -9,7 +9,9 @@ import {
   loadFormTemplateWithCallback,
   validateRequired,
 } from "../slideTypeUtils.js";
+import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import {
+  appendListParam,
   normalizeEventId,
   normalizePriceValue,
   isEventFree,
@@ -96,7 +98,7 @@ export const DDFEventsSharedMixin = {
       headers["Content-Type"] = "application/json";
 
       const response = await fetch(
-        `${BASE_URL}/api/ddf/options?include_categories=true&include_locations=true`,
+        `${BASE_URL}/api/ddf/options/?include_categories=true&include_locations=true`,
         { method: "GET", headers },
       );
 
@@ -1020,7 +1022,7 @@ export const DDFEventsSharedMixin = {
    */
   async loadPreviewEvents(params, selectedEventsPromise, signal) {
     const requests = [
-      fetch(`${BASE_URL}/api/ddf/events?${params.toString()}`, {
+      fetch(`${BASE_URL}/api/ddf/events/?${params.toString()}`, {
         method: "GET",
         headers: this.buildAuthHeaders(),
         signal,
@@ -1074,23 +1076,18 @@ export const DDFEventsSharedMixin = {
     }
 
     // Only send the library params when something is actually selected: an
-    // empty list would reach the backend as the literal "undefined" and be
-    // rejected as an unknown library. One parameter per library, since a branch
-    // name can contain a comma.
+    // empty list would otherwise pin `library` to undefined and be rejected as
+    // an unknown library.
     if (libraries.length > 0) {
-      libraries.forEach((library) => {
-        params.append("libraries", library);
-        params.append("branches", library);
-      });
+      appendListParam(params, "libraries", libraries);
+      appendListParam(params, "branches", libraries);
       params.set("library", libraries[0]);
     }
 
-    // One parameter per venue: the names are free text and often contain a
-    // comma, which a joined value would be split on.
-    locations.forEach((location) => params.append("locations", location));
+    appendListParam(params, "locations", locations);
 
     if (categories.length > 0) {
-      categories.forEach((category) => params.append("categories", category));
+      appendListParam(params, "categories", categories);
       params.set("category", categories[0]);
     }
 
@@ -1125,16 +1122,14 @@ export const DDFEventsSharedMixin = {
 
     const selectedParams = new URLSearchParams();
     selectedParams.set("kommune", kommune);
-    libraries.forEach((library) => selectedParams.append("libraries", library));
+    appendListParam(selectedParams, "libraries", libraries);
     // Without the venues, an already-selected event held away from a library
     // would not come back and would silently drop out of the selection.
-    locations.forEach((location) =>
-      selectedParams.append("locations", location),
-    );
-    selectedParams.set("eventIds", selectedEventIds.join(","));
+    appendListParam(selectedParams, "locations", locations);
+    appendListParam(selectedParams, "eventIds", selectedEventIds);
     selectedParams.set("selectionMode", "manual");
 
-    return fetch(`${BASE_URL}/api/ddf/events?${selectedParams.toString()}`, {
+    return fetch(`${BASE_URL}/api/ddf/events/?${selectedParams.toString()}`, {
       method: "GET",
       headers: this.buildAuthHeaders(),
       signal,
@@ -1918,17 +1913,8 @@ export const DDFEventsSharedMixin = {
    * name shown in the editor.
    */
   _buildCommonSlideData(integrationName) {
-    const config = this.extractFormData();
-    const defaults = getDefaultSlideSettings();
-
     return {
-      backgroundColor: defaults.backgroundColor,
-      config: {
-        ...config,
-        libraries: Array.isArray(config.libraries) ? config.libraries : [],
-        locations: Array.isArray(config.locations) ? config.locations : [],
-        categories: Array.isArray(config.categories) ? config.categories : [],
-      },
+      backgroundColor: getDefaultSlideSettings().backgroundColor,
       integrationName,
     };
   },
@@ -1947,21 +1933,23 @@ export const DDFEventsSharedMixin = {
   /**
    * Build the slide URL params shared by all DDF Events slide types.
    */
-  _buildCommonSlideParams(config, selectionMode) {
-    return {
-      kommune: config.kommune || "",
-      days: selectionMode === "manual" ? "0" : config.days || "7",
-      showPrice: config.showPrice ? "true" : "false",
-      showFreeEvents:
-        config.showFreeEvents === false || config.showFreeEvents === "false"
-          ? "false"
-          : "true",
-      showPaidEvents:
-        config.showPaidEvents === false || config.showPaidEvents === "false"
-          ? "false"
-          : "true",
+  /**
+   * Encode a config for the slide URL against `spec`, applying the two rules
+   * the spec cannot express: a manual selection ignores the day window, and
+   * the selected ids only travel in manual mode.
+   */
+  _encodeSlideParams(spec, config) {
+    const selectionMode =
+      config.selectionMode === "manual" ? "manual" : "automatic";
+    const selectedEventIds =
+      selectionMode === "manual" ? this._getValidSelectedEventIds(config) : [];
+
+    return encodeParams(spec, {
+      ...config,
       selectionMode,
-    };
+      days: selectionMode === "manual" ? "0" : config.days,
+      eventIds: selectedEventIds,
+    });
   },
 
   // Whether the event preview list shows event subtitles

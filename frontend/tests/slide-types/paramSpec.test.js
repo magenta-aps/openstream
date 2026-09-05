@@ -1,0 +1,316 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  applyDefaults,
+  encodeParams,
+} from "../../src/assets/slide-types/shared/paramSpec.js";
+import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
+import { generateSlideUrl } from "../../src/assets/pages/content-engine/modules/slideTypes/slideTypeUtils.js";
+import { ClockSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/clockSlideType.js";
+import { NewstickerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newstickerSlideType.js";
+import { NewsfeedWithImageSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newsfeedWithImageSlideType.js";
+import { DrStreamsSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/drStreamsSlideType.js";
+import { DreambrokerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dreambrokerSlideType.js";
+import { CalendarEventsSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/calendarEventsSlideType.js";
+import { DateSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dateSlideType.js";
+
+// The spec is the single source of truth for a slide type's wire format. These
+// tests pin the two properties that matter: a config survives the trip to its
+// iframe unchanged, and a value the config omits arrives as the one default
+// the spec declares — the thing that had drifted into three disagreeing copies.
+
+/** Decode a generated slide URL the way its iframe does. */
+async function decodeFrom(url, spec) {
+  window.history.replaceState({}, "", url);
+  vi.resetModules();
+
+  const { decodeParams } = await import(
+    "../../src/assets/slide-types/shared/paramSpec.js"
+  );
+
+  return decodeParams(spec);
+}
+
+describe("paramSpec encoding", () => {
+  const spec = {
+    name: { default: "" },
+    enabled: { type: "bool", default: true },
+    count: { type: "int", default: 5, min: 1, max: 10 },
+    ratio: { type: "float", default: 1.5 },
+    tags: { type: "list" },
+    optional: {},
+  };
+
+  it("writes booleans one way, in both directions", () => {
+    expect(encodeParams(spec, { enabled: true }).enabled).toBe("true");
+    expect(encodeParams(spec, { enabled: false }).enabled).toBe("false");
+    // A config written before the field was typed can hold the string.
+    expect(encodeParams(spec, { enabled: "false" }).enabled).toBe("false");
+  });
+
+  it("falls back to the declared default, never to a second opinion", () => {
+    const params = encodeParams(spec, {});
+
+    expect(params.enabled).toBe("true");
+    expect(params.count).toBe("5");
+    expect(params.ratio).toBe("1.5");
+  });
+
+  it("clamps numbers into their declared range", () => {
+    expect(encodeParams(spec, { count: 99 }).count).toBe("10");
+    expect(encodeParams(spec, { count: 0 }).count).toBe("1");
+    expect(encodeParams(spec, { count: "not a number" }).count).toBe("5");
+  });
+
+  it("omits a parameter with neither value nor default", () => {
+    expect("optional" in encodeParams(spec, {})).toBe(false);
+    expect("tags" in encodeParams(spec, {})).toBe(false);
+  });
+
+  it("keeps a declared empty default rather than dropping the parameter", () => {
+    // `default: ""` is a default, not an absence. Collapsing the two dropped
+    // the key, and the form then wrote the string "undefined" into its input.
+    expect(encodeParams(spec, {}).name).toBe("");
+    expect(applyDefaults(spec, {}).name).toBe("");
+  });
+
+  it("fills a form's blanks from the same defaults", () => {
+    expect(applyDefaults(spec, { name: "kept" })).toEqual({
+      name: "kept",
+      enabled: true,
+      count: 5,
+      ratio: 1.5,
+      tags: [],
+    });
+  });
+});
+
+describe("every declared spec", () => {
+  // The whole point of a spec is that one declaration serves both sides. If a
+  // type coerced asymmetrically, a value would change every time a slide was
+  // re-saved; this walks the real specs so a new one is covered on arrival.
+  const declared = Object.entries(specs).filter(
+    ([, spec]) => spec && typeof spec === "object",
+  );
+
+  it("covers every slide type", () => {
+    expect(declared.length).toBeGreaterThan(0);
+  });
+
+  it.each(declared)(
+    "round-trips its defaults unchanged: %s",
+    async (name, spec) => {
+      const defaults = applyDefaults(spec, {});
+      const url = generateSlideUrl(
+        "/slide-types/x",
+        encodeParams(spec, {}),
+        name,
+      );
+
+      await expect(decodeFrom(url, spec)).resolves.toEqual(defaults);
+    },
+  );
+
+  it.each(declared)("re-encodes to the same URL: %s", async (name, spec) => {
+    const url = generateSlideUrl(
+      "/slide-types/x",
+      encodeParams(spec, {}),
+      name,
+    );
+    const decoded = await decodeFrom(url, spec);
+
+    expect(
+      generateSlideUrl("/slide-types/x", encodeParams(spec, decoded), name),
+    ).toBe(url);
+  });
+});
+
+describe("a form's blanks", () => {
+  it('shows an empty field, never the string "undefined"', async () => {
+    // The Dreambroker form is the one that broke: its URL input is filled
+    // straight from getDefaultConfig, and an input assigned undefined shows
+    // the word "undefined" rather than a blank.
+    document.body.innerHTML = `<input id="dreambroker-video-url" type="url">`;
+
+    const config = DreambrokerSlideType.getDefaultConfig({});
+    DreambrokerSlideType.setElementValue(
+      "dreambroker-video-url",
+      config.userInputUrl,
+    );
+
+    expect(document.getElementById("dreambroker-video-url").value).toBe("");
+  });
+
+  it("blanks a field for a parameter the spec gives no default", () => {
+    document.body.innerHTML = `<input id="x">`;
+
+    DreambrokerSlideType.setElementValue("x", undefined);
+
+    expect(document.getElementById("x").value).toBe("");
+  });
+});
+
+describe("paramSpec decoding", () => {
+  const spec = {
+    enabled: { type: "bool", default: true },
+    count: { type: "int", default: 5, min: 1, max: 10 },
+    ratio: { type: "float", default: 1.5 },
+    tags: { type: "list", aliases: ["labels"] },
+  };
+
+  it("restores the declared types", async () => {
+    await expect(
+      decodeFrom("/x?enabled=false&count=7&ratio=0.5&tags=a&tags=b", spec),
+    ).resolves.toEqual({
+      enabled: false,
+      count: 7,
+      ratio: 0.5,
+      tags: ["a", "b"],
+    });
+  });
+
+  it("applies the same defaults when a parameter is missing", async () => {
+    await expect(decodeFrom("/x", spec)).resolves.toEqual({
+      enabled: true,
+      count: 5,
+      ratio: 1.5,
+      tags: [],
+    });
+  });
+
+  it("clamps out-of-range numbers on the way in too", async () => {
+    await expect(decodeFrom("/x?count=99", spec)).resolves.toMatchObject({
+      count: 10,
+    });
+  });
+
+  it("accepts an older name for a renamed parameter", async () => {
+    await expect(decodeFrom("/x?labels=old", spec)).resolves.toMatchObject({
+      tags: ["old"],
+    });
+  });
+});
+
+// One case per slide type: the config the form produces, put through the real
+// generateSlide, must come back out of the URL as the same values.
+describe("every slide type round-trips its config", () => {
+  it("clock", async () => {
+    const url = ClockSlideType.generateSlide({ color: "#ff0000" });
+    await expect(decodeFrom(url, specs.clockSpec)).resolves.toEqual({
+      color: "#ff0000",
+    });
+  });
+
+  it("newsticker", async () => {
+    const config = {
+      showNews: true,
+      showClock: false,
+      showWeather: true,
+      selectedLocation: "Vejle, Midtby",
+      tickerSpeed: 120,
+      fontSize: 1.5,
+      lightMode: true,
+    };
+
+    const url = NewstickerSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.newstickerSpec)).resolves.toEqual(
+      config,
+    );
+  });
+
+  it("newsfeed with image", async () => {
+    const config = {
+      textColor: "#111111",
+      backgroundColor: "#eeeeee",
+      includeClock: false,
+      includeWeather: true,
+      titleFontSize: 3,
+      descriptionFontSize: 1,
+      categoryFontSize: 0.5,
+      clockFontSize: 2,
+      weatherFontSize: 1,
+      storyDuration: 20,
+    };
+
+    const url = NewsfeedWithImageSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.newsfeedWithImageSpec)).resolves.toEqual(
+      config,
+    );
+  });
+
+  it("dr streams", async () => {
+    const config = { channel_url: "https://example.test/x.m3u8", mute: false };
+
+    const url = DrStreamsSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.drStreamsSpec)).resolves.toEqual(config);
+  });
+
+  it("dreambroker", async () => {
+    const url = DreambrokerSlideType.generateSlide({
+      userInputUrl: "https://dreambroker.com/channel/v0fmvsex/3hhn4c7v",
+      muted: false,
+    });
+
+    await expect(decodeFrom(url, specs.dreambrokerSpec)).resolves.toEqual({
+      userInputUrl: "https://dreambroker.com/channel/v0fmvsex/3hhn4c7v",
+      video_url:
+        "https://dreambroker.com/channel/v0fmvsex/3hhn4c7v/get/normal.mp4",
+      muted: false,
+    });
+  });
+
+  it("calendar events", async () => {
+    const config = {
+      icsUrl: "https://example.test/cal.ics?a=1&b=2",
+      maxDays: 30,
+      dayHeaderFontSize: "24",
+      eventHeaderFontSize: "16",
+      theme: "dark",
+      scrollSpeed: 8,
+      layout: "static",
+    };
+
+    const url = CalendarEventsSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.calendarEventsSpec)).resolves.toEqual(
+      config,
+    );
+  });
+
+  it("date, keeping the parts the user left out out of the URL", async () => {
+    const url = DateSlideType.generateSlide({
+      weekday: "long",
+      color: "#000000",
+      fontSize: "40",
+    });
+
+    const decoded = await decodeFrom(url, specs.dateSpec);
+
+    expect(decoded).toMatchObject({
+      weekday: "long",
+      color: "#000000",
+      fontSize: "40",
+    });
+    expect("day" in decoded).toBe(false);
+    expect("month" in decoded).toBe(false);
+  });
+});
+
+describe("the muted-in-the-editor defaults the form always promised", () => {
+  it("mutes a DR stream whose config predates the field", async () => {
+    const url = DrStreamsSlideType.generateSlide({});
+    await expect(decodeFrom(url, specs.drStreamsSpec)).resolves.toMatchObject({
+      mute: true,
+    });
+  });
+
+  it("mutes a Dreambroker video whose config predates the field", async () => {
+    const url = DreambrokerSlideType.generateSlide({
+      userInputUrl: "https://dreambroker.com/channel/v0fmvsex/3hhn4c7v",
+    });
+    await expect(decodeFrom(url, specs.dreambrokerSpec)).resolves.toMatchObject(
+      {
+        muted: true,
+      },
+    );
+  });
+});

@@ -10,6 +10,8 @@ import {
 } from "../slideTypeUtils.js";
 import { gettext } from "../../../../../utils/locales.js";
 import { splitSkipValuesStrict } from "../../../../../utils/utils.js";
+import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import { winkasSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { createSkippedEventsControls } from "./skippedEventsControls.js";
 import { createBookingSlideTypeBase } from "./bookingSlideTypeBase.js";
 
@@ -28,7 +30,7 @@ export const WinkasSlideType = {
   ...getDefaultSlideSettings(),
 
   ...createBookingSlideTypeBase({
-    locationsEndpoint: `${BASE_URL}/api/winkas/locations`,
+    locationsEndpoint: `${BASE_URL}/api/winkas/locations/`,
     formTemplatePath: "/slide-types/winkas-form",
     formTitle: "WinKAS Form",
     skippedEventsControls,
@@ -81,18 +83,23 @@ export const WinkasSlideType = {
     }
   },
 
-  async generateSlide(config) {
-    const params = {
-      location: config.location || "",
-      sub_locations: (config.sub_locations || []).join(","),
-      // Always use marquee (continuous scrolling)
-      continuous_scroll: "1",
-      scroll_speed: config.scroll_speed || 5,
-      skipped_events_title: config.skipped_events_title || "",
-      skipped_events_booked_by: config.skipped_events_booked_by,
-    };
-
-    return generateSlideUrl("/slide-types/winkas", params, "WinKAS Bookings");
+  generateSlide(config) {
+    // The skip lists are stored in the config as SKIP_SEPARATOR-joined strings
+    // (the form's chip input builds them), so they are split here — on the side
+    // that owns that legacy encoding — and cross the wire as plain lists.
+    return generateSlideUrl(
+      "/slide-types/winkas",
+      encodeParams(winkasSpec, {
+        ...config,
+        skipped_events_title: splitSkipValuesStrict(
+          config.skipped_events_title,
+        ),
+        skipped_events_booked_by: splitSkipValuesStrict(
+          config.skipped_events_booked_by,
+        ),
+      }),
+      "WinKAS Bookings",
+    );
   },
 
   extractFormData() {
@@ -103,7 +110,6 @@ export const WinkasSlideType = {
     return {
       location: document.getElementById("location-input")?.value || "",
       sub_locations: subLocations,
-      continuous_scroll: true,
       scroll_speed: Number(document.getElementById("scroll-speed")?.value || 5),
       skipped_events_title:
         document.getElementById("skipped-events-title-input")?.value.trim() ||
@@ -116,12 +122,10 @@ export const WinkasSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
     const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,
-      config: config,
       integrationName: "Winkas",
     };
   },

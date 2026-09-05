@@ -1,4 +1,8 @@
-import { escapeHTML, genericFetch } from "../../../../utils/utils.js";
+import {
+  escapeHTML,
+  genericFetch,
+  queryParams,
+} from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 
 async function loadFormTemplate(templatePath, errorContext = "Form") {
@@ -125,6 +129,12 @@ export function generateSlideUrl(
         urlParams.append(key, String(value));
       }
     }
+    // Every slide iframe is told which mode the page around it is in, so a
+    // slide can tell an editor preview from a display. Forwarded here rather
+    // than by each slide type: two of them used to do it and the rest did not,
+    // which is why videos played unmuted while you were editing them.
+    if (queryParams.mode) urlParams.set("mode", queryParams.mode);
+
     return `${templatePath}?${urlParams.toString()}`;
   } catch (error) {
     console.error(`Error generating ${slideTypeName} slide URL:`, error);
@@ -148,7 +158,10 @@ export const elementValueSetters = {
   setElementValue(selector, value) {
     const element =
       document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
+    // `?? ""` because assigning undefined to an input puts the *string*
+    // "undefined" in the field. A spec may legitimately declare a parameter
+    // with no default, and the form must show that as a blank.
+    if (element) element.value = value ?? "";
   },
 
   setElementChecked(selector, checked) {

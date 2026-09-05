@@ -1,22 +1,9 @@
 import { BASE_URL } from "../../utils/constants";
-import { queryParams } from "../../utils/utils";
 import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { newsfeedWithImageSpec } from "../shared/paramSpecs.js";
 
-// Parse config from query parameters
-const config = {
-  textColor: queryParams.textColor || "#ffffff",
-  backgroundColor: queryParams.backgroundColor || "#000000",
-  includeClock: queryParams.includeClock === "true",
-  includeWeather: queryParams.includeWeather === "true",
-  titleFontSize: parseFloat(queryParams.titleFontSize) || 2.5,
-  descriptionFontSize: parseFloat(queryParams.descriptionFontSize) || 1.25,
-  categoryFontSize: parseFloat(queryParams.categoryFontSize) || 0.875,
-  clockFontSize: parseFloat(queryParams.clockFontSize) || 1.75,
-  weatherFontSize: parseFloat(queryParams.weatherFontSize) || 1.25,
-  storyDuration: parseInt(queryParams.storyDuration) || 10,
-};
-
-const baseUrl = queryParams.baseUrl || BASE_URL;
+const config = decodeParams(newsfeedWithImageSpec);
 
 // Authentication setup
 const headers = buildSlideTypeAuthHeaders();
@@ -82,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // -------- FETCH AND POPULATE NEWS FROM MULTIPLE FEEDS --------
-  const rssProxyAndParser = `${baseUrl}/api/rss/rss-to-json/`;
+  const rssProxyAndParser = `${BASE_URL}/api/rss/rss-to-json/`;
 
   fetch(rssProxyAndParser, {
     method: "GET",

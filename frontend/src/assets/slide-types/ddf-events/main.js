@@ -1,10 +1,8 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, queryParamsAll } from "../../utils/utils";
-import {
-  buildSlideTypeAuthHeaders,
-  parseSelectedEventIds,
-} from "../shared/slideTypeCommon.js";
+import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { ddfEventsApiSpec } from "../shared/paramSpecs.js";
 import {
   buildLibraryMatchSet,
   fetchDdfEvents,
@@ -13,71 +11,23 @@ import {
 } from "../../utils/ddfEventUtils.js";
 import QRCode from "qrcode";
 
-// Parse config from query parameters.
-// Library names arrive as repeated parameters and are kept intact — a branch
-// name can contain a comma ("Biblioteksvogne, servicepunkter og bogbilen"), so
-// splitting here would send the API two fragments that match nothing.
-const parsedLibraries = (() => {
-  const primary = queryParamsAll.libraries?.length
-    ? queryParamsAll.libraries
-    : queryParamsAll.branches || [];
-  const values = primary.length > 0 ? primary : queryParamsAll.library || [];
-  return values
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-})();
-
-// Repeated parameters as well, for the same reason and to stay symmetric with
-// the library list.
-const parsedCategories = (() => {
-  const values = queryParamsAll.categories?.length
-    ? queryParamsAll.categories
-    : queryParamsAll.category || [];
-  return values
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-})();
-
-// Venue names can contain commas, so they arrive as repeated parameters.
-const parsedLocations = (queryParamsAll.locations || [])
-  .map((value) => value.trim())
-  .filter((value) => value.length > 0);
-
-const parsedEventIds = parseSelectedEventIds();
-
-const selectionMode =
-  (queryParams.selectionMode || "").toLowerCase() === "manual"
-    ? "manual"
-    : "automatic";
+// The spec decodes every parameter, including the lists — which arrive as
+// repeated parameters and are kept intact, since a branch or venue name can
+// contain a comma ("Biblioteksvogne, servicepunkter og bogbilen").
+const decoded = decodeParams(ddfEventsApiSpec);
 
 const config = {
-  kommune: queryParams.kommune || "",
-  libraries: parsedLibraries,
-  library: parsedLibraries[0] || queryParams.library || "",
-  locations: parsedLocations,
-  categories: parsedCategories,
-  category: parsedCategories[0] || queryParams.category || "",
-  days: selectionMode === "manual" ? "0" : queryParams.days || "7",
-  layout: queryParams.layout || "vertical",
-  showSubtitle: queryParams.showSubtitle === "true",
-  showDescription: queryParams.showDescription === "true",
-  showQr: queryParams.showQr === "true",
-  showDateTime: queryParams.showDateTime !== "false",
-  showLocation: queryParams.showLocation !== "false",
-  showTitle: queryParams.showTitle !== "false",
-  showPrice: queryParams.showPrice === "true",
-  showFreeEvents: queryParams.showFreeEvents !== "false",
-  showPaidEvents: queryParams.showPaidEvents !== "false",
-  slideDuration: parseInt(queryParams.slideDuration) || 10,
-  selectionMode,
-  selectedEventIds: parsedEventIds,
+  ...decoded,
+  // fetchDdfEvents still takes the singular legacy fields; keep them pinned to
+  // the head of each list.
+  library: decoded.libraries[0] || decoded.library,
+  category: decoded.categories[0] || decoded.category,
+  selectedEventIds: decoded.eventIds,
 };
 
 document
   .getElementById("eventsCarousel")
   .setAttribute("data-bs-interval", config.slideDuration * 1000);
-
-const baseUrl = queryParams.baseUrl || BASE_URL;
 
 const headers = buildSlideTypeAuthHeaders();
 
@@ -91,7 +41,11 @@ async function fetchEvents() {
     return;
   }
 
-  const events = await fetchDdfEvents({ baseUrl, headers, ...config });
+  const events = await fetchDdfEvents({
+    baseUrl: BASE_URL,
+    headers,
+    ...config,
+  });
   // A null result means the request itself failed. Fall through to the empty
   // state rather than leaving the slide blank with no explanation.
   displayEventsInCarousel(events || []);

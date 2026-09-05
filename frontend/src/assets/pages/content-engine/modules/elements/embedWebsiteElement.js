@@ -33,7 +33,7 @@ export async function handleAddEmbedWebsite() {
 
   async function fetchBranchWebsites() {
     const response = await fetch(
-      `${BASE_URL}/api/branch-url-items?branch_id=${selectedBranchID}`,
+      `${BASE_URL}/api/branch-url-items/?branch_id=${selectedBranchID}`,
       {
         method: "GET",
         headers: {

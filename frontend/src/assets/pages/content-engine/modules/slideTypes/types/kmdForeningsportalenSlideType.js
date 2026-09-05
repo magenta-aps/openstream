@@ -11,10 +11,11 @@ import {
 } from "../slideTypeUtils.js";
 import {
   escapeHTML,
-  SKIP_SEPARATOR,
   splitSkipValues,
   splitSkipValuesStrict,
 } from "../../../../../utils/utils.js";
+import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import { kmdForeningsportalenSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { createSkippedEventsControls } from "./skippedEventsControls.js";
 import { createBookingSlideTypeBase } from "./bookingSlideTypeBase.js";
 
@@ -33,7 +34,7 @@ export const KmdForeningsportalenSlideType = {
   ...getDefaultSlideSettings(),
 
   ...createBookingSlideTypeBase({
-    locationsEndpoint: `${BASE_URL}/api/kmd/locations`,
+    locationsEndpoint: `${BASE_URL}/api/kmd/locations/`,
     formTemplatePath: "/slide-types/kmd-foreningsportalen-form",
     formTitle: "KMD Foreningsportalen Form",
     skippedEventsControls,
@@ -120,20 +121,19 @@ export const KmdForeningsportalenSlideType = {
     if (allSelector) allSelector.checked = false;
   },
 
-  async generateSlide(config) {
-    const params = {
-      location: config.location || "",
-      sub_locations: (config.sub_locations || []).join(SKIP_SEPARATOR),
-      // marquee mode
-      continuous_scroll: "1",
-      scroll_speed: config.scroll_speed || 5,
-      skipped_events: config.skipped_events || "",
-      skipped_events_booked_by: config.skipped_events_booked_by || "",
-    };
-
+  generateSlide(config) {
+    // The skip lists are stored in the config as joined strings, so they are
+    // split here — on the side that owns that legacy encoding, including the
+    // pre-SKIP_SEPARATOR "__" data — and cross the wire as plain lists.
     return generateSlideUrl(
       "/slide-types/kmd-foreningsportalen",
-      params,
+      encodeParams(kmdForeningsportalenSpec, {
+        ...config,
+        skipped_events: splitSkipValues(config.skipped_events),
+        skipped_events_booked_by: splitSkipValuesStrict(
+          config.skipped_events_booked_by,
+        ),
+      }),
       "KMD Foreningsportalen",
     );
   },
@@ -159,8 +159,6 @@ export const KmdForeningsportalenSlideType = {
     return {
       location: locationSelect?.value || "",
       sub_locations: subLocations,
-      // marquee-only mode
-      continuous_scroll: true,
       scroll_speed: scrollSpeedInput ? Number(scrollSpeedInput.value) : 5,
       skipped_events: skippedTitleInput ? skippedTitleInput.value.trim() : "",
       skipped_events_booked_by: skippedBookedByInput
@@ -170,12 +168,10 @@ export const KmdForeningsportalenSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
     const defaults = getDefaultSlideSettings();
 
     return {
       backgroundColor: defaults.backgroundColor,
-      config: config,
       integrationName: "KMD - Foreningsportalen",
     };
   },

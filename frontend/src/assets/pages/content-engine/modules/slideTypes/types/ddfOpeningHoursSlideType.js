@@ -5,6 +5,8 @@ import {
   SKIP_SEPARATOR,
   splitSkipValuesStrict,
 } from "../../../../../utils/utils";
+import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import { ddfOpeningHoursSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -261,9 +263,16 @@ export const DDFOpeningHoursSlideType = {
    * @param {FormConfig} config
    */
   generateSlide(config) {
+    // encodeParams sends only what the spec declares, so the form-only keys
+    // (selectedMunicipality, libraryName) stay out of the slide URL.
     return generateSlideUrl(
       "/slide-types/ddf-opening-hours",
-      config,
+      encodeParams(ddfOpeningHoursSpec, {
+        ...config,
+        skipped_category_title: splitSkipValuesStrict(
+          config.skipped_category_title,
+        ),
+      }),
       "DDF opening hours",
     );
   },
@@ -699,7 +708,7 @@ export const DDFOpeningHoursSlideType = {
       const headers = buildDdfAuthHeaders();
       headers["Content-Type"] = "application/json";
 
-      const response = await fetch(`${BASE_URL}/api/ddf/options`, {
+      const response = await fetch(`${BASE_URL}/api/ddf/options/`, {
         method: "GET",
         headers,
       });

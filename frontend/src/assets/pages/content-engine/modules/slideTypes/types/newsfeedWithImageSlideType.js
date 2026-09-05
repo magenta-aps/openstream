@@ -5,6 +5,11 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { newsfeedWithImageSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   elementValueSetters,
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -23,19 +28,7 @@ export const NewsfeedWithImageSlideType = {
   ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      textColor: config.textColor || "#ffffff",
-      backgroundColor: config.backgroundColor || "#000000",
-      includeClock: config.includeClock !== false,
-      includeWeather: config.includeWeather !== false,
-      titleFontSize: config.titleFontSize || 2.5,
-      descriptionFontSize: config.descriptionFontSize || 1.25,
-      categoryFontSize: config.categoryFontSize || 0.875,
-      clockFontSize: config.clockFontSize || 1.75,
-      weatherFontSize: config.weatherFontSize || 1.25,
-      storyDuration: config.storyDuration || 10,
-    };
+    return applyDefaults(newsfeedWithImageSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -88,23 +81,10 @@ export const NewsfeedWithImageSlideType = {
     // No cleanup needed for this slide type
   },
 
-  async generateSlide(config) {
-    const params = {
-      textColor: config.textColor || "#ffffff",
-      backgroundColor: config.backgroundColor || "#000000",
-      includeClock: config.includeClock ? "true" : "false",
-      includeWeather: config.includeWeather ? "true" : "false",
-      titleFontSize: config.titleFontSize || "2.5",
-      descriptionFontSize: config.descriptionFontSize || "1.25",
-      categoryFontSize: config.categoryFontSize || "0.875",
-      clockFontSize: config.clockFontSize || "1.75",
-      weatherFontSize: config.weatherFontSize || "1.25",
-      storyDuration: config.storyDuration || "10",
-    };
-
+  generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/newsfeed-with-image",
-      params,
+      encodeParams(newsfeedWithImageSpec, config),
       "Newsfeed with Image",
     );
   },
@@ -175,11 +155,8 @@ export const NewsfeedWithImageSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-
     return {
       backgroundColor: "transparent",
-      config: config,
       integrationName: "Newsfeed with Image",
     };
   },

@@ -6,6 +6,11 @@
 import { gettext } from "../../../../../utils/locales.js";
 import { formatClockTime } from "../../../../../utils/utils.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { clockSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
@@ -22,10 +27,7 @@ export const ClockSlideType = {
   ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      color: config.color || "white",
-    };
+    return applyDefaults(clockSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -146,12 +148,12 @@ export const ClockSlideType = {
     }
   },
 
-  async generateSlide(config) {
-    const params = {
-      color: config.color || "white",
-    };
-
-    return generateSlideUrl("/slide-types/clock", params, "Clock");
+  generateSlide(config) {
+    return generateSlideUrl(
+      "/slide-types/clock",
+      encodeParams(clockSpec, config),
+      "Clock",
+    );
   },
 
   extractFormData() {
@@ -185,11 +187,8 @@ export const ClockSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-
     return {
       backgroundColor: "transparent",
-      config: config,
       integrationName: "Clock",
     };
   },

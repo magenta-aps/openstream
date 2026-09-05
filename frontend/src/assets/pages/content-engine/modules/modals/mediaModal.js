@@ -1455,7 +1455,7 @@ export async function refreshModalTags() {
   let tags;
   try {
     tags = await genericFetch(
-      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
+      `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (e) {
     console.error("Failed to fetch tags for modal:", e);

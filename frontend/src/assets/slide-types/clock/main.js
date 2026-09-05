@@ -1,9 +1,8 @@
-import { queryParams, formatClockTime } from "../../utils/utils";
+import { formatClockTime } from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { clockSpec } from "../shared/paramSpecs.js";
 
-// Parse config from query parameters
-const config = {
-  color: queryParams.color || "white",
-};
+const config = decodeParams(clockSpec);
 
 document.addEventListener("DOMContentLoaded", function () {
   const clockElement = document.getElementById("clock");
