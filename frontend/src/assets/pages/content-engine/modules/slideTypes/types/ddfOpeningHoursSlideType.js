@@ -8,6 +8,10 @@ import {
 import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { ddfOpeningHoursSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   loadFormTemplateWithCallback,
@@ -19,8 +23,6 @@ import { buildDdfAuthHeaders } from "./ddfEventsShared";
  * @property {HTMLSelectElement} DomCtx.municipalitySelectEl
  * @property {HTMLSelectElement} DomCtx.librarySelectEl
  * @property {HTMLInputElement} DomCtx.daysInputEl
- * @property {HTMLSelectElement} DomCtx.dateHeaderFontSizeEl
- * @property {HTMLSelectElement} DomCtx.listElementFontSizeEl
  */
 
 /**
@@ -50,8 +52,6 @@ function initDomCtx() {
     librarySelectEl: null,
     municipalitySelectEl: null,
     daysInputEl: null,
-    dateHeaderFontSizeEl: null,
-    listElementFontSizeEl: null,
   };
 
   return {
@@ -106,48 +106,10 @@ function initDomCtx() {
 
       return ctxPrimitive.daysInputEl;
     },
-    get dateHeaderFontSizeEl() {
-      if (!ctxPrimitive.dateHeaderFontSizeEl) {
-        const dateHeaderFontSizeEl = getElementByID(
-          "ddf-opening-hours-date-header-font-size",
-        );
-        if (!(dateHeaderFontSizeEl instanceof HTMLSelectElement)) {
-          console.error(
-            "Could not find date header font size select element, or is not a select element",
-          );
-          return undefined;
-        }
-
-        ctxPrimitive.dateHeaderFontSizeEl = dateHeaderFontSizeEl;
-      }
-
-      return ctxPrimitive.dateHeaderFontSizeEl;
-    },
-
-    get listElementFontSizeEl() {
-      if (!ctxPrimitive.listElementFontSizeEl) {
-        const listElementFontSizeEl = getElementByID(
-          "ddf-opening-hours-list-element-font-size",
-        );
-        if (!(listElementFontSizeEl instanceof HTMLSelectElement)) {
-          console.error(
-            "Could not find list element font size element, or is not a select element",
-          );
-          return undefined;
-        }
-
-        ctxPrimitive.listElementFontSizeEl = listElementFontSizeEl;
-      }
-
-      return ctxPrimitive.listElementFontSizeEl;
-    },
-
     resetCtx() {
       ctxPrimitive.municipalitySelectEl = null;
       ctxPrimitive.librarySelectEl = null;
       ctxPrimitive.daysInputEl = null;
-      ctxPrimitive.dateHeaderFontSizeEl = null;
-      ctxPrimitive.listElementFontSizeEl = null;
     },
   };
 }
@@ -175,8 +137,6 @@ function initDomCtx() {
  * @property {MunicipalityLibrary} CurrentData.selectedLibrary
  * @property {number} CurrentData.branchID
  * @property {string} CurrentData.days
- * @property {string} CurrentData.dateHeaderFontSize
- * @property {string} CurrentData.listElementFontSize
  * @property {string} CurrentData.skipped_category_title
  */
 
@@ -185,8 +145,6 @@ function initDomCtx() {
  * @property {(event: Event) => void} EventListeners.updateLibrarySelection
  * @property {(event: Event) => void} EventListeners.setSelectedLibrary
  * @property {(event: Event) => void} EventListeners.setDays
- * @property {(event: Event) => void} EventListeners.setDateHeaderFontSize
- * @property {(event: Event) => void} EventListeners.setListElementFontSize
  */
 
 export const DDFOpeningHoursSlideType = {
@@ -205,8 +163,6 @@ export const DDFOpeningHoursSlideType = {
     selectedLibrary: null,
     branchID: null,
     days: null,
-    dateHeaderFontSize: null,
-    listElementFontSize: null,
     skipped_category_title: null,
   },
   name: gettext("DDF Opening Hours"),
@@ -237,8 +193,6 @@ export const DDFOpeningHoursSlideType = {
    * @property {string} FormConfig.libraryName
    * @property {number} FormConfig.branchID
    * @property {string} FormConfig.days
-   * @property {string} FormConfig.dateHeaderFontSize
-   * @property {string} FormConfig.listElementFontSize
    * @property {string} FormConfig.skipped_category_title
    */
 
@@ -253,9 +207,8 @@ export const DDFOpeningHoursSlideType = {
       libraryName: this._currentData.selectedLibrary.name,
       branchID: this._currentData.selectedLibrary.branch_id,
       days: Number(this._currentData.days) <= 0 ? "1" : this._currentData.days,
-      dateHeaderFontSize: this._currentData.dateHeaderFontSize,
-      listElementFontSize: this._currentData.listElementFontSize,
       skipped_category_title: this._currentData.skipped_category_title || "",
+      ...extractAppearanceConfig(),
     };
   },
 
@@ -317,14 +270,8 @@ export const DDFOpeningHoursSlideType = {
     const daysInputEl = this._domCtx.daysInputEl;
     this._currentData.days = daysInputEl.value;
 
-    // font size init
-    const dateHeaderFontSizeEl = this._domCtx.dateHeaderFontSizeEl;
-    this._currentData.dateHeaderFontSize = dateHeaderFontSizeEl.value;
-
-    const listElementFontSizeEl = this._domCtx.listElementFontSizeEl;
-    this._currentData.listElementFontSize = listElementFontSizeEl.value;
-
     this.ensureSkippedCategoryInput("");
+    populateAppearanceControls(existingConfig || {});
 
     if (existingConfig) {
       this.useExistingConfig(existingConfig);
@@ -355,14 +302,6 @@ export const DDFOpeningHoursSlideType = {
     this._currentData.days = existingConfig.days;
     this._domCtx.daysInputEl.value = existingConfig.days;
 
-    // set font size selection
-    this._currentData.dateHeaderFontSize = existingConfig.dateHeaderFontSize;
-    this._domCtx.dateHeaderFontSizeEl.value = existingConfig.dateHeaderFontSize;
-
-    this._currentData.listElementFontSize = existingConfig.listElementFontSize;
-    this._domCtx.listElementFontSizeEl.value =
-      existingConfig.listElementFontSize;
-
     this.ensureSkippedCategoryInput(
       existingConfig.skipped_category_title || "",
     );
@@ -391,16 +330,6 @@ export const DDFOpeningHoursSlideType = {
       (event) => this.onDaysChange(event),
       { signal },
     );
-    this._domCtx.dateHeaderFontSizeEl.addEventListener(
-      "change",
-      (event) => this.onDateHeaderFontSizeChange(event),
-      { signal },
-    );
-    this._domCtx.listElementFontSizeEl.addEventListener(
-      "change",
-      (event) => this.onListElementFontSizeChange(event),
-      { signal },
-    );
     this._setupSkippedCategoryListeners(signal);
   },
 
@@ -427,20 +356,6 @@ export const DDFOpeningHoursSlideType = {
    */
   setDays(days) {
     this._currentData.days = days;
-  },
-
-  /**
-   * @param {string} fontSize
-   */
-  setDateHeaderFontSize(fontSize) {
-    this._currentData.dateHeaderFontSize = fontSize;
-  },
-
-  /**
-   * @param {string} fontSize
-   */
-  setListElementFontSize(fontSize) {
-    this._currentData.listElementFontSize = fontSize;
   },
 
   /**
@@ -545,32 +460,6 @@ export const DDFOpeningHoursSlideType = {
     }
 
     this.setDays(target.value);
-  },
-
-  /**
-   * @param {Event} event
-   */
-  onDateHeaderFontSizeChange(event) {
-    const target = event.target;
-    if (!(target instanceof HTMLSelectElement)) {
-      console.error("Expected select element");
-      return;
-    }
-
-    this.setDateHeaderFontSize(target.value);
-  },
-
-  /**
-   * @param {Event} event
-   */
-  onListElementFontSizeChange(event) {
-    const target = event.target;
-    if (!(target instanceof HTMLSelectElement)) {
-      console.error("Expected select element");
-      return;
-    }
-
-    this.setListElementFontSize(target.value);
   },
 
   /**

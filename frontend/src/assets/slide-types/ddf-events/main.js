@@ -3,6 +3,9 @@ import { BASE_URL } from "../../utils/constants";
 import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { ddfEventsApiSpec } from "../shared/paramSpecs.js";
+import { applyTheme, textSizeScale, themeInk } from "../shared/slideTheme.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
+import { escapeHTML } from "../../utils/utils";
 import {
   buildLibraryMatchSet,
   fetchDdfEvents,
@@ -24,6 +27,15 @@ const config = {
   category: decoded.categories[0] || decoded.category,
   selectedEventIds: decoded.eventIds,
 };
+
+applyTheme(config);
+
+// The QR is a canvas, so it has to be drawn at its final size rather than
+// scaled by CSS afterwards. 180px is the size it has always been at the default
+// step; the smaller steps shrink it in step with the text, or the bottom band
+// would stay as tall as the code inside it however small the text got.
+const QR_BASE_SIZE = 180;
+const qrSize = Math.round(QR_BASE_SIZE * textSizeScale(config.textSize));
 
 document
   .getElementById("eventsCarousel")
@@ -65,12 +77,10 @@ function displayEventsInCarousel(events) {
           : "Selected events are not available for the current filters.";
     }
 
-    carouselInner.innerHTML = `
-      <div class="carousel-item active">
-        <div class="d-flex justify-content-center align-items-center" style="height: 100vh; color:#333;">
-          ${emptyMessage}
-        </div>
-      </div>`;
+    const item = document.createElement("div");
+    item.className = "carousel-item active";
+    renderSlideMessage(item, { title: emptyMessage });
+    carouselInner.appendChild(item);
     return;
   }
 
@@ -82,7 +92,7 @@ function displayEventsInCarousel(events) {
     );
 
     if (config.showQr && vm.qrValue) {
-      renderEventQrCode(index, vm.qrValue);
+      renderEventQrCode(index, vm.qrValue, qrSize);
     }
   });
 }
@@ -119,7 +129,7 @@ function buildEventLocationMarkup(event, selectedLibrarySet) {
   const location =
     getEventVenue(event, selectedLibrarySet) || "Lokation ikke angivet";
 
-  return `<span class="event-location">${location}</span>`;
+  return `<span class="event-location">${escapeHTML(location)}</span>`;
 }
 
 /**
@@ -132,15 +142,21 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
   const title = event.title || "Untitled Event";
   const subtitle = event.subtitle || "";
   const titleMarkup = config.showTitle
-    ? `<div class="event-title">${title}</div>`
+    ? `<div class="event-title">${escapeHTML(title)}</div>`
     : "";
   const description = config.showSubtitle ? subtitle : "";
+  // Only emitted when there is something to show. The element used to be
+  // `display: none` unconditionally, so an always-present empty <div> would
+  // now push the panel's content down for every slide that has the toggle off.
+  const subtitleMarkup = description
+    ? `<div class="event-subtitle">${escapeHTML(description)}</div>`
+    : "";
   const dateInfo = config.showDateTime ? formatEventDateTime(event) : "";
   const locationMarkup = buildEventLocationMarkup(event, selectedLibrarySet);
   const body = config.showDescription ? event.body : "";
   const qrValue = event.url || "";
   const priceMarkup = config.showPrice
-    ? `<span class="event-price">${getEventPrice(event)}</span>`
+    ? `<span class="event-price">${escapeHTML(getEventPrice(event))}</span>`
     : "";
 
   return {
@@ -148,7 +164,7 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
     imageUrl,
     title,
     titleMarkup,
-    description,
+    subtitleMarkup,
     dateInfo,
     locationMarkup,
     body,
@@ -161,19 +177,18 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
 function buildVerticalCarouselItem(vm, index) {
   return `
         <div class="carousel-item vertical ${vm.isActive}" style="--slide-bg: url('${vm.imageUrl}')">
-          <div class="col-image" style="height: calc(100vh - 15rem);">
-            <img src="${vm.imageUrl}" alt="${vm.title}" class="p-1">
+          <div class="col-image">
+            <img src="${vm.imageUrl}" alt="${escapeHTML(vm.title)}" class="p-1">
           </div>
           <div class="vertical-layout-bottom">
             <div class="vertical-layout-text">
               ${vm.titleMarkup}
-              <div class="event-description">${vm.description}</div>
+              ${vm.subtitleMarkup}
               <div class="event-meta">
-                ${vm.dateInfo ? `<span class="event-date">${vm.dateInfo}</span>` : ""}
+                ${vm.dateInfo ? `<span class="event-date">${escapeHTML(vm.dateInfo)}</span>` : ""}
                 ${vm.locationMarkup}
                 ${vm.priceMarkup}
               </div>
-              <div class="event-address"></div>
               <div class="event-body">${vm.body}</div>
             </div>
             ${config.showQr ? `<div class="vertical-layout-qr"><div id="qrcode-${index}"></div></div>` : ``}
@@ -188,13 +203,13 @@ function buildHorizontalCarouselItem(vm, index) {
         <div class="carousel-item ${vm.isActive}" style="--slide-bg: url('${vm.imageUrl}')">
           <div class="row g-0">
             <div class="col-6 col-image h-100">
-              <img src="${vm.imageUrl}" alt="${vm.title}">
+              <img src="${vm.imageUrl}" alt="${escapeHTML(vm.title)}">
             </div>
             <div class="col-6 col-info">
               ${vm.titleMarkup}
-              <div class="event-description">${vm.description}</div>
+              ${vm.subtitleMarkup}
               <div class="event-meta">
-                ${vm.dateInfo ? `<span class="event-date">${vm.dateInfo}</span>` : ""}
+                ${vm.dateInfo ? `<span class="event-date">${escapeHTML(vm.dateInfo)}</span>` : ""}
                 ${vm.locationMarkup}
                 ${vm.priceMarkup}
               </div>
@@ -214,18 +229,21 @@ function buildCarouselItemMarkup(vm, index) {
 }
 
 /** Render a transparent-background QR code into the slide's QR container. */
-function renderEventQrCode(index, qrValue) {
+function renderEventQrCode(index, qrValue, size) {
   setTimeout(() => {
     const qrContainer = document.getElementById(`qrcode-${index}`);
     if (qrContainer) {
-      // Generate QR code with transparent background using npm qrcode package
+      // Transparent background, so the code sits on the panel rather than in a
+      // white plate. That is also why the modules have to follow the theme: on
+      // a dark theme a black-on-nothing code is a black square on a dark
+      // surface. Read per render, not once, so a theme change is picked up.
       QRCode.toCanvas(
         qrValue,
         {
-          width: 180,
+          width: size,
           margin: 1,
           color: {
-            dark: "#000000",
+            dark: themeInk(),
             light: "#00000000", // Transparent background (RGBA)
           },
         },
