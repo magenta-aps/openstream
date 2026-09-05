@@ -5,7 +5,7 @@ import {
   getElementChecked,
   getElementValue,
 } from "../slideTypeUtils.js";
-import { queryParams } from "../../../../../utils/utils.js";
+import { ddfEventsMarqueeSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { DDFEventsSharedMixin } from "./ddfEventsShared.js";
 
 export const DDFEventsRolling = {
@@ -157,46 +157,10 @@ export const DDFEventsRolling = {
     };
   },
 
-  async generateSlide(config) {
-    const libraries = Array.isArray(config.libraries) ? config.libraries : [];
-    const categories = Array.isArray(config.categories)
-      ? config.categories
-      : [];
-
-    const selectionMode =
-      config.selectionMode === "manual" ? "manual" : "automatic";
-    const selectedEventIds = this._getValidSelectedEventIds(config);
-
-    const params = {
-      ...this._buildCommonSlideParams(config, selectionMode),
-      mode: queryParams.mode,
-      scrollSpeed: config.scrollSpeed || "",
-      showLocation: config.showLocation === false ? "false" : "true",
-      theme: config.theme || "dark",
-    };
-
-    // These are passed as arrays so generateSlideUrl emits one parameter per
-    // entry; branch and venue names frequently contain a comma.
-    if (libraries.length > 0) {
-      params.libraries = libraries;
-    }
-
-    const locations = Array.isArray(config.locations) ? config.locations : [];
-    if (locations.length > 0) {
-      params.locations = locations;
-    }
-
-    if (categories.length > 0) {
-      params.categories = categories;
-    }
-
-    if (selectionMode === "manual" && selectedEventIds.length > 0) {
-      params.eventIds = selectedEventIds.join(",");
-    }
-
+  generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/ddf-events-marquee",
-      params,
+      this._encodeSlideParams(ddfEventsMarqueeSpec, config),
       "DDF Events Rolling",
     );
   },

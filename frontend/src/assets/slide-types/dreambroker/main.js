@@ -1,11 +1,9 @@
-import { queryParams } from "../../utils/utils";
+import { escapeHTML } from "../../utils/utils";
+import { isEditorPreview } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { dreambrokerSpec } from "../shared/paramSpecs.js";
 
-// Parse config from query parameters
-const config = {
-  video_url: queryParams.video_url || "",
-  muted: queryParams.muted === "true",
-  userInputUrl: queryParams.userInputUrl || "",
-};
+const config = decodeParams(dreambrokerSpec);
 
 document.addEventListener("DOMContentLoaded", function () {
   const videoElement = document.getElementById("fullscreen-video");
@@ -33,14 +31,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // Set video source
   videoElement.src = videoLink;
 
-  // Check if we're in edit mode (mute by default in edit mode)
-  const isInEditMode = queryParams.mode === "edit";
-
-  if (!isInEditMode) {
-    videoElement.muted = config.muted;
-  } else {
-    videoElement.muted = true; // Always muted in edit mode
-  }
+  // Always silent while being edited, whatever the slide is configured to do.
+  videoElement.muted = isEditorPreview() ? true : config.muted;
 
   // Make the video visible and start playback
   videoElement.style.display = "block";
@@ -53,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div>
           <h3>Video Playback Error</h3>
           <p>Unable to play the video. Please check the URL and try again.</p>
-          <small>URL: ${videoLink}</small>
+          <small>URL: ${escapeHTML(videoLink)}</small>
         </div>
       </div>
     `;
