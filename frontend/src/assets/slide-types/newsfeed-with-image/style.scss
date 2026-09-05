@@ -1,0 +1,156 @@
+// News feed with image.
+//
+// The only slide whose styling lived entirely in a 170-line inline <style> in
+// its .hbs, with its colours coming from two <input type="color"> pickers and
+// its type scale from five separate rem number inputs. All of it is now the
+// shared tokens and the one text-size step, in a stylesheet like every other
+// slide type has.
+
+@use "../shared/slideBase" as *;
+
+@include slide-page;
+
+#carouselExample {
+  background: var(--st-bg);
+}
+
+.carousel-item {
+  height: 100%;
+  width: 100%;
+}
+
+.carousel-item .content-wrapper {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+.carousel-item .text-content {
+  padding: clamp(16px, 3vw, 48px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 100%;
+  background: var(--st-bg);
+  color: var(--st-text);
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+// A story with no image gets the full width rather than half of it.
+.carousel-item .content-wrapper--text-only .text-content {
+  flex: 1 1 100%;
+}
+
+.carousel-item .category-badge {
+  display: inline-block;
+  background: var(--st-accent);
+  color: var(--st-accent-text);
+  padding: clamp(8px, 1vw, 12px) clamp(12px, 2vw, 24px);
+  border-radius: 4px;
+  font-size: var(--st-fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: clamp(16px, 2vw, 32px);
+  width: fit-content;
+}
+
+.carousel-item .news-title {
+  font-size: var(--st-fs-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 clamp(16px, 2vw, 32px);
+  color: var(--st-text);
+}
+
+.carousel-item .news-description {
+  font-size: var(--st-fs-md);
+  line-height: 1.5;
+  font-weight: 400;
+  margin: 0;
+  color: var(--st-text-muted);
+  overflow: hidden;
+}
+
+.carousel-item .image-container {
+  background: var(--st-surface-alt);
+  overflow: hidden;
+  margin: 0;
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-height: 100%;
+}
+
+.carousel-item .image-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  flex-shrink: 1;
+}
+
+// The clock/weather bar pinned to the bottom of the slide.
+#newsTickerBox {
+  position: absolute;
+  z-index: 100;
+  bottom: 0;
+  width: 100vw;
+  height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  background: var(--st-accent);
+  color: var(--st-accent-text);
+  border-top: 4px solid var(--st-border);
+}
+
+.ticker-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0 32px;
+}
+
+#clock,
+#weather {
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 16px 24px;
+  text-align: center;
+  color: var(--st-accent-text);
+}
+
+#clock {
+  font-size: var(--st-fs-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 160px;
+}
+
+#weather {
+  font-size: var(--st-fs-md);
+  min-width: 200px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-fade .carousel-item {
+    transition: none;
+  }
+}

@@ -1,7 +1,8 @@
-import { escapeHTML } from "../../utils/utils";
+import "./style.scss";
 import { isEditorPreview } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { dreambrokerSpec } from "../shared/paramSpecs.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
 
 const config = decodeParams(dreambrokerSpec);
 
@@ -17,14 +18,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (!videoLink) {
     console.error("No video URL provided");
-    videoElement.outerHTML = `
-      <div style="display: flex; align-items: center; justify-content: center; height: 100vh; color: white; text-align: center; padding: 20px;">
-        <div>
-          <h3>No Video URL</h3>
-          <p>Please configure a valid Dreambroker video URL.</p>
-        </div>
-      </div>
-    `;
+    showVideoMessage(
+      "No Video URL",
+      "Please configure a valid Dreambroker video URL.",
+    );
     return;
   }
 
@@ -40,28 +37,27 @@ document.addEventListener("DOMContentLoaded", function () {
   // Start playback with error handling
   videoElement.play().catch((error) => {
     console.error("Error playing video:", error);
-    videoElement.outerHTML = `
-      <div style="display: flex; align-items: center; justify-content: center; height: 100vh; color: white; text-align: center; padding: 20px;">
-        <div>
-          <h3>Video Playback Error</h3>
-          <p>Unable to play the video. Please check the URL and try again.</p>
-          <small>URL: ${escapeHTML(videoLink)}</small>
-        </div>
-      </div>
-    `;
+    showVideoMessage(
+      "Video Playback Error",
+      "Unable to play the video. Please check the URL and try again.",
+    );
   });
 
   // Handle video errors
   videoElement.addEventListener("error", function (e) {
     console.error("Video error:", e);
-    videoElement.outerHTML = `
-      <div style="display: flex; align-items: center; justify-content: center; height: 100vh; color: white; text-align: center; padding: 20px;">
-        <div>
-          <h3>Video Loading Error</h3>
-          <p>The video could not be loaded. Please check the URL format.</p>
-          <small>URL: ${videoLink}</small>
-        </div>
-      </div>
-    `;
+    showVideoMessage(
+      "Video Loading Error",
+      "The video could not be loaded. Please check the URL format.",
+    );
   });
 });
+
+/**
+ * Replace the video with a message. The URL is deliberately not shown: it is
+ * the one piece of a failed slide a passer-by cannot act on, and these slides
+ * run on public displays.
+ */
+function showVideoMessage(title, text) {
+  renderSlideMessage(document.body, { kind: "error", title, text });
+}

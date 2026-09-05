@@ -18,6 +18,7 @@ import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { kmdForeningsportalenSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { createSkippedEventsControls } from "./skippedEventsControls.js";
 import { createBookingSlideTypeBase } from "./bookingSlideTypeBase.js";
+import { extractAppearanceConfig } from "./appearanceControls.js";
 
 const skippedEventsControls = createSkippedEventsControls({
   parseTitleValues: splitSkipValues,
@@ -164,6 +165,7 @@ export const KmdForeningsportalenSlideType = {
       skipped_events_booked_by: skippedBookedByInput
         ? skippedBookedByInput.value.trim()
         : "",
+      ...extractAppearanceConfig(),
     };
   },
 

@@ -559,7 +559,7 @@ export function getDefaultElementSize(
       // Dynamic content integrations
       "integration-clock": { width: 960, height: 540, x: null, y: null },
       "integration-newsfeed": { width: 1200, height: 800, x: null, y: null },
-      "integration-newsticker": { width: 1920, height: 200, x: 0, y: 880 },
+      "integration-newsticker": { width: 1920, height: 80, x: 0, y: 1000 },
       "integration-kmd": { width: 1200, height: 1080, x: null, y: null },
       "integration-dreambroker": { width: 1920, height: 1080, x: 0, y: 0 },
       "integration-drstreams": { width: 1920, height: 1080, x: 0, y: 0 },
