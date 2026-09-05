@@ -35,6 +35,7 @@ export const WinkasSlideType = {
     formTemplatePath: "/slide-types/winkas-form",
     formTitle: "WinKAS Form",
     skippedEventsControls,
+    paramSpec: winkasSpec,
     skippedTitleConfigKey: "skipped_events_title",
   }),
 

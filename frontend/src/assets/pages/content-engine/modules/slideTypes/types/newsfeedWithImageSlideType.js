@@ -60,7 +60,7 @@ export const NewsfeedWithImageSlideType = {
     this.setElementChecked("include-clock", config.includeClock);
     this.setElementChecked("include-weather", config.includeWeather);
     this.setElementValue("story-duration", config.storyDuration);
-    populateAppearanceControls(config);
+    populateAppearanceControls(config, { spec: newsfeedWithImageSpec });
   },
 
   setupFormEventListeners() {
