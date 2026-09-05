@@ -3,6 +3,7 @@ import { BASE_URL } from "../../utils/constants";
 import { isEditorPreview } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { calendarEventsSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 
 /**
@@ -15,6 +16,8 @@ import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
  */
 
 const config = decodeParams(calendarEventsSpec);
+
+applyTheme(config);
 
 let teardownStickyHeader = null;
 let destroyMarquee = null;
@@ -120,13 +123,15 @@ function buildDayContainers(list) {
     dayDiv.className = "calendar-event-day";
 
     const header = document.createElement("div");
-    header.className = "calendar-event-day-header";
+    header.className = "st-section-header";
     header.textContent = dayHeader;
-    header.style.fontSize = `${config.dayHeaderFontSize}px`;
     dayDiv.appendChild(header);
 
+    // .st-list--striped is what alternates the row backgrounds; before the
+    // shared styles it was a :nth-of-type rule on the item class itself.
     const eventsContainer = document.createElement("div");
-    eventsContainer.className = "calendar-event-day-events";
+    eventsContainer.className =
+      "calendar-event-day-events st-list st-list--striped";
     dayDiv.appendChild(eventsContainer);
 
     list.appendChild(dayDiv);
@@ -194,12 +199,11 @@ function formatEventTimeDisplay(event, isMultiDay) {
 /** Build a single event list item (summary + time/location meta). */
 function buildEventItem(event, timeDisplay) {
   const item = document.createElement("div");
-  item.className = "calendar-event-item";
+  item.className = "st-row st-row--calendar";
 
   const summary = document.createElement("div");
   summary.className = "calendar-event-summary";
   summary.textContent = event.summary || "Untitled event";
-  summary.style.fontSize = `${config.eventHeaderFontSize}px`;
   item.appendChild(summary);
 
   const metaParts = [timeDisplay];
@@ -209,7 +213,6 @@ function buildEventItem(event, timeDisplay) {
 
   const meta = document.createElement("div");
   meta.className = "calendar-event-meta";
-  meta.style.fontSize = `${config.eventHeaderFontSize - 2}px`;
 
   metaParts.forEach((part) => {
     const partDiv = document.createElement("div");
@@ -247,9 +250,8 @@ function fillEmptyDayPlaceholders(dayContainers) {
     const container = dayContainers[dateKey];
     if (container.children.length === 0) {
       const placeholder = document.createElement("div");
-      placeholder.className = "calendar-event-item";
+      placeholder.className = "st-row st-row--calendar";
       placeholder.textContent = "Ingen begivenheder";
-      placeholder.style.fontSize = `${config.eventHeaderFontSize}px`;
       container.appendChild(placeholder);
     }
   }
@@ -269,12 +271,11 @@ function setupScrollLayout(list) {
       teardownStickyHeader = setupStickyHeader(marqueeEl, {
         trackSelector: ".track",
         sourceHeaderSelector:
-          ".calendar-event-day-header:not(.calendar-event-day-header--sticky)",
+          ".st-section-header:not(.st-section-header--sticky)",
         createStickyElement: () => {
           const stickyHeader = document.createElement("div");
           stickyHeader.className =
-            "calendar-event-day-header calendar-event-day-header--sticky";
-          stickyHeader.style.fontSize = `${config.dayHeaderFontSize}px`;
+            "st-section-header st-section-header--sticky";
           return stickyHeader;
         },
       });
@@ -318,9 +319,6 @@ function renderEvents(events) {
   // Teardown and destroy old marquee and sticky header if previously build
   teardownStickyHeader?.();
   destroyMarquee?.();
-
-  // Set theme on html element based on the chosen theme
-  document.documentElement.setAttribute("data-bs-theme", config.theme);
 
   const list = document.getElementById("calendar-events-list");
   if (!list) return;

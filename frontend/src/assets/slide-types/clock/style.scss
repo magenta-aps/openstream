@@ -1,0 +1,24 @@
+// Digital clock widget.
+//
+// Styling used to live in an inline <style> in clock.hbs, with the colour set
+// from a preset-colour <select> plus a custom colour picker. It is a widget:
+// it sits on whatever the slide put behind it, so the theme reaches it as text
+// colour only and it never paints a background.
+//
+// It scales its own text to fill the element (fitClock in main.js), which is
+// why it takes no text-size step.
+
+@use "../shared/slideBase" as *;
+
+@include slide-widget;
+@include slide-widget-centered;
+
+.clock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 25px; /* the base fitClock() measures and scales from */
+  font-weight: 700;
+  color: var(--st-text);
+  text-shadow: 2px 2px 10px rgb(0 0 0 / 30%);
+}

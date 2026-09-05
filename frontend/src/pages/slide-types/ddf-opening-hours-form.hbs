@@ -25,33 +25,7 @@
             </div>
         </div>
 
-        <div class="mb-4">
-            <label for="ddf-opening-hours-date-header-font-size"
-                class="form-label mb-1">{{t "Font size of the date header:"}}</label>
-
-            <select id="ddf-opening-hours-date-header-font-size" class="form-select border-gray">
-                <option value="24">{{t "Small"}}</option>
-                <option selected value="32">{{t "Default"}}</option>
-                <option value="48">{{t "Medium"}}</option>
-                <option value="72">{{t "Large"}}</option>
-                <option value="96">{{t "XL"}}</option>
-                <option value="128">{{t "2XL"}}</option>
-            </select>
-        </div>
-
-        <div class="mb-4">
-            <label for="ddf-opening-hours-list-element-font-size"
-                class="form-label mb-1">{{t "Font size of the opening hours (shown in the tabel):"}}</label>
-
-            <select id="ddf-opening-hours-list-element-font-size" class="form-select border-gray">
-                <option value="24">{{t "Small"}}</option>
-                <option selected value="32">{{t "Default"}}</option>
-                <option value="48">{{t "Medium"}}</option>
-                <option value="72">{{t "Large"}}</option>
-                <option value="96">{{t "XL"}}</option>
-                <option value="128">{{t "2XL"}}</option>
-            </select>
-        </div>
+        {{> pages/slide-types/appearance-fields}}
 
         <div class="row mb-3 px-2">
             <span class="border border-gray"></span>

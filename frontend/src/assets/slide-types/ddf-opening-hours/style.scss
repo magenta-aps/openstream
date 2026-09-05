@@ -1,26 +1,34 @@
-@use "../../scss/colors" as *;
+// DDF opening hours.
+//
+// Had no theme at all: a hardcoded #f6f5f0 page, a #dbdbdb zebra stripe and a
+// black divider, plus two font-size selects offering 24–128px under the same
+// "Small"/"Default"/"Medium" labels that calendar-events used for 16–32px. Both
+// now come from the shared tokens and the one text-size step.
 
-body {
-  background-color: #f6f5f0;
-}
+@use "../shared/slideBase" as *;
 
-.opening-hour-date {
-  font-weight: 600;
-}
+@include slide-page;
+
 #opening-hours-list {
   display: flex;
   flex-direction: column;
   row-gap: 28px;
 }
 
+.opening-hour-date {
+  font-size: var(--st-fs-2xl);
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+.opening-hour-title-wrapper {
+  padding-left: 15px;
+}
+
 .opening-hour-divider {
   height: 2px;
   width: 100%;
-  background-color: $black;
-}
-
-.opening-hour-container:nth-child(even) {
-  background-color: #dbdbdb;
+  background-color: var(--st-border);
 }
 
 .opening-hour-container {
@@ -28,11 +36,13 @@ body {
   align-items: center;
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
+  font-size: var(--st-fs-xl);
+  color: var(--st-text);
   padding: 2px 15px;
-}
 
-.opening-hour-title-wrapper {
-  padding-left: 15px;
+  &:nth-child(even) {
+    background-color: var(--st-surface-alt);
+  }
 }
 
 .opening-hour-name {

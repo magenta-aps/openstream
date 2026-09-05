@@ -1,127 +1,35 @@
-// Styles for the shared booking-list slide layout.
+// What is left of the booking-list slide's own styling.
+//
+// The layout it used to define — page frame, header band, rows, time column —
+// is now the shared vocabulary in _slideBase.scss, which every list-shaped
+// slide type renders with. This file holds only what is specific to the
+// booking slides: the marquee library's stylesheet, and the row width the
+// marquee needs.
 //
 // The markup these rules target is built by ../shared/bookingListSlide.js, so
-// every slide type driven by that module renders the same class names and needs
-// the same styling. Keep this file as the single source of truth for it — the
-// kmd-foreningsportalen and winkas stylesheets were byte-identical copies
-// before this was extracted.
-@use "../../scss/colors" as *;
-@use "../../scss/font-family" as *;
+// both slide types driven by that module (WinKAS, KMD Foreningsportalen) get
+// the same result. Their own stylesheets are a single @use of this file.
+
+@use "slideBase" as *;
 @use "vanilla-infinite-marquee/css";
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-  background-color: $darkest-gray;
-}
+@include slide-page;
 
-* {
-  font-family: $font-family-base;
-}
-
-/* === 2. The Fixed-Size Header === */
-#header {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: $white;
-  background-color: rgb(4 4 47);
-  padding: 1rem 2rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0; /* This tells the header NOT to shrink */
-  z-index: 2;
-  position: relative;
-}
-
-.location-name-container {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5em;
-}
-
-.location-name {
-  word-break: break-word;
-  text-align: left;
-}
-
-.date-display {
-  text-align: right;
-  font-weight: bold;
-}
-
-.booking-entry {
-  color: $white;
-  background: $darkest-gray;
-  padding: 1.5rem;
-  box-shadow: 0 0 10px rgba($black, 0.05);
-  flex-shrink: 0;
-  border-bottom: 2px solid $lightest-gray;
-  width: 100vw;
-}
-
-.booking-details {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-}
-
-.time-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 100px;
-
-  .start-time,
-  .end-time {
-    font-size: 1.4rem;
-    font-weight: bold;
-    color: $warning-yellow;
-  }
-
-  .time-divider {
-    width: 3px;
-    height: 20px;
-    background-color: $warning-yellow;
-    margin: 0.5rem 0;
-    border-radius: 2px;
-  }
-}
-
-.booking-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  .booking-title {
-    font-size: 1.6rem;
-    font-weight: bold;
-    color: $white;
-    margin-bottom: 0.5rem;
-  }
-
-  .booking-location {
-    font-size: 1.2rem;
-    color: $neutral-blue-light;
-
-    strong {
-      color: $white;
-    }
-  }
-
-  .booking-organizer {
-    font-size: 1.2rem;
-    color: $orange-light;
-
-    strong {
-      color: $white;
-    }
-  }
-}
-
+// vanilla-infinite-marquee measures and translates #booking-body's children.
+// The rows must span the viewport rather than shrink-wrapping their text, or
+// the duplicated loop content ends up narrower than the first pass.
 #booking-body {
   width: 100%;
   z-index: 1;
+
+  .st-row {
+    width: 100vw;
+  }
+}
+
+// The blank row appended to the end of a scrolling list, so there is a visible
+// gap rather than an abrupt seam when the loop wraps. It mimics a real row's
+// height, so it must not also draw a border.
+.booking-spacer {
+  border-bottom: 0;
 }

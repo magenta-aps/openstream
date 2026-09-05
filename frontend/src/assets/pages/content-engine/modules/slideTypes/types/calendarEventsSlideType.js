@@ -10,6 +10,10 @@ import {
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { calendarEventsSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
@@ -51,17 +55,9 @@ export const CalendarEventsSlideType = {
   populateFormData(config) {
     this.setElementValue("calendar-events-ics-url", config.icsUrl);
     this.setElementValue("calendar-events-max-days", config.maxDays);
-    this.setElementValue(
-      "calendar-events-day-header-font-size",
-      config.dayHeaderFontSize,
-    );
-    this.setElementValue(
-      "calendar-events-event-header-font-size",
-      config.eventHeaderFontSize,
-    );
-    this.setElementValue("calendar-events-theme", config.theme);
     this.setElementValue("scroll-speed-input", config.scrollSpeed);
     this.setElementValue("layout-behavior", config.layout);
+    populateAppearanceControls(config);
   },
 
   setElementValue(id, value) {
@@ -126,12 +122,9 @@ export const CalendarEventsSlideType = {
         Number.isFinite(maxDays) && maxDays >= 1 && maxDays <= 365
           ? maxDays
           : 7,
-      dayHeaderFontSize: get("calendar-events-day-header-font-size") || "20",
-      eventHeaderFontSize:
-        get("calendar-events-event-header-font-size") || "18",
-      theme: get("calendar-events-theme") || "light",
       scrollSpeed: scrollSpeed || 4,
       layout: get("layout-behavior") || "scroll",
+      ...extractAppearanceConfig(),
     };
   },
 

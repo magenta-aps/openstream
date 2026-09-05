@@ -34,8 +34,7 @@ export const DDFEventsRolling = {
       days: config.days || "",
       scrollSpeed: config.scrollSpeed || "",
       showLocation: config.showLocation !== false,
-      ...this._getCommonConfigDefaults(config),
-      theme: config.theme || "dark",
+      ...this._getCommonConfigDefaults(config, ddfEventsMarqueeSpec),
     };
   },
 
@@ -59,7 +58,7 @@ export const DDFEventsRolling = {
     if (scrollSpeedDisplayEl)
       scrollSpeedDisplayEl.textContent = config.scrollSpeed;
 
-    this.setElementValue("themeSelect", config.theme);
+    this._populateCommonAppearance(config);
 
     const checkboxMapping = {
       location: config.showLocation,
@@ -153,7 +152,7 @@ export const DDFEventsRolling = {
       scrollSpeed: getElementValue("scroll-speed-input"),
       showLocation: getElementChecked("location"),
       showPrice: getElementChecked("price"),
-      theme: getElementValue("themeSelect") || "dark",
+      ...this._extractCommonAppearance(),
     };
   },
 

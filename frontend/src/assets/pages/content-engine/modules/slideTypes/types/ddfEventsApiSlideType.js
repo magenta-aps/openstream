@@ -56,7 +56,7 @@ export const DDFEventsApiSlideType = {
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
-      ...this._getCommonConfigDefaults(config),
+      ...this._getCommonConfigDefaults(config, ddfEventsApiSpec),
     };
   },
 
@@ -73,6 +73,7 @@ export const DDFEventsApiSlideType = {
     this._populateCommonFormData(config);
 
     this.setElementValue("slideDurationInput", config.slideDuration);
+    this._populateCommonAppearance(config);
     this.setElementChecked(
       `input[name="layout"][value="${config.layout}"]`,
       true,
@@ -145,6 +146,7 @@ export const DDFEventsApiSlideType = {
       showQr: getElementChecked("qrCode"),
       showLocation: getElementChecked("location"),
       showPrice: getElementChecked("price"),
+      ...this._extractCommonAppearance(),
     };
   },
 

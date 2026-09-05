@@ -3,10 +3,6 @@
  * @property {HTMLSelectElement} weekdaySelectEl - the selection element for the weekday value
  * @property {HTMLSelectElement} daySelectEl - the selection element for the day value
  * @property {HTMLSelectElement} monthSelectEl - the selection element for the month value
- * @property {HTMLSelectElement} colorSelectEl - the selection element for the color value
- * @property {HTMLElement} colorPickerWrapperEl - the wrapper element for the custom color value
- * @property {HTMLInputElement} colorPickerEl - the input element for the color value
- * @property {HTMLInputElement} fontSizeInputEl - the select element for the font size value
  * @property {HTMLElement} previewEl - the preview element
  * @property {() => void} resetCtx - used for reseting the contexct between form generation
  */
@@ -15,6 +11,13 @@ import { gettext } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
 import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { dateSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
+  extractAppearanceConfig,
+  extractTextColorConfig,
+  populateAppearanceControls,
+  populateTextColorControl,
+  setupTextColorControl,
+} from "./appearanceControls.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -30,19 +33,11 @@ function initDomCtx() {
     weekdaySelectEl: undefined,
     daySelectEl: undefined,
     monthSelectEl: undefined,
-    colorSelectEl: undefined,
-    colorPickerWrapperEl: undefined,
-    colorPickerEl: undefined,
-    fontSizeInputEl: undefined,
     previewEl: undefined,
     resetCtx() {
       this.weekdaySelectEl = undefined;
       this.daySelectEl = undefined;
       this.monthSelectEl = undefined;
-      this.colorSelectEl = undefined;
-      this.colorPickerWrapperEl = undefined;
-      this.colorPickerEl = undefined;
-      this.fontSizeInputEl = undefined;
       this.previewEl = undefined;
     },
   };
@@ -94,59 +89,6 @@ function initDomCtx() {
       return domCtxPrimitive.monthSelectEl;
     },
 
-    get colorSelectEl() {
-      if (!domCtxPrimitive.colorSelectEl) {
-        const colorSelectEl = document.getElementById("date-color-select");
-        if (!(colorSelectEl instanceof HTMLSelectElement)) {
-          console.error("Expected select element");
-          return undefined;
-        }
-
-        domCtxPrimitive.colorSelectEl = colorSelectEl;
-      }
-
-      return domCtxPrimitive.colorSelectEl;
-    },
-
-    get colorPickerWrapperEl() {
-      if (!domCtxPrimitive.colorPickerWrapperEl) {
-        const colorPickerWrapperEl = document.getElementById(
-          "date-color-picker-wrapper",
-        );
-        domCtxPrimitive.colorPickerWrapperEl = colorPickerWrapperEl;
-      }
-
-      return domCtxPrimitive.colorPickerWrapperEl;
-    },
-
-    get colorPickerEl() {
-      if (!domCtxPrimitive.colorPickerEl) {
-        const colorPickerEl = document.getElementById("date-color-picker");
-        if (!(colorPickerEl instanceof HTMLInputElement)) {
-          console.error("Expected input element");
-          return undefined;
-        }
-
-        domCtxPrimitive.colorPickerEl = colorPickerEl;
-      }
-
-      return domCtxPrimitive.colorPickerEl;
-    },
-
-    get fontSizeInputEl() {
-      if (!domCtxPrimitive.fontSizeInputEl) {
-        const fontSizeInputEl = document.getElementById("date-font-size-input");
-        if (!(fontSizeInputEl instanceof HTMLInputElement)) {
-          console.error("Expected input element");
-          return undefined;
-        }
-
-        domCtxPrimitive.fontSizeInputEl = fontSizeInputEl;
-      }
-
-      return domCtxPrimitive.fontSizeInputEl;
-    },
-
     get previewEl() {
       if (!domCtxPrimitive.previewEl) {
         domCtxPrimitive.previewEl = document.getElementById(
@@ -171,9 +113,6 @@ function initDomCtx() {
  * @property {WeekdayValues} [CurrentData.weekday]
  * @property {DayValues} [CurrentData.day]
  * @property {MonthValues} [CurrentData.month]
- * @property {string} [CurrentData.color]
- * @property {boolean} [CurrentData.isCustomColor]
- * @property {string} [CurrentData.fontSize]
  */
 
 /**
@@ -185,9 +124,6 @@ function initCurrentData() {
     weekday: undefined,
     day: undefined,
     month: undefined,
-    color: undefined,
-    isCustomColor: false,
-    fontSize: undefined,
   };
 
   return {
@@ -250,30 +186,6 @@ function initCurrentData() {
 
       currentDataPrimitive.month = value;
     },
-
-    get color() {
-      return currentDataPrimitive.color;
-    },
-
-    set color(value) {
-      currentDataPrimitive.color = value;
-    },
-
-    get isCustomColor() {
-      return currentDataPrimitive.isCustomColor;
-    },
-
-    set isCustomColor(value) {
-      currentDataPrimitive.isCustomColor = value;
-    },
-
-    get fontSize() {
-      return currentDataPrimitive.fontSize;
-    },
-
-    set fontSize(value) {
-      currentDataPrimitive.fontSize = value;
-    },
   };
 }
 
@@ -308,6 +220,7 @@ export const DateSlideType = {
           this.useExistingConfig(existingConfig);
         }
 
+        this.populateAppearance(existingConfig);
         this.initEventListeners();
 
         // initial render of preview
@@ -320,7 +233,11 @@ export const DateSlideType = {
    * @returns {CurrentData}
    */
   extractFormData() {
-    return this._currentData;
+    return {
+      ...this._currentData,
+      ...extractAppearanceConfig(),
+      ...extractTextColorConfig(),
+    };
   },
 
   validateSlide() {
@@ -377,14 +294,6 @@ export const DateSlideType = {
     const monthSelectEl = this._domCtx.monthSelectEl;
     // @ts-ignore-error - month select element value is a string, the value is checked in the .month select
     this._currentData.month = monthSelectEl.value;
-
-    // color
-    const colorSelectEl = this._domCtx.colorSelectEl;
-    this._currentData.color = colorSelectEl.value;
-
-    // font size
-    const fontSizeEl = this._domCtx.fontSizeInputEl;
-    this._currentData.fontSize = fontSizeEl.value;
   },
 
   /**
@@ -409,26 +318,34 @@ export const DateSlideType = {
       this._currentData.month = existingConfig.month;
       monthSelectEl.value = existingConfig.month;
     }
+  },
 
-    // color
-    this._currentData.color = existingConfig.color;
-    this._currentData.isCustomColor = existingConfig.isCustomColor;
+  /**
+   * Fill the appearance controls from a config (or their defaults). The date
+   * takes a colour rather than a theme — it is a transparent overlay, so a
+   * theme would reach it as one value — but it does take the shared text-size
+   * step, which populateAppearanceControls fills. The theme select is not on
+   * this form, and that call skips what is not there.
+   */
+  populateAppearance(existingConfig) {
+    const config = existingConfig || {};
 
-    const colorSelectEl = this._domCtx.colorSelectEl;
-    const colorPickerWrapperEl = this._domCtx.colorPickerWrapperEl;
-    const colorPickerEl = this._domCtx.colorPickerEl;
-    if (this._currentData.isCustomColor) {
-      colorSelectEl.value = "custom";
+    populateAppearanceControls(config);
+    populateTextColorControl(config, dateSpec.color.default);
+    this.updatePreviewColor(config.color || dateSpec.color.default);
+  },
 
-      colorPickerEl.value = this._currentData.color;
-      colorPickerWrapperEl.classList.remove("d-none");
-    } else {
-      colorSelectEl.value = this._currentData.color;
-    }
+  /**
+   * Paint the preview in the chosen colour. The preview sits in the editor's
+   * document rather than the slide's, so it is coloured directly.
+   *
+   * @param {string} color
+   */
+  updatePreviewColor(color) {
+    const previewEl = this._domCtx.previewEl;
+    if (!previewEl) return;
 
-    // font size
-    this._currentData.fontSize = existingConfig.fontSize;
-    this._domCtx.fontSizeInputEl.value = this._currentData.fontSize;
+    previewEl.style.color = color;
   },
 
   initEventListeners() {
@@ -439,14 +356,10 @@ export const DateSlideType = {
     });
     this._domCtx.daySelectEl.addEventListener("change", setDay, { signal });
     this._domCtx.monthSelectEl.addEventListener("change", setMonth, { signal });
-    this._domCtx.colorSelectEl.addEventListener("change", setColorFromSelect, {
+
+    setupTextColorControl({
       signal,
-    });
-    this._domCtx.colorPickerEl.addEventListener("change", setColorFromPicker, {
-      signal,
-    });
-    this._domCtx.fontSizeInputEl.addEventListener("change", setFontSize, {
-      signal,
+      onChange: (color) => this.updatePreviewColor(color),
     });
   },
 
@@ -483,48 +396,6 @@ export const DateSlideType = {
     this.updatePreview();
   },
 
-  /**
-   * @description
-   * Will set the color value, expected to be called by an event listener function
-   * @param {string} value
-   */
-  setColorFromSelect(value) {
-    const colorPickerWrapperEl = this._domCtx.colorPickerWrapperEl;
-    if (value === "custom") {
-      this._currentData.isCustomColor = true;
-      this._currentData.color = this._domCtx.colorPickerEl.value;
-
-      colorPickerWrapperEl.classList.remove("d-none");
-    } else {
-      // if picker was enabled ealier we remove it and set isCustomColor to false
-      this._currentData.isCustomColor = false;
-      colorPickerWrapperEl.classList.add("d-none");
-
-      this._currentData.color = value;
-    }
-
-    this.updatePreview();
-  },
-
-  /**
-   * @description
-   * Will set the color value, expected to be called by an event listener function
-   * @param {string} value
-   */
-  setColorFromPicker(value) {
-    this._currentData.color = value;
-    this.updatePreview();
-  },
-
-  /**
-   * @description
-   * Will set the font size value, expected to be called by an event listener function
-   * @param {string} value
-   */
-  setFontSize(value) {
-    this._currentData.fontSize = value;
-  },
-
   updatePreview() {
     const previewEl = this._domCtx.previewEl;
     let text;
@@ -545,7 +416,6 @@ export const DateSlideType = {
     }
 
     previewEl.textContent = text;
-    previewEl.style.color = this._currentData.color;
   },
 };
 
@@ -579,34 +449,4 @@ function setMonth(event) {
   const target = /** @type {HTMLSelectElement} */ (event.target);
 
   DateSlideType.setMonth(target.value);
-}
-
-/**
- * @param {Event} event
- */
-function setColorFromSelect(event) {
-  // expecting a select element
-  const target = /** @type {HTMLSelectElement} */ (event.target);
-
-  DateSlideType.setColorFromSelect(target.value);
-}
-
-/**
- * @param {Event} event
- */
-function setColorFromPicker(event) {
-  // expecting a select element
-  const target = /** @type {HTMLSelectElement} */ (event.target);
-
-  DateSlideType.setColorFromPicker(target.value);
-}
-
-/**
- * @param {Event} event
- */
-function setFontSize(event) {
-  // expecting a select element
-  const target = /** @type {HTMLSelectElement} */ (event.target);
-
-  DateSlideType.setFontSize(target.value);
 }

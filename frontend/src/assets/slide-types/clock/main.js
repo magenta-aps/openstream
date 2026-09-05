@@ -1,16 +1,15 @@
+import "./style.scss";
 import { formatClockTime } from "../../utils/utils";
 import { decodeParams } from "../shared/paramSpec.js";
 import { clockSpec } from "../shared/paramSpecs.js";
+import { applyTextColor } from "../shared/slideTheme.js";
 
 const config = decodeParams(clockSpec);
 
+applyTextColor(config.color);
+
 document.addEventListener("DOMContentLoaded", function () {
   const clockElement = document.getElementById("clock");
-
-  // Set style based on config
-  if (clockElement) {
-    clockElement.style.color = config.color;
-  }
 
   function updateClock() {
     if (!clockElement) return;

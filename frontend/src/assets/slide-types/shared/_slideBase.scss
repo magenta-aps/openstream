@@ -1,0 +1,247 @@
+// The structural half of the slide-type design system.
+//
+// _slideTheme.scss says what the colours are; this file says what a slide is
+// made of. Five slide types render essentially the same thing — a header band,
+// a scrolling list of rows, a date header that sticks to the top — and each had
+// written its own copy of it. `_bookingListSlide.scss`, `calendar-events` and
+// `ddf-events-marquee` had three names for the same row and three near-equal
+// sets of padding.
+//
+// Every rule here reads its colours and sizes from the `--st-*` tokens, so a
+// slide built out of these classes is themed for free.
+//
+// Usage: `@use "../shared/slideBase" as *;` then `@include slide-page;` (or
+// `slide-widget`) at the top of the stylesheet.
+
+@use "slideTheme";
+
+// ---------------------------------------------------------------------------
+// Page frames
+// ---------------------------------------------------------------------------
+
+// Full-bleed slides that own their whole surface: the booking lists, the event
+// lists, the news feeds. Replaces the html/body reset that four stylesheets and
+// four inline <style> blocks each declared for themselves.
+@mixin slide-page {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--st-bg);
+    color: var(--st-text);
+    font-family: var(--st-font);
+  }
+
+  * {
+    font-family: var(--st-font);
+  }
+}
+
+// Widgets that sit *on* a slideshow background rather than replacing it — the
+// clock and the date. They must never paint --st-bg, or they would blank out
+// whatever the slide put behind them, so the theme reaches them as text colour
+// only.
+@mixin slide-widget {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--st-text);
+    font-family: var(--st-font);
+  }
+
+  * {
+    font-family: var(--st-font);
+  }
+}
+
+// Centres a widget's single piece of content in the frame.
+@mixin slide-widget-centered {
+  html,
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Header band
+// ---------------------------------------------------------------------------
+
+.st-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 16px;
+  background-color: var(--st-header-bg);
+  color: var(--st-header-text);
+  font-size: var(--st-fs-md);
+  font-weight: 700;
+  border-bottom: 2px solid var(--st-border);
+
+  /* Sits above the scrolling list so rows pass behind it, not over it. */
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.st-header-title {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  word-break: break-word;
+  text-align: left;
+}
+
+.st-header-date {
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------------
+// Section header (the per-day heading inside a list)
+// ---------------------------------------------------------------------------
+
+.st-section-header {
+  background-color: var(--st-section-bg);
+  color: var(--st-section-text);
+  font-size: var(--st-fs-sm);
+  font-weight: 600;
+  padding: 4px 16px;
+  margin-bottom: 0;
+}
+
+// The copy pinned to the top of the marquee by setupStickyHeader(), so the day
+// you are looking at stays labelled while its rows scroll past.
+.st-section-header--sticky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+// ---------------------------------------------------------------------------
+// List and rows
+// ---------------------------------------------------------------------------
+
+.st-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.st-list--striped .st-row:nth-of-type(2n) {
+  background-color: var(--st-surface-alt);
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 24px 16px;
+  background-color: var(--st-surface);
+  color: var(--st-text);
+  border-bottom: 2px solid var(--st-border);
+
+  /* Rows must not compress to fit; the list scrolls instead. */
+  flex-shrink: 0;
+}
+
+// The time column: a start time, a divider, an end time. Slides that show a
+// single time simply omit the divider and the second line.
+.st-row-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 100px;
+  font-size: var(--st-fs-md);
+  font-weight: 700;
+  color: var(--st-accent);
+}
+
+.st-row-time-divider {
+  width: 3px;
+  height: 20px;
+  margin: 8px 0;
+  border-radius: 2px;
+  background-color: var(--st-accent);
+}
+
+.st-row-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.st-row-title {
+  font-size: var(--st-fs-lg);
+  font-weight: 700;
+  color: var(--st-text);
+}
+
+.st-row-meta {
+  font-size: var(--st-fs-sm);
+  color: var(--st-text-muted);
+
+  strong {
+    color: var(--st-text);
+  }
+}
+
+// A second meta line that needs to be told apart from the first at a glance —
+// the organiser under a booking's room, for instance.
+.st-row-meta--alt {
+  color: var(--st-accent-alt);
+}
+
+.st-row-price {
+  color: var(--st-accent);
+  font-weight: 700;
+}
+
+// ---------------------------------------------------------------------------
+// Messages (empty states and errors)
+// ---------------------------------------------------------------------------
+//
+// Rendered by renderSlideMessage() in slideMessage.js. Five slides had five
+// different ways of saying "nothing to show" or "that failed", including two
+// that wrote a full inline style attribute per message.
+
+.st-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 32px;
+  text-align: center;
+  color: var(--st-text);
+}
+
+.st-message-title {
+  font-size: var(--st-fs-lg);
+  font-weight: 700;
+  margin: 0;
+}
+
+.st-message-text {
+  font-size: var(--st-fs-md);
+  color: var(--st-text-muted);
+  margin: 0;
+}
+
+.st-message--error .st-message-title {
+  color: var(--st-accent-alt);
+}

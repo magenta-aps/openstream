@@ -11,6 +11,11 @@ import {
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { clockSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
+  extractTextColorConfig,
+  populateTextColorControl,
+  setupTextColorControl,
+} from "./appearanceControls.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
@@ -52,43 +57,22 @@ export const ClockSlideType = {
   },
 
   populateFormData(config) {
-    // Set color selection
-    const colorSelect = document.getElementById("choose-color");
-    const customColorSection = document.getElementById("custom-color-section");
-    const customColorPicker = document.getElementById("custom-color-picker");
-
-    if (colorSelect) {
-      // Check if the color is a standard option
-      const isStandardColor = [...colorSelect.options].some(
-        (opt) => opt.value === config.color,
-      );
-
-      if (isStandardColor) {
-        colorSelect.value = config.color;
-        if (customColorSection) customColorSection.style.display = "none";
-      } else {
-        // It's a custom color
-        colorSelect.value = "custom";
-        if (customColorSection) customColorSection.style.display = "block";
-        if (customColorPicker) customColorPicker.value = config.color;
-      }
-    }
-
-    // Update preview
-    this.updatePreviewColor(config.color);
+    populateTextColorControl(config, clockSpec.color.default);
+    this.updatePreviewColor(config.color || clockSpec.color.default);
   },
 
-  setElementValue(selector, value) {
-    const element =
-      document.getElementById(selector) || document.querySelector(selector);
-    if (element) element.value = value;
-  },
-
+  /**
+   * Paint the preview in the chosen colour. The preview sits in the editor's
+   * document rather than the slide's, so it is coloured directly instead of
+   * through the token the iframe reads.
+   *
+   * @param {string} color
+   */
   updatePreviewColor(color) {
     const clockPreview = document.getElementById("clock-preview");
-    if (clockPreview) {
-      clockPreview.style.color = color;
-    }
+    if (!clockPreview) return;
+
+    clockPreview.style.color = color;
   },
 
   updateClockPreview() {
@@ -99,11 +83,7 @@ export const ClockSlideType = {
   },
 
   setupFormEventListeners() {
-    const colorSelect = document.getElementById("choose-color");
-    const customColorSection = document.getElementById("custom-color-section");
-    const customColorPicker = document.getElementById("custom-color-picker");
-
-    if (!colorSelect) {
+    if (!document.getElementById("slide-text-color")) {
       setTimeout(() => this.setupFormEventListeners(), 100);
       return;
     }
@@ -111,29 +91,10 @@ export const ClockSlideType = {
     this._controller = new AbortController();
     const { signal } = this._controller;
 
-    colorSelect.addEventListener(
-      "change",
-      (event) => {
-        if (event.target.value === "custom") {
-          if (customColorSection) customColorSection.style.display = "block";
-          this.updatePreviewColor(customColorPicker?.value || "#ffffff");
-        } else {
-          if (customColorSection) customColorSection.style.display = "none";
-          this.updatePreviewColor(event.target.value);
-        }
-      },
-      { signal },
-    );
-
-    customColorPicker?.addEventListener(
-      "input",
-      (event) => {
-        if (colorSelect.value === "custom") {
-          this.updatePreviewColor(event.target.value);
-        }
-      },
-      { signal },
-    );
+    setupTextColorControl({
+      signal,
+      onChange: (color) => this.updatePreviewColor(color),
+    });
 
     this.updateClockPreview();
     this.clockInterval = setInterval(() => this.updateClockPreview(), 1000);
@@ -157,32 +118,12 @@ export const ClockSlideType = {
   },
 
   extractFormData() {
-    const colorSelect = document.getElementById("choose-color");
-    const customColorPicker = document.getElementById("custom-color-picker");
-
-    let color = "white";
-    if (colorSelect) {
-      if (colorSelect.value === "custom") {
-        color = customColorPicker?.value || "#ffffff";
-      } else {
-        color = colorSelect.value;
-      }
-    }
-
-    return {
-      color: color,
-    };
+    return extractTextColorConfig();
   },
 
   validateSlide() {
-    const data = this.extractFormData();
-
-    // Basic validation - color should be set
-    if (!data.color) {
-      alert("Please select a color for the clock.");
-      return false;
-    }
-
+    // The only field is a colour taken from the organisation's palette, so
+    // there is nothing a user can get wrong.
     return true;
   },
 

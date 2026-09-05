@@ -1,0 +1,372 @@
+// The theming system for every slide-type iframe.
+//
+// Before this, each slide invented its own appearance layer: two slides used
+// `data-bs-theme` with per-slide CSS variables under different names, one used a
+// `body.light-mode` class, two offered preset-colour <select>s, one offered raw
+// <input type="color"> pickers, and the rest hardcoded their colours inline —
+// `#04042f`, `#f6f5f0`, `#dbdbdb`, `$warning-yellow`. The same navy header was
+// written out twice, in two files, as two different colour notations.
+//
+// Here every colour a slide can paint is a *role*, and a theme is one entry in
+// $themes that fills all the roles at once. Adding a theme is one map entry and
+// it works on all twelve slides; no slide stylesheet is touched.
+//
+// Everything is emitted as CSS custom properties rather than compiled-in
+// values. That is deliberate: a per-organisation theme served from the database
+// can later override the very same `--st-*` names at runtime — on :root, or on a
+// single element — without any of this needing to change.
+//
+// See slideTheme.js for the JS half: it owns the canonical theme list and sets
+// the `data-slide-theme` attribute these blocks key off. A test asserts the two
+// lists match, so they cannot drift.
+
+@use "sass:map";
+@use "../../scss/colors" as *;
+@use "../../scss/font-family" as *;
+
+// ---------------------------------------------------------------------------
+// Themes
+// ---------------------------------------------------------------------------
+//
+// Each of these is a scheme that already existed, and each used to belong to
+// one slide type and be unreachable from any other. `dark` reproduces what the
+// booking and marquee slides looked like (navy header over dark grey, yellow
+// times) and `light` the light variants calendar-events and ddf-events-marquee
+// shipped. `paper` is what ddf-opening-hours hardcoded, and `midnight`
+// newsfeed-with-image's black page and red ticker — promoting those two means
+// the look one slide had is now something any slide type can be set to.
+//
+// To add a theme: one map entry, plus the name in THEMES in slideTheme.js.
+// Nothing else, on any slide.
+
+// One role needs a word of explanation. `ink` is pure black or pure white —
+// whichever reads on that theme's surface — for the things that have to be
+// maximum contrast rather than styled. There is exactly one today: ddf-events
+// draws its QR code onto a canvas, and a canvas takes a colour value, not a
+// var(). Without it a black QR sat invisible on every dark theme.
+$themes: (
+  "dark": (
+    bg: $darkest-gray,
+    surface: $darkest-gray,
+    surface-alt: rgba($darker-gray, 0.2),
+    text: $white,
+    text-muted: $neutral-blue-light,
+    border: $lightest-gray,
+    header-bg: #04042f,
+    header-text: $white,
+    section-bg: $secondary-hover,
+    section-text: $white,
+    accent: $warning-yellow,
+    accent-text: $darkest-gray,
+    accent-alt: $orange-light,
+    ink: #fff,
+  ),
+  "light": (
+    bg: $white,
+    surface: $white,
+    surface-alt: rgba($lighter-gray, 0.6),
+    text: #04042f,
+    text-muted: #607794,
+    border: #d8d8d8,
+    header-bg: $secondary,
+    header-text: $white,
+    section-bg: #ddddf0,
+    section-text: #04042f,
+    accent: #936b00,
+    accent-text: $white,
+    accent-alt: $orange,
+    ink: #000,
+  ),
+  // ddf-opening-hours' scheme: the warm off-white page and its grey stripe.
+  // Its divider was pure black, which reads as a rule across one list but as
+  // heavy banding once every row of a booking list carries it, so the border
+  // role takes a mid tone and the black stays as the text.
+  "paper": (
+      bg: #f6f5f0,
+      surface: #f6f5f0,
+      surface-alt: #dbdbdb,
+      text: $black,
+      text-muted: #5f5c52,
+      border: #c8c4b6,
+      header-bg: #f6f5f0,
+      header-text: $black,
+      section-bg: #e8e5da,
+      section-text: $black,
+      accent: #7a5c00,
+      accent-text: $white,
+      accent-alt: #a34d0f,
+      ink: #000,
+    ),
+  // newsfeed-with-image's scheme, down to the red it used for the category
+  // badge and the ticker bar, and the darker red of that bar's top border.
+  "midnight": (
+      bg: #000,
+      surface: #111,
+      surface-alt: #111,
+      text: $white,
+      text-muted: #ccc,
+      border: #b71c1c,
+      header-bg: #d32f2f,
+      header-text: $white,
+      section-bg: #111,
+      section-text: $white,
+      accent: #d32f2f,
+      accent-text: $white,
+      accent-alt: #ff6f60,
+      ink: #fff,
+    ),
+  // Electric high-contrast synthwave vibe
+  "cyberpunk": (
+      bg: #0b091a,
+      surface: #161233,
+      surface-alt: #231c4c,
+      text: #ffffff,
+      text-muted: #a59bc8,
+      border: #3d3275,
+      header-bg: #12092b,
+      header-text: #00f5d4,
+      section-bg: #231c4c,
+      section-text: #ffffff,
+      accent: #ff007f,
+      accent-text: #ffffff,
+      accent-alt: #00f5d4,
+      ink: #fff,
+    ),
+  // Cool slate and ice-blue palette
+  "nordic": (
+      bg: #0f172a,
+      surface: #1e293b,
+      surface-alt: #334155,
+      text: #f8fafc,
+      text-muted: #94a3b8,
+      border: #334155,
+      header-bg: #0284c7,
+      header-text: #ffffff,
+      section-bg: #1e293b,
+      section-text: #f8fafc,
+      accent: #38bdf8,
+      accent-text: #0f172a,
+      accent-alt: #f43f5e,
+      ink: #fff,
+    ),
+  // Deep forest greens paired with mint accents
+  "emerald": (
+      bg: #06201b,
+      surface: #0e2e28,
+      surface-alt: #17423b,
+      text: #e6f4f1,
+      text-muted: #82b3a8,
+      border: #1d5248,
+      header-bg: #032b24,
+      header-text: #57cc99,
+      section-bg: #0e2e28,
+      section-text: #e6f4f1,
+      accent: #10b981,
+      accent-text: #041c17,
+      accent-alt: #34d399,
+      ink: #fff,
+    ),
+  // Warm dark espresso tone with amber/orange
+  "sunset": (
+      bg: #1c1917,
+      surface: #292524,
+      surface-alt: #3d3835,
+      text: #fafaf9,
+      text-muted: #a8a29e,
+      border: #44403c,
+      header-bg: #7c2d12,
+      header-text: #fafaf9,
+      section-bg: #292524,
+      section-text: #fafaf9,
+      accent: #f97316,
+      accent-text: #ffffff,
+      accent-alt: #fbbf24,
+      ink: #fff,
+    ),
+  // Catppuccin Mocha (Soothing dark pastel theme)
+  "catppuccin-mocha": (
+      bg: #1e1e2e,
+      surface: #181825,
+      surface-alt: #313244,
+      text: #cdd6f4,
+      text-muted: #a6adc8,
+      border: #45475a,
+      header-bg: #11111b,
+      header-text: #cba6f7,
+      section-bg: #313244,
+      section-text: #cdd6f4,
+      accent: #cba6f7,
+      accent-text: #1e1e2e,
+      accent-alt: #f38ba8,
+      ink: #fff,
+    ),
+  // Catppuccin Latte (Soft light pastel theme)
+  "catppuccin-latte": (
+      bg: #eff1f5,
+      surface: #e6e9ef,
+      surface-alt: #ccd0da,
+      text: #4c4f69,
+      text-muted: #6c6f85,
+      border: #bcc0cc,
+      header-bg: #8839ef,
+      header-text: #ffffff,
+      section-bg: #e6e9ef,
+      section-text: #4c4f69,
+      accent: #1e66f5,
+      accent-text: #ffffff,
+      accent-alt: #e64553,
+      ink: #000,
+    ),
+  // Warm dark espresso & caramel palette
+  "mocca": (
+      bg: #1b1412,
+      surface: #291f1c,
+      surface-alt: #3b2e2a,
+      text: #f3e9e1,
+      text-muted: #b5a499,
+      border: #4a3a35,
+      header-bg: #33221c,
+      header-text: #f3e9e1,
+      section-bg: #291f1c,
+      section-text: #f3e9e1,
+      accent: #d48c46,
+      accent-text: #1b1412,
+      accent-alt: #a85f32,
+      ink: #fff,
+    ),
+);
+
+// The theme a slide falls back to when its config names one that this build
+// does not ship. Matches DEFAULT_THEME in slideTheme.js.
+$fallback-theme: "dark";
+
+// ---------------------------------------------------------------------------
+// The type ramp
+// ---------------------------------------------------------------------------
+//
+// The ramp is *relative*. Each slide keeps its own proportions by picking ramp
+// tokens — a row title is still larger than its meta line — and the reader's
+// one "text size" choice scales the whole slide at once through --st-scale.
+//
+// This is what let the two conflicting size controls merge. calendar-events
+// offered 16/18/20/24/28/32px and ddf-opening-hours offered 24/32/48/72/96/128
+// under the *same* labels ("Small", "Default", "Medium"…), so "Medium" meant
+// two different things depending on which slide you were editing. Now each
+// slide declares its own base sizes from this ramp and one step means the same
+// proportional change everywhere.
+
+$text-sizes: (
+  xs: 0.75,
+  sm: 0.875,
+  md: 1,
+  lg: 1.25,
+  xl: 1.5,
+  2xl: 2,
+);
+
+// Base sizes, before --st-scale is applied. Chosen so that `md` lands on what
+// the slides already used as their defaults.
+//
+// In px, and every length in a slide-type stylesheet is. A slide is a canvas
+// with exact pixel dimensions that is scaled as a whole by a transform, so a
+// length that resolves against anything but that canvas puts an element out of
+// step with the rest of the slide. rem would resolve against the iframe's root
+// font size — pinned to 16px in html-container.hbs today, which is the only
+// reason a rem ramp rendered correctly at all, and not a thing to depend on.
+//
+// The top three steps are ddf-events' old type scale — 80px title, 56px
+// subtitle, 40px meta — kept as-is rather than rounded to a tidier ramp. Its
+// bottom band is a fixed height that those sizes were tuned to fill, so a
+// title one step smaller stops reaching the foot of the QR code beside it, and
+// the block reads as though it has come loose from the slide.
+$font-sizes: (
+  xs: 14px,
+  sm: 16px,
+  md: 18px,
+  lg: 22px,
+  xl: 28px,
+  2xl: 40px,
+  3xl: 56px,
+  4xl: 80px,
+);
+
+// ---------------------------------------------------------------------------
+// Emission
+// ---------------------------------------------------------------------------
+
+// The ramp, the font, and the fallback theme every slide starts from.
+// --st-scale is overwritten at runtime by applyTheme(); the values here are
+// what an iframe renders with before (or without) any JS.
+//
+// This block MUST stay above the per-theme blocks below. `:root` and
+// `[data-slide-theme="..."]` have the *same* specificity (0,1,0), so whichever
+// comes last in the stylesheet wins — with the fallback emitted afterwards,
+// every slide would render the fallback theme no matter what applyTheme() set,
+// silently. A test in tests/slide-types/slideTheme.test.js compiles this file
+// and asserts the order, because nothing else would catch it.
+:root {
+  --st-scale: 1;
+  --st-font: #{$font-family-base};
+
+  @each $name, $size in $font-sizes {
+    --st-fs-#{$name}: calc(#{$size} * var(--st-scale));
+  }
+
+  // The fallback roles, so a slide whose config carries an unknown theme name
+  // (or none at all) still paints every role instead of rendering
+  // transparent-on-transparent.
+  @each $role, $value in map.get($themes, $fallback-theme) {
+    --st-#{$role}: #{$value};
+  }
+}
+
+// One block per theme. applyTheme() sets the attribute on <html>, so a theme
+// applies to the whole document without any slide having to know which theme is
+// active — but the selector is deliberately not anchored to :root, so the
+// editor can preview a theme on a single element inside its own page.
+@each $theme-name, $roles in $themes {
+  [data-slide-theme="#{$theme-name}"] {
+    @each $role, $value in $roles {
+      --st-#{$role}: #{$value};
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+//
+// For the slides whose markup is built in JS (ddf-events, newsfeed-with-image)
+// and does not map onto the components in _slideBase.scss. These let that
+// markup opt into the system without each slide growing its own rules.
+
+@each $name, $size in $font-sizes {
+  .st-fs-#{$name} {
+    font-size: var(--st-fs-#{$name});
+  }
+}
+
+.st-text {
+  color: var(--st-text);
+}
+
+.st-text-muted {
+  color: var(--st-text-muted);
+}
+
+.st-text-accent {
+  color: var(--st-accent);
+}
+
+.st-bg {
+  background-color: var(--st-bg);
+}
+
+.st-bg-surface {
+  background-color: var(--st-surface);
+}
+
+.st-bg-accent {
+  background-color: var(--st-accent);
+  color: var(--st-accent-text);
+}

@@ -9,6 +9,9 @@
  ************************************************************/
 
 import { gettext } from "../../../../../utils/locales.js";
+import { applyDefaults } from "../../../../../slide-types/shared/paramSpec.js";
+import { appearanceSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { populateAppearanceControls } from "./appearanceControls.js";
 import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
@@ -78,6 +81,7 @@ export function createBookingSlideTypeBase({
     getDefaultConfig(existingConfig = {}) {
       const config = existingConfig || {};
       return {
+        ...applyDefaults(appearanceSpec, config),
         location: config.location || "",
         sub_locations: config.sub_locations || [],
         // Marquee-only: use infinite-marquee (scroll 1..10)
@@ -117,6 +121,7 @@ export function createBookingSlideTypeBase({
         config.skipped_events_booked_by,
       );
       populateScrollSpeedControl(config.scroll_speed || 5);
+      populateAppearanceControls(config);
     },
 
     populateLocationOptions(selectedLocation) {

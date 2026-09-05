@@ -1,0 +1,25 @@
+{{!--
+    Text colour, from the organisation's own palette.
+
+    For the widgets that are a single line of text over the slideshow's own
+    background — the clock and the date. They paint no surface, so a theme would
+    reach them as one colour and nothing else; this lets them use a colour the
+    organisation has already defined instead of one of ten themes.
+
+    The button is the same org-color-btn the element toolbars use, and
+    appearanceControls.js opens the shared palette from it.
+--}}
+
+<div class="mb-4">
+    <label for="slide-text-color" class="form-label mb-1">{{t "Text color"}}:</label>
+
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" id="slide-text-color" class="btn btn-sm btn-outline-secondary org-color-btn flex-shrink-0"
+            title="{{t "Text color"}}" style="width: 28px; height: 28px; padding: 0;"></button>
+        <span id="slide-text-color-name" class="form-text mb-0"></span>
+    </div>
+
+    <div class="form-text">
+        {{t "Uses your organisation's colours. The widget has no background of its own, so this is the colour it shows against the slide behind it."}}
+    </div>
+</div>

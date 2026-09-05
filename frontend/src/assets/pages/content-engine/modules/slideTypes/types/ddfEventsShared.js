@@ -9,7 +9,15 @@ import {
   loadFormTemplateWithCallback,
   validateRequired,
 } from "../slideTypeUtils.js";
-import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { appearanceSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
 import {
   appendListParam,
   normalizeEventId,
@@ -1873,8 +1881,15 @@ export const DDFEventsSharedMixin = {
    * Shared tail of getDefaultConfig: price visibility, free/paid filters
    * and manual selection defaults.
    */
-  _getCommonConfigDefaults(config) {
+  _getCommonConfigDefaults(config, spec = appearanceSpec) {
     return {
+      // Both DDF slide types build their config by hand rather than through
+      // applyDefaults, so the shared appearance defaults are filled in here —
+      // one place, for both of them. Each passes its own param spec, because
+      // the two shipped with different themes: the marquee dark, the carousel
+      // light. Reading the defaults from the spec keeps the editor and the
+      // iframe agreeing on what an unsaved slide looks like.
+      ...applyDefaults({ theme: spec.theme, textSize: spec.textSize }, config),
       showPrice: config.showPrice === true || config.showPrice === "true",
       showFreeEvents:
         config.showFreeEvents === false || config.showFreeEvents === "false"
@@ -1889,6 +1904,16 @@ export const DDFEventsSharedMixin = {
         ? config.selectedEventIds
         : [],
     };
+  },
+
+  /** The appearance controls, shared by both DDF slide types' forms. */
+  _populateCommonAppearance(config) {
+    populateAppearanceControls(config);
+  },
+
+  /** @returns {{theme?: string, textSize?: string}} */
+  _extractCommonAppearance() {
+    return extractAppearanceConfig();
   },
 
   /**

@@ -1,50 +1,24 @@
-// Newsticker Slide Type Styles
-// Inherits from main.scss and adds slide-specific styling
+// News ticker.
+//
+// Themed through a `body.light-mode` class before this: eight rules duplicated
+// under `body.light-mode` to flip each colour by hand, and a free rem font-size
+// input driving a --ticker-font-size variable. Both are now the shared system —
+// the light look is the `light` theme, and the size is the shared step.
 
-@use "../../scss/colors" as *;
-@use "../../scss/font-weights" as *;
-@use "../../scss/font-family" as *;
+@use "../shared/slideBase" as *;
 
-/* Removed :root CSS variables for --ticker-distance and --ticker-duration */
-
-body {
-  margin: 0;
-  height: 100vh;
-  overflow: hidden;
-  font-family: Arial, sans-serif, $font-family-emoji;
-  background: $black;
-}
-
-body.light-mode {
-  background: $white;
-  color: $black;
-}
+@include slide-page;
 
 #newsTickerBox {
   position: absolute;
   inset: 0;
-  background: $black;
-  color: $white;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   box-sizing: border-box;
-}
-
-body.light-mode #newsTickerBox {
-  background: $lighter-gray;
-  color: $black;
-}
-
-#clock,
-#news,
-#weather {
-  font-size: var(--ticker-font-size);
-}
-
-.news-items a {
-  font-size: var(--ticker-font-size);
+  background: var(--st-bg);
+  color: var(--st-text);
 }
 
 .ticker-content {
@@ -59,6 +33,11 @@ body.light-mode #newsTickerBox {
 #weather {
   margin: 0 10px;
   white-space: nowrap;
+  font-size: var(--st-fs-2xl);
+}
+
+#clock {
+  font-variant-numeric: tabular-nums;
 }
 
 #news {
@@ -69,44 +48,27 @@ body.light-mode #newsTickerBox {
   /* vanilla-marquee adds its own inner styles for animation */
 }
 
-/* Removed .news-wrapper styles */
-
 .news-items {
   display: flex;
   white-space: nowrap;
 }
 
 .news-items a {
-  color: $white;
+  font-size: var(--st-fs-2xl);
+  color: var(--st-text);
   text-decoration: none;
 }
 
-body.light-mode .news-items a {
-  color: $black;
-}
-
 .news-items .separator {
-  color: $white;
+  color: var(--st-text);
   margin: 0 70px;
   font-weight: 200;
 }
 
-body.light-mode .news-items .separator {
-  color: $black;
-}
-
 .news-items .feed_name {
-  color: $neutral-blue-light;
-}
-
-body.light-mode .news-items .feed_name {
-  color: $neutral-blue;
+  color: var(--st-accent-alt);
 }
 
 .news-items .item_title {
-  font-weight: $font-weight-bold;
-}
-
-#clock {
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }

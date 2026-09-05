@@ -1,0 +1,16 @@
+{{!--
+    The shared text-size step. Left empty on purpose — appearanceControls.js
+    fills it from TEXT_SIZES in slide-types/shared/slideTheme.js, so the list of
+    steps exists in exactly one place.
+
+    Included by appearance-fields.hbs for the slides that take a theme, and on
+    its own by the widgets that take a colour instead.
+--}}
+
+<div class="mb-4">
+    <label for="slide-text-size" class="form-label mb-1">{{t "Text size"}}:</label>
+    <select id="slide-text-size" class="form-select border-gray"></select>
+    <div class="form-text">
+        {{t "Scales all text on the slide. Headings stay larger than body text."}}
+    </div>
+</div>

@@ -10,6 +10,10 @@ import {
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { newstickerSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
+import {
   elementValueSetters,
   fetchSlideTypeJson,
   generateSlideUrl,
@@ -47,7 +51,7 @@ export const NewstickerSlideType = {
   },
 
   getDefaultConfig(existingConfig = {}) {
-    return applyDefaults(newstickerSpec, existingConfig);
+    return applyDefaults(newstickerSpec, migrateLightMode(existingConfig));
   },
 
   async generateForm(existingConfig = null) {
@@ -80,10 +84,9 @@ export const NewstickerSlideType = {
     this.setElementChecked("showNews-input", config.showNews);
     this.setElementChecked("showClock-input", config.showClock);
     this.setElementChecked("showWeather-input", config.showWeather);
-    this.setElementChecked("lightMode-input", config.lightMode);
     this.setElementValue("ticker-speed-input", config.tickerSpeed);
-    this.setElementValue("font-size-input", config.fontSize);
     this.setElementValue("weather-location-input", config.selectedLocation);
+    populateAppearanceControls(config);
   },
 
   populateWeatherLocationOptions(selectedLocation) {
@@ -125,8 +128,7 @@ export const NewstickerSlideType = {
       showWeather: getElementChecked("showWeather-input"),
       selectedLocation: getElementValue("weather-location-input"),
       tickerSpeed: Number(getElementValue("ticker-speed-input")) || 80,
-      fontSize: Number(getElementValue("font-size-input")) || 2,
-      lightMode: getElementChecked("lightMode-input"),
+      ...extractAppearanceConfig(),
     };
   },
 
@@ -158,3 +160,25 @@ export const NewstickerSlideType = {
     };
   },
 };
+
+/**
+ * This slide used to be themed by a "Light Mode" checkbox rather than the
+ * shared theme select. A config saved with it on means the light theme; without
+ * this, every light ticker already out on a display would come back dark.
+ *
+ * The spec's `aliases` cannot express it — that renames a parameter, and this
+ * changes a boolean into a theme name. The mapping is applied on read, so the
+ * next time the slide is saved it carries `theme` and this stops mattering.
+ */
+function migrateLightMode(existingConfig) {
+  const config = existingConfig || {};
+  if (config.theme || config.lightMode === undefined) return config;
+
+  return {
+    ...config,
+    theme:
+      config.lightMode === true || config.lightMode === "true"
+        ? "light"
+        : "dark",
+  };
+}

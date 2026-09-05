@@ -1,61 +1,34 @@
-@use "../../scss/colors" as *;
+// Calendar events (ICS).
+//
+// This slide defined four CSS variables of its own (--day-bg-color,
+// --event-bg-color, --even-event-bg-color, --text-color) under
+// [data-bs-theme="dark"] — the same roles ddf-events-marquee defined under
+// different names. Both now read the shared --st-* tokens.
+
+@use "../shared/slideBase" as *;
 @use "../../scss/marquee";
 
-/* Root variables for the marquee */
-// Default is light theme
-:root {
-  --day-bg-color: #{$light-gray};
-  --event-bg-color: #{$white};
-  --even-event-bg-color: #{rgba($lighter-gray, 0.6)};
-  --text-color: #{$black};
-}
+@include slide-page;
 
-[data-bs-theme="dark"] {
-  --day-bg-color: #{$black};
-  --event-bg-color: #{rgba($darker-gray, 0.4)};
-  --even-event-bg-color: #{rgba($darker-gray, 0.2)};
-  --text-color: #{$white};
-}
-
-body {
-  color: var(--text-color);
-}
-
-.calendar-event-day-header {
-  font-weight: 500;
-  color: var(--text-color);
-  padding: 0.3rem 0.5rem;
-  background-color: var(--day-bg-color);
-}
-
-.calendar-event-day-header--sticky {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
+// A day and its events form one block; the rows inside come from .st-list.
 .calendar-event-day-events {
   display: flex;
   flex-direction: column;
 }
 
-.calendar-event-item {
-  background-color: var(--event-bg-color);
-  padding: 1.5rem 0 1.5rem 0.5rem;
-  display: flex;
+// This slide puts the summary and the meta side by side rather than stacked,
+// so it overrides .st-row-body's column direction for its own two columns.
+.st-row--calendar {
   align-items: center;
-
-  &:nth-of-type(2n) {
-    background-color: var(--even-event-bg-color);
-  }
+  gap: 0;
+  padding: 24px 0 24px 8px;
 }
 
 .calendar-event-summary {
   flex: 1;
+  font-size: var(--st-fs-md);
   font-weight: 600;
+  color: var(--st-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -66,9 +39,10 @@ body {
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  gap: 2rem;
-  opacity: 0.85;
-  margin-left: 0.5rem;
+  gap: 32px;
+  margin-left: 8px;
+  font-size: var(--st-fs-sm);
+  color: var(--st-text-muted);
 
   > * {
     flex: 1;
@@ -79,12 +53,13 @@ body {
   }
 }
 
-// Static layout adjustments
+// The static (non-scrolling) layout fades its bottom edge when the list is
+// taller than the element, to show there is more below.
 .static-layout {
   position: absolute;
   width: 100%;
   height: 100%;
   top: 0;
   left: 0;
-  background: linear-gradient(0deg, $dark-gray 0%, rgba(255, 255, 255, 0) 8%);
+  background: linear-gradient(0deg, var(--st-bg) 0%, transparent 8%);
 }

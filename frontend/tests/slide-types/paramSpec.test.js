@@ -195,9 +195,9 @@ describe("paramSpec decoding", () => {
 // generateSlide, must come back out of the URL as the same values.
 describe("every slide type round-trips its config", () => {
   it("clock", async () => {
-    const url = ClockSlideType.generateSlide({ color: "#ff0000" });
+    const url = ClockSlideType.generateSlide({ color: "#A1B2C3" });
     await expect(decodeFrom(url, specs.clockSpec)).resolves.toEqual({
-      color: "#ff0000",
+      color: "#A1B2C3",
     });
   });
 
@@ -208,8 +208,8 @@ describe("every slide type round-trips its config", () => {
       showWeather: true,
       selectedLocation: "Vejle, Midtby",
       tickerSpeed: 120,
-      fontSize: 1.5,
-      lightMode: true,
+      theme: "light",
+      textSize: "lg",
     };
 
     const url = NewstickerSlideType.generateSlide(config);
@@ -220,16 +220,11 @@ describe("every slide type round-trips its config", () => {
 
   it("newsfeed with image", async () => {
     const config = {
-      textColor: "#111111",
-      backgroundColor: "#eeeeee",
       includeClock: false,
       includeWeather: true,
-      titleFontSize: 3,
-      descriptionFontSize: 1,
-      categoryFontSize: 0.5,
-      clockFontSize: 2,
-      weatherFontSize: 1,
       storyDuration: 20,
+      theme: "light",
+      textSize: "xl",
     };
 
     const url = NewsfeedWithImageSlideType.generateSlide(config);
@@ -263,9 +258,8 @@ describe("every slide type round-trips its config", () => {
     const config = {
       icsUrl: "https://example.test/cal.ics?a=1&b=2",
       maxDays: 30,
-      dayHeaderFontSize: "24",
-      eventHeaderFontSize: "16",
       theme: "dark",
+      textSize: "sm",
       scrollSpeed: 8,
       layout: "static",
     };
@@ -279,16 +273,16 @@ describe("every slide type round-trips its config", () => {
   it("date, keeping the parts the user left out out of the URL", async () => {
     const url = DateSlideType.generateSlide({
       weekday: "long",
-      color: "#000000",
-      fontSize: "40",
+      color: "#A1B2C3",
+      textSize: "2xl",
     });
 
     const decoded = await decodeFrom(url, specs.dateSpec);
 
     expect(decoded).toMatchObject({
       weekday: "long",
-      color: "#000000",
-      fontSize: "40",
+      color: "#A1B2C3",
+      textSize: "2xl",
     });
     expect("day" in decoded).toBe(false);
     expect("month" in decoded).toBe(false);

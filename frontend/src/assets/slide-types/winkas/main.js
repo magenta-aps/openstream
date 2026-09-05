@@ -2,6 +2,7 @@ import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
 import { decodeParams } from "../shared/paramSpec.js";
 import { winkasSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
 import {
   buildSlideTypeAuthHeaders,
   createBookingEntryElement,
@@ -12,6 +13,8 @@ import {
 
 const config = decodeParams(winkasSpec);
 const scrollSpeed = config.scroll_speed;
+
+applyTheme(config);
 
 const headers = buildSlideTypeAuthHeaders();
 

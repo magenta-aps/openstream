@@ -5,6 +5,7 @@ import InfiniteMarquee from "vanilla-infinite-marquee";
 import { escapeHTML } from "../../utils/utils";
 import { gettext } from "../../utils/locales";
 import { updateDateHeader } from "./slideTypeCommon.js";
+import { renderSlideMessage } from "./slideMessage.js";
 
 export { buildSlideTypeAuthHeaders } from "./slideTypeCommon.js";
 
@@ -25,21 +26,15 @@ const SCROLL_SPEEDS = {
 const DEFAULT_SCROLL_SPEED = 5;
 
 /**
- * Show an error message inside the booking body.
+ * Show an error message inside the booking body, in the shared message style
+ * every slide type uses.
  */
 function displayBookingListError(message) {
-  const bookingBody = document.getElementById("booking-body");
-  if (!bookingBody) return;
-
-  bookingBody.innerHTML = `
-    <div class="booking-list">
-      <div class="error-message">
-        <span class="material-symbols-outlined">error</span>
-        <h3>Error</h3>
-        <p>${escapeHTML(message)}</p>
-      </div>
-    </div>
-  `;
+  renderSlideMessage(document.getElementById("booking-body"), {
+    kind: "error",
+    title: gettext("Error"),
+    text: message,
+  });
 }
 
 const timeFormatter = new Intl.DateTimeFormat("da-DK", {
@@ -53,7 +48,7 @@ function safeFormatTime(d) {
 }
 
 /**
- * Create a `.booking-entry` element for a booking. Times are Date objects
+ * Create a `.st-row` element for a booking. Times are Date objects
  * (or null); the status class (upcoming/ongoing/completed) is derived from
  * them. All text fields are HTML-escaped.
  */
@@ -75,20 +70,18 @@ export function createBookingEntryElement({
   }
 
   const bookingElement = document.createElement("div");
-  bookingElement.className = `booking-entry ${statusClass}`;
+  bookingElement.className = `st-row ${statusClass}`;
 
   bookingElement.innerHTML = `
-    <div class="booking-details">
-      <div class="time-column">
-        <div class="start-time">${startTimeStr}</div>
-        <div class="time-divider"></div>
-        <div class="end-time">${endTimeStr}</div>
-      </div>
-      <div class="booking-info">
-        <div class="booking-title">${escapeHTML(title || "")}</div>
-        <div class="booking-location"><strong>Lokale:</strong> ${escapeHTML(locationName || "Ikke angivet")}</div>
-        ${organizer ? `<div class="booking-organizer"><strong>Arrangør:</strong> ${escapeHTML(organizer)}</div>` : ""}
-      </div>
+    <div class="st-row-time">
+      <div>${startTimeStr}</div>
+      <div class="st-row-time-divider"></div>
+      <div>${endTimeStr}</div>
+    </div>
+    <div class="st-row-body">
+      <div class="st-row-title">${escapeHTML(title || "")}</div>
+      <div class="st-row-meta"><strong>Lokale:</strong> ${escapeHTML(locationName || "Ikke angivet")}</div>
+      ${organizer ? `<div class="st-row-meta st-row-meta--alt"><strong>Arrangør:</strong> ${escapeHTML(organizer)}</div>` : ""}
     </div>
   `;
 
@@ -121,28 +114,12 @@ function renderBookingList({
   bookingBody.innerHTML = "";
 
   if (!bookings || bookings.length === 0) {
-    // Show a single mock booking entry that reads "No events"
-    bookingBody.innerHTML = `
-      <div class="booking-list">
-        <div class="booking-entry no-events">
-          <div class="booking-details">
-            <div class="time-column">
-              <div class="start-time">&nbsp;</div>
-              <div class="time-divider" style="visibility: hidden;"></div>
-              <div class="end-time">&nbsp;</div>
-            </div>
-            <div class="booking-info">
-              <div class="booking-title">${gettext("No events")}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
+    renderSlideMessage(bookingBody, { title: gettext("No events") });
     return;
   }
 
   const list = document.createElement("div");
-  list.className = "booking-list";
+  list.className = "st-list";
 
   bookings.forEach((booking) => {
     list.appendChild(createElement(booking));
@@ -166,20 +143,18 @@ function renderBookingList({
     // Add one empty booking entry to the end of the list if the marquee is
     // running. This creates a visual spacer when the list loops.
     const emptyBooking = document.createElement("div");
-    emptyBooking.className = "booking-entry empty-booking-spacer";
+    emptyBooking.className = "st-row booking-spacer";
 
     // Add minimal structure to mimic a real booking's height/padding
     emptyBooking.innerHTML = `
-      <div class="booking-details">
-        <div class="time-column">
-          <div class="start-time">&nbsp;</div>
-          <div class="time-divider" style="visibility: hidden;"></div>
-          <div class="end-time">&nbsp;</div>
-        </div>
-        <div class="booking-info">
-          <div class="booking-title">&nbsp;</div>
-          <div class="booking-location">&nbsp;</div>
-        </div>
+      <div class="st-row-time">
+        <div>&nbsp;</div>
+        <div class="st-row-time-divider" style="visibility: hidden;"></div>
+        <div>&nbsp;</div>
+      </div>
+      <div class="st-row-body">
+        <div class="st-row-title">&nbsp;</div>
+        <div class="st-row-meta">&nbsp;</div>
       </div>
     `;
     list.appendChild(emptyBooking);

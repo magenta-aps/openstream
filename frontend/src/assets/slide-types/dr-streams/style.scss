@@ -1,0 +1,24 @@
+// DR live HLS stream.
+//
+// Full-bleed video: no text and no surface, so this slide type carries no
+// appearance parameters. It takes the shared page frame and the shared message
+// style so that when a stream cannot play, the failure looks like every other
+// slide type's failure.
+
+@use "../shared/slideBase" as *;
+
+@include slide-page;
+
+html,
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: #000;
+}

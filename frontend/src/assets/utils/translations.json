@@ -2705,60 +2705,6 @@
     "de": "Wetter einschließen",
     "no": "Inkluder vær"
   },
-  "Title Font Size (rem)": {
-    "da": "Titel skrift størrelse (rem)",
-    "sv": "Titelteckenstorlek (rem)",
-    "de": "Titel-Schriftgröße (rem)",
-    "no": "Tittelskriftstørrelse (rem)"
-  },
-  "Date font size (pixels)": {
-    "da": "Dato skriftstørrelse (pixels)",
-    "sv": "Datumteckenstorlek (pixlar)",
-    "de": "Datumsschriftgröße (Pixel)",
-    "no": "Datoskriftstørrelse (piksler)"
-  },
-  "Description Font Size (rem)": {
-    "da": "Beskrivelse skrift størrelse (rem)",
-    "sv": "Beskrivningsteckenstorlek (rem)",
-    "de": "Beschreibungsschriftgröße (rem)",
-    "no": "Beskrivelsesskriftstørrelse (rem)"
-  },
-  "Category Badge Font Size (rem)": {
-    "da": "Kategori-badge skrift størrelse (rem)",
-    "sv": "Kategorimärkets teckenstorlek (rem)",
-    "de": "Kategorie-Badge-Schriftgröße (rem)",
-    "no": "Kategorimerke-skriftstørrelse (rem)"
-  },
-  "Clock Font Size (rem)": {
-    "da": "Ur skrift størrelse (rem)",
-    "sv": "Klockteckenstorlek (rem)",
-    "de": "Uhren-Schriftgröße (rem)",
-    "no": "Klokkeskriftstørrelse (rem)"
-  },
-  "Font size of the date header:": {
-    "da": "Skriftstørrelse for dato overskriften",
-    "sv": "Teckenstorlek för datumrubriken:",
-    "de": "Schriftgröße der Datumsüberschrift:",
-    "no": "Skriftstørrelse for datooverskriften:"
-  },
-  "Font size of the opening hours (shown in the tabel):": {
-    "da": "Skriftstørrelsen for åbningstiderne (vist i tabellen):",
-    "sv": "Teckenstorlek för öppettiderna (visas i tabellen):",
-    "de": "Schriftgröße der Öffnungszeiten (in der Tabelle angezeigt):",
-    "no": "Skriftstørrelse for åpningstider (vist i tabellen):"
-  },
-  "Weather Font Size (rem)": {
-    "da": "Vejr skrift størrelse (rem)",
-    "sv": "Väderteckenstorlek (rem)",
-    "de": "Wetter-Schriftgröße (rem)",
-    "no": "Verskriftstørrelse (rem)"
-  },
-  "Story Duration (seconds)": {
-    "da": "Historievarighed (sekunder)",
-    "sv": "Varaktighet per nyhet (sekunder)",
-    "de": "Story-Dauer (Sekunden)",
-    "no": "Historiens varighet (sekunder)"
-  },
   "Display Components": {
     "da": "Visningskomponenter",
     "sv": "Visningskomponenter",
@@ -2795,12 +2741,6 @@
     "de": "Geschwindigkeit (px/Sek.):",
     "no": "Hastighet (px/sek):"
   },
-  "Font Size (rem):": {
-    "da": "Skrift størrelse (rem):",
-    "sv": "Teckenstorlek (rem):",
-    "de": "Schriftgröße (rem):",
-    "no": "Skriftstørrelse (rem):"
-  },
   "The ticker will appear at the bottom of your display and scroll continuously. You can move it by dragging it to your desired position.": {
     "da": "Tickeren vises nederst på din skærm og ruller kontinuerligt. Du kan flytte den ved at trække den til den ønskede position.",
     "sv": "Rullningstexten visas längst ner på din skärm och rullar kontinuerligt. Du kan flytta den genom att dra den till önskad position.",
@@ -2812,78 +2752,6 @@
     "sv": "Visar en live digital klocka som uppdateras varje sekund.",
     "de": "Zeigt eine Live-Digitaluhr an, die jede Sekunde aktualisiert wird.",
     "no": "Viser en live digital klokke som oppdateres hvert sekund."
-  },
-  "Clock Appearance": {
-    "da": "Ur design",
-    "sv": "Klockans utseende",
-    "de": "Uhrendesign",
-    "no": "Klokkeutseende"
-  },
-  "Preset Colors": {
-    "da": "Forudindstillede farver",
-    "sv": "Förinställda färger",
-    "de": "Voreingestellte Farben",
-    "no": "Forhåndsinnstilte farger"
-  },
-  "White": {
-    "da": "Hvid",
-    "sv": "Vit",
-    "de": "Weiß",
-    "no": "Hvit"
-  },
-  "Black": {
-    "da": "Sort",
-    "sv": "Svart",
-    "de": "Schwarz",
-    "no": "Svart"
-  },
-  "Red": {
-    "da": "Rød",
-    "sv": "Röd",
-    "de": "Rot",
-    "no": "Rød"
-  },
-  "Blue": {
-    "da": "Blå",
-    "sv": "Blå",
-    "de": "Blau",
-    "no": "Blå"
-  },
-  "Green": {
-    "da": "Grøn",
-    "sv": "Grön",
-    "de": "Grün",
-    "no": "Grønn"
-  },
-  "Yellow": {
-    "da": "Gul",
-    "sv": "Gul",
-    "de": "Gelb",
-    "no": "Gul"
-  },
-  "Orange": {
-    "da": "Orange",
-    "sv": "Orange",
-    "de": "Orange",
-    "no": "Oransje"
-  },
-  "Purple": {
-    "da": "Lilla",
-    "sv": "Lila",
-    "de": "Lila",
-    "no": "Lilla"
-  },
-  "Custom Color": {
-    "da": "Brugerdefineret farve",
-    "sv": "Anpassad färg",
-    "de": "Benutzerdefinierte Farbe",
-    "no": "Egendefinert farge"
-  },
-  "Click to choose a custom color": {
-    "da": "Klik for at vælge en brugerdefineret farve",
-    "sv": "Klicka för att välja en anpassad färg",
-    "de": "Klicken, um eine benutzerdefinierte Farbe auszuwählen",
-    "no": "Klikk for å velge en egendefinert farge"
   },
   "Mute audio (Recommended for displays)": {
     "da": "Slå lyden fra (Anbefalet for skærme)",
@@ -3232,12 +3100,6 @@
     "sv": "Radhöjd",
     "de": "Zeilenhöhe",
     "no": "Linjehøyde"
-  },
-  "Text Color": {
-    "da": "Tekstfarve",
-    "sv": "Textfärg",
-    "de": "Textfarbe",
-    "no": "Tekstfarge"
   },
   "Video": {
     "da": "Video",
@@ -4469,12 +4331,6 @@
     "de": "Vordergrund",
     "no": "Forgrunn"
   },
-  "Medium": {
-    "da": "Medium",
-    "sv": "Medel",
-    "de": "Mittel",
-    "no": "Middels"
-  },
   "Aspect ratio": {
     "da": "Størrelsesforhold",
     "sv": "Bildförhållande",
@@ -5308,18 +5164,6 @@
     "sv": "Stor",
     "de": "Groß",
     "no": "Stor"
-  },
-  "XL": {
-    "da": "XL",
-    "sv": "XL",
-    "de": "XL",
-    "no": "XL"
-  },
-  "2XL": {
-    "da": "2XL",
-    "sv": "2XL",
-    "de": "2XL",
-    "no": "2XL"
   },
   "At least one selected format option is required": {
     "da": "Mindst et dato format skal vælges",
@@ -6899,18 +6743,6 @@
     "de": "Die URL muss auf eine öffentlich zugängliche ICS-Datei verweisen.",
     "no": "URL-en må peke på en offentlig tilgjengelig ICS-fil."
   },
-  "Font size of the day header:": {
-    "da": "Skriftstørrelse for dag overskrift:",
-    "sv": "Teckenstorlek för dagsrubriken:",
-    "de": "Schriftgröße für die Tagesüberschrift:",
-    "no": "Skriftstørrelse for dagsoverskrift:"
-  },
-  "Font size of the event:": {
-    "da": "Skriftstørrelse for begivenhed:",
-    "sv": "Textstorlek för händelse:",
-    "de": "Schriftgröße des Ereignisses:",
-    "no": "Skriftstørrelse for hendelse:"
-  },
   "Layout": {
     "da": "Layout",
     "sv": "Layout",
@@ -8230,5 +8062,119 @@
     "sv": "Vissa webbplatser tillåter inte att bäddas in och förblir tomma. Använd Bädda in webbplats för dem.",
     "de": "Manche Websites lassen sich nicht einbetten und bleiben leer. Verwenden Sie dafür Website einbetten.",
     "no": "Noen nettsteder tillater ikke å bli bygget inn og vil forbli tomme. Bruk Bygg inn nettsted for disse."
+  },
+  "Colours for this slide. Themes are shared by every slide type, so the same theme looks consistent across a slideshow.": {
+    "da": "Farver til dette slide. Temaer deles af alle slidetyper, så det samme tema ser ensartet ud på tværs af et slideshow.",
+    "sv": "Färger för den här sliden. Teman delas av alla slidetyper, så samma tema ser enhetligt ut i hela bildspelet.",
+    "de": "Farben für diese Folie. Themes gelten für alle Folientypen, sodass dasselbe Theme in der gesamten Diashow einheitlich wirkt.",
+    "no": "Farger for dette slidet. Temaer deles av alle slidetyper, så det samme temaet ser enhetlig ut på tvers av en presentasjon."
+  },
+  "Extra large": {
+    "da": "Ekstra stor",
+    "sv": "Extra stor",
+    "de": "Sehr groß",
+    "no": "Ekstra stor"
+  },
+  "Extra small": {
+    "da": "Ekstra lille",
+    "sv": "Extra liten",
+    "de": "Sehr klein",
+    "no": "Ekstra liten"
+  },
+  "Huge": {
+    "da": "Meget stor",
+    "sv": "Mycket stor",
+    "de": "Riesig",
+    "no": "Veldig stor"
+  },
+  "Scales all text on the slide. Headings stay larger than body text.": {
+    "da": "Skalerer al tekst på slidet. Overskrifter forbliver større end brødteksten.",
+    "sv": "Skalar all text på sliden. Rubriker förblir större än brödtexten.",
+    "de": "Skaliert den gesamten Text der Folie. Überschriften bleiben größer als der Fließtext.",
+    "no": "Skalerer all tekst på slidet. Overskrifter forblir større enn brødteksten."
+  },
+  "Seconds per story": {
+    "da": "Sekunder pr. nyhed",
+    "sv": "Sekunder per nyhet",
+    "de": "Sekunden pro Meldung",
+    "no": "Sekunder per nyhet"
+  },
+  "Story duration must be between 3 and 30 seconds.": {
+    "da": "Varigheden pr. nyhed skal være mellem 3 og 30 sekunder.",
+    "sv": "Varaktigheten per nyhet måste vara mellan 3 och 30 sekunder.",
+    "de": "Die Dauer pro Meldung muss zwischen 3 und 30 Sekunden liegen.",
+    "no": "Varigheten per nyhet må være mellom 3 og 30 sekunder."
+  },
+  "Text size": {
+    "da": "Tekststørrelse",
+    "sv": "Textstorlek",
+    "de": "Textgröße",
+    "no": "Tekststørrelse"
+  },
+  "Paper": {
+    "da": "Papir",
+    "sv": "Papper",
+    "de": "Papier",
+    "no": "Papir"
+  },
+  "Midnight": {
+    "da": "Midnat",
+    "sv": "Midnatt",
+    "de": "Mitternacht",
+    "no": "Midnatt"
+  },
+  "Text color": {
+    "da": "Tekstfarve",
+    "sv": "Textfärg",
+    "de": "Textfarbe",
+    "no": "Tekstfarge"
+  },
+  "Uses your organisation's colours. The widget has no background of its own, so this is the colour it shows against the slide behind it.": {
+    "da": "Bruger jeres organisations farver. Widgetten har ingen egen baggrund, så dette er farven, den vises med oven på sliden bagved.",
+    "sv": "Använder er organisations färger. Widgeten har ingen egen bakgrund, så detta är färgen den visas i mot sliden bakom.",
+    "de": "Verwendet die Farben Ihrer Organisation. Das Widget hat keinen eigenen Hintergrund, daher ist dies die Farbe, in der es vor der dahinterliegenden Folie erscheint.",
+    "no": "Bruker organisasjonens farger. Widgeten har ingen egen bakgrunn, så dette er fargen den vises med mot sliden bak."
+  },
+  "Catppuccin Latte": {
+    "da": "Catppuccin Latte",
+    "sv": "Catppuccin Latte",
+    "de": "Catppuccin Latte",
+    "no": "Catppuccin Latte"
+  },
+  "Catppuccin Mocha": {
+    "da": "Catppuccin Mocha",
+    "sv": "Catppuccin Mocha",
+    "de": "Catppuccin Mocha",
+    "no": "Catppuccin Mocha"
+  },
+  "Cyberpunk": {
+    "da": "Cyberpunk",
+    "sv": "Cyberpunk",
+    "de": "Cyberpunk",
+    "no": "Cyberpunk"
+  },
+  "Emerald": {
+    "da": "Smaragd",
+    "sv": "Smaragd",
+    "de": "Smaragd",
+    "no": "Smaragd"
+  },
+  "Mocca": {
+    "da": "Mocca",
+    "sv": "Mocka",
+    "de": "Mokka",
+    "no": "Mokka"
+  },
+  "Nordic": {
+    "da": "Nordisk",
+    "sv": "Nordisk",
+    "de": "Nordisch",
+    "no": "Nordisk"
+  },
+  "Sunset": {
+    "da": "Solnedgang",
+    "sv": "Solnedgång",
+    "de": "Sonnenuntergang",
+    "no": "Solnedgang"
   }
 }

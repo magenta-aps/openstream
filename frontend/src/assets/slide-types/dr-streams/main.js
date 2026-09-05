@@ -1,6 +1,8 @@
+import "./style.scss";
 import { isEditorPreview } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { drStreamsSpec } from "../shared/paramSpecs.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
 
 const config = decodeParams(drStreamsSpec);
 
@@ -59,14 +61,10 @@ document.addEventListener("DOMContentLoaded", function () {
   } else {
     // Browser doesn't support HLS
     console.error("HLS is not supported by this browser");
-    video.outerHTML = `
-      <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: white; text-align: center; padding: 20px;">
-        <div>
-          <h3>Video Streaming Not Supported</h3>
-          <p>Your browser does not support HLS video streaming.</p>
-          <p>Please use a modern browser like Chrome, Firefox, or Safari.</p>
-        </div>
-      </div>
-    `;
+    renderSlideMessage(document.body, {
+      kind: "error",
+      title: "Video Streaming Not Supported",
+      text: "This browser does not support HLS video streaming.",
+    });
   }
 });

@@ -1,9 +1,15 @@
+import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
+import { escapeHTML, formatClockTime } from "../../utils/utils";
 import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { newsfeedWithImageSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
 
 const config = decodeParams(newsfeedWithImageSpec);
+
+applyTheme(config);
 
 // Authentication setup
 const headers = buildSlideTypeAuthHeaders();
@@ -13,13 +19,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const clockElement = document.getElementById("clock");
   const weatherElement = document.getElementById("weather");
   const carouselElement = document.getElementById("carouselExample");
-  const newsTickerBox = document.getElementById("newsTickerBox");
-
-  // --- APPLY CONFIGURATIONS ---
-  document.body.style.backgroundColor = config.backgroundColor;
-  carouselElement.style.backgroundColor = config.backgroundColor;
-  newsTickerBox.style.backgroundColor = config.backgroundColor;
-  newsTickerBox.style.color = config.textColor;
 
   // Set carousel interval
   carouselElement.setAttribute("data-bs-interval", config.storyDuration * 1000);
@@ -58,13 +57,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         weatherElement.style.display = "block";
         weatherElement.innerHTML = `${temperature}&deg;C | ${precipitationText} | ${cloudCoverText}`;
-        weatherElement.style.fontSize = `${config.weatherFontSize}rem`;
       })
       .catch((error) => {
         console.error("Error fetching weather data:", error);
         weatherElement.textContent = "Error loading weather.";
         weatherElement.style.display = "block";
-        weatherElement.style.fontSize = `${config.weatherFontSize}rem`;
       });
   }
 
@@ -94,70 +91,56 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       combinedItems.forEach((newsItem, index) => {
-        const activeClass = index === 0 ? " active" : "";
-        // Always show news items, with or without images
-        if (newsItem.image) {
-          slides += `
-            <div class="carousel-item${activeClass}">
-              <div class="content-wrapper">
-                <div class="text-content" style="color: ${config.textColor}; background-color: ${config.backgroundColor};">
-                  <div class="dr-logo"></div>
-                  <span class="category-badge" style="font-size: ${config.categoryFontSize}rem;">${newsItem.category}</span>
-                  <h4 class="news-title" style="font-size: ${config.titleFontSize}rem;">${newsItem.title}</h4>
-                  <p class="news-description" style="font-size: ${config.descriptionFontSize}rem;">${newsItem.description}</p>
-                </div>
-                <div class="image-container">
-                  <img src="${newsItem.image}" alt="News Image">
-                </div>
-              </div>
-            </div>
-          `;
-        } else {
-          // Show text-only slides when no image is available
-          slides += `
-            <div class="carousel-item${activeClass}">
-              <div class="content-wrapper">
-                <div class="text-content" style="color: ${config.textColor}; background-color: ${config.backgroundColor}; flex: 1 1 100%;">
-                  <div class="dr-logo"></div>
-                  <span class="category-badge" style="font-size: ${config.categoryFontSize}rem;">${newsItem.category}</span>
-                  <h4 class="news-title" style="font-size: ${config.titleFontSize}rem;">${newsItem.title}</h4>
-                  <p class="news-description" style="font-size: ${config.descriptionFontSize}rem;">${newsItem.description}</p>
-                </div>
-              </div>
-            </div>
-          `;
-        }
+        slides += buildStoryMarkup(newsItem, index === 0);
       });
 
       document.getElementById("carousel-inner").innerHTML = slides;
     })
     .catch((error) => {
       console.error("Error in fetching data:", error);
-      // Show error message in carousel
-      document.getElementById("carousel-inner").innerHTML = `
-        <div class="carousel-item active">
-          <div class="content-wrapper">
-            <div class="text-content" style="color: ${config.textColor}; background-color: ${config.backgroundColor};">
-              <h4 class="news-title">Error Loading News</h4>
-              <p class="news-description">Unable to fetch news content. Please check your connection.</p>
-            </div>
-          </div>
-        </div>
-      `;
+      const item = document.createElement("div");
+      item.className = "carousel-item active";
+      renderSlideMessage(item, {
+        kind: "error",
+        title: "Error Loading News",
+        text: "Unable to fetch news content. Please check your connection.",
+      });
+      document.getElementById("carousel-inner").replaceChildren(item);
     });
 
   // -------- UPDATE CLOCK --------
   if (config.includeClock) {
     function updateClock() {
-      const now = new Date();
-      const hours = String(now.getHours()).padStart(2, "0");
-      const minutes = String(now.getMinutes()).padStart(2, "0");
-      const seconds = String(now.getSeconds()).padStart(2, "0");
-      clockElement.textContent = `${hours}:${minutes}:${seconds}`;
+      clockElement.textContent = formatClockTime();
     }
     clockElement.style.display = "block";
     updateClock();
     setInterval(updateClock, 1000);
-    clockElement.style.fontSize = `${config.clockFontSize}rem`;
   }
 });
+
+/**
+ * One story's carousel item. A story with no image gets the full width instead
+ * of leaving half the slide empty.
+ */
+function buildStoryMarkup(newsItem, isActive) {
+  const wrapperModifier = newsItem.image ? "" : " content-wrapper--text-only";
+  const imageMarkup = newsItem.image
+    ? `<div class="image-container">
+         <img src="${escapeHTML(newsItem.image)}" alt="News Image">
+       </div>`
+    : "";
+
+  return `
+    <div class="carousel-item${isActive ? " active" : ""}">
+      <div class="content-wrapper${wrapperModifier}">
+        <div class="text-content">
+          <span class="category-badge">${escapeHTML(newsItem.category)}</span>
+          <h4 class="news-title">${escapeHTML(newsItem.title)}</h4>
+          <p class="news-description">${escapeHTML(newsItem.description)}</p>
+        </div>
+        ${imageMarkup}
+      </div>
+    </div>
+  `;
+}
