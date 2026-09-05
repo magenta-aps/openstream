@@ -273,9 +273,23 @@ class DDFEventAPIView(APIView):
         search_query = request.query_params.get("search")
         normalized_search_query = _normalize_text(search_query) if search_query else ""
 
-        selected_event_ids = _parse_multi_value_param("event_ids")
+        # Event ids are matched against the identifiers below, and one of them
+        # is the composite "title|start" used when the feed supplies no id — so
+        # an id can contain a comma whenever a title does. Offer the known ids
+        # as names, exactly as for libraries and categories, or the whole value
+        # would be split into fragments that match nothing.
+        available_event_ids = {
+            _normalize_text(identifier)
+            for event in valid_events
+            for identifier in _collect_event_identifiers(event)
+            if _normalize_text(identifier)
+        }
+
+        selected_event_ids = _parse_multi_value_param("event_ids", available_event_ids)
         if not selected_event_ids:
-            selected_event_ids = _parse_multi_value_param("eventIds")
+            selected_event_ids = _parse_multi_value_param(
+                "eventIds", available_event_ids
+            )
 
         normalized_event_id_set = {
             _normalize_text(value)
