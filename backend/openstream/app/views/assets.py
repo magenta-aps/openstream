@@ -29,7 +29,7 @@ from app.serializers import (
     CustomColorSerializer,
     CustomFontSerializer,
     TextFormattingSettingsSerializer,
-    RegisteredSlideTypesSerializer,
+    AllowedSlideTypeSerializer,
 )
 from django.conf import settings
 
@@ -1281,8 +1281,13 @@ class TextFormattingSettingsAPIView(APIView):
 
 class RegisteredSlideTypesAPIView(APIView):
     """
-    API view for fetching registered slide types for an organisation.
-    - GET: Returns a list of registered slide types for the specified organisation
+    API view for fetching the slide types an organisation may use.
+
+    Open slide types are included for every organisation; slide types backed by
+    a closed integration only appear when the organisation has been granted
+    them through RegisteredSlideTypes.
+
+    - GET: Returns a list of allowed slide types for the specified organisation
 
         Query params (for user authentication):
             - org_id (required): The organisation identifier (numeric id or organisation URI name) to fetch slide types for
@@ -1295,7 +1300,7 @@ class RegisteredSlideTypesAPIView(APIView):
 
     def get(self, request):
         """
-        Returns a list of registered slide types for the specified organisation.
+        Returns a list of allowed slide types for the specified organisation.
         Supports both user authentication and API key authentication.
         """
         # --- Authentication Section ---
@@ -1342,10 +1347,11 @@ class RegisteredSlideTypesAPIView(APIView):
                         status=status.HTTP_403_FORBIDDEN,
                     )
 
-        # Fetch registered slide types for the organisation
-        slide_types = RegisteredSlideTypes.objects.filter(
-            organisation=organisation
-        ).order_by("slide_type_id")
+        # Open slide types plus the restricted ones granted to this organisation
+        slide_types = [
+            AllowedSlideTypeSerializer.from_choice(slide_type)
+            for slide_type in RegisteredSlideTypes.allowed_slide_types(organisation)
+        ]
 
-        serializer = RegisteredSlideTypesSerializer(slide_types, many=True)
+        serializer = AllowedSlideTypeSerializer(slide_types, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
