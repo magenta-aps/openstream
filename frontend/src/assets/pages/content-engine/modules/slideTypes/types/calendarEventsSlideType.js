@@ -5,12 +5,16 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { calendarEventsSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
-import { queryParams } from "../../../../../utils/utils.js";
 
 export const CalendarEventsSlideType = {
   name: gettext("Calendar Events (ICS)"),
@@ -20,16 +24,7 @@ export const CalendarEventsSlideType = {
   ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      icsUrl: config.icsUrl || "",
-      maxDays: config.maxDays || 7,
-      dayHeaderFontSize: config.dayHeaderFontSize || "20",
-      eventHeaderFontSize: config.eventHeaderFontSize || "18",
-      theme: config.theme || "light",
-      scrollSpeed: config.scrollSpeed || 4,
-      layout: config.layout || "scroll",
-    };
+    return applyDefaults(calendarEventsSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -112,21 +107,10 @@ export const CalendarEventsSlideType = {
     this._controller = null;
   },
 
-  async generateSlide(config) {
-    const params = {
-      mode: queryParams.mode,
-      icsUrl: config.icsUrl || "",
-      maxDays: config.maxDays || 7,
-      dayHeaderFontSize: config.dayHeaderFontSize || "20",
-      eventHeaderFontSize: config.eventHeaderFontSize || "18",
-      theme: config.theme || "light",
-      scrollSpeed: config.scrollSpeed || 4,
-      layout: config.layout || "scroll",
-    };
-
+  generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/calendar-events",
-      params,
+      encodeParams(calendarEventsSpec, config),
       "Calendar Events",
     );
   },
@@ -170,11 +154,8 @@ export const CalendarEventsSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-
     return {
       backgroundColor: "transparent",
-      config,
       integrationName: "Calendar Events",
     };
   },

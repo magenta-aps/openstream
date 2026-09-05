@@ -12,6 +12,22 @@ import {
 } from "../config/gridConfig.js";
 import { slideTypeRegistry } from "../slideTypes/slideTypeRegistry.js";
 
+/**
+ * Slide type id -> the `integration-*` sizing preset in gridConfig.js. A type
+ * with no entry uses the generic medium size.
+ */
+const SIZE_PRESET_BY_SLIDE_TYPE = {
+  1: "ddf-events",
+  3: "newsfeed",
+  4: "dreambroker",
+  5: "newsticker",
+  7: "clock",
+  8: "drstreams",
+  9: "kmd",
+  10: "frontdesk",
+  11: "winkas",
+};
+
 export function addIframe(newElementOverrides = {}) {
   if (window.selectedElementForUpdate) {
     pushCurrentSlideState();
@@ -49,24 +65,14 @@ export function addIframe(newElementOverrides = {}) {
 
     const newId = store.newElementId();
 
-    // Determine integration type from integrationName for sizing
-    let integrationType = null;
-    if (newElementOverrides.integrationName) {
-      const integrationMap = {
-        Clock: "clock",
-        "Newsfeed with Image": "newsfeed",
-        Newsticker: "newsticker",
-        "KMD - Foreningsportalen": "kmd",
-        Dreambroker: "dreambroker",
-        "DR Streams": "drstreams",
-        Winkas: "winkas",
-        "DDF Events API": "ddf-events",
-        "Frontdesk/LTK Borgerservice": "frontdesk",
-      };
-      integrationType = integrationMap[newElementOverrides.integrationName];
-    }
-
-    const defaultSize = getDefaultElementSize("medium", integrationType);
+    // Sizing preset, keyed by the slide type's numeric id. It used to be keyed
+    // by the display name, which is translated and was written differently in
+    // each slide type — "Dreambroker Video" never matched "Dreambroker", so
+    // those integrations silently fell back to the generic medium size.
+    const defaultSize = getDefaultElementSize(
+      "medium",
+      SIZE_PRESET_BY_SLIDE_TYPE[newElementOverrides.slideTypeId] ?? null,
+    );
     const centeredPos = getCenteredPosition(
       defaultSize.width,
       defaultSize.height,

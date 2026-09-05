@@ -1,6 +1,7 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import { queryParams, SKIP_SEPARATOR } from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { winkasSpec } from "../shared/paramSpecs.js";
 import {
   buildSlideTypeAuthHeaders,
   createBookingEntryElement,
@@ -9,26 +10,13 @@ import {
   initBookingListSlide,
 } from "../shared/bookingListSlide.js";
 
-// Parse config from query parameters
-const config = {
-  location: queryParams.location || "",
-  sub_locations: queryParams.sub_locations
-    ? queryParams.sub_locations.split(",")
-    : [],
-  // Get skipped events from URL, default to empty string
-  skipped_events_title: queryParams.skipped_events_title || "",
-  skipped_events_booked_by: queryParams.skipped_events_booked_by || "",
-};
-
-// Marquee options from query params
-const scrollSpeed = Number(queryParams.scroll_speed);
-
-const baseUrl = queryParams.baseUrl || BASE_URL;
+const config = decodeParams(winkasSpec);
+const scrollSpeed = config.scroll_speed;
 
 const headers = buildSlideTypeAuthHeaders();
 
 const fetchLocationData = createLocationDataFetcher({
-  url: `${baseUrl}/api/winkas/locations`,
+  url: `${BASE_URL}/api/winkas/locations/`,
   headers,
   locationKey: config.location,
 });
@@ -39,7 +27,8 @@ const fetchLocationData = createLocationDataFetcher({
  */
 function filterSkippedEvents(bookings) {
   if (
-    (!config.skipped_events_title && !config.skipped_events_booked_by) ||
+    (config.skipped_events_title.length === 0 &&
+      config.skipped_events_booked_by.length === 0) ||
     !Array.isArray(bookings)
   ) {
     return bookings;
@@ -47,16 +36,11 @@ function filterSkippedEvents(bookings) {
 
   // contains bookings that should be displayed in the winkas widget
   let displayableBookings = bookings;
-  // Split, trim, and lowercase the skipped events list
+  // decodeParams already trimmed these; only casing is normalised here.
   const [skippedListTitle, skippedListBookedBy] = [
     config.skipped_events_title,
     config.skipped_events_booked_by,
-  ].map((skippedEvents) =>
-    skippedEvents
-      .split(SKIP_SEPARATOR)
-      .map((name) => name.trim().toLowerCase())
-      .filter((name) => name.length > 0),
-  );
+  ].map((skippedEvents) => skippedEvents.map((name) => name.toLowerCase()));
 
   /**
    *
@@ -86,11 +70,14 @@ function filterSkippedEvents(bookings) {
 }
 
 async function fetchAndDisplayBookings() {
+  // The WinKAS API takes its sub-locations comma-joined. Safe here, unlike a
+  // free-text name: these are the numeric bookable ids the backend parses
+  // with int() (see WinKASBookingsAPIView).
   const subLocationsParam = config.sub_locations.join(",");
   await fetchAndRenderBookings({
     doFetch: () =>
       fetch(
-        `${baseUrl}/api/winkas/bookings?location=${config.location}&sub_locations=${subLocationsParam}`,
+        `${BASE_URL}/api/winkas/bookings/?location=${config.location}&sub_locations=${subLocationsParam}`,
         { method: "GET", headers },
       ),
     getBookings: (data) => data?.bookings,
