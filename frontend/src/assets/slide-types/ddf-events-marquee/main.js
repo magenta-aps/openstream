@@ -1,11 +1,12 @@
 import "./style.scss";
-import { queryParams, queryParamsAll } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 import {
   buildSlideTypeAuthHeaders,
-  parseSelectedEventIds,
+  isEditorPreview,
 } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { ddfEventsMarqueeSpec } from "../shared/paramSpecs.js";
 import {
   buildLibraryMatchSet,
   fetchDdfEvents,
@@ -23,7 +24,6 @@ import {
 
 /**
  * @typedef {Object} Ctx
- * @property {string} Ctx.mode
  * @property {string} Ctx.baseUrl
  * @property {string} Ctx.kommune
  * @property {number} Ctx.days
@@ -31,6 +31,7 @@ import {
  * @property {Array<string>} Ctx.categories
  * @property {number} Ctx.scrollSpeed
  * @property {string} Ctx.selectionMode
+ * @property {Array<string>} Ctx.eventIds
  * @property {Array<string>} Ctx.selectedEventIds
  * @property {Array<string>} Ctx.locations
  * @property {boolean} Ctx.showFreeEvents
@@ -71,34 +72,17 @@ import {
 /** @type {DomCtx} */
 const domCtx = initDomCtx();
 
-const parsedEventIds = parseSelectedEventIds();
+// The spec decodes every parameter, including the lists — which arrive as
+// repeated parameters and are kept intact, since a branch or venue name can
+// contain a comma.
+const decoded = decodeParams(ddfEventsMarqueeSpec);
 
 /** @type {Ctx} */
 const ctx = {
-  mode: queryParams.mode,
-  baseUrl: queryParams.baseUrl || BASE_URL,
-  kommune: queryParams.kommune,
-  days: Number(queryParams.days),
-  // Repeated parameters, kept intact: a branch name can contain a comma, and a
-  // venue-only slide carries no libraries param at all.
-  libraries: (queryParamsAll.libraries || [])
-    .map((value) => value.trim())
-    .filter(Boolean),
-  // Venue names can contain commas, so they arrive as repeated parameters.
-  locations: (queryParamsAll.locations || [])
-    .map((value) => value.trim())
-    .filter(Boolean),
-  categories: (queryParamsAll.categories || [])
-    .map((value) => value.trim())
-    .filter(Boolean),
-  scrollSpeed: Number(queryParams.scrollSpeed),
-  selectionMode: queryParams.selectionMode,
-  selectedEventIds: parsedEventIds,
-  showFreeEvents: stringToBool(queryParams.showFreeEvents),
-  showPaidEvents: stringToBool(queryParams.showPaidEvents),
-  showLocation: stringToBool(queryParams.showLocation),
-  showPrice: stringToBool(queryParams.showPrice),
-  theme: queryParams.theme || "dark",
+  ...decoded,
+  baseUrl: BASE_URL,
+  days: Number(decoded.days),
+  selectedEventIds: decoded.eventIds,
 };
 
 let teardownStickyHeader = null;
@@ -247,7 +231,7 @@ function initDomCtx() {
     attachDateToTop([...dateMap.keys()][0]);
   }
 
-  if (ctx.mode === "edit") {
+  if (isEditorPreview()) {
     window.addEventListener("resize", () => {
       update();
     });
@@ -371,13 +355,4 @@ function createEventElement(event) {
   `;
 
   return eventElement;
-}
-
-/**
- * @description
- * Small helper function for converting the "show" properties of ctx to a boolean
- * @param {string} s
- */
-function stringToBool(s) {
-  return s === "true";
 }

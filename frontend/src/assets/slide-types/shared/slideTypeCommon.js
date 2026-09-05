@@ -5,18 +5,18 @@ import {
 } from "../../utils/utils";
 
 /**
- * Parse the manually selected event IDs from the query parameters, accepting
- * either the `eventIds` or `event_ids` spelling. Returns a trimmed list with
- * empty entries removed (empty array when neither parameter is set).
+ * The modes in which a slide is shown inside an editor, rather than on a
+ * display: the slideshow editor and the two template editors. A slide uses
+ * this to stay silent and to re-measure itself when the element is resized.
  */
-export function parseSelectedEventIds() {
-  const source = queryParams.eventIds || queryParams.event_ids;
-  if (!source) return [];
+const EDITOR_MODES = new Set(["edit", "template_editor", "suborg_templates"]);
 
-  return source
-    .split(",")
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
+/**
+ * True when this iframe is a preview inside one of the editors. generateSlideUrl
+ * forwards the surrounding page's mode to every slide type.
+ */
+export function isEditorPreview() {
+  return EDITOR_MODES.has(queryParams.mode);
 }
 
 /**

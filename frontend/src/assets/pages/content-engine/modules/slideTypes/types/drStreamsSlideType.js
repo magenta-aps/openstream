@@ -5,6 +5,11 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { drStreamsSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   generateSlideUrl,
   getDefaultSlideSettings,
   getElementValue,
@@ -20,13 +25,7 @@ export const DrStreamsSlideType = {
   ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      channel_url:
-        config.channel_url ||
-        "https://drlivedr1hls.akamaized.net/hls/live/2113625/drlivedr1/6.m3u8",
-      mute: config.mute !== false, // Default to muted
-    };
+    return applyDefaults(drStreamsSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -76,15 +75,12 @@ export const DrStreamsSlideType = {
     // No cleanup needed for this slide type
   },
 
-  async generateSlide(config) {
-    const params = {
-      channel_url:
-        config.channel_url ||
-        "https://drlivedr1hls.akamaized.net/hls/live/2113625/drlivedr1/6.m3u8",
-      mute: config.mute ? "true" : "false",
-    };
-
-    return generateSlideUrl("/slide-types/dr-streams", params, "DR Streams");
+  generateSlide(config) {
+    return generateSlideUrl(
+      "/slide-types/dr-streams",
+      encodeParams(drStreamsSpec, config),
+      "DR Streams",
+    );
   },
 
   extractFormData() {
@@ -110,11 +106,8 @@ export const DrStreamsSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
-
     return {
       backgroundColor: "transparent",
-      config: config,
       integrationName: "DR Streams",
     };
   },

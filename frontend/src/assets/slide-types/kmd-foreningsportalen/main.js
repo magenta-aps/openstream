@@ -1,10 +1,7 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
-import {
-  queryParams,
-  splitSkipValues,
-  splitSkipValuesStrict,
-} from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { kmdForeningsportalenSpec } from "../shared/paramSpecs.js";
 import {
   buildSlideTypeAuthHeaders,
   createBookingEntryElement,
@@ -13,26 +10,13 @@ import {
   initBookingListSlide,
 } from "../shared/bookingListSlide.js";
 
-// Parse config from query parameters
-const config = {
-  location: queryParams.location || "",
-  sub_locations: queryParams.sub_locations
-    ? splitSkipValues(queryParams.sub_locations)
-    : [],
-  // Get skipped events from URL, default to empty string
-  skipped_events: queryParams.skipped_events || "",
-  skipped_events_booked_by: queryParams.skipped_events_booked_by || "",
-};
-
-// Marquee options from query params
-const scrollSpeed = Number(queryParams.scroll_speed) || 5;
-
-const baseUrl = queryParams.baseUrl || BASE_URL;
+const config = decodeParams(kmdForeningsportalenSpec);
+const scrollSpeed = config.scroll_speed;
 
 const headers = buildSlideTypeAuthHeaders();
 
 const fetchLocationData = createLocationDataFetcher({
-  url: `${baseUrl}/api/kmd/locations`,
+  url: `${BASE_URL}/api/kmd/locations/`,
   headers,
   locationKey: config.location,
 });
@@ -44,23 +28,19 @@ const fetchLocationData = createLocationDataFetcher({
  */
 function filterSkippedEvents(bookings) {
   if (
-    (!config.skipped_events && !config.skipped_events_booked_by) ||
+    (config.skipped_events.length === 0 &&
+      config.skipped_events_booked_by.length === 0) ||
     !Array.isArray(bookings)
   ) {
     return bookings;
   }
 
-  // Split, trim, and lowercase both skip lists. Titles may carry legacy "__"
-  // data so use the fallback parser; organizers are a new field, so split
-  // strictly on SKIP_SEPARATOR.
-  const normalize = (values) =>
-    values
-      .map((name) => name.trim().toLowerCase())
-      .filter((name) => name.length > 0);
-  const skippedTitles = normalize(splitSkipValues(config.skipped_events));
-  const skippedOrganizers = normalize(
-    splitSkipValuesStrict(config.skipped_events_booked_by),
-  );
+  // decodeParams already trimmed these; only casing is normalised here.
+  // The legacy "__" handling now lives in the slide type, which owns the
+  // joined form these lists are stored in.
+  const normalize = (values) => values.map((name) => name.toLowerCase());
+  const skippedTitles = normalize(config.skipped_events);
+  const skippedOrganizers = normalize(config.skipped_events_booked_by);
 
   let displayable = bookings;
 
@@ -87,7 +67,7 @@ async function fetchAndDisplayBookings() {
   await fetchAndRenderBookings({
     // KMD backend expects a POST to /api/kmd/ with JSON body { location, sub_locations }
     doFetch: () =>
-      fetch(`${baseUrl}/api/kmd/`, {
+      fetch(`${BASE_URL}/api/kmd/`, {
         method: "POST",
         headers,
         body: JSON.stringify({
