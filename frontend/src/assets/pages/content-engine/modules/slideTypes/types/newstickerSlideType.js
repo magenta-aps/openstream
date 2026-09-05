@@ -86,7 +86,7 @@ export const NewstickerSlideType = {
     this.setElementChecked("showWeather-input", config.showWeather);
     this.setElementValue("ticker-speed-input", config.tickerSpeed);
     this.setElementValue("weather-location-input", config.selectedLocation);
-    populateAppearanceControls(config);
+    populateAppearanceControls(config, { spec: newstickerSpec });
   },
 
   populateWeatherLocationOptions(selectedLocation) {

@@ -134,7 +134,8 @@ export const kmdForeningsportalenSpec = {
 export const ddfOpeningHoursSpec = {
   ...appearanceSpec,
   // Shipped as a near-white page (#f6f5f0) with black text.
-  theme: { default: "light" },
+  theme: { default: "paper" },
+  textSize: { default: "lg" },
   baseURL: { default: "" },
   branchID: { default: "" },
   days: { default: "1" },
