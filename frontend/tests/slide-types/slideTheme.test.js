@@ -17,6 +17,7 @@ import {
   themeInk,
 } from "../../src/assets/slide-types/shared/slideTheme.js";
 import { NewstickerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newstickerSlideType.js";
+import { populateAppearanceControls } from "../../src/assets/pages/content-engine/modules/slideTypes/types/appearanceControls.js";
 import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
 
 // The theme system has one list of themes and one list of size steps, but they
@@ -25,10 +26,10 @@ import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
 // stops the two halves drifting — the failure mode otherwise is a theme that a
 // user can pick and that renders as nothing at all.
 //
-// The checks below read the *compiled* stylesheet rather than its source. Half
-// the themes are built by accent-theme() rather than written out as literal
-// map blocks, so the roles a theme declares only exist after Sass has run —
-// and the compiled output is what the browser sees anyway.
+// The checks below read the *compiled* stylesheet rather than its source: the
+// compiled output is what the browser resolves, and one of these — the order
+// the fallback and the themes are emitted in — is a property only the output
+// has.
 
 // Paths are resolved against the working directory (frontend/, where vitest
 // runs) rather than import.meta.url, which is not a file URL under jsdom.
@@ -267,6 +268,74 @@ describe("textSizeScale", () => {
   it("falls back to the default step for an unknown one", () => {
     expect(textSizeScale("enormous")).toBe(textSizeScale("md"));
     expect(textSizeScale(undefined)).toBe(textSizeScale("md"));
+  });
+});
+
+describe("the theme a new slide opens on", () => {
+  // The form is not just a preview of the config — extractAppearanceConfig
+  // reads it straight back out on save, so whatever the select shows for a new
+  // slide is what gets stored. A fallback read from a module-level constant
+  // rather than the slide's own spec therefore does not merely look wrong: it
+  // silently overwrites the spec's default the first time anyone saves.
+  const themed = Object.entries(specs).filter(
+    ([name, spec]) => name !== "appearanceSpec" && spec.theme,
+  );
+
+  beforeEach(() => {
+    document.body.innerHTML = `<select id="slide-theme"></select>
+      <select id="slide-text-size"></select>`;
+  });
+
+  it.each(themed)("opens %s on the theme its spec declares", (name, spec) => {
+    populateAppearanceControls({}, { spec });
+
+    expect(document.getElementById("slide-theme").value).toBe(
+      spec.theme.default,
+    );
+    expect(document.getElementById("slide-text-size").value).toBe(
+      spec.textSize.default,
+    );
+  });
+
+  it("keeps a saved theme over the spec default", () => {
+    populateAppearanceControls(
+      { theme: "midnight" },
+      { spec: specs.calendarEventsSpec },
+    );
+
+    expect(document.getElementById("slide-theme").value).toBe("midnight");
+  });
+
+  it("has every slide type hand over its own spec", () => {
+    // The check above proves the mechanism; this one proves it is used. A
+    // caller that omits the spec gets the shared block's `dark` silently, and
+    // only a slide type whose spec overrides the theme would ever notice —
+    // which is how ddf-opening-hours went out declaring `light` and opening on
+    // `dark`.
+    const missing = [];
+    for (const file of globSync(
+      "src/assets/pages/content-engine/modules/slideTypes/**/*.js",
+    )) {
+      // The function's own definition, and the wrapper that forwards a spec
+      // it was handed, are where the parameter is declared rather than passed.
+      if (file.endsWith("appearanceControls.js")) continue;
+
+      const source = readFileSync(file, "utf8");
+      for (const match of source.matchAll(/populateAppearanceControls\(/g)) {
+        const call = source.slice(match.index, match.index + 200);
+        if (!call.includes("spec")) missing.push(`${file}:${match.index}`);
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it("falls back to the shared block for a caller that passes no spec", () => {
+    populateAppearanceControls({});
+
+    expect(document.getElementById("slide-theme").value).toBe(
+      specs.appearanceSpec.theme.default,
+    );
   });
 });
 

@@ -58,7 +58,7 @@ export const DDFEventsRolling = {
     if (scrollSpeedDisplayEl)
       scrollSpeedDisplayEl.textContent = config.scrollSpeed;
 
-    this._populateCommonAppearance(config);
+    this._populateCommonAppearance(config, ddfEventsMarqueeSpec);
 
     const checkboxMapping = {
       location: config.showLocation,
