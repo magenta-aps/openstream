@@ -352,6 +352,11 @@ class OrganisationAPIAccessAdmin(admin.ModelAdmin):
 
 @admin.register(RegisteredSlideTypes)
 class RegisteredSlideTypesAdmin(admin.ModelAdmin):
+    """
+    Grants access to restricted slide types only. Open slide types are
+    available to every organisation and cannot be registered here.
+    """
+
     list_display = (
         "id",
         "organisation",
@@ -365,6 +370,15 @@ class RegisteredSlideTypesAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at", "name")
 
     fields = ("organisation", "slide_type_id")
+
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        """Only offer the slide types that actually need a registration."""
+        if db_field.name == "slide_type_id":
+            kwargs["choices"] = [
+                (int(slide_type), slide_type.label)
+                for slide_type in RegisteredSlideTypes.restricted_slide_types()
+            ]
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
 
     def get_slide_type_name(self, obj):
         """Display the human-readable name of the slide type."""

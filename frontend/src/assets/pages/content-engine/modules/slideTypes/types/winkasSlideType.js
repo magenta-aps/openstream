@@ -22,6 +22,8 @@ export const WinkasSlideType = {
   name: gettext("WinKAS - Bookingoversigt"),
   description: "Display booking overview from WinKAS system",
   categoryId: 1,
+  // Closed integration: only organisations granted this slide type may use it.
+  restricted: true,
 
   ...getDefaultSlideSettings(),
 

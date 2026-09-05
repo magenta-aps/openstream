@@ -8,8 +8,10 @@ from app.models import Organisation, RegisteredSlideTypes
 
 class Command(BaseCommand):
     help = (
-        "Register all available slide types for an organisation, so you don't "
-        "have to add each one manually in the Django admin during development."
+        "Grant all restricted slide types (closed integrations such as WinKAS, "
+        "KMD and Frontdesk) to an organisation, so you don't have to add each "
+        "one manually in the Django admin during development. Open slide types "
+        "need no registration and are skipped."
     )
 
     def add_arguments(self, parser):
@@ -47,9 +49,9 @@ class Command(BaseCommand):
 
         for org in organisations:
             created_count = 0
-            for slide_type_id, _label in RegisteredSlideTypes.SlideType.choices:
+            for slide_type in RegisteredSlideTypes.restricted_slide_types():
                 _, created = RegisteredSlideTypes.objects.get_or_create(
-                    organisation=org, slide_type_id=slide_type_id
+                    organisation=org, slide_type_id=int(slide_type)
                 )
                 if created:
                     created_count += 1
@@ -57,10 +59,12 @@ class Command(BaseCommand):
             if created_count:
                 self.stdout.write(
                     self.style.SUCCESS(
-                        f"{org.name}: registered {created_count} new slide type(s)"
+                        f"{org.name}: granted {created_count} new restricted slide type(s)"
                     )
                 )
             else:
                 self.stdout.write(
-                    self.style.NOTICE(f"{org.name}: all slide types already registered")
+                    self.style.NOTICE(
+                        f"{org.name}: all restricted slide types already granted"
+                    )
                 )

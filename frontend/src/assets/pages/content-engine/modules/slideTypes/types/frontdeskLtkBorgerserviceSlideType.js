@@ -17,6 +17,8 @@ export const FrontdeskLtkBorgerserviceSlideType = {
   name: gettext("Frontdesk LTK Borgerservice"),
   description: "Display live frontdesk queue for LTK Borgerservice",
   categoryId: 1,
+  // Closed integration: only organisations granted this slide type may use it.
+  restricted: true,
 
   ...getDefaultSlideSettings(),
 

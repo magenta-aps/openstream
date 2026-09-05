@@ -12,52 +12,62 @@ import {
   parentOrgID,
 } from "../../../../utils/utils.js";
 
-const allowedSlideTypes = [];
+/**
+ * Slide types are open to every organisation unless their definition sets
+ * `restricted: true` (closed integrations such as WinKAS, KMD and Frontdesk).
+ * The backend decides which restricted types an organisation has been granted;
+ * this set holds the ids it hands back.
+ */
+const grantedSlideTypes = new Set();
 
-try {
-  // Build headers based on authentication mode
-  const headers = {
-    "Content-Type": "application/json",
-  };
+async function fetchGrantedSlideTypes() {
+  try {
+    // Build headers based on authentication mode
+    const headers = {
+      "Content-Type": "application/json",
+    };
 
-  // Check if we're in slideshow-player mode and have an API key
-  if (queryParams.mode === "slideshow-player" && queryParams.apiKey) {
-    headers["X-API-KEY"] = queryParams.apiKey;
-  } else if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  } else {
-    console.error("No authentication method available for slide types");
-    throw new Error("No authentication method available");
-  }
-
-  // Build URL based on authentication mode
-  let url;
-  if (queryParams.mode === "slideshow-player" && queryParams.apiKey) {
-    // For API key authentication, no org_id needed - it's derived from the branch
-    url = `${BASE_URL}/api/organisations/slide-types/`;
-    if (selectedBranchID) {
-      url += `?branch_id=${selectedBranchID}`;
+    // Check if we're in slideshow-player mode and have an API key
+    if (queryParams.mode === "slideshow-player" && queryParams.apiKey) {
+      headers["X-API-KEY"] = queryParams.apiKey;
+    } else if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    } else {
+      console.error("No authentication method available for slide types");
+      return;
     }
-  } else {
-    // For user authentication, org_id is required
-    url = `${BASE_URL}/api/organisations/slide-types/?org_id=${parentOrgID}`;
-  }
 
-  const res = await fetch(url, {
-    method: "GET",
-    headers,
-  });
+    // Build URL based on authentication mode
+    let url;
+    if (queryParams.mode === "slideshow-player" && queryParams.apiKey) {
+      // For API key authentication, no org_id needed - it's derived from the branch
+      url = `${BASE_URL}/api/organisations/slide-types/`;
+      if (selectedBranchID) {
+        url += `?branch_id=${selectedBranchID}`;
+      }
+    } else {
+      // For user authentication, org_id is required
+      url = `${BASE_URL}/api/organisations/slide-types/?org_id=${parentOrgID}`;
+    }
 
-  if (res.ok) {
+    const res = await fetch(url, {
+      method: "GET",
+      headers,
+    });
+
+    if (!res.ok) {
+      console.error("Failed to fetch slide types:", res.statusText);
+      return;
+    }
+
     const data = await res.json();
     data.forEach((slideType) => {
-      allowedSlideTypes.push(slideType.slide_type_id);
+      grantedSlideTypes.add(slideType.slide_type_id);
     });
-  } else {
-    console.error("Failed to fetch slide types:", res.statusText);
+  } catch (error) {
+    // Open slide types stay available; only restricted ones are lost.
+    console.error("Error fetching slide types:", error);
   }
-} catch (error) {
-  console.error("Error fetching slide types:", error);
 }
 
 class SlideTypeRegistry {
@@ -107,6 +117,9 @@ class SlideTypeRegistry {
       // Load slide types
       await this.loadSlideTypes();
 
+      // Find out which restricted slide types this organisation may use
+      await fetchGrantedSlideTypes();
+
       this.initialized = true;
     } catch (err) {
       this._initPromise = null;
@@ -142,8 +155,17 @@ class SlideTypeRegistry {
     return Array.from(this.categories.values());
   }
 
+  /**
+   * Ids of the slide types this organisation may use: every open slide type,
+   * plus the restricted ones the backend has granted.
+   */
   getAllowedSlideTypes() {
-    return allowedSlideTypes;
+    return Array.from(this.slideTypes.values())
+      .filter(
+        (slideType) =>
+          !slideType.restricted || grantedSlideTypes.has(slideType.id),
+      )
+      .map((slideType) => slideType.id);
   }
 
   getSlideType(id) {

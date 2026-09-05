@@ -1433,9 +1433,11 @@ class OrganisationAPIAccess(models.Model):
 
 class RegisteredSlideTypes(models.Model):
     """
-    Represents registered slide types for an organisation.
-    Each slide type is identified by a choice that matches
-    the frontend slide type system.
+    Grants an organisation access to a *restricted* slide type.
+
+    Only slide types backed by a closed integration (WinKAS, KMD,
+    Frontdesk) need a row here - every other slide type is available to
+    every organisation without any registration. See RESTRICTED_SLIDE_TYPES.
     """
 
     class SlideType(models.IntegerChoices):
@@ -1453,13 +1455,59 @@ class RegisteredSlideTypes(models.Model):
         DDF_EVENTS_ROLLING = 14, "DDF Events Rolling"
         CALENDAR_EVENTS = 15, "Calendar Events"
 
+    # Slide types that talk to a closed integration and therefore have to be
+    # granted per organisation. Everything else is open to all organisations.
+    RESTRICTED_SLIDE_TYPES = frozenset(
+        {
+            SlideType.KMD_FORENING,
+            SlideType.FRONTDESK,
+            SlideType.WINKAS,
+        }
+    )
+
+    @classmethod
+    def open_slide_types(cls):
+        """Slide types every organisation may use without a registration."""
+        return [
+            choice
+            for choice in cls.SlideType
+            if choice not in cls.RESTRICTED_SLIDE_TYPES
+        ]
+
+    @classmethod
+    def restricted_slide_types(cls):
+        """Slide types that require a registration to be usable."""
+        return [
+            choice for choice in cls.SlideType if choice in cls.RESTRICTED_SLIDE_TYPES
+        ]
+
+    @classmethod
+    def granted_slide_types(cls, organisation):
+        """Restricted slide types this organisation has been granted."""
+        granted = set(
+            cls.objects.filter(
+                organisation=organisation,
+                slide_type_id__in=[int(c) for c in cls.RESTRICTED_SLIDE_TYPES],
+            ).values_list("slide_type_id", flat=True)
+        )
+        return [choice for choice in cls.restricted_slide_types() if choice in granted]
+
+    @classmethod
+    def allowed_slide_types(cls, organisation):
+        """Every slide type this organisation may use, ordered by id."""
+        allowed = cls.open_slide_types() + cls.granted_slide_types(organisation)
+        return sorted(allowed, key=int)
+
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="registered_slide_types"
     )
 
     slide_type_id = models.IntegerField(
         choices=SlideType.choices,
-        help_text="Slide type that matches the frontend slide type system",
+        help_text=(
+            "Restricted slide type to grant this organisation. Open slide "
+            "types do not need a registration."
+        ),
     )
 
     name = models.CharField(
