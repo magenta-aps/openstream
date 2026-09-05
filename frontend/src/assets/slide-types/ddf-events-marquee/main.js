@@ -1,5 +1,6 @@
 import "./style.scss";
 import { BASE_URL } from "../../utils/constants";
+import { escapeHTML } from "../../utils/utils";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
 import {
   buildSlideTypeAuthHeaders,
@@ -7,6 +8,8 @@ import {
 } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { ddfEventsMarqueeSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
 import {
   buildLibraryMatchSet,
   fetchDdfEvents,
@@ -85,6 +88,8 @@ const ctx = {
   selectedEventIds: decoded.eventIds,
 };
 
+applyTheme(ctx);
+
 let teardownStickyHeader = null;
 let destroyMarquee = null;
 
@@ -139,15 +144,11 @@ function initDomCtx() {
   teardownStickyHeader?.();
   destroyMarquee?.();
 
-  // Set theme on html element based on the chosen theme
-  document.documentElement.setAttribute("data-bs-theme", ctx.theme);
-
   const apiEvents = await fetchEvents();
 
   // If apiEvents is null, an error occurred during fetching or no events were found in manual mode.
   if (!apiEvents) {
-    domCtx.locationTitle.textContent = ctx.kommune;
-    domCtx.eventContainer.innerHTML = `<p class='no-events'>Ingen begivenheder fundet.</p>`;
+    showNoEvents();
     return null;
   }
 
@@ -155,8 +156,7 @@ function initDomCtx() {
 
   // If no events is found (e.g. due to filters)
   if (events.length === 0) {
-    domCtx.locationTitle.textContent = ctx.kommune;
-    domCtx.eventContainer.innerHTML = `<p class='no-events'>Ingen begivenheder fundet.</p>`;
+    showNoEvents();
     return null;
   }
 
@@ -177,7 +177,7 @@ function initDomCtx() {
       dateEventsContainer.classList.add("date-events-container");
 
       const dateEl = document.createElement("p");
-      dateEl.classList.add("events-date");
+      dateEl.classList.add("st-section-header");
       dateEl.textContent = key;
 
       dateEventsContainer.appendChild(dateEl);
@@ -195,19 +195,12 @@ function initDomCtx() {
   domCtx.locationTitle.textContent = ctx.kommune;
 
   const emptyElement = document.createElement("div");
-  emptyElement.classList.add("event-entry");
+  emptyElement.classList.add("st-row");
   emptyElement.innerHTML = `
-      <div class="event-details">
-        <div class="time-container">
-          <p class="time"></p>
-        </div>
-
-        <div class="event-info">
-          <div class="event-title"></div>
-          <div class="event-location">
-            <span class="price"></span>
-          </div>
-        </div>
+      <div class="st-row-time"></div>
+      <div class="st-row-body">
+        <div class="st-row-title"></div>
+        <div class="st-row-meta"></div>
       </div>
     `;
 
@@ -224,7 +217,8 @@ function initDomCtx() {
   if (dateMap.size > 1) {
     teardownStickyHeader = setupStickyHeader(domCtx.marqueeEl, {
       trackSelector: ".track",
-      sourceHeaderSelector: ".events-date:not(.events-date--sticky)",
+      sourceHeaderSelector:
+        ".st-section-header:not(.st-section-header--sticky)",
       createStickyElement: createStickyEl,
     });
   } else {
@@ -238,12 +232,20 @@ function initDomCtx() {
   }
 })();
 
+/** The header and the empty state, for the two paths that render no events. */
+function showNoEvents() {
+  domCtx.locationTitle.textContent = ctx.kommune;
+  renderSlideMessage(domCtx.eventContainer, {
+    title: "Ingen begivenheder fundet.",
+  });
+}
+
 /**
  * @returns {HTMLElement}
  */
 function createStickyEl() {
   const stickyEl = document.createElement("p");
-  stickyEl.classList.add("events-date", "events-date--sticky");
+  stickyEl.classList.add("st-section-header", "st-section-header--sticky");
   return stickyEl;
 }
 
@@ -256,7 +258,7 @@ function attachDateToTop(dateText) {
   domCtx.marqueeEl.appendChild(stickyEl);
 
   domCtx.trackEl
-    .querySelectorAll(".events-date")
+    .querySelectorAll(".st-section-header")
     .forEach((el) => (el.style.visibility = "hidden"));
 }
 
@@ -335,21 +337,16 @@ function createEvent(apiEvent) {
  */
 function createEventElement(event) {
   const eventElement = document.createElement("div");
-  eventElement.classList.add("event-entry");
+  eventElement.classList.add("st-row");
 
   eventElement.innerHTML = `
-    <div class="event-details">
-      <div class="time-container">
-        <p class="time">${event.dateTime.time}</p>
-      </div>
-
-      <div class="event-info">
-        <div class="event-title">${event.title || "Untitled Booking"}</div>
-        <div class="event-location">
-          ${event.location}
-          ${event.location && event.price ? " | " : ""}
-          <span class="price">${event.price}</span>
-        </div>
+    <div class="st-row-time">${escapeHTML(event.dateTime.time)}</div>
+    <div class="st-row-body">
+      <div class="st-row-title">${escapeHTML(event.title || "Untitled Booking")}</div>
+      <div class="st-row-meta">
+        ${escapeHTML(event.location)}
+        ${event.location && event.price ? " | " : ""}
+        <span class="st-row-price">${escapeHTML(event.price)}</span>
       </div>
     </div>
   `;

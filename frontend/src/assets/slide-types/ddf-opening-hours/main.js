@@ -1,19 +1,23 @@
 import "./style.scss";
 import { decodeParams } from "../shared/paramSpec.js";
 import { ddfOpeningHoursSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
+import { renderSlideMessage } from "../shared/slideMessage.js";
 
 /**
  * @typedef {Object} Context
  * @property {string} baseURL
  * @property {string} branchID
  * @property {string} days
- * @property {string} dateHeaderFontSize
- * @property {string} listElementFontSize
+ * @property {string} theme
+ * @property {string} textSize
  * @property {string[]} skipped_category_title
  */
 
 /** @type {Context} */
 const ctx = decodeParams(ddfOpeningHoursSpec);
+
+applyTheme(ctx);
 
 const skippedCategoryTitles = ctx.skipped_category_title;
 
@@ -51,6 +55,10 @@ const domCtx = initDomCtx();
   const [openingHours, isOk] = await fetchOpeningHours();
   if (!isOk) {
     console.error("Failed retrieve opening hours");
+    renderSlideMessage(domCtx.openingHoursList, {
+      kind: "error",
+      title: "Åbningstider kunne ikke hentes.",
+    });
     return;
   }
 
@@ -63,7 +71,6 @@ const domCtx = initDomCtx();
     dateTitleWrapperEl.classList.add("opening-hour-title-wrapper");
 
     const dateTitleEl = document.createElement("span");
-    dateTitleEl.style.fontSize = `${ctx.dateHeaderFontSize}px`;
     dateTitleEl.classList.add("opening-hour-date");
 
     const formattedDate = new Intl.DateTimeFormat("da-dk", {
@@ -106,11 +113,9 @@ const domCtx = initDomCtx();
 
         const openingHourNameEl = document.createElement("span");
         openingHourNameEl.classList.add("opening-hour-name");
-        openingHourNameEl.style.fontSize = `${ctx.listElementFontSize}px`;
         openingHourNameEl.textContent = openingHourCategory.categoryTitle;
 
         const openingHourFromToEl = document.createElement("span");
-        openingHourFromToEl.style.fontSize = `${ctx.listElementFontSize}px`;
         openingHourFromToEl.textContent = `${openingHourCategory.startTime}-${openingHourCategory.endTime}`;
 
         openingHourContainerEl.appendChild(openingHourNameEl);

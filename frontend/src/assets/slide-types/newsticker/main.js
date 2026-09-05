@@ -4,18 +4,16 @@ import { BASE_URL } from "../../utils/constants";
 import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { newstickerSpec } from "../shared/paramSpecs.js";
+import { applyTheme } from "../shared/slideTheme.js";
 
 const config = decodeParams(newstickerSpec);
+
+applyTheme(config);
 
 // Authentication setup
 const headers = buildSlideTypeAuthHeaders();
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Apply light mode class if enabled
-  if (config.lightMode) {
-    document.body.classList.add("light-mode");
-  }
-
   const clock = document.getElementById("clock");
   const newsBox = document.getElementById("news");
   const items1 = document.getElementById("news-items-1");
@@ -23,12 +21,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const rssUrl = `${BASE_URL}/api/rss/rss-to-json/`;
   const weatherUrl = `${BASE_URL}/api/rss/weather/`;
-
-  // Set font size
-  document.documentElement.style.setProperty(
-    "--ticker-font-size",
-    `${config.fontSize}rem`,
-  );
 
   /* ---------- CLOCK ---------- */
   function tick() {

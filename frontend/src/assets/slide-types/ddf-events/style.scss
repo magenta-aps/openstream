@@ -1,20 +1,18 @@
-// DDF Events Slide Type Styles
-// Inherits from main.scss and adds slide-specific styling
+// DDF events, one event per carousel slide.
+//
+// Had no theme: a white page, a blanket `* { color: black }`, and a type scale
+// hardcoded at 80px/56px/40px. It now reads the shared tokens like every
+// other slide, and its sizes come off the shared ramp so the one text-size step
+// scales the whole slide.
+//
+// The event image is shown over a blurred, darkened copy of itself, so the
+// panel that sits on top of that backdrop keeps its own light/dark treatment
+// through --st-surface rather than the theme's page background.
 
-@use "../../scss/colors" as *;
-@use "../../scss/font-family" as *;
+@use "../shared/slideBase" as *;
 
-// Override body styles for slide display
-body {
-  margin: 0;
-  height: 100vh;
-  overflow: hidden;
-  font-family: Arial, sans-serif, $font-family-emoji;
-  background-color: $white;
-  color: $darkest-gray;
-}
+@include slide-page;
 
-// Carousel container styles
 #carouselContainer {
   height: 100vh;
   display: flex;
@@ -28,20 +26,59 @@ body {
   height: 100vh;
 }
 
-// Carousel item layouts
-.carousel-item.vertical {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-}
-
-.carousel-item {
+// Bootstrap ships `.carousel-item.active { display: block }`, which is more
+// specific than a bare `.carousel-item` — so the flex layout has to be claimed
+// on a selector that outranks it, or the active slide silently falls back to
+// block layout. That matters far beyond alignment: `.vertical-layout-bottom`
+// carries a z-index while staying `position: static`, which only takes effect
+// because it is a *flex item*. As a plain block its z-index is ignored, and the
+// whole bottom band — background and text — drops behind the blurred backdrop.
+.carousel-item,
+.carousel-item.active {
   position: relative;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+
+  /* The blurred backdrop, from the --slide-bg set inline on the item. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center center;
+    background-image: var(--slide-bg);
+    filter: blur(30px);
+    transform: scale(1.05); /* avoid edge artifacts from blur */
+    z-index: 0;
+  }
+
+  /* Darkened, so the panel above it reads at any image brightness. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgb(0 0 0 / 20%);
+    z-index: 1;
+  }
+}
+
+.carousel-item.vertical {
+  flex-direction: column;
+  justify-content: space-between;
+
+  /* The height of the bottom band, and so also what is left over for the
+     image. It follows the text-size step: at the smallest step a fixed band
+     leaves the text stranded in a mostly empty strip, which is the one place
+     the type ramp is not enough on its own — the band is a box, not text.
+     Named outside the --st-* namespace, which belongs to the shared theme
+     tokens; a test asserts every --st-* a slide reads is one of those. */
+  --ddf-band: calc(240px * var(--st-scale));
+
+  .col-image {
+    height: calc(100vh - var(--ddf-band));
+  }
 }
 
 .carousel-item .row {
@@ -50,179 +87,233 @@ body {
   margin: 0;
 }
 
+// Image and info panels reach the viewport edges.
 .carousel-item .col-image,
 .carousel-item .col-info {
-  /* remove outer gutter so the image/info panels reach the viewport edges */
   padding: 0;
 }
 
-.carousel-item {
-  /* Add a blurred background for the whole carousel item using the --slide-bg variable */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center center;
-
-    /* use CSS variable for the background image set inline on .carousel-item */
-    background-image: var(--slide-bg);
-    filter: blur(30px);
-    transform: scale(1.05); /* avoid edge artifacts from blur */
-    z-index: 0; /* sits behind all slide content */
-  }
-
-  /* Add a dark overlay on top of the blurred background */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-color: rgba($darker-gray, 0.2);
-    z-index: 1; /* sits above the blur but below content */
-  }
-}
-
-// Image styles
 .col-image {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: transparent; /* removed solid background */
+  background-color: transparent;
   overflow: hidden;
 }
 
-* {
-  color: $black;
-}
-
 .col-image img {
-  /* remove any bootstrap utility padding (e.g. p-1) */
-
-  /* Make the image shrink-wrap to its intrinsic size while still respecting
-     the container's available space. Use inline-block so it doesn't stretch
-     to the full width of the parent. */
   display: inline-block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   margin: 0;
   position: relative;
-  z-index: 2; /* ensure image sits above the blurred ::before but behind info overlay if needed */
-
-  /* Add a box-shadow and a small radius so the shadow follows the image bounds */
-  background: transparent; /* ensure any canvas/svg QR backgrounds show through transparently */
+  z-index: 2; /* above the blurred backdrop */
+  background: transparent;
   border-radius: 11px;
-  padding: 0.5rem !important;
+  padding: 8px !important;
 }
 
-// Info panel styles
+// The panel carrying the event text. Semi-transparent so the blurred backdrop
+// shows through.
 .col-info {
   display: flex;
   flex-direction: column;
-  justify-content: center;
 
-  /* add 2rem horizontal padding so text (and QR) have consistent side spacing in horizontal mode */
-  padding: 2rem !important;
-
-  /* semi-transparent so the blurred background shows through; use rgba instead of opacity */
-  background-color: rgba($white, 0.7);
-  backdrop-filter: none; /* optionally could use backdrop-filter: blur(6px) for extra effect */
+  /* `safe` matters: a plain `center` pushes overflow out of *both* ends of a
+     scroll container, and the end that overflows the top — the event title —
+     cannot be scrolled back to. A long event body would silently eat the
+     title. `safe` falls back to flex-start as soon as the content overflows. */
+  justify-content: safe center;
+  padding: 32px !important;
+  background-color: color-mix(in srgb, var(--st-surface) 70%, transparent);
   overflow-y: auto;
   position: relative;
-  z-index: 3; /* ensure info panel sits above the image and blur */
+  z-index: 3;
 }
 
-// Event text styles
 .event-title {
-  font-size: 5rem;
-  font-weight: bold;
+  font-size: var(--st-fs-4xl);
+  font-weight: 700;
+  color: var(--st-text);
 }
 
-.event-description {
-  display: none;
-  font-size: 3.5rem;
-  margin-bottom: 1rem;
+.event-subtitle {
+  font-size: var(--st-fs-3xl);
+  color: var(--st-text);
+  margin-bottom: 16px;
 }
 
-.event-date,
-.event-location,
-.event-address {
-  font-size: 2.5rem;
-}
-
-/* Combine date and location on one line while preserving font sizes */
 .event-meta {
   display: flex;
-  gap: 1rem; /* space between date and location */
+  gap: 16px;
   align-items: center;
-  margin-bottom: 0.5rem;
+  margin-bottom: 8px;
+  font-size: var(--st-fs-2xl);
 }
 
-.event-meta .event-date {
-  font-size: 2.5rem;
+// Not muted: the date and the location carried the same near-black as the
+// title, and on a slide read from across a room a second text weight costs
+// more than it buys. Only the price is set apart, in the accent.
+.event-date,
+.event-location {
+  color: var(--st-text);
 }
 
-.event-meta .event-location {
-  font-size: 2.5rem;
-  color: $darkest-gray;
-}
-
-.event-meta .event-price {
-  font-size: 2.5rem;
-  color: $primary;
-  font-weight: bold;
-  background-color: rgba($primary, 0.1);
-  padding: 0 0.5rem;
-  border-radius: 0.25rem;
+.event-price {
+  color: var(--st-accent);
+  font-weight: 700;
+  background-color: color-mix(in srgb, var(--st-accent) 10%, transparent);
+  padding: 0 8px;
+  border-radius: 4px;
 }
 
 .event-body {
-  margin-top: 1.5rem;
-  font-size: 1rem;
+  margin-top: 24px;
+  font-size: var(--st-fs-sm);
   line-height: 1.2;
+  color: var(--st-text);
 }
 
-/* Horizontal-mode specific spacing: only apply when the carousel item is not vertical */
+// Horizontal-mode spacing.
 .carousel-item:not(.vertical) {
   .event-title {
-    margin-bottom: 1.25rem; /* more space after title */
+    margin-bottom: 20px;
   }
 
   .event-meta {
-    margin-bottom: 1rem; /* increase spacing after date/location */
+    margin-bottom: 16px;
   }
 
   .event-body {
-    margin-top: 1.75rem; /* slightly more space before body */
-    margin-bottom: 1.25rem; /* space after body before QR */
+    margin-top: 28px;
+    margin-bottom: 20px;
   }
 
   .event-qr {
-    margin-top: 1.25rem; /* add extra vertical gap above QR */
-    margin-bottom: 1.25rem; /* and below for breathing room */
-
-    /* allow the QR to align to the left but not be flush to the container edge */
+    margin-top: 20px;
+    margin-bottom: 20px;
     align-self: flex-start;
   }
 }
 
-// QR code positioning
 .event-qr {
-  /* In horizontal (default) layout, let the QR flow as part of the normal document flow
-     so it appears below the preceding info text instead of absolutely positioned. */
-  position: static; /* remove absolute positioning so it stacks under .event-meta */
-  margin: 1rem 0; /* spacing above and below */
+  position: static;
+  margin: 16px 0;
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-
-  /* ensure QR aligns with the 2rem inner padding of .col-info */
-  padding: 0; /* left padding already provided by .col-info; avoid double-padding */
+  padding: 0;
 }
 
-/* Ensure QR code backgrounds are transparent (some QR libraries render white canvas by default) */
+// The bottom band is a fixed 240px, so the vertical layout runs a notch tighter
+// than the horizontal one — with a subtitle shown, the full-size ramp does not
+// fit and the body line gets clipped off the bottom.
+.carousel-item.vertical {
+  // The band's text runs from the top down, and with the type scale above it
+  // reaches the foot of the QR code beside it — which is the alignment this
+  // slide has always had. It is not a bottom alignment: the block is sized to
+  // fill the band, rather than pinned to its floor.
+  // The title needs air under it before the date and location line — they are
+  // the same colour and weight apart from size, so without the gap they read
+  // as one block. The body's own margin gives some of it back, keeping the
+  // whole thing inside the fixed band.
+  .event-title {
+    margin-bottom: calc(16px * var(--st-scale));
+  }
+
+  .event-subtitle,
+  .event-meta {
+    margin-bottom: calc(8px * var(--st-scale));
+  }
+
+  .event-body {
+    margin-top: calc(16px * var(--st-scale));
+  }
+
+  // A subtitle is optional and the band is a fixed height, so showing one has
+  // to come out of somewhere. It costs the title and the subtitle a step each,
+  // which keeps the body line inside the band instead of clipped off the
+  // bottom. The old design never had to make this trade — its subtitle was
+  // display:none, and so never took up any of the band at all.
+  .vertical-layout-text:has(.event-subtitle) {
+    .event-title {
+      font-size: var(--st-fs-3xl);
+    }
+
+    .event-subtitle {
+      font-size: var(--st-fs-2xl);
+    }
+
+    // With four lines in the band instead of three, each rung of the hierarchy
+    // drops one ramp step rather than the body being squeezed to nothing.
+    .event-meta {
+      font-size: var(--st-fs-xl);
+    }
+
+    .event-body {
+      margin-top: calc(8px * var(--st-scale));
+    }
+
+    .event-title {
+      margin-bottom: calc(8px * var(--st-scale));
+    }
+  }
+}
+
+// Vertical layout: a fixed-height band across the bottom.
+.vertical-layout-bottom {
+  background-color: color-mix(in srgb, var(--st-surface) 70%, transparent);
+  padding: 0;
+  display: flex;
+
+  /* The fallback matches --ddf-band's own default, for the case where this
+     markup is rendered outside a .carousel-item.vertical. */
+  height: var(--ddf-band, 240px);
+
+  /* Positioned, so the z-index that lifts the band above .carousel-item's
+     blurred ::before backdrop holds whatever the parent's display turns out to
+     be. It used to rely on being a flex item, which is a quiet dependency for
+     something that decides whether the text is visible at all. */
+  position: relative;
+  z-index: 90;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.vertical-layout-text {
+  flex: 1;
+
+  /* Scaled with the band, or the padding would eat the whole strip at the
+     smallest step and overflow it at the largest. */
+  padding: calc(32px * var(--st-scale));
+
+  /* Every line in the band is clamped to one line, so the 1.5 body line-height
+     is only wasted vertical space — and the band is a fixed 240px, so wasted
+     space is what pushes the last line out of sight. */
+  line-height: 1.2;
+}
+
+// The band is a fixed height, so its text is clamped to one line each.
+.vertical-layout-text,
+.vertical-layout-bottom .vertical-layout-text * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vertical-layout-qr {
+  margin-left: calc(20px * var(--st-scale));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: calc(32px * var(--st-scale));
+}
+
+// Some QR renderers paint an opaque canvas; keep the slide showing through.
 #carouselContainer .event-qr,
 #carouselContainer .event-qr canvas,
 #carouselContainer .event-qr svg,
@@ -232,63 +323,19 @@ body {
   background: transparent !important;
 }
 
-// Vertical layout specific styles
-.vertical-layout-bottom {
-  background-color: rgba($white, 0.7);
-
-  /* remove outer padding and let the container span the full width
-     internal spacing is provided by .vertical-layout-text */
-  padding: 0;
-  display: flex;
-  z-index: 90;
-  width: 100%;
-  height: 15rem; // fixed height as requested
-  box-sizing: border-box;
-  overflow: hidden; // prevent expansion beyond fixed height
-}
-
-.vertical-layout-text {
-  flex: 1;
-
-  /* provide inner spacing for text while keeping the panel edge-to-edge */
-  padding: 2rem;
-}
-
-// Ensure text inside the bottom layout is clamped with ellipses when overflowing
-.vertical-layout-text,
-.vertical-layout-bottom .vertical-layout-text * {
-  /* single-line ellipsis for inline elements */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap; /* prevent wrapping so ellipsis appears */
-}
-
-.vertical-layout-qr {
-  margin-left: 20px;
-  display: flex;
-  align-items: center; /* center vertically inside the bottom bar */
-  justify-content: center;
-  padding-right: 2rem; /* give QR some space from the right edge */
-}
-
-// Scrollbar styles
 .col-info::-webkit-scrollbar {
   width: 6px;
 }
 
 .col-info::-webkit-scrollbar-track {
-  background: $light-gray;
+  background: var(--st-surface-alt);
 }
 
 .col-info::-webkit-scrollbar-thumb {
-  background: $gray;
+  background: var(--st-text-muted);
 }
 
-.col-info::-webkit-scrollbar-thumb:hover {
-  background: $dark-gray;
-}
-
-// Hide carousel controls
+// The carousel advances on a timer; the arrows are for a mouse that is not there.
 .carousel-control-prev,
 .carousel-control-next {
   visibility: hidden;
