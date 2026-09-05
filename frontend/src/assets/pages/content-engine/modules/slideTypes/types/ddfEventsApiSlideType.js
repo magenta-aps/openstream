@@ -73,7 +73,7 @@ export const DDFEventsApiSlideType = {
     this._populateCommonFormData(config);
 
     this.setElementValue("slideDurationInput", config.slideDuration);
-    this._populateCommonAppearance(config);
+    this._populateCommonAppearance(config, ddfEventsApiSpec);
     this.setElementChecked(
       `input[name="layout"][value="${config.layout}"]`,
       true,

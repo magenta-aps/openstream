@@ -18,6 +18,7 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import { showColorPalette } from "../../utils/colorUtils.js";
+import { appearanceSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
   THEMES,
   TEXT_SIZES,
@@ -83,27 +84,35 @@ function fillSelect(select, entries, labels, selected) {
  * form that omits the text-size field (see the `hide-text-size` partial
  * parameter in appearance-fields.hbs).
  *
+ * The slide's own param spec supplies what an empty config falls back to, so a
+ * new slide opens on the theme its spec declares rather than the one the
+ * system as a whole defaults to. Reading that from a module-level constant
+ * instead is what had ddf-opening-hours — a spec that declares `light` — open
+ * every new slide on `dark`, and then save it, since the form is what
+ * extractAppearanceConfig reads back.
+ *
  * @param {{theme?: string, textSize?: string}} [config]
  * @param {Object} [options]
- * @param {Array<{id: string}>} [options.themes] The themes to offer, when a
- *   slide type has reason to show fewer than all of them. Defaults to all.
+ * @param {{theme?: {default?: string}, textSize?: {default?: string}}} [options.spec]
+ *   The slide type's spec from paramSpecs.js. Defaults to the shared
+ *   appearance block, which is right for a slide that overrides neither.
  */
 export function populateAppearanceControls(
   config = {},
-  { themes = THEMES } = {},
+  { spec = appearanceSpec } = {},
 ) {
   fillSelect(
     document.getElementById(THEME_SELECT_ID),
-    themes,
+    THEMES,
     THEME_LABELS,
-    config.theme ?? DEFAULT_THEME,
+    config.theme ?? spec.theme?.default ?? DEFAULT_THEME,
   );
 
   fillSelect(
     document.getElementById(TEXT_SIZE_SELECT_ID),
     TEXT_SIZES,
     TEXT_SIZE_LABELS,
-    config.textSize ?? DEFAULT_TEXT_SIZE,
+    config.textSize ?? spec.textSize?.default ?? DEFAULT_TEXT_SIZE,
   );
 }
 

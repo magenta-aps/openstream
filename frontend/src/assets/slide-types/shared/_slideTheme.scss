@@ -77,17 +77,18 @@ $themes: (
     accent-alt: $orange,
     ink: #000,
   ),
-  // ddf-opening-hours' scheme: the warm off-white page and its grey stripe.
-  // Its divider was pure black, which reads as a rule across one list but as
-  // heavy banding once every row of a booking list carries it, so the border
-  // role takes a mid tone and the black stays as the text.
+  // ddf-opening-hours' scheme, which that slide type now takes as its default:
+  // the warm off-white page, its grey stripe and its black rule, all as they
+  // were. The border role is that black rule, so a list-shaped slide set to
+  // this theme draws black separators between every row — deliberate, and the
+  // reason this reads as a distinct theme rather than a variant of `light`.
   "paper": (
       bg: #f6f5f0,
       surface: #f6f5f0,
       surface-alt: #dbdbdb,
       text: $black,
       text-muted: #5f5c52,
-      border: #c8c4b6,
+      border: $black,
       header-bg: #f6f5f0,
       header-text: $black,
       section-bg: #e8e5da,

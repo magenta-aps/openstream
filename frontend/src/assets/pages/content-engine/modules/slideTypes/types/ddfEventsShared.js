@@ -1906,9 +1906,13 @@ export const DDFEventsSharedMixin = {
     };
   },
 
-  /** The appearance controls, shared by both DDF slide types' forms. */
-  _populateCommonAppearance(config) {
-    populateAppearanceControls(config);
+  /**
+   * The appearance controls, shared by both DDF slide types' forms. Each
+   * passes its own spec, for the same reason _getCommonConfigDefaults takes
+   * one: the carousel shipped light and the marquee dark.
+   */
+  _populateCommonAppearance(config, spec = appearanceSpec) {
+    populateAppearanceControls(config, { spec });
   },
 
   /** @returns {{theme?: string, textSize?: string}} */

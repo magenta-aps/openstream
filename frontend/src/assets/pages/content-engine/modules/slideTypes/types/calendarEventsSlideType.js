@@ -57,7 +57,7 @@ export const CalendarEventsSlideType = {
     this.setElementValue("calendar-events-max-days", config.maxDays);
     this.setElementValue("scroll-speed-input", config.scrollSpeed);
     this.setElementValue("layout-behavior", config.layout);
-    populateAppearanceControls(config);
+    populateAppearanceControls(config, { spec: calendarEventsSpec });
   },
 
   setElementValue(id, value) {

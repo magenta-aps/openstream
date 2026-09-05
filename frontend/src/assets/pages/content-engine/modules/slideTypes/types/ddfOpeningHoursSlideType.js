@@ -271,7 +271,9 @@ export const DDFOpeningHoursSlideType = {
     this._currentData.days = daysInputEl.value;
 
     this.ensureSkippedCategoryInput("");
-    populateAppearanceControls(existingConfig || {});
+    populateAppearanceControls(existingConfig || {}, {
+      spec: ddfOpeningHoursSpec,
+    });
 
     if (existingConfig) {
       this.useExistingConfig(existingConfig);

@@ -330,7 +330,7 @@ export const DateSlideType = {
   populateAppearance(existingConfig) {
     const config = existingConfig || {};
 
-    populateAppearanceControls(config);
+    populateAppearanceControls(config, { spec: dateSpec });
     populateTextColorControl(config, dateSpec.color.default);
     this.updatePreviewColor(config.color || dateSpec.color.default);
   },

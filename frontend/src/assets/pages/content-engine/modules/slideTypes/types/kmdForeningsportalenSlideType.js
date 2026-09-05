@@ -39,6 +39,7 @@ export const KmdForeningsportalenSlideType = {
     formTemplatePath: "/slide-types/kmd-foreningsportalen-form",
     formTitle: "KMD Foreningsportalen Form",
     skippedEventsControls,
+    paramSpec: kmdForeningsportalenSpec,
     skippedTitleConfigKey: "skipped_events",
   }),
 
