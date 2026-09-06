@@ -31,10 +31,11 @@
 // Each of these is a scheme that already existed, and each used to belong to
 // one slide type and be unreachable from any other. `dark` reproduces what the
 // booking and marquee slides looked like (navy header over dark grey, yellow
-// times) and `light` the light variants calendar-events and ddf-events-marquee
-// shipped. `paper` is what ddf-opening-hours hardcoded, and `midnight`
-// newsfeed-with-image's black page and red ticker — promoting those two means
-// the look one slide had is now something any slide type can be set to.
+// times) and `light` the light variant ddf-events-marquee shipped. `frost` and
+// `graphite` are calendar-events' own light and dark schemes, `paper` is what
+// ddf-opening-hours hardcoded, and `midnight` newsfeed-with-image's black page
+// and red ticker — promoting those means the look one slide had is now
+// something any slide type can be set to.
 //
 // To add a theme: one map entry, plus the name in THEMES in slideTheme.js.
 // Nothing else, on any slide.
@@ -77,6 +78,67 @@ $themes: (
     accent-alt: $orange,
     ink: #000,
   ),
+  // calendar-events' original scheme, and what that slide type now opens on.
+  // `light` above is ddf-events-marquee's light variant, which is a different
+  // look: navy-tinted text on a lilac day band, with grey rules between rows.
+  // This one is the quieter list the ICS calendar actually shipped — white
+  // rows striped with pale grey, a cool blue-grey day band, and pure black
+  // text rather than navy.
+  //
+  // The border role is transparent because that list drew no rules at all: the
+  // stripes alone separated the rows, and a 2px line between every one of them
+  // is the single change that most stopped it looking like itself. text-muted
+  // is black at 85%, which is what the old meta line's `opacity: 0.85` came
+  // out as over these near-white rows.
+  "frost": (
+      bg: $white,
+      surface: $white,
+      surface-alt: rgba($lighter-gray, 0.6),
+      text: $black,
+      text-muted: rgba($black, 0.85),
+      border: transparent,
+      header-bg: $light-gray,
+      header-text: $black,
+      section-bg: $light-gray,
+      section-text: $black,
+      accent: $secondary,
+      accent-text: $white,
+      accent-alt: $orange,
+      ink: #000,
+    ),
+  // calendar-events' dark variant, the counterpart to `frost` above.
+  //
+  // Its two row colours were translucent — rgba($darker-gray, 0.4) and 0.2 —
+  // over a page background the slide never set itself. What painted that page
+  // was Bootstrap: the old slide put `data-bs-theme="dark"` on <html>, and the
+  // global stylesheet every iframe loads turns that into `--bs-body-bg:
+  // #212529` on the body. The theming system dropped that attribute, so the
+  // translucency has nothing behind it any more and there is no page colour to
+  // be translucent *over*. Both are written here already composited against
+  // that same #212529 — #72787b at 40% and at 20% — which is what they
+  // resolved to on screen. Flat rather than a colour.mix(), because a role
+  // that lands in the surface token has to be a hex: the QR-code contrast
+  // check in slideTheme.test.js reads --st-surface and measures its luminance.
+  //
+  // Same two departures from a stock dark theme as `frost`: black day bands
+  // rather than a tinted one, and a transparent border, because this list drew
+  // no rules between its rows either.
+  "graphite": (
+      bg: #212529,
+      surface: #41464a,
+      surface-alt: #313639,
+      text: $white,
+      text-muted: rgba($white, 0.85),
+      border: transparent,
+      header-bg: $black,
+      header-text: $white,
+      section-bg: $black,
+      section-text: $white,
+      accent: $secondary-light,
+      accent-text: #212529,
+      accent-alt: $orange-light,
+      ink: #fff,
+    ),
   // ddf-opening-hours' scheme, which that slide type now takes as its default:
   // the warm off-white page, its grey stripe and its black rule, all as they
   // were. The border role is that black rule, so a list-shaped slide set to
