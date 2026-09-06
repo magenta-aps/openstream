@@ -36,6 +36,8 @@ import {
 const THEME_LABELS = {
   dark: () => gettext("Dark"),
   light: () => gettext("Light"),
+  frost: () => gettext("Frost"),
+  graphite: () => gettext("Graphite"),
   paper: () => gettext("Paper"),
   midnight: () => gettext("Midnight"),
   cyberpunk: () => gettext("Cyberpunk"),
