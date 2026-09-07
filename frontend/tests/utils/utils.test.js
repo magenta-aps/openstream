@@ -218,7 +218,7 @@ describe("showToast", () => {
 
   // The lookup was exact against capitalised names, so every one of these came
   // out blue and titled "Info" — including the one raised when changing
-  // language fails, which is where it was noticed (release-guide case 1.8).
+  // language fails, which is where it was noticed.
   it.each([
     ["error", "bg-danger", "Error"],
     ["success", "bg-success", "Success"],

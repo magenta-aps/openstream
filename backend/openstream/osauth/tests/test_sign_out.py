@@ -43,7 +43,7 @@ class SignOutRealmTests(TestCase):
     meant handing a realm another realm's id_token: Keycloak answered "Invalid
     parameter: id_token_hint" and the client's own session was already cleared,
     so the user was signed out of OpenStream, still signed in to Keycloak, and
-    on an error page with no way back. Release-guide case 1.5.
+    on an error page with no way back.
     """
 
     def setUp(self):

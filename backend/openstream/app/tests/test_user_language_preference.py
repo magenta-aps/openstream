@@ -10,13 +10,13 @@ class UserLanguagePreferenceTests(TestCase):
     """
     Which language codes the preference endpoint accepts.
 
-    Release-guide case 1.8 switches through all five languages the user menu
-    offers. Norsk used to fail: the view validates against settings.LANGUAGES,
-    which was undeclared, so Django's own 99-language default applied — it has
-    "nb" and "nn" but no plain "no", while the whole frontend uses "no". The
-    POST came back 400, genericFetch threw, and the cookie-set and reload that
-    would have applied the choice never ran, so the page stayed in the language
-    it was already in.
+    Switching through all five languages the user menu offers used to fail on
+    Norsk: the view validates against settings.LANGUAGES, which was
+    undeclared, so Django's own 99-language default applied — it has "nb" and
+    "nn" but no plain "no", while the whole frontend uses "no". The POST came
+    back 400, genericFetch threw, and the cookie-set and reload that would
+    have applied the choice never ran, so the page stayed in the language it
+    was already in.
 
     The five codes below are therefore not a list of "some languages that
     work": they are exactly the options in base/navbar/user-dropdown.hbs, and
