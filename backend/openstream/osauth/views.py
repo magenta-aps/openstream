@@ -13,8 +13,11 @@ from rest_framework.views import APIView
 from osauth.utils import (
     configure_keycloak_session,
     create_local_user,
+    identity_realm,
     match_local_user,
     mirror_keycloak_identity,
+    offers_account_console,
+    organisation_for_realm,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
     sync_keycloak_realm_roles_org_memberships,
@@ -25,8 +28,12 @@ from osauth.keycloak import (
     KeycloakClient,
     KeycloakError,
     kc_client_from_settings,
+    realm_from_token,
 )
-from osauth.serializers import SignOutResponseSerializer
+from osauth.serializers import (
+    AccountConsoleResponseSerializer,
+    SignOutResponseSerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -89,37 +96,99 @@ def _return_url_helper(request: Request, org: Organisation) -> str:
 
 
 class AccountConsoleAPIView(APIView):
-    """Redirect the user to their realm's Keycloak account console.
+    """Hand back the URL of the user's Keycloak account console.
 
     Credentials live in Keycloak, not Django, so password changes belong in
     Keycloak's own account console rather than in an OpenStream form. The
     deep link targets the "signing in" section; Keycloak falls back to the
     console home if the fragment is unknown to its account theme.
 
+    The console is the one in the realm that issued the user's token, and not
+    the one belonging to the organisation on screen. Those are the same realm
+    for almost everyone, and different for a user with memberships in two
+    organisations: an organisation *is* a realm, so their one Keycloak identity
+    lives in the realm they signed in to, and Change Organisation can leave them
+    viewing the other one. Sending them to that realm's console offered them the
+    sign-in of a realm that has never heard of their account, to manage
+    credentials it does not hold. Same reasoning as SignOutAPIView, which is
+    where realm_from_token is explained; `org` is the fallback here too, for a
+    token whose issuer cannot be read.
+
+    Answering with a URL rather than a redirect is what makes that possible: the
+    realm can only be read off the stored token, which means knowing who is
+    asking, and a plain <a href> to this endpoint carries no Authorization
+    header. The caller fetches the URL with its token and navigates, exactly as
+    sign-out does.
+
     `referrer`/`referrer_uri` are what make Keycloak render a link back to
     OpenStream, so the user is not stranded in the console. Keycloak only
     honours a referrer_uri that matches the named client's valid redirect URIs
     (the OpenStream client allows the whole frontend origin) and silently drops
-    the link otherwise.
+    the link otherwise. The return trip goes to the organisation being viewed,
+    which is where the user was, and not to the one that issued the token.
 
-    Gated on the organisation's show_user_settings: hiding the navbar row alone
-    would leave this reachable by URL. Note what the gate does and does not do —
-    it closes OpenStream's route to the console, not the console, which Keycloak
+    Gated on show_user_settings, and on the same organisation the realm above
+    resolves to rather than the one being viewed: it is the organisation that
+    issued the identity which holds the credentials, and so the one whose say
+    it is whether they are self-managed. Hiding the navbar row alone would
+    leave this reachable by URL. Note what the gate does and does not do — it
+    closes OpenStream's route to the console, not the console, which Keycloak
     goes on serving to anyone who knows its URL until a realm setting says
     otherwise.
     """
 
+    permission_classes = [IsAuthenticated]
+
     def get(self, request: Request):
         org = _get_org_helper(request)
 
-        if not org.show_user_settings:
+        # A user signed in through Keycloak has a token naming their realm; one
+        # signed in some other way (a Django superuser, say) has none, and falls
+        # back to the organisation in the request.
+        realm = identity_realm(request.user)
+
+        if realm is None:
+            identity_org, realm = org, org.uri_name
+        else:
+            # The organisation this realm belongs to may differ from `org` (the
+            # one being viewed), so resolve it: the gate below has to be the
+            # organisation whose console is about to open, not the one on screen.
+            # A real realm that no Organisation claims must not fall back to
+            # `org` either — an unmapped identity has no policy that could have
+            # approved this — which is what None here goes on to close.
+            identity_org = organisation_for_realm(realm)
+
+            if identity_org is None:
+                # The one way to reach the 404 below that means misconfiguration
+                # rather than policy: Keycloak minted this token in a realm that
+                # has no Organisation here. Said out loud because the refusal
+                # itself is indistinguishable from an ordinary opt-out — a realm
+                # that drifted out of step with its organisation would otherwise
+                # present as "the console 404s" for everyone in it, with nothing
+                # in the log to separate it from a setting someone meant to turn
+                # off.
+                logger.warning(
+                    "No organisation for realm %s: refusing the account console "
+                    "for user %s",
+                    realm,
+                    request.user.pk,
+                )
+
+        if not offers_account_console(identity_org):
             # The navbar omits the row that points here, but this endpoint takes
             # its organisation from a query parameter and is reachable by URL. An
             # organisation that turned credential self-service off has to have it
-            # off here too, or the setting was never more than cosmetic.
-            raise Http404("Account console is disabled for this organisation.")
+            # off here too, or the setting was never more than cosmetic. Same
+            # predicate the navbar decides on, so the row cannot promise what
+            # this refuses.
+            #
+            # "this account" rather than "this organisation": the organisation
+            # this closes over is the caller's own and not the one they named in
+            # the request, and one of the three ways to arrive here — a realm no
+            # Organisation claims — has no organisation behind it to name.
+            raise Http404("Account console is not available for this account.")
 
-        kc_client = kc_client_from_settings(org.uri_name)
+        kc_client = kc_client_from_settings(realm)
 
         params = urlencode(
             {
@@ -128,9 +197,16 @@ class AccountConsoleAPIView(APIView):
             }
         )
 
-        return redirect(
-            f"{kc_client.url_realm()}/account/?{params}#/security/signingin"
+        serializer = AccountConsoleResponseSerializer(
+            instance={
+                "redirect_url": (
+                    f"{kc_client.url_realm()}/account/?{params}#/security/signingin"
+                ),
+            },
+            context={"request": request},
         )
+
+        return Response(serializer.data, status=200)
 
 
 class AuthCodeAPIView(APIView):
@@ -266,20 +342,49 @@ class SignOutAPIView(APIView):
     def get(self, request: Request):
         org = _get_org_helper(request)
 
-        # Fetch auth-session "id_token" from DB
-        db_keycloak_session = KeycloakSession.objects.get(user=request.user)
+        # Fetch auth-session "id_token" from DB. Filtered rather than `get()`,
+        # which raised DoesNotExist for a caller signed in some other way (a
+        # Django superuser, say) and made that a 500 — while the check below it,
+        # a model instance never being falsy, could not fire. At most one row to
+        # find either way: KeycloakSession.user is a OneToOneField.
+        db_keycloak_session = KeycloakSession.objects.filter(user=request.user).first()
         if not db_keycloak_session:
             raise exceptions.ValidationError("No login session for user")
+
+        # The realm to end the session in is the one that issued the stored
+        # id_token, and not the organisation the caller is looking at. Those are
+        # the same realm for almost everyone, and different for a user with
+        # memberships in two organisations: an organisation *is* a realm, so
+        # their one Keycloak identity lives in the realm they signed in to, and
+        # Change Organisation can leave them viewing the other one. Sending that
+        # realm another realm's token used to get an "Invalid parameter:
+        # id_token_hint" error page out of Keycloak, having already cleared the
+        # client's own session — signed out of OpenStream, still signed in to
+        # Keycloak, with no page left to retry from.
+        #
+        # `org` stays the fallback, for a token whose issuer cannot be read: it
+        # is the realm this request is about, so it is the best guess available,
+        # and it is what every single-organisation sign-out resolves to anyway.
+        #
+        # osauth.utils.identity_realm is this same resolution for a caller that
+        # wants only the realm; done inline here because this view needs the row
+        # itself for the id_token_hint below, and would otherwise read it twice.
+        realm = realm_from_token(db_keycloak_session.id_token) or org.uri_name
 
         # Generate signout redirect URL for user
         kc_client = KeycloakClient(
             host=settings.KEYCLOAK_HOST,
             port=settings.KEYCLOAK_PORT,
-            realm=org.uri_name,
+            realm=realm,
             client_id=settings.KEYCLOAK_CLIENT_ID,
             scheme=settings.KEYCLOAK_SCHEME,
         )
 
+        # Keycloak sends the browser on to this once the session is closed, and
+        # it is the issuing realm's sign-in page for the same reason the logout
+        # is: signing in again means signing in where the identity is. For the
+        # switched-into case that is not the organisation just left — its sign-in
+        # page would refuse the account, because the realm has never heard of it.
         serializer = SignOutResponseSerializer(
             instance={
                 "redirect_url": kc_client.url_signout(

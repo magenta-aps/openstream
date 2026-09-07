@@ -62,9 +62,12 @@ class Organisation(models.Model):
             "Offer users the Keycloak account console, where they manage their "
             "own username, email, name and password. Turn off for an "
             "organisation whose accounts are administered centrally: this hides "
-            "the navbar row and makes OpenStream's link to the console 404. It "
-            "does not close the console itself — Keycloak still serves it to "
-            "anyone who knows its URL, which only a realm setting there changes."
+            "the navbar row and makes OpenStream's link to the console 404. "
+            "This applies to the accounts this organisation issued, wherever "
+            "their owner is browsing — and not to visitors from another "
+            "organisation, whose credentials it does not hold. It does not "
+            "close the console itself — Keycloak still serves it to anyone who "
+            "knows its URL, which only a realm setting there changes."
         ),
     )
 

@@ -16,6 +16,7 @@ from osauth.keycloak import (
     TokenResponse,
     UserInfo,
     kc_adm_client_from_settings,
+    realm_from_token,
 )
 from app.models import Organisation, OrganisationMembership, User, UserExtended
 
@@ -27,6 +28,46 @@ USERNAME_MAX_LENGTH = User._meta.get_field("username").max_length
 
 # How many numbered variants to try before giving up on finding a free username.
 _MAX_USERNAME_ATTEMPTS = 10
+
+
+def identity_realm(user: User) -> Optional[str]:
+    """The realm that issued `user`'s stored Keycloak id_token, or None.
+
+    None means there is no identity to resolve at all — no Keycloak session
+    (a Django superuser, say), or a token whose issuer can't be read. It does
+    not mean the realm is unmapped to any Organisation: that is
+    organisation_for_realm's answer to give, because the two mean different
+    things to a caller with an organisation of its own to fall back on.
+    """
+    session = KeycloakSession.objects.filter(user=user).first()
+    return realm_from_token(session.id_token) if session else None
+
+
+def organisation_for_realm(realm: Optional[str]) -> Optional[Organisation]:
+    """The Organisation that owns Keycloak `realm`, or None if none does.
+
+    An organisation *is* a realm, so this is a lookup by name and not a
+    mapping table. None for a realm OpenStream has no Organisation for, and
+    for no realm at all, which lets a caller resolve an identity in one step
+    when it treats those two alike.
+    """
+    return Organisation.objects.filter(uri_name=realm).first() if realm else None
+
+
+def offers_account_console(org: Optional[Organisation]) -> bool:
+    """Whether `org` offers its users Keycloak's own account console.
+
+    False for None as well as for an organisation that opted out: an identity
+    whose realm no Organisation claims has no policy that could have approved
+    self-service, so it is closed rather than unknown.
+
+    One predicate, because two places have to agree on it — the navbar row
+    (UserInfoSerializer) and the endpoint the row leads to
+    (AccountConsoleAPIView). A row shown where the endpoint 404s is the whole
+    failure mode worth designing against, so the answer is computed once here
+    rather than asserted to match in two docstrings.
+    """
+    return bool(org and org.show_user_settings)
 
 
 def keycloak_identity_fields(kc_user: UserInfo) -> Dict[str, str]:

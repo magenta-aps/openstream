@@ -16,7 +16,7 @@ from app.models import (
 )
 from app.serializers import (
     UserSerializer,
-    ShowUsernameAndEmailSerializer,
+    UserInfoSerializer,
     UserMembershipDetailSerializer,
     OrganisationMembershipSerializer,
 )
@@ -145,11 +145,15 @@ class UserDetailAPIView(APIView):
         )
 
 
-class ShowUsernameAndEmailView(APIView):
+class UserInfoView(APIView):
+    """The caller's own account details. Always about `request.user`, so it
+    takes no identifier and there is nothing here to authorise beyond being
+    signed in."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        ser = ShowUsernameAndEmailSerializer(request.user)
+        ser = UserInfoSerializer(request.user)
         return Response(ser.data, status=200)
 
 

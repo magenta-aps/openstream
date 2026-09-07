@@ -4,6 +4,11 @@ from django.contrib.auth.models import User
 from rest_framework import serializers
 
 from app.models import OrganisationMembership, SubOrganisation
+from osauth.utils import (
+    identity_realm,
+    offers_account_console,
+    organisation_for_realm,
+)
 
 from .organisation import BranchSerializer
 
@@ -99,17 +104,47 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "email"]
 
 
-class ShowUsernameAndEmailSerializer(serializers.ModelSerializer):
-    """Read-only username + email.
+class UserInfoSerializer(serializers.ModelSerializer):
+    """The signed-in user's own account details, for the navbar.
 
-    The declared fields this replaced were never reached: a hand-written
-    `to_representation` returned the same two keys directly, and touching
-    `.fields` would in fact have raised, because both declarations repeated
-    `source=` with the field's own name. `id` was listed in `Meta.fields` but
-    the override never emitted it, so it is not listed here either.
+    Read-only username and email, plus whether their identity offers
+    self-service account management.
+
+    No `id`: this answers "who am I and what may I do", and the caller's primary
+    key is not part of either. Nothing that reads this endpoint has ever been
+    served one.
     """
+
+    show_user_settings = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["username", "email"]
-        read_only_fields = fields
+        fields = ["username", "email", "show_user_settings"]
+        # A SerializerMethodField is read-only already, and DRF asserts if a
+        # declared field is named here as well — hence the explicit two rather
+        # than `fields`.
+        read_only_fields = ["username", "email"]
+
+    def get_show_user_settings(self, user):
+        """Whether the organisation that issued this user's Keycloak identity
+        offers the account console — not whichever organisation they happen to
+        be browsing. A user can be a member of several organisations but has
+        exactly one Keycloak session, so this is keyed on the organisation
+        AccountConsoleAPIView would open the console in, and decided by the
+        predicate that endpoint gates on.
+
+        The one place the two part company: for an identity whose realm cannot
+        be read at all, the endpoint falls back to the organisation in its own
+        request, and there is nothing equivalent to fall back to here — the
+        navbar is asking about a caller, not about a page. So this can be False
+        for a caller the endpoint would still answer, hiding a console that
+        would have opened.
+
+        That is the harmless direction — a row that is absent rather than one
+        that 404s — which is what makes it worth accepting rather than
+        reconciling. Only one of the two ways to land there is even reachable
+        from the render path: a caller with no Keycloak session at all has no
+        access token to have asked with, but one whose stored id_token cannot
+        be read did sign in through Keycloak and does carry the cookie.
+        """
+        return offers_account_console(organisation_for_realm(identity_realm(user)))

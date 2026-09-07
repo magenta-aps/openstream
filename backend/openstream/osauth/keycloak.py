@@ -4,7 +4,43 @@ from http import HTTPStatus
 from typing import Any, Dict, Optional, List
 from django.conf import settings
 from pydantic import BaseModel, Field
+import jwt
 import requests
+
+
+def realm_from_token(token: str) -> Optional[str]:
+    """
+    The realm that issued `token`, read off its `iss` claim, or None.
+
+    An OpenStream organisation is a Keycloak realm, and a token is only ever
+    valid in the realm that minted it — so anything acting on a stored token has
+    to address that realm, not whichever organisation the caller happens to be
+    looking at. A user with memberships in two organisations has one Keycloak
+    identity, in one realm, and can be viewing the other one when they sign out;
+    see SignOutAPIView.
+
+    The signature is deliberately not verified. This reads one claim to decide
+    *where to send a request*, and it authenticates nothing: the realm named
+    here only ever ends up in a URL, and Keycloak validates the token itself.
+    Verifying would mean fetching that realm's keys to learn which realm to
+    fetch keys from. Expiry is not checked either — an expired token still says
+    truthfully who issued it, and its session is exactly the one worth ending.
+    """
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False})
+    except jwt.PyJWTError:
+        return None
+
+    _, separator, realm = str(claims.get("iss", "")).partition("/realms/")
+
+    if not separator:
+        return None
+
+    # A realm name is one path segment: `iss` is <host>/realms/<realm> and
+    # nothing follows it, so anything that looks like a longer path is not an
+    # issuer we recognise.
+    return realm if realm and "/" not in realm else None
+
 
 # Errors
 

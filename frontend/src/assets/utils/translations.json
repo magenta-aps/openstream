@@ -8093,6 +8093,12 @@
     "de": "Beim Ändern der Sprache ist ein Fehler aufgetreten.",
     "no": "Det oppstod en feil under endring av språk."
   },
+  "An error occurred while opening user settings.": {
+    "da": "Der opstod en fejl under åbning af brugerindstillinger.",
+    "sv": "Ett fel uppstod när användarinställningarna skulle öppnas.",
+    "de": "Beim Öffnen der Benutzereinstellungen ist ein Fehler aufgetreten.",
+    "no": "Det oppstod en feil under åpning av brukerinnstillinger."
+  },
   "Continue?": {
     "da": "Fortsæt?",
     "sv": "Fortsätt?",

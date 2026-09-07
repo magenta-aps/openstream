@@ -45,14 +45,6 @@ def _service_key(name, dev_default):
 # unscoped read/write of every organisation's content.
 COLLAB_SERVER_API_KEY = _service_key("COLLAB_SERVER_API_KEY", "insecure-dev-collab-key")
 
-# Shared secret the frontend's Express server sends on its server-to-server
-# reads (see frontend/server/api.js, and frontend/README.md for why the render
-# path has an authority of its own). Guards read access to every organisation's
-# name and settings.
-FRONTEND_SERVER_API_KEY = _service_key(
-    "FRONTEND_SERVER_API_KEY", "insecure-dev-frontend-key"
-)
-
 FRONTEND_HOST = os.environ.get("FRONTEND_HOST", "https://openstream.dk")
 # Public base URL of the Django/API host, where /media/ is served under
 # FileSystemStorage. Used to build absolute media URLs in service contexts that
