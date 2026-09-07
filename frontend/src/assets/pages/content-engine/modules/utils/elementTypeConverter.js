@@ -122,6 +122,13 @@ function getElementDefaults() {
       muted: true,
     },
 
+    "iframe-embed": {
+      type: "iframe-embed",
+      url: "",
+      border: false,
+      backgroundColor: "transparent",
+    },
+
     "dynamic-element": {
       isDynamic: true,
       type: "iframe",
@@ -160,6 +167,13 @@ function getElementDefaults() {
     },
   };
 }
+
+/**
+ * Types that keep their address under the same `url` key. Converting between
+ * two of them carries the address over; `url` is deliberately not in
+ * preservedProperties because no other type has a meaningful one.
+ */
+const urlBearingTypes = new Set(["embed-website", "iframe-embed"]);
 
 /**
  * Properties to preserve when converting elements
@@ -229,6 +243,17 @@ function convertElementType(sourceElement, targetType) {
     }
   });
 
+  // The iframe toolbar tells users to switch to Embed Website when a site
+  // refuses to be framed (and back again), so the address has to survive that
+  // round trip instead of being reset to the target type's default.
+  if (
+    urlBearingTypes.has(sourceElement.type) &&
+    urlBearingTypes.has(targetType) &&
+    sourceElement.url
+  ) {
+    newElement.url = sourceElement.url;
+  }
+
   // Special handling for HTML elements to combine content
   if (targetType === "html") {
     newElement.content = `
@@ -275,30 +300,36 @@ export function replaceElementWithType(sourceElement, targetType) {
   // Replace in the slide
   slide.elements[elementIndex] = newElement;
 
+  // Re-read the element back out of the slide instead of reusing the raw
+  // `newElement` reference: the assignment wraps it in the reactive Proxy that
+  // drives collab sync/persistence, so the edits that follow a conversion (the
+  // iframe toolbar's URL, the picked image id) must go through that Proxy.
+  const storedElement = slide.elements[elementIndex];
+
   // For dynamic content, don't remove the DOM element since it can be updated in place
   if (targetType === "dynamic-element") {
     // Force complete reload to ensure proper DOM cleanup
     loadSlide(slide, undefined, false, true);
 
     // Select the new element
-    const newElementDom = document.getElementById("el-" + newElement.id);
+    const newElementDom = document.getElementById("el-" + storedElement.id);
     if (newElementDom) {
-      selectElement(newElementDom, newElement);
+      selectElement(newElementDom, storedElement);
     }
 
     // Handle dynamic content selection (doesn't require DOM removal)
-    handleMediaSelection(newElement, targetType);
+    handleMediaSelection(storedElement, targetType);
   } else if (requiresMediaSelection(targetType)) {
     // For image/video, we need to wait until after modal completion to remove DOM
     // Store the conversion info for later use
     window.pendingElementConversion = {
       oldElementId: sourceElement.id,
-      newElement: newElement,
+      newElement: storedElement,
       targetType: targetType,
     };
 
     // Handle media selection (will complete the conversion after selection)
-    handleMediaSelection(newElement, targetType);
+    handleMediaSelection(storedElement, targetType);
   } else {
     // For other element types, we can safely remove DOM immediately
     const oldElementDom = document.getElementById("el-" + sourceElement.id);
@@ -310,13 +341,13 @@ export function replaceElementWithType(sourceElement, targetType) {
     loadSlide(slide, undefined, false, true);
 
     // Select the new element
-    const newElementDom = document.getElementById("el-" + newElement.id);
+    const newElementDom = document.getElementById("el-" + storedElement.id);
     if (newElementDom) {
-      selectElement(newElementDom, newElement);
+      selectElement(newElementDom, storedElement);
     }
   }
 
-  return newElement;
+  return storedElement;
 }
 
 /**
@@ -334,6 +365,7 @@ export function getAvailableElementTypes() {
     { type: "box", name: gettext("Box"), icon: "crop_din" },
     { type: "html", name: gettext("HTML Element"), icon: "code_xml" },
     { type: "embed-website", name: gettext("Embed Website"), icon: "language" },
+    { type: "iframe-embed", name: gettext("Iframe"), icon: "web_asset" },
     {
       type: "dynamic-element",
       name: gettext("Integrations & Widgets"),

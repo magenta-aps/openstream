@@ -532,7 +532,7 @@ export function getCenteredPosition(width, height) {
 /**
  * Get adaptive default size for elements based on current grid dimensions and aspect ratio
  * This ensures elements have appropriate sizes per aspect ratio configuration
- * @param {string} sizeType - Type of element size needed (e.g., 'medium', 'large', 'textbox', 'qrcode', 'table', 'embedWebsite')
+ * @param {string} sizeType - Type of element size needed (e.g., 'medium', 'large', 'textbox', 'qrcode', 'table', 'embedWebsite', 'iframeEmbed')
  * @param {string} integrationType - Optional integration type for dynamic content (e.g., 'clock', 'newsfeed', 'kmd-foreningsportalen')
  * @returns {object} Object with width and height in grid cells
  */
@@ -555,6 +555,7 @@ export function getDefaultElementSize(
       table: { width: 1200, height: 1080, x: 0, y: 0 },
       mask: { width: 1536, height: 864, x: null, y: null },
       embedWebsite: { width: 960, height: 1080, x: 100, y: 0 },
+      iframeEmbed: { width: 960, height: 540, x: null, y: null },
       // Dynamic content integrations
       "integration-clock": { width: 960, height: 540, x: null, y: null },
       "integration-newsfeed": { width: 1200, height: 800, x: null, y: null },
@@ -584,6 +585,7 @@ export function getDefaultElementSize(
       table: { width: 675, height: 1920, x: 0, y: 0 },
       mask: { width: 864, height: 864, x: null, y: null },
       embedWebsite: { width: 540, height: 1920, x: 100, y: 0 },
+      iframeEmbed: { width: 540, height: 960, x: null, y: null },
       // Dynamic content integrations
       "integration-clock": { width: 540, height: 960, x: null, y: null },
       "integration-newsfeed": { width: 675, height: 1400, x: null, y: null },
@@ -608,6 +610,7 @@ export function getDefaultElementSize(
       table: { width: 640, height: 768, x: 0, y: 0 },
       mask: { width: 819, height: 614, x: null, y: null },
       embedWebsite: { width: 512, height: 768, x: 100, y: 0 },
+      iframeEmbed: { width: 512, height: 384, x: null, y: null },
       // Dynamic content integrations
       "integration-clock": { width: 512, height: 384, x: null, y: null },
       "integration-newsfeed": { width: 640, height: 576, x: null, y: null },
@@ -627,6 +630,7 @@ export function getDefaultElementSize(
       table: { width: 480, height: 1024, x: 0, y: 0 },
       mask: { width: 614, height: 614, x: null, y: null },
       embedWebsite: { width: 384, height: 1024, x: 100, y: 0 },
+      iframeEmbed: { width: 384, height: 512, x: null, y: null },
       // Dynamic content integrations
       "integration-clock": { width: 384, height: 512, x: null, y: null },
       "integration-newsfeed": { width: 480, height: 768, x: null, y: null },

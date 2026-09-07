@@ -230,6 +230,7 @@ function getElementTypeIcon(type) {
     video: "videocam",
     "dynamic-element": "extension",
     "embed-website": "language",
+    "iframe-embed": "web_asset",
     shape: "interests",
     mask: "comedy_mask",
     "html-element": "code_xml",
@@ -257,6 +258,7 @@ function createRenderState(container) {
 
 function getElementFallbackName(elData) {
   if (elData.type === "tiptap-textbox") return gettext("Textbox");
+  if (elData.type === "iframe-embed") return gettext("Iframe");
   if (elData.type === "iframe" && elData.isDynamic && elData.integrationName) {
     return elData.integrationName;
   }

@@ -13,6 +13,10 @@ import { _renderBox } from "./boxElement.js";
 import { _renderEmbedWebsite } from "./embedWebsiteElement.js";
 import { _renderHtmlElement } from "./htmlElement.js";
 import { _renderIframe } from "./iframeElement.js";
+import {
+  _renderIframeEmbed,
+  setupIframeEmbedToolbar,
+} from "./iframeEmbedElement.js";
 import { _renderImage, setupImageToolbarState } from "./imageElement.js";
 import { _renderMask, setupMaskToolbar } from "./maskElement.js";
 import { _renderPlaceholder } from "./placeholderElement.js";
@@ -31,6 +35,7 @@ registerElementRenderer("tiptap-textbox", _renderTiptapTextbox);
 registerElementRenderer("embed-website", _renderEmbedWebsite);
 registerElementRenderer("image", _renderImage);
 registerElementRenderer("iframe", _renderIframe);
+registerElementRenderer("iframe-embed", _renderIframeEmbed);
 registerElementRenderer("video", _renderVideo);
 registerElementRenderer("shape", _renderShape);
 registerElementRenderer("mask", _renderMask);
@@ -46,6 +51,7 @@ registerElementToolbarSetup("video", setupVideoAlignmentState);
 registerElementToolbarSetup("mask", setupMaskToolbar);
 registerElementToolbarSetup("table", setupTableToolbar);
 registerElementToolbarSetup("qrcode", setupQRCodeToolbar);
+registerElementToolbarSetup("iframe-embed", setupIframeEmbedToolbar);
 
 registerElementEditorFinalizer("tiptap-textbox", finalizeEditorForElement);
 registerElementEditorDisposer("tiptap-textbox", disposeEditorForElement);
