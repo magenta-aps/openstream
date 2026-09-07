@@ -25,6 +25,7 @@ from app.permissions import (
     user_is_admin_in_org,
     user_is_super_admin,
 )
+from app.validation import sanitize_slide_elements, sanitize_slideshow_data
 
 logger = logging.getLogger(__name__)
 
@@ -247,7 +248,7 @@ class CollabPersistView(APIView):
         update_fields = []
         sd = data.get("slideshow_data")
         if isinstance(sd, dict) and isinstance(sd.get("slides"), list):
-            slideshow.slideshow_data = sd
+            slideshow.slideshow_data = sanitize_slideshow_data(sd)
             update_fields.append("slideshow_data")
         width = _clamped_int(data.get("preview_width"))
         if width is not None:
@@ -378,7 +379,7 @@ class CollabTemplatePersistView(APIView):
             slide = slides[0] if slides else {}
             if scope == "global":
                 slide = _resolve_global_template_assets(slide)
-            tmpl.slide_data = slide
+            tmpl.slide_data = sanitize_slide_elements(slide)
             update_fields.append("slide_data")
         # SlideTemplate has no preview_*; only set where the field exists.
         width = _clamped_int(data.get("preview_width"))
