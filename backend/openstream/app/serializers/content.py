@@ -18,6 +18,7 @@ from app.models import (
     Tag,
     TaxonomyDomain,
 )
+from app.validation import sanitize_slide_elements, sanitize_slideshow_data
 
 from .organisation import OrganisationSerializer, SubOrganisationSerializer
 
@@ -214,6 +215,12 @@ class SlideshowSerializer(serializers.ModelSerializer):
         # "has this ever been published?" without loading the SlideshowVersion.
         return instance.published_version_id is not None
 
+    def validate_slideshow_data(self, value):
+        # Scrub rather than reject: matches CollabPersistView, the other
+        # writer of this same field, so a document behaves the same way
+        # regardless of which path saved it.
+        return sanitize_slideshow_data(value)
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
 
@@ -352,6 +359,9 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
             return {"id": obj.parent_template.id, "name": obj.parent_template.name}
         return None
 
+    def validate_slide_data(self, value):
+        return sanitize_slide_elements(value)
+
     def create(self, validated_data):
         tags = validated_data.pop("tags", [])
         instance = super().create(validated_data)
@@ -387,6 +397,9 @@ class GlobalSlideTemplateSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate_slide_data(self, value):
+        return sanitize_slide_elements(value)
 
     def validate_thumbnail_url(self, value):
         if value in (None, ""):
