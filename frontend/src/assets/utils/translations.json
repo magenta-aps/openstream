@@ -8200,5 +8200,35 @@
     "sv": "Ett anrop växlar det nuvarande läget, så en enda knapp kan slå på och av nöd-Slideshowet igen. Svaret anger vilket läge det hamnade i.",
     "de": "Ein Aufruf kehrt den aktuellen Zustand um, sodass eine einzige Taste die Notfall-Diashow ein- und wieder ausschalten kann. Die Antwort nennt den Zustand, in dem sie gelandet ist.",
     "no": "Ett kall snur den nåværende tilstanden, så én enkelt knapp kan slå Nød-Slideshowet på og av igjen. Svaret oppgir hvilken tilstand det endte i."
+  },
+  "Iframe": {
+    "da": "Iframe",
+    "sv": "Iframe",
+    "de": "Iframe",
+    "no": "Iframe"
+  },
+  "Enter a website URL": {
+    "da": "Indtast en hjemmeside-URL",
+    "sv": "Ange en webbplats-URL",
+    "de": "Website-URL eingeben",
+    "no": "Skriv inn en nettsted-URL"
+  },
+  "Please select an element first": {
+    "da": "Vælg et element først",
+    "sv": "Välj ett element först",
+    "de": "Bitte wählen Sie zuerst ein Element aus",
+    "no": "Velg et element først"
+  },
+  "Website URL removed": {
+    "da": "Hjemmeside URL fjernet",
+    "sv": "Webbplats-URL:en togs bort",
+    "de": "Website-URL entfernt",
+    "no": "Nettsted-URL fjernet"
+  },
+  "Some websites refuse to be embedded and will stay blank. Use Embed Website for those.": {
+    "da": "Nogle hjemmesider tillader ikke at blive indlejret og vil forblive tomme. Brug Indlejr Website til dem.",
+    "sv": "Vissa webbplatser tillåter inte att bäddas in och förblir tomma. Använd Bädda in webbplats för dem.",
+    "de": "Manche Websites lassen sich nicht einbetten und bleiben leer. Verwenden Sie dafür Website einbetten.",
+    "no": "Noen nettsteder tillater ikke å bli bygget inn og vil forbli tomme. Bruk Bygg inn nettsted for disse."
   }
 }

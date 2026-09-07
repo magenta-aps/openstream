@@ -577,6 +577,14 @@ const ELEMENT_TOOLBAR_HANDLERS = {
       }
     },
   },
+  "iframe-embed": {
+    icon: "web_asset",
+    label: () => gettext("Iframe"),
+    setup: (el, dataObj) => {
+      revealToolbar(".iframe-embed-toolbar");
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
   "embed-website": {
     icon: "language",
     label: () => gettext("Website"),
