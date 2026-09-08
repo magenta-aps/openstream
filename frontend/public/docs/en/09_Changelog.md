@@ -15,6 +15,8 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 
 - **Timezones for scheduled and recurring content:** When you schedule content you can now choose which timezone it applies to, defaulting to your own. This is useful when you manage screens in other countries: the screen plays the content according to the timezone set on the entry, no matter where you are. The calendar shows the timezone of each entry.
 
+- **New Iframe element:** A new **Iframe** element embeds a website directly on the slide using the browser's own iframe. Unlike **Embed Website**, which only renders in the OpenStream desktop app, the Iframe element is shown everywhere — in the editor, in previews and on every screen. The address is entered in the element panel, and you can switch between the two element types via **Change Element Type** if a website refuses to be embedded. Read more in [Edit Content](#07_Edit_Content#73-elements).
+
 - **Quicker element adding:** The editor toolbar now has one-click buttons for the most common elements — Textbox, Image, Video and Integration — next to the existing **More elements** button, so you can add a common element without opening the picker.
 
 - **Smart alignment guides:** When you drag or resize an element it now snaps to the edges and centres of the other elements and the slide itself, with guide lines showing what it lines up with, much like in Figma or PowerPoint. Hold **Alt** while dragging to switch the guides off. Selection handles also stay the same size on screen no matter how far you zoom in.

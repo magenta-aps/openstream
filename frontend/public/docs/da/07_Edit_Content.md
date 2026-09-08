@@ -80,7 +80,14 @@ Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vore
 ![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)
 
 ### Integreret Webside element
-Ved Integreret Webside elementet *(globus ikonet)* kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside.
+Ved Integreret Webside elementet *(globus ikonet)* kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside. Bemærk, at dette element kun vises i OpenStream desktop-appen — i editoren, i forhåndsvisninger og på skærme, der kører i en almindelig browser, vises blot en pladsholder. Skal hjemmesiden kunne ses alle steder, kan du i stedet bruge **Iframe** elementet herunder.
+
+### Iframe element
+Iframe elementet *(ikonet med et vindue)* indlejrer også en hjemmeside på slidet, men gør det med browserens egen iframe. Det betyder, at hjemmesiden vises alle steder: i editoren, i forhåndsvisninger og på alle skærme — uanset om de kører desktop-appen eller en browser.
+
+Når elementet er tilføjet, indtastes adressen på hjemmesiden i **Hjemmeside URL** feltet i element-panelet, og der klikkes på **Opdatér**. Skriver du adressen uden `https://`, sættes det automatisk foran. Kun almindelige hjemmesider *(http og https)* kan indlejres, og selve OpenStream-siden kan af sikkerhedsmæssige årsager ikke indlejres i sig selv. Tømmes feltet, fjernes hjemmesiden igen, og elementet viser en pladsholder.
+
+**OBS:** Nogle hjemmesider tillader ikke at blive indlejret på andre sider *(eks. Google og Facebook)*. Sådan en hjemmeside vil stå tom i elementet. Sker det, kan du skifte elementet til **Integreret Webside** via **Skift Element Type** i elementindstillingerne — adressen følger med over, når du skifter mellem de to elementtyper.
 
 ### Form element
 Det er muligt at indsætte en form ved brug af form elementet. Dette kan være alt fra en firkant, trekant eller rundt element til hjerter, pile eller stjerner. Typen af form kan vælges ved "Skift Form" knappen, og dens omridse, farve og størrelse kan redigeres ved element-panelet.
