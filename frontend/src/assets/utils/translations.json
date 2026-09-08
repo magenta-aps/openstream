@@ -8188,5 +8188,419 @@
     "sv": "Solnedgång",
     "de": "Sonnenuntergang",
     "no": "Solnedgang"
+  },
+  "A quieter second line": {
+    "da": "En mere dæmpet anden linje",
+    "sv": "En mer dämpad andra rad",
+    "de": "Eine zurückhaltendere zweite Zeile",
+    "no": "En mer dempet andre linje"
+  },
+  "A row title": {
+    "da": "En rækketitel",
+    "sv": "En radrubrik",
+    "de": "Ein Zeilentitel",
+    "no": "En radtittel"
+  },
+  "A theme is the set of colours and fonts a slide type is drawn with. Themes you define here can be used by everyone in the organisation, on every slide type.": {
+    "da": "Et tema er det sæt af farver og skrifttyper, som en slidetype tegnes med. Temaer, du opretter her, kan bruges af alle i organisationen på alle slidetyper.",
+    "sv": "Ett tema är den uppsättning färger och teckensnitt som en slidetyp ritas med. Teman du skapar här kan användas av alla i organisationen, på alla slidetyper.",
+    "de": "Ein Thema ist der Satz an Farben und Schriftarten, mit dem ein Folientyp gezeichnet wird. Themen, die Sie hier anlegen, können alle in der Organisation für jeden Folientyp verwenden.",
+    "no": "Et tema er settet av farger og skrifttyper som en slidetype tegnes med. Temaer du oppretter her, kan brukes av alle i organisasjonen på alle slidetyper."
+  },
+  "Accent": {
+    "da": "Accent",
+    "sv": "Accent",
+    "de": "Akzent",
+    "no": "Aksent"
+  },
+  "Add Theme": {
+    "da": "Tilføj tema",
+    "sv": "Lägg till tema",
+    "de": "Thema hinzufügen",
+    "no": "Legg til tema"
+  },
+  "Alternate surface": {
+    "da": "Alternativ flade",
+    "sv": "Alternativ yta",
+    "de": "Alternative Fläche",
+    "no": "Alternativ flate"
+  },
+  "Built-in themes and your own": {
+    "da": "Indbyggede temaer og jeres egne",
+    "sv": "Inbyggda teman och era egna",
+    "de": "Integrierte Themen und Ihre eigenen",
+    "no": "Innebygde temaer og deres egne"
+  },
+  "Colours": {
+    "da": "Farver",
+    "sv": "Färger",
+    "de": "Farben",
+    "no": "Farger"
+  },
+  "Default font": {
+    "da": "Standardskrifttype",
+    "sv": "Standardteckensnitt",
+    "de": "Standardschriftart",
+    "no": "Standardskrifttype"
+  },
+  "Delete Theme": {
+    "da": "Slet tema",
+    "sv": "Ta bort tema",
+    "de": "Thema löschen",
+    "no": "Slett tema"
+  },
+  "Edit Theme": {
+    "da": "Redigér tema",
+    "sv": "Redigera tema",
+    "de": "Thema bearbeiten",
+    "no": "Rediger tema"
+  },
+  "Everyone can choose from the themes OpenStream ships as well as the ones you define here.": {
+    "da": "Alle kan vælge mellem de temaer, OpenStream leveres med, og dem I opretter her.",
+    "sv": "Alla kan välja bland de teman som OpenStream levereras med och de ni skapar här.",
+    "de": "Alle können sowohl aus den mitgelieferten OpenStream-Themen als auch aus den hier angelegten wählen.",
+    "no": "Alle kan velge mellom temaene OpenStream leveres med og dem dere oppretter her."
+  },
+  "Failed to delete theme: ": {
+    "da": "Kunne ikke slette temaet: ",
+    "sv": "Det gick inte att ta bort temat: ",
+    "de": "Thema konnte nicht gelöscht werden: ",
+    "no": "Kunne ikke slette temaet: "
+  },
+  "Failed to load themes: ": {
+    "da": "Kunne ikke hente temaerne: ",
+    "sv": "Det gick inte att hämta temana: ",
+    "de": "Themen konnten nicht geladen werden: ",
+    "no": "Kunne ikke hente temaene: "
+  },
+  "Failed to reorder themes: ": {
+    "da": "Kunne ikke ændre rækkefølgen af temaerne: ",
+    "sv": "Det gick inte att ändra ordningen på temana: ",
+    "de": "Reihenfolge der Themen konnte nicht geändert werden: ",
+    "no": "Kunne ikke endre rekkefølgen på temaene: "
+  },
+  "Failed to save theme settings: ": {
+    "da": "Kunne ikke gemme temaindstillingerne: ",
+    "sv": "Det gick inte att spara temainställningarna: ",
+    "de": "Themeneinstellungen konnten nicht gespeichert werden: ",
+    "no": "Kunne ikke lagre temainnstillingene: "
+  },
+  "Failed to save theme: ": {
+    "da": "Kunne ikke gemme temaet: ",
+    "sv": "Det gick inte att spara temat: ",
+    "de": "Thema konnte nicht gespeichert werden: ",
+    "no": "Kunne ikke lagre temaet: "
+  },
+  "First theme in the list": {
+    "da": "Første tema på listen",
+    "sv": "Första temat i listan",
+    "de": "Erstes Thema in der Liste",
+    "no": "Første tema i listen"
+  },
+  "Fonts": {
+    "da": "Skrifttyper",
+    "sv": "Teckensnitt",
+    "de": "Schriftarten",
+    "no": "Skrifttyper"
+  },
+  "Header background": {
+    "da": "Sidehovedbaggrund",
+    "sv": "Sidhuvudbakgrund",
+    "de": "Kopfzeilenhintergrund",
+    "no": "Topptekstbakgrunn"
+  },
+  "Header text": {
+    "da": "Sidehovedtekst",
+    "sv": "Sidhuvudtext",
+    "de": "Kopfzeilentext",
+    "no": "Topptekst"
+  },
+  "Manage Organisation Themes": {
+    "da": "Administrer organisationens temaer",
+    "sv": "Hantera organisationens teman",
+    "de": "Themen der Organisation verwalten",
+    "no": "Administrer organisasjonens temaer"
+  },
+  "Muted text": {
+    "da": "Dæmpet tekst",
+    "sv": "Dämpad text",
+    "de": "Gedämpfter Text",
+    "no": "Dempet tekst"
+  },
+  "No themes yet. Add one to get started.": {
+    "da": "Ingen temaer endnu. Tilføj et for at komme i gang.",
+    "sv": "Inga teman ännu. Lägg till ett för att komma igång.",
+    "de": "Noch keine Themen. Fügen Sie eines hinzu, um zu beginnen.",
+    "no": "Ingen temaer ennå. Legg til ett for å komme i gang."
+  },
+  "Only your own themes": {
+    "da": "Kun jeres egne temaer",
+    "sv": "Endast era egna teman",
+    "de": "Nur Ihre eigenen Themen",
+    "no": "Kun deres egne temaer"
+  },
+  "OpenStream default": {
+    "da": "OpenStreams standard",
+    "sv": "OpenStreams standard",
+    "de": "OpenStream-Standard",
+    "no": "OpenStreams standard"
+  },
+  "Page background": {
+    "da": "Sidebaggrund",
+    "sv": "Sidbakgrund",
+    "de": "Seitenhintergrund",
+    "no": "Sidebakgrunn"
+  },
+  "Pick one of your organisation's fonts for each kind of text. Anything left as the default uses the theme's default font. This is how a theme gets a bold heading and a regular body when those are two separate uploaded fonts.": {
+    "da": "Vælg en af organisationens skrifttyper til hver slags tekst. Alt, der står som standard, bruger temaets standardskrifttype. Det er sådan, et tema får en fed overskrift og en almindelig brødtekst, når det er to forskellige uploadede skrifttyper.",
+    "sv": "Välj ett av organisationens teckensnitt för varje sorts text. Allt som lämnas som standard använder temats standardteckensnitt. Det är så ett tema får en fet rubrik och en vanlig brödtext när det rör sig om två separat uppladdade teckensnitt.",
+    "de": "Wählen Sie für jede Textart eine Schriftart Ihrer Organisation. Alles, was auf Standard bleibt, verwendet die Standardschriftart des Themas. So erhält ein Thema eine fette Überschrift und einen normalen Fließtext, wenn dies zwei getrennt hochgeladene Schriftarten sind.",
+    "no": "Velg en av organisasjonens skrifttyper for hver slags tekst. Alt som står som standard, bruker temaets standardskrifttype. Det er slik et tema får en fet overskrift og en vanlig brødtekst når det er to separat opplastede skrifttyper."
+  },
+  "Roughly how a slide type will look. It updates as you change the colours.": {
+    "da": "Cirka sådan kommer en slidetype til at se ud. Den opdateres, når du ændrer farverne.",
+    "sv": "Ungefär så här kommer en slidetyp att se ut. Den uppdateras när du ändrar färgerna.",
+    "de": "Ungefähr so wird ein Folientyp aussehen. Die Vorschau aktualisiert sich, während Sie die Farben ändern.",
+    "no": "Omtrent slik en slidetype kommer til å se ut. Den oppdateres mens du endrer fargene."
+  },
+  "Section": {
+    "da": "Sektion",
+    "sv": "Sektion",
+    "de": "Abschnitt",
+    "no": "Seksjon"
+  },
+  "Section background": {
+    "da": "Sektionsbaggrund",
+    "sv": "Sektionsbakgrund",
+    "de": "Abschnittshintergrund",
+    "no": "Seksjonsbakgrunn"
+  },
+  "Section text": {
+    "da": "Sektionstekst",
+    "sv": "Sektionstext",
+    "de": "Abschnittstext",
+    "no": "Seksjonstekst"
+  },
+  "Slides using this theme fall back to the built-in theme until someone picks a new one.": {
+    "da": "Slides, der bruger dette tema, falder tilbage til det indbyggede tema, indtil nogen vælger et nyt.",
+    "sv": "Slides som använder detta tema faller tillbaka på det inbyggda temat tills någon väljer ett nytt.",
+    "de": "Folien mit diesem Thema fallen auf das integrierte Thema zurück, bis jemand ein neues auswählt.",
+    "no": "Slides som bruker dette temaet, faller tilbake til det innebygde temaet til noen velger et nytt."
+  },
+  "Surface": {
+    "da": "Flade",
+    "sv": "Yta",
+    "de": "Fläche",
+    "no": "Flate"
+  },
+  "The built-in themes are hidden. Slides already using one are redrawn with the theme selected below, so existing content follows your branding too.": {
+    "da": "De indbyggede temaer skjules. Slides, der allerede bruger et af dem, tegnes med temaet valgt herunder, så eksisterende indhold også følger jeres branding.",
+    "sv": "De inbyggda temana döljs. Slides som redan använder ett av dem ritas om med temat som valts nedan, så att även befintligt innehåll följer er profil.",
+    "de": "Die integrierten Themen werden ausgeblendet. Folien, die bereits eines verwenden, werden mit dem unten gewählten Thema neu gezeichnet, sodass auch bestehende Inhalte Ihrem Branding folgen.",
+    "no": "De innebygde temaene skjules. Slides som allerede bruker et av dem, tegnes med temaet som er valgt nedenfor, slik at eksisterende innhold også følger profilen deres."
+  },
+  "Theme created": {
+    "da": "Tema oprettet",
+    "sv": "Temat har skapats",
+    "de": "Thema erstellt",
+    "no": "Tema opprettet"
+  },
+  "Theme default": {
+    "da": "Temaets standard",
+    "sv": "Temats standard",
+    "de": "Standard des Themas",
+    "no": "Temaets standard"
+  },
+  "Theme deleted": {
+    "da": "Tema slettet",
+    "sv": "Temat har tagits bort",
+    "de": "Thema gelöscht",
+    "no": "Tema slettet"
+  },
+  "Theme order updated": {
+    "da": "Rækkefølgen af temaer er opdateret",
+    "sv": "Ordningen på temana har uppdaterats",
+    "de": "Reihenfolge der Themen aktualisiert",
+    "no": "Rekkefølgen på temaene er oppdatert"
+  },
+  "Theme settings saved": {
+    "da": "Temaindstillinger gemt",
+    "sv": "Temainställningarna har sparats",
+    "de": "Themeneinstellungen gespeichert",
+    "no": "Temainnstillinger lagret"
+  },
+  "Theme to fall back to": {
+    "da": "Tema der faldes tilbage til",
+    "sv": "Tema att falla tillbaka på",
+    "de": "Thema als Rückfallebene",
+    "no": "Tema det faller tilbake til"
+  },
+  "Theme updated": {
+    "da": "Tema opdateret",
+    "sv": "Temat har uppdaterats",
+    "de": "Thema aktualisiert",
+    "no": "Tema oppdatert"
+  },
+  "Themes": {
+    "da": "Temaer",
+    "sv": "Teman",
+    "de": "Themen",
+    "no": "Temaer"
+  },
+  "Used for slides that were saved with a built-in theme. Leave unset to use the first theme in the list.": {
+    "da": "Bruges til slides, der er gemt med et indbygget tema. Lad den stå tom for at bruge det første tema på listen.",
+    "sv": "Används för slides som sparats med ett inbyggt tema. Lämna tomt för att använda det första temat i listan.",
+    "de": "Wird für Folien verwendet, die mit einem integrierten Thema gespeichert wurden. Leer lassen, um das erste Thema der Liste zu verwenden.",
+    "no": "Brukes for slides som ble lagret med et innebygd tema. La stå tom for å bruke det første temaet i listen."
+  },
+  "Which themes may be used": {
+    "da": "Hvilke temaer må bruges",
+    "sv": "Vilka teman som får användas",
+    "de": "Welche Themen verwendet werden dürfen",
+    "no": "Hvilke temaer som kan brukes"
+  },
+  "You must be an organization admin to view or modify themes.": {
+    "da": "Du skal være organisationsadministrator for at se eller ændre temaer.",
+    "sv": "Du måste vara organisationsadministratör för att se eller ändra teman.",
+    "de": "Sie müssen Organisationsadministrator sein, um Themen anzusehen oder zu ändern.",
+    "no": "Du må være organisasjonsadministrator for å se eller endre temaer."
+  },
+  "Your organisation has no fonts uploaded yet. Add them under Fonts & Color Scheme to use them here.": {
+    "da": "Jeres organisation har endnu ikke uploadet nogen skrifttyper. Tilføj dem under Skrifttyper og farver for at bruge dem her.",
+    "sv": "Er organisation har inte laddat upp några teckensnitt ännu. Lägg till dem under Teckensnitt och färgschema för att använda dem här.",
+    "de": "Ihre Organisation hat noch keine Schriftarten hochgeladen. Fügen Sie sie unter Schriftarten und Farbschema hinzu, um sie hier zu verwenden.",
+    "no": "Organisasjonen deres har ikke lastet opp noen skrifttyper ennå. Legg dem til under Skrifttyper og fargeskjema for å bruke dem her."
+  },
+  "A second highlight, to tell two lines apart. Same again.": {
+    "da": "En anden fremhævning, så to linjer kan skelnes. Samme krav igen.",
+    "sv": "En andra markering, för att skilja två rader åt. Samma krav igen.",
+    "de": "Eine zweite Hervorhebung, um zwei Zeilen zu unterscheiden. Dieselbe Anforderung.",
+    "no": "En andre uthevning, så to linjer kan skilles. Samme krav igjen."
+  },
+  "Accent background": {
+    "da": "Accentbaggrund",
+    "sv": "Accentbakgrund",
+    "de": "Akzenthintergrund",
+    "no": "Aksentbakgrunn"
+  },
+  "Alternate highlighted text": {
+    "da": "Alternativ fremhævet tekst",
+    "sv": "Alternativ markerad text",
+    "de": "Alternativer hervorgehobener Text",
+    "no": "Alternativ uthevet tekst"
+  },
+  "Badges and bars. A background, not a text colour.": {
+    "da": "Mærkater og bjælker. En baggrund, ikke en tekstfarve.",
+    "sv": "Etiketter och fält. En bakgrund, inte en textfärg.",
+    "de": "Abzeichen und Balken. Ein Hintergrund, keine Textfarbe.",
+    "no": "Merker og felter. En bakgrunn, ikke en tekstfarge."
+  },
+  "Cards and rows sitting on the page.": {
+    "da": "Kort og rækker, der ligger på siden.",
+    "sv": "Kort och rader som ligger på sidan.",
+    "de": "Karten und Zeilen, die auf der Seite liegen.",
+    "no": "Kort og rader som ligger på siden."
+  },
+  "Every colour must be set. Click one to choose from your organisation's palette, or type a hex value. The note under each name says what that colour has to be readable against.": {
+    "da": "Alle farver skal angives. Klik på en for at vælge fra organisationens palet, eller indtast en hex-værdi. Noten under hvert navn fortæller, hvad farven skal kunne læses op imod.",
+    "sv": "Alla färger måste anges. Klicka på en för att välja från organisationens palett, eller skriv in ett hex-värde. Noten under varje namn anger vad färgen måste vara läsbar mot.",
+    "de": "Alle Farben müssen festgelegt werden. Klicken Sie auf eine, um aus der Palette Ihrer Organisation zu wählen, oder geben Sie einen Hex-Wert ein. Der Hinweis unter jedem Namen nennt, wogegen die Farbe lesbar sein muss.",
+    "no": "Alle farger må angis. Klikk på en for å velge fra organisasjonens palett, eller skriv inn en hex-verdi. Notatet under hvert navn sier hva fargen må kunne leses mot."
+  },
+  "Every other row, to separate them.": {
+    "da": "Hver anden række, så de kan skelnes.",
+    "sv": "Varannan rad, för att skilja dem åt.",
+    "de": "Jede zweite Zeile, um sie zu trennen.",
+    "no": "Annenhver rad, for å skille dem."
+  },
+  "Header and sections": {
+    "da": "Sidehoved og sektioner",
+    "sv": "Sidhuvud och sektioner",
+    "de": "Kopfzeile und Abschnitte",
+    "no": "Topptekst og seksjoner"
+  },
+  "Highlighted text": {
+    "da": "Fremhævet tekst",
+    "sv": "Markerad text",
+    "de": "Hervorgehobener Text",
+    "no": "Uthevet tekst"
+  },
+  "Lines between rows and under the header.": {
+    "da": "Linjer mellem rækker og under sidehovedet.",
+    "sv": "Linjer mellan rader och under sidhuvudet.",
+    "de": "Linien zwischen den Zeilen und unter der Kopfzeile.",
+    "no": "Linjer mellom rader og under toppteksten."
+  },
+  "Must be readable on the accent background.": {
+    "da": "Skal kunne læses på accentbaggrunden.",
+    "sv": "Måste vara läsbar på accentbakgrunden.",
+    "de": "Muss auf dem Akzenthintergrund lesbar sein.",
+    "no": "Må kunne leses på aksentbakgrunnen."
+  },
+  "Must be readable on the header background.": {
+    "da": "Skal kunne læses på sidehovedets baggrund.",
+    "sv": "Måste vara läsbar på sidhuvudets bakgrund.",
+    "de": "Muss auf dem Kopfzeilenhintergrund lesbar sein.",
+    "no": "Må kunne leses på topptekstens bakgrunn."
+  },
+  "Must be readable on the page and surfaces.": {
+    "da": "Skal kunne læses på siden og fladerne.",
+    "sv": "Måste vara läsbar på sidan och ytorna.",
+    "de": "Muss auf der Seite und den Flächen lesbar sein.",
+    "no": "Må kunne leses på siden og flatene."
+  },
+  "Must be readable on the section background.": {
+    "da": "Skal kunne læses på sektionens baggrund.",
+    "sv": "Måste vara läsbar på sektionens bakgrund.",
+    "de": "Muss auf dem Abschnittshintergrund lesbar sein.",
+    "no": "Må kunne leses på seksjonens bakgrunn."
+  },
+  "Quieter second lines. Still readable on the surfaces.": {
+    "da": "Mere dæmpede anden-linjer. Skal stadig kunne læses på fladerne.",
+    "sv": "Mer dämpade andra rader. Måste fortfarande vara läsbara på ytorna.",
+    "de": "Zurückhaltendere zweite Zeilen. Müssen auf den Flächen weiterhin lesbar sein.",
+    "no": "Mer dempede andrelinjer. Må fortsatt kunne leses på flatene."
+  },
+  "Text on accent": {
+    "da": "Tekst på accent",
+    "sv": "Text på accent",
+    "de": "Text auf Akzent",
+    "no": "Tekst på aksent"
+  },
+  "Text on the page": {
+    "da": "Tekst på siden",
+    "sv": "Text på sidan",
+    "de": "Text auf der Seite",
+    "no": "Tekst på siden"
+  },
+  "The band that labels a group of rows.": {
+    "da": "Båndet, der navngiver en gruppe rækker.",
+    "sv": "Bandet som namnger en grupp rader.",
+    "de": "Das Band, das eine Gruppe von Zeilen benennt.",
+    "no": "Båndet som navngir en gruppe rader."
+  },
+  "The bar across the top.": {
+    "da": "Bjælken øverst.",
+    "sv": "Fältet högst upp.",
+    "de": "Der Balken am oberen Rand.",
+    "no": "Feltet øverst."
+  },
+  "The colour behind the whole slide.": {
+    "da": "Farven bag hele slidet.",
+    "sv": "Färgen bakom hela sliden.",
+    "de": "Die Farbe hinter der ganzen Folie.",
+    "no": "Fargen bak hele sliden."
+  },
+  "The page": {
+    "da": "Siden",
+    "sv": "Sidan",
+    "de": "Die Seite",
+    "no": "Siden"
+  },
+  "Times and prices. Must stand out on the page and surfaces.": {
+    "da": "Tidspunkter og priser. Skal træde frem på siden og fladerne.",
+    "sv": "Tider och priser. Måste framträda på sidan och ytorna.",
+    "de": "Zeiten und Preise. Müssen sich auf der Seite und den Flächen abheben.",
+    "no": "Tidspunkter og priser. Må tre frem på siden og flatene."
   }
 }

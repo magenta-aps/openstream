@@ -25,6 +25,8 @@ import {
   DEFAULT_THEME,
   DEFAULT_TEXT_SIZE,
 } from "../../../../../slide-types/shared/slideTheme.js";
+import { orgThemeId } from "../../../../../slide-types/shared/orgTheme.js";
+import { getOrgThemes, isOrgThemesOnly } from "../../utils/orgThemes.js";
 
 // The human-readable half of THEMES / TEXT_SIZES. It lives here rather than
 // beside the lists because only the editor ever renders a label — a slide-type
@@ -82,19 +84,54 @@ const SWATCH_ROLES = [
 ];
 
 /**
- * Fill a <select> with one <option> per entry. Falls back to the raw id when a
- * label is missing, so a theme added to THEMES without a label still works
+ * Every theme this organisation may set a slide to, built-ins and its own.
+ *
+ * THEMES keeps meaning "the themes this build ships"; an organisation's are
+ * merged in here rather than pushed into that list, because the built-ins are
+ * matched against the compiled stylesheet by a test and a database row has no
+ * business in that comparison.
+ *
+ * With the organisation set to its own themes only, the built-ins are dropped —
+ * except that an organisation with no themes at all still gets them, since the
+ * alternative is a picker with nothing in it.
+ *
+ * @returns {Array<{id: string, label: string}>}
+ */
+function selectableThemes() {
+  const custom = getOrgThemes().map((theme) => ({
+    id: orgThemeId(theme.id),
+    // The organisation named it, so it is shown as typed rather than looked up
+    // in THEME_LABELS — there is nothing to translate.
+    label: theme.name,
+  }));
+
+  const builtIn = THEMES.map(({ id }) => ({
+    id,
+    label: THEME_LABELS[id]?.() ?? id,
+  }));
+
+  return isOrgThemesOnly() ? custom : [...builtIn, ...custom];
+}
+
+/**
+ * Pair each entry with its label. Falls back to the raw id when a label is
+ * missing, so an entry added to THEMES or TEXT_SIZES without one still works
  * (and is obvious in the UI) rather than rendering a blank row.
  */
-function fillSelect(select, entries, labels, selected) {
+function labelled(entries, labels) {
+  return entries.map(({ id }) => ({ id, label: labels[id]?.() ?? id }));
+}
+
+/** Fill a <select> with one <option> per option. */
+function fillSelect(select, options, selected) {
   if (!select) return;
 
   select.innerHTML = "";
 
-  for (const { id } of entries) {
+  for (const { id, label } of options) {
     const option = document.createElement("option");
     option.value = id;
-    option.textContent = labels[id]?.() ?? id;
+    option.textContent = label;
     option.selected = id === selected;
     select.appendChild(option);
   }
@@ -133,13 +170,13 @@ function createThemeSwatch(themeId) {
 }
 
 /** A swatch followed by the theme's name, for the toggle and for a menu row. */
-function fillWithTheme(element, themeId) {
-  element.replaceChildren(createThemeSwatch(themeId));
+function fillWithTheme(element, { id, label }) {
+  element.replaceChildren(createThemeSwatch(id));
 
-  const label = document.createElement("span");
-  label.className = "text-truncate";
-  label.textContent = THEME_LABELS[themeId]?.() ?? themeId;
-  element.appendChild(label);
+  const name = document.createElement("span");
+  name.className = "text-truncate";
+  name.textContent = label;
+  element.appendChild(name);
 }
 
 /**
@@ -153,13 +190,17 @@ function fillWithTheme(element, themeId) {
  *
  * @param {HTMLSelectElement|null} select
  */
-function renderThemeDropdown(select) {
+function renderThemeDropdown(select, options) {
   const toggle = document.getElementById(THEME_TOGGLE_ID);
   const menu = document.getElementById(THEME_MENU_ID);
   if (!select || !toggle || !menu) return;
 
+  const byId = new Map(options.map((option) => [option.id, option]));
+
   const showSelected = () => {
-    fillWithTheme(toggle, select.value);
+    // Always present: populate resolves the selection to something on the list
+    // before this runs, and a menu click can only pick from the list.
+    fillWithTheme(toggle, byId.get(select.value));
 
     for (const item of menu.querySelectorAll(".dropdown-item")) {
       const isSelected = item.dataset.themeId === select.value;
@@ -171,12 +212,12 @@ function renderThemeDropdown(select) {
 
   menu.replaceChildren();
 
-  for (const { id } of THEMES) {
+  for (const option of options) {
     const item = document.createElement("button");
     item.type = "button";
     item.className = "dropdown-item";
-    item.dataset.themeId = id;
-    fillWithTheme(item, id);
+    item.dataset.themeId = option.id;
+    fillWithTheme(item, option);
 
     const row = document.createElement("li");
     row.appendChild(item);
@@ -222,19 +263,23 @@ export function populateAppearanceControls(
   { spec = appearanceSpec } = {},
 ) {
   const themeSelect = document.getElementById(THEME_SELECT_ID);
+  const themeOptions = selectableThemes();
 
-  fillSelect(
-    themeSelect,
-    THEMES,
-    THEME_LABELS,
-    config.theme ?? spec.theme?.default ?? DEFAULT_THEME,
-  );
-  renderThemeDropdown(themeSelect);
+  // A new slide opens on its spec's default, but that is a built-in name, and
+  // an organisation showing only its own themes does not offer it. Falling back
+  // to the first theme on offer keeps the form showing something it can
+  // actually save.
+  const wanted = config.theme ?? spec.theme?.default ?? DEFAULT_THEME;
+  const selected = themeOptions.some((option) => option.id === wanted)
+    ? wanted
+    : (themeOptions[0]?.id ?? wanted);
+
+  fillSelect(themeSelect, themeOptions, selected);
+  renderThemeDropdown(themeSelect, themeOptions);
 
   fillSelect(
     document.getElementById(TEXT_SIZE_SELECT_ID),
-    TEXT_SIZES,
-    TEXT_SIZE_LABELS,
+    labelled(TEXT_SIZES, TEXT_SIZE_LABELS),
     config.textSize ?? spec.textSize?.default ?? DEFAULT_TEXT_SIZE,
   );
 }

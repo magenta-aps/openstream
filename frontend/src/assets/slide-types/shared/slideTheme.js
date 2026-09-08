@@ -17,6 +17,9 @@
 // appearance form. They live next to that form, in appearanceControls.js, which
 // also keeps the literal gettext calls checktranslations.js scans for.
 
+import { applyOrgTheme, isOrgThemeId, orgThemePk } from "./orgTheme.js";
+import { fetchOrgTheme } from "./orgThemeSource.js";
+
 /**
  * Every theme a slide can be set to, in the order the form offers them. `id`
  * matches a key of $themes in _slideTheme.scss.
@@ -30,6 +33,13 @@
  * not a colour, which is why the widgets that only need a colour take one
  * directly instead (applyTextColor).
  */
+/**
+ * Set on <html> while an organisation theme is being fetched. _slideBase.scss
+ * hides the slide behind it, so a custom theme never paints in the fallback
+ * colours first.
+ */
+export const THEME_PENDING_ATTRIBUTE = "data-slide-theme-pending";
+
 export const THEMES = [
   { id: "dark" },
   { id: "light" },
@@ -75,6 +85,16 @@ const TEXT_SIZE_SCALES = new Map(
 /** True when `id` names a theme this build ships. */
 export function isKnownTheme(id) {
   return THEME_IDS.has(id);
+}
+
+/**
+ * True when `id` names a theme at all — one this build ships, or one an
+ * organisation has defined for itself. The organisation's are not in THEMES,
+ * which keeps meaning "the built-ins": there is no build-time list of them to
+ * check against, only whether the shape of the id says where to look.
+ */
+export function isThemeName(id) {
+  return isKnownTheme(id) || isOrgThemeId(id);
 }
 
 /**
@@ -128,10 +148,55 @@ export function textSizeScale(id) {
  * @param {{theme?: string, textSize?: string}} [config]
  */
 export function applyTheme(config = {}) {
-  const theme = isKnownTheme(config.theme) ? config.theme : DEFAULT_THEME;
-  document.documentElement.setAttribute("data-slide-theme", theme);
+  const theme = isThemeName(config.theme) ? config.theme : DEFAULT_THEME;
+  const root = document.documentElement;
 
+  root.setAttribute("data-slide-theme", theme);
   applyTextSize(config);
+
+  if (!isOrgThemeId(theme)) return;
+
+  // An organisation theme is the one case the compiled stylesheet cannot
+  // answer, so it costs a request. Until that lands the slide would paint in
+  // the fallback theme and then jump — so it is held back, and only in this
+  // case: a slide on a built-in theme never waits for anything.
+  root.setAttribute(THEME_PENDING_ATTRIBUTE, "");
+
+  return fetchOrgTheme(orgThemePk(theme), themeRequestOptions())
+    .then((record) => {
+      if (record) applyOrgTheme(record);
+    })
+    .finally(() => {
+      root.removeAttribute(THEME_PENDING_ATTRIBUTE);
+    });
+}
+
+/**
+ * What this document can prove about itself when asking for the themes.
+ *
+ * A slide-type page is served without an organisation — see the `/slide-types/`
+ * route in frontend/server/main.js, which sets `orgName: null` deliberately, so
+ * one build of a slide serves every tenant. The organisation therefore arrives
+ * in the query string, put there by the editor or player that built this
+ * iframe's URL (generateSlideUrl in slideTypeUtils.js).
+ *
+ * The API key is read from localStorage rather than the URL: the iframe is
+ * same-origin with the player page, so it shares that storage, and a key in a
+ * query string would be a key in every log along the way.
+ */
+function themeRequestOptions() {
+  const params = new URLSearchParams(window.location.search);
+
+  return {
+    baseUrl: window.OPENSTREAM_CONTEXT?.baseUrl,
+    organisationId: params.get("orgId") || undefined,
+    displayWebsiteId: params.get("displayWebsiteId") || undefined,
+    token: localStorage.getItem("accessToken") || undefined,
+    apiKey:
+      params.get("mode") === "slideshow-player"
+        ? localStorage.getItem("apiKey") || undefined
+        : undefined,
+  };
 }
 
 /**

@@ -75,6 +75,8 @@ Integrations and widgets can be smart to use to display information that has cha
 
 When selecting an integrations and widgets element, a modal window appears with an overview of the available integrations and widgets. From here it is possible to open a desired piece of content, after which a form to set the selected element appears. It is possible to change these settings at any time for an existing element on the slide.
 
+Most integrations and widgets also have a **Theme** and a **Text size** in their form. The theme decides the colours and fonts the element is drawn with, and the same theme looks consistent across every slide type in a slideshow. Besides the themes OpenStream ships, your organization can define its own — read more at [Global Settings, Themes](#04_Global_Settings#42-themes).
+
 An example of a dynamic content element can be seen below. This shows our News Ticker, which can be configured to display the time, news from DR, and the weather for a chosen location:
 
 ![Newssticker](/docs/docs_images/en/edit_content_newssticker_en.png) 

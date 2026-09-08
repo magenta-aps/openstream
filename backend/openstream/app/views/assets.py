@@ -19,6 +19,8 @@ from app.models import (
     BranchURLCollectionItem,
     CustomColor,
     CustomFont,
+    Organisation,
+    OrganisationTheme,
     TextFormattingSettings,
     RegisteredSlideTypes,
 )
@@ -28,6 +30,7 @@ from app.serializers import (
     BranchURLCollectionItemSerializer,
     CustomColorSerializer,
     CustomFontSerializer,
+    OrganisationThemeSerializer,
     TextFormattingSettingsSerializer,
     AllowedSlideTypeSerializer,
 )
@@ -857,6 +860,117 @@ class CustomColorAPIView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def resolve_org_for_display_read(request):
+    """
+    Resolve the organisation whose assets a request may read, for the endpoints
+    a display has to reach as well as a signed-in user.
+
+    Returns ``(organisation, None)`` when the caller is allowed through, and
+    ``(None, Response)`` when it is not — the caller returns that response as-is.
+
+    Two things make this different from the ordinary
+    ``get_organisation_from_identifier`` + ``user_belongs_to_organisation`` pair
+    every other settings endpoint uses. A slideshow player has no user, so it
+    authenticates with a branch-scoped ``X-API-KEY``; and it does not necessarily
+    know its organisation, so it may name a DisplayWebsite instead and have the
+    organisation derived from that screen's branch.
+
+    Shared by the fonts and the slide-themes endpoints, which are the assets a
+    running screen needs in order to render what it was told to show.
+    """
+    org_identifier = request.query_params.get("organisation_id")
+    dw = None
+
+    # If no organisation_id provided, try to infer it from a display website id.
+    # Support the param names used across the app.
+    if not org_identifier:
+        display_website_id = (
+            request.query_params.get("displayWebsiteId")
+            or request.query_params.get("display_website_id")
+            or request.query_params.get("id")
+        )
+        if not display_website_id:
+            return None, Response(
+                {"detail": "organisation_id parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Resolve the display website and derive organisation from its branch
+        try:
+            dw = get_object_or_404(DisplayWebsite, id=display_website_id)
+        except Exception:
+            return None, Response(
+                {"detail": "Display website not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if not dw.branch or not dw.branch.suborganisation:
+            return None, Response(
+                {"detail": "Display website missing branch/suborganisation."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        organisation = dw.branch.suborganisation.organisation
+    else:
+        organisation = get_organisation_from_identifier(org_identifier)
+        if not organisation:
+            return None, Response(
+                {"detail": "Organization not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+    # Allow access via X-API-KEY (e.g. slideshow player) when the key belongs
+    # to a branch under the requested organisation. Otherwise validate the
+    # requesting user as before.
+    api_key = request.headers.get("X-API-KEY")
+    api_key_authenticated = False
+    if api_key:
+        try:
+            key_obj = SlideshowPlayerAPIKey.objects.filter(
+                key=api_key, is_active=True
+            ).first()
+        except Exception:
+            key_obj = None
+
+        if not key_obj:
+            return None, Response(
+                {"detail": "Invalid API key."}, status=status.HTTP_403_FORBIDDEN
+            )
+
+        # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch).
+        # If we resolved a DisplayWebsite (dw) prefer to validate the api key
+        # against that branch.
+        if dw:
+            if key_obj.branch != dw.branch:
+                return None, Response(
+                    {"detail": "API key not valid for this branch."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        else:
+            # Fallback: ensure the api key's branch belongs to the requested org
+            if key_obj.branch.suborganisation.organisation != organisation:
+                return None, Response(
+                    {"detail": "API key does not grant access to this organisation."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        api_key_authenticated = True
+
+    if not api_key_authenticated:
+        # Check if user has permission to access this organization
+        if not (
+            hasattr(request, "user")
+            and user_is_super_admin(request.user)
+            or user_belongs_to_organisation(request.user, organisation)
+        ):
+            return None, Response(
+                {"detail": "You don't have permission to access this organization."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+    return organisation, None
+
+
 class CustomFontAPIView(APIView):
     # AllowAny because we perform our own auth check supporting X-API-KEY or user token
     permission_classes = [AllowAny]
@@ -867,97 +981,9 @@ class CustomFontAPIView(APIView):
         Requires ?organisation_id=<ORG_IDENTIFIER> parameter.
         Optional: Provide pk to get a specific font.
         """
-        org_identifier = request.query_params.get("organisation_id")
-        dw = None
-        # If no organisation_id provided, try to infer it from a display website id
-        # Support common param names used across the app: 'displayWebsiteId', 'display_website_id', or 'id'
-        if not org_identifier:
-            display_website_id = (
-                request.query_params.get("displayWebsiteId")
-                or request.query_params.get("display_website_id")
-                or request.query_params.get("id")
-            )
-            if not display_website_id:
-                return Response(
-                    {"detail": "organisation_id parameter is required."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # Resolve the display website and derive organisation from its branch
-            try:
-                dw = get_object_or_404(DisplayWebsite, id=display_website_id)
-            except Exception:
-                return Response(
-                    {"detail": "Display website not found."},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-
-            if not dw.branch or not dw.branch.suborganisation:
-                return Response(
-                    {"detail": "Display website missing branch/suborganisation."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            organisation = dw.branch.suborganisation.organisation
-        else:
-            organisation = get_organisation_from_identifier(org_identifier)
-            if not organisation:
-                return Response(
-                    {"detail": "Organization not found."},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-
-        # Allow access via X-API-KEY (e.g. slideshow player) when the key belongs
-        # to a branch under the requested organisation. Otherwise validate the
-        # requesting user as before.
-        api_key = request.headers.get("X-API-KEY")
-        api_key_authenticated = False
-        if api_key:
-            try:
-                key_obj = SlideshowPlayerAPIKey.objects.filter(
-                    key=api_key, is_active=True
-                ).first()
-            except Exception:
-                key_obj = None
-
-            if not key_obj:
-                return Response(
-                    {"detail": "Invalid API key."}, status=status.HTTP_403_FORBIDDEN
-                )
-
-            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch).
-            # If we resolved a DisplayWebsite (dw) prefer to validate the api key against that branch.
-            if dw:
-                if key_obj.branch != dw.branch:
-                    return Response(
-                        {"detail": "API key not valid for this branch."},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-            else:
-                # Fallback: ensure the api key's branch belongs to the requested organisation
-                if key_obj.branch.suborganisation.organisation != organisation:
-                    return Response(
-                        {
-                            "detail": "API key does not grant access to this organisation."
-                        },
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-
-            api_key_authenticated = True
-
-        if not api_key_authenticated:
-            # Check if user has permission to access this organization
-            if not (
-                hasattr(request, "user")
-                and user_is_super_admin(request.user)
-                or user_belongs_to_organisation(request.user, organisation)
-            ):
-                return Response(
-                    {
-                        "detail": "You don't have permission to access this organization."
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        organisation, denied = resolve_org_for_display_read(request)
+        if denied:
+            return denied
 
         if pk:
             # Get a single font by ID
@@ -1355,3 +1381,189 @@ class RegisteredSlideTypesAPIView(APIView):
 
         serializer = AllowedSlideTypeSerializer(slide_types, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class OrganisationThemeAPIView(APIView):
+    """
+    The themes an organisation has defined for its slide types, plus the policy
+    that says whether the built-in themes are still on offer.
+
+    AllowAny with a hand-rolled check, like CustomFontAPIView above and for the
+    same reason: a slideshow player has no user, and a screen that cannot read
+    the theme it was told to render would fall back to the built-in colours —
+    the organisation's branding silently absent from exactly the place it
+    matters. See resolve_org_for_display_read.
+    """
+
+    permission_classes = [AllowAny]
+
+    def _theme_or_404(self, pk, organisation):
+        try:
+            return OrganisationTheme.objects.get(id=pk, organisation=organisation), None
+        except OrganisationTheme.DoesNotExist:
+            return None, Response(
+                {"detail": "Theme not found."}, status=status.HTTP_404_NOT_FOUND
+            )
+
+    def _require_org_admin(self, request, action):
+        """The organisation, or a 403 — writes are organisation admins only."""
+        org_identifier = request.query_params.get("organisation_id")
+        if not org_identifier:
+            return None, Response(
+                {"detail": "organisation_id parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        organisation = get_organisation_from_identifier(org_identifier)
+        if not organisation:
+            return None, Response(
+                {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        if not (
+            user_is_super_admin(request.user)
+            or user_is_admin_in_org(request.user, organisation)
+        ):
+            return None, Response(
+                {"detail": f"You must be an organization admin to {action}."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        return organisation, None
+
+    def get(self, request, pk=None):
+        """
+        List the organisation's themes, or one of them by pk.
+
+        The list carries `mode` and `default_theme_id` alongside the themes
+        rather than leaving them to a second endpoint: every caller that wants
+        the themes wants the policy too — the editor to know which themes to
+        offer, a display to know what a built-in theme name should resolve to —
+        and two requests could disagree with each other in between.
+        """
+        organisation, denied = resolve_org_for_display_read(request)
+        if denied:
+            return denied
+
+        if pk:
+            theme, missing = self._theme_or_404(pk, organisation)
+            if missing:
+                return missing
+            return Response(OrganisationThemeSerializer(theme).data)
+
+        themes = OrganisationTheme.objects.filter(organisation=organisation).order_by(
+            "position", "name"
+        )
+        serializer = OrganisationThemeSerializer(themes, many=True)
+
+        # With no explicit default, the first theme by position stands in, so
+        # switching to 'only' mode never leaves a screen with nothing to resolve
+        # to just because nobody picked a default.
+        default_id = organisation.default_slide_theme_id
+        if default_id is None:
+            first = themes.first()
+            default_id = first.id if first else None
+
+        return Response(
+            {
+                "mode": organisation.slide_themes_mode,
+                "default_theme_id": default_id,
+                "themes": serializer.data,
+            }
+        )
+
+    def post(self, request):
+        """Create a theme. Organisation admins only."""
+        organisation, denied = self._require_org_admin(request, "add themes")
+        if denied:
+            return denied
+
+        serializer = OrganisationThemeSerializer(
+            data=request.data, context={"organisation": organisation}
+        )
+        if serializer.is_valid():
+            serializer.save(organisation=organisation)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, pk=None):
+        """
+        Update a theme, or — without a pk — the organisation's theme policy.
+
+        The policy is two fields on Organisation rather than a model of its own,
+        so it has no pk to be addressed by; a pk-less PATCH is how the settings
+        page saves it.
+        """
+        action = "edit themes" if pk else "change theme settings"
+        organisation, denied = self._require_org_admin(request, action)
+        if denied:
+            return denied
+
+        if pk is None:
+            return self._update_policy(request, organisation)
+
+        theme, missing = self._theme_or_404(pk, organisation)
+        if missing:
+            return missing
+
+        serializer = OrganisationThemeSerializer(
+            theme,
+            data=request.data,
+            partial=True,
+            context={"organisation": organisation},
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def _update_policy(self, request, organisation):
+        """Save slide_themes_mode / default_slide_theme."""
+        mode = request.data.get("mode")
+        if mode is not None:
+            valid = {
+                choice
+                for choice, _label in Organisation._meta.get_field(
+                    "slide_themes_mode"
+                ).choices
+            }
+            if mode not in valid:
+                return Response(
+                    {"mode": f"Must be one of: {', '.join(sorted(valid))}."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            organisation.slide_themes_mode = mode
+
+        if "default_theme_id" in request.data:
+            default_id = request.data.get("default_theme_id")
+            if default_id in (None, ""):
+                organisation.default_slide_theme = None
+            else:
+                theme, missing = self._theme_or_404(default_id, organisation)
+                if missing:
+                    return missing
+                organisation.default_slide_theme = theme
+
+        organisation.save()
+
+        return Response(
+            {
+                "mode": organisation.slide_themes_mode,
+                "default_theme_id": organisation.default_slide_theme_id,
+            }
+        )
+
+    def delete(self, request, pk=None):
+        """Delete a theme. Organisation admins only."""
+        organisation, denied = self._require_org_admin(request, "delete themes")
+        if denied:
+            return denied
+
+        theme, missing = self._theme_or_404(pk, organisation)
+        if missing:
+            return missing
+
+        theme.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

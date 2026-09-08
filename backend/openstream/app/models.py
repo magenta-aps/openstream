@@ -70,6 +70,33 @@ class Organisation(models.Model):
             "knows its URL, which only a realm setting there changes."
         ),
     )
+    slide_themes_mode = models.CharField(
+        max_length=20,
+        choices=[
+            ("additive", "Built-in themes and the organisation's own"),
+            ("only", "Only the organisation's own themes"),
+        ],
+        default="additive",
+        help_text=(
+            "Which themes a slide type may be set to. 'only' also redirects a "
+            "slide already saved on a built-in theme to default_slide_theme, so "
+            "turning it on restyles existing content rather than leaving the "
+            "screens on colours the organisation has just disowned."
+        ),
+    )
+    default_slide_theme = models.ForeignKey(
+        "OrganisationTheme",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=(
+            "The theme a slide falls back to under slide_themes_mode='only'. "
+            "With none set, the organisation's first theme by position is used, "
+            "and with no themes at all the built-in fallback still applies — an "
+            "empty themes list must never blank a screen."
+        ),
+    )
 
     def __str__(self):
         return self.name
@@ -1355,6 +1382,134 @@ class CustomFont(models.Model):
                 )
                 max_position = (
                     CustomFont.objects.filter(organisation=self.organisation)
+                    .exclude(pk=self.pk)
+                    .aggregate(models.Max("position"))["position__max"]
+                    or 0
+                )
+                self.position = max_position + 1
+            super().save(*args, **kwargs)
+
+
+# The colour roles a slide theme fills. This list is the Python half of the
+# $themes map in frontend/src/assets/slide-types/shared/_slideTheme.scss and of
+# THEMES in slideTheme.js; a frontend test regexes all three and fails when they
+# drift, because a role missing on one side is a slide that renders unstyled.
+#
+# The roles split into surfaces (bg, surface, surface-alt, header-bg,
+# section-bg, accent) and inks (the rest), and that split is what an
+# administrator has to understand to build a theme that works: every ink is
+# readable on one particular surface. `accent` is a surface — a badge, a bar —
+# and `accent-text` is what goes on top of it; the emphasised *text* on a page
+# is `text-accent`. Those were one role once, which meant a single colour had to
+# be readable both on the surface and underneath its own foreground, and no
+# colour reliably is. See the long comment in _slideTheme.scss.
+#
+# `ink` is absent on purpose. It is pure black or pure white, whichever reads on
+# the theme's own surface, for the things that must be drawn rather than styled
+# (ddf-events paints its QR code onto a canvas, and a canvas takes a colour, not
+# a var()). Asking an administrator to choose it invites the one answer that
+# breaks it, so it is derived from `surface` on save instead — see
+# OrganisationThemeSerializer.
+THEME_COLOR_ROLES = (
+    "bg",
+    "surface",
+    "surface-alt",
+    "text",
+    "text-muted",
+    "border",
+    "header-bg",
+    "header-text",
+    "section-bg",
+    "section-text",
+    "accent",
+    "accent-text",
+    "text-accent",
+    "text-alt",
+)
+
+# The roles that paint text, and can therefore take a font of their own. An
+# organisation uploads one CustomFont per weight — "Roboto Bold" is its own row,
+# because CustomFont carries no weight or style field — so this is how a theme
+# gets a bold header and a regular body out of two separate uploads.
+THEME_FONT_ROLES = (
+    "text",
+    "text-muted",
+    "text-accent",
+    "text-alt",
+    "header-text",
+    "section-text",
+    "accent-text",
+)
+
+
+def _theme_font_field(role):
+    """One nullable link from a theme to one of the organisation's fonts."""
+    return models.ForeignKey(
+        "CustomFont",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Font for the '%(role)s' role. Blank uses the theme default.")
+        % {"role": role},
+    )
+
+
+class OrganisationTheme(models.Model):
+    """
+    A theme an organisation defines for itself, alongside (or instead of) the
+    themes the build ships.
+
+    The colours live in a JSONField keyed by THEME_COLOR_ROLES rather than in
+    thirteen columns: they are only ever read as a set, and the set is validated
+    against that one list. The fonts are real foreign keys instead, so deleting
+    a font cannot leave a theme pointing at a file that no longer exists — the
+    role simply falls back to the theme's default font.
+    """
+
+    organisation = models.ForeignKey(
+        Organisation, on_delete=models.CASCADE, related_name="slide_themes"
+    )
+    name = models.CharField(max_length=100)
+    colors = models.JSONField(
+        default=dict,
+        help_text=_("One #RRGGBB value per colour role, plus the derived 'ink'."),
+    )
+    font_default = models.ForeignKey(
+        "CustomFont",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=_("Font for everything the roles below do not name."),
+    )
+    font_text = _theme_font_field("text")
+    font_text_muted = _theme_font_field("text-muted")
+    font_text_accent = _theme_font_field("text-accent")
+    font_text_alt = _theme_font_field("text-alt")
+    font_header_text = _theme_font_field("header-text")
+    font_section_text = _theme_font_field("section-text")
+    font_accent_text = _theme_font_field("accent-text")
+    position = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("Organisation Theme")
+        verbose_name_plural = _("Organisation Themes")
+        unique_together = ("organisation", "name")
+        ordering = ["organisation", "position", "name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.organisation.name})"
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.position in (None, 0) and self.organisation_id:
+                # Lock the organisation
+                _lock = Organisation.objects.select_for_update().get(
+                    pk=self.organisation_id
+                )
+                max_position = (
+                    OrganisationTheme.objects.filter(organisation=self.organisation)
                     .exclude(pk=self.pk)
                     .aggregate(models.Max("position"))["position__max"]
                     or 0

@@ -162,7 +162,8 @@
 }
 
 .event-price {
-  color: var(--st-accent);
+  color: var(--st-text-accent);
+  font-family: var(--st-font-text-accent);
   font-weight: 700;
   background-color: color-mix(in srgb, var(--st-accent) 10%, transparent);
   padding: 0 8px;

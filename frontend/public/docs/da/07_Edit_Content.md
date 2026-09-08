@@ -75,6 +75,8 @@ Integrationer og widgets kan være smarte at benytte til at vise informationer, 
 
 Ved valg af et integrationer og widgets element dukker et modal vindue op med en oversigt over de tilgængelige integrationer og widgets. Herfra er det muligt at åbne et ønsket stykke indhold, hvorefter en formular til at indstille det valgte elementet kommer frem. Det er muligt at ændre disse indstillinger når som helst ved et eksisterende element på slidet. 
 
+De fleste integrationer og widgets har desuden et **Tema** og en **Tekststørrelse** i deres formular. Temaet bestemmer de farver og skrifttyper, elementet tegnes med, og det samme tema ser ens ud på tværs af alle slidetyper i et slideshow. Ud over de temaer, OpenStream leveres med, kan jeres organisation oprette sine egne — læs mere ved [Globale indstillinger, Temaer](#04_Global_Settings#42-temaer).
+
 Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vores nyhedsticker, der kan indstilles til at vise klokken, nyheder fra DR, samt vejret fra en ønsket lokation:  
 
 ![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)

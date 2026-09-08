@@ -1,6 +1,7 @@
 import {
   escapeHTML,
   genericFetch,
+  parentOrgID,
   queryParams,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -134,6 +135,18 @@ export function generateSlideUrl(
     // than by each slide type: two of them used to do it and the rest did not,
     // which is why videos played unmuted while you were editing them.
     if (queryParams.mode) urlParams.set("mode", queryParams.mode);
+
+    // And which organisation it is rendering for, for the same reason. A
+    // slide-type page is served without one — see the `/slide-types/` route in
+    // frontend/server/main.js, which sets `orgName: null` so a single build of
+    // a slide serves every tenant — but a slide set to an organisation theme
+    // has to fetch that theme, and this is the only thing that can tell it
+    // whose. No credential travels with it: the token and the API key are read
+    // from the storage this same-origin iframe already shares with its parent.
+    if (parentOrgID) urlParams.set("orgId", parentOrgID);
+    if (queryParams.displayWebsiteId) {
+      urlParams.set("displayWebsiteId", queryParams.displayWebsiteId);
+    }
 
     return `${templatePath}?${urlParams.toString()}`;
   } catch (error) {

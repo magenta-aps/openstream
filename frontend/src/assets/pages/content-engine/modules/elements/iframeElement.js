@@ -11,6 +11,7 @@ import {
   getCenteredPosition,
 } from "../config/gridConfig.js";
 import { slideTypeRegistry } from "../slideTypes/slideTypeRegistry.js";
+import { resolveTheme } from "../utils/orgThemes.js";
 
 /**
  * Slide type id -> the `integration-*` sizing preset in gridConfig.js. A type
@@ -123,7 +124,30 @@ export function _renderIframe(el, container) {
 
   slideTypeRegistry
     .initialize()
-    .then(() => slideTypeRegistry.generateSlide(el.slideTypeId, el.config))
+    .then(() =>
+      slideTypeRegistry.generateSlide(
+        el.slideTypeId,
+        withResolvedTheme(el.config),
+      ),
+    )
     .then((url) => (iframe.src = url))
     .catch((err) => console.error("Failed to generate slide URL:", err));
+}
+
+/**
+ * The config to render with, once the organisation's theme policy has had its
+ * say.
+ *
+ * Applied here rather than when the slide is saved, so that turning on "only
+ * the organisation's own themes" restyles the content that already exists
+ * instead of only what is made afterwards — and so that turning it off again
+ * puts every one of those slides back on the theme it still has saved. The
+ * stored config is never rewritten.
+ */
+function withResolvedTheme(config) {
+  if (!config?.theme) return config;
+
+  const theme = resolveTheme(config.theme);
+
+  return theme === config.theme ? config : { ...config, theme };
 }

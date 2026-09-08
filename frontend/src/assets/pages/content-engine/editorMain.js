@@ -58,6 +58,7 @@ import {
 import { initSlideshowPlayer } from "./modules/core/slideshowPlayer.js";
 import { exitPlayerMode } from "./modules/core/playerMode.js";
 import { fetchAndInitializeFonts } from "./modules/utils/fontUtils.js";
+import { initializeOrgThemes } from "./modules/utils/orgThemes.js";
 import { fetchTextFormattingSettings } from "../../utils/textFormattingSettings.js";
 import { syncGridConfigWithCSS } from "./modules/config/gridConfig.js";
 import { initStatusBar } from "./modules/utils/statusBar.js";
@@ -70,7 +71,14 @@ import { initZoomController } from "./modules/utils/zoomController.js";
 import { initPublishVersions } from "./modules/core/publishVersions.js";
 import * as bootstrap from "bootstrap";
 
-await Promise.all([fetchAndInitializeFonts(), fetchTextFormattingSettings()]);
+// The organisation's themes go with the fonts: the appearance form is filled
+// synchronously by ten slide types, so the themes it may offer have to be in
+// hand before any of them opens.
+await Promise.all([
+  fetchAndInitializeFonts(),
+  fetchTextFormattingSettings(),
+  initializeOrgThemes(),
+]);
 
 let activeNavLink = "";
 

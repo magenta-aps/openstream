@@ -22,6 +22,15 @@
 // Full-bleed slides that own their whole surface: the booking lists, the event
 // lists, the news feeds. Replaces the html/body reset that four stylesheets and
 // four inline <style> blocks each declared for themselves.
+// A slide set to an organisation theme has to fetch its colours, which the
+// compiled stylesheet cannot supply. slideTheme.js marks the document while
+// that is in flight and this hides the slide behind it, so the fallback theme
+// is never painted and then replaced. Only that case waits: a slide on a
+// built-in theme has no attribute set and never sees this rule.
+html[data-slide-theme-pending] body {
+  visibility: hidden;
+}
+
 @mixin slide-page {
   html,
   body {
@@ -30,11 +39,18 @@
     overflow: hidden;
     background-color: var(--st-bg);
     color: var(--st-text);
-    font-family: var(--st-font);
+    font-family: var(--st-font-text);
   }
 
+  // `inherit`, not `var(--st-font)`. This rule used to name the font directly,
+  // which meant it re-applied the slide default to *every* element at
+  // specificity (0,0,0) — so a font set on .st-header below would reach the
+  // header element and stop there, with every span inside it back on the
+  // default. Inheriting instead lets a role's font carry down through its own
+  // subtree, while still overriding the browser's own defaults for the form
+  // controls and monospace elements that are the reason this rule exists.
   * {
-    font-family: var(--st-font);
+    font-family: inherit;
   }
 }
 
@@ -51,11 +67,11 @@
     overflow: hidden;
     background: transparent;
     color: var(--st-text);
-    font-family: var(--st-font);
+    font-family: var(--st-font-text);
   }
 
   * {
-    font-family: var(--st-font);
+    font-family: inherit;
   }
 }
 
@@ -81,6 +97,7 @@
   padding: 24px 16px;
   background-color: var(--st-header-bg);
   color: var(--st-header-text);
+  font-family: var(--st-font-header-text);
   font-size: var(--st-fs-md);
   font-weight: 700;
   border-bottom: 2px solid var(--st-border);
@@ -113,6 +130,7 @@
 .st-section-header {
   background-color: var(--st-section-bg);
   color: var(--st-section-text);
+  font-family: var(--st-font-section-text);
   font-size: var(--st-fs-lg);
   font-weight: 600;
   padding: 4px 16px;
@@ -166,7 +184,8 @@
   min-width: 100px;
   font-size: var(--st-fs-md);
   font-weight: 700;
-  color: var(--st-accent);
+  color: var(--st-text-accent);
+  font-family: var(--st-font-text-accent);
 }
 
 .st-row-time-divider {
@@ -194,6 +213,7 @@
 .st-row-meta {
   font-size: var(--st-fs-sm);
   color: var(--st-text-muted);
+  font-family: var(--st-font-text-muted);
 
   strong {
     color: var(--st-text);
@@ -203,11 +223,13 @@
 // A second meta line that needs to be told apart from the first at a glance —
 // the organiser under a booking's room, for instance.
 .st-row-meta--alt {
-  color: var(--st-accent-alt);
+  color: var(--st-text-alt);
+  font-family: var(--st-font-text-alt);
 }
 
 .st-row-price {
-  color: var(--st-accent);
+  color: var(--st-text-accent);
+  font-family: var(--st-font-text-accent);
   font-weight: 700;
 }
 
@@ -240,9 +262,11 @@
 .st-message-text {
   font-size: var(--st-fs-md);
   color: var(--st-text-muted);
+  font-family: var(--st-font-text-muted);
   margin: 0;
 }
 
 .st-message--error .st-message-title {
-  color: var(--st-accent-alt);
+  color: var(--st-text-alt);
+  font-family: var(--st-font-text-alt);
 }

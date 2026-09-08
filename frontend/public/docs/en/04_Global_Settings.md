@@ -3,6 +3,7 @@
 As an organization administrator, you can access the "Global Settings" page to configure the organization's appearance and resources. Here you can:
 
 * Specify default colors and fonts used when creating content.
+* Define the organization's own themes for slide types.
 * Create and maintain categories and tags that can be used by the entire organization.
 * Create and maintain global templates for sub-organizations to use.
 * Manage global media files, e.g. logos.
@@ -16,6 +17,7 @@ To access global settings, press the "Global Settings" button on the organizatio
 After clicking the button, you will see a new navigation menu with the options:
 
 * Fonts & Color Scheme
+* Themes
 * Categories & Tags
 * Templates
 * Media files
@@ -44,6 +46,30 @@ The table with the existing colors provides an overview of the organization's co
 
 Each color can either be of 'Primary' or 'Secondary' type. This can help the users in the organization use the colors for the right purposes.
 Colors can be edited or deleted via the action buttons *(Pencil icon)*.  
+
+## Themes
+
+A **theme** is the set of colours and fonts a slide type is drawn with — the page background, the header, the rows, the accent, and the text on each of them. OpenStream ships a number of themes, and on the **Themes** page an organization administrator can define the organization's own, so slide types can be drawn in your own colours and fonts rather than the closest one we happened to include. A theme created here is available to everyone in the organization, on every slide type that takes a theme.
+
+### Creating a theme
+Press **+ Add Theme**, give the theme a name and set each colour. Click a colour to pick one from the organization's own palette *(the same colours you manage under [Fonts & Color Scheme](#04_Global_Settings#41-fonts-and-colors))*, or type a hex value for a colour that is not in the palette yet. All colours must be set — a theme is a complete look, not a set of adjustments to an existing one — and the preview at the top of the window shows roughly how a slide will look as you change them.
+
+Existing themes can be rearranged via drag-and-drop, which changes the order they appear in inside the editor, and edited or deleted via the action buttons.
+
+**Note** - Deleting a theme does not change the slides that use it. They fall back to the built-in theme until someone opens them and picks a new one.
+
+### Fonts for each kind of text
+Under **Fonts** in the theme window you can choose one of the organization's uploaded fonts for each kind of text: the ordinary text, muted text, header text, section text and accent text. Anything left as the default uses the theme's **default font**, and a theme with no default font set uses OpenStream's own.
+
+This is useful when your organization uses fonts with predefined settings, such as a separate bold or italic file *(see [Custom Fonts](#04_Global_Settings#411-custom-fonts))*. Since each of those is uploaded as its own font, choosing them per kind of text is how a theme gets, for example, a bold heading above a regular body.
+
+### Which themes may be used
+The card on the right decides what everyone in the organization can choose from:
+
+- **Built-in themes and your own** *(default)* — everyone can pick from the themes OpenStream ships as well as the ones you have defined.
+- **Only your own themes** — the built-in themes are hidden. Slides that were already saved with a built-in theme are redrawn with the theme selected under **Theme to fall back to**, so existing content follows your branding as well. Leave that unset to use the first theme in the list.
+
+**Note** - Choosing **Only your own themes** changes how existing content looks on the screens as soon as it is saved. Switching back restores every slide to the theme it still has saved.
 
 ## Categories and Tags
 

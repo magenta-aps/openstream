@@ -1,0 +1,67 @@
+{{! Add/edit one organisation theme.
+
+    The colour rows and the font rows are both left empty on purpose:
+    manage-themes.js builds them from the role lists it shares with the slide
+    theme system, so adding a role there does not need an edit here. }}
+{{#> base/modal/modal id="themeModal" ariaLabelledby="themeModalLabel" size="modal-lg" }}
+    {{#*inline "header"}}
+        {{> base/modal/modal-title title="Add Theme" id="themeModalLabel"}}
+        {{> base/modal/modal-header-close}}
+    {{/inline}}
+
+    {{#*inline "body"}}
+        <form id="theme-modal-form">
+            <input type="hidden" id="modal-edit-theme-id">
+
+            <div class="mb-4">
+                {{> base/form/label for="modal-theme-name" text="Name"}}
+                {{> base/form/input type="text" id="modal-theme-name" required=true}}
+                {{> base/form/invalid-feedback text="Please provide a name."}}
+            </div>
+
+            <div class="mb-4">
+                <h5 class="text-secondary">{{t "Preview"}}</h5>
+                <p class="form-text mt-0">
+                    {{t "Roughly how a slide type will look. It updates as you change the colours."}}
+                </p>
+                <div class="theme-preview" id="theme-preview">
+                    <div class="theme-preview-header">{{t "Header"}}</div>
+                    <div class="theme-preview-section">{{t "Section"}}</div>
+                    <div class="theme-preview-body">
+                        <div class="theme-preview-title">{{t "A row title"}}</div>
+                        <div class="theme-preview-meta">{{t "A quieter second line"}}</div>
+                        <span class="theme-preview-accent">{{t "Accent"}}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h5 class="text-secondary">{{t "Colours"}}</h5>
+                <p class="form-text mt-0">
+                    {{t "Every colour must be set. Click one to choose from your organisation's palette, or type a hex value. The note under each name says what that colour has to be readable against."}}
+                </p>
+                <div id="theme-colour-roles">
+                    <!-- Grouped rows, one per colour role, built by manage-themes.js -->
+                </div>
+            </div>
+
+            <div>
+                <h5 class="text-secondary">{{t "Fonts"}}</h5>
+                <p class="form-text mt-0">
+                    {{t "Pick one of your organisation's fonts for each kind of text. Anything left as the default uses the theme's default font. This is how a theme gets a bold heading and a regular body when those are two separate uploaded fonts."}}
+                </p>
+                <div class="theme-role-grid" id="theme-font-roles">
+                    <!-- One row per font role, built by manage-themes.js -->
+                </div>
+                <div id="no-fonts-warning" class="alert alert-info mt-3 d-none mb-0">
+                    {{t "Your organisation has no fonts uploaded yet. Add them under Fonts & Color Scheme to use them here."}}
+                </div>
+            </div>
+        </form>
+    {{/inline}}
+
+    {{#*inline "footer"}}
+        {{> base/modal/modal-footer-close btn-text="Cancel"}}
+        {{> base/modal/modal-footer-save id="modal-save-theme-btn" btn-text="Save"}}
+    {{/inline}}
+{{/base/modal/modal}}

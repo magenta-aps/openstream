@@ -40,11 +40,40 @@
 // To add a theme: one map entry, plus the name in THEMES in slideTheme.js.
 // Nothing else, on any slide.
 
-// One role needs a word of explanation. `ink` is pure black or pure white —
-// whichever reads on that theme's surface — for the things that have to be
-// maximum contrast rather than styled. There is exactly one today: ddf-events
-// draws its QR code onto a canvas, and a canvas takes a colour value, not a
-// var(). Without it a black QR sat invisible on every dark theme.
+// The roles divide into two kinds, and which kind a role is decides what it has
+// to contrast with:
+//
+//   Surfaces  bg, surface, surface-alt, header-bg, section-bg, accent
+//   Inks      text, text-muted, header-text, section-text, text-accent,
+//             text-alt, accent-text
+//
+// Every ink is readable on one particular surface: `header-text` on `header-bg`,
+// `accent-text` on `accent`, and `text`/`text-muted`/`text-accent`/`text-alt` on
+// the page and its surfaces.
+//
+// `text-accent` exists because `accent` was doing both jobs at once. A slide
+// coloured its emphasised text with `accent` — the booking list's times, a
+// price — while another painted `accent` as a badge and wrote `accent-text` on
+// top of it. Those demand opposite things of one value: readable *on* the
+// surface, versus readable *underneath* its own foreground. No single colour
+// guarantees both, and the themes proved it — the accent was unreadable as text
+// in two of them and unreadable as a fill in two others, and never the same two.
+// So `accent` is now a surface only, and the text that used to take it takes
+// `text-accent`. Both roles start on the same value in every theme that shipped
+// before the split, which is why nothing changed on screen.
+//
+// `text-alt` is the old `accent-alt`, renamed for the same reason: all of its
+// uses were already `color:` — a second meta line, an error title, the
+// newsticker — so it was never an accent at all.
+//
+// `border` belongs to neither group; it is a line, not a background or a
+// foreground.
+//
+// And `ink` is pure black or pure white — whichever reads on that theme's
+// surface — for the things that have to be maximum contrast rather than styled.
+// There is exactly one today: ddf-events draws its QR code onto a canvas, and a
+// canvas takes a colour value, not a var(). Without it a black QR sat invisible
+// on every dark theme.
 $themes: (
   "dark": (
     bg: $darkest-gray,
@@ -59,7 +88,8 @@ $themes: (
     section-text: $white,
     accent: $warning-yellow,
     accent-text: $darkest-gray,
-    accent-alt: $orange-light,
+    text-accent: $warning-yellow,
+    text-alt: $orange-light,
     ink: #fff,
   ),
   "light": (
@@ -75,7 +105,8 @@ $themes: (
     section-text: #04042f,
     accent: #936b00,
     accent-text: $white,
-    accent-alt: $orange,
+    text-accent: #936b00,
+    text-alt: $orange,
     ink: #000,
   ),
   // calendar-events' original scheme, and what that slide type now opens on.
@@ -103,7 +134,8 @@ $themes: (
       section-text: $black,
       accent: $secondary,
       accent-text: $white,
-      accent-alt: $orange,
+      text-accent: $secondary,
+      text-alt: $orange,
       ink: #000,
     ),
   // calendar-events' dark variant, the counterpart to `frost` above.
@@ -136,7 +168,8 @@ $themes: (
       section-text: $white,
       accent: $secondary-light,
       accent-text: #212529,
-      accent-alt: $orange-light,
+      text-accent: $secondary-light,
+      text-alt: $orange-light,
       ink: #fff,
     ),
   // ddf-opening-hours' scheme, which that slide type now takes as its default:
@@ -157,7 +190,8 @@ $themes: (
       section-text: $black,
       accent: #7a5c00,
       accent-text: $white,
-      accent-alt: #a34d0f,
+      text-accent: #7a5c00,
+      text-alt: #a34d0f,
       ink: #000,
     ),
   // newsfeed-with-image's scheme, down to the red it used for the category
@@ -175,7 +209,8 @@ $themes: (
       section-text: $white,
       accent: #d32f2f,
       accent-text: $white,
-      accent-alt: #ff6f60,
+      text-accent: #d32f2f,
+      text-alt: #ff6f60,
       ink: #fff,
     ),
   // Electric high-contrast synthwave vibe
@@ -192,7 +227,8 @@ $themes: (
       section-text: #ffffff,
       accent: #ff007f,
       accent-text: #ffffff,
-      accent-alt: #00f5d4,
+      text-accent: #ff007f,
+      text-alt: #00f5d4,
       ink: #fff,
     ),
   // Cool slate and ice-blue palette
@@ -209,7 +245,8 @@ $themes: (
       section-text: #f8fafc,
       accent: #38bdf8,
       accent-text: #0f172a,
-      accent-alt: #f43f5e,
+      text-accent: #38bdf8,
+      text-alt: #f43f5e,
       ink: #fff,
     ),
   // Deep forest greens paired with mint accents
@@ -226,7 +263,8 @@ $themes: (
       section-text: #e6f4f1,
       accent: #10b981,
       accent-text: #041c17,
-      accent-alt: #34d399,
+      text-accent: #10b981,
+      text-alt: #34d399,
       ink: #fff,
     ),
   // Warm dark espresso tone with amber/orange
@@ -243,7 +281,8 @@ $themes: (
       section-text: #fafaf9,
       accent: #f97316,
       accent-text: #ffffff,
-      accent-alt: #fbbf24,
+      text-accent: #f97316,
+      text-alt: #fbbf24,
       ink: #fff,
     ),
   // Catppuccin Mocha (Soothing dark pastel theme)
@@ -260,7 +299,8 @@ $themes: (
       section-text: #cdd6f4,
       accent: #cba6f7,
       accent-text: #1e1e2e,
-      accent-alt: #f38ba8,
+      text-accent: #cba6f7,
+      text-alt: #f38ba8,
       ink: #fff,
     ),
   // Catppuccin Latte (Soft light pastel theme)
@@ -277,7 +317,8 @@ $themes: (
       section-text: #4c4f69,
       accent: #1e66f5,
       accent-text: #ffffff,
-      accent-alt: #e64553,
+      text-accent: #1e66f5,
+      text-alt: #e64553,
       ink: #000,
     ),
   // Warm dark espresso & caramel palette
@@ -294,7 +335,8 @@ $themes: (
       section-text: #f3e9e1,
       accent: #d48c46,
       accent-text: #1b1412,
-      accent-alt: #a85f32,
+      text-accent: #d48c46,
+      text-alt: #a85f32,
       ink: #fff,
     ),
 );
@@ -302,6 +344,13 @@ $themes: (
 // The theme a slide falls back to when its config names one that this build
 // does not ship. Matches DEFAULT_THEME in slideTheme.js.
 $fallback-theme: "dark";
+
+// The roles that paint text, and so can carry a font of their own as well as a
+// colour. Matches THEME_FONT_ROLES in the backend's models.py and
+// FONT_ROLES in slideTheme.js.
+$text-roles:
+  "text", "text-muted", "text-accent", "text-alt", "header-text",
+  "section-text", "accent-text";
 
 // ---------------------------------------------------------------------------
 // The type ramp
@@ -371,6 +420,21 @@ $font-sizes: (
   --st-scale: 1;
   --st-font: #{$font-family-base};
 
+  // One font per text role, each defaulting to the slide's font, so nothing
+  // changes unless something sets them. An organisation theme does: an
+  // organisation uploads one file per weight — "Roboto Bold" is a CustomFont of
+  // its own, because that model carries no weight or style field — so a bold
+  // header and a regular body are two different families here, not one family
+  // and a font-weight.
+  //
+  // Declared in this block rather than only written at runtime because a test
+  // asserts every var(--st-…) a slide stylesheet uses is defined by :root or a
+  // theme block; a token that exists only when a theme happens to set it would
+  // render as nothing on every slide that does not.
+  @each $role in $text-roles {
+    --st-font-#{$role}: var(--st-font);
+  }
+
   @each $name, $size in $font-sizes {
     --st-fs-#{$name}: calc(#{$size} * var(--st-scale));
   }
@@ -418,7 +482,8 @@ $font-sizes: (
 }
 
 .st-text-accent {
-  color: var(--st-accent);
+  color: var(--st-text-accent);
+  font-family: var(--st-font-text-accent);
 }
 
 .st-bg {

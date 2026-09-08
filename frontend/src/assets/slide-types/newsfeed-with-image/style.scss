@@ -52,6 +52,7 @@
   display: inline-block;
   background: var(--st-accent);
   color: var(--st-accent-text);
+  font-family: var(--st-font-accent-text);
   padding: clamp(8px, 1vw, 12px) clamp(12px, 2vw, 24px);
   border-radius: 4px;
   font-size: var(--st-fs-xs);
@@ -76,6 +77,7 @@
   font-weight: 400;
   margin: 0;
   color: var(--st-text-muted);
+  font-family: var(--st-font-text-muted);
   overflow: hidden;
 }
 
@@ -116,6 +118,7 @@
   box-sizing: border-box;
   background: var(--st-accent);
   color: var(--st-accent-text);
+  font-family: var(--st-font-accent-text);
   border-top: 4px solid var(--st-border);
 }
 
@@ -135,6 +138,7 @@
   padding: 16px 24px;
   text-align: center;
   color: var(--st-accent-text);
+  font-family: var(--st-font-accent-text);
 }
 
 #clock {

@@ -519,13 +519,18 @@ async function fetchActiveContent(apiKey, { embedded = false } = {}) {
   }
 }
 
-// Load and warm up fonts before rendering any content. Shared by the screen
-// player and the standalone render route.
+// Load and warm up fonts before rendering any content, and the organisation's
+// themes with them — a slide element resolves its saved theme through the
+// organisation's policy as its iframe is built, so the policy has to be known
+// by then or a display would render the wrong theme until the next reload.
+// Shared by the screen player and the standalone render route.
 async function ensureFontsReady() {
   const { fetchAndInitializeFonts, waitForFontsReady } = await import(
     "../utils/fontUtils.js"
   );
-  await fetchAndInitializeFonts();
+  const { initializeOrgThemes } = await import("../utils/orgThemes.js");
+
+  await Promise.all([fetchAndInitializeFonts(), initializeOrgThemes()]);
 
   // Wait for browser font loading to complete
   try {

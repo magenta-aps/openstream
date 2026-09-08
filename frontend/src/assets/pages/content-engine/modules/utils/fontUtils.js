@@ -14,10 +14,10 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { SPECIAL_SAVE_ENABLED } from "./specialSaveUtils.js";
 import { GLOBAL_FONTS } from "./globalFonts.js";
+import { injectFontFaces } from "../../../../slide-types/shared/fontFaces.js";
 
 let availableFonts = []; // Primary font list from current mode
 const transientFontRegistry = new Map(); // name -> { font, slides:Set }
-let fontStyleSheet = null; // Global stylesheet for @font-face rules
 let fontInitializationPromise = null; // Prevent duplicate initialization
 let slideKeyCounter = 0;
 
@@ -326,54 +326,10 @@ async function fetchOrgFontsFromApi() {
  * @param {Array} fonts - Array of normalised font records (see normalizeFontRecord)
  */
 function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
-  const fontsToInject = Array.isArray(fonts) ? fonts : [];
-
-  if (!fontStyleSheet) {
-    const styleEl = document.createElement("style");
-    styleEl.id = "custom-fonts-stylesheet";
-    document.head.appendChild(styleEl);
-    fontStyleSheet = styleEl.sheet;
-  }
-
-  // Clear existing rules if any
-  while (fontStyleSheet.cssRules.length > 0) {
-    fontStyleSheet.deleteRule(0);
-  }
-
-  fontsToInject.forEach((font) => {
-    if (!font.name || !font.font_url) {
-      console.warn(`Skipping font with missing name or URL:`, font);
-      return;
-    }
-
-    // No format() hint: organisation fonts may be ttf/otf as well as woff2, and
-    // a wrong hint makes the browser skip the src entirely.
-    //
-    // No font-weight or font-style descriptor, deliberately. Omitting them is
-    // NOT the same as declaring "normal": the browser then derives each range
-    // from the font itself, which leaves a variable font's wght/slnt axes
-    // available to whatever the element asks for. So the editor's bold and
-    // italic (and any future weight picker) get the font's real bold and real
-    // slant instead of synthesised ones. Single-weight and italic-only uploads
-    // are unaffected — they still fall back to synthesised bold/oblique,
-    // exactly as "normal" gave.
-    //
-    // Never pin a weight or style here, and never hardcode a range like
-    // `100 900` either: a range claims every font covers it, which kills bold
-    // entirely for single-weight uploads.
-    const rule = `
-      @font-face {
-        font-family: '${font.name}';
-        font-display: swap;
-        src: url('${font.font_url}');
-      }
-    `;
-    try {
-      fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
-    } catch (e) {
-      console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
-    }
-  });
+  // The rule-writing itself lives beside the slide-type theme system, because a
+  // slide-type iframe has to inject the very same rules for the fonts an
+  // organisation theme names and has none of this module loaded.
+  injectFontFaces(fonts, { styleId: "custom-fonts-stylesheet" });
 }
 
 /**

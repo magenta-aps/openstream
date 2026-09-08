@@ -1,0 +1,20 @@
+{{#> base/modal/modal id="deleteThemeModal" ariaLabelledby="deleteThemeModalLabel" }}
+    {{#*inline "header"}}
+        {{> base/modal/modal-title title="Delete Theme" id="deleteThemeModalLabel"}}
+        {{> base/modal/modal-header-close}}
+    {{/inline}}
+
+    {{#*inline "body"}}
+        <p>
+            {{t "Are you sure you want to delete"}} <strong id="delete-theme-name"></strong>?
+        </p>
+        <p class="form-text mb-0">
+            {{t "Slides using this theme fall back to the built-in theme until someone picks a new one."}}
+        </p>
+    {{/inline}}
+
+    {{#*inline "footer"}}
+        {{> base/modal/modal-footer-close btn-text="Cancel"}}
+        {{> base/buttons/icon-button type='button' id='confirm-delete-theme-btn' variant='danger' icon='delete' text='Delete'}}
+    {{/inline}}
+{{/base/modal/modal}}

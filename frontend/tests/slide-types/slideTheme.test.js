@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import { globSync } from "glob";
 import { compile } from "sass-embedded";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   THEMES,
   TEXT_SIZES,
   DEFAULT_THEME,
+  THEME_PENDING_ATTRIBUTE,
   applyTheme,
   applyTextColor,
   applyTextSize,
@@ -131,6 +132,138 @@ describe("the theme lists in SCSS and JS agree", () => {
     }
 
     expect(undefinedTokens).toEqual([]);
+  });
+});
+
+// The role names now exist in three languages: the SCSS that paints them, the
+// JS that offers them, and the Python that validates an organisation's own
+// theme against them. Two of those were already kept together by the checks
+// above; this adds the third, because a role the backend rejects but the form
+// asks for is a theme that cannot be saved, and a role the backend accepts but
+// no stylesheet reads is a colour that silently does nothing.
+// The rule that makes the role vocabulary usable: a role is either a surface
+// something is painted on, or an ink written onto a surface — never both.
+//
+// `accent` used to be both. A slide coloured its emphasised text with it (the
+// booking list's times, a price) while another painted it as a badge and wrote
+// `accent-text` on top. That asks one colour to be readable *on* the surface and
+// readable *underneath* its own foreground at the same time, and no colour
+// reliably is: across the shipped themes the accent was unreadable as text in
+// two of them and unreadable as a fill in two others, never the same two. It is
+// a surface now, and `text-accent` is the ink.
+//
+// This matters most for organisation themes, where the person choosing the
+// colours is an administrator picking a brand colour, not someone who has read
+// _slideTheme.scss. The theme form tells them what each colour has to contrast
+// with, and that advice is only true while this property holds.
+describe("no colour role is both a surface and an ink", () => {
+  const usage = { ink: new Map(), fill: new Map() };
+
+  for (const file of globSync("src/assets/slide-types/**/*.scss")) {
+    // The stylesheet that defines the roles necessarily mentions them all.
+    if (file.endsWith("_slideTheme.scss")) continue;
+
+    const source = readFileSync(file, "utf8");
+
+    for (const match of source.matchAll(
+      /([a-z-]+)\s*:\s*([^;{}]*var\(--st-[^;{}]*)/g,
+    )) {
+      const property = match[1];
+
+      // Scrollbar chrome is not slide content: the thumb borrows a mid-tone to
+      // sit against its track, and on a display there is no pointer to drag it
+      // with. Judging it by the same rule as a headline would say nothing.
+      const before = source.slice(0, match.index);
+      if (/scrollbar[^{}]*\{[^{}]*$/.test(before)) continue;
+
+      for (const token of match[2].matchAll(/var\(--st-([\w-]+)\)/g)) {
+        const role = token[1];
+        // The type ramp and the font tokens are neither.
+        if (/^(fs-|scale$|font)/.test(role)) continue;
+
+        const kind =
+          property === "color"
+            ? "ink"
+            : property.startsWith("background")
+              ? "fill"
+              : null;
+        if (!kind) continue;
+
+        const where = `${file}: ${property}`;
+        usage[kind].set(role, [...(usage[kind].get(role) ?? []), where]);
+      }
+    }
+  }
+
+  it("classifies every role that a slide actually paints", () => {
+    // A guard on the guard: if the scan matched nothing, the check below would
+    // pass by finding no conflicts in an empty set.
+    expect([...usage.ink.keys()].length).toBeGreaterThan(4);
+    expect([...usage.fill.keys()].length).toBeGreaterThan(4);
+  });
+
+  it("never uses one role as both", () => {
+    const both = [...usage.ink.keys()]
+      .filter((role) => usage.fill.has(role))
+      .map(
+        (role) =>
+          `--st-${role} is ink in [${usage.ink.get(role).join(", ")}] ` +
+          `and fill in [${usage.fill.get(role).join(", ")}]`,
+      );
+
+    expect(both).toEqual([]);
+  });
+
+  it("keeps the pairs the theme form promises an administrator", () => {
+    // These are exactly what the hints under each colour in the theme editor
+    // say, so a change here has to be a change there.
+    expect([...usage.fill.keys()].sort()).toContain("accent");
+    expect([...usage.ink.keys()].sort()).toContain("accent-text");
+    expect([...usage.ink.keys()].sort()).toContain("text-accent");
+    expect([...usage.ink.keys()].sort()).toContain("text-alt");
+    expect([...usage.fill.keys()]).not.toContain("text-accent");
+    expect([...usage.fill.keys()]).not.toContain("text-alt");
+  });
+});
+
+describe("the role lists in SCSS and Python agree", () => {
+  const models = readFileSync("../backend/openstream/app/models.py", "utf8");
+
+  /** The tuple assigned to `name` in models.py, as a list of strings. */
+  const pythonTuple = (name) => {
+    const body = models.match(new RegExp(`${name} = \\(([^)]*)\\)`))[1];
+    return [...body.matchAll(/"([\w-]+)"/g)].map((match) => match[1]);
+  };
+
+  /** The roles of the first theme in the compiled stylesheet. */
+  const scssRoles = [...themeBlocks.values()][0].map((token) =>
+    token.replace("--st-", ""),
+  );
+
+  it("asks for every colour role a theme fills, except the derived one", () => {
+    // `ink` is not among them on purpose: it is pure black or white derived
+    // from `surface`, and letting an administrator choose it is what would
+    // break the contrast check further down.
+    expect(pythonTuple("THEME_COLOR_ROLES").sort()).toEqual(
+      scssRoles.filter((role) => role !== "ink").sort(),
+    );
+  });
+
+  it("offers a font for exactly the roles the stylesheet gives one to", () => {
+    const fontTokens = rootTokens
+      .filter((token) => token.startsWith("--st-font-"))
+      .map((token) => token.replace("--st-font-", ""));
+
+    expect(pythonTuple("THEME_FONT_ROLES").sort()).toEqual(fontTokens.sort());
+  });
+
+  it("gives a font only to roles that are also colour roles", () => {
+    // A font role names a kind of text, and every kind of text a slide paints
+    // is already a colour role — a font for something with no colour would have
+    // nothing to attach to in any stylesheet.
+    for (const role of pythonTuple("THEME_FONT_ROLES")) {
+      expect(scssRoles).toContain(role);
+    }
   });
 });
 
@@ -359,7 +492,12 @@ describe("the theme dropdown shows each theme's colours", () => {
     populateAppearanceControls({ theme: "midnight" });
   });
 
-  it("offers exactly the themes the select does", () => {
+  // THEMES keeps meaning "the themes this build ships": an organisation's own
+  // are merged in by the picker, not pushed into that list, because the
+  // built-ins are matched against the compiled stylesheet above and a database
+  // row has no business in that comparison. With no organisation themes loaded
+  // — which is this fixture — the two are the same list.
+  it("offers exactly the built-in themes when the organisation has none", () => {
     expect(menuItems().map((item) => item.dataset.themeId)).toEqual(
       THEMES.map((theme) => theme.id),
     );
@@ -407,6 +545,245 @@ describe("the theme dropdown shows each theme's colours", () => {
         .getElementById("slide-theme-toggle")
         .querySelector(".theme-swatch").dataset.slideTheme,
     ).toBe("sunset");
+  });
+});
+
+// A theme from the database is the one case the compiled stylesheet cannot
+// answer, so it costs a request. These pin the two things that keeps from
+// showing: a slide on a built-in theme must not wait for anything, and a slide
+// on a custom one must not paint the fallback colours first and then jump.
+describe("applyTheme with an organisation theme", () => {
+  const THEME = {
+    id: 7,
+    name: "Brand",
+    colors: { bg: "#101010", text: "#ffffff" },
+    fonts: {},
+  };
+
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-slide-theme");
+    document.documentElement.removeAttribute(THEME_PENDING_ATTRIBUTE);
+    document.documentElement.removeAttribute("style");
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.doUnmock("../../src/assets/slide-types/shared/orgThemeSource.js");
+    vi.resetModules();
+  });
+
+  async function withFetchedTheme(record) {
+    vi.doMock("../../src/assets/slide-types/shared/orgThemeSource.js", () => ({
+      fetchOrgTheme: async () => record,
+      fetchOrgThemes: async () => ({
+        mode: "additive",
+        defaultThemeId: null,
+        themes: record ? [record] : [],
+      }),
+      resetOrgThemes: () => {},
+    }));
+
+    return import("../../src/assets/slide-types/shared/slideTheme.js");
+  }
+
+  it("returns nothing at all for a built-in theme", async () => {
+    // Not a resolved promise — nothing to await, so nothing that could delay a
+    // slide that has all its colours compiled in already.
+    const { applyTheme: apply } = await withFetchedTheme(THEME);
+
+    expect(apply({ theme: "dark" })).toBeUndefined();
+    expect(document.documentElement.hasAttribute(THEME_PENDING_ATTRIBUTE)).toBe(
+      false,
+    );
+  });
+
+  it("marks the document while the theme is in flight, and clears it after", async () => {
+    const { applyTheme: apply } = await withFetchedTheme(THEME);
+
+    const pending = apply({ theme: "org-7" });
+
+    expect(document.documentElement.getAttribute("data-slide-theme")).toBe(
+      "org-7",
+    );
+    expect(document.documentElement.hasAttribute(THEME_PENDING_ATTRIBUTE)).toBe(
+      true,
+    );
+
+    await pending;
+
+    expect(document.documentElement.hasAttribute(THEME_PENDING_ATTRIBUTE)).toBe(
+      false,
+    );
+    expect(document.documentElement.style.getPropertyValue("--st-bg")).toBe(
+      "#101010",
+    );
+  });
+
+  it("stops waiting even when the theme cannot be fetched", async () => {
+    // The slide then paints on the :root fallback, which is a working slide.
+    // Leaving the document hidden would not be.
+    const { applyTheme: apply } = await withFetchedTheme(null);
+
+    await apply({ theme: "org-7" });
+
+    expect(document.documentElement.hasAttribute(THEME_PENDING_ATTRIBUTE)).toBe(
+      false,
+    );
+  });
+
+  it("still applies the text size for a custom theme", async () => {
+    const { applyTheme: apply } = await withFetchedTheme(THEME);
+
+    await apply({ theme: "org-7", textSize: "xl" });
+
+    expect(document.documentElement.style.getPropertyValue("--st-scale")).toBe(
+      "1.5",
+    );
+  });
+});
+
+// An organisation's own themes reach the picker through the same dropdown as
+// the built-ins, and the built-ins can be turned off entirely. What must not
+// change is how a row is drawn: the swatch resolves its colours through
+// `data-slide-theme` and a var(), so a custom theme needs no second code path
+// and no colour value enters the picker's JavaScript.
+describe("the theme picker with organisation themes", () => {
+  const ORG_THEMES = [
+    { id: 3, name: "Brand Light", position: 1, colors: {}, fonts: {} },
+    { id: 5, name: "Brand Dark", position: 2, colors: {}, fonts: {} },
+  ];
+
+  const menuItems = () => [
+    ...document.querySelectorAll("#slide-theme-menu .dropdown-item"),
+  ];
+
+  /** Load the form controls against a stubbed organisation-themes cache. */
+  async function withOrgThemes({ themes, mode }) {
+    vi.resetModules();
+    vi.doMock(
+      "../../src/assets/pages/content-engine/modules/utils/orgThemes.js",
+      () => ({
+        getOrgThemes: () => themes,
+        isOrgThemesOnly: () => mode === "only" && themes.length > 0,
+        resolveTheme: (value) => value,
+        initializeOrgThemes: async () => {},
+      }),
+    );
+
+    document.body.innerHTML = `<select id="slide-theme"></select>
+      <button id="slide-theme-toggle"></button>
+      <ul id="slide-theme-menu"></ul>
+      <select id="slide-text-size"></select>`;
+
+    return import(
+      "../../src/assets/pages/content-engine/modules/slideTypes/types/appearanceControls.js"
+    );
+  }
+
+  afterEach(() => {
+    vi.doUnmock(
+      "../../src/assets/pages/content-engine/modules/utils/orgThemes.js",
+    );
+    vi.resetModules();
+  });
+
+  it("lists the built-ins and then the organisation's, in additive mode", async () => {
+    const controls = await withOrgThemes({
+      themes: ORG_THEMES,
+      mode: "additive",
+    });
+    controls.populateAppearanceControls({ theme: "dark" });
+
+    expect(menuItems().map((item) => item.dataset.themeId)).toEqual([
+      ...THEMES.map((theme) => theme.id),
+      "org-3",
+      "org-5",
+    ]);
+  });
+
+  it("lists only the organisation's when it has turned the built-ins off", async () => {
+    const controls = await withOrgThemes({ themes: ORG_THEMES, mode: "only" });
+    controls.populateAppearanceControls({ theme: "dark" });
+
+    expect(menuItems().map((item) => item.dataset.themeId)).toEqual([
+      "org-3",
+      "org-5",
+    ]);
+  });
+
+  it("keeps the built-ins when only-mode is set but no themes exist", async () => {
+    // Otherwise the picker would be empty, which is worse than showing themes
+    // the organisation has said it does not want.
+    const controls = await withOrgThemes({ themes: [], mode: "only" });
+    controls.populateAppearanceControls({ theme: "dark" });
+
+    expect(menuItems()).toHaveLength(THEMES.length);
+  });
+
+  it("shows the organisation's own name for its themes", async () => {
+    // The organisation named it, so there is nothing to translate.
+    const controls = await withOrgThemes({ themes: ORG_THEMES, mode: "only" });
+    controls.populateAppearanceControls({});
+
+    expect(menuItems()[0].textContent).toContain("Brand Light");
+  });
+
+  it("draws a custom theme's swatch the same way, with no colour value in it", async () => {
+    const controls = await withOrgThemes({ themes: ORG_THEMES, mode: "only" });
+    controls.populateAppearanceControls({});
+
+    for (const item of menuItems()) {
+      const swatch = item.querySelector(".theme-swatch");
+
+      expect(swatch.dataset.slideTheme).toBe(item.dataset.themeId);
+      expect(swatch.children).toHaveLength(6);
+      for (const chip of swatch.children) {
+        expect(chip.style.backgroundImage).toMatch(
+          /^linear-gradient\(var\(--st-[\w-]+\), var\(--st-[\w-]+\)\)$/,
+        );
+      }
+    }
+  });
+
+  it("saves a picked organisation theme as its prefixed id", async () => {
+    const controls = await withOrgThemes({
+      themes: ORG_THEMES,
+      mode: "additive",
+    });
+    controls.populateAppearanceControls({});
+
+    menuItems()
+      .find((item) => item.dataset.themeId === "org-5")
+      .click();
+
+    expect(controls.extractAppearanceConfig().theme).toBe("org-5");
+  });
+
+  it("opens on a theme it can actually offer when the spec default is hidden", async () => {
+    // Every spec declares a built-in name. Under only-mode that name is not on
+    // the list, and a form showing a value it cannot save would save it anyway
+    // — extractAppearanceConfig reads the select back on save.
+    const controls = await withOrgThemes({ themes: ORG_THEMES, mode: "only" });
+    controls.populateAppearanceControls(
+      {},
+      { spec: { theme: { default: "dark" } } },
+    );
+
+    expect(document.getElementById("slide-theme").value).toBe("org-3");
+  });
+
+  it("moves a slide off a theme that no longer exists", async () => {
+    // A theme since deleted is not on the list, and the form is what
+    // extractAppearanceConfig reads back on save — so leaving it showing a dead
+    // id would save the dead id again. It opens on the first theme it can
+    // actually offer instead.
+    const controls = await withOrgThemes({ themes: ORG_THEMES, mode: "only" });
+    controls.populateAppearanceControls({ theme: "org-99" });
+
+    expect(document.getElementById("slide-theme").value).toBe("org-3");
+    expect(document.getElementById("slide-theme-toggle").textContent).toContain(
+      "Brand Light",
+    );
   });
 });
 

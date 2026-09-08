@@ -1,0 +1,109 @@
+{{! Organisation-level ("Global Settings") slide themes. Like fonts and colours,
+    themes are organisation-wide — every endpoint is scoped by organisation_id
+    alone — so this page has no suborg-settings variant and the body stays inline
+    rather than in a shared partial.
+
+    The colour swatches and the preview are painted entirely by CSS: the markup
+    carries `data-slide-theme`, which is what the per-theme blocks in
+    slide-types/shared/_slideTheme.scss key on, and manage-themes.js injects a
+    matching block per organisation theme. No colour value is written into the
+    markup here. }}
+{{#> base/containers/html-container title="Manage Organisation Themes" script-src="/src/assets/pages/manage-organisation-themes/main.js" }}
+    {{> base/navbar/navbar_global_settings }}
+    {{#> base/containers/main-container }}
+        <section class="p-5 d-flex flex-column h-100">
+            <h1 class="mb-4">{{t "Manage Organisation Themes"}}</h1>
+            <p>
+                {{t "A theme is the set of colours and fonts a slide type is drawn with. Themes you define here can be used by everyone in the organisation, on every slide type."}}
+            </p>
+
+            <div id="admin-required-message" class="alert alert-warning d-none" role="alert">
+                {{t "You must be an organization admin to view or modify themes."}}
+            </div>
+
+            <div class="d-flex flex-column flex-md-row gap-5 flex-grow-1 org-themes-container">
+                <div class="w-100 d-flex flex-column gap-2">
+                    <div class="d-flex justify-content-between align-items-center p-2">
+                        <h3 class="m-0 text-secondary">{{t "Themes"}}</h3>
+                        <button type="button" class="btn btn-primary" id="add-theme-btn">
+                            <span class="material-symbols-outlined align-middle">add</span>
+                            <span class="align-middle">{{t "Add Theme"}}</span>
+                        </button>
+                    </div>
+                    <div class="card shadow-xl rounded-4 border-0 p-2 d-flex flex-column flex-grow-1">
+                        <div class="text-center py-4 d-none" id="loading-spinner-themes">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">{{t "Loading..."}}</span>
+                            </div>
+                        </div>
+                        <div class="overflow-auto flex-grow-1 table-content-container">
+                            <table class="table table-hover mb-0">
+                                <thead class="sticky-top bg-white">
+                                    <tr>
+                                        <th class="fw-semibold w-1"><span class="visually-hidden">{{t "Reorder"}}</span>
+                                        </th>
+                                        <th class="fw-semibold">{{t "Name"}}</th>
+                                        <th class="fw-semibold">{{t "Colours"}}</th>
+                                        <th class="fw-semibold">{{t "Fonts"}}</th>
+                                        <th class="fw-semibold">{{t "Actions"}}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="themes-table-body">
+                                    <!-- Themes are populated here by manage-themes.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="no-themes-message" class="alert alert-info d-none mb-0">
+                            {{t "No themes yet. Add one to get started."}}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-100 d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center p-2">
+                        <h3 class="m-0 text-secondary">{{t "Which themes may be used"}}</h3>
+                    </div>
+                    <div class="card shadow-xl rounded-4 border-0 p-3 d-flex flex-column gap-3">
+                        <div id="theme-mode-loading" class="text-center py-3">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">{{t "Loading..."}}</span>
+                            </div>
+                        </div>
+                        <form id="theme-mode-form" class="d-none d-flex flex-column gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="theme-mode" id="theme-mode-additive"
+                                    value="additive">
+                                <label class="form-check-label" for="theme-mode-additive">
+                                    {{t "Built-in themes and your own"}}
+                                    <span class="d-block form-text mt-0">
+                                        {{t "Everyone can choose from the themes OpenStream ships as well as the ones you define here."}}
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="theme-mode" id="theme-mode-only"
+                                    value="only">
+                                <label class="form-check-label" for="theme-mode-only">
+                                    {{t "Only your own themes"}}
+                                    <span class="d-block form-text mt-0">
+                                        {{t "The built-in themes are hidden. Slides already using one are redrawn with the theme selected below, so existing content follows your branding too."}}
+                                    </span>
+                                </label>
+                            </div>
+                            <div>
+                                {{> base/form/label for="default-theme-select" text="Theme to fall back to"}}
+                                <select id="default-theme-select" class="form-select border-gray"></select>
+                                <div class="form-text">
+                                    {{t "Used for slides that were saved with a built-in theme. Leave unset to use the first theme in the list."}}
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{> pages/manage-organisation-themes/modals/theme-modal }}
+        {{> pages/manage-organisation-themes/modals/delete-theme-modal }}
+    {{/base/containers/main-container}}
+{{/base/containers/html-container}}

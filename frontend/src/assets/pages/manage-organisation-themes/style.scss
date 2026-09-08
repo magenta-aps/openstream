@@ -1,0 +1,149 @@
+@use "../../scss/colors" as *;
+
+.org-themes-container {
+  height: 34rem;
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+.table tbody tr:last-of-type {
+  border-color: transparent;
+}
+
+.table-content-container {
+  /* Same flexbox workaround as the fonts page: overflow-scroll does not take
+  effect on a flex-grow child unless it also has some height set. */
+  height: 10px;
+}
+
+.drag-handle {
+  cursor: grab;
+  color: $secondary;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+// ---------------------------------------------------------------------------
+// The role rows in the theme modal
+// ---------------------------------------------------------------------------
+
+.theme-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.5rem 1.5rem;
+}
+
+.theme-role-group {
+  margin: 1rem 0 0.5rem;
+  color: $secondary;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.theme-role-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theme-role-label {
+  display: flex;
+  flex: 0 0 11rem;
+  flex-direction: column;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+// What the colour has to contrast with. Kept on the row rather than in one
+// paragraph at the top, because it is only useful at the moment you are
+// choosing that particular colour.
+.theme-role-hint {
+  color: $darker-gray;
+  font-size: 0.75rem;
+}
+
+.theme-role-swatch {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid $light-gray;
+  border-radius: 6px;
+}
+
+.theme-role-hex {
+  flex: 1 1 auto;
+  min-width: 6rem;
+  text-transform: uppercase;
+}
+
+.theme-role-row select {
+  flex: 1 1 auto;
+  min-width: 8rem;
+}
+
+// ---------------------------------------------------------------------------
+// The preview
+// ---------------------------------------------------------------------------
+//
+// Every colour below is a `var(--st-*)` and none is written here, exactly as in
+// a slide-type stylesheet. manage-themes.js sets those properties inline on
+// #theme-preview from the colours currently in the form, so this is the real
+// theme being previewed and not an approximation of it.
+
+.theme-preview {
+  border: 1px solid $light-gray;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--st-bg);
+  color: var(--st-text);
+}
+
+.theme-preview-header {
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  background-color: var(--st-header-bg);
+  color: var(--st-header-text);
+  border-bottom: 2px solid var(--st-border);
+}
+
+.theme-preview-section {
+  padding: 0.25rem 0.75rem;
+  font-weight: 600;
+  background-color: var(--st-section-bg);
+  color: var(--st-section-text);
+}
+
+.theme-preview-body {
+  padding: 0.75rem;
+  background-color: var(--st-surface-alt);
+}
+
+.theme-preview-title {
+  font-weight: 700;
+  color: var(--st-text);
+}
+
+.theme-preview-meta {
+  font-size: 0.875rem;
+  color: var(--st-text-muted);
+}
+
+.theme-preview-accent {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  background-color: var(--st-accent);
+  color: var(--st-accent-text);
+}

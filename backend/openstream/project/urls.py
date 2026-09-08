@@ -14,6 +14,7 @@ from app.views.assets import (
     CategoryAPIView,
     CustomColorAPIView,
     CustomFontAPIView,
+    OrganisationThemeAPIView,
     RegisteredSlideTypesAPIView,
     TagDetailAPIView,
     TagListAPIView,
@@ -139,6 +140,16 @@ urlpatterns = [
     ),
     path("api/fonts/", CustomFontAPIView.as_view(), name="fonts_list_create"),
     path("api/fonts/<int:pk>/", CustomFontAPIView.as_view(), name="font_detail_crud"),
+    path(
+        "api/slide-themes/",
+        OrganisationThemeAPIView.as_view(),
+        name="slide_themes_list_create",
+    ),
+    path(
+        "api/slide-themes/<int:pk>/",
+        OrganisationThemeAPIView.as_view(),
+        name="slide_theme_detail_crud",
+    ),
     path(
         "api/text-formatting-settings/",
         TextFormattingSettingsAPIView.as_view(),

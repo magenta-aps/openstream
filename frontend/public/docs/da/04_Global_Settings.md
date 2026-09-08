@@ -3,6 +3,7 @@
 Som organisationsadministrator kan du tilgå siden "Globale indstillinger" for at konfigurere organisationens fælles udseende og ressourcer. Her kan du:
 
 * Angive standardfarver og skrifttyper, der anvendes ved oprettelse af indhold.
+* Oprette organisationens egne temaer til slidetyper.
 * Oprette og vedligeholde kategorier og tags, der kan anvendes af hele organisationen.
 * Oprette og vedligeholde globale skabeloner, som underorganisationer kan bruge.
 * Administrere globale mediefiler, fx logoer.
@@ -16,6 +17,7 @@ For at tilgå globale indstillinger, tryk på knappen "Globale Indstillinger" ve
 Efter at have trykket på knappen, vil du se en ny navigationsmenu med mulighederne:
 
 * Skrifttyper og farver
+* Temaer
 * Kategorier og tags
 * Skabeloner
 * Mediefiler
@@ -45,6 +47,30 @@ Tabellen med de eksiterende farver giver en oversigt over organisationens farver
 
 Hver farve kan enten have typen 'Primær' eller  'Sekundær'. Dette kan hjælpe brugerne i organisationen med at benytte farverne til de rigtige formål.
 Farver kan redigeres eller slettes via handlingsknapperne *(Blyant ikonet)*.
+
+## Temaer
+
+Et **tema** er det sæt af farver og skrifttyper, som en slidetype tegnes med — sidens baggrund, sidehovedet, rækkerne, accenten og teksten på hver af dem. OpenStream leveres med en række temaer, og på siden **Temaer** kan en organisationsadministrator oprette organisationens egne, så slidetyper kan tegnes i jeres egne farver og skrifttyper i stedet for det indbyggede tema, der lignede mest. Et tema oprettet her er tilgængeligt for alle i organisationen på alle slidetyper, der bruger et tema.
+
+### Oprettelse af et tema
+Tryk på **Tilføj tema**, giv temaet et navn og angiv hver farve. Klik på en farve for at vælge fra organisationens egen palet *(de samme farver, som du administrerer under [Skrifttyper og farver](#04_Global_Settings#41-skrifttyper-og-farver))*, eller indtast en hex-værdi for en farve, der endnu ikke findes i paletten. Alle farver skal angives — et tema er et helt udseende og ikke et sæt justeringer af et eksisterende — og forhåndsvisningen øverst i vinduet viser cirka, hvordan et slide kommer til at se ud, mens du ændrer dem.
+
+Eksisterende temaer kan omarrangeres via drag-and-drop, hvilket ændrer den rækkefølge, de vises i inde i editoren, og de kan redigeres eller slettes via handlingsknapperne.
+
+**Bemærk** - Sletning af et tema ændrer ikke de slides, der bruger det. De falder tilbage til det indbyggede tema, indtil nogen åbner dem og vælger et nyt.
+
+### Skrifttyper til hver slags tekst
+Under **Skrifttyper** i temavinduet kan du vælge en af organisationens uploadede skrifttyper til hver slags tekst: den almindelige tekst, dæmpet tekst, sidehovedtekst, sektionstekst og accenttekst. Alt, der står som standard, bruger temaets **standardskrifttype**, og et tema uden standardskrifttype bruger OpenStreams egen.
+
+Det er nyttigt, når jeres organisation bruger skrifttyper med prædefinerede indstillinger, såsom en separat fed eller kursiv fil *(se [Brugerdefinerede Skrifttyper](#04_Global_Settings#411-brugerdefinerede-skrifttyper))*. Da hver af dem uploades som sin egen skrifttype, er valg pr. slags tekst måden, et tema for eksempel får en fed overskrift over en almindelig brødtekst.
+
+### Hvilke temaer må bruges
+Kortet til højre bestemmer, hvad alle i organisationen kan vælge imellem:
+
+- **Indbyggede temaer og jeres egne** *(standard)* — alle kan vælge mellem de temaer, OpenStream leveres med, og dem I har oprettet.
+- **Kun jeres egne temaer** — de indbyggede temaer skjules. Slides, der allerede var gemt med et indbygget tema, tegnes med temaet valgt under **Tema der faldes tilbage til**, så eksisterende indhold også følger jeres branding. Lad feltet stå tomt for at bruge det første tema på listen.
+
+**OBS:** Valget **Kun jeres egne temaer** ændrer, hvordan eksisterende indhold ser ud på skærmene, så snart det er gemt. Skifter I tilbage, vender hvert slide tilbage til det tema, det stadig har gemt.
 
 ## Kategorier og tags
 

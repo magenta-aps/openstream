@@ -23,6 +23,7 @@ from app.models import (
     Document,
     CustomColor,
     CustomFont,
+    OrganisationTheme,
     SlideshowPlayerAPIKey,
     OrganisationAPIAccess,
     RegisteredSlideTypes,
@@ -303,6 +304,14 @@ class CustomColorAdmin(admin.ModelAdmin):
     list_filter = ("organisation", "type")
     search_fields = ("name", "hex_value", "organisation__name")
     ordering = ("organisation", "type", "name")
+
+
+@admin.register(OrganisationTheme)
+class OrganisationThemeAdmin(admin.ModelAdmin):
+    list_display = ("name", "organisation", "position")
+    list_filter = ("organisation",)
+    search_fields = ("name", "organisation__name")
+    ordering = ("organisation", "position", "name")
 
 
 @admin.register(CustomFont)
