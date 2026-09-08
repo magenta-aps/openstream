@@ -80,7 +80,14 @@ An example of a dynamic content element can be seen below. This shows our News T
 ![Newssticker](/docs/docs_images/en/edit_content_newssticker_en.png) 
 
 ### Integrated Website Element
-With the Integrated Website element *(the globe icon)*, an element with an integrated website can be inserted. This element is for displaying a desired website on a slide, which could for example be your own website.
+With the Integrated Website element *(the globe icon)*, an element with an integrated website can be inserted. This element is for displaying a desired website on a slide, which could for example be your own website. Note that this element is only rendered in the OpenStream desktop app — in the editor, in previews and on screens running an ordinary browser it only shows a placeholder. If the website needs to be visible everywhere, use the **Iframe** element below instead.
+
+### Iframe Element
+The Iframe element *(the window icon)* also embeds a website on the slide, but does so using the browser's own iframe. This means the website is shown everywhere: in the editor, in previews and on every screen — whether it runs the desktop app or a browser.
+
+Once the element has been added, enter the address of the website in the **Website URL** field in the element panel and click **Update**. If you type the address without `https://`, it is added automatically. Only ordinary websites *(http and https)* can be embedded, and for security reasons the OpenStream site itself cannot be embedded within itself. Clearing the field removes the website again, and the element shows a placeholder.
+
+**Note:** Some websites do not allow themselves to be embedded in other pages *(e.g. Google and Facebook)*. Such a website will stay blank in the element. If that happens, you can switch the element to **Embed Website** via **Change Element Type** in the element settings — the address is carried over when you switch between the two element types.
 
 ### Shape Element
 It is possible to insert a form using the form element. This can be anything from a square, triangle or round element to hearts, arrows or stars. The type of shape can be selected at the "Change Shape" button, and its outline, color and size can be edited at the element panel.

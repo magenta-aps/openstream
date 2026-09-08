@@ -1773,8 +1773,25 @@ $grid-overlay-z: 900;
 
 /* iFrame / embed websites optimization */
 .slide-element.iframe,
+.slide-element.iframe-embed,
 .slide-element.embed-website {
   will-change: width, height;
+}
+
+/* Empty state for an iframe element that has no URL yet */
+.iframe-embed-placeholder {
+  gap: 0.5rem;
+  border: 2px dashed rgba($black, 0.25);
+  background-color: rgba($black, 0.03);
+  color: rgba($black, 0.55);
+
+  .material-symbols-outlined {
+    font-size: 4rem;
+  }
+
+  .iframe-embed-placeholder-text {
+    font-size: 1.5rem;
+  }
 }
 
 /* Custom color palette popup */

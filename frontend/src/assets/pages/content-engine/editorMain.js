@@ -37,6 +37,7 @@ import "./modules/elements/registerElementRenderers.js";
 import { initEmbedWebsite } from "./modules/elements/embedWebsiteElement.js";
 import { initHtmlElement } from "./modules/elements/htmlElement.js";
 import { addIframe } from "./modules/elements/iframeElement.js";
+import { initIframeEmbedElement } from "./modules/elements/iframeEmbedElement.js";
 import { initIframe } from "./modules/slideTypes/frontendSlideTypeModal.js";
 import { initImageElement } from "./modules/elements/imageElement.js";
 import { initShape } from "./modules/elements/shapeElement.js";
@@ -109,6 +110,7 @@ const initCommonEditorFeatures = () => {
   initVirtualPreviewResolution();
   initContextMenu();
   initIframe();
+  initIframeEmbedElement();
   initMediaAlignment();
   initMuteButtons();
   initShape();

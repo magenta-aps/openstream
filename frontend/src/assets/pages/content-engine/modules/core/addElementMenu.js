@@ -15,6 +15,7 @@ import { handleAddMask } from "../elements/maskElement.js";
 import { handleAddBox } from "../elements/boxElement.js";
 import { handleAddHtml } from "../elements/htmlElement.js";
 import { handleAddEmbedWebsite } from "../elements/embedWebsiteElement.js";
+import { handleAddIframeEmbed } from "../elements/iframeEmbedElement.js";
 import { handleAddDynamicElement } from "../slideTypes/frontendSlideTypeModal.js";
 import { handleAddQRCode } from "../elements/qrcodeElement.js";
 
@@ -30,6 +31,7 @@ const ADD_HANDLERS = {
   box: handleAddBox,
   html: handleAddHtml,
   "embed-website": handleAddEmbedWebsite,
+  "iframe-embed": handleAddIframeEmbed,
   "dynamic-element": handleAddDynamicElement,
   qrcode: handleAddQRCode,
   placeholder: addPlaceholderToSlide,
