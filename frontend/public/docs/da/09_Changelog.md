@@ -1,7 +1,6 @@
 # Ændringslog
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
-<!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
 ## [v. 7.13.2] - 10-09-2026
 - **Samtidig redigering i realtid:** Du kan nu redigere en slide sammen med dine kolleger på samme tid. Du kan se, hvem der ellers er i editoren, og et element, som en anden er i gang med at redigere, bliver låst, så jeres ændringer ikke støder sammen. En bjælke for forbindelsesstatus fortæller dig, hvis du mister eller genvinder din forbindelse, og fortryd/gentag tager højde for andres ændringer. Læs mere om [samtidig redigering](#07_Edit_Content#712-samtidig-redigering).
 
@@ -30,6 +29,8 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 - **Underorganisationsindstillinger:** Hver underorganisation har nu sit eget **Underorganisationsindstillinger**-område, som tilgås fra organisationsoverblikket. Herfra kan underorganisations- og organisationsadministratorer administrere underorganisationens egne skabeloner, kategorier og tags samt mediefiler ét sted med en fælles navigation mellem de tre sider.
 
 - **Separate kategorier og tags pr. område og pr. underorganisation:** Kategorier og tags holdes nu adskilt for **Slideshows**, **Skabeloner** og **Medier**, hver på sin egen fane, så hvert område har sit eget ordforråd. Ud over organisationens fælles kategorier og tags kan hver underorganisation definere sine egne. Kategorier og tags på organisationsniveau vises stadig til reference.
+
+- **Sprog og brugerindstillinger:** I brugermenuen placeret øverst til højre i navigationen *(ikke synlig fra dokumentationens navigation)*, finder du nu indstillinger til sproget i OpenStream. Dit valgte sprog vil blive husket til næste gang du logger ind, og standard sproget er sat til engelsk. I brugermenuen er det også muligt at finde et link til brugerindstillingerne. **OBS:** Dette link vil kun være synligt, hvis din organisation er sat op af os i OpenStream teamet til at tillade brugerindstillinger. Da nogle organisationer benytter en IdP *(identitetsudbyder)* til login i OpenStream, vil ændring af mail, password og navn ikke være muligt, og derfor vil linket til brugerindstillinger ikke være synligt. Læs mere om [Bruger menuen og sprog](#08_User_Menu). 
 
 - **Diverse rettelser:** En række stabilitetsforbedringer og fejlrettelser, primært omkring samtidig redigering og lagring.
 
