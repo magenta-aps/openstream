@@ -59,8 +59,27 @@ const TEXT_SIZE_LABELS = {
 };
 
 const THEME_SELECT_ID = "slide-theme";
+const THEME_TOGGLE_ID = "slide-theme-toggle";
+const THEME_MENU_ID = "slide-theme-menu";
 const TEXT_SIZE_SELECT_ID = "slide-text-size";
 const TEXT_COLOR_BUTTON_ID = "slide-text-color";
+
+// The roles a swatch shows, in the order the chips are drawn. Six of the
+// fourteen: enough that two themes are told apart at a glance, few enough that
+// the row still fits beside a label in a dropdown.
+//
+// `bg` leads, as its own chip rather than as a wash behind the others — painted
+// behind them it took the contrast out of every colour in the row. `surface` is
+// left out instead: most themes set it to the same value as `bg`, so it would
+// spend a chip repeating the one beside it.
+const SWATCH_ROLES = [
+  "bg",
+  "header-bg",
+  "section-bg",
+  "surface-alt",
+  "accent",
+  "text",
+];
 
 /**
  * Fill a <select> with one <option> per entry. Falls back to the raw id when a
@@ -79,6 +98,105 @@ function fillSelect(select, entries, labels, selected) {
     option.selected = id === selected;
     select.appendChild(option);
   }
+}
+
+/**
+ * The colour squares for one theme.
+ *
+ * The element carries `data-slide-theme`, which is what the per-theme blocks in
+ * _slideTheme.scss key on, so the chips inside resolve `var(--st-…)` to that
+ * theme's roles and not to whatever theme the document is otherwise showing.
+ * No colour value is read or written here; the stylesheet stays the only place
+ * a theme's palette is written down.
+ *
+ * @param {string} themeId
+ * @returns {HTMLElement}
+ */
+function createThemeSwatch(themeId) {
+  const swatch = document.createElement("span");
+  swatch.className = "theme-swatch";
+  swatch.dataset.slideTheme = themeId;
+  swatch.setAttribute("aria-hidden", "true");
+
+  for (const role of SWATCH_ROLES) {
+    const chip = document.createElement("span");
+    chip.className = "theme-swatch-chip";
+    // Layered over the chip's own `--st-bg` (see theme-select.scss) rather than
+    // set as its background-colour: several roles are translucent, and one of
+    // those has to composite against the theme's page colour to come out the
+    // shade it is on a slide.
+    chip.style.backgroundImage = `linear-gradient(var(--st-${role}), var(--st-${role}))`;
+    swatch.appendChild(chip);
+  }
+
+  return swatch;
+}
+
+/** A swatch followed by the theme's name, for the toggle and for a menu row. */
+function fillWithTheme(element, themeId) {
+  element.replaceChildren(createThemeSwatch(themeId));
+
+  const label = document.createElement("span");
+  label.className = "text-truncate";
+  label.textContent = THEME_LABELS[themeId]?.() ?? themeId;
+  element.appendChild(label);
+}
+
+/**
+ * Build the visible half of the theme control: a dropdown listing every theme
+ * with its own colours, since a native <option> cannot render any.
+ *
+ * The hidden <select> filled by fillSelect() stays the value — this only shows
+ * it and writes back to it — so extractAppearanceConfig, and the tests that
+ * render the select on its own, are unaffected. A form that has no dropdown
+ * markup (the plain-select forms, and those tests) simply gets nothing here.
+ *
+ * @param {HTMLSelectElement|null} select
+ */
+function renderThemeDropdown(select) {
+  const toggle = document.getElementById(THEME_TOGGLE_ID);
+  const menu = document.getElementById(THEME_MENU_ID);
+  if (!select || !toggle || !menu) return;
+
+  const showSelected = () => {
+    fillWithTheme(toggle, select.value);
+
+    for (const item of menu.querySelectorAll(".dropdown-item")) {
+      const isSelected = item.dataset.themeId === select.value;
+      item.classList.toggle("active", isSelected);
+      if (isSelected) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
+  };
+
+  menu.replaceChildren();
+
+  for (const { id } of THEMES) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "dropdown-item";
+    item.dataset.themeId = id;
+    fillWithTheme(item, id);
+
+    const row = document.createElement("li");
+    row.appendChild(item);
+    menu.appendChild(row);
+  }
+
+  // Assigned rather than added: the form markup is rebuilt every time a slide
+  // type's form opens, but populate can be called twice against the same DOM,
+  // and an assignment cannot stack up duplicate handlers.
+  menu.onclick = (event) => {
+    const item = event.target.closest(".dropdown-item");
+    if (!item) return;
+
+    select.value = item.dataset.themeId;
+    showSelected();
+    // For a form that previews the theme it is set to; nothing listens today.
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  showSelected();
 }
 
 /**
@@ -103,12 +221,15 @@ export function populateAppearanceControls(
   config = {},
   { spec = appearanceSpec } = {},
 ) {
+  const themeSelect = document.getElementById(THEME_SELECT_ID);
+
   fillSelect(
-    document.getElementById(THEME_SELECT_ID),
+    themeSelect,
     THEMES,
     THEME_LABELS,
     config.theme ?? spec.theme?.default ?? DEFAULT_THEME,
   );
+  renderThemeDropdown(themeSelect);
 
   fillSelect(
     document.getElementById(TEXT_SIZE_SELECT_ID),

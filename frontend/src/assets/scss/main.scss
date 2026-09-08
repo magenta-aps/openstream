@@ -34,6 +34,9 @@
 // stylesheets; the editor needs them so a form can preview the theme a slide is
 // set to (see the clock form's preview).
 @use "../slide-types/shared/slideTheme";
+// The theme selector in the slide-type forms, which renders those tokens as
+// colour swatches.
+@use "theme-select";
 @use "navbar";
 @use "main-container";
 @use "sidebar";

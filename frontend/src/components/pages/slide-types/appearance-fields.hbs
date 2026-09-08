@@ -1,17 +1,33 @@
 {{!--
     Shared appearance fields for slide-type forms: theme and text size.
 
-    Both selects are left empty on purpose — appearanceControls.js fills them
-    from THEMES and TEXT_SIZES in slide-types/shared/slideTheme.js, so the list
-    of themes a slide can be set to exists in exactly one place and a new theme
-    needs no edit here.
+    The theme control is a dropdown rather than a plain <select> so every theme
+    can be listed with its own colours (a native <option> cannot render them).
+    The <select> is still here, hidden: it holds the value, so
+    extractAppearanceConfig() and every form that saves one keep reading the
+    same field they always did, and the visible control is only a skin over it.
+
+    Both the select and the menu are left empty on purpose —
+    appearanceControls.js fills them from THEMES and TEXT_SIZES in
+    slide-types/shared/slideTheme.js, so the list of themes a slide can be set
+    to exists in exactly one place and a new theme needs no edit here.
 
     Pass hide-text-size=true for a slide that sizes its own text.
 --}}
 
 <div class="mb-4">
-    <label for="slide-theme" class="form-label mb-1">{{t "Theme"}}:</label>
-    <select id="slide-theme" class="form-select border-gray"></select>
+    <label id="slide-theme-label" for="slide-theme-toggle" class="form-label mb-1">{{t "Theme"}}:</label>
+
+    <select id="slide-theme" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
+
+    <div class="dropdown theme-select">
+        <button type="button" id="slide-theme-toggle" class="form-select border-gray text-start theme-select-toggle"
+            data-bs-toggle="dropdown" aria-expanded="false"
+            aria-labelledby="slide-theme-label slide-theme-toggle"></button>
+        <ul id="slide-theme-menu" class="dropdown-menu w-100 theme-select-menu" aria-labelledby="slide-theme-toggle">
+        </ul>
+    </div>
+
     <div class="form-text">
         {{t "Colours for this slide. Themes are shared by every slide type, so the same theme looks consistent across a slideshow."}}
     </div>

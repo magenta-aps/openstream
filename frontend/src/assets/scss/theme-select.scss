@@ -1,0 +1,50 @@
+// The slide-type theme selector: a dropdown that shows each theme's colours.
+//
+// Nothing here knows a colour value. A swatch carries `data-slide-theme`, so
+// the per-theme blocks in slide-types/shared/_slideTheme.scss set that theme's
+// `--st-*` roles on it, and each chip inside reads the one role it stands for
+// (appearanceControls.js writes that as an inline `var(--st-…)`). Adding a
+// theme to $themes therefore gives it a swatch for free.
+
+.theme-select-toggle,
+.theme-select-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// The toggle is a <button> wearing .form-select, which reserves room on the
+// right for the caret background-image; without this the label can run under it.
+.theme-select-toggle {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.theme-select-menu {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+// The frame holds no colour of its own: the theme's page colour is the first
+// chip in the row, so painting it behind the rest as well only flattened the
+// contrast between them.
+.theme-swatch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+// Two layers. The theme's page colour is the base, and the role this chip
+// stands for is a flat gradient over it (appearanceControls.js writes that),
+// so a translucent role — surface-alt is an rgba in several themes — comes out
+// the shade it is on a slide instead of over the form behind the dropdown.
+//
+// The ring is a neutral grey rather than a black or white one: it has to keep a
+// white chip visible on a white theme and a black chip on a black one.
+.theme-swatch-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--st-bg);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}

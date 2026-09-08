@@ -17,7 +17,10 @@ import {
   themeInk,
 } from "../../src/assets/slide-types/shared/slideTheme.js";
 import { NewstickerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newstickerSlideType.js";
-import { populateAppearanceControls } from "../../src/assets/pages/content-engine/modules/slideTypes/types/appearanceControls.js";
+import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "../../src/assets/pages/content-engine/modules/slideTypes/types/appearanceControls.js";
 import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
 
 // The theme system has one list of themes and one list of size steps, but they
@@ -336,6 +339,74 @@ describe("the theme a new slide opens on", () => {
     expect(document.getElementById("slide-theme").value).toBe(
       specs.appearanceSpec.theme.default,
     );
+  });
+});
+
+// A native <option> cannot render a colour, so the visible theme control is a
+// dropdown that lists every theme beside its own swatch. The <select> stays the
+// value — these check that the two halves agree, in both directions.
+describe("the theme dropdown shows each theme's colours", () => {
+  const menuItems = () => [
+    ...document.querySelectorAll("#slide-theme-menu .dropdown-item"),
+  ];
+
+  beforeEach(() => {
+    document.body.innerHTML = `<select id="slide-theme"></select>
+      <button id="slide-theme-toggle"></button>
+      <ul id="slide-theme-menu"></ul>
+      <select id="slide-text-size"></select>`;
+
+    populateAppearanceControls({ theme: "midnight" });
+  });
+
+  it("offers exactly the themes the select does", () => {
+    expect(menuItems().map((item) => item.dataset.themeId)).toEqual(
+      THEMES.map((theme) => theme.id),
+    );
+  });
+
+  // The swatch reads its colours from CSS through `data-slide-theme`, so this
+  // attribute is the whole mechanism: without it every row would paint the
+  // fallback theme and all thirteen would look identical.
+  it("tags each swatch with its own theme, and never a colour value", () => {
+    for (const item of menuItems()) {
+      const swatch = item.querySelector(".theme-swatch");
+
+      expect(swatch.dataset.slideTheme).toBe(item.dataset.themeId);
+      expect(swatch.children).toHaveLength(6);
+      for (const chip of swatch.children) {
+        expect(chip.style.backgroundImage).toMatch(
+          /^linear-gradient\(var\(--st-[\w-]+\), var\(--st-[\w-]+\)\)$/,
+        );
+      }
+    }
+  });
+
+  it("opens showing the theme the select holds", () => {
+    const toggle = document.getElementById("slide-theme-toggle");
+
+    expect(toggle.querySelector(".theme-swatch").dataset.slideTheme).toBe(
+      "midnight",
+    );
+    expect(
+      menuItems().filter((item) => item.classList.contains("active")),
+    ).toHaveLength(1);
+  });
+
+  // The dropdown is only a skin: picking a theme has to land in the select,
+  // because that is the field extractAppearanceConfig saves.
+  it("writes a picked theme back to the select", () => {
+    menuItems()
+      .find((item) => item.dataset.themeId === "sunset")
+      .click();
+
+    expect(document.getElementById("slide-theme").value).toBe("sunset");
+    expect(extractAppearanceConfig().theme).toBe("sunset");
+    expect(
+      document
+        .getElementById("slide-theme-toggle")
+        .querySelector(".theme-swatch").dataset.slideTheme,
+    ).toBe("sunset");
   });
 });
 
