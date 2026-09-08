@@ -105,11 +105,58 @@ export function isTransparentColor(value) {
   return v === "transparent" || v === "#00000000" || v === "#0000";
 }
 
+/**
+ * Mark one palette entry as the colour currently in force.
+ *
+ * Bootstrap's `.active` carries the highlight, but the muted details line and
+ * the swatch border are both set inline above against a white row, so they are
+ * lightened here to stay legible once the row is filled. The check is what
+ * makes it read as "this is the current one" rather than as a hover.
+ */
+function markSelected(item, detailsSpan, swatch) {
+  item.classList.add("active");
+  item.setAttribute("aria-current", "true");
+
+  detailsSpan.style.color = "rgba(255, 255, 255, 0.75)";
+  swatch.style.border = "1px solid rgba(255, 255, 255, 0.65)";
+
+  const check = document.createElement("i");
+  check.className = "material-symbols-outlined ms-2";
+  check.style.flexShrink = "0";
+  check.textContent = "check";
+  item.appendChild(check);
+}
+
+/** Compare two colour values ignoring case and the #RGB/#RRGGBB spelling. */
+function sameColor(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+
+  const expand = (value) => {
+    const v = value.trim().toLowerCase();
+    const short = v.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/);
+    return short
+      ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
+      : v;
+  };
+
+  return expand(a) === expand(b);
+}
+
+/**
+ * @param {HTMLElement} button
+ * @param {(color: string|null) => void} callback
+ * @param {Object} [options]
+ * @param {string} [options.selected] The colour in force, highlighted and
+ *   scrolled to when the palette opens. Without it the palette opens showing
+ *   nothing as current, which is what every caller did before.
+ */
 export function showColorPalette(button, callback, options = {}) {
   // Remove any existing palettes first
   document
     .querySelectorAll(".custom-color-palette.popover")
     .forEach((p) => p.remove());
+
+  let selectedItem = null;
 
   const palette = document.createElement("div");
   // Use list-group for Bootstrap styling
@@ -167,6 +214,11 @@ export function showColorPalette(button, callback, options = {}) {
     colorItem.appendChild(swatch);
     colorItem.appendChild(infoDiv);
 
+    if (!selectedItem && sameColor(color.hexValue, options.selected)) {
+      markSelected(colorItem, detailsSpan, swatch);
+      selectedItem = colorItem;
+    }
+
     colorItem.addEventListener("click", (e) => {
       e.preventDefault(); // Prevent default anchor action
       e.stopPropagation();
@@ -206,6 +258,14 @@ export function showColorPalette(button, callback, options = {}) {
 
     transparentLink.appendChild(swatch);
     transparentLink.appendChild(label);
+
+    if (!selectedItem && isTransparentColor(options.selected)) {
+      // No details line on this entry, so only the swatch border needs easing.
+      markSelected(transparentLink, label, swatch);
+      label.style.color = "";
+      selectedItem = transparentLink;
+    }
+
     transparentLink.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -278,6 +338,11 @@ export function showColorPalette(button, callback, options = {}) {
   if (paletteRect.top < 0) {
     palette.style.top = "10px";
   }
+
+  // An organisation's palette runs to dozens of colours in a list that scrolls,
+  // so highlighting the current one is only half the job -- it has to be on
+  // screen when the palette opens.
+  selectedItem?.scrollIntoView({ block: "nearest" });
 
   // Remove palette when clicking outside
   const removePalette = (e) => {

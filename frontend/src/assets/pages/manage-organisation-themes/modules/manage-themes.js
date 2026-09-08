@@ -547,9 +547,15 @@ function colourRoleRow({ id, label, hint }) {
   setColour(draftColours[id]);
 
   swatch.addEventListener("click", () => {
-    showColorPalette(swatch, (chosen) => {
-      if (chosen) setColour(chosen);
-    });
+    // Read at click time, not at build time: the row's colour changes while the
+    // modal is open, and the palette has to open on whatever it shows now.
+    showColorPalette(
+      swatch,
+      (chosen) => {
+        if (chosen) setColour(chosen);
+      },
+      { selected: draftColours[id] },
+    );
   });
 
   hex.addEventListener("input", () => {
