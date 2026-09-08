@@ -1,7 +1,6 @@
 # Changelog
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
-<!-- Forslag til næste release changelog - To do - Skal tilrettes og korrekt version og dato skal rettes -->
 ## [v. 7.13.2] - 10-09-2026
 - **Real-time collaborative editing:** You can now edit a slide together with your colleagues at the same time. You can see who else is in the editor, and an element that someone else is editing is locked so your changes don't collide. A connection-status banner tells you if you lose or regain your connection, and undo/redo takes other people's changes into account. Read more about [Real-time collaborations](#07_Edit_Content#712-collaborative-editing).
 
@@ -30,6 +29,8 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
 - **Sub-organisation settings:** Each sub-organisation now has its own **Suborg Settings** area, reached from the organisation overview. From there, sub-organisation and organisation administrators manage that sub-organisation's own templates, categories and tags, and media files in one place, with a shared navigation between the three pages.
 
 - **Separate categories and tags per area, and per sub-organisation:** Categories and tags are now kept separately for **Slideshows**, **Templates** and **Media**, each on its own tab, so every area has its own vocabulary. In addition to the organisation-wide categories and tags, each sub-organisation can define its own. Organisation-level entries are still shown for reference.
+
+- **Language and user settings:** In the user menu located at the top right of the navigation bar *(not visible in the documentation's navigation)*, you will now find settings for the OpenStream language. Your selected language will be remembered for your next login, and the default language is set to English. The user menu also contains a link to user settings. **Note:** This link is only visible if your organization has been configured by the OpenStream team to allow user settings. Since some organizations use an IdP *(Identity Provider)* for OpenStream logins, changing your email, password, or name is not possible; consequently, the link to user settings will not be visible. Read more about [User Menu and language](#08_User_Menu).
 
 - **Various fixes:** A range of stability improvements and bug fixes, primarily around collaborative editing and saving.
 
