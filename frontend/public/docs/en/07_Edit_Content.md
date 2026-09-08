@@ -122,7 +122,7 @@ On the right side of the content editor three panels can be seen. The first pane
 The Layers Panel displays all the elements on the current slide. The panel can be opened and closed using the arrow icon at the top of the panel. The order of the elements is based on their position on the z-axis of the slide, this means that the top element in the list is the one positioned in the very front on the slide.
 
 ### Changing Element Names
-For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
+For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#77-element-settings))*. It is possible to change the name of the element by clicking on the current name.
 
 **Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.   
 ![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
@@ -209,7 +209,7 @@ By checking this checkbox, the element can no longer be selected directly on the
 By enabling this checkbox, you force the element to remain above all other elements on the slide. As mentioned previously, only other elements with this setting enabled can be placed on top of it.
 
 ### Block Editing of Element Settings
-This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#532-block-editing-of-an-elements-settings).
+This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#542-block-editing-of-an-elements-settings).
 
 ### Change Element Type
 With "Change element type" you can change the element's type (eg from an image to a box) using a dropdown menu. This changes the element's type, but all its settings and styling are still set.

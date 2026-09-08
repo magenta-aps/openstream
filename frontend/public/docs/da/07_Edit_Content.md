@@ -122,7 +122,7 @@ I højre side af indholds editoren kan tre paneler ses. Det første panel er lag
 I lag panelet ses alle elementerne på det viste slide. Panelet kan åbnes og lukkes ved pil ikonet øverst i panelet. Rækkefølgen af elementerne er baseret på deres placering i z-aksen på slidet. Altså er det øverste element i oversigten det element, der ligger øverst på slidet.  
 
 ### Ændring af navn   
-Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere ned, [Elementindstillinger](#76-elementindstillinger))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
+Ved hvert element i oversigtet kan navnet ses, samt ikoner på de elementindstillinger, der er sat på elementet *(Mere om dette i afsnittet længere nede, [Elementindstillinger](#77-elementindstillinger))*. Det er muligt at ændre navnet på elementet ved at klikke på det nuværende navn. 
 
 **OBS:** Hvis et element har nedestående ikon foran sig, betyder det, at elementets indstillinger er blevet låst fra skabelonens side. Derfor kan elementets navn og indstillinger ikke ændres.  
 ![Låst element](/docs/docs_images/da/edit_content_locked_element_da.png) 
@@ -211,7 +211,7 @@ Ved at markere denne tjekboks kan elementet ikke længere vælges direkte på sl
 Ved at markere denne tjekboks tvinger du elementet til at forblive over alle andre elementer på slidet. Som nævnt tidligere kan kun andre elementer med denne indstilling slået til ligge ovenpå det.
 
 ### Bloker Redigering af Elementindstillinger
-Denne funktion kan kun ses og bruges i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger. Læs mere om dette i [kapitlet om Skabeloner](#05_Templates#532-bloker-redigering-af-et-elements-indstillinger).
+Denne funktion kan kun ses og bruges i skabeloner. Den låser elementets egenskaber, så andre brugere, der benytter skabelonen, ikke kan ændre på position, størrelse eller andre indstillinger. Læs mere om dette i [kapitlet om Skabeloner](#05_Templates#542-bloker-redigering-af-et-elements-indstillinger).
 
 ### Skift Element Type
 Ved "Skift element type" kan du ændre elementets type (f.eks. fra et billede til en boks) ved hjælp af en dropdown-menu. Dette ændrer elements type, men alle dens indstillinger og styling er stadig sat.

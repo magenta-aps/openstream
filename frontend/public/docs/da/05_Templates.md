@@ -6,7 +6,7 @@ Der findes skabeloner i to niveauer: **Globale** og **Underorganisations skabelo
 ## Globale Skabeloner
 De globale skabeloner kan laves af organisationsadministratorer på **Skabelon** siden ved de [globale indstillinger](#04_Global_Settings). Disse skabeloner kan benyttes af alle underorganisationerne, og det er ud fra disse, at en underorganisation kan lave underorganisations skabeloner til deres afdelinger.  
 
-For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*, kategori og tags. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Læs mere om kategorier og tags ved [Kategorier og tags ved skabeloner](#543-kategorier-og-tags-ved-skabeloner).)*
+For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*, kategori og tags. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Læs mere om [Kategorier og tags ved skabeloner](#544-kategorier-og-tags-ved-skabeloner).)*
 
 ![Globale skabeloner](/docs/docs_images/da/global_templates_da.png)
 
