@@ -43,8 +43,8 @@ const DOCS_CONFIG = {
       order: 7,
     },
     {
-      slug: "08_User_Settings",
-      title: "User Settings",
+      slug: "08_User_Menu",
+      title: "User Menu",
       order: 8,
     },
     {

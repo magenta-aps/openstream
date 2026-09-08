@@ -6,7 +6,7 @@ There are two levels of templates: **Global** and **Sub-organization templates**
 ## Global Templates
 The global templates can be created by organization administrators on the **Template** page at the [global settings](#04_Global_Settings). These templates can be used by all the sub-organizations, and it is based on these that a sub-organization can create sub-organization templates for their branches.  
 
-To create a global template, click **+ Add Template**. This opens a modal window where the template can be given a name and an aspect ratio *(eg 16:9 or 9:16)*, category and tags. The choice of aspect ratio determines which screen formats can use the template and this setting can **not** be changed afterwards. *(Read more about categories and tags at [Categories and tags for templates](#543-categories-and-tags-for-templates).)*  
+To create a global template, click **+ Add Template**. This opens a modal window where the template can be given a name and an aspect ratio *(eg 16:9 or 9:16)*, category and tags. The choice of aspect ratio determines which screen formats can use the template and this setting can **not** be changed afterwards. *(Read more about [Categories and tags for templates](#544-categories-and-tags-for-templates).)*  
 
 ![Global templates](/docs/docs_images/en/global_templates_en.png)  
 
@@ -40,6 +40,24 @@ These two elements can be changed to become any element. This is done by clickin
 It is possible to lock the settings of an element when creating a template. This prevents users of the template from changing the settings. When this setting is enabled, the settings menu becomes inaccessible to users of the template. This makes sense to enable if it should not be possible for users to change, delete or move the element.  
 ![Block editing of settings](/docs/docs_images/en/blocking_settings_templates_en.png)  
 Read more about the other types of element settings in the "Edit content" chapter under [Element settings](#07_Edit_Content).  
+
+### Template Locks
+For both global and sub-organization templates, it is possible to lock the template's slide settings. This includes locking background, margin, and movement settings. This allows you to lock the template so that users work with the slide exactly as you intend. Once a setting is defined for a global template, it cannot be changed when that template is used for a sub-organization template. The template lock settings are located at the bottom of the slide settings panel:   
+![Template locks](/docs/docs_images/en/template_locks_en.png)   
+
+Available lock settings:   
+**Background:**   
+- **Lock background color:** Locks the set background color.
+- **Lock background image:** Locks the set background image.   
+
+**Margins:**   
+- **Force enable margins:** Forces template users to have margins enabled *(**Note**: It is still possible to resize the margins if the next setting is not enabled)*.
+- **Lock margin settings:** Locks the set margins *(**Note**: It is still possible to disable margins if the previous setting is not enabled)*.
+
+**Movement:**   
+- **Allowed movement modes (Free, Pixel-snap, and Grid):** The movement modes allowed in the template. For example, if a Grid layout is used and must not be disrupted, then Free and Pixel-snap should be disabled as allowed movement modes.
+- **Lock pixel snap step:** Locks the set pixel-snap setting *(**Note**: If other movement modes are allowed, template users can bypass the pixel-snap settings by using a different movement mode)*.
+- **Lock grid settings:** Locks the grid settings *(**Note**: If other movement modes are allowed, template users can bypass the pixel-snap settings by using a different movement mode)*.
 
 ### Categories and tags for templates
 You can assign a category and one or more tags to **Global and sub-organization templates**, just like for content. This makes it easier to identify and find a template.

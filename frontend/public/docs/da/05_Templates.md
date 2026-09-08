@@ -6,7 +6,7 @@ Der findes skabeloner i to niveauer: **Globale** og **Underorganisations skabelo
 ## Globale Skabeloner
 De globale skabeloner kan laves af organisationsadministratorer på **Skabelon** siden ved de [globale indstillinger](#04_Global_Settings). Disse skabeloner kan benyttes af alle underorganisationerne, og det er ud fra disse, at en underorganisation kan lave underorganisations skabeloner til deres afdelinger.  
 
-For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*, kategori og tags. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Læs mere om kategorier og tags ved [Kategorier og tags ved skabeloner](#543-kategorier-og-tags-ved-skabeloner).)*
+For at oprette en global skabelon skal du klikke på **+ Tilføj Skabelon**. Dette åbner et modal vindue, hvor skabelonen kan gives et navn og et størrelsesforhold *(eks. 16:9 eller 9:16)*, kategori og tags. Valget af størrelsesforhold afgør, hvilke skærmformater, der kan benytte skabelonen og denne indstilling kan **ikke** ændres efterfølgende. *(Læs mere om [Kategorier og tags ved skabeloner](#544-kategorier-og-tags-ved-skabeloner).)*
 
 ![Globale skabeloner](/docs/docs_images/da/global_templates_da.png)
 
@@ -40,6 +40,24 @@ Disse to elementer kan ændres til at være et hvilket som helst element. Det g�
 Det er muligt at låse et elements indstillinger ved oprettelse af en skabelon. Dette forhindrer brugerne af skabelonen i at ændre på indstillingerne. Når denne indstilling er slået til, bliver indstillingsmenuen utilgængelig for brugerne af skabelonen. Dette kan give mening at slå til, hvis det ikke skal være muligt for brugerne at ændre, slette eller rykke på elementet.    
 ![Bloker redigering af indstillinger](/docs/docs_images/da/blocking_settings_templates_da.png)  
 Læs mere om de andre typer element indstillinger i kapitlet "Redigér indhold" under [Element indstillinger](#07_Edit_Content).
+
+### Skabelonlåse
+Ved både globale og underorganisationsskabeloner er det muligt at låse skabelonens slide-indstillinger. Dette inkluderer låsning af baggrunds-, margin- og bevægelsesindstillinger. Det giver dig mulighed for at låse skabelonen, så brugerne af slidet bruger det som du ønsker det. Når en indstilling er sat ved en global skabelon, er det ikke muligt at ændre indstillingen, når den benyttes til en underorganisationsskabelon. Skabelonslåse indstillingerne findes nederst i slideindstillinger panelet:   
+![Skabelonlåse](/docs/docs_images/da/template_locks_da.png)
+
+Tilgængelige låse-indstillinger:   
+**Baggrund:**   
+- **Lås baggrundsfarve:** Låser det indstillede baggrundsfarve.
+- **Lås baggrundsbillede:** Låser det indstillede baggrundsbillede.   
+
+**Margener:**   
+- **Gennemtving margener:** Tvinger brugerne af skabelonen til at have margener aktiveret *(**Bemærk**: Det er stadig muligt at ændre størrelsen på margenerne, hvis næste indstilling ikke er slået til)*.
+- **Lås margenindstillinger:** Låser de indstillede margener *(**Bemærk**: Det er stadig muligt at deaktivere margener, hvis forrige indstilling ikke er slået til)*.
+
+**Bevægelse:**   
+- **Tilladte bevægelsestilstande (Fri, Pixel-snap og Gitter):** De bevægelsestilstande, der er tilladt i skabelonen. Hvis der eksempelvis er benyttet Gitter til layoutet og dette ikke må brydes, så skal Fri og Pixel-snap slåes fra som tilladte bevægelsestilstande.
+- **Lås pixel-snap-trin:** Låser den indstillede pixel-snap indstilling *(**Bemærk**: Hvis andre bevægelsestilstande er tilladte, er det muligt for brugerne af skabelonen at undgå pixel-snap indstillingerne ved at benytte en anden bevægelsestilstand)*.
+- **Lås gitterindstillinger:** Låser gitter indstillingerne *(**Bemærk**: Hvis andre bevægelsestilstande er tilladte, er det muligt for brugerne af skabelonen at undgå pixel-snap indstillingerne ved at benytte en anden bevægelsestilstand)*.
 
 ### Kategorier og tags ved skabeloner
 Du kan tilknytte en kategori og én eller flere tags til **Globale- og underorganisations skabeloner**, ligesom ved indhold. Det gør det nemmere at identificere og finde en skabelon.

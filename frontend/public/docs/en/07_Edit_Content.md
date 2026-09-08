@@ -54,7 +54,7 @@ By clicking the ellipsis (the three dots) on each image/video, the file can be p
 ![Add image](/docs/docs_images/en/edit_content_add_image_en.png) 
 
 **Image Settings**   
-When an image element is clicked on the slide in the editor, its settings can be seen in the element panel on the far right. Here the image can be replaced and an **image editor** can be opened (crop, rotation, etc.). The image's **alignment settings** (horizontal and vertical) and **size** (scaled, stretched or original) can also be edited here.
+When an image element is clicked on the slide in the editor, its settings can be seen in the element panel. Here the image can be replaced and an **image editor** can be opened (crop, rotation, etc.). The image's **alignment settings** (horizontal and vertical) and **size** (scaled, stretched or original) can also be edited here.
 
 **Video Settings**   
 When selecting a video element on the slide, similar settings appear in the element panel. Here the video can be swapped out and its **volume** and **alignment settings** (horizontal and vertical) settings can be edited.
@@ -103,7 +103,7 @@ The box element is similar to the shape element but has a fixed box shape. This 
 **Tip:** Insert a box element and stretch its size to fill the entire slide. This allows you to set a background color for the whole slide.
 
 ### HTML Element
-The HTML element makes it possible to create HTML, CSS and JavaScript code that will act as its own element on the slide. When selecting the HTML element, the element is added to the slide, where some standard HTML is inserted. This HTML can be edited from the element panel on the right, which can be expanded by clicking the "Pop out editor" button. In this HTML code, CSS and JavaScript code can be added in its style and script tags, respectively.
+The HTML element makes it possible to create HTML, CSS and JavaScript code that will act as its own element on the slide. When selecting the HTML element, the element is added to the slide, where some standard HTML is inserted. This HTML can be edited from the element panel, which can be expanded by expanding the element panel. In this HTML code, CSS and JavaScript code can be added in its style and script tags, respectively.
 
 ![HTML element](/docs/docs_images/en/edit_content_html_en.png)
 
@@ -117,12 +117,12 @@ This element allows you to create a QR code on a slide. The URL to which the QR 
 **Note:** Please ensure that you set a foreground and background color with sufficient contrast so the code remains clear enough for users to scan.
 
 ## Layers Panel
-On the right side of the content editor two panels can be seen. The first panel is the layers panel:
+On the right side of the content editor three panels can be seen. The first panel is the layers panel:
 ![Layer panel](/docs/docs_images/en/edit_content_layer_panel_en.png) 
 The Layers Panel displays all the elements on the current slide. The panel can be opened and closed using the arrow icon at the top of the panel. The order of the elements is based on their position on the z-axis of the slide, this means that the top element in the list is the one positioned in the very front on the slide.
 
 ### Changing Element Names
-For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#76-Element Settings))*. It is possible to change the name of the element by clicking on the current name.
+For each element in the overview, the name can be seen, as well as icons for the element settings that have been set on the element *(More about this in the section further down, [Element Settings](#77-element-settings))*. It is possible to change the name of the element by clicking on the current name.
 
 **Note:** If an element has the icon shown below in front of it, it means the element's settings have been locked from the template level. Consequently, the element's name and settings cannot be changed.   
 ![Locked element](/docs/docs_images/en/edit_content_locked_element_en.png)
@@ -209,7 +209,7 @@ By checking this checkbox, the element can no longer be selected directly on the
 By enabling this checkbox, you force the element to remain above all other elements on the slide. As mentioned previously, only other elements with this setting enabled can be placed on top of it.
 
 ### Block Editing of Element Settings
-This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#532-block-editing-of-an-elements-settings).
+This feature can only be seen and used in templates. It locks the element's properties so that other users using the template cannot change the position, size or other settings. Read more about this in [The chapter about Templates](#05_Templates#542-block-editing-of-an-elements-settings).
 
 ### Change Element Type
 With "Change element type" you can change the element's type (eg from an image to a box) using a dropdown menu. This changes the element's type, but all its settings and styling are still set.
