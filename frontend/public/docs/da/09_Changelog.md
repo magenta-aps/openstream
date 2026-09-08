@@ -15,6 +15,8 @@ I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream 
 
 - **Tidszoner for planlagt og tilbagevendende indhold:** Når du planlægger indhold, kan du nu vælge, hvilken tidszone det gælder i, med din egen som standard. Det er nyttigt, når du administrerer skærme i andre lande: skærmen afspiller indholdet efter den tidszone, der er sat på posten, uanset hvor du selv befinder dig. Kalenderen viser tidszonen for hver post.
 
+- **Nyt Iframe element:** Et nyt element, **Iframe**, indlejrer en hjemmeside direkte på slidet med browserens egen iframe. Modsat **Integreret Webside**, der kun vises i OpenStream desktop-appen, vises Iframe elementet alle steder — i editoren, i forhåndsvisninger og på alle skærme. Adressen indtastes i element-panelet, og du kan skifte mellem de to elementtyper via **Skift Element Type**, hvis en hjemmeside ikke tillader at blive indlejret. Læs mere i [Redigér indhold](#07_Edit_Content#73-elementer).
+
 - **Hurtigere tilføjelse af elementer:** Værktøjslinjen i editoren har nu ét-kliks knapper til de mest brugte elementer — Tekstboks, Billede, Video og Integration — ved siden af den eksisterende **Flere elementer**-knap, så du kan tilføje et almindeligt element uden at åbne vælgeren.
 
 - **Smarte justeringsguider:** Når du trækker eller ændrer størrelse på et element, snapper det nu til kanterne og midten af de øvrige elementer og selve slidet, og guidelinjer viser, hvad det flugter med — ligesom i Figma eller PowerPoint. Hold **Alt** nede, mens du trækker, for at slå guiderne fra. Markeringshåndtagene beholder desuden samme størrelse på skærmen, uanset hvor langt du zoomer ind.
