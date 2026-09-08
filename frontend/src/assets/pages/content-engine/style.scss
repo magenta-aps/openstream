@@ -716,7 +716,7 @@ span {
   height: auto;
 }
 
-.element-type-toolbar span {
+.element-type-toolbar:not(.html-element-toolbar) span {
   vertical-align: center;
 }
 
@@ -2344,9 +2344,19 @@ $grid-overlay-z: 900;
 .toolbar-general button,
 .toolbar-general span,
 .toolbar-general div,
-.element-type-toolbar span,
+.element-type-toolbar:not(.html-element-toolbar) span,
 .autosave-info {
   white-space: nowrap !important;
+}
+
+/* The CodeMirror editor is a contenteditable: if any app rule collapses
+   whitespace inside its token <span>s, the browser silently substitutes
+   U+00A0 for typed spaces and CodeMirror reads them back into the document,
+   corrupting the saved HTML. Pin pre-wrap so it can never inherit ours. */
+#htmlElementCode .cm-content,
+#htmlElementCode .cm-line,
+#htmlElementCode .cm-line span {
+  white-space: pre-wrap !important;
 }
 
 .autosave-status-dot {
