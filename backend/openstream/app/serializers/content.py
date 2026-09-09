@@ -247,6 +247,31 @@ class SlideshowSerializer(serializers.ModelSerializer):
         return ret
 
 
+class SlideshowOverviewSerializer(serializers.ModelSerializer):
+    """A slideshow as a list shows it: enough to name it and link to it.
+
+    Lists opt in to this instead of opting out of SlideshowSerializer. That one
+    carries the slide deck plus the category and tag trees, so every list that
+    reused it had to remember `include_slideshow_data=False` — and forgetting
+    once shipped whole decks to a dropdown. Here the fields simply do not
+    exist, so a caller can `.defer()` the deck column with no serializer
+    reaching back for it, and a future field added to SlideshowSerializer
+    doesn't silently land in every list payload.
+
+    Keep this minimal: add a field only when a list consumer reads it.
+    """
+
+    is_published = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Slideshow
+        fields = ["id", "name", "mode", "is_published"]
+
+    def get_is_published(self, instance):
+        # The FK's id lives on the slideshow row, so this costs no extra query.
+        return instance.published_version_id is not None
+
+
 class SlideshowVersionSerializer(serializers.ModelSerializer):
     """Serialize a published snapshot.
 
@@ -475,3 +500,29 @@ class SlideshowPlaylistSerializer(serializers.ModelSerializer):
         return SlideshowPlaylistItemSerializer(
             items_qs, many=True, context=self.context
         ).data
+
+
+class SlideshowPlaylistOverviewSerializer(serializers.ModelSerializer):
+    """A playlist as a list shows it.
+
+    No `items`: the full serializer expands each one into a whole slideshow,
+    and nothing that lists playlists reads them.
+
+    No `mode` either, and that one is load-bearing — populateDropdown() in
+    manage-displays groups its options into optgroups when the items it is
+    given carry a `mode`, and playlists are meant to render flat.
+    """
+
+    class Meta:
+        model = SlideshowPlaylist
+        fields = ["id", "name", "aspect_ratio"]
+
+
+class SlideshowPlaylistItemOverviewSerializer(serializers.ModelSerializer):
+    """A playlist item as the playlist editor lists it: a position and a name."""
+
+    slideshow = SlideshowOverviewSerializer(read_only=True)
+
+    class Meta:
+        model = SlideshowPlaylistItem
+        fields = ["id", "slideshow", "position"]

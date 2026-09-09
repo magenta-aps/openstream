@@ -23,7 +23,9 @@ from app.serializers import (
     SlideshowSerializer,
     SlideshowVersionSerializer,
     SlideshowPlaylistSerializer,
+    SlideshowPlaylistOverviewSerializer,
     SlideshowPlaylistItemSerializer,
+    SlideshowPlaylistItemOverviewSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -177,24 +179,35 @@ class SlideshowPlaylistAPIView(APIView):
 
     @handle_branch_request
     def get(self, request, branch):
+        """List the branch's playlists, or one of them with ?id=.
+
+        Answers with overviews. Nothing that lists playlists renders slides, so
+        the whole item→slideshow tree stays out: on a branch with a lot of
+        content that tree was the payload, and every slideshow in it carried a
+        deck. The preview fetches what it renders from
+        /api/slideshow-playlist-items/?published_only=true instead.
+        """
 
         playlist_id = request.query_params.get("id")
 
         if playlist_id:
             sp = get_object_or_404(SlideshowPlaylist, pk=playlist_id, branch=branch)
-            ser = SlideshowPlaylistSerializer(sp)
-            return Response(ser.data)
+            return Response(SlideshowPlaylistOverviewSerializer(sp).data)
         else:
             playlists = SlideshowPlaylist.objects.filter(branch=branch)
-            ser = SlideshowPlaylistSerializer(playlists, many=True)
-            return Response(ser.data)
+            return Response(
+                SlideshowPlaylistOverviewSerializer(playlists, many=True).data
+            )
 
     @handle_branch_request
     def post(self, request, branch):
         serializer = SlideshowPlaylistSerializer(data=request.data)
         if serializer.is_valid():
             sp = serializer.save(branch=branch, created_by=request.user)
-            return Response(SlideshowPlaylistSerializer(sp).data, status=201)
+            return Response(
+                SlideshowPlaylistOverviewSerializer(sp).data,
+                status=201,
+            )
         return Response(serializer.errors, status=400)
 
     @handle_branch_request
@@ -203,7 +216,7 @@ class SlideshowPlaylistAPIView(APIView):
         serializer = SlideshowPlaylistSerializer(sp, data=request.data)
         if serializer.is_valid():
             updated = serializer.save()
-            return Response(SlideshowPlaylistSerializer(updated).data)
+            return Response(SlideshowPlaylistOverviewSerializer(updated).data)
         return Response(serializer.errors, status=400)
 
     @handle_branch_request
@@ -243,9 +256,23 @@ class SlideshowPlaylistItemAPIView(APIView):
         published_only = (
             request.query_params.get("published_only", "false").lower() == "true"
         )
-        ser = SlideshowPlaylistItemSerializer(
-            items, many=True, context={"published_only": published_only}
-        )
+
+        if published_only:
+            # The preview renders these, so it does need the decks: the
+            # published snapshot comes off a second table, and the full
+            # serializer nests the category and tags too.
+            items = items.select_related(
+                "slideshow__category", "slideshow__published_version"
+            ).prefetch_related("slideshow__tags")
+            ser = SlideshowPlaylistItemSerializer(
+                items, many=True, context={"published_only": True}
+            )
+        else:
+            # The editor lists items by name; overviews leave the decks in the
+            # database rather than loading them to throw them away.
+            items = items.select_related("slideshow").defer("slideshow__slideshow_data")
+            ser = SlideshowPlaylistItemOverviewSerializer(items, many=True)
+
         return Response(ser.data)
 
     def post(self, request):

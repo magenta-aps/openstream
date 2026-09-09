@@ -3,7 +3,7 @@ from django.utils import timezone
 import logging
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,7 +15,6 @@ from app.models import (
     EmergencySlideshow,
     RecurringScheduledContent,
     ScheduledContent,
-    SlideshowPlaylistItem,
 )
 from app.serializers import (
     DisplayWebsiteGroupSerializer,
@@ -103,44 +102,21 @@ PUBLISHED_SLIDESHOW_CONTEXT = {
     "published_only": True,
 }
 
-# Serializer context for the list endpoints below, none of which render slides —
-# they only need each slideshow's and playlist's id and name. Goes hand in hand
-# with prefetch_content_relations(), which leaves the slide-deck column out of
-# the query: the serializer has to be told not to ask for it.
-LIST_SLIDESHOW_CONTEXT = {"include_slideshow_data": False}
-
 
 def prefetch_content_relations(queryset, slideshow_field, playlist_field):
     """Load a model's slideshow/playlist pair in a fixed number of queries.
 
-    SlideshowSerializer and SlideshowPlaylistSerializer both nest more than they
-    appear to: a slideshow carries its category and its tags, and a playlist
-    expands into its items, each of which nests a complete slideshow of its own.
-    Off a plain queryset that costs several queries per row, and several more
-    per playlist item.
+    These endpoints serialize the pair as overviews — a name and an id — so
+    joining both rows is all it takes. The two relation names differ by model:
+    scheduled content calls them slideshow/playlist, display groups call them
+    default_slideshow and default_playlist, so pass whichever pair applies.
 
-    The two relation names differ by model — scheduled content calls them
-    slideshow/playlist, display groups call them default_slideshow and
-    default_playlist — so pass whichever pair the model uses.
-
-    Slide decks are deliberately left behind: `slideshow_data` is by far the
-    largest column on a slideshow and none of these endpoints render it.
-    Serialize the result with LIST_SLIDESHOW_CONTEXT so nothing reaches for the
-    deferred column and triggers a reload.
+    The slide deck is deliberately left behind. `slideshow_data` is by far the
+    largest column on a slideshow, joining the row would otherwise drag it
+    along, and no overview has a field that could render it.
     """
-    playlist_items = (
-        SlideshowPlaylistItem.objects.select_related("slideshow__category")
-        .prefetch_related("slideshow__tags")
-        .defer("slideshow__slideshow_data")
-    )
-
-    return (
-        queryset.select_related(f"{slideshow_field}__category", playlist_field)
-        .prefetch_related(
-            f"{slideshow_field}__tags",
-            Prefetch(f"{playlist_field}__items", queryset=playlist_items),
-        )
-        .defer(f"{slideshow_field}__slideshow_data")
+    return queryset.select_related(slideshow_field, playlist_field).defer(
+        f"{slideshow_field}__slideshow_data"
     )
 
 
@@ -253,9 +229,7 @@ class DisplayWebsiteGroupAPIView(APIView):
                 "default_slideshow",
                 "default_playlist",
             )
-            ser = DisplayWebsiteGroupSerializer(
-                groups, many=True, context=LIST_SLIDESHOW_CONTEXT
-            )
+            ser = DisplayWebsiteGroupSerializer(groups, many=True)
             return Response(ser.data)
 
     @handle_branch_request
@@ -331,9 +305,7 @@ class ScheduledContentAPIView(APIView):
         # The calendar (manage-displays' getFilteredEvents) labels each event
         # with its slideshow's or playlist's name and never renders its slides.
         results = prefetch_content_relations(results, "slideshow", "playlist")
-        ser = ScheduledContentSerializer(
-            results, many=True, context=LIST_SLIDESHOW_CONTEXT
-        )
+        ser = ScheduledContentSerializer(results, many=True)
         return Response(ser.data)
 
     def post(self, request):
@@ -423,9 +395,7 @@ class RecurringScheduledContentAPIView(APIView):
 
         # Return the recurring content definitions
         # Frontend will generate calendar instances as needed
-        ser = RecurringScheduledContentSerializer(
-            recurring_content, many=True, context=LIST_SLIDESHOW_CONTEXT
-        )
+        ser = RecurringScheduledContentSerializer(recurring_content, many=True)
         return Response(ser.data)
 
     def post(self, request):
