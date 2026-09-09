@@ -60,10 +60,23 @@ def sanitize_iframe_url(raw_url):
     return parsed.geturl()
 
 
+# Editor state that belongs to one client and must never be persisted. The
+# undo/redo history used to be autosaved along with the slide, back when the
+# editor PATCHed store.slides verbatim; multiplayer moved history into the
+# collab document, and both the client and the collab server now drop these on
+# the way in (LOCAL_ONLY_KEYS in collabYjs.js / slidesDoc.js). Anything still
+# arriving here is stale legacy state, and it is not small: an undo stack is up
+# to 50 deep snapshots of the slide's entire element array.
+_LOCAL_ONLY_SLIDE_KEYS = ("undoStack", "redoStack")
+
+
 def sanitize_slide_elements(slide):
-    """Scrub invalid iframe-embed URLs among a single slide dict's elements."""
+    """Scrub a single slide dict: local-only editor state, then iframe URLs."""
     if not isinstance(slide, dict):
         return slide
+
+    for key in _LOCAL_ONLY_SLIDE_KEYS:
+        slide.pop(key, None)
 
     elements = slide.get("elements")
     if not isinstance(elements, list):
