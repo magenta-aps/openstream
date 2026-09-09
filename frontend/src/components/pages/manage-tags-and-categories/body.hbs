@@ -1,0 +1,104 @@
+{{! Shared page body for the tags & categories manager — reused by the
+    global-settings and suborg-settings page variants, which differ only in the
+    navbar they include. }}
+{{#> base/containers/main-container }}
+
+    <section class="p-5 d-flex flex-column h-100">
+        {{! subOrgName is set only on the suborg-settings variant, and only once the
+            name has resolved (see server/main.js), so it decides both the suffix and
+            which intro line this page opens with. Both used to be swapped in by JS
+            after the first paint. }}
+        <h1 class="mb-4" id="page-title">{{t "Manage Categories and Tags"}}{{#if subOrgName}} –
+                {{subOrgName}}{{/if}}</h1>
+        <p id="page-subtitle">
+            {{#if subOrgName}}
+                {{t "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page."}}
+            {{else}}
+                {{t "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories."}}
+            {{/if}}
+        </p>
+        <ul class="nav nav-tabs mb-4" id="domain-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" type="button" data-domain="slideshow">{{t "Slideshows"}}</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-domain="template">{{t "Templates"}}</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" type="button" data-domain="media">{{t "Media"}}</button>
+            </li>
+        </ul>
+        <div class="d-flex flex-column flex-md-row justify-content-evenly gap-5 flex-grow-1">
+            <!-- Categories Section -->
+            <div class="w-100 d-flex flex-column gap-2">
+                <div class="d-flex justify-content-between align-items-center p-2">
+                    <h3 class="m-0 text-secondary">{{t "Categories"}}</h3>
+                    <button type="button" class="btn btn-primary" id="add-category-btn">
+                        <i class="material-symbols-outlined me-2">add</i>{{t "Add Category"}}
+                    </button>
+                </div>
+                <div class="card shadow-xl rounded-4 border-0 p-2 d-flex flex-column flex-grow-1">
+                    <div class="text-center py-5" id="categories-loading">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">{{t "Loading..."}}</span>
+                        </div>
+                    </div>
+                    <div class="overflow-auto flex-grow-1 table-content-container">
+                        <table class="table table-hover mb-0">
+                            <thead class="sticky-top bg-white">
+                                <tr>
+                                    <th class="fw-semibold w-50">{{t "Name"}}</th>
+                                    <th class="fw-semibold">{{t "Actions"}}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cateogry-table-body">
+                                <!-- Categories will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info d-none" id="no-categories-alert">
+                        {{t "No categories found. Use the Add Category button to create your first category."}}
+                    </div>
+                </div>
+            </div>
+            <!-- Tags Section -->
+            <div class="w-100 d-flex flex-column gap-2">
+                <div class="d-flex justify-content-between align-items-center p-2">
+                    <h3 class="m-0 text-secondary">{{t "Tags"}}</h3>
+                    <button class="btn btn-primary" id="add-tag-btn">
+                        <span class="material-symbols-outlined align-middle">add</span>
+                        <span class="align-middle">{{t "Add Tag"}}</span>
+                    </button>
+                </div>
+                <div class="card shadow-xl rounded-4 border-0 p-2 d-flex flex-column flex-grow-1">
+                    <div class="text-center py-5" id="tags-loading">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">{{t "Loading..."}}</span>
+                        </div>
+                    </div>
+                    <div class="overflow-auto flex-grow-1 table-content-container">
+                        <table class="table table-hover mb-0">
+                            <thead class="sticky-top bg-white">
+                                <tr>
+                                    <th class="fw-semibold w-50">{{t "Name"}}</th>
+                                    <th class="fw-semibold">{{t "Actions"}}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tags-table-body">
+                                <!-- Tags will be populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-info d-none" id="no-tags-alert">
+                        {{t "No tags found. Use the Add Tag button to create your first tag."}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{> pages/manage-tags-and-categories/modals/add-edit-category-modal }}
+    {{> pages/manage-tags-and-categories/modals/add-edit-tag-modal }}
+    {{> pages/manage-tags-and-categories/modals/delete-modal }}
+
+{{/base/containers/main-container}}

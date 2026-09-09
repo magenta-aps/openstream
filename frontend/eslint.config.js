@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import js from "@eslint/js";
 import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
@@ -62,6 +59,16 @@ export default [
           argsIgnorePattern: "^_",
         },
       ],
+    },
+  },
+  {
+    // The Express render path runs in Node, not a browser: it reads process.env
+    // and Buffer, neither of which the browser globals above cover.
+    files: ["server/**/*.js", "*.js", "*.cjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
     },
   },
   {

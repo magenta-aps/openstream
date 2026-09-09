@@ -1,25 +1,44 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { loadSlide, scaleSlide } from "./renderSlide.js";
-import { updateSlideSelector } from "./slideSelector.js";
 import { queryParams } from "../../../../utils/utils.js";
-import { hideElementToolbars, hideResizeHandles } from "./elementSelector.js";
+// Slide-selector and element-selection UI are editor-only. Reaching them
+// through renderHooks (no-ops unless the editor registers them) keeps the
+// slideSelector subtree — Sortable, templateDataManager, etc. — off the
+// render path, which only needs playSlideshow to draw slides.
+import { renderHooks } from "./renderHooks.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "./videoCacheManager.js";
 import * as bootstrap from "bootstrap";
 import { enterPlayerMode, exitPlayerMode } from "./playerMode.js";
+import { isSlideActive } from "./slideActivation.js";
+
+// Halt any playSlideshow loop running in this realm. Used by the standalone
+// render route's persistent preview iframe (renderSlide.js) to switch the
+// previewed content — or stop it when the preview is hidden — without stacking
+// overlapping playback loops. Bumping the generation makes the running loop
+// bail at its next checkpoint; resolving the pending exit promise unblocks it
+// immediately if it's parked mid-slide; clearing the countdown interval stops
+// its ticking. The caller clears the stage DOM afterwards.
+export function stopPlayback() {
+  store.playbackGeneration++;
+  if (store.countdownInterval) {
+    clearInterval(store.countdownInterval);
+    store.countdownInterval = null;
+  }
+  if (store.resolveSlideshowExit) {
+    const resolve = store.resolveSlideshowExit;
+    store.resolveSlideshowExit = null;
+    resolve();
+  }
+}
+
 export async function playSlideshow(showInfoBox = true) {
   // Pre-cache videos for offline support
   // Kick off caching in the background so playback can start immediately
   void videoCacheManager.preCacheVideos(store.slides);
 
-  document.querySelectorAll(".persistent-indicator").forEach((el) => {
-    el.style.visibility = "hidden";
-  });
-
-  hideResizeHandles();
-  hideElementToolbars();
+  renderHooks.hideResizeHandles();
+  renderHooks.hideElementToolbars();
 
   // Get all elements with tooltips
   const tooltipTriggerList = [].slice.call(
@@ -35,6 +54,10 @@ export async function playSlideshow(showInfoBox = true) {
   });
 
   let slideshowRunning = true;
+  // The generation this run started under. stopPlayback() bumps store's value
+  // when the render iframe switches/stops content; once it moves past this, our
+  // loop is stale and must bail (another playSlideshow has taken over).
+  const myGeneration = store.playbackGeneration;
   const previewContainer = document.querySelector(".preview-container");
 
   // Enter player-mode (this hides editor chrome and makes preview fullscreen)
@@ -82,9 +105,6 @@ export async function playSlideshow(showInfoBox = true) {
             true,
           );
           slideshowRunning = false;
-          document.querySelectorAll(".persistent-indicator").forEach((el) => {
-            el.style.visibility = "visible";
-          });
           res();
         },
         { once: true },
@@ -97,52 +117,6 @@ export async function playSlideshow(showInfoBox = true) {
       // store resolver on central slide store so exit can be triggered
       store.resolveSlideshowExit = res;
     });
-  }
-
-  // Activation helper
-  function isSlideActive(slide) {
-    if (!slide.activationEnabled) return true;
-
-    const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-    const currentTime =
-      now.getHours().toString().padStart(2, "0") +
-      ":" +
-      now.getMinutes().toString().padStart(2, "0");
-
-    if (slide.recurringActivation && slide.recurringActivation.enabled) {
-      // Check recurring activation
-      const recurring = slide.recurringActivation;
-
-      // Check if any intervals match the current day and time
-      if (!recurring.intervals || recurring.intervals.length === 0)
-        return false;
-
-      for (const interval of recurring.intervals) {
-        if (
-          interval.day === currentDay &&
-          currentTime >= interval.startTime &&
-          currentTime <= interval.endTime
-        ) {
-          return true;
-        }
-      }
-
-      return false;
-    } else {
-      // Check one-time activation (existing logic)
-      now.setHours(0, 0, 0, 0);
-      const start = slide.activationDate
-        ? new Date(slide.activationDate + "T00:00:00")
-        : null;
-      const end = slide.deactivationDate
-        ? new Date(slide.deactivationDate + "T00:00:00")
-        : null;
-      if (start && now < start) return false;
-      if (end && now > end) return false;
-
-      return true;
-    }
   }
 
   // Unified slide runner
@@ -182,7 +156,13 @@ export async function playSlideshow(showInfoBox = true) {
     let firstRun = true;
 
     do {
-      for (let i = 0; i < count && slideshowRunning; i++) {
+      for (
+        let i = 0;
+        i < count &&
+        slideshowRunning &&
+        store.playbackGeneration === myGeneration;
+        i++
+      ) {
         const { slide, index } = activeSlides[i];
         // Update info
         const slideCounterEl = document.getElementById("slideCounter");
@@ -204,25 +184,45 @@ export async function playSlideshow(showInfoBox = true) {
         await new Promise((r) => setTimeout(r, 100));
         scaleSlide(previewContainer);
 
-        // Start countdown after slide is loaded and scaled
-        const interval = setInterval(() => {
+        // Start countdown after slide is loaded and scaled. Tracked on the
+        // store so stopPlayback() can clear it if a switch interrupts the slide
+        // mid-countdown.
+        if (store.countdownInterval) clearInterval(store.countdownInterval);
+        store.countdownInterval = setInterval(() => {
           remaining--;
           if (remaining >= 0 && countdownEl)
             countdownEl.innerText = gettext("Next in") + `: ${remaining}s`;
-          if (remaining <= 0) clearInterval(interval);
+          if (remaining <= 0 && store.countdownInterval) {
+            clearInterval(store.countdownInterval);
+            store.countdownInterval = null;
+          }
         }, 1000);
 
         await Promise.race([
           new Promise((r) => setTimeout(r, slide.duration * 1000)),
           exitPromise,
         ]);
-        if (!slideshowRunning) break;
+        if (!slideshowRunning || store.playbackGeneration !== myGeneration)
+          break;
       }
-      if (slideshowRunning) await new Promise((r) => setTimeout(r, 100));
-    } while (slideshowRunning);
+      if (slideshowRunning && store.playbackGeneration === myGeneration)
+        await new Promise((r) => setTimeout(r, 100));
+    } while (slideshowRunning && store.playbackGeneration === myGeneration);
   }
 
   await runSlides();
+
+  // Superseded by a newer render: stopPlayback() bumped the generation and
+  // another playSlideshow has taken over this realm (the persistent preview
+  // iframe switched content, or it was stopped). store.slides has already been
+  // swapped out from under us, so skip the editor-restore tail entirely.
+  if (store.playbackGeneration !== myGeneration) {
+    if (store.countdownInterval) {
+      clearInterval(store.countdownInterval);
+      store.countdownInterval = null;
+    }
+    return;
+  }
 
   // Restore edit mode properly
   queryParams.mode = "edit";
@@ -240,7 +240,7 @@ export async function playSlideshow(showInfoBox = true) {
   scaleSlide(previewContainer);
   if (store.slides[store.currentSlideIndex]) {
     loadSlide(store.slides[store.currentSlideIndex], undefined, true);
-    updateSlideSelector(); // Update the slide selector to show the correct active slide
+    renderHooks.updateSlideSelector(); // Update the slide selector to show the correct active slide
   }
 }
 
@@ -301,55 +301,7 @@ function showInteractivePreviewFromEditor() {
 export function initSlideshowPlayer() {
   document.getElementById("playBtn").addEventListener("click", () => {
     // Check if there are any active slides before starting
-    function isSlideActiveForPlayback(slide) {
-      if (!slide.activationEnabled) return true;
-
-      const now = new Date();
-      const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-      const currentTime =
-        now.getHours().toString().padStart(2, "0") +
-        ":" +
-        now.getMinutes().toString().padStart(2, "0");
-
-      if (slide.recurringActivation && slide.recurringActivation.enabled) {
-        // Check recurring activation
-        const recurring = slide.recurringActivation;
-
-        // Check if any intervals match the current day and time
-        if (!recurring.intervals || recurring.intervals.length === 0)
-          return false;
-
-        for (const interval of recurring.intervals) {
-          if (
-            interval.day === currentDay &&
-            currentTime >= interval.startTime &&
-            currentTime <= interval.endTime
-          ) {
-            return true;
-          }
-        }
-
-        return false;
-      } else {
-        // Check one-time activation
-        const tempNow = new Date();
-        tempNow.setHours(0, 0, 0, 0);
-        const start = slide.activationDate
-          ? new Date(slide.activationDate + "T00:00:00")
-          : null;
-        const end = slide.deactivationDate
-          ? new Date(slide.deactivationDate + "T00:00:00")
-          : null;
-        if (start && tempNow < start) return false;
-        if (end && tempNow > end) return false;
-
-        return true;
-      }
-    }
-
-    const activeSlides = store.slides.filter((slide) =>
-      isSlideActiveForPlayback(slide),
-    );
+    const activeSlides = store.slides.filter((slide) => isSlideActive(slide));
 
     if (activeSlides.length === 0) {
       alert(

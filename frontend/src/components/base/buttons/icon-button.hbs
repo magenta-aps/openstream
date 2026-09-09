@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#if tooltip}}
     <div class="d-inline-block" data-bs-toggle="tooltip" data-bs-placement="top" title="{{tooltip}}">
 {{/if}}
@@ -9,7 +7,7 @@
     {{/if}}{{#if data-option}} data-option="{{data-option}}" {{/if}}{{#if data-position}}
     data-position="{{data-position}}" {{/if}}{{#if dataAttrs}} {{{dataAttrs}}}{{/if}}>
     {{#if icon}}<i class="material-symbols-outlined {{#if icon-size}}fs-{{icon-size}}{{/if}}">{{icon}}</i>{{/if}}
-    {{#if text}}{% trans "{{text}}" %}{{else}}{{> @partial-block}}{{/if}}
+    {{#if text}}{{t text}}{{else}}{{> @partial-block}}{{/if}}
 </button>
 {{#if tooltip}}
     </div>

@@ -1,0 +1,12 @@
+{{#> base/content-engine/element-type-toolbars/containers/element-type-toolbars-container class="iframe-embed-toolbar" title="web_asset" }}
+    <div class="d-flex flex-column gap-1 w-100 mt-2">
+        <label for="iframe-embed-url-input" class="small text-muted mb-0">{{t "Website URL"}}</label>
+        <div class="d-flex flex-wrap align-items-center gap-2 w-100">
+            {{> base/form/input type="url" extraClass="form-control-sm flex-grow-1" name="iframe-embed-url" id="iframe-embed-url-input" placeholder="https://example.com" }}
+            {{> base/content-engine/element-type-toolbars/buttons/change-btn id="update-iframe-embed-btn" text='Update'}}
+        </div>
+        <small class="text-muted">
+            {{t "Some websites refuse to be embedded and will stay blank. Use Embed Website for those."}}
+        </small>
+    </div>
+{{/base/content-engine/element-type-toolbars/containers/element-type-toolbars-container}}

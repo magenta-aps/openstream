@@ -1,62 +1,42 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-// Decide BASE_URL in this priority:
-// 1. If a build-time VITE_BASE_URL is provided use it (import.meta.env)
-// 2. Otherwise derive from current page hostname (runtime):
-//    - localhost -> http://localhost:8000
-//    - test.openstream.dk -> https://api.test.openstream.dk
-//    - staging.openstream.dk -> https://api.staging.openstream.dk
-//    - openstream.dk -> https://api.openstream.dk
-// 3. Fallback to http://localhost:8000
+// Runtime configuration is injected by the Express server into
+// window.OPENSTREAM_CONTEXT (see frontend/server/main.js) from environment
+// variables. Nothing here is derived from the page hostname anymore, so the
+// app works unchanged on-prem and behind a TLS-terminating proxy.
 
-function deriveBaseFromHostname() {
-  if (typeof window === "undefined" || !window.location) return null;
-  const host = window.location.hostname;
+const ctx = window.OPENSTREAM_CONTEXT;
 
-  if (host === "localhost" || host === "127.0.0.1") {
-    return "http://localhost:8000";
-  }
+if (!ctx?.baseUrl) throw new Error("OPENSTREAM_CONTEXT.baseUrl is not set");
+if (!ctx?.pollingUrl)
+  throw new Error("OPENSTREAM_CONTEXT.pollingUrl is not set");
+if (!ctx?.collabUrl) throw new Error("OPENSTREAM_CONTEXT.collabUrl is not set");
 
-  if (host === "192.168.1.178") {
-    return "http://192.168.1.178:8000";
-  }
+export const BASE_URL = ctx.baseUrl;
+export const POLLING_URL = ctx.pollingUrl;
 
-  // handle subdomains like app.test.openstream.dk by matching suffix
-  if (host.endsWith(".test.openstream.dk") || host === "test.openstream.dk") {
-    return "https://api.test.openstream.dk";
-  }
+/**
+ * Base WebSocket URL of the collab-server sidecar (no trailing slash, no room).
+ * Injected from the COLLAB_URL env var so the collab editor works on-prem and
+ * behind a TLS-terminating proxy (e.g. wss://collab.<host>).
+ */
+export const COLLAB_URL = ctx.collabUrl;
 
-  if (
-    host.endsWith(".staging.openstream.dk") ||
-    host === "staging.openstream.dk"
-  ) {
-    return "https://api.staging.openstream.dk";
-  }
+/**
+ * Create an EventSource against the polling service with connection logging
+ * wired up. Callers attach their own "custom-event" listeners.
+ */
+export function createLiveReloadEventSource() {
+  console.log("Initializing live reload via SSE");
+  const eventSource = new EventSource(POLLING_URL);
 
-  if (host === "openstream.dk" || host.endsWith(".openstream.dk")) {
-    // For production and other subdomains, point to api.openstream.dk
-    return "https://api.openstream.dk";
-  }
+  // Check connection status
+  eventSource.onopen = () => {
+    console.log("[sse] connection established at", new Date().toISOString());
+  };
 
-  return null;
+  // Handle errors (like server going down)
+  eventSource.onerror = (err) => {
+    console.error("[sse] error", err);
+  };
+
+  return eventSource;
 }
-
-export function derivePollingServiceFromHostname() {
-  const host = window.location.hostname;
-
-  if (host === "test.openstream.dk") {
-    return "https://polling.test.openstream.dk/events";
-  }
-
-  if (host === "staging.openstream.dk") {
-    return "https://polling.staging.openstream.dk/events";
-  }
-
-  if (host === "openstream.dk") {
-    return "https://polling.openstream.dk/events";
-  } else return `http://${window.location.hostname}:3000/events`;
-}
-
-export const BASE_URL =
-  //import.meta.env.VITE_BASE_URL ||
-  deriveBaseFromHostname() || "http://localhost:8000";

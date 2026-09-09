@@ -1,24 +1,10 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-
-/* SPDX-License-Identifier: AGPL-3.0-only */
+@use "sass:color";
 @use "../../scss/colors" as *;
 
 /* Ensure full-height context */
 html,
 body {
   height: 100%;
-}
-
-.documentation-title {
-  color: $secondary;
-  font-weight: 600;
-  border-color: $lighter-gray !important;
-}
-
-/* Documentation wrapper for main content */
-.documentation-wrapper {
-  position: relative;
-  overflow-y: auto;
 }
 
 /* Search Functionality */
@@ -151,6 +137,12 @@ body {
           font-weight: 500;
         }
 
+        // Indent the table of contents by heading depth. These classes are
+        // applied at runtime, not written in any template: renderSectionNode()
+        // in documentation/main.js builds them as `toc-h${node.level}` from the
+        // h2/h3/h4 headings of the rendered chapter, so the literal strings
+        // "toc-h3"/"toc-h4" appear nowhere else in the codebase. Do not delete
+        // these as dead CSS — grep for `toc-h` before touching them.
         &.toc-h3 {
           padding-left: 1rem;
         }
@@ -417,8 +409,8 @@ body {
     transition: all 0.2s ease;
 
     &:hover {
-      background-color: darken($primary, 10%);
-      border-color: darken($primary, 10%);
+      background-color: color.adjust($primary, $lightness: -10%);
+      border-color: color.adjust($primary, $lightness: -10%);
       transform: translateY(-2px);
       box-shadow: 0 6px 12px rgba($neutral-blue, 0.4);
     }

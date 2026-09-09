@@ -1,0 +1,7 @@
+// Material Symbols icon font, self-hosted from npm
+
+@use "@material-symbols/font-400/core" as core with (
+  $material-symbols-font-path: "@material-symbols/font-400/"
+);
+
+@include core.material-symbols-font("Material Symbols Outlined");

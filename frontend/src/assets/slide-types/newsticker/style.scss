@@ -1,11 +1,9 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-
-/* SPDX-License-Identifier: AGPL-3.0-only */
 // Newsticker Slide Type Styles
 // Inherits from main.scss and adds slide-specific styling
 
 @use "../../scss/colors" as *;
 @use "../../scss/font-weights" as *;
+@use "../../scss/font-family" as *;
 
 /* Removed :root CSS variables for --ticker-distance and --ticker-duration */
 
@@ -13,7 +11,7 @@ body {
   margin: 0;
   height: 100vh;
   overflow: hidden;
-  font-family: Arial, sans-serif;
+  font-family: Arial, sans-serif, $font-family-emoji;
   background: $black;
 }
 

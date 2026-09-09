@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * slideTypeRegistry.js
  * Simple frontend slide type system
@@ -247,12 +245,6 @@ class SlideTypeRegistry {
         "./types/kmdForeningsportalenSlideType.js"
       );
       this.registerSlideType(9, KmdForeningsportalenSlideType);
-
-      // Import Speed Admin slide type
-      const { SpeedAdminSlideType } = await import(
-        "./types/speedAdminSlideType.js"
-      );
-      this.registerSlideType(6, SpeedAdminSlideType);
 
       // Import Frontdesk LTK Borgerservice slide type
       const { FrontdeskLtkBorgerserviceSlideType } = await import(

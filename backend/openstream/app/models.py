@@ -1,9 +1,8 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 import logging
 import os
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MinLengthValidator, MinValueValidator
@@ -20,6 +19,12 @@ from .utils import (
 
 logger = logging.getLogger(__name__)
 
+
+def default_content_timezone():
+    """Default IANA timezone for planned content (the server timezone)."""
+    return settings.TIME_ZONE
+
+
 ###############################################################################
 # Users
 ###############################################################################
@@ -29,21 +34,18 @@ class UserExtended(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     language_preference = models.CharField(max_length=255, default="en")
 
+    # The Keycloak `sub` — the only stable, realm-independent handle on the
+    # identity behind this account. `username` cannot serve that purpose: it is
+    # unique only within a Keycloak realm, so two realms may each hold a
+    # different person named `anders.jensen`.
+    # Keycloak IDs are unique across the whole instance, hence no realm column.
+    # Nullable because a Django account need not have a Keycloak identity at all
+    # (`root`), and because it is backfilled — see the
+    # `backfill_keycloak_uuids` management command.
+    kc_uuid = models.UUIDField(null=True, blank=True, unique=True)
+
     def __str__(self):
         return self.user.username
-
-    def update_user_info(self, user_data, language_preference=None):
-        with transaction.atomic():
-            self.user.username = user_data.get("username", self.user.username)
-            self.user.email = user_data.get("email", self.user.email)
-            self.user.first_name = user_data.get("first_name", self.user.first_name)
-            self.user.last_name = user_data.get("last_name", self.user.last_name)
-            self.user.save()
-
-            if language_preference is not None:
-                self.language_preference = language_preference
-
-            self.save()
 
 
 ###############################################################################
@@ -54,6 +56,20 @@ class UserExtended(models.Model):
 class Organisation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     uri_name = models.SlugField(max_length=255, unique=True)
+    show_user_settings = models.BooleanField(
+        default=False,
+        help_text=(
+            "Offer users the Keycloak account console, where they manage their "
+            "own username, email, name and password. Turn off for an "
+            "organisation whose accounts are administered centrally: this hides "
+            "the navbar row and makes OpenStream's link to the console 404. "
+            "This applies to the accounts this organisation issued, wherever "
+            "their owner is browsing — and not to visitors from another "
+            "organisation, whose credentials it does not hold. It does not "
+            "close the console itself — Keycloak still serves it to anyone who "
+            "knows its URL, which only a realm setting there changes."
+        ),
+    )
 
     def __str__(self):
         return self.name
@@ -104,6 +120,11 @@ class Branch(models.Model):
     suborganisation = models.ForeignKey(
         SubOrganisation, related_name="branches", on_delete=models.CASCADE
     )
+    # Each suborganisation has exactly one "shared assets" branch (named
+    # "<Suborg> - Shared Assets"). It holds the suborg's shared templates' media
+    # and its shared media library, and is identified by this flag rather than by
+    # name so it survives suborg renames.
+    is_shared_assets = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.suborganisation.organisation.name} / {self.suborganisation.name} / {self.name}"
@@ -111,6 +132,13 @@ class Branch(models.Model):
     class Meta:
         # Ensure branch names are unique within the same suborganisation
         unique_together = (("suborganisation", "name"),)
+        constraints = [
+            models.UniqueConstraint(
+                condition=models.Q(("is_shared_assets", True)),
+                fields=("suborganisation",),
+                name="unique_shared_assets_branch_per_suborganisation",
+            ),
+        ]
 
 
 class BranchURLCollectionItem(models.Model):
@@ -183,13 +211,30 @@ class OrganisationMembership(models.Model):
             )
 
     def _validate_hierarchy_consistency(self):
-        """Ensure Branch belongs to the Suborganisation."""
+        """Ensure Branch belongs to the Suborganisation, and the
+        Suborganisation to the Organisation."""
         if self.branch and (
             not self.suborganisation
             or self.branch.suborganisation != self.suborganisation
         ):
             raise ValidationError(
                 "Branch must belong to the specified suborganisation."
+            )
+
+        # The Suborganisation must belong to the named Organisation. Without
+        # this, a suborg_admin can pair their own suborg with a *foreign*
+        # organisation and mint themselves org-level access to it, since every
+        # downstream access check reads the `organisation` field and ignores
+        # the suborganisation. Enforced here (not only in the membership view)
+        # so every writer -- the API, the Keycloak role sync, the Django admin
+        # and the management commands -- is covered.
+        if (
+            self.suborganisation
+            and self.organisation
+            and self.suborganisation.organisation_id != self.organisation_id
+        ):
+            raise ValidationError(
+                "Suborganisation must belong to the specified organisation."
             )
 
     def _validate_role_requirements(self):
@@ -231,14 +276,39 @@ class OrganisationMembership(models.Model):
 ###############################################################################
 
 
+class TaxonomyDomain(models.TextChoices):
+    """The kind of entity a Category or Tag belongs to.
+
+    Tags and categories are scoped to a single domain so each entity type
+    (slideshows, templates, media files) has its own independent vocabulary.
+    """
+
+    SLIDESHOW = "slideshow", "Slideshow"
+    TEMPLATE = "template", "Template"
+    MEDIA = "media", "Media"
+
+
 class Category(models.Model):
     """
-    A simple Category to be optionally assigned to a Slideshow.
+    A simple Category to be optionally assigned to a Slideshow, template, or
+    media file. Scoped to a single domain (see TaxonomyDomain).
     """
 
     name = models.CharField(max_length=100, validators=[MinLengthValidator(1)])
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    # When set, the category belongs to a single suborganisation (and its
+    # branches). When null, it is an organisation-level category available to
+    # every suborganisation. Suborg-level rows also store ``organisation`` (the
+    # parent) so a single org-scoped query can return both tiers.
+    suborganisation = models.ForeignKey(
+        SubOrganisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    domain = models.CharField(
+        max_length=20,
+        choices=TaxonomyDomain.choices,
+        default=TaxonomyDomain.SLIDESHOW,
     )
 
     def __str__(self):
@@ -247,21 +317,37 @@ class Category(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["name", "organisation"],
+                fields=["name", "organisation", "domain"],
+                condition=models.Q(suborganisation__isnull=True),
                 name="unique_category_name_per_organisation",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["name", "suborganisation", "domain"],
+                condition=models.Q(suborganisation__isnull=False),
+                name="unique_category_name_per_suborganisation",
+            ),
         ]
 
 
 class Tag(models.Model):
     """
-    A simple Tag to be optionally assigned to a Slideshow.
-    One Slideshow can have multiple Tags.
+    A simple Tag to be optionally assigned to a Slideshow, template, or media
+    file. Scoped to a single domain (see TaxonomyDomain).
+    One entity can have multiple Tags.
     """
 
     name = models.CharField(max_length=100, validators=[MinLengthValidator(1)])
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    # See Category.suborganisation: null = organisation-level, set = suborg-level.
+    suborganisation = models.ForeignKey(
+        SubOrganisation, on_delete=models.CASCADE, null=True, blank=True
+    )
+    domain = models.CharField(
+        max_length=20,
+        choices=TaxonomyDomain.choices,
+        default=TaxonomyDomain.SLIDESHOW,
     )
 
     def __str__(self):
@@ -270,8 +356,15 @@ class Tag(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["name", "organisation"], name="unique_tag_name_per_organisation"
-            )
+                fields=["name", "organisation", "domain"],
+                condition=models.Q(suborganisation__isnull=True),
+                name="unique_tag_name_per_organisation",
+            ),
+            models.UniqueConstraint(
+                fields=["name", "suborganisation", "domain"],
+                condition=models.Q(suborganisation__isnull=False),
+                name="unique_tag_name_per_suborganisation",
+            ),
         ]
 
 
@@ -332,7 +425,6 @@ class Slideshow(models.Model):
     preview_height = models.IntegerField(
         validators=[MinValueValidator(1)], default=1080
     )
-    is_custom_dimensions = models.BooleanField(default=True)
     slideshow_data = models.JSONField(default=dict, blank=True, null=True)
     is_legacy = models.BooleanField(
         default=False,
@@ -340,6 +432,18 @@ class Slideshow(models.Model):
     )
     # Track when this slideshow was last edited (auto-updated on save)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # The version currently released to screens. `slideshow_data` above is the
+    # live working copy (continuously autosaved by the collab sidecar); screens
+    # read from this published snapshot instead, so edits only go live on
+    # publish. Null until the slideshow has been published at least once.
+    published_version = models.ForeignKey(
+        "SlideshowVersion",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -351,6 +455,48 @@ class Slideshow(models.Model):
     def aspect_ratio(self):
         """Calculate and return the aspect ratio based on preview_width and preview_height."""
         return calculate_aspect_ratio(self.preview_width, self.preview_height)
+
+
+class SlideshowVersion(models.Model):
+    """An immutable published snapshot of a Slideshow.
+
+    Each publish creates one row capturing the working copy at that moment.
+    `Slideshow.published_version` points at the snapshot screens currently show;
+    older rows remain available for restore. Restoring copies a version's data
+    back into the live working copy (it does not change which version is
+    published until the user publishes again).
+    """
+
+    slideshow = models.ForeignKey(
+        Slideshow,
+        on_delete=models.CASCADE,
+        related_name="versions",
+    )
+    name = models.CharField(max_length=255)
+    mode = models.CharField(
+        max_length=20,
+        choices=SLIDESHOW_MODE_CHOICES,
+        default="slideshow",
+    )
+    preview_width = models.IntegerField(validators=[MinValueValidator(1)], default=1920)
+    preview_height = models.IntegerField(
+        validators=[MinValueValidator(1)], default=1080
+    )
+    slideshow_data = models.JSONField(default=dict, blank=True, null=True)
+    published_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="slideshow_versions_published",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} @ {self.created_at:%Y-%m-%d %H:%M}"
 
 
 class SlideTemplate(models.Model):
@@ -574,12 +720,15 @@ class SlideshowPlaylistItem(AspectRatioValidatorMixin, models.Model):
 
 class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
     name = models.CharField(max_length=255)
+    # Required: a group is always created under a branch (the only creation path
+    # is DisplayWebsiteGroupAPIView.post, which saves it with the branch from the
+    # URL), and everything that reads a group treats its branch as present --
+    # permission checks pass group.branch straight to user_can_access_branch, and
+    # the branch-wide emergency all-clear selects groups by branch.
     branch = models.ForeignKey(
         Branch,
         on_delete=models.CASCADE,
         related_name="display_website_groups",
-        null=True,
-        blank=True,
     )
     default_slideshow = models.ForeignKey(
         Slideshow,
@@ -739,6 +888,11 @@ class ContentValidationMixin:
 class ScheduledContent(ContentValidationMixin, models.Model):
     start_time = models.DateTimeField(null=True, blank=True)
     end_time = models.DateTimeField(null=True, blank=True)
+    timezone = models.CharField(
+        max_length=64,
+        default=default_content_timezone,
+        help_text="IANA timezone the start/end wall-clock times are expressed in",
+    )
     combine_with_default = models.BooleanField(default=False)
     description = models.CharField(blank=True, null=True, max_length=2048)
     display_website_group = models.ForeignKey(
@@ -810,6 +964,11 @@ class RecurringScheduledContent(ContentValidationMixin, models.Model):
     )
     start_time = models.TimeField(help_text="Start time for the recurring event")
     end_time = models.TimeField(help_text="End time for the recurring event")
+    timezone = models.CharField(
+        max_length=64,
+        default=default_content_timezone,
+        help_text="IANA timezone the weekday/start/end times are evaluated in",
+    )
     combine_with_default = models.BooleanField(default=False)
     description = models.CharField(blank=True, null=True, max_length=2048)
     display_website_group = models.ForeignKey(
@@ -860,6 +1019,7 @@ class RecurringScheduledContent(ContentValidationMixin, models.Model):
             self.active_until,
             self.display_website_group,
             self.combine_with_default,
+            self.timezone,
             instance_id=self.pk,
         )
 
@@ -906,19 +1066,82 @@ class EmergencySlideshow(models.Model):
     def __str__(self):
         return f"Emergency Slideshow: {self.slideshow.name}"
 
+    @staticmethod
+    def lock_display_groups(group_ids):
+        """Take the display-group locks that guard emergency activation.
+
+        Every write path that goes on to call `deactivate_conflicting()` must
+        call this first, inside the same transaction and *before* writing its own
+        EmergencySlideshow row. The takeover writes other emergencies' rows while
+        holding these group locks, so a request that wrote its own row first
+        would sit on a row the other request needs while waiting for a group the
+        other request holds -- two saves of active emergencies on a shared group
+        deadlock instead of queueing. Locking the groups up front turns that into
+        a plain wait.
+
+        The groups are locked in primary key order so overlapping claims cannot
+        deadlock against each other either.
+        """
+        group_ids = list(group_ids)
+        if not group_ids:
+            return
+        list(
+            DisplayWebsiteGroup.objects.select_for_update()
+            .filter(pk__in=group_ids)
+            .order_by("pk")
+        )
+
+    def deactivate_conflicting(self):
+        """Enforce one active emergency slideshow per display group.
+
+        A group can only ever show one emergency slideshow (screens read the
+        single winner in GetActiveContentAPIView), so activating one takes over
+        from whatever was already active on the groups it covers. Call this
+        after saving an active instance, inside the same transaction as that
+        save; the superseded rows are deactivated and returned so callers can
+        report what was taken over.
+
+        Must run in a transaction, and behind `lock_display_groups()`: the group
+        locks are what make two activations racing for the same group queue up
+        instead of each reading the other as active and switching it off, which
+        would leave the group with no active emergency at all.
+        """
+        if not self.is_active or self.pk is None:
+            return []
+
+        group_ids = list(self.display_website_groups.values_list("pk", flat=True))
+        if not group_ids:
+            return []
+
+        self.lock_display_groups(group_ids)
+
+        superseded = list(
+            EmergencySlideshow.objects.filter(
+                is_active=True,
+                display_website_groups__in=group_ids,
+            )
+            .exclude(pk=self.pk)
+            .select_related("slideshow")
+            .prefetch_related("display_website_groups")
+            .distinct()
+            # Primary key order so that two takeovers claiming different groups
+            # write any emergency they both supersede in the same order.
+            .order_by("pk")
+        )
+        # Saved one row at a time on purpose: `QuerySet.update()` sends no
+        # signals, and app.signals.notify_express_of_change is what tells the
+        # screens (and other admins' pages) over SSE that these emergencies
+        # stopped. A bulk update would switch them off silently and leave the
+        # superseded slideshow on screen until the next poll.
+        for other in superseded:
+            other.is_active = False
+            other.save(update_fields=["is_active"])
+        return superseded
+
 
 ###############################################################################
 # Documents
 ###############################################################################
-
-
-class DocumentCategory(models.Model):
-    """Document-specific category that mirrors frontend documents view."""
-
-    name = models.CharField(max_length=100, unique=True)
-
-    def __str__(self):
-        return self.name
 
 
 class Document(models.Model):
@@ -1027,9 +1250,23 @@ class Document(models.Model):
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        # Delete the file from storage
+        # Several Document rows can point at the same stored object: uploading
+        # the same image twice (identical bytes + name) yields an identical
+        # hashed filename that the storage backend de-duplicates, so both rows
+        # share one physical file. Only remove that file once no *other*
+        # Document still references it — otherwise deleting one row would
+        # orphan the others (DB entry intact, underlying file gone).
+        shared_file = None
         if self.file:
-            self.file.delete(save=False)
+            file_name = self.file.name
+            others_reference_file = (
+                Document.objects.filter(file=file_name).exclude(pk=self.pk).exists()
+            )
+            if not others_reference_file:
+                shared_file = self.file
+
+        if shared_file:
+            shared_file.delete(save=False)
         super().delete(*args, **kwargs)
 
 
@@ -1169,7 +1406,6 @@ class OrganisationAPIAccess(models.Model):
     class ApiService(models.TextChoices):
         WINKAS = "winkas", "WinKAS"
         KMD = "kmd", "KMD"
-        SPEEDADMIN = "speedadmin", "SpeedAdmin"
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="api_access"
@@ -1207,7 +1443,6 @@ class RegisteredSlideTypes(models.Model):
         NEWSFEED_IMAGE = 3, "Newsfeed with Image"
         DREAMBROKER = 4, "Dreambroker"
         NEWSTICKER = 5, "Newsticker"
-        SPEED_ADMIN = 6, "Speed Admin"
         CLOCK = 7, "Clock"
         DR_STREAMS = 8, "DR Streams"
         KMD_FORENING = 9, "KMD Foreningsportalen"

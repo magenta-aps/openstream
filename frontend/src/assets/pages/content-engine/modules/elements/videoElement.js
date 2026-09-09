@@ -1,19 +1,21 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { queryParams, showToast } from "../../../../utils/utils.js";
 import { selectElement } from "../core/elementSelector.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
 } from "../config/gridConfig.js";
 import { gettext } from "../../../../utils/locales.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
-const videoExtensionsList = ["mp4", "webm", "gif"];
+import {
+  updateMediaAlignmentButtons,
+  updateMediaSizingButtons,
+} from "../utils/mediaElementUtils.js";
+const videoExtensionsList = ["mp4", "webm"];
 // Filters for the unified media modal when picking a video
 const videoFilters = { file_types: videoExtensionsList };
 
@@ -37,7 +39,9 @@ function addVideoElementToSlide(videoId) {
         { once: true },
       );
     }
-    window.selectedElementForUpdate = null;
+    // Leave selectedElementForUpdate pointing at the still-selected element so
+    // its toolbar controls (align/sizing/change) keep working after a source
+    // swap. handleAddVideo nulls it itself before adding a NEW element.
   } else {
     if (store.currentSlideIndex === -1) {
       showToast(gettext("Please select a slide first!"), "Error");
@@ -50,7 +54,7 @@ function addVideoElementToSlide(videoId) {
       defaultSize.height,
     );
     const newVideo = {
-      id: store.elementIdCounter++,
+      id: store.newElementId(),
       type: "video",
       content: videoId, // The ID of the selected video from the modal
       gridX: defaultSize.x ?? centeredPos.x,
@@ -67,7 +71,13 @@ function addVideoElementToSlide(videoId) {
     };
     store.slides[store.currentSlideIndex].elements.push(newVideo);
     loadSlide(store.slides[store.currentSlideIndex]);
-    selectElement(document.getElementById("el-" + newVideo.id), newVideo);
+
+    // Re-read the pushed element back out of the store instead of reusing the
+    // raw `newVideo` reference: the push wraps it in the reactive Proxy that
+    // drives collab sync/persistence, and edits (alignment, sizing, source
+    // swap) must go through that Proxy.
+    const pushedVideo = store.slides[store.currentSlideIndex].elements.at(-1);
+    selectElement(document.getElementById("el-" + newVideo.id), pushedVideo);
   }
 }
 
@@ -109,22 +119,11 @@ function initVideoInlineControls() {
 }
 
 function updateVideoAlignmentButtons() {
-  const pos =
-    window.selectedElementForUpdate?.element?.objectPosition || "center center";
-  const [hAlign, vAlign] = pos.split(" ");
-
-  document.querySelectorAll(".video-align-btn").forEach((btn) => {
-    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
-    btn.classList.toggle("btn-primary", active);
-    btn.classList.toggle("btn-outline-secondary", !active);
-  });
+  updateMediaAlignmentButtons(".video-align-btn");
 }
 
 function updateVideoSizingButtons() {
-  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll('input[name="videoSizing"]').forEach((radio) => {
-    radio.checked = radio.value === mode;
-  });
+  updateMediaSizingButtons("videoSizing");
 }
 
 export function setupVideoAlignmentState() {

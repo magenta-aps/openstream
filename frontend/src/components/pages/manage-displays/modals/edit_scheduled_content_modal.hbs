@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="editScheduledModal" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Edit Scheduled Content"}}
@@ -8,7 +6,7 @@
 
     {{#*inline "body"}}
         <input type="hidden" id="editEventId">
-        {{> base/form/checkbox id="editCombineWithDefaultToggle" text="Combine with Default Content" small="If enabled, slides from this playlist will be added alongside the default content. If disabled, only this playlist will show." switch="true"}}
+        {{> base/form/checkbox id="editCombineWithDefaultToggle" text="Combine with Default Content" small="If enabled, slides from this playlist will be added alongside the default content. If disabled, only this playlist will show." switch="true" warningId="toggleWarningEdit"}}
         <!-- Group Selection -->
         <div class="mb-3">
             {{> base/form/label for="editScheduledGroup" text="Group"}}
@@ -47,6 +45,14 @@
             rightId="editScheduledEnd"
             rightType="datetime-local"
             rightLabel="End Date & Time"}}
+        <div class="mb-3">
+            {{> base/form/label for="editScheduledTimezone" text="Timezone"}}
+            {{#> base/form/dropdown id="editScheduledTimezone"}}
+                <!-- Populated by JS with available timezones -->
+            {{/base/form/dropdown}}
+            <small
+                class="text-muted d-block">{{t "Timezone the screen is in. Defaults to your current timezone."}}</small>
+        </div>
         <div class="mb-3">
             {{> base/form/label for="editScheduledDescription" text="Description"}}
             <textarea id="editScheduledDescription" class="form-control"></textarea>

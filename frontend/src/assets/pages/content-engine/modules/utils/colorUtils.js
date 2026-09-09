@@ -1,11 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   token,
   selectedBranchID,
   genericFetch,
   showToast,
   parentOrgID,
+  comparePositionThenName,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -61,14 +60,7 @@ async function fetchCustomColors() {
         }))
         .filter((color) => Boolean(color.hexValue));
 
-      customColors.sort((a, b) => {
-        const posA =
-          typeof a.position === "number" ? a.position : Number.MAX_SAFE_INTEGER;
-        const posB =
-          typeof b.position === "number" ? b.position : Number.MAX_SAFE_INTEGER;
-        if (posA !== posB) return posA - posB;
-        return a.name.localeCompare(b.name);
-      });
+      customColors.sort(comparePositionThenName);
 
       // Combine default colors with custom colors
       baseColors = [...defaultColors, ...customColors];
@@ -100,6 +92,17 @@ export function hexToRGBA(hex, alpha) {
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// Hex (RGBA) value for a fully transparent color. Valid both as a CSS color and
+// as a qrcode `color.light` (the QR library reads the alpha channel), so the
+// "Transparent" palette option can hand the same value to either consumer.
+const TRANSPARENT_COLOR = "#00000000";
+
+export function isTransparentColor(value) {
+  if (typeof value !== "string") return false;
+  const v = value.trim().toLowerCase();
+  return v === "transparent" || v === "#00000000" || v === "#0000";
 }
 
 export function showColorPalette(button, callback, options = {}) {
@@ -174,6 +177,45 @@ export function showColorPalette(button, callback, options = {}) {
     });
     palette.appendChild(colorItem);
   });
+
+  if (options.allowTransparent) {
+    // A "Transparent" entry (checkerboard swatch) for backgrounds that should
+    // let what's behind them show through. Hands back TRANSPARENT_COLOR, valid
+    // as both a CSS color and a qrcode light color.
+    const transparentLink = document.createElement("a");
+    transparentLink.href = "#";
+    transparentLink.className =
+      "list-group-item list-group-item-action d-flex align-items-center";
+    transparentLink.style.cursor = "pointer";
+
+    const swatch = document.createElement("span");
+    swatch.style.display = "inline-block";
+    swatch.style.width = "20px";
+    swatch.style.height = "20px";
+    swatch.style.marginRight = "10px";
+    swatch.style.flexShrink = "0";
+    swatch.style.border = "1px solid #ccc";
+    swatch.style.backgroundImage =
+      "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)";
+    swatch.style.backgroundSize = "10px 10px";
+    swatch.style.backgroundPosition = "0 0, 0 5px, 5px -5px, -5px 0";
+
+    const label = document.createElement("span");
+    label.textContent = gettext("Transparent");
+    label.style.fontWeight = "bold";
+
+    transparentLink.appendChild(swatch);
+    transparentLink.appendChild(label);
+    transparentLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      callback(TRANSPARENT_COLOR);
+      if (document.body.contains(palette)) {
+        document.body.removeChild(palette);
+      }
+    });
+    palette.appendChild(transparentLink);
+  }
 
   if (options.allowRemove) {
     // Add a "Remove Color" option

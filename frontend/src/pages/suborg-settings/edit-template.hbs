@@ -1,0 +1,8 @@
+{{! Per-suborganisation single-template editor: suborg-settings navbar + the shared
+    editor body. Served for /…/suborg-settings/edit-template — the folder name is the
+    URL's settings-area segment, which is also what puts the content engine in
+    suborg_templates mode (see utils.js). }}
+{{#> base/containers/html-container title="Edit Template" script-src="/src/assets/pages/content-engine/main.js" showCollapseLeftSidebarBtn=true}}
+    {{> base/navbar/navbar_suborg_settings }}
+    {{> pages/edit-template/body }}
+{{/base/containers/html-container}}

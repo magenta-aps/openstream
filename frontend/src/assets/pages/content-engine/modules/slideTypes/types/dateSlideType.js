@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https: //magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 /**
  * @typedef {Object} DomCtx
  * @property {HTMLSelectElement} weekdaySelectEl - the selection element for the weekday value
@@ -14,7 +11,7 @@
  * @property {() => void} resetCtx - used for reseting the contexct between form generation
  */
 
-import { gettext, translateHTML } from "../../../../../utils/locales";
+import { gettext } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
 import {
   generateSlideUrl,
@@ -300,8 +297,6 @@ export const DateSlideType = {
       "/slide-types/date-form",
       "Date Form",
       () => {
-        translateHTML();
-
         // reset between forms
         this._domCtx.resetCtx();
 

@@ -5,13 +5,5 @@
 
 set shell := ["bash", "-uc"]
 
-django_container := "openstream"
-compose_file := "compose.yaml"
-
 default:
     @just --list
-
-update_fixtures:
-    docker exec -i --tty {{django_container}} bash -c "python manage.py dumpdata --indent 2 --exclude auth.permission --exclude contenttypes --exclude app.slideshowplayerapikey > fixtures/app/data.json"
-
-

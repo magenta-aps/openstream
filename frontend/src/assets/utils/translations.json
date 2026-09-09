@@ -5,42 +5,6 @@
     "de": "Zurück",
     "no": "Gå tilbake"
   },
-  "Update User Information": {
-    "da": "Opdater Brugerinformation",
-    "sv": "Uppdatera användarinformation",
-    "de": "Benutzerinformationen aktualisieren",
-    "no": "Oppdater brukerinformasjon"
-  },
-  "Username:": {
-    "da": "Brugernavn:",
-    "sv": "Användarnamn:",
-    "de": "Benutzername:",
-    "no": "Brukernavn:"
-  },
-  "Email:": {
-    "da": "E-mail:",
-    "sv": "E-post:",
-    "de": "E-Mail:",
-    "no": "E-post:"
-  },
-  "First Name:": {
-    "da": "Fornavn:",
-    "sv": "Förnamn:",
-    "de": "Vorname:",
-    "no": "Fornavn:"
-  },
-  "Last Name:": {
-    "da": "Efternavn:",
-    "sv": "Efternamn:",
-    "de": "Nachname:",
-    "no": "Etternavn:"
-  },
-  "Language Preference:": {
-    "da": "Sprogpræference:",
-    "sv": "Språkpreferens:",
-    "de": "Sprachpräferenz:",
-    "no": "Språkpreferanse:"
-  },
   "Dansk": {
     "da": "Dansk",
     "sv": "Danska",
@@ -64,30 +28,6 @@
     "sv": "Spara ändringar",
     "de": "Änderungen speichern",
     "no": "Lagre endringer"
-  },
-  "Change Password": {
-    "da": "Skift Adgangskode",
-    "sv": "Ändra lösenord",
-    "de": "Passwort ändern",
-    "no": "Endre passord"
-  },
-  "Old Password:": {
-    "da": "Gammel Adgangskode:",
-    "sv": "Gammalt lösenord:",
-    "de": "Altes Passwort:",
-    "no": "Gammelt passord:"
-  },
-  "New Password:": {
-    "da": "Ny Adgangskode:",
-    "sv": "Nytt lösenord:",
-    "de": "Neues Passwort:",
-    "no": "Nytt passord:"
-  },
-  "Confirm New Password:": {
-    "da": "Bekræft Ny Adgangskode:",
-    "sv": "Bekräfta nytt lösenord:",
-    "de": "Neues Passwort bestätigen:",
-    "no": "Bekreft nytt passord:"
   },
   "Add Playlist": {
     "da": "Tilføj Afspilningsliste",
@@ -197,12 +137,6 @@
     "de": "Diashow auswählen",
     "no": "Velg et Slideshow"
   },
-  "Choose a Slideshow:": {
-    "da": "Vælg en Slideshow:",
-    "sv": "Välj ett Slideshow:",
-    "de": "Diashow auswählen:",
-    "no": "Velg et Slideshow:"
-  },
   "Select a slideshow": {
     "da": "Vælg en slideshow",
     "sv": "Välj ett slideshow",
@@ -226,12 +160,6 @@
     "sv": "Hantera användare",
     "de": "Benutzer verwalten",
     "no": "Administrer brukere"
-  },
-  "Add User": {
-    "da": "Tilføj Bruger",
-    "sv": "Lägg till användare",
-    "de": "Benutzer hinzufügen",
-    "no": "Legg til bruker"
   },
   "Manage Existing Users": {
     "da": "Administrer Eksisterende Brugere",
@@ -413,66 +341,6 @@
     "de": "Nach Relevanz bei der Suche sortieren",
     "no": "Sorter etter relevans ved søk"
   },
-  "Name (A-Z)": {
-    "da": "Navn (A-Å)",
-    "sv": "Namn (A-Ö)",
-    "de": "Name (A-Z)",
-    "no": "Navn (A-Z)"
-  },
-  "Name (Z-A)": {
-    "da": "Navn (Å-A)",
-    "sv": "Namn (Ö-A)",
-    "de": "Name (Z-A)",
-    "no": "Navn (Z-A)"
-  },
-  "Category (A-Z)": {
-    "da": "Kategori (A-Å)",
-    "sv": "Kategori (A-Ö)",
-    "de": "Kategorie (A-Z)",
-    "no": "Kategori (A-Z)"
-  },
-  "Category (Z-A)": {
-    "da": "Kategori (Å-A)",
-    "sv": "Kategori (Ö-A)",
-    "de": "Kategorie (Z-A)",
-    "no": "Kategori (Z-A)"
-  },
-  "Tag (A-Z)": {
-    "da": "Tag (A-Å)",
-    "sv": "Tagg (A-Ö)",
-    "de": "Tag (A-Z)",
-    "no": "Tagg (A-Z)"
-  },
-  "Tag (Z-A)": {
-    "da": "Tag (Å-A)",
-    "sv": "Tagg (Ö-A)",
-    "de": "Tag (Z-A)",
-    "no": "Tagg (Z-A)"
-  },
-  "Created (Newest)": {
-    "da": "Oprettet (Nyest)",
-    "sv": "Skapade (nyast)",
-    "de": "Erstellt (Neueste)",
-    "no": "Opprettet (nyeste)"
-  },
-  "Created (Oldest)": {
-    "da": "Oprettet (Ældst)",
-    "sv": "Skapade (äldst)",
-    "de": "Erstellt (Älteste)",
-    "no": "Opprettet (eldste)"
-  },
-  "Updated (Newest)": {
-    "da": "Redigeret (Nyest)",
-    "sv": "Uppdaterade (nyast)",
-    "de": "Aktualisiert (Neueste)",
-    "no": "Oppdatert (nyeste)"
-  },
-  "Updated (Oldest)": {
-    "da": "Redigeret (Ældst)",
-    "sv": "Uppdaterade (äldst)",
-    "de": "Aktualisiert (Älteste)",
-    "no": "Oppdatert (eldste)"
-  },
   "Mode": {
     "da": "Tilstand",
     "sv": "Läge",
@@ -538,12 +406,6 @@
     "sv": "Hantera kategorier och taggar",
     "de": "Kategorien und Tags verwalten",
     "no": "Administrer kategorier og tagger"
-  },
-  "Add, edit, or delete tags and categories for your organisation.": {
-    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation.",
-    "sv": "Lägg till, redigera eller ta bort taggar och kategorier för din organisation.",
-    "de": "Tags und Kategorien für Ihre Organisation hinzufügen, bearbeiten oder löschen.",
-    "no": "Legg til, rediger eller slett tagger og kategorier for organisasjonen din."
   },
   "Categories": {
     "da": "Kategorier",
@@ -785,12 +647,6 @@
     "de": "Alle auswählen",
     "no": "Velg alle"
   },
-  "User Settings": {
-    "da": "Brugerindstillinger",
-    "sv": "Användarinställningar",
-    "de": "Benutzereinstellungen",
-    "no": "Brukerinnstillinger"
-  },
   "Change Organisation": {
     "da": "Skift Organisation",
     "sv": "Byt organisation",
@@ -868,60 +724,6 @@
     "sv": "Lägg till Slide",
     "de": "Folie hinzufügen",
     "no": "Legg til slide"
-  },
-  "Error fetching user data:": {
-    "da": "Fejl ved hentning af brugerdata:",
-    "sv": "Fel vid hämtning av användardata:",
-    "de": "Fehler beim Abrufen der Benutzerdaten:",
-    "no": "Feil ved henting av brukerdata:"
-  },
-  "An error occurred while fetching user data.": {
-    "da": "En fejl opstod under hentning af brugerdata.",
-    "sv": "Ett fel uppstod vid hämtning av användardata.",
-    "de": "Beim Abrufen der Benutzerdaten ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved henting av brukerdata."
-  },
-  "User information updated successfully!": {
-    "da": "Brugerinformation opdateret succesfuldt!",
-    "sv": "Användarinformation uppdaterades!",
-    "de": "Benutzerinformationen erfolgreich aktualisiert!",
-    "no": "Brukerinformasjon oppdatert!"
-  },
-  "Error updating user info:": {
-    "da": "Fejl ved opdatering af brugerinfo:",
-    "sv": "Fel vid uppdatering av användarinfo:",
-    "de": "Fehler beim Aktualisieren der Benutzerinformationen:",
-    "no": "Feil ved oppdatering av brukerinformasjon:"
-  },
-  "An error occurred while updating user information.": {
-    "da": "En fejl opstod under opdatering af brugerinformation.",
-    "sv": "Ett fel uppstod vid uppdatering av användarinformation.",
-    "de": "Beim Aktualisieren der Benutzerinformationen ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved oppdatering av brukerinformasjon."
-  },
-  "New passwords do not match.": {
-    "da": "Nye adgangskoder matcher ikke.",
-    "sv": "De nya lösenorden stämmer inte överens.",
-    "de": "Neue Passwörter stimmen nicht überein.",
-    "no": "De nye passordene stemmer ikke overens."
-  },
-  "Password changed successfully!": {
-    "da": "Adgangskode ændret succesfuldt!",
-    "sv": "Lösenordet ändrades!",
-    "de": "Passwort erfolgreich geändert!",
-    "no": "Passordet ble endret!"
-  },
-  "Error changing password:": {
-    "da": "Fejl ved ændring af adgangskode:",
-    "sv": "Fel vid ändring av lösenord:",
-    "de": "Fehler beim Ändern des Passworts:",
-    "no": "Feil ved endring av passord:"
-  },
-  "An error occurred while changing password.": {
-    "da": "En fejl opstod under ændring af adgangskode.",
-    "sv": "Ett fel uppstod vid ändring av lösenord.",
-    "de": "Beim Ändern des Passworts ist ein Fehler aufgetreten.",
-    "no": "Det oppstod en feil ved endring av passord."
   },
   "Failed to fetch slideshow playlists.": {
     "da": "Kunne ikke hente slideshow afspilningslister.",
@@ -1036,12 +838,6 @@
     "sv": "Det gick inte att lägga till Slideshow.",
     "de": "Diashow konnte nicht hinzugefügt werden.",
     "no": "Kunne ikke legge til Slideshow."
-  },
-  "Unexpected response format: ": {
-    "da": "Uventet svar format: ",
-    "sv": "Oväntat svarsformat: ",
-    "de": "Unerwartetes Antwortformat: ",
-    "no": "Uventet svarformat: "
   },
   "Error creating suborg: ": {
     "da": "Fejl ved oprettelse af underorganisation: ",
@@ -1175,12 +971,6 @@
     "de": "Keine Niederlassungen gefunden.",
     "no": "Ingen avdelinger funnet."
   },
-  "Error creating user: ": {
-    "da": "Fejl ved oprettelse af bruger: ",
-    "sv": "Fel vid skapande av användare: ",
-    "de": "Fehler beim Erstellen des Benutzers: ",
-    "no": "Feil ved oppretting av bruker: "
-  },
   "Error creating membership: ": {
     "da": "Fejl ved oprettelse af medlemskab: ",
     "sv": "Fel vid skapande av medlemskap: ",
@@ -1228,18 +1018,6 @@
     "sv": "Avdelningen uppdaterades!",
     "de": "Niederlassung erfolgreich aktualisiert!",
     "no": "Avdeling oppdatert!"
-  },
-  "Please fill out all required fields.": {
-    "da": "Udfyld alle påkrævede felter.",
-    "sv": "Fyll i alla obligatoriska fält.",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus.",
-    "no": "Fyll ut alle obligatoriske felt."
-  },
-  "User created successfully!": {
-    "da": "Bruger oprettet succesfuldt!",
-    "sv": "Användaren skapades!",
-    "de": "Benutzer erfolgreich erstellt!",
-    "no": "Bruker opprettet!"
   },
   "No user selected.": {
     "da": "Ingen bruger valgt.",
@@ -1402,12 +1180,6 @@
     "sv": "Inga mediefiler hittades",
     "de": "Keine Mediendateien gefunden",
     "no": "Ingen mediefiler funnet"
-  },
-  "Not editable": {
-    "da": "Ikke redigerbar",
-    "sv": "Inte redigerbar",
-    "de": "Nicht bearbeitbar",
-    "no": "Kan ikke redigeres"
   },
   "Preview Media": {
     "da": "Forhåndsvisning af Medie",
@@ -2057,12 +1829,6 @@
     "de": "Keine geplanten Bildschirme gefunden.",
     "no": "Ingen planlagte skjermer funnet."
   },
-  "Error initializing template editor page:": {
-    "da": "Fejl ved initialisering af skabelon editor side:",
-    "sv": "Fel vid initiering av malleditorsida:",
-    "de": "Fehler beim Initialisieren der Vorlageneditorseite:",
-    "no": "Feil ved initialisering av malredigeringssiden:"
-  },
   "Preview container not found for ResizeObserver.": {
     "da": "Forhåndsvisningscontainer ikke fundet for ResizeObserver.",
     "sv": "Förhandsgranskningsbehållare hittades inte för ResizeObserver.",
@@ -2189,53 +1955,17 @@
     "de": "Organisationsadministrator",
     "no": "Organisasjonsadministrator"
   },
-  "Suborganisation Admin": {
-    "da": "Underorganisation Admin",
-    "sv": "Underorganisationsadmin",
-    "de": "Unterorganisationsadministrator",
-    "no": "Underorganisasjonsadministrator"
-  },
   "Suborganisation": {
     "da": "Underorganisation",
     "sv": "Underorganisation",
     "de": "Unterorganisation",
     "no": "Underorganisasjon"
   },
-  "Select Branch": {
-    "da": "Vælg Afdeling",
-    "sv": "Välj avdelning",
-    "de": "Niederlassung auswählen",
-    "no": "Velg avdeling"
-  },
-  "First Name": {
-    "da": "Fornavn",
-    "sv": "Förnamn",
-    "de": "Vorname",
-    "no": "Fornavn"
-  },
-  "Last Name": {
-    "da": "Efternavn",
-    "sv": "Efternamn",
-    "de": "Nachname",
-    "no": "Etternavn"
-  },
-  "Password": {
-    "da": "Adgangskode",
-    "sv": "Lösenord",
-    "de": "Passwort",
-    "no": "Passord"
-  },
   "Language": {
     "da": "Sprog",
     "sv": "Språk",
     "de": "Sprache",
     "no": "Språk"
-  },
-  "Create User": {
-    "da": "Opret Bruger",
-    "sv": "Skapa användare",
-    "de": "Benutzer erstellen",
-    "no": "Opprett bruker"
   },
   "New Name": {
     "da": "Nyt Navn",
@@ -2896,48 +2626,6 @@
     "sv": "Om denna widget:",
     "de": "Über dieses Widget:",
     "no": "Om denne widgeten:"
-  },
-  "Displays the daily schedule for a selected school from Speed Admin, showing courses, rooms, times, and teachers.": {
-    "da": "Viser den daglige plan for en valgt skole fra Speed Admin og viser fag, lokaler, tidspunkter og lærere.",
-    "sv": "Visar det dagliga schemat för en vald skola från Speed Admin, med kurser, rum, tider och lärare.",
-    "de": "Zeigt den Tagesplan einer ausgewählten Schule aus Speed Admin an, einschließlich Kurse, Räume, Zeiten und Lehrer.",
-    "no": "Viser den daglige timeplanen for en valgt skole fra Speed Admin, med kurs, rom, tider og lærere."
-  },
-  "Select School": {
-    "da": "Vælg skole",
-    "sv": "Välj skola",
-    "de": "Schule auswählen",
-    "no": "Velg skole"
-  },
-  "Displayed Information": {
-    "da": "Viste oplysninger",
-    "sv": "Visad information",
-    "de": "Angezeigte Informationen",
-    "no": "Vist informasjon"
-  },
-  "Course Titles": {
-    "da": "Fagtitler",
-    "sv": "Kurstitlar",
-    "de": "Kurstitel",
-    "no": "Kurstitler"
-  },
-  "Room Assignments": {
-    "da": "Lokaletildelinger",
-    "sv": "Rumstilldelningar",
-    "de": "Raumzuweisungen",
-    "no": "Romtildelinger"
-  },
-  "Start & End Times": {
-    "da": "Start- og sluttider",
-    "sv": "Start- och sluttider",
-    "de": "Start- & Endzeiten",
-    "no": "Start- og sluttider"
-  },
-  "Teacher Information": {
-    "da": "Læreroplysninger",
-    "sv": "Lärarinformation",
-    "de": "Lehrerinformationen",
-    "no": "Lærerinformasjon"
   },
   "This element displays the live frontdesk queue for LTK Borgerservice, helping customers see current wait times and queue status.": {
     "da": "Dette element viser live frontdesk-køen for LTK Borgerservice, og hjælper kunder med at se aktuelle ventetider og køstatus.",
@@ -3773,18 +3461,6 @@
     "de": "Filter anzeigen",
     "no": "Vis filtre"
   },
-  "Reset Filters": {
-    "da": "Ryd filtre",
-    "sv": "Återställ filter",
-    "de": "Filter zurücksetzen",
-    "no": "Tilbakestill filtre"
-  },
-  "Clear all": {
-    "da": "Ryd alle",
-    "sv": "Rensa alla",
-    "de": "Alle löschen",
-    "no": "Fjern alle"
-  },
   "Yes": {
     "da": "Ja",
     "sv": "Ja",
@@ -3947,24 +3623,6 @@
     "de": "Elementbewegung und -größenänderung entsperren",
     "no": "Lås opp elementbevegelse og størrelsesendring"
   },
-  "Organisation ID is missing. Cannot fetch templates.": {
-    "da": "Organisations ID mangler. Kan ikke hente skabeloner.",
-    "sv": "Organisations-ID saknas. Kan inte hämta mallar.",
-    "de": "Organisations-ID fehlt. Vorlagen können nicht abgerufen werden.",
-    "no": "Organisasjons-ID mangler. Kan ikke hente maler."
-  },
-  "Error loading templates.": {
-    "da": "Fejl ved indlæsning af skabeloner.",
-    "sv": "Fel vid inläsning av mallar.",
-    "de": "Fehler beim Laden der Vorlagen.",
-    "no": "Feil ved lasting av maler."
-  },
-  "Error: Cannot save template. Original template ID is missing.": {
-    "da": "Fejl: Kan ikke gemme skabelon. Original skabelon ID mangler.",
-    "sv": "Fel: Kan inte spara mallen. Originalmallets ID saknas.",
-    "de": "Fehler: Vorlage kann nicht gespeichert werden. Ursprüngliche Vorlagen-ID fehlt.",
-    "no": "Feil: Kan ikke lagre mal. Original mal-ID mangler."
-  },
   "Manage Templates": {
     "da": "Administrer Skabeloner",
     "sv": "Hantera mallar",
@@ -4006,6 +3664,18 @@
     "sv": "Mallen togs bort.",
     "de": "Vorlage erfolgreich gelöscht.",
     "no": "Malen ble slettet."
+  },
+  "Template updated.": {
+    "da": "Skabelon opdateret.",
+    "sv": "Mallen uppdaterades.",
+    "de": "Vorlage aktualisiert.",
+    "no": "Malen ble oppdatert."
+  },
+  "Failed to update template: ": {
+    "da": "Kunne ikke opdatere skabelonen: ",
+    "sv": "Det gick inte att uppdatera mallen: ",
+    "de": "Vorlage konnte nicht aktualisiert werden: ",
+    "no": "Kunne ikke oppdatere malen: "
   },
   "Exit": {
     "da": "Afslut",
@@ -4060,24 +3730,6 @@
     "sv": "Inga slides tillgängliga. Lägg till en Slide för att komma igång.",
     "de": "Keine Folien verfügbar. Bitte fügen Sie eine Folie hinzu, um zu beginnen.",
     "no": "Ingen slides tilgjengelige. Legg til et slide for å komme i gang."
-  },
-  "Auto-save error: ": {
-    "da": "Auto-gem fejl: ",
-    "sv": "Autosparningsfel: ",
-    "de": "Automatisches Speichern fehlgeschlagen: ",
-    "no": "Automatisk lagring feil: "
-  },
-  "Auto-save failed. Status: ": {
-    "da": "Auto-gem fejlede. Status: ",
-    "sv": "Autosparning misslyckades. Status: ",
-    "de": "Automatisches Speichern fehlgeschlagen. Status: ",
-    "no": "Automatisk lagring mislyktes. Status: "
-  },
-  "Saving...": {
-    "da": "Gemmer...",
-    "sv": "Sparar...",
-    "de": "Wird gespeichert...",
-    "no": "Lagrer..."
   },
   "Duplicate Template": {
     "da": "Duplikér Skabelon",
@@ -4144,12 +3796,6 @@
     "sv": "Fel: Kan inte ta bort mallen. Mall-ID saknas.",
     "de": "Fehler: Vorlage kann nicht gelöscht werden. Vorlagen-ID fehlt.",
     "no": "Feil: Kan ikke slette mal. Mal-ID mangler."
-  },
-  "Template deleted and list refreshed.": {
-    "da": "Skabelon slettet og liste opdateret.",
-    "sv": "Mallen togs bort och listan uppdaterades.",
-    "de": "Vorlage gelöscht und Liste aktualisiert.",
-    "no": "Mal slettet og liste oppdatert."
   },
   "Add Page": {
     "da": "Tilføj Side",
@@ -4331,12 +3977,6 @@
     "de": "Warnung",
     "no": "Advarsel"
   },
-  "Add New User": {
-    "da": "Tilføj Ny Bruger",
-    "sv": "Lägg till ny användare",
-    "de": "Neuen Benutzer hinzufügen",
-    "no": "Legg til ny bruker"
-  },
   "Add New Suborganisation": {
     "da": "Tilføj Ny Underorganisation",
     "sv": "Lägg till ny underorganisation",
@@ -4397,29 +4037,11 @@
     "de": "Inhalt bearbeiten",
     "no": "Rediger innhold"
   },
-  "Global templates": {
-    "da": "Globale skabeloner",
-    "sv": "Globala mallar",
-    "de": "Globale Vorlagen",
-    "no": "Globale maler"
-  },
-  "Suborganisation Templates": {
-    "da": "Underorganisations Skabeloner",
-    "sv": "Underorganisationsmallar",
-    "de": "Unterorganisationsvorlagen",
-    "no": "Underorganisasjonsmaler"
-  },
   "Please select a global template.": {
     "da": "Vælg venligst en global skabelon.",
     "sv": "Välj en global mall.",
     "de": "Bitte wählen Sie eine globale Vorlage aus.",
     "no": "Velg en global mal."
-  },
-  "Select a template to see preview": {
-    "da": "Vælg en skabelon for at se preview",
-    "sv": "Välj en mall för att se förhandsgranskning",
-    "de": "Vorlage auswählen, um Vorschau anzuzeigen",
-    "no": "Velg en mal for å se forhåndsvisning"
   },
   "Manage Content": {
     "da": "Administrer Indhold",
@@ -4438,12 +4060,6 @@
     "sv": "WinKAS Booknings-Slide",
     "de": "WinKAS-Buchungen-Folie",
     "no": "WinKAS Bookings Slide"
-  },
-  "Speed Admin Schedule Slide": {
-    "da": "Speed Admin Schedule Slide",
-    "sv": "Speed Admin Schema-Slide",
-    "de": "Speed Admin Stundenplanfolie",
-    "no": "Speed Admin Schedule Slide"
   },
   "News Ticker Widget": {
     "da": "Nyhedsticker Widget",
@@ -4534,18 +4150,6 @@
     "sv": "Globala inställningar",
     "de": "Globale Einstellungen",
     "no": "Globale innstillinger"
-  },
-  "Danish": {
-    "da": "Dansk",
-    "sv": "Danska",
-    "de": "Dänisch",
-    "no": "Dansk"
-  },
-  "Swedish": {
-    "da": "Svensk",
-    "sv": "Svenska",
-    "de": "Schwedisch",
-    "no": "Svensk"
   },
   "Suborganisation Name": {
     "da": "Underorganisationsnavn",
@@ -4865,35 +4469,11 @@
     "de": "Vordergrund",
     "no": "Forgrunn"
   },
-  "Quality": {
-    "da": "Kvalitet",
-    "sv": "Kvalitet",
-    "de": "Qualität",
-    "no": "Kvalitet"
-  },
-  "Low": {
-    "da": "Lav",
-    "sv": "Låg",
-    "de": "Niedrig",
-    "no": "Lav"
-  },
   "Medium": {
     "da": "Medium",
     "sv": "Medel",
     "de": "Mittel",
     "no": "Middels"
-  },
-  "High": {
-    "da": "Høj",
-    "sv": "Hög",
-    "de": "Hoch",
-    "no": "Høy"
-  },
-  "Ultra": {
-    "da": "Ultra",
-    "sv": "Ultra",
-    "de": "Ultra",
-    "no": "Ultra"
   },
   "Aspect ratio": {
     "da": "Størrelsesforhold",
@@ -4918,12 +4498,6 @@
     "sv": "Bildförhållande:",
     "de": "Seitenverhältnis:",
     "no": "Størrelsesforhold:"
-  },
-  "Reset Password": {
-    "da": "Nulstil adgangskode",
-    "sv": "Återställ lösenord",
-    "de": "Passwort zurücksetzen",
-    "no": "Tilbakestill passord"
   },
   "Reorder": {
     "da": "Omarranger",
@@ -4985,12 +4559,6 @@
     "de": "Seitenverhältnis auswählen",
     "no": "Velg størrelsesforhold"
   },
-  "No slideshows available": {
-    "da": "Ingen slideshows tilgængelige",
-    "sv": "Inga Slideshows tillgängliga",
-    "de": "Keine Diashows verfügbar",
-    "no": "Ingen Slideshows tilgjengelige"
-  },
   "Organisation id missing": {
     "da": "Organisations-id mangler",
     "sv": "Organisations-ID saknas",
@@ -5014,42 +4582,6 @@
     "sv": "Användaren togs bort från organisationen!",
     "de": "Benutzer erfolgreich aus der Organisation entfernt!",
     "no": "Brukeren ble fjernet fra organisasjonen!"
-  },
-  "Both password fields are required.": {
-    "da": "Begge adgangskodefelter er påkrævet.",
-    "sv": "Båda lösenordsfälten krävs.",
-    "de": "Beide Passwortfelder sind erforderlich.",
-    "no": "Begge passordfeltene er påkrevd."
-  },
-  "The passwords do not match. Please try again.": {
-    "da": "Adgangskoderne matcher ikke. Prøv igen.",
-    "sv": "Lösenorden stämmer inte överens. Försök igen.",
-    "de": "Die Passwörter stimmen nicht überein. Bitte versuchen Sie es erneut.",
-    "no": "Passordene stemmer ikke overens. Prøv igjen."
-  },
-  "Password must be at least 8 characters long.": {
-    "da": "Adgangskoden skal være mindst 8 tegn lang.",
-    "sv": "Lösenordet måste vara minst 8 tecken långt.",
-    "de": "Das Passwort muss mindestens 8 Zeichen lang sein.",
-    "no": "Passordet må være minst 8 tegn langt."
-  },
-  "Unable to reset password. Please try again.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen."
-  },
-  "Your password has been updated. Redirecting to sign in...": {
-    "da": "Din adgangskode er opdateret. Omdirigerer til log ind...",
-    "sv": "Ditt lösenord har uppdaterats. Omdirigerar till inloggning...",
-    "de": "Ihr Passwort wurde aktualisiert. Weiterleitung zur Anmeldung...",
-    "no": "Passordet ditt er oppdatert. Omdirigerer til innlogging..."
-  },
-  "Unable to reset password. Please try again later.": {
-    "da": "Kan ikke nulstille adgangskode. Prøv igen senere.",
-    "sv": "Det gick inte att återställa lösenordet. Försök igen senare.",
-    "de": "Passwort konnte nicht zurückgesetzt werden. Bitte versuchen Sie es später erneut.",
-    "no": "Kunne ikke tilbakestille passord. Prøv igjen senere."
   },
   "Default (16:9)": {
     "da": "Standard (16:9)",
@@ -5086,12 +4618,6 @@
     "sv": "Det gick inte att kopiera API-nyckeln till urklipp.",
     "de": "API-Schlüssel konnte nicht in die Zwischenablage kopiert werden.",
     "no": "Kunne ikke kopiere API-nøkkel til utklippstavlen."
-  },
-  "Error initializing suborg template editor:": {
-    "da": "Fejl ved initialisering af underorganisations skabelon editor:",
-    "sv": "Fel vid initiering av underorganisationens malleditor:",
-    "de": "Fehler beim Initialisieren des Unterorganisations-Vorlageneditors:",
-    "no": "Feil ved initialisering av underorganisasjonsmaleditor:"
   },
   "Unexpected server response when creating screen.": {
     "da": "Uventet serversvar ved oprettelse af skærm.",
@@ -5201,42 +4727,6 @@
     "de": "Farbreihenfolge konnte nicht aktualisiert werden.",
     "no": "Kunne ikke oppdatere fargerekkefølgen."
   },
-  "Error loading global templates: ": {
-    "da": "Fejl ved indlæsning af globale skabeloner: ",
-    "sv": "Fel vid inläsning av globala mallar: ",
-    "de": "Fehler beim Laden der globalen Vorlagen: ",
-    "no": "Feil ved innlasting av globale maler: "
-  },
-  "No global templates available to create from.": {
-    "da": "Ingen globale skabeloner tilgængelige at oprette fra.",
-    "sv": "Inga globala mallar tillgängliga att skapa från.",
-    "de": "Keine globalen Vorlagen zum Erstellen verfügbar.",
-    "no": "Ingen globale maler tilgjengelige å opprette fra."
-  },
-  " (Copy)": {
-    "da": " (Kopi)",
-    "sv": " (Kopia)",
-    "de": " (Kopie)",
-    "no": " (Kopi)"
-  },
-  "Creating...": {
-    "da": "Opretter...",
-    "sv": "Skapar...",
-    "de": "Wird erstellt...",
-    "no": "Oppretter..."
-  },
-  "Template created successfully!": {
-    "da": "Skabelon oprettet succesfuldt!",
-    "sv": "Mallen skapades!",
-    "de": "Vorlage erfolgreich erstellt!",
-    "no": "Malen ble opprettet!"
-  },
-  "Error creating template: ": {
-    "da": "Fejl ved oprettelse af skabelon: ",
-    "sv": "Fel vid skapande av mall: ",
-    "de": "Fehler beim Erstellen der Vorlage: ",
-    "no": "Feil ved oppretting av mal: "
-  },
   "All corners": {
     "da": "Alle hjørner",
     "sv": "Alla hörn",
@@ -5249,29 +4739,11 @@
     "de": "Unterorganisations-ID fehlt. Vorlage kann nicht dupliziert werden.",
     "no": "Underorganisasjons-ID mangler. Kan ikke duplisere malen."
   },
-  "SubOrganisation ID is missing. Cannot fetch templates.": {
-    "da": "Underorganisations-ID mangler. Kan ikke hente skabeloner.",
-    "sv": "Underorganisations-ID saknas. Kan inte hämta mallar.",
-    "de": "Unterorganisations-ID fehlt. Vorlagen können nicht abgerufen werden.",
-    "no": "Underorganisasjons-ID mangler. Kan ikke hente maler."
-  },
   "Error loading templates: ": {
     "da": "Fejl ved indlæsning af skabeloner: ",
     "sv": "Fel vid inläsning av mallar: ",
     "de": "Fehler beim Laden der Vorlagen: ",
     "no": "Feil ved innlasting av maler: "
-  },
-  "Failed to fetch and populate suborg templates.": {
-    "da": "Kunne ikke hente og udfylde underorganisationsskabeloner.",
-    "sv": "Det gick inte att hämta och fylla i underorganisationsmallar.",
-    "de": "Unterorganisationsvorlagen konnten nicht abgerufen und befüllt werden.",
-    "no": "Kunne ikke hente og fylle inn underorganisasjonsmaler."
-  },
-  "Error setting up template editor: ": {
-    "da": "Fejl ved opsætning af skabelon editor: ",
-    "sv": "Fel vid inställning av malleditor: ",
-    "de": "Fehler beim Einrichten des Vorlageneditors: ",
-    "no": "Feil ved oppsett av maleditor: "
   },
   "Please wait before changing page.": {
     "da": "Vent venligst før du skifter side.",
@@ -5471,6 +4943,174 @@
     "de": "Maske",
     "no": "Maske"
   },
+  "Movement": {
+    "da": "Bevægelse",
+    "sv": "Rörelse",
+    "de": "Bewegung",
+    "no": "Bevegelse"
+  },
+  "Allowed movement modes": {
+    "da": "Tilladte bevægelsestilstande",
+    "sv": "Tillåtna rörelselägen",
+    "de": "Erlaubte Bewegungsmodi",
+    "no": "Tillatte bevegelsesmoduser"
+  },
+  "Template locks": {
+    "da": "Skabelonlåse",
+    "sv": "Mallås",
+    "de": "Vorlagensperren",
+    "no": "Mallåser"
+  },
+  "Margins": {
+    "da": "Margener",
+    "sv": "Marginaler",
+    "de": "Ränder",
+    "no": "Marger"
+  },
+  "Add image": {
+    "da": "Tilføj billede",
+    "sv": "Lägg till bild",
+    "de": "Bild hinzufügen",
+    "no": "Legg til bilde"
+  },
+  "Change image": {
+    "da": "Skift billede",
+    "sv": "Byt bild",
+    "de": "Bild ändern",
+    "no": "Bytt bilde"
+  },
+  "Remove image": {
+    "da": "Fjern billede",
+    "sv": "Ta bort bild",
+    "de": "Bild entfernen",
+    "no": "Fjern bilde"
+  },
+  "Background color": {
+    "da": "Baggrundsfarve",
+    "sv": "Bakgrundsfärg",
+    "de": "Hintergrundfarbe",
+    "no": "Bakgrunnsfarge"
+  },
+  "Grid lines": {
+    "da": "Gitterlinjer",
+    "sv": "Rutnätslinjer",
+    "de": "Rasterlinien",
+    "no": "Rutenettlinjer"
+  },
+  "Original size": {
+    "da": "Original størrelse",
+    "sv": "Originalstorlek",
+    "de": "Originalgröße",
+    "no": "Originalstørrelse"
+  },
+  "No repeat": {
+    "da": "Ingen gentagelse",
+    "sv": "Ingen upprepning",
+    "de": "Keine Wiederholung",
+    "no": "Ingen gjentakelse"
+  },
+  "Tile": {
+    "da": "Fliselæg",
+    "sv": "Sida vid sida",
+    "de": "Kacheln",
+    "no": "Flislegg"
+  },
+  "Tile horizontally": {
+    "da": "Fliselæg vandret",
+    "sv": "Sida vid sida horisontellt",
+    "de": "Horizontal kacheln",
+    "no": "Flislegg vannrett"
+  },
+  "Tile vertically": {
+    "da": "Fliselæg lodret",
+    "sv": "Sida vid sida vertikalt",
+    "de": "Vertikal kacheln",
+    "no": "Flislegg loddrett"
+  },
+  "Top left": {
+    "da": "Øverst til venstre",
+    "sv": "Uppe till vänster",
+    "de": "Oben links",
+    "no": "Øverst til venstre"
+  },
+  "Top right": {
+    "da": "Øverst til højre",
+    "sv": "Uppe till höger",
+    "de": "Oben rechts",
+    "no": "Øverst til høyre"
+  },
+  "Bottom left": {
+    "da": "Nederst til venstre",
+    "sv": "Nere till vänster",
+    "de": "Unten links",
+    "no": "Nederst til venstre"
+  },
+  "Bottom right": {
+    "da": "Nederst til højre",
+    "sv": "Nere till höger",
+    "de": "Unten rechts",
+    "no": "Nederst til høyre"
+  },
+  "Lock background color": {
+    "da": "Lås baggrundsfarve",
+    "sv": "Lås bakgrundsfärg",
+    "de": "Hintergrundfarbe sperren",
+    "no": "Lås bakgrunnsfarge"
+  },
+  "Lock background image": {
+    "da": "Lås baggrundsbillede",
+    "sv": "Lås bakgrundsbild",
+    "de": "Hintergrundbild sperren",
+    "no": "Lås bakgrunnsbilde"
+  },
+  "Force enable margins": {
+    "da": "Gennemtving margener",
+    "sv": "Tvinga marginaler",
+    "de": "Ränder erzwingen",
+    "no": "Tving marger"
+  },
+  "Lock margin settings": {
+    "da": "Lås margenindstillinger",
+    "sv": "Lås marginalinställningar",
+    "de": "Randeinstellungen sperren",
+    "no": "Lås marginnstillinger"
+  },
+  "Lock pixel snap step": {
+    "da": "Lås pixel-snap-trin",
+    "sv": "Lås pixel-snap-steg",
+    "de": "Pixel-Einrastschritt sperren",
+    "no": "Lås piksel-snap-trinn"
+  },
+  "Lock grid settings": {
+    "da": "Lås gitterindstillinger",
+    "sv": "Lås rutnätsinställningar",
+    "de": "Rastereinstellungen sperren",
+    "no": "Lås rutenettinnstillinger"
+  },
+  "This slide setting is enforced by the template.": {
+    "da": "Denne slideindstilling er fastlåst af skabelonen.",
+    "sv": "Den här slideinställningen styrs av mallen.",
+    "de": "Diese Folieneinstellung wird durch die Vorlage erzwungen.",
+    "no": "Denne slideinnstillingen styres av malen."
+  },
+  "Cannot unlock this slide setting - it is locked by the parent global template": {
+    "da": "Kan ikke låse denne slideindstilling op – den er låst af den overordnede globale skabelon",
+    "sv": "Kan inte låsa upp den här slideinställningen – den är låst av den överordnade globala mallen",
+    "de": "Diese Folieneinstellung kann nicht entsperrt werden – sie ist durch die übergeordnete globale Vorlage gesperrt",
+    "no": "Kan ikke låse opp denne slideinnstillingen – den er låst av den overordnede globale malen"
+  },
+  "This movement mode is disabled by the template.": {
+    "da": "Denne bevægelsestilstand er deaktiveret af skabelonen.",
+    "sv": "Det här rörelseläget är inaktiverat av mallen.",
+    "de": "Dieser Bewegungsmodus ist durch die Vorlage deaktiviert.",
+    "no": "Denne bevegelsesmodusen er deaktivert av malen."
+  },
+  "At least one movement mode must be allowed.": {
+    "da": "Mindst én bevægelsestilstand skal være tilladt.",
+    "sv": "Minst ett rörelseläge måste tillåtas.",
+    "de": "Mindestens ein Bewegungsmodus muss erlaubt sein.",
+    "no": "Minst én bevegelsesmodus må være tillatt."
+  },
   "Cover": {
     "da": "Dæk",
     "sv": "Täck",
@@ -5524,12 +5164,6 @@
     "sv": "Rutnät",
     "de": "Raster",
     "no": "Rutenett"
-  },
-  "Snap: On": {
-    "da": "Snap: Til",
-    "sv": "Snap: På",
-    "de": "Einrasten: Ein",
-    "no": "Snap: På"
   },
   "Store": {
     "da": "Store",
@@ -5621,12 +5255,6 @@
     "de": "Nach Name, Kategorie oder Tags suchen",
     "no": "Søk etter navn, kategori eller tagger"
   },
-  "Up to date": {
-    "da": "Opdateret",
-    "sv": "Uppdaterad",
-    "de": "Aktuell",
-    "no": "Oppdatert"
-  },
   "Additional Tags": {
     "da": "Yderligere tags",
     "sv": "Ytterligare taggar",
@@ -5668,18 +5296,6 @@
     "sv": "Inga evenemang",
     "de": "Keine Ereignisse",
     "no": "Ingen arrangementer"
-  },
-  "Snapping": {
-    "da": "Snapping",
-    "sv": "Snapping",
-    "de": "Einrasten",
-    "no": "Innrasting"
-  },
-  "Pixels": {
-    "da": "Pixels",
-    "sv": "Pixlar",
-    "de": "Pixel",
-    "no": "Piksler"
   },
   "Small": {
     "da": "Lille",
@@ -5843,12 +5459,6 @@
     "de": "Ein unbekannter Fehler ist aufgetreten.",
     "no": "En ukjent feil oppstod."
   },
-  "Auto-save failed": {
-    "da": "Auto-gem fejlede",
-    "sv": "Autosparning misslyckades",
-    "de": "Automatisches Speichern fehlgeschlagen",
-    "no": "Autolagring mislyktes"
-  },
   "Box Shadow": {
     "da": "Boksskygge",
     "sv": "Boxskugga",
@@ -5866,12 +5476,6 @@
     "sv": "Byt Slideshow",
     "de": "Diashow wechseln",
     "no": "Bytt Slideshow"
-  },
-  "Changes pending...": {
-    "da": "Ændringer afventer...",
-    "sv": "Ändringar väntar...",
-    "de": "Änderungen ausstehend...",
-    "no": "Endringer venter..."
   },
   "Check back soon. We are adding new templates all the time.": {
     "da": "Vend snart tilbage. Vi tilføjer hele tiden nye skabeloner.",
@@ -5993,35 +5597,17 @@
     "de": "Notfall-Diashow aktualisiert",
     "no": "Nød-Slideshow oppdatert"
   },
-  "Error initializing global template editor:": {
-    "da": "Fejl ved initialisering af global skabelon editor:",
-    "sv": "Fel vid initiering av global malleditor:",
-    "de": "Fehler beim Initialisieren des globalen Vorlageneditors:",
-    "no": "Feil ved initialisering av global malredigering:"
-  },
   "Error resolving organisation identifier:": {
     "da": "Fejl ved løsning af organisations-id:",
     "sv": "Fel vid lösning av organisations-ID:",
     "de": "Fehler beim Auflösen der Organisationskennung:",
     "no": "Feil ved behandling av organisasjons-ID:"
   },
-  "Failed to create global template: ": {
-    "da": "Kunne ikke oprette global skabelon: ",
-    "sv": "Det gick inte att skapa global mall: ",
-    "de": "Globale Vorlage konnte nicht erstellt werden: ",
-    "no": "Kunne ikke opprette global mal: "
-  },
   "Failed to initialize slideshow editor:": {
     "da": "Kunne ikke initialisere slideshow editor:",
     "sv": "Det gick inte att initiera Slideshow-redigeraren:",
     "de": "Diashow-Editor konnte nicht initialisiert werden:",
     "no": "Kunne ikke initialisere Slideshow-redigering:"
-  },
-  "Failed to load global templates: ": {
-    "da": "Kunne ikke indlæse globale skabeloner: ",
-    "sv": "Det gick inte att ladda globala mallar: ",
-    "de": "Globale Vorlagen konnten nicht geladen werden: ",
-    "no": "Kunne ikke laste globale maler: "
   },
   "Failed to open image editor.": {
     "da": "Kunne ikke åbne billedredaktøren.",
@@ -6041,12 +5627,6 @@
     "de": "Bearbeitetes Bild konnte nicht gespeichert werden.",
     "no": "Kunne ikke lagre redigert bilde."
   },
-  "Failed to verify permissions for global templates.": {
-    "da": "Kunne ikke verificere tilladelser for globale skabeloner.",
-    "sv": "Det gick inte att verifiera behörigheter för globala mallar.",
-    "de": "Berechtigungen für globale Vorlagen konnten nicht überprüft werden.",
-    "no": "Kunne ikke verifisere tillatelser for globale maler."
-  },
   "Flexible ratio": {
     "da": "Fleksibelt format",
     "sv": "Flexibelt bildförhållande",
@@ -6064,12 +5644,6 @@
     "sv": "Globala mallar",
     "de": "Globale Vorlagen",
     "no": "Globale maler"
-  },
-  "Global template created successfully.": {
-    "da": "Global skabelon oprettet succesfuldt.",
-    "sv": "Global mall skapades.",
-    "de": "Globale Vorlage erfolgreich erstellt.",
-    "no": "Global mal opprettet."
   },
   "Global template font": {
     "da": "Global skabelon skrifttype",
@@ -6125,18 +5699,6 @@
     "de": "Vorlagen werden geladen…",
     "no": "Laster maler…"
   },
-  "Manage Global Templates": {
-    "da": "Administrer Globale Skabeloner",
-    "sv": "Hantera globala mallar",
-    "de": "Globale Vorlagen verwalten",
-    "no": "Administrer globale maler"
-  },
-  "Media asset response missing file_url; cannot complete special save": {
-    "da": "Mediesvar mangler file_url; kan ikke fuldføre særlig gem",
-    "sv": "Mediaresurssvar saknar file_url; kan inte slutföra specialsparning",
-    "de": "Medienobjekt-Antwort fehlt file_url; spezielles Speichern kann nicht abgeschlossen werden",
-    "no": "Medieressurssvar mangler fil-URL; kan ikke fullføre spesiell lagring"
-  },
   "Mirror": {
     "da": "Spejl",
     "sv": "Spegling",
@@ -6148,12 +5710,6 @@
     "sv": "Organisationskontext saknas. Öppna mallbutiken från en organisation.",
     "de": "Organisationskontext fehlt. Öffnen Sie den Vorlagenspeicher aus einer Organisation.",
     "no": "Manglende organisasjonskontekst. Åpne malbutikken fra en organisasjon."
-  },
-  "Modal template not present on page.": {
-    "da": "Modal skabelon er ikke til stede på siden.",
-    "sv": "Modalsmall finns inte på sidan.",
-    "de": "Modales Template nicht auf der Seite vorhanden.",
-    "no": "Modalmal ikke til stede på siden."
   },
   "Most recently updated": {
     "da": "Senest opdateret",
@@ -6172,18 +5728,6 @@
     "sv": "Behöver du en anpassad layout?",
     "de": "Benötigen Sie ein individuelles Layout?",
     "no": "Trenger du et tilpasset oppsett?"
-  },
-  "New Global Template": {
-    "da": "Ny Global Skabelon",
-    "sv": "Ny global mall",
-    "de": "Neue globale Vorlage",
-    "no": "Ny global mal"
-  },
-  "No aspect ratios detected": {
-    "da": "Ingen billedformater registreret",
-    "sv": "Inga bildförhållanden identifierade",
-    "de": "Keine Seitenverhältnisse erkannt",
-    "no": "Ingen størrelsesforhold registrert"
   },
   "No categories are available for the selected municipality.": {
     "da": "Ingen kategorier er tilgængelige for den valgte kommune.",
@@ -6263,12 +5807,6 @@
     "de": "Startpunkt für Ihren nächsten Bildschirm wählen",
     "no": "Velg et utgangspunkt for din neste skjerm"
   },
-  "Please provide a template name.": {
-    "da": "Angiv et skabelon navn.",
-    "sv": "Ange ett mallnamn.",
-    "de": "Bitte geben Sie einen Vorlagennamen an.",
-    "no": "Angi et malnavn."
-  },
   "Please refresh the page and try again.": {
     "da": "Genindlæs siden og prøv igen.",
     "sv": "Ladda om sidan och försök igen.",
@@ -6323,12 +5861,6 @@
     "de": "Drehung",
     "no": "Rotasjon"
   },
-  "Saved at": {
-    "da": "Gemt kl.",
-    "sv": "Sparad kl.",
-    "de": "Gespeichert um",
-    "no": "Lagret kl."
-  },
   "Saving edited image...": {
     "da": "Gemmer redigeret billede...",
     "sv": "Sparar redigerad bild...",
@@ -6365,12 +5897,6 @@
     "de": "Element auswählen, um sein Styling anzuzeigen",
     "no": "Velg et element for å se dets styling"
   },
-  "Select at least one library to preview events.": {
-    "da": "Vælg mindst ét bibliotek for at forhåndsvise begivenheder.",
-    "sv": "Välj minst ett bibliotek för att förhandsgranska evenemang.",
-    "de": "Mindestens eine Bibliothek auswählen, um Ereignisse voranschauen.",
-    "no": "Velg minst ett bibliotek for å forhåndsvise arrangementer."
-  },
   "Select display groups": {
     "da": "Vælg skærmgrupper",
     "sv": "Välj skärmgrupper",
@@ -6382,12 +5908,6 @@
     "sv": "Välj Slideshow",
     "de": "Diashow auswählen",
     "no": "Velg Slideshow"
-  },
-  "Show": {
-    "da": "Vis",
-    "sv": "Visa",
-    "de": "Anzeigen",
-    "no": "Vis"
   },
   "Sides": {
     "da": "Sider",
@@ -6412,12 +5932,6 @@
     "sv": "Slideshows uppdaterade",
     "de": "Diashows aktualisiert",
     "no": "Slideshows oppdatert"
-  },
-  "Snap: Off": {
-    "da": "Snap: Fra",
-    "sv": "Snap: Av",
-    "de": "Einrasten: Aus",
-    "no": "Snap: Av"
   },
   "Sort by": {
     "da": "Sorter efter",
@@ -6508,18 +6022,6 @@
     "sv": "Kan inte läsa den valda bilden.",
     "de": "Das ausgewählte Bild konnte nicht gelesen werden.",
     "no": "Kan ikke lese det valgte bildet."
-  },
-  "Unable to resolve media asset for export": {
-    "da": "Kan ikke løse medieaktiv til eksport",
-    "sv": "Kan inte lösa mediaresursen för export",
-    "de": "Medienobjekt für Export konnte nicht aufgelöst werden",
-    "no": "Kan ikke behandle medieressurs for eksport"
-  },
-  "Unable to resolve organisation identifier for membership creation.": {
-    "da": "Kan ikke løse organisations-id til oprettelse af medlemskab.",
-    "sv": "Kan inte lösa organisations-ID för skapande av medlemskap.",
-    "de": "Organisationskennung für die Mitgliedschaftserstellung konnte nicht aufgelöst werden.",
-    "no": "Kan ikke behandle organisasjons-ID for opprettelse av medlemskap."
   },
   "Unexpected error": {
     "da": "Uventet fejl",
@@ -6695,12 +6197,6 @@
     "de": "Text kursiv machen",
     "no": "Gjør tekst kursiv"
   },
-  "Please fill out all required fields": {
-    "da": "Udfyld venligst alle påkrævede felter",
-    "sv": "Fyll i alla obligatoriska fält",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus",
-    "no": "Fyll ut alle påkrevde felt"
-  },
   "Start Date & Time": {
     "da": "Startdato & Tid",
     "sv": "Startdatum & tid",
@@ -6750,7 +6246,7 @@
     "no": "Du har ikke tilgang til noen organisasjoner. Kontakt administratoren din."
   },
   "A branch with this name already exists in this suborganisation.": {
-    "da": "Der findes allerede en filial med dette navn i denne underorganisation.",
+    "da": "Der findes allerede en afdeling med dette navn i denne underorganisation.",
     "sv": "Det finns redan en avdelning med detta namn i denna underorganisation.",
     "de": "Eine Niederlassung mit diesem Namen existiert bereits in dieser Unterorganisation.",
     "no": "En avdeling med dette navnet finnes allerede i denne underorganisasjonen."
@@ -6762,7 +6258,7 @@
     "no": "En underorganisasjon med dette navnet finnes allerede i denne organisasjonen."
   },
   "Add Branch": {
-    "da": "Tilføj filial",
+    "da": "Tilføj afdeling",
     "sv": "Lägg till avdelning",
     "de": "Niederlassung hinzufügen",
     "no": "Legg til avdeling"
@@ -6774,7 +6270,7 @@
     "no": "Legg til mal"
   },
   "Are you sure you want to delete branch": {
-    "da": "Er du sikker på, at du vil slette filialen",
+    "da": "Er du sikker på, at du vil slette afdelingen",
     "sv": "Är du säker på att du vill ta bort avdelningen",
     "de": "Möchten Sie die Niederlassung löschen",
     "no": "Er du sikker på at du vil slette avdelingen"
@@ -6815,12 +6311,6 @@
     "de": "Elementname",
     "no": "Elementnavn"
   },
-  "Error: Organisation ID is missing. Cannot load template editor.": {
-    "da": "Fejl: Organisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
-    "sv": "Fel: Organisations-ID saknas. Kan inte ladda malleditorn.",
-    "de": "Fehler: Organisations-ID fehlt. Vorlageneditor kann nicht geladen werden.",
-    "no": "Feil: Organisasjons-ID mangler. Kan ikke laste malredigering."
-  },
   "Error: SubOrganisation ID is missing. Cannot load template editor.": {
     "da": "Fejl: Underorganisations-ID mangler. Kan ikke indlæse skabeloneditoren.",
     "sv": "Fel: Underorganisations-ID saknas. Kan inte ladda malleditorn.",
@@ -6838,12 +6328,6 @@
     "sv": "Lås element för att förhindra förflyttning och storleksändring när mallen används",
     "de": "Element sperren, um Verschieben und Größenänderung zu verhindern, wenn die Vorlage verwendet wird",
     "no": "Lås element for å hindre bevegelse og størrelsesjustering når malen brukes"
-  },
-  "Missing or invalid password reset token. Please request a new reset link.": {
-    "da": "Manglende eller ugyldig nulstillingstoken. Anmod om et nyt nulstillingslink.",
-    "sv": "Token för lösenordsåterställning saknas eller är ogiltig. Begär en ny återställningslänk.",
-    "de": "Fehlender oder ungültiger Passwort-Reset-Token. Bitte fordern Sie einen neuen Reset-Link an.",
-    "no": "Manglende eller ugyldig token for tilbakestilling av passord. Be om en ny tilbakestillingslenke."
   },
   "No content found. Use the 'Add Content' button to the left": {
     "da": "Intet indhold fundet. Brug knappen 'Tilføj indhold' til venstre",
@@ -6868,24 +6352,6 @@
     "sv": "Inga Slideshows matchar din sökning",
     "de": "Keine Diashows entsprechen Ihrer Suche",
     "no": "Ingen Slideshows samsvarer med søket ditt"
-  },
-  "No suborganisation-specific templates found. Create one using 'Create Template from Global' button.": {
-    "da": "Ingen underorganisationsspecifikke skabeloner fundet. Opret en med knappen 'Opret skabelon fra global'.",
-    "sv": "Inga underorganisationsspecifika mallar hittades. Skapa en med knappen 'Skapa mall från global'.",
-    "de": "Keine unterorganisationsspezifischen Vorlagen gefunden. Erstellen Sie eine mit der Schaltfläche 'Vorlage aus Global erstellen'.",
-    "no": "Ingen underorganisasjonsspesifikke maler funnet. Opprett en ved hjelp av knappen 'Opprett mal fra global'."
-  },
-  "Organisation ID (selectedSubOrgID or parentOrgID) not found. Cannot initialize template editor.": {
-    "da": "Organisations-ID (selectedSubOrgID eller parentOrgID) ikke fundet. Kan ikke initialisere skabeloneditoren.",
-    "sv": "Organisations-ID (selectedSubOrgID eller parentOrgID) hittades inte. Kan inte initiera malleditorn.",
-    "de": "Organisations-ID (selectedSubOrgID oder parentOrgID) nicht gefunden. Vorlageneditor kann nicht initialisiert werden.",
-    "no": "Organisasjons-ID (selectedSubOrgID eller parentOrgID) ikke funnet. Kan ikke initialisere malredigering."
-  },
-  "Please fill in all required fields (Username, Email, First Name, Last Name).": {
-    "da": "Udfyld alle påkrævede felter (brugernavn, e-mail, fornavn, efternavn).",
-    "sv": "Fyll i alla obligatoriska fält (Användarnamn, E-post, Förnamn, Efternamn).",
-    "de": "Bitte füllen Sie alle Pflichtfelder aus (Benutzername, E-Mail, Vorname, Nachname).",
-    "no": "Fyll ut alle påkrevde felt (Brukernavn, E-post, Fornavn, Etternavn)."
   },
   "Prevent users from modifying this element's position, size, and other settings when using this template": {
     "da": "Forhindre brugere i at ændre dette elements position, størrelse og andre indstillinger, når skabelonen bruges",
@@ -6959,12 +6425,6 @@
     "de": "Sichtbarkeit umschalten",
     "no": "Vis/skjul synlighet"
   },
-  "Unable to load global templates.": {
-    "da": "Kan ikke indlæse globale skabeloner.",
-    "sv": "Kan inte ladda globala mallar.",
-    "de": "Globale Vorlagen konnten nicht geladen werden.",
-    "no": "Kan ikke laste globale maler."
-  },
   "We couldn't load this slideshow.": {
     "da": "Vi kunne ikke indlæse dette slideshow.",
     "sv": "Vi kunde inte ladda detta Slideshow.",
@@ -6976,36 +6436,6 @@
     "sv": "Du kan inte kombinera med standardinnehåll när gruppen har interaktivt Slideshow som standard",
     "de": "Sie können nicht mit Standardinhalt kombinieren, wenn die Gruppe eine interaktive Diashow als Standard hat",
     "no": "Du kan ikke kombinere med standardinnhold når gruppen har interaktivt slideshow som standard"
-  },
-  "You do not have permission to manage global templates.": {
-    "da": "Du har ikke tilladelse til at administrere globale skabeloner.",
-    "sv": "Du har inte behörighet att hantera globala mallar.",
-    "de": "Sie haben keine Berechtigung, globale Vorlagen zu verwalten.",
-    "no": "Du har ikke tillatelse til å administrere globale maler."
-  },
-  "You need super administrator privileges to manage global templates.": {
-    "da": "Du skal have super administrator-rettigheder for at administrere globale skabeloner.",
-    "sv": "Du behöver super-administratörsbehörighet för att hantera globala mallar.",
-    "de": "Sie benötigen Superadministratorrechte, um globale Vorlagen zu verwalten.",
-    "no": "Du trenger super-administratorrettigheter for å administrere globale maler."
-  },
-  "No aspect ratios detected.": {
-    "da": "Ingen billedformater registreret.",
-    "sv": "Inga bildförhållanden identifierade.",
-    "de": "Keine Seitenverhältnisse erkannt.",
-    "no": "Ingen sideforhold oppdaget."
-  },
-  "No categories available yet.": {
-    "da": "Ingen kategorier tilgængelige endnu.",
-    "sv": "Inga kategorier tillgängliga ännu.",
-    "de": "Noch keine Kategorien verfügbar.",
-    "no": "Ingen kategorier tilgjengelige ennå."
-  },
-  "No tags available yet.": {
-    "da": "Ingen tags tilgængelige endnu.",
-    "sv": "Inga taggar tillgängliga ännu.",
-    "de": "Noch keine Tags verfügbar.",
-    "no": "Ingen tagger tilgjengelige ennå."
   },
   "Angled Top Square": {
     "da": "Skrå top-firkant",
@@ -7078,12 +6508,6 @@
     "sv": "Vanligast",
     "de": "Am häufigsten",
     "no": "Mest vanlig"
-  },
-  "No slideshows available with aspect ratio": {
-    "da": "Ingen slideshows tilgængelige med billedformat",
-    "sv": "Inga bildspel tillgängliga med bildförhållande",
-    "de": "Keine Diashows mit Seitenverhältnis verfügbar",
-    "no": "Ingen lysbildefremvisninger tilgjengelig med sideforhold"
   },
   "Octagon": {
     "da": "Ottekant",
@@ -7277,12 +6701,6 @@
     "de": "Nachrichtenticker",
     "no": "Nyhetsrullefelt"
   },
-  "Speed Admin": {
-    "da": "Speed Admin",
-    "sv": "Speed Admin",
-    "de": "Speed Admin",
-    "no": "Speed Admin"
-  },
   "Widgets": {
     "da": "Widgets",
     "sv": "Widgets",
@@ -7324,18 +6742,6 @@
     "sv": "Fel vid inläsning af formulär:",
     "de": "Fehler beim Laden des Formulars:",
     "no": "Feil ved innlasting av skjema:"
-  },
-  "Sub-location": {
-    "da": "Underlokation",
-    "sv": "Sublokation",
-    "de": "Sublokation",
-    "no": "Sublokasjon"
-  },
-  "Sub-location can only be checked if the location is checked.": {
-    "da": "Underlokation kan kun vælges, hvis lokation er valgt.",
-    "sv": "Sublokation kan endast väljas om lokationen är vald.",
-    "de": "Sublokation kann nur geprüft werden, wenn die Location geprüft ist.",
-    "no": "Sublokasjon kan kun sjekkes dersom lokasjonen er sjekket."
   },
   "Theme": {
     "da": "Tema",
@@ -7667,18 +7073,6 @@
     "de": "Elementleiste ein-/ausblenden",
     "no": "Vis/skjul elementpanel"
   },
-  " Add Element": {
-    "da": " Tilføj element",
-    "sv": " Lägg till element",
-    "de": " Element hinzufügen",
-    "no": " Legg til element"
-  },
-  "Add Element": {
-    "da": "Tilføj element",
-    "sv": "Lägg till element",
-    "de": "Element hinzufügen",
-    "no": "Legg til element"
-  },
   "Failed to select element type": {
     "da": "Kunne ikke vælge elementtype",
     "sv": "Det gick inte att välja elementtyp",
@@ -7720,6 +7114,12 @@
     "sv": "Beskär",
     "de": "Zuschneiden",
     "no": "Beskjær"
+  },
+  "Integration": {
+    "da": "Integration",
+    "sv": "Integration",
+    "de": "Integration",
+    "no": "Integrasjon"
   },
   "Integrations & Widgets": {
     "da": "Integrationer & Widgets",
@@ -7811,12 +7211,6 @@
     "de": "Umbenennen der Diashow fehlgeschlagen: ",
     "no": "Kunne ikke gi nytt navn til lysbildeshow: "
   },
-  "Pop out editor": {
-    "da": "Pop ud-editor",
-    "sv": "Frigör redigeraren",
-    "de": "Editor ausklappen",
-    "no": "Pop ut editor"
-  },
   "Fit": {
     "da": "Tilpasning",
     "sv": "Anpassning",
@@ -7858,5 +7252,983 @@
     "sv": "till",
     "de": "bis",
     "no": "til"
+  },
+  "This element is being edited by ": {
+    "da": "Dette element redigeres af ",
+    "sv": "Detta element redigeras av ",
+    "de": "Dieses Element wird bearbeitet von ",
+    "no": "Dette elementet redigeres av "
+  },
+  "User": {
+    "da": "Bruger",
+    "sv": "Användare",
+    "de": "Benutzer",
+    "no": "Bruker"
+  },
+  "another user": {
+    "da": "en anden bruger",
+    "sv": "en annan användare",
+    "de": "einem anderen Benutzer",
+    "no": "en annen bruker"
+  },
+  "Another user is editing an element on this slide.": {
+    "da": "En anden bruger redigerer et element på dette slide.",
+    "sv": "En annan användare redigerar ett element på denna slide.",
+    "de": "Ein anderer Benutzer bearbeitet ein Element auf dieser Folie.",
+    "no": "En annen bruker redigerer et element på denne sliden."
+  },
+  "Disconnected from the editing server — reconnecting… Changes are not being saved.": {
+    "da": "Forbindelsen til redigeringsserveren blev afbrudt — genopretter… Ændringer gemmes ikke.",
+    "sv": "Frånkopplad från redigeringsservern — återansluter… Ändringar sparas inte.",
+    "de": "Verbindung zum Bearbeitungsserver getrennt — Wiederverbindung… Änderungen werden nicht gespeichert.",
+    "no": "Frakoblet fra redigeringsserveren — kobler til igjen… Endringer lagres ikke."
+  },
+  "Error loading template:": {
+    "da": "Fejl ved indlæsning af skabelon:",
+    "sv": "Fel vid inläsning av mall:",
+    "de": "Fehler beim Laden der Vorlage:",
+    "no": "Feil ved innlasting av mal:"
+  },
+  "We couldn't load this template.": {
+    "da": "Vi kunne ikke indlæse denne skabelon.",
+    "sv": "Vi kunde inte ladda den här mallen.",
+    "de": "Wir konnten diese Vorlage nicht laden.",
+    "no": "Vi kunne ikke laste denne malen."
+  },
+  "Are you sure you want to delete the template": {
+    "da": "Er du sikker på, at du vil slette skabelonen",
+    "sv": "Är du säker på att du vill ta bort mallen",
+    "de": "Möchten Sie die Vorlage wirklich löschen",
+    "no": "Er du sikker på at du vil slette malen"
+  },
+  "Confirm Delete Template": {
+    "da": "Bekræft Sletning af Skabelon",
+    "sv": "Bekräfta borttagning av mall",
+    "de": "Löschen der Vorlage bestätigen",
+    "no": "Bekreft sletting av mal"
+  },
+  "Create": {
+    "da": "Opret",
+    "sv": "Skapa",
+    "de": "Erstellen",
+    "no": "Opprett"
+  },
+  "Edit Template": {
+    "da": "Rediger Skabelon",
+    "sv": "Redigera mall",
+    "de": "Vorlage bearbeiten",
+    "no": "Rediger mal"
+  },
+  "Edit Global Template": {
+    "da": "Rediger Global Skabelon",
+    "sv": "Redigera global mall",
+    "de": "Globale Vorlage bearbeiten",
+    "no": "Rediger global mal"
+  },
+  "Enter template name...": {
+    "da": "Indtast skabelonnavn...",
+    "sv": "Ange mallnamn...",
+    "de": "Vorlagennamen eingeben...",
+    "no": "Skriv inn malnavn..."
+  },
+  "Failed to delete template: ": {
+    "da": "Kunne ikke slette skabelonen: ",
+    "sv": "Det gick inte att ta bort mallen: ",
+    "de": "Vorlage konnte nicht gelöscht werden: ",
+    "no": "Kunne ikke slette malen: "
+  },
+  "Failed to duplicate template: ": {
+    "da": "Kunne ikke duplikere skabelonen: ",
+    "sv": "Det gick inte att duplicera mallen: ",
+    "de": "Vorlage konnte nicht dupliziert werden: ",
+    "no": "Kunne ikke duplisere malen: "
+  },
+  "No matching templates found": {
+    "da": "Ingen matchende skabeloner fundet",
+    "sv": "Inga matchande mallar hittades",
+    "de": "Keine passenden Vorlagen gefunden",
+    "no": "Ingen samsvarende maler funnet"
+  },
+  "No templates found. Use the 'Add Template' button to the left": {
+    "da": "Ingen skabeloner fundet. Brug knappen 'Tilføj Skabelon' til venstre",
+    "sv": "Inga mallar hittades. Använd knappen 'Lägg till mall' till vänster",
+    "de": "Keine Vorlagen gefunden. Verwenden Sie die Schaltfläche 'Vorlage hinzufügen' links",
+    "no": "Ingen maler funnet. Bruk knappen 'Legg til mal' til venstre"
+  },
+  "Search name, category, aspect ratio, or tags...": {
+    "da": "Søg på navn, kategori, billedformat eller tags...",
+    "sv": "Sök på namn, kategori, bildförhållande eller taggar...",
+    "de": "Nach Name, Kategorie, Seitenverhältnis oder Tags suchen...",
+    "no": "Søk på navn, kategori, sideforhold eller tagger..."
+  },
+  "Template name": {
+    "da": "Skabelonnavn",
+    "sv": "Mallnamn",
+    "de": "Vorlagenname",
+    "no": "Malnavn"
+  },
+  "No global templates available to create from.": {
+    "da": "Ingen globale skabeloner tilgængelige at oprette fra.",
+    "sv": "Inga globala mallar tillgängliga att skapa från.",
+    "de": "Keine globalen Vorlagen zum Erstellen verfügbar.",
+    "no": "Ingen globale maler tilgjengelige å opprette fra."
+  },
+  "Failed to load versions: ": {
+    "da": "Kunne ikke indlæse versioner: ",
+    "sv": "Det gick inte att läsa in versioner: ",
+    "de": "Versionen konnten nicht geladen werden: ",
+    "no": "Kunne ikke laste inn versjoner: "
+  },
+  "Failed to publish: ": {
+    "da": "Kunne ikke udgive: ",
+    "sv": "Det gick inte att publicera: ",
+    "de": "Veröffentlichung fehlgeschlagen: ",
+    "no": "Kunne ikke publisere: "
+  },
+  "Failed to restore version: ": {
+    "da": "Kunne ikke gendanne version: ",
+    "sv": "Det gick inte att återställa versionen: ",
+    "de": "Version konnte nicht wiederhergestellt werden: ",
+    "no": "Kunne ikke gjenopprette versjon: "
+  },
+  "Last published": {
+    "da": "Senest udgivet",
+    "sv": "Senast publicerad",
+    "de": "Zuletzt veröffentlicht",
+    "no": "Sist publisert"
+  },
+  "Live": {
+    "da": "Live",
+    "sv": "Live",
+    "de": "Live",
+    "no": "Live"
+  },
+  "No versions have been published yet.": {
+    "da": "Der er endnu ikke udgivet nogen versioner.",
+    "sv": "Inga versioner har publicerats ännu.",
+    "de": "Es wurden noch keine Versionen veröffentlicht.",
+    "no": "Ingen versjoner er publisert ennå."
+  },
+  "Not published yet — screens show nothing until you publish.": {
+    "da": "Endnu ikke udgivet — skærmene viser intet, før du udgiver.",
+    "sv": "Inte publicerad ännu – skärmarna visar ingenting förrän du publicerar.",
+    "de": "Noch nicht veröffentlicht – die Bildschirme zeigen nichts an, bis Sie veröffentlichen.",
+    "no": "Ikke publisert ennå – skjermene viser ingenting før du publiserer."
+  },
+  "Publish to screens": {
+    "da": "Udgiv til skærme",
+    "sv": "Publicera till skärmar",
+    "de": "Auf Bildschirmen veröffentlichen",
+    "no": "Publiser til skjermer"
+  },
+  "Publishing releases the current slideshow to the screens. Edits are saved automatically but only go live when you publish.": {
+    "da": "Udgivelse frigiver det aktuelle slideshow til skærmene. Ændringer gemmes automatisk, men vises først, når du udgiver.",
+    "sv": "Publicering släpper det aktuella bildspelet till skärmarna. Ändringar sparas automatiskt men visas först när du publicerar.",
+    "de": "Beim Veröffentlichen wird die aktuelle Diashow für die Bildschirme freigegeben. Änderungen werden automatisch gespeichert, aber erst beim Veröffentlichen aktiv.",
+    "no": "Publisering frigir det gjeldende lysbildeshowet til skjermene. Endringer lagres automatisk, men vises først når du publiserer."
+  },
+  "Restore": {
+    "da": "Gendan",
+    "sv": "Återställ",
+    "de": "Wiederherstellen",
+    "no": "Gjenopprett"
+  },
+  "Restoring this version will replace your current slideshow and any unpublished work will be lost. Continue?": {
+    "da": "Gendannelse af denne version erstatter dit nuværende slideshow, og alt ikke-udgivet arbejde går tabt. Fortsæt?",
+    "sv": "Att återställa den här versionen ersätter ditt nuvarande bildspel och allt opublicerat arbete går förlorat. Fortsätta?",
+    "de": "Beim Wiederherstellen dieser Version wird Ihre aktuelle Diashow ersetzt und alle nicht veröffentlichten Änderungen gehen verloren. Fortfahren?",
+    "no": "Å gjenopprette denne versjonen erstatter det gjeldende lysbildeshowet, og alt upublisert arbeid går tapt. Fortsette?"
+  },
+  "Slideshow published to screens.": {
+    "da": "Slideshow udgivet til skærme.",
+    "sv": "Bildspel publicerat till skärmar.",
+    "de": "Diashow auf Bildschirmen veröffentlicht.",
+    "no": "Lysbildeshow publisert til skjermer."
+  },
+  "Version restored into the editor.": {
+    "da": "Version gendannet i editoren.",
+    "sv": "Versionen återställd i redigeraren.",
+    "de": "Version im Editor wiederhergestellt.",
+    "no": "Versjon gjenopprettet i editoren."
+  },
+  "Toggle publish sidebar": {
+    "da": "Vis/skjul udgivelsespanel",
+    "sv": "Visa/dölj publiceringspanel",
+    "de": "Veröffentlichungsleiste umschalten",
+    "no": "Vis/skjul publiseringspanel"
+  },
+  "Editor is not connected for collaboration.": {
+    "da": "Editoren er ikke forbundet til samarbejde.",
+    "sv": "Redigeraren är inte ansluten för samarbete.",
+    "de": "Der Editor ist nicht für die Zusammenarbeit verbunden.",
+    "no": "Editoren er ikke koblet til for samarbeid."
+  },
+  "Timezone": {
+    "da": "Tidszone",
+    "sv": "Tidszon",
+    "de": "Zeitzone",
+    "no": "Tidssone"
+  },
+  "Timezone the screen is in. Defaults to your current timezone.": {
+    "da": "Tidszonen, som skærmen befinder sig i. Som standard bruges din nuværende tidszone.",
+    "sv": "Tidszonen som skärmen befinner sig i. Som standard används din nuvarande tidszon.",
+    "de": "Zeitzone, in der sich der Bildschirm befindet. Standardmäßig wird Ihre aktuelle Zeitzone verwendet.",
+    "no": "Tidssonen skjermen befinner seg i. Som standard brukes din nåværende tidssone."
+  },
+  "Autosave On": {
+    "da": "Autosave til",
+    "sv": "Autospara på",
+    "de": "Autospeichern an",
+    "no": "Autolagring på"
+  },
+  "Connected": {
+    "da": "Forbundet",
+    "sv": "Ansluten",
+    "de": "Verbunden",
+    "no": "Tilkoblet"
+  },
+  "More elements": {
+    "da": "Flere elementer",
+    "sv": "Fler element",
+    "de": "Weitere Elemente",
+    "no": "Flere elementer"
+  },
+  "Reconnecting…": {
+    "da": "Genopretter forbindelse…",
+    "sv": "Återansluter…",
+    "de": "Verbindung wird wiederhergestellt…",
+    "no": "Kobler til igjen…"
+  },
+  "Changes not saved": {
+    "da": "Ændringer ikke gemt",
+    "sv": "Ändringar sparas inte",
+    "de": "Änderungen nicht gespeichert",
+    "no": "Endringer ikke lagret"
+  },
+  "Add Element": {
+    "da": "Tilføj element",
+    "sv": "Lägg till element",
+    "de": "Element hinzufügen",
+    "no": "Legg til element"
+  },
+  "Cell spacing (px)": {
+    "da": "Celleafstand (px)",
+    "sv": "Cellavstånd (px)",
+    "de": "Zellenabstand (px)",
+    "no": "Celleavstand (px)"
+  },
+  "Columns": {
+    "da": "Kolonner",
+    "sv": "Kolumner",
+    "de": "Spalten",
+    "no": "Kolonner"
+  },
+  "Connected users": {
+    "da": "Tilsluttede brugere",
+    "sv": "Anslutna användare",
+    "de": "Verbundene Benutzer",
+    "no": "Tilkoblede brukere"
+  },
+  "Grid divisions": {
+    "da": "Gitterinddelinger",
+    "sv": "Rutnätsindelningar",
+    "de": "Rasterunterteilungen",
+    "no": "Rutenettinndelinger"
+  },
+  "Enable/Disable Margins": {
+    "da": "Aktivér/deaktivér margener",
+    "sv": "Aktivera/inaktivera marginaler",
+    "de": "Ränder aktivieren/deaktivieren",
+    "no": "Aktiver/deaktiver marger"
+  },
+  "Pixel Snap": {
+    "da": "Pixel-snap",
+    "sv": "Pixel-snap",
+    "de": "Pixel-Einrasten",
+    "no": "Piksel-innrasting"
+  },
+  "Show all connected users": {
+    "da": "Vis alle tilsluttede brugere",
+    "sv": "Visa alla anslutna användare",
+    "de": "Alle verbundenen Benutzer anzeigen",
+    "no": "Vis alle tilkoblede brukere"
+  },
+  "Show grid": {
+    "da": "Vis gitter",
+    "sv": "Visa rutnät",
+    "de": "Raster anzeigen",
+    "no": "Vis rutenett"
+  },
+  "Slide Settings": {
+    "da": "Slideindstillinger",
+    "sv": "Slideinställningar",
+    "de": "Folieneinstellungen",
+    "no": "Slideinnstillinger"
+  },
+  "Slide margin (px)": {
+    "da": "Slidemargin (px)",
+    "sv": "Slidemarginal (px)",
+    "de": "Folienrand (px)",
+    "no": "Slidemarg (px)"
+  },
+  "Snap step (cells)": {
+    "da": "Snap-trin (celler)",
+    "sv": "Snap-steg (celler)",
+    "de": "Einrast-Schritt (Zellen)",
+    "no": "Innrastingssteg (celler)"
+  },
+  "Snapping & grid": {
+    "da": "Snapping og gitter",
+    "sv": "Snapping och rutnät",
+    "de": "Einrasten & Raster",
+    "no": "Innrasting og rutenett"
+  },
+  "Toggle slide settings sidebar": {
+    "da": "Vis/skjul panel for slideindstillinger",
+    "sv": "Visa/dölj panel för slideinställningar",
+    "de": "Folieneinstellungen-Leiste umschalten",
+    "no": "Vis/skjul panel for slideinnstillinger"
+  },
+  "Add, edit, or delete tags and categories for your organisation. Each area below keeps its own separate tags and categories.": {
+    "da": "Tilføj, rediger eller slet tags og kategorier for din organisation. Hvert område nedenfor har sine egne separate tags og kategorier.",
+    "sv": "Lägg till, redigera eller ta bort taggar och kategorier för din organisation. Varje område nedan har sina egna separata taggar och kategorier.",
+    "de": "Fügen Sie Tags und Kategorien für Ihre Organisation hinzu, bearbeiten oder löschen Sie sie. Jeder Bereich unten hat seine eigenen separaten Tags und Kategorien.",
+    "no": "Legg til, rediger eller slett tagger og kategorier for organisasjonen din. Hvert område nedenfor har sine egne separate tagger og kategorier."
+  },
+  "Manage this suborganisation's own tags and categories. Organisation-level entries are shown for reference and can only be edited from the organisation page.": {
+    "da": "Administrer denne underorganisations egne tags og kategorier. Poster på organisationsniveau vises til reference og kan kun redigeres fra organisationssiden.",
+    "sv": "Hantera denna underorganisations egna taggar och kategorier. Poster på organisationsnivå visas som referens och kan endast redigeras från organisationssidan.",
+    "de": "Verwalten Sie die eigenen Tags und Kategorien dieser Unterorganisation. Einträge auf Organisationsebene werden als Referenz angezeigt und können nur auf der Organisationsseite bearbeitet werden.",
+    "no": "Administrer denne underorganisasjonens egne tagger og kategorier. Oppføringer på organisasjonsnivå vises som referanse og kan bare redigeres fra organisasjonssiden."
+  },
+  "Media": {
+    "da": "Medier",
+    "sv": "Media",
+    "de": "Medien",
+    "no": "Media"
+  },
+  "Media files belonging to this suborganisation's branches. Upload, edit, or clean up files here.": {
+    "da": "Mediefiler, der tilhører denne underorganisations afdelinger. Upload, rediger eller ryd op i filer her.",
+    "sv": "Mediefiler som tillhör denna underorganisations avdelningar. Ladda upp, redigera eller rensa filer här.",
+    "de": "Mediendateien, die zu den Niederlassungen dieser Unterorganisation gehören. Laden Sie hier Dateien hoch, bearbeiten oder bereinigen Sie sie.",
+    "no": "Mediefiler som tilhører denne underorganisasjonens avdelinger. Last opp, rediger eller rydd opp i filer her."
+  },
+  "Organisation": {
+    "da": "Organisation",
+    "sv": "Organisation",
+    "de": "Organisation",
+    "no": "Organisasjon"
+  },
+  "Organisation (shared)": {
+    "da": "Organisation (delt)",
+    "sv": "Organisation (delad)",
+    "de": "Organisation (geteilt)",
+    "no": "Organisasjon (delt)"
+  },
+  "Shared Assets": {
+    "da": "Delte filer",
+    "sv": "Delade filer",
+    "de": "Geteilte Dateien",
+    "no": "Delte filer"
+  },
+  "Show shared (global) media": {
+    "da": "Vis delte (globale) medier",
+    "sv": "Visa delade (globala) media",
+    "de": "Geteilte (globale) Medien anzeigen",
+    "no": "Vis delte (globale) medier"
+  },
+  "Slideshows": {
+    "da": "Slideshows",
+    "sv": "Slideshows",
+    "de": "Diashows",
+    "no": "Slideshows"
+  },
+  "Suborg Settings": {
+    "da": "Underorganisationsindstillinger",
+    "sv": "Inställningar för underorganisation",
+    "de": "Unterorganisationseinstellungen",
+    "no": "Innstillinger for underorganisasjon"
+  },
+  "Transparent": {
+    "da": "Gennemsigtig",
+    "sv": "Transparent",
+    "de": "Transparent",
+    "no": "Gjennomsiktig"
+  },
+  "\"%(title)s\" is still being used. Remove it from the items below first, then try deleting again.": {
+    "da": "\"%(title)s\" er stadig i brug. Fjern den fra punkterne nedenfor først, og prøv derefter at slette igen.",
+    "sv": "\"%(title)s\" används fortfarande. Ta bort den från objekten nedan först och försök sedan radera igen.",
+    "de": "\"%(title)s\" wird noch verwendet. Entfernen Sie sie zuerst aus den untenstehenden Elementen und versuchen Sie dann erneut zu löschen.",
+    "no": "\"%(title)s\" er fortsatt i bruk. Fjern den fra elementene nedenfor først, og prøv deretter å slette igjen."
+  },
+  "Failed to load file info": {
+    "da": "Kunne ikke indlæse filinformation",
+    "sv": "Det gick inte att läsa in filinformation",
+    "de": "Dateiinformationen konnten nicht geladen werden",
+    "no": "Kunne ikke laste filinformasjon"
+  },
+  "File information": {
+    "da": "Filinformation",
+    "sv": "Filinformation",
+    "de": "Dateiinformationen",
+    "no": "Filinformasjon"
+  },
+  "Not used in any slideshows or templates.": {
+    "da": "Bruges ikke i nogen slideshows eller skabeloner.",
+    "sv": "Används inte i några slideshows eller mallar.",
+    "de": "Wird in keinen Diashows oder Vorlagen verwendet.",
+    "no": "Brukes ikke i noen slideshows eller maler."
+  },
+  "Read-only": {
+    "da": "Skrivebeskyttet",
+    "sv": "Skrivskyddad",
+    "de": "Schreibgeschützt",
+    "no": "Skrivebeskyttet"
+  },
+  "Show info": {
+    "da": "Vis info",
+    "sv": "Visa info",
+    "de": "Info anzeigen",
+    "no": "Vis info"
+  },
+  "This file can't be deleted": {
+    "da": "Denne fil kan ikke slettes",
+    "sv": "Den här filen kan inte raderas",
+    "de": "Diese Datei kann nicht gelöscht werden",
+    "no": "Denne filen kan ikke slettes"
+  },
+  "Uploaded": {
+    "da": "Uploadet",
+    "sv": "Uppladdad",
+    "de": "Hochgeladen",
+    "no": "Lastet opp"
+  },
+  "Used in": {
+    "da": "Bruges i",
+    "sv": "Används i",
+    "de": "Verwendet in",
+    "no": "Brukes i"
+  },
+  "…and %(count)s more": {
+    "da": "…og %(count)s mere",
+    "sv": "…och %(count)s till",
+    "de": "…und %(count)s weitere",
+    "no": "…og %(count)s til"
+  },
+  "Smart guides": {
+    "da": "Smarte hjælpelinjer",
+    "sv": "Smarta hjälplinjer",
+    "de": "Intelligente Hilfslinien",
+    "no": "Smarte hjelpelinjer"
+  },
+  "Smart guides are on — hold Alt to bypass while dragging": {
+    "da": "Smarte hjælpelinjer er slået til — hold Alt nede for at omgå dem under træk",
+    "sv": "Smarta hjälplinjer är på — håll ned Alt för att kringgå dem vid dragning",
+    "de": "Intelligente Hilfslinien sind aktiviert — Alt gedrückt halten, um sie beim Ziehen zu umgehen",
+    "no": "Smarte hjelpelinjer er på — hold Alt nede for å omgå dem under draing"
+  },
+  "Smart guides are off — elements won't snap to others": {
+    "da": "Smarte hjælpelinjer er slået fra — elementer fastgøres ikke til andre",
+    "sv": "Smarta hjälplinjer är av — element fäster inte mot andra",
+    "de": "Intelligente Hilfslinien sind deaktiviert — Elemente rasten nicht an anderen ein",
+    "no": "Smarte hjelpelinjer er av — elementer festes ikke til andre"
+  },
+  "Aspect": {
+    "da": "Format",
+    "sv": "Format",
+    "de": "Format",
+    "no": "Format"
+  },
+  "Couldn't load this preview.": {
+    "da": "Kunne ikke indlæse forhåndsvisningen.",
+    "sv": "Det gick inte att läsa in förhandsvisningen.",
+    "de": "Vorschau konnte nicht geladen werden.",
+    "no": "Kunne ikke laste forhåndsvisningen."
+  },
+  "Loading…": {
+    "da": "Indlæser…",
+    "sv": "Laddar…",
+    "de": "Lädt…",
+    "no": "Laster…"
+  },
+  "Search templates...": {
+    "da": "Søg efter skabeloner...",
+    "sv": "Sök mallar...",
+    "de": "Vorlagen suchen...",
+    "no": "Søk maler..."
+  },
+  "Base template": {
+    "da": "Basisskabelon",
+    "sv": "Basmall",
+    "de": "Basisvorlage",
+    "no": "Basismal"
+  },
+  "New template": {
+    "da": "Ny skabelon",
+    "sv": "Ny mall",
+    "de": "Neue Vorlage",
+    "no": "Ny mal"
+  },
+  "Search and pick the template to copy.": {
+    "da": "Søg og vælg skabelonen, der skal kopieres.",
+    "sv": "Sök och välj mallen som ska kopieras.",
+    "de": "Suchen und wählen Sie die zu kopierende Vorlage.",
+    "no": "Søk og velg malen som skal kopieres."
+  },
+  "Preview of selected template": {
+    "da": "Forhåndsvisning af valgt skabelon",
+    "sv": "Förhandsgranskning av vald mall",
+    "de": "Vorschau der ausgewählten Vorlage",
+    "no": "Forhåndsvisning av valgt mal"
+  },
+  "Enter new template name...": {
+    "da": "Indtast nyt skabelonnavn...",
+    "sv": "Ange nytt mallnamn...",
+    "de": "Neuen Vorlagennamen eingeben...",
+    "no": "Skriv inn nytt malnavn..."
+  },
+  "Please provide a new name for the template.": {
+    "da": "Angiv et nyt navn til skabelonen.",
+    "sv": "Ange ett nytt namn för mallen.",
+    "de": "Bitte geben Sie einen neuen Namen für die Vorlage an.",
+    "no": "Angi et nytt navn for malen."
+  },
+  "Rename Template": {
+    "da": "Omdøb skabelon",
+    "sv": "Byt namn på mall",
+    "de": "Vorlage umbenennen",
+    "no": "Gi nytt navn til mal"
+  },
+  "Currently playing": {
+    "da": "Afspilles nu",
+    "sv": "Spelas nu",
+    "de": "Wird gerade abgespielt",
+    "no": "Spilles nå"
+  },
+  "Version history": {
+    "da": "Versionshistorik",
+    "sv": "Versionshistorik",
+    "de": "Versionsverlauf",
+    "no": "Versjonshistorikk"
+  },
+  "All categories": {
+    "da": "Alle kategorier",
+    "sv": "Alla kategorier",
+    "de": "Alle Kategorien",
+    "no": "Alle kategorier"
+  },
+  "No matching slideshows": {
+    "da": "Ingen matchende slideshows",
+    "sv": "Inga matchande slideshows",
+    "de": "Keine passenden Slideshows",
+    "no": "Ingen matchende slideshows"
+  },
+  "slideshows": {
+    "da": "slideshows",
+    "sv": "slideshows",
+    "de": "Slideshows",
+    "no": "slideshows"
+  },
+  "A category with this name already exists in this scope.": {
+    "da": "Der findes allerede en kategori med dette navn i dette scope.",
+    "sv": "Det finns redan en kategori med detta namn i detta scope.",
+    "de": "Eine Kategorie mit diesem Namen existiert bereits in diesem Scope.",
+    "no": "En kategori med dette navnet finnes allerede i dette scope."
+  },
+  "A tag with this name already exists in this scope.": {
+    "da": "Der findes allerede et tag med dette navn i dette scope.",
+    "sv": "Det finns redan en tagg med detta namn i detta scope.",
+    "de": "Ein Tag mit diesem Namen existiert bereits in diesem Scope.",
+    "no": "En tag med dette navnet finnes allerede i dette scope."
+  },
+  "Can't move an element past one being edited by another user": {
+    "da": "Du kan ikke flytte et element forbi et element, som en anden bruger redigerer",
+    "sv": "Du kan inte flytta ett element förbi ett element som redigeras av en annan användare",
+    "de": "Du kannst ein Element nicht an einem Element vorbeiziehen, das von einem anderen Benutzer bearbeitet wird",
+    "no": "Du kan ikke flytte et element forbi et element som redigeres av en annen bruker"
+  },
+  "not published": {
+    "da": "ikke udgivet",
+    "sv": "ej publicerad",
+    "de": "nicht veröffentlicht",
+    "no": "ikke publisert"
+  },
+  "Activate Emergency Slideshow": {
+    "da": "Aktivér nødslideshow",
+    "sv": "Aktivera nöd-slideshow",
+    "de": "Notfall-Diashow aktivieren",
+    "no": "Aktiver nød-slideshow"
+  },
+  "Activate a slideshow to override normal scheduling when critical information needs to be broadcast.": {
+    "da": "Aktivér et slideshow for at tilsidesætte den normale planlægning, når kritisk information skal udsendes.",
+    "sv": "Aktivera ett slideshow för att åsidosätta den normala schemaläggningen när kritisk information behöver visas.",
+    "de": "Aktivieren Sie eine Diashow, um die normale Planung zu überschreiben, wenn kritische Informationen verbreitet werden müssen.",
+    "no": "Aktiver et slideshow for å overstyre den normale planleggingen når kritisk informasjon må sendes ut."
+  },
+  "Choose the aspect ratio that matches the displays receiving this emergency message.": {
+    "da": "Vælg det størrelsesforhold, der passer til de skærme, som skal vise denne nødmeddelelse.",
+    "sv": "Välj det bildförhållande som matchar skärmarna som ska visa detta nödmeddelande.",
+    "de": "Wählen Sie das Seitenverhältnis, das zu den Bildschirmen passt, die diese Notfallmeldung anzeigen.",
+    "no": "Velg størrelsesforholdet som passer til skjermene som skal vise denne nødmeldingen."
+  },
+  "City-wide alert": {
+    "da": "Alarm for hele byen",
+    "sv": "Larm för hela staden",
+    "de": "Stadtweiter Alarm",
+    "no": "Alarm for hele byen"
+  },
+  "Clear": {
+    "da": "Ryd",
+    "sv": "Rensa",
+    "de": "Zurücksetzen",
+    "no": "Tøm"
+  },
+  "Create New Emergency Slideshow": {
+    "da": "Opret nyt nødslideshow",
+    "sv": "Skapa nytt nöd-slideshow",
+    "de": "Neue Notfall-Diashow erstellen",
+    "no": "Opprett nytt nød-slideshow"
+  },
+  "Create emergency slideshow": {
+    "da": "Opret nødslideshow",
+    "sv": "Skapa nöd-slideshow",
+    "de": "Notfall-Diashow erstellen",
+    "no": "Opprett nød-slideshow"
+  },
+  "Create slideshow": {
+    "da": "Opret slideshow",
+    "sv": "Skapa slideshow",
+    "de": "Diashow erstellen",
+    "no": "Opprett slideshow"
+  },
+  "Emergencies Status": {
+    "da": "Status for nødslideshows",
+    "sv": "Status för nöd-slideshows",
+    "de": "Status der Notfall-Diashows",
+    "no": "Status for nød-slideshows"
+  },
+  "Emergency Response": {
+    "da": "Nødberedskab",
+    "sv": "Nödberedskap",
+    "de": "Notfallmaßnahmen",
+    "no": "Nødberedskap"
+  },
+  "Emergency content": {
+    "da": "Nødindhold",
+    "sv": "Nödinnehåll",
+    "de": "Notfall-Inhalt",
+    "no": "Nødinnhold"
+  },
+  "Filter groups": {
+    "da": "Filtrer grupper",
+    "sv": "Filtrera grupper",
+    "de": "Gruppen filtern",
+    "no": "Filtrer grupper"
+  },
+  "Hold Ctrl (Windows) or Cmd (macOS) to select multiple tags.": {
+    "da": "Hold Ctrl (Windows) eller Cmd (macOS) nede for at vælge flere tags.",
+    "sv": "Håll ned Ctrl (Windows) eller Cmd (macOS) för att välja flera taggar.",
+    "de": "Halten Sie Strg (Windows) oder Cmd (macOS) gedrückt, um mehrere Tags auszuwählen.",
+    "no": "Hold inne Ctrl (Windows) eller Cmd (macOS) for å velge flere tagger."
+  },
+  "Loading groups...": {
+    "da": "Indlæser grupper...",
+    "sv": "Laddar grupper...",
+    "de": "Gruppen werden geladen...",
+    "no": "Laster grupper..."
+  },
+  "Loading slideshows...": {
+    "da": "Indlæser slideshows...",
+    "sv": "Laddar slideshows...",
+    "de": "Diashows werden geladen...",
+    "no": "Laster slideshows..."
+  },
+  "No emergency slideshows": {
+    "da": "Ingen nødslideshows",
+    "sv": "Inga nöd-slideshows",
+    "de": "Keine Notfall-Diashows",
+    "no": "Ingen nød-slideshows"
+  },
+  "Open in editor": {
+    "da": "Åbn i editor",
+    "sv": "Öppna i redigeraren",
+    "de": "Im Editor öffnen",
+    "no": "Åpne i editoren"
+  },
+  "Open it in the editor to customize the layout and slides immediately.": {
+    "da": "Åbn det i editoren for at tilpasse layout og slides med det samme.",
+    "sv": "Öppna det i redigeraren för att anpassa layout och slides direkt.",
+    "de": "Öffnen Sie sie im Editor, um Layout und Folien direkt anzupassen.",
+    "no": "Åpne det i editoren for å tilpasse layout og slides med én gang."
+  },
+  "Overview of all emergency slideshows currently configured for this branch.": {
+    "da": "Oversigt over alle nødslideshows, der aktuelt er oprettet for denne afdeling.",
+    "sv": "Översikt över alla nöd-slideshows som är konfigurerade för den här avdelningen.",
+    "de": "Übersicht über alle Notfall-Diashows, die derzeit für diese Niederlassung konfiguriert sind.",
+    "no": "Oversikt over alle nød-slideshows som er konfigurert for denne avdelingen."
+  },
+  "Quick Filter": {
+    "da": "Hurtigfilter",
+    "sv": "Snabbfilter",
+    "de": "Schnellfilter",
+    "no": "Hurtigfilter"
+  },
+  "Refresh": {
+    "da": "Opdater",
+    "sv": "Uppdatera",
+    "de": "Aktualisieren",
+    "no": "Oppdater"
+  },
+  "Reload": {
+    "da": "Genindlæs",
+    "sv": "Ladda om",
+    "de": "Neu laden",
+    "no": "Last inn på nytt"
+  },
+  "Search by group name or aspect ratio": {
+    "da": "Søg efter gruppenavn eller størrelsesforhold",
+    "sv": "Sök efter gruppnamn eller bildförhållande",
+    "de": "Nach Gruppenname oder Seitenverhältnis suchen",
+    "no": "Søk etter gruppenavn eller størrelsesforhold"
+  },
+  "Search by name or aspect ratio": {
+    "da": "Søg efter navn eller størrelsesforhold",
+    "sv": "Sök efter namn eller bildförhållande",
+    "de": "Nach Name oder Seitenverhältnis suchen",
+    "no": "Søk etter navn eller størrelsesforhold"
+  },
+  "Select Display Groups": {
+    "da": "Vælg skærmgrupper",
+    "sv": "Välj skärmgrupper",
+    "de": "Anzeigegruppen auswählen",
+    "no": "Velg skjermgrupper"
+  },
+  "Select Slideshow": {
+    "da": "Vælg slideshow",
+    "sv": "Välj slideshow",
+    "de": "Diashow auswählen",
+    "no": "Velg slideshow"
+  },
+  "The slideshow": {
+    "da": "Slideshowet",
+    "sv": "Slideshowet",
+    "de": "Die Diashow",
+    "no": "Slideshowet"
+  },
+  "was created successfully.": {
+    "da": "blev oprettet.",
+    "sv": "skapades.",
+    "de": "wurde erfolgreich erstellt.",
+    "no": "ble opprettet."
+  },
+  "Emergency slideshows are listed on this page, where they can be activated for one or more display groups.": {
+    "da": "Nødslideshows vises i listen på denne side, hvor de kan aktiveres for én eller flere skærmgrupper.",
+    "sv": "Nöd-slideshows visas i listan på den här sidan, där de kan aktiveras för en eller flera skärmgrupper.",
+    "de": "Notfall-Diashows werden in der Liste auf dieser Seite angezeigt, wo sie für eine oder mehrere Anzeigegruppen aktiviert werden können.",
+    "no": "Nød-slideshows vises i listen på denne siden, hvor de kan aktiveres for én eller flere skjermgrupper."
+  },
+  "Include other venues:": {
+    "da": "Medtag andre steder:",
+    "sv": "Inkludera andra platser:",
+    "de": "Andere Veranstaltungsorte einbeziehen:",
+    "no": "Inkluder andre steder:"
+  },
+  "Select a municipality to load venues.": {
+    "da": "Vælg en kommune for at hente steder.",
+    "sv": "Välj en kommun för att ladda platser.",
+    "de": "Gemeinde auswählen, um Veranstaltungsorte zu laden.",
+    "no": "Velg en kommune for å laste inn steder."
+  },
+  "No events at other venues are available for the selected municipality.": {
+    "da": "Ingen arrangementer andre steder er tilgængelige for den valgte kommune.",
+    "sv": "Inga evenemang på andra platser är tillgängliga för den valda kommunen.",
+    "de": "Keine Veranstaltungen an anderen Orten für die ausgewählte Gemeinde verfügbar.",
+    "no": "Ingen arrangementer andre steder er tilgjengelige for den valgte kommunen."
+  },
+  "This venue has no events right now.": {
+    "da": "Dette sted har ingen arrangementer lige nu.",
+    "sv": "Den här platsen har inga evenemang just nu.",
+    "de": "Dieser Veranstaltungsort hat derzeit keine Veranstaltungen.",
+    "no": "Dette stedet har ingen arrangementer akkurat nå."
+  },
+  "no events right now": {
+    "da": "ingen arrangementer lige nu",
+    "sv": "inga evenemang just nu",
+    "de": "derzeit keine Veranstaltungen",
+    "no": "ingen arrangementer akkurat nå"
+  },
+  "Events held away from a library are listed by venue name and are added to the events from the libraries above. The list only shows venues used by current events, so a venue can disappear later; the slide then shows that no events were found.": {
+    "da": "Arrangementer, der holdes uden for et bibliotek, vises med stedets navn og lægges til arrangementerne fra bibliotekerne ovenfor. Listen viser kun steder, der bruges af aktuelle arrangementer, så et sted kan forsvinde senere; sliden viser så, at der ikke blev fundet nogen arrangementer.",
+    "sv": "Evenemang som hålls utanför ett bibliotek visas med platsens namn och läggs till evenemangen från biblioteken ovan. Listan visar bara platser som används av aktuella evenemang, så en plats kan försvinna senare; Slide visar då att inga evenemang hittades.",
+    "de": "Veranstaltungen außerhalb einer Bibliothek werden mit dem Namen des Veranstaltungsorts angezeigt und zu den Veranstaltungen der oben genannten Bibliotheken hinzugefügt. Die Liste zeigt nur Orte, die von aktuellen Veranstaltungen genutzt werden; ein Ort kann also später verschwinden, dann zeigt die Folie an, dass keine Veranstaltungen gefunden wurden.",
+    "no": "Arrangementer som holdes utenfor et bibliotek, vises med stedets navn og legges til arrangementene fra bibliotekene ovenfor. Listen viser bare steder som brukes av aktuelle arrangementer, så et sted kan forsvinne senere; sliden viser da at ingen arrangementer ble funnet."
+  },
+  "Cannot deselect - venue contains selected events": {
+    "da": "Kan ikke fravælge - stedet indeholder valgte begivenheder",
+    "sv": "Kan inte avmarkera – platsen innehåller valda evenemang",
+    "de": "Auswahl nicht aufhebbar – Veranstaltungsort enthält ausgewählte Ereignisse",
+    "no": "Kan ikke fjerne valget – stedet inneholder valgte arrangementer"
+  },
+  "Select at least one library or venue to preview events.": {
+    "da": "Vælg mindst ét bibliotek eller sted for at forhåndsvise begivenheder.",
+    "sv": "Välj minst ett bibliotek eller en plats för att förhandsgranska evenemang.",
+    "de": "Mindestens eine Bibliothek oder einen Veranstaltungsort auswählen, um Ereignisse voranschauen.",
+    "no": "Velg minst ett bibliotek eller sted for å forhåndsvise arrangementer."
+  },
+  "Confirm Delete Playlist": {
+    "da": "Bekræft sletning af afspilningsliste",
+    "sv": "Bekräfta borttagning av spellista",
+    "de": "Löschen der Wiedergabeliste bestätigen",
+    "no": "Bekreft sletting av spilleliste"
+  },
+  "Sign-in & security": {
+    "da": "Login & sikkerhed",
+    "sv": "Inloggning & säkerhet",
+    "de": "Anmeldung & Sicherheit",
+    "no": "Pålogging & sikkerhet"
+  },
+  "An error occurred while changing language.": {
+    "da": "Der opstod en fejl under skift af sprog.",
+    "sv": "Ett fel uppstod när språket skulle ändras.",
+    "de": "Beim Ändern der Sprache ist ein Fehler aufgetreten.",
+    "no": "Det oppstod en feil under endring av språk."
+  },
+  "An error occurred while opening user settings.": {
+    "da": "Der opstod en fejl under åbning af brugerindstillinger.",
+    "sv": "Ett fel uppstod när användarinställningarna skulle öppnas.",
+    "de": "Beim Öffnen der Benutzereinstellungen ist ein Fehler aufgetreten.",
+    "no": "Det oppstod en feil under åpning av brukerinnstillinger."
+  },
+  "Continue?": {
+    "da": "Fortsæt?",
+    "sv": "Fortsätt?",
+    "de": "Fortfahren?",
+    "no": "Fortsett?"
+  },
+  "Only one emergency slideshow can be active on a display group at a time.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig."
+  },
+  "Activating this one will deactivate:": {
+    "da": "Aktivering af dette deaktiverer:",
+    "sv": "Om du aktiverar detta inaktiveras:",
+    "de": "Durch das Aktivieren wird deaktiviert:",
+    "no": "Aktivering av dette deaktiverer:"
+  },
+  "Deactivated the emergency slideshow that was already active:": {
+    "da": "Deaktiverede det nødsslideshow, der allerede var aktivt:",
+    "sv": "Inaktiverade det nöd-Slideshow som redan var aktivt:",
+    "de": "Die bereits aktive Notfall-Diashow wurde deaktiviert:",
+    "no": "Deaktiverte Nød-Slideshowet som allerede var aktivt:"
+  },
+  "Only one emergency slideshow can be active on a display group at a time. Activating one deactivates the emergency slideshow that is already active on the selected groups.": {
+    "da": "Der kan kun være ét nødsslideshow aktivt på en skærmgruppe ad gangen. Når du aktiverer et nødsslideshow, deaktiveres det nødsslideshow, der allerede er aktivt på de valgte grupper.",
+    "sv": "Endast ett nöd-Slideshow kan vara aktivt på en skärmgrupp i taget. När du aktiverar ett nöd-Slideshow inaktiveras det nöd-Slideshow som redan är aktivt på de valda grupperna.",
+    "de": "Auf einer Anzeigegruppe kann nur eine Notfall-Diashow gleichzeitig aktiv sein. Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf den ausgewählten Gruppen bereits aktiv ist.",
+    "no": "Bare ett Nød-Slideshow kan være aktivt på en skjermgruppe samtidig. Når du aktiverer et Nød-Slideshow, deaktiveres Nød-Slideshowet som allerede er aktivt på de valgte gruppene."
+  },
+  "Activating deactivates the emergency slideshow that is already active on the same display groups — including on any other groups it covered. No extra call is needed.": {
+    "da": "Aktivering deaktiverer det nødsslideshow, der allerede er aktivt på de samme skærmgrupper — også på alle andre grupper, det dækkede. Der kræves ikke et ekstra kald.",
+    "sv": "Aktivering inaktiverar det nöd-Slideshow som redan är aktivt på samma skärmgrupper — även på alla andra grupper som det omfattade. Inget extra anrop behövs.",
+    "de": "Beim Aktivieren wird die Notfall-Diashow deaktiviert, die auf denselben Anzeigegruppen bereits aktiv ist — auch auf allen anderen Gruppen, die sie umfasste. Ein zusätzlicher Aufruf ist nicht erforderlich.",
+    "no": "Aktivering deaktiverer Nød-Slideshowet som allerede er aktivt på de samme skjermgruppene — også på alle andre grupper det dekket. Det trengs ikke et ekstra kall."
+  },
+  "Disable All Emergencies": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfälle deaktivieren",
+    "no": "Deaktiver alle nødsituasjoner"
+  },
+  "Deactivate all emergency slideshows": {
+    "da": "Deaktivér alle nødsslideshows",
+    "sv": "Inaktivera alla nöd-Slideshows",
+    "de": "Alle Notfall-Diashows deaktivieren",
+    "no": "Deaktiver alle Nød-Slideshow"
+  },
+  "Deactivate every active emergency slideshow in this branch?": {
+    "da": "Deaktivér alle aktive nødsslideshows i denne afdeling?",
+    "sv": "Inaktivera alla aktiva nöd-Slideshows i denna avdelning?",
+    "de": "Alle aktiven Notfall-Diashows in dieser Niederlassung deaktivieren?",
+    "no": "Deaktivere alle aktive Nød-Slideshow i denne avdelingen?"
+  },
+  "Emergency slideshows deactivated:": {
+    "da": "Nødsslideshows deaktiveret:",
+    "sv": "Nöd-Slideshows inaktiverade:",
+    "de": "Notfall-Diashows deaktiviert:",
+    "no": "Nød-Slideshow deaktivert:"
+  },
+  "No emergency slideshows are active": {
+    "da": "Der er ingen aktive nødsslideshows",
+    "sv": "Inga nöd-Slideshows är aktiva",
+    "de": "Es sind keine Notfall-Diashows aktiv",
+    "no": "Ingen Nød-Slideshow er aktive"
+  },
+  "The screens return to their normally scheduled content.": {
+    "da": "Skærmene vender tilbage til deres normalt planlagte indhold.",
+    "sv": "Skärmarna återgår till sitt normalt schemalagda innehåll.",
+    "de": "Die Bildschirme kehren zu ihren regulär geplanten Inhalten zurück.",
+    "no": "Skjermene går tilbake til det normalt planlagte innholdet."
+  },
+  "All emergencies": {
+    "da": "Alle nødsituationer",
+    "sv": "Alla nödsituationer",
+    "de": "Alle Notfälle",
+    "no": "Alle nødsituasjoner"
+  },
+  "Use this command to end every active emergency slideshow in this branch from an external system such as an alarm system.": {
+    "da": "Brug denne kommando til at afslutte alle aktive nødsslideshows i denne afdeling fra et eksternt system, f.eks. et alarmsystem.",
+    "sv": "Använd detta kommando för att avsluta alla aktiva nöd-Slideshows i denna avdelning från ett externt system, till exempel ett larmsystem.",
+    "de": "Verwenden Sie diesen Befehl, um alle aktiven Notfall-Diashows in dieser Niederlassung über ein externes System wie eine Alarmanlage zu beenden.",
+    "no": "Bruk denne kommandoen til å avslutte alle aktive Nød-Slideshow i denne avdelingen fra et eksternt system, for eksempel et alarmsystem."
+  },
+  "The API key selects the branch, so the command needs no ids and is safe to call when nothing is active.": {
+    "da": "API-nøglen vælger afdelingen, så kommandoen kræver ingen id'er og kan trygt kaldes, når intet er aktivt.",
+    "sv": "API-nyckeln väljer avdelningen, så kommandot behöver inga id:n och kan tryggt anropas när inget är aktivt.",
+    "de": "Der API-Schlüssel bestimmt die Niederlassung, daher benötigt der Befehl keine IDs und kann auch aufgerufen werden, wenn nichts aktiv ist.",
+    "no": "API-nøkkelen velger avdelingen, så kommandoen trenger ingen id-er og kan trygt kalles når ingenting er aktivt."
+  },
+  "Toggle on/off": {
+    "da": "Slå til/fra",
+    "sv": "Slå på/av",
+    "de": "Ein-/ausschalten",
+    "no": "Slå på/av"
+  },
+  "One call flips the current state, so a single button can switch this emergency on and off again. The response reports the state it ended up in.": {
+    "da": "Ét kald vender den nuværende tilstand, så én enkelt knap kan slå nødsslideshowet til og fra igen. Svaret oplyser, hvilken tilstand det endte i.",
+    "sv": "Ett anrop växlar det nuvarande läget, så en enda knapp kan slå på och av nöd-Slideshowet igen. Svaret anger vilket läge det hamnade i.",
+    "de": "Ein Aufruf kehrt den aktuellen Zustand um, sodass eine einzige Taste die Notfall-Diashow ein- und wieder ausschalten kann. Die Antwort nennt den Zustand, in dem sie gelandet ist.",
+    "no": "Ett kall snur den nåværende tilstanden, så én enkelt knapp kan slå Nød-Slideshowet på og av igjen. Svaret oppgir hvilken tilstand det endte i."
+  },
+  "Iframe": {
+    "da": "Iframe",
+    "sv": "Iframe",
+    "de": "Iframe",
+    "no": "Iframe"
+  },
+  "Enter a website URL": {
+    "da": "Indtast en hjemmeside-URL",
+    "sv": "Ange en webbplats-URL",
+    "de": "Website-URL eingeben",
+    "no": "Skriv inn en nettsted-URL"
+  },
+  "Please select an element first": {
+    "da": "Vælg et element først",
+    "sv": "Välj ett element först",
+    "de": "Bitte wählen Sie zuerst ein Element aus",
+    "no": "Velg et element først"
+  },
+  "Website URL removed": {
+    "da": "Hjemmeside URL fjernet",
+    "sv": "Webbplats-URL:en togs bort",
+    "de": "Website-URL entfernt",
+    "no": "Nettsted-URL fjernet"
+  },
+  "Some websites refuse to be embedded and will stay blank. Use Embed Website for those.": {
+    "da": "Nogle hjemmesider tillader ikke at blive indlejret og vil forblive tomme. Brug Indlejr Website til dem.",
+    "sv": "Vissa webbplatser tillåter inte att bäddas in och förblir tomma. Använd Bädda in webbplats för dem.",
+    "de": "Manche Websites lassen sich nicht einbetten und bleiben leer. Verwenden Sie dafür Website einbetten.",
+    "no": "Noen nettsteder tillater ikke å bli bygget inn og vil forbli tomme. Bruk Bygg inn nettsted for disse."
   }
 }

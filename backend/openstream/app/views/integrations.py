@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 from datetime import datetime, timedelta, timezone as dt_timezone
 from django.utils import timezone as dj_timezone
 from django.utils.text import slugify
@@ -13,27 +11,20 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from app.models import (
-    OrganisationAPIAccess,
-    SlideshowPlayerAPIKey,
-)
-
-logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    check_api_access,
-    get_org_from_user,
+    authorise_integration_request,
 )
 from app.utils import (
     _normalize_text,
+    get_event_location_additional,
 )
-from app.views.auth import TokenOrAPIKeyMixin
 from app.services import (
     DDF_EVENT_API_URLS,
     DDFEventFetchError,
     fetch_cached_ddf_events,
     get_cached_ddf_categories,
-    fetch_speedadmin_data,
+    get_cached_ddf_locations,
     winkas_cache,
     fetch_kmd_data,
     kmd_location_names,
@@ -47,33 +38,27 @@ from app.services import (
     expand_ics_events,
 )
 
-
-class DDFProxyAPIView(APIView, TokenOrAPIKeyMixin):
-    """Simple proxy endpoint for testing"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        return Response({"message": "Hello from DDF Proxy endpoint!"})
+logger = logging.getLogger(__name__)
 
 
 DDF_KOMMUNER = DDF_EVENT_API_URLS["kommuner"]
 
 
-class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
+class DDFEventOptionsAPIView(APIView):
     """Endpoint to return kommune options"""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
-        include_categories_param = request.query_params.get(
-            "include_categories", "false"
-        )
-        include_categories = include_categories_param.lower() in {
-            "true",
-            "1",
-            "yes",
-        }
+        def _is_truthy(param_name):
+            return request.query_params.get(param_name, "false").lower() in {
+                "true",
+                "1",
+                "yes",
+            }
+
+        include_categories = _is_truthy("include_categories")
+        include_locations = _is_truthy("include_locations")
 
         requested_kommune = request.query_params.get("kommune")
 
@@ -97,8 +82,8 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
         for kommune_name in kommuner:
             kommune_data = copy.deepcopy(DDF_KOMMUNER[kommune_name])
 
-            if include_categories:
-                categories = []
+            if include_categories or include_locations:
+                events = None
                 try:
                     events = fetch_cached_ddf_events(kommune_name)
                 except DDFEventFetchError as error:
@@ -115,10 +100,20 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
                             },
                             status=error.status_code,
                         )
-                else:
-                    categories = get_cached_ddf_categories(kommune_name, events)
 
-                kommune_data["categories"] = categories
+                if include_categories:
+                    kommune_data["categories"] = (
+                        get_cached_ddf_categories(kommune_name, events)
+                        if events is not None
+                        else []
+                    )
+
+                if include_locations:
+                    kommune_data["locations"] = (
+                        get_cached_ddf_locations(kommune_name, events)
+                        if events is not None
+                        else []
+                    )
 
             response_kommuner[kommune_name] = kommune_data
 
@@ -129,7 +124,7 @@ class DDFEventOptionsAPIView(APIView, TokenOrAPIKeyMixin):
         return Response(response_payload)
 
 
-class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
+class DDFEventAPIView(APIView):
     """Endpoint to fetch, cache, and filter events"""
 
     permission_classes = [AllowAny]
@@ -181,24 +176,36 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
             if normalized_library:
                 available_libraries[normalized_library] = library
 
-        def _parse_multi_value_param(param_name):
+        def _parse_multi_value_param(param_name, known_names=None):
             values = []
             raw_values = request.query_params.getlist(param_name)
             for raw_value in raw_values:
                 if not raw_value:
                     continue
+                # A name may contain a comma itself — the Aalborg branch
+                # "Biblioteksvogne, servicepunkter og bogbilen" does — so try
+                # the whole value against the known names before splitting it,
+                # or it would break into two fragments that match nothing.
+                candidate = raw_value.strip()
+                if known_names and _normalize_text(candidate) in known_names:
+                    values.append(candidate)
+                    continue
                 # Allow comma-separated lists as well as repeated parameters.
                 split_values = [
-                    item.strip() for item in raw_value.split(",") if item.strip()
+                    item.strip() for item in candidate.split(",") if item.strip()
                 ]
                 values.extend(split_values)
             return values
 
-        selected_libraries = _parse_multi_value_param("libraries")
+        selected_libraries = _parse_multi_value_param("libraries", available_libraries)
         if not selected_libraries:
-            selected_libraries = _parse_multi_value_param("branches")
+            selected_libraries = _parse_multi_value_param(
+                "branches", available_libraries
+            )
         if not selected_libraries:
-            selected_libraries = _parse_multi_value_param("library")
+            selected_libraries = _parse_multi_value_param(
+                "library", available_libraries
+            )
 
         normalized_libraries = set()
         for requested_library in selected_libraries:
@@ -216,6 +223,18 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Off-site venues are free text typed by library staff, so there is no
+        # authoritative list to validate against — a venue that currently has no
+        # events simply matches nothing and the slide renders its empty state.
+        #
+        # They are read as repeated parameters and never split on commas:
+        # names such as "Fredericia Bibliotek, 2. sal" contain one.
+        normalized_locations = {
+            _normalize_text(value)
+            for value in request.query_params.getlist("locations")
+            if _normalize_text(value)
+        }
+
         try:
             valid_events = fetch_cached_ddf_events(kommune)
         except DDFEventFetchError as error:
@@ -227,9 +246,13 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
             if normalized_category:
                 available_categories[normalized_category] = category
 
-        selected_categories = _parse_multi_value_param("categories")
+        selected_categories = _parse_multi_value_param(
+            "categories", available_categories
+        )
         if not selected_categories:
-            selected_categories = _parse_multi_value_param("category")
+            selected_categories = _parse_multi_value_param(
+                "category", available_categories
+            )
 
         normalized_categories = set()
         for requested_category in selected_categories:
@@ -293,7 +316,7 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
         except Exception as e:
             pass
 
-        if normalized_libraries:
+        if normalized_libraries or normalized_locations:
 
             def _event_matches_selected_libraries(event):
                 event_branches = event.get("branches")
@@ -316,9 +339,11 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                     if normalized_branch:
                         candidate_names.add(normalized_branch)
 
-                address_location = event.get("address", {}).get("location")
-                if isinstance(address_location, (str, int, float)):
-                    normalized_branch = _normalize_text(address_location)
+                # An off-site venue replaces the branch and can name a library
+                # itself; the room in address.location never does.
+                location_additional = get_event_location_additional(event)
+                if location_additional:
+                    normalized_branch = _normalize_text(location_additional)
                     if normalized_branch:
                         candidate_names.add(normalized_branch)
 
@@ -336,10 +361,18 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
 
                 return bool(candidate_names & normalized_libraries)
 
+            def _event_matches_selected_locations(event):
+                venue = _normalize_text(get_event_location_additional(event))
+                return bool(venue) and venue in normalized_locations
+
+            # Selected venues widen the result set rather than narrowing it:
+            # branch-less events are invisible to the library filter, so an
+            # AND would make them impossible to reach.
             filtered_events = [
                 event
                 for event in filtered_events
                 if _event_matches_selected_libraries(event)
+                or _event_matches_selected_locations(event)
             ]
 
         if normalized_categories:
@@ -403,6 +436,7 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
                 "libraries",
                 "library",
                 "branches",
+                "locations",
                 "categories",
                 "category",
                 "eventIds",
@@ -426,7 +460,7 @@ class DDFEventAPIView(APIView, TokenOrAPIKeyMixin):
         return Response(final_filtered_events)
 
 
-class RSSToJSONAPIView(APIView, TokenOrAPIKeyMixin):
+class RSSToJSONAPIView(APIView):
     """Convert RSS feeds to JSON"""
 
     permission_classes = [AllowAny]
@@ -440,7 +474,7 @@ class RSSToJSONAPIView(APIView, TokenOrAPIKeyMixin):
         return Response({"news": news_data})
 
 
-class WeatherAPIView(APIView, TokenOrAPIKeyMixin):
+class WeatherAPIView(APIView):
     """Get weather data for a location"""
 
     permission_classes = [AllowAny]
@@ -470,7 +504,7 @@ class WeatherAPIView(APIView, TokenOrAPIKeyMixin):
         return Response({"weather": weather_data})
 
 
-class WeatherLocationsAPIView(APIView, TokenOrAPIKeyMixin):
+class WeatherLocationsAPIView(APIView):
     """Get available weather locations"""
 
     permission_classes = [AllowAny]
@@ -479,122 +513,16 @@ class WeatherLocationsAPIView(APIView, TokenOrAPIKeyMixin):
         return Response({"locations": list(DMI_WEATHER_LOCATIONS.keys())})
 
 
-class SpeedAdminDataAPIView(APIView, TokenOrAPIKeyMixin):
-    """Get SpeedAdmin data for a specific school"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        # Check if user's organisation has access to SpeedAdmin API
-        if not check_api_access(request.user, "speedadmin"):
-            return Response(
-                {"error": "Your organisation does not have access to SpeedAdmin API"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        school_name = request.query_params.get("school_name")
-        if not school_name:
-            return Response(
-                {"error": "school_name parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Cache key
-        cache_key = "speedadmin_data"
-        cached_data = cache.get(cache_key)
-
-        if cached_data is None:
-            speedadmin_school_data, speedadmin_school_names = fetch_speedadmin_data()
-            # Cache for 15 minutes
-            cache.set(cache_key, (speedadmin_school_data, speedadmin_school_names), 900)
-        else:
-            speedadmin_school_data, speedadmin_school_names = cached_data
-
-        data_for_school = []
-        today = datetime.now().date()
-        for entry in speedadmin_school_data:
-            if entry["school"] == school_name:
-                date_obj = datetime.strptime(entry["date"], "%Y-%m-%dT%H:%M:%S")
-                if date_obj.date() == today:
-                    data_for_school.append(entry)
-        return Response(data_for_school)
-
-
-class SpeedAdminSchoolsAPIView(APIView, TokenOrAPIKeyMixin):
-    """Get available SpeedAdmin schools"""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        # Check if user's organisation has access to SpeedAdmin API
-        if not check_api_access(request.user, "speedadmin"):
-            return Response(
-                {"error": "Your organisation does not have access to SpeedAdmin API"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        # Cache key
-        cache_key = "speedadmin_data"
-        cached_data = cache.get(cache_key)
-
-        if cached_data is None:
-            speedadmin_school_data, speedadmin_school_names = fetch_speedadmin_data()
-            # Cache for 15 minutes
-            cache.set(cache_key, (speedadmin_school_data, speedadmin_school_names), 900)
-        else:
-            speedadmin_school_data, speedadmin_school_names = cached_data
-
-        return Response(speedadmin_school_names)
-
-
-class WinKASLocationsAPIView(APIView, TokenOrAPIKeyMixin):
+class WinKASLocationsAPIView(APIView):
     """Get available WinKAS locations and their bookable sub-locations"""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
         # Allow either X-API-KEY auth or regular user-based auth.
-        api_key_value = request.headers.get("X-API-KEY")
-        org_allowed = False
-
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            # Resolve organisation from branch if present, otherwise from key user
-            org = None
-            if key_obj.branch:
-                org = key_obj.branch.suborganisation.organisation
-            elif getattr(key_obj, "user", None):
-                org = get_org_from_user(key_obj.user)
-
-            if not org:
-                return Response(
-                    {"error": "Could not determine organisation from API key."},
-                    status=403,
-                )
-
-            # Finally check organisation access for WinKAS
-            if OrganisationAPIAccess.objects.filter(
-                organisation=org, api_name="winkas", is_active=True
-            ).exists():
-                org_allowed = True
-            else:
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=403,
-                )
-
-        else:
-            # user-based check
-            if not check_api_access(request.user, "winkas"):
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "winkas")
+        if auth_error:
+            return auth_error
 
         try:
             return Response(
@@ -607,44 +535,16 @@ class WinKASLocationsAPIView(APIView, TokenOrAPIKeyMixin):
             )
 
 
-class WinKASBookingsAPIView(APIView, TokenOrAPIKeyMixin):
+class WinKASBookingsAPIView(APIView):
     """Get bookings for a WinKAS location"""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
         # Allow X-API-KEY auth or regular user-based auth for WinKAS access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = None
-            if key_obj.branch:
-                org = key_obj.branch.suborganisation.organisation
-            elif getattr(key_obj, "user", None):
-                org = get_org_from_user(key_obj.user)
-
-            if (
-                not org
-                or not OrganisationAPIAccess.objects.filter(
-                    organisation=org, api_name="winkas", is_active=True
-                ).exists()
-            ):
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "winkas"):
-                return Response(
-                    {"error": "Your organisation does not have access to WinKAS API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "winkas")
+        if auth_error:
+            return auth_error
 
         location = request.query_params.get("location")
         sub_locations = request.query_params.get("sub_locations")
@@ -672,44 +572,16 @@ class WinKASBookingsAPIView(APIView, TokenOrAPIKeyMixin):
             )
 
 
-class KMDDataAPIView(APIView, TokenOrAPIKeyMixin):
+class KMDDataAPIView(APIView):
     """Get KMD data for a location"""
 
     permission_classes = [AllowAny]
 
     def post(self, request):
         # Allow X-API-KEY auth or regular user-based auth for KMD access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = None
-            if key_obj.branch:
-                org = key_obj.branch.suborganisation.organisation
-            elif getattr(key_obj, "user", None):
-                org = get_org_from_user(key_obj.user)
-
-            if (
-                not org
-                or not OrganisationAPIAccess.objects.filter(
-                    organisation=org, api_name="kmd", is_active=True
-                ).exists()
-            ):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "kmd"):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "kmd")
+        if auth_error:
+            return auth_error
 
         try:
             body = json.loads(request.body)
@@ -774,44 +646,16 @@ class KMDDataAPIView(APIView, TokenOrAPIKeyMixin):
             )
 
 
-class KMDLocationsAPIView(APIView, TokenOrAPIKeyMixin):
+class KMDLocationsAPIView(APIView):
     """Get available KMD locations"""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
         # Allow X-API-KEY auth or regular user-based auth for KMD access.
-        api_key_value = request.headers.get("X-API-KEY")
-        if api_key_value:
-            key_obj = SlideshowPlayerAPIKey.objects.filter(
-                key=api_key_value, is_active=True
-            ).first()
-            if not key_obj:
-                return Response({"error": "Invalid or inactive API key."}, status=403)
-
-            org = None
-            if key_obj.branch:
-                org = key_obj.branch.suborganisation.organisation
-            elif getattr(key_obj, "user", None):
-                org = get_org_from_user(key_obj.user)
-
-            if (
-                not org
-                or not OrganisationAPIAccess.objects.filter(
-                    organisation=org, api_name="kmd", is_active=True
-                ).exists()
-            ):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=403,
-                )
-        else:
-            # user-based check
-            if not check_api_access(request.user, "kmd"):
-                return Response(
-                    {"error": "Your organisation does not have access to KMD API"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        auth_error = authorise_integration_request(request, "kmd")
+        if auth_error:
+            return auth_error
 
         return Response(kmd_location_names)
 
@@ -819,7 +663,7 @@ class KMDLocationsAPIView(APIView, TokenOrAPIKeyMixin):
 ICS_CACHE_TTL = 900  # 15 minutes TTL
 
 
-class CalendarICSAPIView(APIView, TokenOrAPIKeyMixin):
+class CalendarICSAPIView(APIView):
     """Fetch and proxy an ICS calendar file from a remote URL with change detection."""
 
     permission_classes = [AllowAny]

@@ -1,12 +1,14 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Serializers for user accounts and memberships."""
 
-from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from app.models import OrganisationMembership, SubOrganisation, UserExtended
+from app.models import OrganisationMembership, SubOrganisation
+from osauth.utils import (
+    identity_realm,
+    offers_account_console,
+    organisation_for_realm,
+)
 
 from .organisation import BranchSerializer
 
@@ -102,128 +104,47 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "email"]
 
 
-class CreateUserSerializer(serializers.ModelSerializer):
-    """Create a user and set password."""
+class UserInfoSerializer(serializers.ModelSerializer):
+    """The signed-in user's own account details, for the navbar.
+
+    Read-only username and email, plus whether their identity offers
+    self-service account management.
+
+    No `id`: this answers "who am I and what may I do", and the caller's primary
+    key is not part of either. Nothing that reads this endpoint has ever been
+    served one.
+    """
+
+    show_user_settings = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "username", "email", "password"]
-        extra_kwargs = {"password": {"write_only": True}}
+        fields = ["username", "email", "show_user_settings"]
+        # A SerializerMethodField is read-only already, and DRF asserts if a
+        # declared field is named here as well — hence the explicit two rather
+        # than `fields`.
+        read_only_fields = ["username", "email"]
 
-    def create(self, validated_data):
-        user = User.objects.create_user(
-            username=validated_data["username"],
-            email=validated_data.get("email"),
-            password=validated_data["password"],
-        )
-        return user
+    def get_show_user_settings(self, user):
+        """Whether the organisation that issued this user's Keycloak identity
+        offers the account console — not whichever organisation they happen to
+        be browsing. A user can be a member of several organisations but has
+        exactly one Keycloak session, so this is keyed on the organisation
+        AccountConsoleAPIView would open the console in, and decided by the
+        predicate that endpoint gates on.
 
+        The one place the two part company: for an identity whose realm cannot
+        be read at all, the endpoint falls back to the organisation in its own
+        request, and there is nothing equivalent to fall back to here — the
+        navbar is asking about a caller, not about a page. So this can be False
+        for a caller the endpoint would still answer, hiding a console that
+        would have opened.
 
-class UpdateUserSerializer(serializers.ModelSerializer):
-    """Update Django User and UserExtended fields in one go."""
-
-    username = serializers.CharField(source="user.username")
-    email = serializers.EmailField(source="user.email")
-    first_name = serializers.CharField(source="user.first_name")
-    last_name = serializers.CharField(source="user.last_name")
-
-    class Meta:
-        model = UserExtended
-        fields = [
-            "id",
-            "username",
-            "email",
-            "first_name",
-            "last_name",
-            "language_preference",
-        ]
-
-    def update(self, instance, validated_data):
-        user_data = validated_data.pop("user", {})
-        language_preference = validated_data.get(
-            "language_preference", instance.language_preference
-        )
-        instance.update_user_info(user_data, language_preference)
-        return instance
-
-
-class ChangePasswordSerializer(serializers.Serializer):
-    """Change the authenticated user's password."""
-
-    old_password = serializers.CharField(write_only=True, required=True)
-    new_password = serializers.CharField(write_only=True, required=True)
-    confirm_password = serializers.CharField(write_only=True, required=True)
-
-    def validate(self, data):
-        user = self.context["request"].user
-        if not check_password(data["old_password"], user.password):
-            raise serializers.ValidationError(
-                {"old_password": "Old password is incorrect."}
-            )
-        if data["new_password"] != data["confirm_password"]:
-            raise serializers.ValidationError(
-                {"confirm_password": "New passwords do not match."}
-            )
-        return data
-
-    def save(self, **kwargs):
-        user = self.context["request"].user
-        user.set_password(self.validated_data["new_password"])
-        user.save()
-        return user
-
-
-class ShowUsernameAndEmailSerializer(serializers.ModelSerializer):
-    """Read-only username + email."""
-
-    username = serializers.CharField(source="username", read_only=True)
-    email = serializers.EmailField(source="email", read_only=True)
-
-    class Meta:
-        model = User
-        fields = ["id", "username", "email"]
-        read_only_fields = ("username", "email")
-
-    def to_representation(self, user_obj):
-        if user_obj.id:
-            return {"username": user_obj.username, "email": user_obj.email}
-
-
-class ShowAllUserInfoSerializer(ShowUsernameAndEmailSerializer):
-    """Extended read-only view with names and language preference."""
-
-    username = serializers.CharField(source="user.username", read_only=True)
-    first_name = serializers.CharField(source="user.first_name", read_only=True)
-    last_name = serializers.CharField(source="user.last_name", read_only=True)
-    language_preference = serializers.CharField(
-        source="language_preference", read_only=True
-    )
-
-    class Meta:
-        model = UserExtended
-        fields = [
-            "id",
-            "username",
-            "first_name",
-            "last_name",
-            "email",
-            "language_preference",
-        ]
-        read_only_fields = (
-            "username",
-            "first_name",
-            "last_name",
-            "email",
-            "language_preference",
-        )
-
-    def to_representation(self, user_obj):
-        if user_obj.id:
-            return {
-                "id": user_obj.id,
-                "username": user_obj.user.username,
-                "first_name": user_obj.user.first_name,
-                "last_name": user_obj.user.last_name,
-                "email": user_obj.user.email,
-                "language_preference": user_obj.language_preference,
-            }
+        That is the harmless direction — a row that is absent rather than one
+        that 404s — which is what makes it worth accepting rather than
+        reconciling. Only one of the two ways to land there is even reachable
+        from the render path: a caller with no Keycloak session at all has no
+        access token to have asked with, but one whose stored id_token cannot
+        be read did sign in through Keycloak and does carry the cookie.
+        """
+        return offers_account_console(organisation_for_realm(identity_realm(user)))

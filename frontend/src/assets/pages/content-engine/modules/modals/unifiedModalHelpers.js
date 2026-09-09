@@ -1,9 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { gettext } from "../../../../utils/locales.js";
-import { loadSlide } from "../core/renderSlide.js";
-import { scaleSlide } from "../core/renderSlide.js";
 import * as bootstrap from "bootstrap";
 
 /**
@@ -32,6 +27,67 @@ export function buildTemplateSearchIndex(miniSearcher, templates) {
   miniSearcher.removeAll();
   if (Array.isArray(templates) && templates.length > 0) {
     miniSearcher.addAll(templates);
+  }
+}
+
+/**
+ * Build a single filter checkbox row (wrapper + checkbox input + label).
+ * Shared by the category/tags/aspect-ratio filter renderers.
+ * @param {Object} opts
+ * @param {string} opts.wrapperClass - className for the wrapper div
+ * @param {string} opts.checkboxClass - extra class added to the input
+ * @param {string} opts.id - the input id (also used for the label htmlFor)
+ * @param {string|number} opts.value - the input value
+ * @param {string} opts.labelText - the label text
+ * @param {boolean} [opts.checked=false] - whether the checkbox is checked
+ * @returns {HTMLDivElement}
+ */
+function buildFilterCheckbox({
+  wrapperClass,
+  checkboxClass,
+  id,
+  value,
+  labelText,
+  checked = false,
+}) {
+  const wrapper = document.createElement("div");
+  wrapper.className = wrapperClass;
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = `form-check-input ${checkboxClass}`;
+  input.value = value;
+  input.id = id;
+  input.checked = checked;
+
+  const label = document.createElement("label");
+  label.className = "form-check-label small";
+  label.htmlFor = input.id;
+  label.textContent = labelText;
+
+  wrapper.appendChild(input);
+  wrapper.appendChild(label);
+
+  return wrapper;
+}
+
+/**
+ * Attach a change handler to every filter checkbox inside a container.
+ * Shared by the category/tags/aspect-ratio filter renderers.
+ * @param {Element} container - the element holding the checkboxes
+ * @param {string} checkboxClass - the class identifying the checkboxes
+ * @param {Function|null} onChangeCallback - handler to attach (no-op if falsy)
+ */
+function attachFilterChangeHandlers(
+  container,
+  checkboxClass,
+  onChangeCallback,
+) {
+  if (onChangeCallback) {
+    const checkboxes = container.querySelectorAll(`.${checkboxClass}`);
+    checkboxes.forEach((checkbox) => {
+      checkbox.addEventListener("change", onChangeCallback);
+    });
   }
 }
 
@@ -72,32 +128,18 @@ export function renderCategoryFilters(modal, templates, options = {}) {
   }
 
   categoriesMap.forEach((name, id) => {
-    const wrapper = document.createElement("div");
-    wrapper.className = "form-check";
-
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.className = `form-check-input ${checkboxClass}`;
-    input.value = id;
-    input.id = `${idPrefix}${id}`;
-    input.checked = false;
-
-    const label = document.createElement("label");
-    label.className = "form-check-label small";
-    label.htmlFor = input.id;
-    label.textContent = name;
-
-    wrapper.appendChild(input);
-    wrapper.appendChild(label);
-    sidebar.appendChild(wrapper);
+    sidebar.appendChild(
+      buildFilterCheckbox({
+        wrapperClass: "form-check",
+        checkboxClass,
+        id: `${idPrefix}${id}`,
+        value: id,
+        labelText: name,
+      }),
+    );
   });
 
-  if (onChangeCallback) {
-    const checkboxes = sidebar.querySelectorAll(`.${checkboxClass}`);
-    checkboxes.forEach((checkbox) => {
-      checkbox.addEventListener("change", onChangeCallback);
-    });
-  }
+  attachFilterChangeHandlers(sidebar, checkboxClass, onChangeCallback);
 }
 
 /**
@@ -161,32 +203,18 @@ export function renderTagsFilters(modal, templates, options = {}) {
   );
 
   sortedTags.forEach(([id, name]) => {
-    const wrapper = document.createElement("div");
-    wrapper.className = "form-check form-check-inline";
-
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.className = `form-check-input ${checkboxClass}`;
-    input.value = String(id);
-    input.id = `${idPrefix}${id}`;
-    input.checked = false;
-
-    const label = document.createElement("label");
-    label.className = "form-check-label small";
-    label.htmlFor = input.id;
-    label.textContent = name;
-
-    wrapper.appendChild(input);
-    wrapper.appendChild(label);
-    container.appendChild(wrapper);
+    container.appendChild(
+      buildFilterCheckbox({
+        wrapperClass: "form-check form-check-inline",
+        checkboxClass,
+        id: `${idPrefix}${id}`,
+        value: String(id),
+        labelText: name,
+      }),
+    );
   });
 
-  if (onChangeCallback) {
-    const checkboxes = container.querySelectorAll(`.${checkboxClass}`);
-    checkboxes.forEach((checkbox) => {
-      checkbox.addEventListener("change", onChangeCallback);
-    });
-  }
+  attachFilterChangeHandlers(container, checkboxClass, onChangeCallback);
 }
 
 /**
@@ -203,204 +231,22 @@ export function getSelectedTagFilters(
 }
 
 /**
- * Render aspect ratio filter checkboxes
+ * Determine whether a template passes the selected tag filters. A template
+ * passes when no tags are selected, or when any of its tags matches a selected
+ * tag id or name. Tags may be plain strings or {id, name} objects.
+ * @param {Object} template - The template whose tags are checked
+ * @param {Array<string>} selectedTags - Selected tag ids/names
+ * @returns {boolean}
  */
-export function renderAspectRatioFilters(modal, templates, options = {}) {
-  document.getElementById("aspect-ratio-filters")?.classList.remove("d-none");
-  const {
-    containerSelector = "#aspect-ratio-filter",
-    checkboxClass = "unified-aspect-filter",
-    idPrefix = "unified-aspect-",
-    onChangeCallback = null,
-  } = options;
-
-  const container = modal.querySelector
-    ? modal.querySelector(containerSelector)
-    : document.querySelector(containerSelector);
-
-  if (!container) {
-    return;
-  }
-
-  const ratioSet = new Set();
-  templates.forEach((template) => {
-    if (template.aspect_ratio) {
-      ratioSet.add(template.aspect_ratio);
-    }
-  });
-
-  const ratios = Array.from(ratioSet).sort((a, b) => a.localeCompare(b));
-
-  if (!ratios.length) {
-    container.innerHTML = `<p class="text-muted small mb-0">${gettext("No aspect ratios detected")}</p>`;
-    return;
-  }
-
-  container.innerHTML = "";
-
-  ratios.forEach((ratio, index) => {
-    const wrapper = document.createElement("div");
-    wrapper.className = "form-check form-check-inline mb-1";
-
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.className = `form-check-input ${checkboxClass}`;
-    input.id = `${idPrefix}${index}`;
-    input.value = ratio;
-
-    const label = document.createElement("label");
-    label.className = "form-check-label small";
-    label.htmlFor = input.id;
-    label.textContent = ratio;
-
-    wrapper.appendChild(input);
-    wrapper.appendChild(label);
-    container.appendChild(wrapper);
-  });
-
-  if (onChangeCallback) {
-    const checkboxes = container.querySelectorAll(`.${checkboxClass}`);
-    checkboxes.forEach((checkbox) => {
-      checkbox.addEventListener("change", onChangeCallback);
-    });
-  }
-}
-
-/**
- * Get selected aspect ratios from filter checkboxes
- */
-export function getSelectedAspectRatios(
-  modal,
-  checkboxClass = "unified-aspect-filter",
-) {
-  const container = modal.querySelector ? modal : document;
-  return Array.from(
-    container.querySelectorAll(`.${checkboxClass}:checked`),
-  ).map((checkbox) => checkbox.value);
-}
-
-/**
- * Clear the preview area and reset selection
- */
-function clearPreviewAndInfo(
-  modal,
-  previewSelector = "#unifiedTemplatePreview",
-) {
-  const preview = modal.querySelector
-    ? modal.querySelector(previewSelector)
-    : document.querySelector(previewSelector);
-
-  if (preview) {
-    preview.innerHTML = `<p class="text-muted mb-0">${gettext("Select a template to see preview")}</p>`;
-  }
-
-  return { selectedTemplate: null, lastRenderedTemplateId: null };
-}
-
-/**
- * Render a template preview in the preview container
- */
-export function renderTemplatePreview(modal, template, options = {}) {
-  const {
-    previewSelector = "#unifiedTemplatePreview",
-    previewSlideId = "template-preview",
-    setResolutionCallback = null,
-  } = options;
-
-  const previewContainer = modal.querySelector
-    ? modal.querySelector(previewSelector)
-    : document.querySelector(previewSelector);
-
-  if (!previewContainer) {
-    return null;
-  }
-
-  if (!template) {
-    previewContainer.innerHTML = `<p class="text-muted mb-0">${gettext("Select a template to see preview")}</p>`;
-    return null;
-  }
-
-  // Hide aspect ratio info and show table header if they exist
-  const aspectRatioTh = document.querySelector(".aspect-ratio-th");
-  const aspectRatioInfo = document.querySelector(".aspect-ratio-info");
-  if (aspectRatioTh) aspectRatioTh.classList.remove("d-none");
-  if (aspectRatioInfo) aspectRatioInfo.classList.add("d-none");
-
-  previewContainer.innerHTML = "";
-  previewContainer.style.backgroundColor = "#f8f9fa";
-  previewContainer.style.position = "relative";
-  previewContainer.style.overflow = "hidden";
-
-  const wrapper = document.createElement("div");
-  wrapper.classList.add("template-preview-wrapper");
-
-  const previewSlide = document.createElement("div");
-  previewSlide.classList.add("preview-slide");
-  previewSlide.id = previewSlideId;
-  previewSlide.style.transform = "";
-
-  wrapper.appendChild(previewSlide);
-  previewContainer.appendChild(wrapper);
-
-  // Set resolution if callback provided
-  if (template.aspect_ratio && setResolutionCallback) {
-    setResolutionCallback(template.aspect_ratio);
-  }
-
-  const slideObject = {
-    ...template.slide_data,
-    preview_width: template.preview_width || 1920,
-    preview_height: template.preview_height || 1080,
-  };
-
-  loadSlide(slideObject, `#${previewSlideId}`, true);
-
-  setTimeout(() => {
-    scaleSlide(wrapper);
-  }, 100);
-
-  return template.id;
-}
-
-/**
- * Select a template and highlight it in the table
- */
-export function selectTemplate(template, modal, state, options = {}) {
-  const {
-    tableSelector = "#unifiedTemplateTable tbody tr",
-    renderPreviewCallback = null,
-  } = options;
-
-  if (!template) {
-    return clearPreviewAndInfo(modal);
-  }
-
-  const wasSameTemplate =
-    state.selectedTemplate && state.selectedTemplate.id === template.id;
-
-  const newState = {
-    ...state,
-    selectedTemplate: template,
-  };
-
-  const rows = modal.querySelectorAll(tableSelector);
-  rows.forEach((row) => {
-    row.classList.toggle(
-      "table-active",
-      Number(row.getAttribute("data-template-id")) === template.id,
-    );
-  });
-
-  if (wasSameTemplate && state.lastRenderedTemplateId === template.id) {
-    return newState;
-  }
-
-  if (renderPreviewCallback) {
-    const renderedId = renderPreviewCallback(modal, template);
-    newState.lastRenderedTemplateId = renderedId;
-  }
-
-  return newState;
+export function templateMatchesTags(template, selectedTags) {
+  return (
+    !selectedTags.length ||
+    (template.tags || []).some((tag) => {
+      const tagId = typeof tag === "string" ? tag : String(tag.id);
+      const tagName = typeof tag === "string" ? tag : tag.name;
+      return selectedTags.includes(tagId) || selectedTags.includes(tagName);
+    })
+  );
 }
 
 /**
@@ -583,30 +429,6 @@ export function attachSortHandlers(
       onSortCallback(newSortState);
     });
   });
-}
-
-/**
- * Ensure initial template selection when modal opens
- */
-export function ensureInitialTemplateSelection(
-  modal,
-  state,
-  templates,
-  selectCallback,
-) {
-  if (!modal) {
-    return state;
-  }
-
-  if (state.selectedTemplate) {
-    return selectCallback(state.selectedTemplate, modal);
-  }
-
-  if (templates.length > 0) {
-    return selectCallback(templates[0], modal);
-  }
-
-  return state;
 }
 
 /**

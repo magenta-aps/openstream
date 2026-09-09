@@ -7,8 +7,7 @@ This directory contains environment configuration files for both frontend and ba
 ```
 dev-environment/
 ├── backend/
-│   ├── fixtures/           # Django fixtures for database seeding
-│   ├── realm-import/       # Keycloak realm import files
+│   ├── realms.json        # Keycloak realm/tenant seed data
 │   ├── initdb.sh          # Database initialization script
 │   ├── keycloak.env       # Keycloak environment variables
 │   └── openstream.env     # Backend/Django environment variables
@@ -21,8 +20,7 @@ dev-environment/
 
 - **openstream.env**: Contains Django and database configuration
 - **keycloak.env**: Contains Keycloak authentication server configuration
-- **fixtures/**: Database fixtures for development data
-- **realm-import/**: Keycloak realm configuration
+- **realms.json**: Keycloak realms, clients and users seeded on startup (see `REALM_CONFIG_FILE`)
 - **initdb.sh**: PostgreSQL initialization script
 
 ## Frontend Environment (frontend/)

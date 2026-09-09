@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 @use "../../../scss/colors" as *;
 
-.slide-right-sidebar:not(.element-edit-sidebar) {
+// :not(.collapsed) keeps this from tying with the `.slide-right-sidebar.collapsed`
+// width rule in style.scss — same specificity and both !important, so which one
+// wins would otherwise depend on source order in the compiled CSS (and that
+// order isn't guaranteed to match between dev and a production build).
+.slide-right-sidebar:not(.element-edit-sidebar):not(.collapsed) {
   width: 11rem !important;
 }
 

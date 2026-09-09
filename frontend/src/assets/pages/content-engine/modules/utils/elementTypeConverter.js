@@ -1,12 +1,10 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "./domUtils.js";
 import { getDefaultFont } from "./fontUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
   token,
@@ -15,6 +13,7 @@ import {
   queryParams,
 } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
+import { applyImageSourceFromId } from "../elements/imageElement.js";
 
 /**
  * Default element configurations for each type
@@ -123,6 +122,13 @@ function getElementDefaults() {
       muted: true,
     },
 
+    "iframe-embed": {
+      type: "iframe-embed",
+      url: "",
+      border: false,
+      backgroundColor: "transparent",
+    },
+
     "dynamic-element": {
       isDynamic: true,
       type: "iframe",
@@ -161,6 +167,13 @@ function getElementDefaults() {
     },
   };
 }
+
+/**
+ * Types that keep their address under the same `url` key. Converting between
+ * two of them carries the address over; `url` is deliberately not in
+ * preservedProperties because no other type has a meaningful one.
+ */
+const urlBearingTypes = new Set(["embed-website", "iframe-embed"]);
 
 /**
  * Properties to preserve when converting elements
@@ -217,7 +230,7 @@ function convertElementType(sourceElement, targetType) {
   // Create new element with default properties for the target type
   const newElement = {
     ...elementDefaults[targetType],
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     zIndex: getNewZIndex(),
     originSlideIndex: store.currentSlideIndex,
   };
@@ -229,6 +242,17 @@ function convertElementType(sourceElement, targetType) {
       newElement[prop] = sourceElement[prop];
     }
   });
+
+  // The iframe toolbar tells users to switch to Embed Website when a site
+  // refuses to be framed (and back again), so the address has to survive that
+  // round trip instead of being reset to the target type's default.
+  if (
+    urlBearingTypes.has(sourceElement.type) &&
+    urlBearingTypes.has(targetType) &&
+    sourceElement.url
+  ) {
+    newElement.url = sourceElement.url;
+  }
 
   // Special handling for HTML elements to combine content
   if (targetType === "html") {
@@ -276,30 +300,36 @@ export function replaceElementWithType(sourceElement, targetType) {
   // Replace in the slide
   slide.elements[elementIndex] = newElement;
 
+  // Re-read the element back out of the slide instead of reusing the raw
+  // `newElement` reference: the assignment wraps it in the reactive Proxy that
+  // drives collab sync/persistence, so the edits that follow a conversion (the
+  // iframe toolbar's URL, the picked image id) must go through that Proxy.
+  const storedElement = slide.elements[elementIndex];
+
   // For dynamic content, don't remove the DOM element since it can be updated in place
   if (targetType === "dynamic-element") {
     // Force complete reload to ensure proper DOM cleanup
     loadSlide(slide, undefined, false, true);
 
     // Select the new element
-    const newElementDom = document.getElementById("el-" + newElement.id);
+    const newElementDom = document.getElementById("el-" + storedElement.id);
     if (newElementDom) {
-      selectElement(newElementDom, newElement);
+      selectElement(newElementDom, storedElement);
     }
 
     // Handle dynamic content selection (doesn't require DOM removal)
-    handleMediaSelection(newElement, targetType);
+    handleMediaSelection(storedElement, targetType);
   } else if (requiresMediaSelection(targetType)) {
     // For image/video, we need to wait until after modal completion to remove DOM
     // Store the conversion info for later use
     window.pendingElementConversion = {
       oldElementId: sourceElement.id,
-      newElement: newElement,
+      newElement: storedElement,
       targetType: targetType,
     };
 
     // Handle media selection (will complete the conversion after selection)
-    handleMediaSelection(newElement, targetType);
+    handleMediaSelection(storedElement, targetType);
   } else {
     // For other element types, we can safely remove DOM immediately
     const oldElementDom = document.getElementById("el-" + sourceElement.id);
@@ -311,13 +341,13 @@ export function replaceElementWithType(sourceElement, targetType) {
     loadSlide(slide, undefined, false, true);
 
     // Select the new element
-    const newElementDom = document.getElementById("el-" + newElement.id);
+    const newElementDom = document.getElementById("el-" + storedElement.id);
     if (newElementDom) {
-      selectElement(newElementDom, newElement);
+      selectElement(newElementDom, storedElement);
     }
   }
 
-  return newElement;
+  return storedElement;
 }
 
 /**
@@ -335,6 +365,7 @@ export function getAvailableElementTypes() {
     { type: "box", name: gettext("Box"), icon: "crop_din" },
     { type: "html", name: gettext("HTML Element"), icon: "code_xml" },
     { type: "embed-website", name: gettext("Embed Website"), icon: "language" },
+    { type: "iframe-embed", name: gettext("Iframe"), icon: "web_asset" },
     {
       type: "dynamic-element",
       name: gettext("Integrations & Widgets"),
@@ -370,6 +401,35 @@ function requiresMediaSelection(elementType) {
 }
 
 /**
+ * Finish a pending image/video conversion: remove the old element's DOM,
+ * force a slide reload for clean DOM, select the new element and clear the
+ * pending conversion state. Identical between the image and video callbacks.
+ * @param {Object} element - The converted (new) element
+ */
+function completePendingConversion(element) {
+  if (window.pendingElementConversion) {
+    const oldElementDom = document.getElementById(
+      "el-" + window.pendingElementConversion.oldElementId,
+    );
+    if (oldElementDom) {
+      oldElementDom.remove();
+    }
+
+    // Force complete reload to ensure proper DOM cleanup
+    loadSlide(store.slides[store.currentSlideIndex], undefined, false, true);
+
+    // Select the new element
+    const newElementDom = document.getElementById("el-" + element.id);
+    if (newElementDom) {
+      selectElement(newElementDom, element);
+    }
+
+    // Clear pending conversion
+    window.pendingElementConversion = null;
+  }
+}
+
+/**
  * Handle media selection for elements that need it after conversion
  * @param {Object} element - The converted element
  * @param {string} elementType - The element type
@@ -383,7 +443,15 @@ function handleMediaSelection(element, elementType) {
 
   if (elementType === "image") {
     // Import callback and extensions from imageElement
-    const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+    const imageExtensionsList = [
+      "png",
+      "jpeg",
+      "jpg",
+      "svg",
+      "pdf",
+      "webp",
+      "gif",
+    ];
 
     // Create a callback that updates the element
     const updateImageCallback = (imageId) => {
@@ -396,48 +464,12 @@ function handleMediaSelection(element, elementType) {
         window.selectedElementForUpdate.element.content = imageId;
 
         // Complete the conversion process
-        if (window.pendingElementConversion) {
-          const oldElementDom = document.getElementById(
-            "el-" + window.pendingElementConversion.oldElementId,
-          );
-          if (oldElementDom) {
-            oldElementDom.remove();
-          }
-
-          // Force complete reload to ensure proper DOM cleanup
-          loadSlide(
-            store.slides[store.currentSlideIndex],
-            undefined,
-            false,
-            true,
-          );
-
-          // Select the new element
-          const newElementDom = document.getElementById("el-" + element.id);
-          if (newElementDom) {
-            selectElement(newElementDom, element);
-          }
-
-          // Clear pending conversion
-          window.pendingElementConversion = null;
-        }
+        completePendingConversion(element);
 
         // Update the image source
         const img =
           window.selectedElementForUpdate.container.querySelector("img");
-        if (img) {
-          fetch(
-            `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          )
-            .then((resp) => resp.json())
-            .then((data) => {
-              img.src = data.file_url;
-            })
-            .catch((err) => console.error("Failed to load image:", err));
-        }
+        applyImageSourceFromId(img, imageId);
 
         window.selectedElementForUpdate = null;
       }
@@ -451,7 +483,7 @@ function handleMediaSelection(element, elementType) {
     );
   } else if (elementType === "video") {
     // Import callback and extensions from videoElement
-    const videoExtensionsList = ["mp4", "webm", "gif"];
+    const videoExtensionsList = ["mp4", "webm"];
 
     // Create a callback that updates the element
     const updateVideoCallback = (videoId) => {
@@ -464,31 +496,7 @@ function handleMediaSelection(element, elementType) {
         window.selectedElementForUpdate.element.content = videoId;
 
         // Complete the conversion process (same as image)
-        if (window.pendingElementConversion) {
-          const oldElementDom = document.getElementById(
-            "el-" + window.pendingElementConversion.oldElementId,
-          );
-          if (oldElementDom) {
-            oldElementDom.remove();
-          }
-
-          // Force complete reload to ensure proper DOM cleanup and render new element
-          loadSlide(
-            store.slides[store.currentSlideIndex],
-            undefined,
-            false,
-            true,
-          );
-
-          // Select the new element
-          const newElementDom = document.getElementById("el-" + element.id);
-          if (newElementDom) {
-            selectElement(newElementDom, element);
-          }
-
-          // Clear pending conversion
-          window.pendingElementConversion = null;
-        }
+        completePendingConversion(element);
 
         // Refresh the container reference to the newly rendered element
         const refreshedContainer = document.getElementById("el-" + element.id);

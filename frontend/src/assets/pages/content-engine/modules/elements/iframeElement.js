@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * iframeElement.js
  ************************************************************/
@@ -8,7 +6,6 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { showFrontendSlideTypeModal } from "../slideTypes/frontendSlideTypeModal.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
@@ -50,7 +47,7 @@ export function addIframe(newElementOverrides = {}) {
     }
     pushCurrentSlideState();
 
-    const newId = store.elementIdCounter++;
+    const newId = store.newElementId();
 
     // Determine integration type from integrationName for sizing
     let integrationType = null;
@@ -60,7 +57,6 @@ export function addIframe(newElementOverrides = {}) {
         "Newsfeed with Image": "newsfeed",
         Newsticker: "newsticker",
         "KMD - Foreningsportalen": "kmd",
-        SpeedAdmin: "speedadmin",
         Dreambroker: "dreambroker",
         "DR Streams": "drstreams",
         Winkas: "winkas",
@@ -95,9 +91,14 @@ export function addIframe(newElementOverrides = {}) {
     store.slides[store.currentSlideIndex].elements.push(newElement);
     loadSlide(store.slides[store.currentSlideIndex]);
 
+    // Re-read the pushed element back out of the store instead of reusing
+    // the raw `newElement` reference: the push wraps it in the reactive
+    // Proxy that drives collab sync/persistence, and edits must go through
+    // that Proxy.
+    const pushedElement = store.slides[store.currentSlideIndex].elements.at(-1);
     const newElDom = document.getElementById("el-" + newId);
     if (newElDom) {
-      selectElement(newElDom, newElement);
+      selectElement(newElDom, pushedElement);
     }
   }
 
@@ -119,32 +120,4 @@ export function _renderIframe(el, container) {
     .then(() => slideTypeRegistry.generateSlide(el.slideTypeId, el.config))
     .then((url) => (iframe.src = url))
     .catch((err) => console.error("Failed to generate slide URL:", err));
-}
-
-/**
- * Entry point for the "Add Element" menu: open the Integrations & Widgets modal
- * to add a new dynamic element.
- */
-export function handleAddDynamicElement() {
-  window.selectedElementForUpdate = null;
-  // Use frontend modal instead of API-based modal
-  showFrontendSlideTypeModal();
-}
-
-export function initIframe() {
-  document
-    .getElementById("change-dynamic-content-btn")
-    .addEventListener("click", () => {
-      store.dynamicContentUpdateMode = true;
-      window.selectedElementForUpdate = store.selectedElement; // Set this for addIframe
-      const elementToUpdate = store.selectedElementData;
-
-      // Pass the element to the frontend modal function to load its settings
-      if (elementToUpdate?.isDynamic && elementToUpdate?.slideTypeId) {
-        showFrontendSlideTypeModal(elementToUpdate);
-      } else {
-        // Fallback for older elements or if data is missing
-        showFrontendSlideTypeModal();
-      }
-    });
 }

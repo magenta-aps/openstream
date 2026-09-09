@@ -1,8 +1,7 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   genericFetch,
   selectedBranchID,
+  selectedSubOrgID,
   showToast,
   parentOrgID,
   addDebounceEventListenerToElements,
@@ -12,10 +11,13 @@ import {
   debounce,
   getSelectedExtensions,
   promptDelete,
+  showMediaInfoPopover,
+  showMediaUsageBlockedPopover,
   updateTagSearchSuggestions,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
+import { getBranchDisplayName } from "../../../../utils/suborgBranches.js";
 
 // Tag state for modal filters
 let modalTags = [];
@@ -78,7 +80,61 @@ const validExtensions = [
   { value: "WebM" },
 ];
 
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
+
+/**
+ * Render a media file preview (video or image) into the given container.
+ */
+export function renderMediaPreviewContent(container, media) {
+  if (videoExtensionsList.includes(media["file_type"]?.toLowerCase())) {
+    container.innerHTML = `
+      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
+        <source src="${media["file_url"]}" type="video/${media["file_type"]?.toLowerCase()}">
+        ${gettext("Your browser does not support the video tag.")}
+      </video>`;
+  } else {
+    container.innerHTML = `
+      <img src="${media["file_url"]}" alt="${media["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
+  }
+}
+
+/**
+ * Wire up the checkerboard background pattern toggle buttons so they switch
+ * the pattern on the media grid and the preview container in sync.
+ */
+export function initPatternToggleButtons(grid, previewContainer) {
+  const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
+  const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
+
+  const patternConfigs = [
+    {
+      btns: lightPatternBtns,
+      add: "checkerboard-light",
+      remove: "checkerboard-dark",
+    },
+    {
+      btns: darkPatternBtns,
+      add: "checkerboard-dark",
+      remove: "checkerboard-light",
+    },
+  ];
+
+  patternConfigs.forEach(({ btns, add, remove }) => {
+    btns?.forEach((btn) => {
+      btn.addEventListener("change", () => {
+        if (btn.checked) {
+          grid?.classList.remove(remove);
+          grid?.classList.add(add);
+          previewContainer?.classList.remove(remove);
+          previewContainer?.classList.add(add);
+
+          // Keep every button of the same pattern checked
+          btns.forEach((b) => (b.checked = true));
+        }
+      });
+    });
+  });
+}
 
 const tagSearch = debounce(updateTagSearchSuggestions, 300);
 const updateFilteringDebounce = debounce(() => {
@@ -123,7 +179,11 @@ let selectedFilesArray = [];
 function createMediaModal(modalID, formID, onOpen) {
   const modal = document.getElementById(modalID);
   if (!modal) {
-    console.error(`Could not find media modal with id: ${formID}`);
+    // The media modals are not present on every page (e.g. the standalone
+    // render route renders slides in an iframe with no editor chrome). A
+    // genuinely-absent modal is a legitimate state, so return quietly rather
+    // than logging an error. Misconfigured-but-present modals are still caught
+    // by the field-validation check below.
     return null;
   }
 
@@ -288,6 +348,217 @@ export function createUploadEditModals(
   return { uploadMediaElements, editMediaElements };
 }
 
+/**
+ * Build the currentAcceptString from initialFilters.file_types.
+ * Falls back to all known MIME types when no specific filter is supplied.
+ * @param {Object} initialFilters
+ */
+function updateAcceptString(initialFilters) {
+  const allowedTypes = initialFilters.file_types;
+  if (allowedTypes && Array.isArray(allowedTypes) && allowedTypes.length > 0) {
+    currentAcceptString = allowedTypes
+      .map((ext) => mimeTypeMap[ext.toLowerCase()] || `.${ext.toLowerCase()}`)
+      .join(",");
+  } else {
+    // Default: accept all known types if no specific filter is passed
+    currentAcceptString = Object.values(mimeTypeMap).join(",");
+  }
+}
+
+/**
+ * Return the inline HTML for a grid-item thumbnail (video or image).
+ * @param {Object} file
+ * @returns {string}
+ */
+function buildMediaPreviewHTML(file) {
+  if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+    return `
+            <video loop muted playsinline>
+              <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">
+              Your browser does not support the video tag.
+            </video>`;
+  }
+  return `
+            <img src="${file.file_url}" alt="${file.title}">`;
+}
+
+/**
+ * Return the dropdown action-button HTML for a grid item.
+ * Owned files get both Edit and Preview; others get Preview only.
+ * @param {Object} file
+ * @returns {string}
+ */
+function buildMediaActionButtonHTML(file) {
+  if (file.is_owned_by_branch) {
+    // Show edit and preview actions btns
+    return `<div class="dropdown">
+                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li>
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center edit-media-btn">
+                      <span class="material-symbols-outlined">edit</span> ${gettext("Edit")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
+                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                </ul>
+            </div>`;
+  }
+  // Read-only file: preview and info only
+  return `<div class="dropdown">
+                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
+                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                </ul>
+            </div>`;
+}
+
+/**
+ * Build one complete media-grid item element (thumbnail + info bar + listeners).
+ * @param {Object} file
+ * @returns {HTMLDivElement}
+ */
+function buildMediaBox(file) {
+  const mediaBox = document.createElement("div");
+  mediaBox.className = "image-box d-flex flex-column";
+
+  // Set innerHTML for the main mediaBox
+  mediaBox.innerHTML = `
+          <div class="checkerboard-bg">
+            ${buildMediaPreviewHTML(file)}
+          </div>
+        `;
+
+  // Create the bottom info section
+  const infoDiv = document.createElement("div");
+  infoDiv.className = "media-info d-flex gap-1 align-items-center mt-2";
+
+  const titleP = document.createElement("p");
+  titleP.className = "media-title small flex-grow-1 m-0 text-truncate";
+  titleP.title = `${file.title}.${file.file_type?.toLowerCase()}`;
+  titleP.textContent = `${file.title}.${file.file_type?.toLowerCase()}`;
+  infoDiv.appendChild(titleP);
+
+  infoDiv.insertAdjacentHTML("beforeend", buildMediaActionButtonHTML(file));
+  mediaBox.appendChild(infoDiv);
+
+  mediaBox.addEventListener("click", (e) => {
+    if (e.target.closest(".dropdown")) {
+      return;
+    }
+    if (bsMediaListModal) {
+      bsMediaListModal.hide();
+    }
+    if (currentOnSelectCallback) {
+      currentOnSelectCallback(file.id);
+    }
+  });
+
+  const editButton = infoDiv.querySelector(".edit-media-btn");
+  editButton?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    currentlyEditingMedia = file;
+    editMediaClicked();
+  });
+
+  const previewBtn = mediaBox.querySelector(".preview-media-btn");
+  previewBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    currentlyEditingMedia = file;
+    openPreviewMediaModal();
+  });
+
+  const infoBtn = mediaBox.querySelector(".info-media-btn");
+  infoBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showMediaInfoPopover(file.id, selectedBranchID);
+  });
+
+  return mediaBox;
+}
+
+/**
+ * Clear the grid and populate it with result items, or show a "no results" message.
+ * @param {HTMLElement} mediaGrid
+ * @param {Object[]} results
+ */
+function populateMediaGrid(mediaGrid, results) {
+  mediaGrid.innerHTML = "";
+  if (results.length === 0) {
+    const currentInputTypeText =
+      currentInputType === gettext("Image")
+        ? gettext("No images found")
+        : gettext("No videos found");
+
+    mediaGrid.insertAdjacentHTML(
+      "beforeend",
+      `
+      <div class="alert alert-primary fw-bold fs-4 w-100 text-center">${currentInputTypeText}</div>
+      `,
+    );
+  } else {
+    results.forEach((file) => mediaGrid.appendChild(buildMediaBox(file)));
+  }
+}
+
+/**
+ * Replace the pagination widget below the grid with one reflecting the current page data.
+ * @param {Object} data - paginated API response
+ */
+function updateMediaPagination(data) {
+  const paginationWrapper = document.querySelector("#media-pagination-wrapper");
+  paginationWrapper.innerHTML = "";
+  paginationWrapper.appendChild(
+    createPageSelector(data, (newPage) =>
+      displayMediaModal(
+        newPage,
+        currentOnSelectCallback,
+        currentInitialFilters,
+      ),
+    ),
+  );
+}
+
+/**
+ * Update the modal header labels to reflect the current input type (Image / Video).
+ */
+function updateMediaModalLabels() {
+  const typeLabel =
+    currentInputType === gettext("Image")
+      ? gettext("Image")
+      : currentInputType === gettext("Background Image")
+        ? gettext("Background Image")
+        : gettext("Video");
+
+  document.querySelector("#fileTypeName").textContent = typeLabel;
+
+  const mediaListLabel = document.querySelector("#mediaListLabel");
+  if (mediaListLabel) {
+    mediaListLabel.textContent = `${gettext("Insert")} ${typeLabel}`;
+  }
+}
+
 export async function displayMediaModal(
   page = currentPage,
   onSelectCallback,
@@ -315,16 +586,7 @@ export async function displayMediaModal(
   currentOnSelectCallback = onSelectCallback;
   currentInitialFilters = initialFilters; // Store initial filters for pagination/refresh
 
-  // Determine the accept string based on filters
-  const allowedTypes = initialFilters.file_types;
-  if (allowedTypes && Array.isArray(allowedTypes) && allowedTypes.length > 0) {
-    currentAcceptString = allowedTypes
-      .map((ext) => mimeTypeMap[ext.toLowerCase()] || `.${ext.toLowerCase()}`)
-      .join(",");
-  } else {
-    // Default: accept all known types if no specific filter is passed
-    currentAcceptString = Object.values(mimeTypeMap).join(",");
-  }
+  updateAcceptString(initialFilters);
 
   if (firstOpeningFlag) {
     await initMediaModalInternal(); // Internal init on first open
@@ -344,149 +606,10 @@ export async function displayMediaModal(
     const data = await fetchMedia(page, filters);
 
     currentPage = data?.current_page ?? currentPage;
-    const mediaGrid = document.getElementById("imageGrid");
 
-    mediaGrid.innerHTML = "";
-    if (data.results.length === 0) {
-      const currentInputTypeText =
-        currentInputType === gettext("Image")
-          ? gettext("No images found")
-          : gettext("No videos found");
-
-      mediaGrid.insertAdjacentHTML(
-        "beforeend",
-        `
-      <div class="alert alert-primary fw-bold fs-4 w-100 text-center">${currentInputTypeText}</div>
-      `,
-      );
-    } else {
-      data.results.forEach((file) => {
-        const mediaBox = document.createElement("div");
-        mediaBox.className = "image-box d-flex flex-column";
-
-        // Conditional rendering for image vs video preview
-        let previewHTML;
-        if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
-          previewHTML = `
-            <video loop muted playsinline>
-              <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">
-              Your browser does not support the video tag.
-            </video>`;
-        } else {
-          previewHTML = `
-            <img src="${file.file_url}" alt="${file.title}">`;
-        }
-
-        // Create the bottom info section
-        const infoDiv = document.createElement("div");
-        infoDiv.className = "media-info d-flex gap-1 align-items-center mt-2";
-
-        const titleP = document.createElement("p");
-        titleP.className = "media-title small flex-grow-1 m-0 text-truncate";
-        titleP.title = `${file.title}.${file.file_type?.toLowerCase()}`;
-        titleP.textContent = `${file.title}.${file.file_type?.toLowerCase()}`;
-        infoDiv.appendChild(titleP);
-
-        // Create and add edit button conditionally
-        let actionButtonHTML;
-        if (file.is_owned_by_branch) {
-          // Show edit and preview actions btns
-          actionButtonHTML = `<div class="dropdown">
-                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <span class="material-symbols-outlined">more_horiz</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
-                  <li>
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center edit-media-btn">
-                      <span class="material-symbols-outlined">edit</span> ${gettext("Edit")}
-                    </button>
-                  </li>
-                  <li class="mt-2">
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
-                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
-                    </button>
-                  </li>
-                </ul>
-            </div>`;
-        } else {
-          // Show preview action btn only
-          actionButtonHTML = `<div class="dropdown">
-                <button class="btn btn-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  <span class="material-symbols-outlined">more_horiz</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
-                  <li class="mt-2">
-                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center preview-media-btn">
-                      <span class="material-symbols-outlined">zoom_in</span> ${gettext("Preview")}
-                    </button>
-                  </li>
-                </ul>
-            </div>`;
-        }
-
-        // Set innerHTML for the main mediaBox
-        mediaBox.innerHTML = `
-          <div class="checkerboard-bg">
-            ${previewHTML}
-          </div>
-        `;
-
-        infoDiv.insertAdjacentHTML("beforeend", actionButtonHTML);
-        mediaBox.appendChild(infoDiv);
-
-        mediaBox.addEventListener("click", (e) => {
-          if (e.target.closest(".dropdown")) {
-            return;
-          }
-          if (bsMediaListModal) {
-            bsMediaListModal.hide();
-          }
-          if (currentOnSelectCallback) {
-            currentOnSelectCallback(file.id);
-          }
-        });
-
-        const editButton = infoDiv.querySelector(".edit-media-btn");
-        editButton?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          currentlyEditingMedia = file;
-          editMediaClicked();
-        });
-
-        const previewBtn = mediaBox.querySelector(".preview-media-btn");
-        previewBtn?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          currentlyEditingMedia = file;
-          openPreviewMediaModal();
-        });
-
-        mediaGrid.appendChild(mediaBox);
-      });
-    }
-
-    const paginationWrapper = document.querySelector(
-      "#media-pagination-wrapper",
-    );
-    paginationWrapper.innerHTML = "";
-    paginationWrapper.appendChild(
-      createPageSelector(data, (newPage) =>
-        displayMediaModal(
-          newPage,
-          currentOnSelectCallback,
-          currentInitialFilters,
-        ),
-      ),
-    );
-
-    document.querySelector("#fileTypeName").textContent =
-      currentInputType === gettext("Image")
-        ? gettext("Image")
-        : gettext("Video");
-
-    const mediaListLabel = document.querySelector("#mediaListLabel");
-    if (mediaListLabel) {
-      mediaListLabel.textContent = `${gettext("Insert")} ${currentInputType === gettext("Image") ? gettext("Image") : gettext("Video")}`;
-    }
+    populateMediaGrid(document.getElementById("imageGrid"), data.results);
+    updateMediaPagination(data);
+    updateMediaModalLabels();
 
     if (bsMediaListModal) {
       bsMediaListModal.show();
@@ -543,7 +666,7 @@ async function initMediaModalInternal() {
     );
   } catch (error) {
     console.error("Error fetching organisation branches:", error);
-    showToast(gettext("Error fetching branches."), "error");
+    showToast(gettext("Error fetching branches."), "Error");
     associatedBranches = [];
   }
   await createUploadedBySelect();
@@ -556,8 +679,8 @@ function createExtensionSelect() {
 
   extensionSelectEl.innerHTML = "";
 
-  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP"];
-  const videoExtensions = ["MP4", "WebM", "GIF"];
+  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
+  const videoExtensions = ["MP4", "WebM"];
 
   // Filter extensions based on current media type
   let filteredExtensions = [...validExtensions];
@@ -672,8 +795,30 @@ async function createUploadedBySelect() {
   const currentBranch = associatedBranches.find(
     (b) => String(b.id) === String(selectedBranchID),
   );
+  const currentSuborgId = currentBranch?.suborganisation?.id;
 
-  // Create priority branches section (Global + Current if different)
+  // The current suborg's "<Suborg> - Shared Assets" branch (suborg logos and
+  // shared template media), identified by the is_shared_assets flag.
+  const sharedAssetsBranch = associatedBranches.find(
+    (b) =>
+      b.is_shared_assets &&
+      currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId),
+  );
+
+  // Only offer branches relevant to the current suborganisation, plus the
+  // organisation-wide Global branch. Other suborgs' branches are never shown
+  // here — listing them only cluttered the picker (and made the shared-assets
+  // branches of every suborg appear identical).
+  const inScope = (b) =>
+    (globalBranch && String(b.id) === String(globalBranch.id)) ||
+    (currentSuborgId &&
+      String(b.suborganisation?.id) === String(currentSuborgId));
+  const scopedBranches = associatedBranches.filter(inScope);
+
+  // Create priority branches section: Global (org logos), the shared-assets
+  // branch (suborg logos) and the current branch (branch-specific media), all
+  // selected by default so the common sources are immediately available.
   let priorityBranches = [];
   const otherBranches = [];
 
@@ -682,22 +827,28 @@ async function createUploadedBySelect() {
     priorityBranches.push(globalBranch);
   }
 
-  // Add current branch if it exists and is different from Global
+  // Add the shared-assets branch if it exists and isn't already the Global branch
+  if (
+    sharedAssetsBranch &&
+    (!globalBranch || String(sharedAssetsBranch.id) !== String(globalBranch.id))
+  ) {
+    priorityBranches.push(sharedAssetsBranch);
+  }
+
+  // Add current branch if it exists and is different from the above
   if (
     currentBranch &&
-    (!globalBranch || String(currentBranch.id) !== String(globalBranch.id))
+    !priorityBranches.some((b) => String(b.id) === String(currentBranch.id))
   ) {
     priorityBranches.push(currentBranch);
   }
 
-  // Add remaining branches to other section
-  associatedBranches.forEach((branch) => {
-    const isGlobal =
-      globalBranch && String(branch.id) === String(globalBranch.id);
-    const isCurrent =
-      currentBranch && String(branch.id) === String(currentBranch.id);
-
-    if (!isGlobal && !isCurrent) {
+  // Add remaining in-scope branches to other section
+  scopedBranches.forEach((branch) => {
+    const isPriority = priorityBranches.some(
+      (b) => String(b.id) === String(branch.id),
+    );
+    if (!isPriority) {
       otherBranches.push(branch);
     }
   });
@@ -706,10 +857,15 @@ async function createUploadedBySelect() {
   const orderedBranches = [...priorityBranches, ...otherBranches];
 
   // Render the dropdown, explicitly telling it NOT to check all by default.
+  // The dropdown labels each entry with `display`, which localises the
+  // auto-generated "Shared Assets" part of the shared-assets branch name.
   createCheckboxDropdown(
     mediaOwnerEl,
     gettext("Uploaded by"),
-    orderedBranches,
+    orderedBranches.map((branch) => ({
+      ...branch,
+      display: getBranchDisplayName(branch),
+    })),
     false,
   );
 
@@ -1024,20 +1180,7 @@ async function deleteMediaClicked(mediaModal) {
 }
 
 function openPreviewMediaModal() {
-  if (
-    videoExtensionsList.includes(
-      currentlyEditingMedia["file_type"]?.toLowerCase(),
-    )
-  ) {
-    previewContainer.innerHTML = `
-      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
-        <source src="${currentlyEditingMedia["file_url"]}" type="video/${currentlyEditingMedia["file_type"]?.toLowerCase()}">
-        ${gettext("Your browser does not support the video tag.")}
-      </video>`;
-  } else {
-    previewContainer.innerHTML = `
-      <img src="${currentlyEditingMedia["file_url"]}" alt="${currentlyEditingMedia["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
-  }
+  renderMediaPreviewContent(previewContainer, currentlyEditingMedia);
 
   if (bsMediaListModal) {
     bsMediaListModal.hide();
@@ -1065,7 +1208,7 @@ export async function refreshCategories() {
   let categories;
   try {
     categories = await genericFetch(
-      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (error) {
     console.error("Failed to fetch categories:", error);
@@ -1076,6 +1219,7 @@ export async function refreshCategories() {
 }
 
 async function confirmDeleteMedia() {
+  const title = currentlyEditingMedia?.title;
   try {
     const path = createMediaSubmitURL(
       {
@@ -1090,7 +1234,11 @@ async function confirmDeleteMedia() {
     // Refresh the list modal with the stored callback and filters
     await displayMediaModal(1, currentOnSelectCallback, currentInitialFilters);
   } catch (e) {
-    showToast(e.error, "Error");
+    if (e && e.usage) {
+      showMediaUsageBlockedPopover(title, e.usage);
+    } else {
+      showToast(e.error, "Error");
+    }
   }
 }
 
@@ -1307,11 +1455,11 @@ export async function refreshModalTags() {
   let tags;
   try {
     tags = await genericFetch(
-      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/tags?organisation_id=${parentOrgID}&domain=media${selectedSubOrgID ? `&suborg_id=${selectedSubOrgID}` : ""}`,
     );
   } catch (e) {
     console.error("Failed to fetch tags for modal:", e);
-    showToast(gettext("Error fetching tags"), "error");
+    showToast(gettext("Error fetching tags"), "Error");
     tags = [];
   }
 
@@ -1548,36 +1696,7 @@ function initEventListeners() {
     });
 
     // Background Pattern on Media preview (in mediaGrid and media_preview_modal) Toggle Buttons
-    const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
-    const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
-
-    lightPatternBtns?.forEach((btn) => {
-      btn.addEventListener("change", () => {
-        if (btn.checked) {
-          imageGrid?.classList.remove("checkerboard-dark");
-          imageGrid?.classList.add("checkerboard-light");
-          previewContainer?.classList.remove("checkerboard-dark");
-          previewContainer?.classList.add("checkerboard-light");
-
-          // Make every lightPattern button be checked
-          lightPatternBtns.forEach((b) => (b.checked = true));
-        }
-      });
-    });
-
-    darkPatternBtns?.forEach((btn) => {
-      btn.addEventListener("change", () => {
-        if (btn.checked) {
-          imageGrid?.classList.remove("checkerboard-light");
-          imageGrid?.classList.add("checkerboard-dark");
-          previewContainer?.classList.remove("checkerboard-light");
-          previewContainer?.classList.add("checkerboard-dark");
-
-          // Make every darkPattern button be checked
-          darkPatternBtns.forEach((b) => (b.checked = true));
-        }
-      });
-    });
+    initPatternToggleButtons(imageGrid, previewContainer);
 
     // Filter Collapse Toggle
     const collapseEl = document.getElementById("filterCollapse");
@@ -1609,7 +1728,7 @@ function initEventListeners() {
 
     tagMappings.forEach((tagMapping) => {
       if (tagMapping.inputField) {
-        tagMapping.inputField.addEventListener("input", (e) => {
+        const handleTagSuggestionSearch = (e) => {
           // Get the DOM element instead of using the string ID
           const containerElement = document.getElementById(
             tagMapping.containerId,
@@ -1624,31 +1743,23 @@ function initEventListeners() {
                 tagInput.focus();
                 tagInput.select();
               },
+              "media",
             );
           } else {
             console.warn(
               `Tag suggestion container #${tagMapping.containerId} not found`,
             );
           }
-        });
-        tagMapping.inputField.addEventListener("focusin", (e) => {
-          // Get the DOM element instead of using the string ID
-          const containerElement = document.getElementById(
-            tagMapping.containerId,
-          );
-          if (containerElement) {
-            tagSearch(
-              e.target.value,
-              containerElement,
-              tagMapping.inputField,
-              () => {
-                addTagToMediaList(tagInput.value);
-                tagInput.focus();
-                tagInput.select();
-              },
-            );
-          }
-        });
+        };
+
+        tagMapping.inputField.addEventListener(
+          "input",
+          handleTagSuggestionSearch,
+        );
+        tagMapping.inputField.addEventListener(
+          "focusin",
+          handleTagSuggestionSearch,
+        );
         tagMapping.inputField.addEventListener("focusout", (_e) => {
           // Delay hiding suggestions to allow click event on suggestion item
           setTimeout(() => {

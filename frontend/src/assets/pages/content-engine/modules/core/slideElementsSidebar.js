@@ -1,14 +1,15 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "./slideStore.js";
 import { selectElement, deselectElement } from "./elementSelector.js";
 import { pushCurrentSlideState } from "./undoRedo.js";
 import { updateSlideElement } from "./renderSlide.js";
-import { queryParams } from "../../../../utils/utils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { showToast } from "../../../../utils/utils.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { isElementLocked } from "../element_formatting/lockElement.js";
+import {
+  guardElementEdit,
+  isElementLockedByOther,
+} from "./collab/collabLocks.js";
 import {
   replaceElementWithType,
   getAvailableElementTypes,
@@ -16,6 +17,16 @@ import {
 } from "../utils/elementTypeConverter.js";
 import Sortable from "sortablejs";
 import { renderElementStyleSidebar } from "./elementStyleSidebar.js";
+import {
+  beginRenderLifecycle,
+  registerListener,
+  initSidebarToggle,
+} from "./sidebarUtils.js";
+import {
+  isTemplateEditorMode,
+  isSuborgTemplatesMode,
+  isEditMode,
+} from "./settingsLockUtils.js";
 
 const ALWAYS_ON_TOP_BASE = 100000;
 const ALWAYS_ON_TOP_PRIORITY_SPAN = 1000;
@@ -46,18 +57,6 @@ function safeUpdateSlideElement(elData) {
   } catch (err) {
     console.warn("Failed to update slide element", err);
   }
-}
-
-function isTemplateEditorMode() {
-  return queryParams.mode === "template_editor";
-}
-
-function isSuborgTemplatesMode() {
-  return queryParams.mode === "suborg_templates";
-}
-
-function isEditMode() {
-  return queryParams.mode === "edit";
 }
 
 function isInteractiveEditMode() {
@@ -141,25 +140,31 @@ function applyTemplateLockStyling(row, elData) {
   }
 }
 
-function collectSidebarElements() {
-  const currentSlide = store.slides?.[store.currentSlideIndex];
+/**
+ * Build a map of the slide's own elements plus every persistent element from
+ * the other slides, keyed by element id.
+ */
+function buildElementsMap(slide) {
   const elementsMap = new Map();
 
-  if (currentSlide?.elements) {
-    currentSlide.elements.forEach((el) => {
-      elementsMap.set(el.id, el);
-    });
-  }
+  (slide?.elements || []).forEach((el) => {
+    elementsMap.set(el.id, el);
+  });
 
-  (store.slides || []).forEach((slide) => {
-    (slide.elements || []).forEach((el) => {
+  (store.slides || []).forEach((s) => {
+    (s.elements || []).forEach((el) => {
       if (el.isPersistent) {
         elementsMap.set(el.id, el);
       }
     });
   });
 
-  return Array.from(elementsMap.values());
+  return elementsMap;
+}
+
+function collectSidebarElements() {
+  const currentSlide = store.slides?.[store.currentSlideIndex];
+  return Array.from(buildElementsMap(currentSlide).values());
 }
 
 function sortElementsForSidebar(elements) {
@@ -225,6 +230,7 @@ function getElementTypeIcon(type) {
     video: "videocam",
     "dynamic-element": "extension",
     "embed-website": "language",
+    "iframe-embed": "web_asset",
     shape: "interests",
     mask: "comedy_mask",
     "html-element": "code_xml",
@@ -250,34 +256,9 @@ function createRenderState(container) {
   };
 }
 
-function applySidebarCollapsedState(container, collapsed) {
-  const sidebar =
-    container.closest(".slide-right-sidebar") ||
-    document.querySelector(".slide-right-sidebar");
-  if (!sidebar) return;
-
-  if (collapsed) {
-    sidebar.classList.add("collapsed");
-  } else {
-    sidebar.classList.remove("collapsed");
-  }
-
-  // Update collapse button icon
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (btn) {
-    const icon = btn.querySelector(".collapse-icon");
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    if (icon) {
-      icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-    }
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  }
-}
-
 function getElementFallbackName(elData) {
   if (elData.type === "tiptap-textbox") return gettext("Textbox");
+  if (elData.type === "iframe-embed") return gettext("Iframe");
   if (elData.type === "iframe" && elData.isDynamic && elData.integrationName) {
     return elData.integrationName;
   }
@@ -442,6 +423,12 @@ function setupInlineNameEditing({ input, elData, state }) {
   // Removed mousedown stop to allow text selection and dragging
 
   const commit = () => {
+    // Don't rename an element another collaborator is editing (the sidebar
+    // bypasses the canvas selection lock, so guard the write here).
+    if (!guardElementEdit(elData)) {
+      input.value = elData.name || getElementFallbackName(elData);
+      return;
+    }
     const newName = input.value.trim();
     elData.name = newName || getElementFallbackName(elData);
     state.rerender();
@@ -483,6 +470,13 @@ function setupPositionSizeInputs({
     registerListener(input, "click", stopEventPropagation);
     registerListener(input, "input", () => {
       if (isSettingsChangeLocked(elData)) return;
+      // Silent collab-lock check: blocking the live write keeps a locked
+      // element's geometry from changing under its editor; the toast is left to
+      // the blur handler so we don't fire one on every keystroke.
+      if (isElementLockedByOther(elData)) {
+        input.value = get();
+        return;
+      }
       set(parseFloat(input.value) || 0);
       safeUpdateSlideElement(elData);
     });
@@ -502,6 +496,10 @@ function setupPositionSizeInputs({
         })
       )
         return;
+      if (!guardElementEdit(elData)) {
+        input.value = get();
+        return;
+      }
       safePushCurrentSlideState();
     });
   };
@@ -540,6 +538,22 @@ function setupPositionSizeInputs({
   );
 }
 
+/**
+ * Sync a visibility toggle button's icon, styling and tooltip with the
+ * element's hidden state.
+ */
+function applyVisibilityButtonState(button, elData) {
+  const isHidden = elData.isHidden === true;
+
+  const icon = button.querySelector(".material-symbols-outlined");
+  if (icon) {
+    icon.textContent = isHidden ? "visibility_off" : "visibility";
+  }
+
+  button.classList.toggle("element-hidden", isHidden);
+  button.title = isHidden ? gettext("Show element") : gettext("Hide element");
+}
+
 function setupVisibilityToggle({ button, elData, state }) {
   if (!button) return;
 
@@ -550,46 +564,28 @@ function setupVisibilityToggle({ button, elData, state }) {
     if (
       !guardSettingsChange(elData, () => {
         // Revert the visual state if change is blocked
-        const icon = button.querySelector(".material-symbols-outlined");
-        if (icon) {
-          icon.textContent =
-            elData.isHidden === true ? "visibility_off" : "visibility";
-        }
+        applyVisibilityButtonState(button, elData);
       })
     ) {
+      return;
+    }
+
+    // Don't toggle an element another collaborator is editing.
+    if (!guardElementEdit(elData)) {
+      applyVisibilityButtonState(button, elData);
       return;
     }
 
     // Toggle visibility state (handle undefined as false)
     elData.isHidden = !(elData.isHidden === true);
 
-    // Update button icon and styling
-    const icon = button.querySelector(".material-symbols-outlined");
-    if (icon) {
-      icon.textContent = elData.isHidden ? "visibility_off" : "visibility";
-    }
-
-    // Update button styling
-    if (elData.isHidden === true) {
-      button.classList.add("element-hidden");
-    } else {
-      button.classList.remove("element-hidden");
-    }
-
-    // Update button tooltip
-    button.title =
-      elData.isHidden === true
-        ? gettext("Show element")
-        : gettext("Hide element");
+    // Update button icon, styling and tooltip
+    applyVisibilityButtonState(button, elData);
 
     // Update row styling
     const row = button.closest(".list-group-item");
     if (row) {
-      if (elData.isHidden === true) {
-        row.classList.add("element-hidden");
-      } else {
-        row.classList.remove("element-hidden");
-      }
+      row.classList.toggle("element-hidden", elData.isHidden === true);
     }
 
     // Update the DOM element's visibility
@@ -604,26 +600,15 @@ function setupVisibilityToggle({ button, elData, state }) {
   });
 
   // Set initial state
-  const icon = button.querySelector(".material-symbols-outlined");
-  if (icon) {
-    icon.textContent =
-      elData.isHidden === true ? "visibility_off" : "visibility";
-  }
-
-  // Set initial button styling
-  if (elData.isHidden === true) {
-    button.classList.add("element-hidden");
-  } else {
-    button.classList.remove("element-hidden");
-  }
-
-  button.title =
-    elData.isHidden === true
-      ? gettext("Show element")
-      : gettext("Hide element");
+  applyVisibilityButtonState(button, elData);
 }
 
-function setupPinToggle({ checkbox, elData, state }) {
+/**
+ * Shared wiring for the sidebar's guarded checkbox toggles: stop event
+ * propagation, push undo state, revert the checkbox if the settings change is
+ * blocked, then apply the change and rerender.
+ */
+function setupGuardedCheckboxToggle({ checkbox, elData, state, prop, apply }) {
   if (!checkbox) return;
 
   registerListener(checkbox, "click", stopEventPropagation);
@@ -633,18 +618,36 @@ function setupPinToggle({ checkbox, elData, state }) {
 
     if (
       !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isPersistent;
+        checkbox.checked = !!elData[prop];
       })
     ) {
       return;
     }
 
-    elData.isPersistent = checkbox.checked;
+    // Don't toggle a setting on an element another collaborator is editing.
+    if (!guardElementEdit(elData)) {
+      checkbox.checked = !!elData[prop];
+      return;
+    }
+
+    apply(checkbox.checked);
     safeUpdateSlideElement(elData);
     state.rerender();
   });
 
-  checkbox.checked = !!elData.isPersistent;
+  checkbox.checked = !!elData[prop];
+}
+
+function setupPinToggle({ checkbox, elData, state }) {
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isPersistent",
+    apply: (checked) => {
+      elData.isPersistent = checked;
+    },
+  });
 }
 
 function setupLockToggle({ checkbox, elData, state }) {
@@ -661,94 +664,50 @@ function setupLockToggle({ checkbox, elData, state }) {
     );
   };
 
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isLocked;
-      })
-    ) {
-      return;
-    }
-
-    elData.isLocked = checkbox.checked;
-    setPositionSizeDisabled(elData.isLocked);
-    safeUpdateSlideElement(elData);
-    state.rerender();
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isLocked",
+    apply: (checked) => {
+      elData.isLocked = checked;
+      setPositionSizeDisabled(elData.isLocked);
+    },
   });
-
-  checkbox.checked = !!elData.isLocked;
 }
 
 function setupBlockSelectToggle({ checkbox, elData, state }) {
-  if (!checkbox) return;
-
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isSelectionBlocked;
-      })
-    ) {
-      return;
-    }
-
-    const shouldBlock = checkbox.checked;
-    elData.isSelectionBlocked = shouldBlock;
-
-    if (
-      shouldBlock &&
-      store.selectedElementData &&
-      store.selectedElementData.id === elData.id
-    ) {
-      window.selectedElementForUpdate = null;
-      store.selectedElement = null;
-      store.selectedElementData = null;
-      document
-        .querySelectorAll(".gradient-border-wrapper")
-        .forEach((node) => node.remove());
-    }
-
-    safeUpdateSlideElement(elData);
-    state.rerender();
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isSelectionBlocked",
+    apply: (shouldBlock) => {
+      // Keep the element selected so the author can finish configuring it. The
+      // block only prevents *future* selection from the canvas/sidebar (enforced
+      // by isSelectionBlocked in elementSelector). Deselecting here would tear
+      // down the settings panel on the next render cycle — which reads
+      // store.selectedElementData — and silently drop any settings the author
+      // changed afterwards, leaving the element in a mixed state.
+      elData.isSelectionBlocked = shouldBlock;
+    },
   });
-
-  checkbox.checked = !!elData.isSelectionBlocked;
 }
 
 function setupAlwaysOnTopToggle({ checkbox, elData, state }) {
-  if (!checkbox) return;
-
-  registerListener(checkbox, "click", stopEventPropagation);
-  registerListener(checkbox, "change", (event) => {
-    event.stopPropagation();
-    safePushCurrentSlideState();
-
-    if (
-      !guardSettingsChange(elData, () => {
-        checkbox.checked = !!elData.isAlwaysOnTop;
-      })
-    ) {
-      return;
-    }
-
-    const shouldBeAlwaysOnTop = checkbox.checked;
-    elData.isAlwaysOnTop = shouldBeAlwaysOnTop;
-    adjustAlwaysOnTopZIndex(elData, state.elements, shouldBeAlwaysOnTop);
-    safeUpdateSlideElement(elData);
-    state.rerender();
+  setupGuardedCheckboxToggle({
+    checkbox,
+    elData,
+    state,
+    prop: "isAlwaysOnTop",
+    apply: (shouldBeAlwaysOnTop) => {
+      elData.isAlwaysOnTop = shouldBeAlwaysOnTop;
+      adjustAlwaysOnTopZIndex(elData, state.elements, shouldBeAlwaysOnTop);
+    },
   });
-
-  checkbox.checked = !!elData.isAlwaysOnTop;
 }
 
-function recalculateAlwaysOnTopZIndices(elements) {
+function recalculateAlwaysOnTopZIndices(elements, shouldSkip) {
   if (!Array.isArray(elements)) return [];
 
   const alwaysOnTopElements = elements
@@ -775,6 +734,10 @@ function recalculateAlwaysOnTopZIndices(elements) {
     perPriorityOffsets.set(tier, offset + 1);
     const newZIndex = base + offset + 1;
 
+    // Don't restack an element another collaborator is editing; keep its
+    // zIndex (the offset slot above is still consumed so the rest stay unique).
+    if (shouldSkip && shouldSkip(element)) return;
+
     if ((Number(element.zIndex) || 0) !== newZIndex) {
       element.zIndex = newZIndex;
       changedElements.push(element);
@@ -794,7 +757,10 @@ function adjustAlwaysOnTopZIndex(elData, elements, shouldBeAlwaysOnTop) {
     }
   }
 
-  const updatedElements = recalculateAlwaysOnTopZIndices(elements);
+  const updatedElements = recalculateAlwaysOnTopZIndices(
+    elements,
+    isElementLockedByOther,
+  );
   updatedElements
     .filter((element) => element.id !== elData.id)
     .forEach((element) => {
@@ -986,6 +952,17 @@ function setupLinkSelect({ select, elData }) {
   registerListener(select, "click", stopEventPropagation);
   registerListener(select, "change", (event) => {
     event.stopPropagation();
+
+    // Don't retarget the link of an element another collaborator is editing;
+    // this row control bypasses the canvas selection lock (cf. rename/visibility).
+    if (!guardElementEdit(elData)) {
+      select.value =
+        elData.goToSlideIndex != null
+          ? String(elData.goToSlideIndex)
+          : "Open page by clicking ..";
+      return;
+    }
+
     safePushCurrentSlideState();
 
     const selectedValue = select.value;
@@ -1075,60 +1052,41 @@ function hidePopover(popover, state) {
   }
 }
 
-/**
- * Runs all queued popover cleanup functions and clears the queue, then
- * resets the cleanup registry. Prevents duplicate listeners from accumulating
- * when the sidebar re-renders on a polling interval.
- */
-function beginRenderLifecycle() {
-  if (Array.isArray(window.__popoverCleanupFunctions)) {
-    window.__popoverCleanupFunctions.forEach((fn) => {
-      try {
-        fn();
-      } catch (err) {
-        console.warn("Popover cleanup error:", err);
-      }
-    });
-  }
-  window.__popoverCleanupFunctions = [];
-}
-
-/**
- * Registers a cleanup function to be executed when the next render lifecycle begins.
- * Cleanup functions are stored in a global queue and called by `beginRenderLifecycle()`.
- *
- * @param {Function} fn - The cleanup function to register.
- */
-function registerCleanup(fn) {
-  window.__popoverCleanupFunctions = window.__popoverCleanupFunctions || [];
-  window.__popoverCleanupFunctions.push(fn);
-}
-
-function registerListener(target, eventName, handler, options) {
-  if (!target) return;
-  target.addEventListener(eventName, handler, options);
-  registerCleanup(() => {
-    try {
-      target.removeEventListener(eventName, handler, options);
-    } catch (err) {
-      console.warn("Failed to remove event listener:", err);
-    }
-  });
-}
-
 function buildElementsMapForSortable(state) {
-  const map = new Map();
-  if (state.slide?.elements) {
-    state.slide.elements.forEach((el) => map.set(el.id, el));
-  }
-  (store.slides || []).forEach((slide) => {
-    (slide.elements || []).forEach((el) => {
-      if (el.isPersistent) {
-        map.set(el.id, el);
-      }
+  // Keyed by String(id): dataset.elId is always a string, while element ids
+  // are UUID strings (collab) or legacy numbers.
+  const byId = new Map();
+  buildElementsMap(state.slide).forEach((el) => byId.set(String(el.id), el));
+  return byId;
+}
+
+// onMove only sees each swap step the browser actually reports; a fast drag
+// can jump straight past a locked row without ever offering it as the swap
+// target, so it can't be trusted alone to keep locked elements' relative
+// z-order intact. This checks the actual before/after result: true if any
+// element ended up on the other side of a locked element's original position.
+function orderCrossesLockedBoundary(originalOrder, newOrder, elementsMap) {
+  const lockedIds = originalOrder.filter((id) => {
+    const element = elementsMap.get(id);
+    return element && isElementLockedByOther(element);
+  });
+  if (!lockedIds.length) return false;
+
+  const origIndex = new Map(originalOrder.map((id, i) => [id, i]));
+  const newIndex = new Map(newOrder.map((id, i) => [id, i]));
+
+  return lockedIds.some((lockedId) => {
+    const lockedOrigIdx = origIndex.get(lockedId);
+    const lockedNewIdx = newIndex.get(lockedId);
+    if (lockedOrigIdx == null || lockedNewIdx == null) return false;
+
+    return originalOrder.some((id) => {
+      if (id === lockedId) return false;
+      const wasBefore = origIndex.get(id) < lockedOrigIdx;
+      const nowBefore = newIndex.get(id) < lockedNewIdx;
+      return wasBefore !== nowBefore;
     });
   });
-  return map;
 }
 
 function initSortable(container, state) {
@@ -1141,20 +1099,43 @@ function initSortable(container, state) {
     window.__slideElementsSortable = null;
   }
 
+  let dragStartOrder = [];
+
   try {
     window.__slideElementsSortable = new Sortable(container, {
       animation: 150,
       ghostClass: "sortable-ghost",
       chosenClass: "sortable-chosen",
       dragClass: "sortable-drag",
-      filter:
-        '[data-role="expand-collapse-all"], input, button, select, textarea', // Prevent dragging when interacting with form elements or expand/collapse button
+      onStart() {
+        dragStartOrder = Array.from(container.children)
+          .map((child) => child.dataset.elId)
+          .filter((id) => id != null && id !== "");
+      },
+      filter: (evt, target) => {
+        // Preserve the original selector-based filtering (form controls,
+        // expand/collapse button) by matching against the raw click target,
+        // the same element the old CSS-selector filter matched against.
+        if (
+          evt.target.closest(
+            '[data-role="expand-collapse-all"], input, button, select, textarea',
+          )
+        ) {
+          return true;
+        }
+        // An element another collaborator has selected can't be picked up at
+        // all — it must stay put as a fixed boundary (see onMove below).
+        const id = target?.dataset?.elId;
+        if (!id) return false;
+        const element = buildElementsMapForSortable(state).get(id);
+        return Boolean(element && isElementLockedByOther(element));
+      },
       preventOnFilter: false, // Allow default behavior on filtered elements
       onMove(evt) {
-        const draggedId = parseInt(evt.dragged.dataset.elId, 10);
-        const relatedId = parseInt(evt.related?.dataset?.elId, 10);
+        const draggedId = evt.dragged.dataset.elId;
+        const relatedId = evt.related?.dataset?.elId;
 
-        if (Number.isNaN(draggedId) || Number.isNaN(relatedId)) {
+        if (!draggedId || !relatedId) {
           return true;
         }
 
@@ -1163,6 +1144,13 @@ function initSortable(container, state) {
         const relatedEl = elementsMap.get(relatedId);
 
         if (!draggedEl || !relatedEl) return true;
+
+        // An element another collaborator has selected is an immovable
+        // boundary: nothing may cross past (swap positions with) it, in
+        // either direction — its z-order must stay exactly where it is.
+        if (isElementLockedByOther(relatedEl)) {
+          return false;
+        }
 
         if (
           !draggedEl.isAlwaysOnTop &&
@@ -1176,19 +1164,44 @@ function initSortable(container, state) {
       },
       onEnd() {
         const ids = Array.from(container.children)
-          .map((child) => parseInt(child.dataset.elId, 10))
-          .filter((id) => !Number.isNaN(id));
+          .map((child) => child.dataset.elId)
+          .filter((id) => id != null && id !== "");
 
         if (!ids.length || !state.slide) return;
 
+        const elementsMap = buildElementsMapForSortable(state);
+
+        // Authoritative guard: onMove can miss a locked row entirely if the
+        // drag jumps past it between browser move events. Check the actual
+        // drop result and undo the whole reorder if anything crossed a
+        // locked element's original position.
+        if (orderCrossesLockedBoundary(dragStartOrder, ids, elementsMap)) {
+          dragStartOrder.forEach((id) => {
+            const node = container.querySelector(`[data-el-id="${id}"]`);
+            if (node) container.appendChild(node);
+          });
+          showToast(
+            gettext(
+              "Can't move an element past one being edited by another user",
+            ),
+            "Info",
+          );
+          return;
+        }
+
         safePushCurrentSlideState();
 
-        const elementsMap = buildElementsMapForSortable(state);
         const changedElements = new Map();
 
         ids.forEach((id, index) => {
           const element = elementsMap.get(id);
           if (!element) return;
+
+          // The z-order rewrite touches every element on the slide. Skip any
+          // element another collaborator is editing — restacking it would be a
+          // concurrent write to a locked element. The rest still reorder; the
+          // locked element keeps its current zIndex until its editor releases.
+          if (isElementLockedByOther(element)) return;
 
           const newZIndex = ids.length - index;
           if ((Number(element.zIndex) || 0) !== newZIndex) {
@@ -1199,6 +1212,7 @@ function initSortable(container, state) {
 
         const alwaysOnTopUpdates = recalculateAlwaysOnTopZIndices(
           state.elements,
+          isElementLockedByOther,
         );
         alwaysOnTopUpdates.forEach((element) => {
           changedElements.set(element.id, element);
@@ -1288,25 +1302,6 @@ function createExpandCollapseButton() {
   return button;
 }
 
-function attachSidebarToggleHandler() {
-  const btn = document.querySelector(
-    ".slide-right-sidebar .sidebar-collapse-btn",
-  );
-  if (!btn) return;
-  const sidebar = btn.closest(".slide-right-sidebar");
-  if (!sidebar) return;
-  // prevent double attaching
-  if (btn.__osToggleAttached) return;
-  btn.__osToggleAttached = true;
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    const container = document.getElementById("slide-elements-list");
-    if (container) applySidebarCollapsedState(container, collapsed);
-  });
-}
-
 function renderSlideElementsSidebar() {
   const container = document.getElementById("slide-elements-list");
   if (!container) return;
@@ -1336,6 +1331,12 @@ function renderSlideElementsSidebar() {
   initSortable(container, state);
   renderElementSettingsSidebar();
   renderElementStyleSidebar();
+
+  // The rows were rebuilt from scratch; let collab re-apply lock indicators
+  // (the sidebar re-renders on a poll timer, which would otherwise wipe them).
+  document.dispatchEvent(
+    new CustomEvent("content-engine:elements-sidebar-rendered"),
+  );
 }
 
 document.addEventListener("os:slideChanged", () => {
@@ -1377,36 +1378,15 @@ function startSidebarPolling() {
 }
 
 export function initSlideElementsSidebar() {
-  const container = document.getElementById("slide-elements-list");
-  if (container) {
-    const sidebar =
-      container.closest(".slide-right-sidebar") ||
-      document.querySelector(".slide-right-sidebar");
-    const collapsed = sidebar?.classList.contains("collapsed") || false;
-    applySidebarCollapsedState(container, collapsed);
-  }
-
   renderSlideElementsSidebar();
-  attachSidebarToggleHandler();
+  initSidebarToggle("layers-sidebar-toggle-btn");
   startSidebarPolling();
 }
 
 // --- Element Settings Sidebar ---
 
-function buildSettingsPanelHtml(elData) {
-  const allowPinToggle = isEditMode();
-  const showTemplateLockSetting =
-    isTemplateEditorMode() || isSuborgTemplatesMode();
-
-  const templateLockDescription =
-    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
-      ? gettext(
-          "This element's settings are locked by the parent global template and cannot be unlocked",
-        )
-      : gettext(
-          "Prevent users from modifying this element's position, size, and other settings when using this template",
-        );
-
+/** Build the read-out position/size inputs section (disabled when the element is locked). */
+function buildPositionSizeSectionHtml(elData) {
   const hasGridPosition = typeof elData.gridX !== "undefined";
   const posX = hasGridPosition ? (elData.gridX ?? 0) : (elData.x ?? 0);
   const posY = hasGridPosition ? (elData.gridY ?? 0) : (elData.y ?? 0);
@@ -1418,6 +1398,7 @@ function buildSettingsPanelHtml(elData) {
     typeof elData.gridHeight !== "undefined"
       ? (elData.gridHeight ?? 0)
       : (elData.height ?? 0);
+  const disabled = elData.isLocked ? "disabled" : "";
 
   return `
     <div class="setting-item mb-3">
@@ -1425,79 +1406,60 @@ function buildSettingsPanelHtml(elData) {
       <div class="row g-2">
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("X Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${posX}" data-role="position-x" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Y Position")}</label>
-          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${posY}" data-role="position-y" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Width")}</label>
-          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${width}" data-role="size-width" ${disabled} />
         </div>
         <div class="col-6">
           <label class="form-label small text-muted">${gettext("Height")}</label>
-          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${elData.isLocked ? "disabled" : ""} />
+          <input class="form-control form-control-sm" type="number" value="${height}" data-role="size-height" ${disabled} />
         </div>
       </div>
-    </div>
-    <hr class="my-3">
-    ${
-      allowPinToggle
-        ? `
+    </div>`;
+}
+
+/** Build one checkbox setting row (pin / lock / block-select / always-on-top). */
+function buildCheckboxSettingHtml({
+  checked,
+  dataRole,
+  id,
+  icon,
+  label,
+  description,
+}) {
+  return `
     <div class="setting-item mb-3">
       <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isPersistent ? "checked" : ""} data-role="pin-checkbox" id="pin-checkbox">
+        <input type="checkbox" class="form-check-input me-2 mt-1" ${checked ? "checked" : ""} data-role="${dataRole}" id="${id}">
         <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="pin-checkbox">
-            <span class="material-symbols-outlined small-icon">push_pin</span>
-            ${gettext("Pin element")}
+          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="${id}">
+            <span class="material-symbols-outlined small-icon">${icon}</span>
+            ${label}
           </label>
-          <div class="text-muted small">${gettext("Element appears on all slides")}</div>
+          <div class="text-muted small">${description}</div>
         </div>
       </div>
-    </div>`
-        : ""
-    }
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isLocked ? "checked" : ""} data-role="lock-checkbox" id="lock-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="lock-checkbox">
-            <span class="material-symbols-outlined small-icon">lock</span>
-            ${gettext("Lock position & size")}
-          </label>
-          <div class="text-muted small">${gettext("Prevent moving or resizing this element")}</div>
-        </div>
-      </div>
-    </div>
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isSelectionBlocked ? "checked" : ""} data-role="block-select-checkbox" id="block-select-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="block-select-checkbox">
-            <span class="material-symbols-outlined small-icon">block</span>
-            ${gettext("Block selection")}
-          </label>
-          <div class="text-muted small">${gettext("Element cannot be selected on the canvas")}</div>
-        </div>
-      </div>
-    </div>
-    <div class="setting-item mb-3">
-      <div class="d-flex align-items-start">
-        <input type="checkbox" class="form-check-input me-2 mt-1" ${elData.isAlwaysOnTop ? "checked" : ""} data-role="always-on-top-checkbox" id="always-on-top-checkbox">
-        <div class="flex-grow-1">
-          <label class="form-check-label fw-semibold d-flex align-items-center gap-1" for="always-on-top-checkbox">
-            <span class="material-symbols-outlined small-icon">vertical_align_top</span>
-            ${gettext("Always on top")}
-          </label>
-          <div class="text-muted small">${gettext("Element stays above all other elements")}</div>
-        </div>
-      </div>
-    </div>
-    ${
-      showTemplateLockSetting
-        ? `
+    </div>`;
+}
+
+/** Build the template-editor "block editing of element settings" switch. */
+function buildTemplateLockSettingHtml(elData) {
+  const templateLockDescription =
+    isSuborgTemplatesMode() && hasParentTemplateLock(elData)
+      ? gettext(
+          "This element's settings are locked by the parent global template and cannot be unlocked",
+        )
+      : gettext(
+          "Prevent users from modifying this element's position, size, and other settings when using this template",
+        );
+
+  return `
     <hr class="my-3">
     <div class="setting-item template-lock-setting">
       <div class="d-flex align-items-start">
@@ -1510,9 +1472,58 @@ function buildSettingsPanelHtml(elData) {
           <div class="text-muted small mt-1">${templateLockDescription}</div>
         </div>
       </div>
-    </div>`
-        : ""
-    }
+    </div>`;
+}
+
+function buildSettingsPanelHtml(elData) {
+  const allowPinToggle = isEditMode();
+  const showTemplateLockSetting =
+    isTemplateEditorMode() || isSuborgTemplatesMode();
+
+  const pinHtml = allowPinToggle
+    ? buildCheckboxSettingHtml({
+        checked: elData.isPersistent,
+        dataRole: "pin-checkbox",
+        id: "pin-checkbox",
+        icon: "push_pin",
+        label: gettext("Pin element"),
+        description: gettext("Element appears on all slides"),
+      })
+    : "";
+
+  const templateLockHtml = showTemplateLockSetting
+    ? buildTemplateLockSettingHtml(elData)
+    : "";
+
+  return `
+    ${buildPositionSizeSectionHtml(elData)}
+    <hr class="my-3">
+    ${pinHtml}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isLocked,
+      dataRole: "lock-checkbox",
+      id: "lock-checkbox",
+      icon: "lock",
+      label: gettext("Lock position & size"),
+      description: gettext("Prevent moving or resizing this element"),
+    })}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isSelectionBlocked,
+      dataRole: "block-select-checkbox",
+      id: "block-select-checkbox",
+      icon: "block",
+      label: gettext("Block selection"),
+      description: gettext("Element cannot be selected on the canvas"),
+    })}
+    ${buildCheckboxSettingHtml({
+      checked: elData.isAlwaysOnTop,
+      dataRole: "always-on-top-checkbox",
+      id: "always-on-top-checkbox",
+      icon: "vertical_align_top",
+      label: gettext("Always on top"),
+      description: gettext("Element stays above all other elements"),
+    })}
+    ${templateLockHtml}
     <hr class="my-3">
     <div class="setting-item mb-3">
       <label class="form-label fw-semibold">${gettext("Change element type")}</label>
@@ -1600,34 +1611,6 @@ function renderElementSettingsSidebar() {
   });
 }
 
-function attachElementSettingsSidebarToggleHandler() {
-  const sidebar = document.querySelector(".element-edit-sidebar");
-  if (!sidebar) return;
-  const btn = sidebar.querySelector(".sidebar-collapse-btn");
-  if (!btn || btn.__osSettingsToggleAttached) return;
-  btn.__osSettingsToggleAttached = true;
-
-  const initIcon = (icon, collapsed) => {
-    if (!icon) return;
-    if (!icon.classList.contains("material-symbols-outlined")) {
-      icon.classList.add("material-symbols-outlined");
-    }
-    icon.textContent = collapsed ? "chevron_left" : "chevron_right";
-  };
-
-  initIcon(
-    btn.querySelector(".collapse-icon"),
-    sidebar.classList.contains("collapsed"),
-  );
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const collapsed = sidebar.classList.toggle("collapsed");
-    initIcon(btn.querySelector(".collapse-icon"), collapsed);
-    btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-  });
-}
-
 const ELEMENT_EDIT_SIDEBAR_MIN_WIDTH = 240;
 const ELEMENT_EDIT_SIDEBAR_MAX_WIDTH = 450;
 const ELEMENT_EDIT_SIDEBAR_SESSION_KEY = "os-element-edit-sidebar-width";
@@ -1691,7 +1674,7 @@ function initElementEditSidebarResize(sidebar) {
 
 export function initElementSettingsSidebar() {
   renderElementSettingsSidebar();
-  attachElementSettingsSidebarToggleHandler();
+  initSidebarToggle("element-edit-sidebar-toggle-btn");
   const sidebar = document.querySelector(".element-edit-sidebar");
   initElementEditSidebarResize(sidebar);
 }

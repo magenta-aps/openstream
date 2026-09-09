@@ -1,6 +1,5 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
-
+import argparse
+import json
 import os
 from logging import getLogger
 
@@ -43,6 +42,38 @@ class Command(BaseCommand):
             default=_default_backend_base_url(),
             help="Backend base URL used for redirect URIs (default: env BACKEND_BASE_URL or http://localhost:8000).",
         )
+        parser.add_argument(
+            "--users-json",
+            default="[]",
+            help=(
+                'JSON array of users to create. Each object must have "username", "password", '
+                'and "role" ("org_admin" or "org_user"). '
+                '"first_name" and "last_name" are optional.'
+            ),
+        )
+        # Tri-state on purpose: unset leaves the realm's current value alone.
+        # Never turn this on for a realm that federates to an external IdP
+        # (SAML/OIOSAML) — see _optional_realm_settings.
+        parser.add_argument(
+            "--reset-password-allowed",
+            action=argparse.BooleanOptionalAction,
+            default=None,
+            help=(
+                "Enable (or disable) Keycloak's own password-recovery flow for this "
+                "realm. Only for realms whose users sign in with a local Keycloak "
+                "password. Omit to leave the realm's current setting untouched."
+            ),
+        )
+        parser.add_argument(
+            "--account-theme",
+            default=None,
+            help=(
+                "Name of the Keycloak theme to use for the account console, where "
+                "users manage their own credentials. The theme must exist inside "
+                "the Keycloak container. Omit to leave the realm's current theme "
+                "untouched."
+            ),
+        )
 
     def handle(self, *args, **options):
         realm = options["realm"].strip()
@@ -51,6 +82,13 @@ class Command(BaseCommand):
 
         frontend_origin = options["frontend_origin"].rstrip("/")
         backend_base_url = options["backend_base_url"].rstrip("/")
+        self.reset_password_allowed = options["reset_password_allowed"]
+        self.account_theme = options["account_theme"]
+
+        try:
+            users = json.loads(options["users_json"])
+        except json.JSONDecodeError as e:
+            raise CommandError(f"Invalid --users-json: {e}")
 
         logger.info("Creating Keycloak realm '%s'", realm)
 
@@ -86,13 +124,36 @@ class Command(BaseCommand):
                 frontend_origin=frontend_origin,
                 backend_base_url=backend_base_url,
             )
-            # Create the 3 default users
-            self._ensure_default_users(kc_admin, token, realm)
+            self._ensure_users(kc_admin, token, realm, users)
 
         except KeycloakError as exc:
             raise CommandError(str(exc)) from exc
 
         self.stdout.write(self.style.SUCCESS(f"Realm '{realm}' setup complete."))
+
+    def _optional_realm_settings(self):
+        """Realm settings that are only sent when a caller explicitly asked for them.
+
+        This command runs on every container start (see docker/entrypoint.sh) and
+        the realm config may list realms we don't own, so anything omitted here
+        keeps whatever the realm already has rather than being reasserted.
+
+        That matters most for resetPasswordAllowed: recovery acts on the *local*
+        Keycloak account, so enabling it on a realm that brokers an external IdP
+        (SAML/OIOSAML) would let a federated user set a local password and sign in
+        without the IdP, bypassing whatever assurance level it enforces. It also
+        opens /login-actions/reset-credentials, reachable by URL even when the
+        login page hides the link.
+        """
+        settings_payload = {}
+
+        if self.reset_password_allowed is not None:
+            settings_payload["resetPasswordAllowed"] = self.reset_password_allowed
+
+        if self.account_theme is not None:
+            settings_payload["accountTheme"] = self.account_theme
+
+        return settings_payload
 
     def _create_realm(self, kc_admin, token, realm: str):
         smtp_server = self._get_smtp_server_config()
@@ -105,7 +166,14 @@ class Command(BaseCommand):
                 "enabled": True,
                 "loginWithEmailAllowed": True,
                 "registrationAllowed": False,
+                # The username is the key OpenStream matches a Keycloak identity
+                # on, so letting users rewrite it would detach them from their
+                # memberships. Keycloak defaults this to false; set explicitly so
+                # the guarantee is visible. Not asserted in _update_realm — see
+                # _optional_realm_settings for why we don't force realm settings.
+                "editUsernameAllowed": False,
                 "smtpServer": smtp_server,
+                **self._optional_realm_settings(),
             },
         )
         logger.info("Realm '%s' created", realm)
@@ -117,6 +185,7 @@ class Command(BaseCommand):
             realm,
             {
                 "smtpServer": smtp_server,
+                **self._optional_realm_settings(),
             },
         )
         logger.info("Realm '%s' settings updated", realm)
@@ -157,46 +226,21 @@ class Command(BaseCommand):
             kc_admin.create_realm_role(token, realm, role)
             logger.info("Role '%s' created", role["name"])
 
-    def _ensure_default_users(self, kc_admin, token, realm: str):
-        """Creates the standard set of users for a new realm."""
-
-        users_to_create = [
-            # 1. Org Admin
-            {
-                "suffix": "org_admin",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_ADMIN,
-                "first_name": "Organisation",
-                "last_name": "Admin",
-            },
-            # 2. Employee (Org User)
-            {
-                "suffix": "employee",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
-                "first_name": "Organisation",
-                "last_name": "Employee",
-            },
-            # 3. Suborg Admin (Org User role per request)
-            {
-                "suffix": "suborg_admin",
-                "role": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
-                "first_name": "Sub-Organisation",
-                "last_name": "Admin",
-            },
-        ]
-
-        for user_conf in users_to_create:
-            username = f"{realm}_{user_conf['suffix']}"
-            password = username  # Password same as username
-
+    def _ensure_users(self, kc_admin, token, realm: str, users: list):
+        role_map = {
+            "org_admin": settings.OSAUTH_ORG_MEMBERSHIP_ORG_ADMIN,
+            "org_user": settings.OSAUTH_ORG_MEMBERSHIP_ORG_USER,
+        }
+        for user in users:
             self._create_and_assign_user(
                 kc_admin,
                 token,
                 realm,
-                username=username,
-                password=password,
-                role_name=user_conf["role"],
-                first_name=user_conf["first_name"],
-                last_name=user_conf["last_name"],
+                username=user["username"],
+                password=user["password"],
+                role_name=role_map.get(user["role"], user["role"]),
+                first_name=user.get("first_name", ""),
+                last_name=user.get("last_name", ""),
             )
 
     def _create_and_assign_user(

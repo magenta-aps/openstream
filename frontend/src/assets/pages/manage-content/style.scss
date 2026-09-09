@@ -1,6 +1,3 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-
-/* SPDX-License-Identifier: AGPL-3.0-only */
 @use "../../scss/colors" as *;
 @use "../../scss/font-sizes" as *;
 
@@ -42,14 +39,6 @@ h1 {
   margin-bottom: 1.5rem;
 }
 
-.filters-sidebar {
-  flex: 0 0 250px;
-  border: 1px solid $light-gray;
-  padding: 1rem;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
 .table-container {
   display: flex;
   flex-direction: column;
@@ -86,6 +75,14 @@ th.sortable:hover {
   text-align: center;
 }
 
+/* Highlight the row whose slideshow is currently shown in the preview panel.
+   .table-striped paints cell backgrounds with an inset box-shadow that reads
+   --bs-table-bg-state before the striped --bs-table-bg-type, so overriding the
+   state variable on the cells is the only thing that reliably beats the stripes. */
+#manage-content-table tbody tr.content-selected > * {
+  --bs-table-bg-state: #{$secondary-accent};
+}
+
 /* Make the table header sticky so it doesn't scroll with the body */
 #manage-content-table thead th {
   position: sticky;
@@ -117,17 +114,6 @@ td i {
 
 .material-symbols-outlined {
   vertical-align: middle;
-}
-
-/* Styles for editTagsContainer */
-#editTagsContainer {
-  max-height: 300px;
-}
-
-/* Create slideshow tags container */
-#createSlideshowTagsContainer {
-  max-height: 250px;
-  overflow-y: auto;
 }
 
 /* Create slideshow aspect ratio selection */
@@ -187,11 +173,6 @@ td i {
 #orderByMatching {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-/* Table border radius */
-.rounded-table {
-  border-radius: 50px;
 }
 
 /* Category select styles */

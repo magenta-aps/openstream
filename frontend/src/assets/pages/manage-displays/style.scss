@@ -1,6 +1,3 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-
-/* SPDX-License-Identifier: AGPL-3.0-only */
 @use "../../scss/colors" as *;
 
 /* ========== FullCalendar CSS Custom Property Overrides ========== */
@@ -80,22 +77,6 @@
 /* ========== Base Layout ========== */
 .d-flex.w-100.h-100 {
   height: 100%;
-}
-
-.content-area {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  overflow: hidden;
-
-  td {
-    background-color: $white;
-  }
-
-  th {
-    background-color: $light-gray;
-    padding: 0.1rem;
-  }
 }
 
 td a {
@@ -213,7 +194,7 @@ a {
 
 .group-title {
   font-weight: bold;
-  max-width: calc(var(--sidebar-width, 16rem) - 8rem);
+  max-width: calc(var(--sidebar-width, 380px) - 11rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -325,11 +306,6 @@ a {
 }
 
 /* ========== Utility Classes ========== */
-.toggle-check-all {
-  cursor: pointer;
-  margin-left: 10px;
-  margin-right: -3px;
-}
 
 .notification-text {
   display: none;
@@ -352,16 +328,6 @@ a {
 
 .hidden-container {
   display: none;
-}
-
-.delete-btn {
-  border-color: $error-red;
-  color: $error-red;
-
-  &:hover {
-    background-color: $error-red;
-    color: $white;
-  }
 }
 
 /* ========== List View Styles ========== */
@@ -543,6 +509,18 @@ a {
   outline-offset: 2px;
   border-radius: 6px;
   cursor: copy;
+}
+
+/* ========== Sidebar ========== */
+/* Starting width, kept in sync with the 380px floor in initSidebarResize()
+   (main.js). It has to be declared here rather than left to that JS: the JS
+   runs after `await refreshData()`, so the sidebar would paint at the global
+   14.5rem from scss/sidebar.scss and only jump to 380px once the display data
+   came back. flex-basis (not width) because #sidebar is a flex item whose
+   basis is set by `flex: 0 0 14.5rem` — a `width` here would be ignored. */
+#sidebar {
+  flex-basis: 380px;
+  --sidebar-width: 380px;
 }
 
 /* ========== Sidebar Resize Handle ========== */

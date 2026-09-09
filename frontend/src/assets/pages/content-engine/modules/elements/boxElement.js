@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { loadSlide } from "../core/renderSlide.js";
@@ -24,7 +22,7 @@ function addBoxElement() {
     defaultSize.height,
   );
   const newBox = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "box",
     gridX: defaultSize.x ?? centeredPos.x,
     gridY: defaultSize.y ?? centeredPos.y,
@@ -39,7 +37,12 @@ function addBoxElement() {
 
   store.slides[store.currentSlideIndex].elements.push(newBox);
   loadSlide(store.slides[store.currentSlideIndex]);
-  selectElement(document.getElementById("el-" + newBox.id), newBox);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newBox` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedBox = store.slides[store.currentSlideIndex].elements.at(-1);
+  selectElement(document.getElementById("el-" + newBox.id), pushedBox);
 }
 
 /**

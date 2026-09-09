@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   parentOrgID,
   queryParams,
@@ -12,8 +10,7 @@ import { loadSlide } from "../core/renderSlide.js";
 import { store } from "../core/slideStore.js";
 import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "../utils/domUtils.js";
-import { displayMediaModal } from "../modals/mediaModal.js";
-import { openImageEditorForElement } from "../modals/imageEditorModal.js";
+import { displayMediaModal } from "../modals/mediaModalLazy.js";
 import {
   getDefaultElementSize,
   getCenteredPosition,
@@ -21,9 +18,36 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { isDirectImageUrl } from "../utils/specialSaveUtils.js";
+import {
+  updateMediaAlignmentButtons,
+  updateMediaSizingButtons,
+} from "../utils/mediaElementUtils.js";
 
 // Define image extensions list locally
-const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp"];
+const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp", "gif"];
+
+/**
+ * Fetch the file URL for an image document and apply it to the given <img>.
+ * Shared with the element type converter so both code paths load the source
+ * identically.
+ * @param {HTMLImageElement|null} img - The image element to update
+ * @param {string|number} imageId - The document id of the selected image
+ */
+export function applyImageSourceFromId(img, imageId) {
+  if (img) {
+    fetch(
+      `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    )
+      .then((resp) => resp.json())
+      .then((data) => {
+        img.src = data.file_url;
+      })
+      .catch((err) => console.error("Failed to load image:", err));
+  }
+}
 
 function addImageElementToSlide(imageId) {
   if (
@@ -35,20 +59,10 @@ function addImageElementToSlide(imageId) {
     pushCurrentSlideState();
     window.selectedElementForUpdate.element.content = imageId;
     const img = window.selectedElementForUpdate.container.querySelector("img");
-    if (img) {
-      fetch(
-        `${BASE_URL}/api/documents/file-token/${imageId}/?branch_id=${selectedBranchID}&organisation_id=${parentOrgID}`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      )
-        .then((resp) => resp.json())
-        .then((data) => {
-          img.src = data.file_url;
-        })
-        .catch((err) => console.error("Failed to load image:", err));
-    }
-    window.selectedElementForUpdate = null;
+    applyImageSourceFromId(img, imageId);
+    // Leave selectedElementForUpdate pointing at the still-selected element so
+    // its toolbar controls (align/sizing/change/image-editor) keep working after
+    // a source swap. handleAddImage nulls it itself before adding a NEW element.
   } else {
     if (store.currentSlideIndex === -1) {
       showToast(gettext("Please select a slide first!"), "Info");
@@ -61,7 +75,7 @@ function addImageElementToSlide(imageId) {
       defaultSize.height,
     );
     const newImage = {
-      id: store.elementIdCounter++,
+      id: store.newElementId(),
       type: "image",
       content: imageId,
       gridX: defaultSize.x ?? centeredPos.x,
@@ -80,7 +94,12 @@ function addImageElementToSlide(imageId) {
 
     loadSlide(store.slides[store.currentSlideIndex]);
 
-    selectElement(document.getElementById("el-" + newImage.id), newImage);
+    // Re-read the pushed element back out of the store instead of reusing the
+    // raw `newImage` reference: the push wraps it in the reactive Proxy that
+    // drives collab sync/persistence, and edits (alignment, sizing, the image
+    // editor) must go through that Proxy.
+    const pushedImage = store.slides[store.currentSlideIndex].elements.at(-1);
+    selectElement(document.getElementById("el-" + newImage.id), pushedImage);
   }
 }
 
@@ -127,7 +146,12 @@ function initImageEventListeners() {
       window.selectedElementForUpdate &&
       window.selectedElementForUpdate.element.type === "image"
     ) {
-      openImageEditorForElement(window.selectedElementForUpdate);
+      // Lazily pull in the image editor modal (react + filerobot) only when the
+      // user actually opens it, so it never loads on the render/preview path.
+      const selected = window.selectedElementForUpdate;
+      import("../modals/imageEditorModal.js").then((m) =>
+        m.openImageEditorForElement(selected),
+      );
     } else {
       showToast(gettext("Please select an image element first!"), "Info");
     }
@@ -187,22 +211,11 @@ function initImageInlineControls() {
 }
 
 function updateImageAlignmentButtons() {
-  const pos =
-    window.selectedElementForUpdate?.element?.objectPosition || "center center";
-  const [hAlign, vAlign] = pos.split(" ");
-
-  document.querySelectorAll(".image-align-btn").forEach((btn) => {
-    const active = btn.dataset.h === hAlign && btn.dataset.v === vAlign;
-    btn.classList.toggle("btn-primary", active);
-    btn.classList.toggle("btn-outline-secondary", !active);
-  });
+  updateMediaAlignmentButtons(".image-align-btn");
 }
 
 function updateImageSizingButtons() {
-  const mode = window.selectedElementForUpdate?.element?.sizingMode || "scaled";
-  document.querySelectorAll('input[name="imageSizing"]').forEach((radio) => {
-    radio.checked = radio.value === mode;
-  });
+  updateMediaSizingButtons("imageSizing");
 }
 
 // Helper function used by the rendering engine in renderSlide.js

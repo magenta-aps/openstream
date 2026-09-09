@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Languages with built-in filerobot-image-editor support
 const NATIVE_LANGUAGES = new Set([
   "en",

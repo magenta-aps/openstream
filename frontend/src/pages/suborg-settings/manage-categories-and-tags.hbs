@@ -1,0 +1,8 @@
+{{! Per-suborganisation tags & categories manager: suborg-settings navbar + the
+    shared body. Served for /…/suborg-settings/manage-categories-and-tags — the
+    folder name is the URL's settings-area segment, which is what scopes the
+    taxonomy to the suborganisation. }}
+{{#> base/containers/html-container title="Manage Tags and Categories" script-src="/src/assets/pages/manage-tags-and-categories/main.js" }}
+    {{> base/navbar/navbar_suborg_settings }}
+    {{> pages/manage-tags-and-categories/body }}
+{{/base/containers/html-container}}

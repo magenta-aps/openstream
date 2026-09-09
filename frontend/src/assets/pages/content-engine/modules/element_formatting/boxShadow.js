@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 function applyBoxShadow(element, shadowData) {
   const shadow = `${shadowData.horizontalOffset}px ${shadowData.verticalOffset}px ${shadowData.blurRadius}px ${shadowData.spreadRadius}px ${shadowData.color}`;
   element.style.boxShadow = shadow;

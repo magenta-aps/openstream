@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import FilerobotImageEditor from "filerobot-image-editor";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../../../utils/constants.js";
@@ -26,6 +24,13 @@ let currentElementContext = null;
 let currentDocumentMeta = null;
 
 export function initImageEditorModal() {
+  // Idempotent: openImageEditorForElement calls this lazily on first use, so it
+  // may run more than once. bsModal is only set on a successful wire-up, so use
+  // it as the guard — re-running would stack another hidden.bs.modal listener.
+  if (bsModal) {
+    return;
+  }
+
   modalEl = document.getElementById("imageEditorModal");
   if (!modalEl) {
     return;
@@ -45,6 +50,12 @@ export function initImageEditorModal() {
 }
 
 export async function openImageEditorForElement(elementContext) {
+  // Wire up the modal on first use. This module is dynamically imported by
+  // imageElement.js only when the editor button is clicked (it carries the
+  // heavy react/filerobot deps), so initialization happens here rather than at
+  // editor startup.
+  initImageEditorModal();
+
   if (!modalEl || !bsModal) {
     showToast(gettext("Image editor is not available."), "Error");
     return;

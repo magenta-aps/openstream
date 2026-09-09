@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // -------------------------------------------------------------
 // FONT UTILITIES
 // Handles fetching and managing custom fonts across the application
@@ -16,16 +13,12 @@ import {
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { SPECIAL_SAVE_ENABLED } from "./specialSaveUtils.js";
-
-const PUBLIC_BASE_PATH =
-  (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) || "/";
+import { GLOBAL_FONTS } from "./globalFonts.js";
 
 let availableFonts = []; // Primary font list from current mode
 const transientFontRegistry = new Map(); // name -> { font, slides:Set }
 let fontStyleSheet = null; // Global stylesheet for @font-face rules
 let fontInitializationPromise = null; // Prevent duplicate initialization
-let globalFontManifest = null; // Cached manifest of static global fonts
-let globalFontManifestPromise = null; // In-flight manifest fetch promise
 let slideKeyCounter = 0;
 
 const FONT_PROPERTY_KEYS = ["fontFamily", "headerFontFamily", "rowFontFamily"];
@@ -130,8 +123,9 @@ function normalizeFontRecord(font, source = "org", { transient = false } = {}) {
   return {
     name: font.name,
     font_url: fontUrl,
-    weight: font.weight || "normal",
-    style: font.style || "normal",
+    // No weight or style is carried: the injected @font-face deliberately
+    // declares neither, so nothing would consume them. See
+    // injectFontFacesIntoStylesheet.
     source,
     isTransient: Boolean(transient),
   };
@@ -189,71 +183,18 @@ function addTransientFonts(fonts = [], { source = "global" } = {}) {
   return normalized;
 }
 
-function buildPublicGlobalFontUrl(relPath = "") {
-  const sanitizedPath = relPath.replace(/^\/+/, "");
-  const base = PUBLIC_BASE_PATH.endsWith("/")
-    ? PUBLIC_BASE_PATH.slice(0, -1)
-    : PUBLIC_BASE_PATH;
-  if (/^https?:\/\//i.test(sanitizedPath)) {
-    return sanitizedPath;
-  }
-  const hasPrefix = sanitizedPath.startsWith("global_fonts/");
-  const finalPath = hasPrefix ? sanitizedPath : `global_fonts/${sanitizedPath}`;
-  return `${base}/${finalPath}`.replace(/\/+/g, "/");
-}
-
+// The global fonts ship with the bundle, so this is a plain import. Kept async
+// because every caller awaits it and a future manifest could come from elsewhere.
 async function fetchGlobalFontsManifest() {
-  if (globalFontManifest) {
-    return globalFontManifest;
-  }
-  if (globalFontManifestPromise) {
-    return globalFontManifestPromise;
-  }
-
-  const manifestUrl = buildPublicGlobalFontUrl("fonts.json");
-  globalFontManifestPromise = fetch(manifestUrl, { cache: "no-store" })
-    .then(async (resp) => {
-      if (!resp.ok) {
-        console.warn(
-          `Global fonts manifest not available (${resp.status}). URL: ${manifestUrl}`,
-        );
-        return [];
-      }
-      const data = await resp.json();
-      return Array.isArray(data) ? data : [];
-    })
-    .catch((error) => {
-      console.warn("Failed to fetch global font manifest:", error);
-      return [];
-    })
-    .finally(() => {
-      // placeholder; actual assignment happens after await below
-    });
-
-  const manifest = await globalFontManifestPromise;
-  globalFontManifest = manifest;
-  globalFontManifestPromise = null;
-  return manifest;
+  return GLOBAL_FONTS;
 }
 
 function mapManifestEntryToFont(entry) {
-  if (!entry || !entry.name) {
-    return null;
-  }
-  const fileRef = entry.url || entry.font_url || entry.path || entry.file;
-  if (!fileRef) {
+  const font = normalizeFontRecord(entry, "global");
+  if (!font) {
     console.warn("Skipping global font without file reference", entry);
-    return null;
   }
-  const fontUrl = /^https?:\/\//i.test(fileRef)
-    ? fileRef
-    : buildPublicGlobalFontUrl(fileRef);
-  return {
-    name: entry.name,
-    font_url: fontUrl,
-    weight: entry.weight || "normal",
-    style: entry.style || "normal",
-  };
+  return font;
 }
 
 async function fetchGlobalFontsFromStatic() {
@@ -358,11 +299,10 @@ async function fetchOrgFontsFromApi() {
 
   let fontsUrl = `${BASE_URL}/api/fonts/?organisation_id=${parentOrgID}`;
   if (queryParams.mode === "slideshow-player") {
-    const displayWebsiteId =
-      queryParams.displayWebsiteId ||
-      queryParams.display_website_id ||
-      queryParams.id ||
-      queryParams.dw_id;
+    // Both builders of an /open-screen URL — connect-screen's redirect and the
+    // copyable link in manage-displays — spell this `displayWebsiteId`, and no
+    // other spelling has ever been emitted, so there is nothing to fall back to.
+    const displayWebsiteId = queryParams.displayWebsiteId;
     if (displayWebsiteId) {
       fontsUrl = `${BASE_URL}/api/fonts/?displayWebsiteId=${displayWebsiteId}`;
     } else {
@@ -383,7 +323,7 @@ async function fetchOrgFontsFromApi() {
 
 /**
  * Injects @font-face rules into a global stylesheet for fetched fonts
- * @param {Array} fonts - Array of font objects with name and font_url properties
+ * @param {Array} fonts - Array of normalised font records (see normalizeFontRecord)
  */
 function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
   const fontsToInject = Array.isArray(fonts) ? fonts : [];
@@ -396,32 +336,42 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
   }
 
   // Clear existing rules if any
-  const existingRulesCount = fontStyleSheet.cssRules.length;
   while (fontStyleSheet.cssRules.length > 0) {
     fontStyleSheet.deleteRule(0);
   }
-  if (existingRulesCount > 0) {
-    // intentional
-  }
 
   fontsToInject.forEach((font) => {
-    if (font.name && font.font_url) {
-      const rule = `
-        @font-face {
-          font-family: '${font.name}';
-          font-style: ${font.style || "normal"};
-          font-weight: ${font.weight || "normal"};
-          font-display: swap;
-          src: url('${font.font_url}');
-        }
-      `;
-      try {
-        fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
-      } catch (e) {
-        console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
-      }
-    } else {
+    if (!font.name || !font.font_url) {
       console.warn(`Skipping font with missing name or URL:`, font);
+      return;
+    }
+
+    // No format() hint: organisation fonts may be ttf/otf as well as woff2, and
+    // a wrong hint makes the browser skip the src entirely.
+    //
+    // No font-weight or font-style descriptor, deliberately. Omitting them is
+    // NOT the same as declaring "normal": the browser then derives each range
+    // from the font itself, which leaves a variable font's wght/slnt axes
+    // available to whatever the element asks for. So the editor's bold and
+    // italic (and any future weight picker) get the font's real bold and real
+    // slant instead of synthesised ones. Single-weight and italic-only uploads
+    // are unaffected — they still fall back to synthesised bold/oblique,
+    // exactly as "normal" gave.
+    //
+    // Never pin a weight or style here, and never hardcode a range like
+    // `100 900` either: a range claims every font covers it, which kills bold
+    // entirely for single-weight uploads.
+    const rule = `
+      @font-face {
+        font-family: '${font.name}';
+        font-display: swap;
+        src: url('${font.font_url}');
+      }
+    `;
+    try {
+      fontStyleSheet.insertRule(rule, fontStyleSheet.cssRules.length);
+    } catch (e) {
+      console.error(`Failed to insert @font-face rule for ${font.name}:`, e);
     }
   });
 }
@@ -465,6 +415,53 @@ export function getDefaultFont() {
 
   const defaults = getDefaultFonts();
   return defaults.length > 0 ? defaults[0] : "Arial";
+}
+
+/**
+ * The bundled emoji family, mirroring $font-family-emoji in scss/font-family.scss.
+ * The @font-face rules come from scss/emoji-font.scss, which main.scss loads on
+ * every page.
+ */
+const EMOJI_FONT_FAMILY = "Noto Color Emoji";
+
+/**
+ * Appends the bundled emoji family to a font stack.
+ *
+ * Stylesheets get this from $font-family-base, but a font chosen in the editor
+ * is written as an inline `font-family` on the element, and an inline stack of
+ * one custom family has no emoji coverage — an emoji typed into a textbox or a
+ * table cell then renders as tofu on any device without a system emoji font,
+ * which is the normal state of a bare Ubuntu Server signage box.
+ *
+ * Emoji goes last, after the generic family, for the reason spelled out in
+ * font-family.scss: the browser walks the whole stack, so it is still reached,
+ * and it cannot hijack digits if the text font fails to load.
+ *
+ * @param {string} family Quoted or bare family name chosen for the element.
+ * @returns {string} The same stack with the emoji fallback appended.
+ */
+export function withEmojiFallback(family) {
+  return `${family}, sans-serif, "${EMOJI_FONT_FAMILY}"`;
+}
+
+/**
+ * Inverse of withEmojiFallback: recovers the chosen family from a stack read
+ * back out of the DOM. The editor's font dropdown and the stored element data
+ * hold a bare family NAME, so the fallback this module appends on the way out
+ * has to come off on the way back in — otherwise reopening a slide leaves the
+ * dropdown with no matching option.
+ *
+ * Slides saved before the emoji fallback existed carry a bare name and pass
+ * through untouched.
+ *
+ * @param {string} [family] Inline font-family value, quotes included.
+ * @returns {string} The chosen family name, unquoted.
+ */
+export function stripEmojiFallback(family) {
+  if (typeof family !== "string") {
+    return family;
+  }
+  return family.split(",")[0].replace(/['"]/g, "").trim();
 }
 
 export function getFontDisplayLabel(font) {
@@ -527,6 +524,42 @@ async function verifyFontsActuallyWork() {
   }
 }
 
+const FONT_CHECK_SIZES = ["12px", "16px", "20px"];
+
+function checkOneFontReadiness(fontName) {
+  try {
+    const ready = FONT_CHECK_SIZES.every((size) =>
+      document.fonts.check(`${size} "${fontName}"`),
+    );
+    return { name: fontName, ready };
+  } catch (e) {
+    console.warn(`Error checking font "${fontName}":`, e);
+    return { name: fontName, ready: false, error: e.message };
+  }
+}
+
+function checkAllFontsReadiness(fonts) {
+  const results = [];
+  let allReady = true;
+
+  for (const font of fonts) {
+    if (!font.name) continue;
+    const result = checkOneFontReadiness(font.name);
+    results.push(result);
+    if (!result.ready) allReady = false;
+  }
+
+  return { allReady, results };
+}
+
+function haveResultsChanged(prev, curr) {
+  return prev.length === 0 || JSON.stringify(curr) !== JSON.stringify(prev);
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Wait for fonts to be fully ready for use
  * @param {number} maxWaitMs - Maximum time to wait in milliseconds
@@ -543,47 +576,10 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
   let lastCheckResults = [];
 
   while (Date.now() - startTime < maxWaitMs) {
-    let allReady = true;
-    const currentResults = [];
+    const { allReady, results } = checkAllFontsReadiness(fonts);
 
-    for (const font of fonts) {
-      if (!font.name) continue;
-
-      try {
-        // Use a more specific font check that's more likely to detect loading state changes
-        const testSizes = ["12px", "16px", "20px"];
-        let fontReady = true;
-
-        for (const size of testSizes) {
-          const isReady = document.fonts.check(`${size} "${font.name}"`);
-          if (!isReady) {
-            fontReady = false;
-            break;
-          }
-        }
-
-        currentResults.push({ name: font.name, ready: fontReady });
-
-        if (!fontReady) {
-          allReady = false;
-        }
-      } catch (e) {
-        console.warn(`Error checking font "${font.name}":`, e);
-        currentResults.push({
-          name: font.name,
-          ready: false,
-          error: e.message,
-        });
-        allReady = false;
-      }
-    }
-
-    // Log detailed results on first check or when results change
-    if (
-      lastCheckResults.length === 0 ||
-      JSON.stringify(currentResults) !== JSON.stringify(lastCheckResults)
-    ) {
-      lastCheckResults = currentResults;
+    if (haveResultsChanged(lastCheckResults, results)) {
+      lastCheckResults = results;
     }
 
     if (allReady) {
@@ -599,7 +595,7 @@ export async function waitForFontsReady(maxWaitMs = 3000) {
     }
 
     // Wait before next check
-    await new Promise((resolve) => setTimeout(resolve, checkInterval));
+    await sleepMs(checkInterval);
   }
 
   const waitTime = Date.now() - startTime;
@@ -836,4 +832,21 @@ if (typeof window !== "undefined") {
       });
     });
   };
+}
+
+/**
+ * Find the largest font-size (in px) used in an HTML string.
+ * Falls back to `fallbackSizePx` when no font-size is found.
+ */
+export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
+  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
+  let max = 0;
+  for (const m of matches) {
+    const val = parseFloat(m[1]);
+    if (val > max) max = val;
+  }
+  if (max === 0 && fallbackSizePx > 0) {
+    max = fallbackSizePx;
+  }
+  return max;
 }

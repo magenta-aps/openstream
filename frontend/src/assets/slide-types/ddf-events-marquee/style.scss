@@ -1,7 +1,5 @@
-/* SPDX-FileCopyrightText: 2026 Magenta ApS <https://magenta.dk> */
-/* SPDX-License-Identifier: AGPL-3.0-only */
-
 @use "../../scss/colors" as *;
+@use "../../scss/font-family" as *;
 @use "../../scss/marquee";
 
 /* Root variables for the marquee */
@@ -34,7 +32,7 @@ body {
 }
 
 * {
-  font-family: Figtree, sans-serif;
+  font-family: $font-family-base;
 }
 
 /* === 2. The Fixed-Size Header === */

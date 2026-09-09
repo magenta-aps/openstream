@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="editDisplayModal" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Edit Display"}}
@@ -9,6 +7,12 @@
     {{#*inline "body"}}
         <input type="hidden" id="editDisplayGroupId">
         <input type="hidden" id="editDisplayId">
+        <div class="mb-3">
+            <label class="form-label">{{t "Currently playing"}}</label>
+            <div id="displayPreview" class="rounded shadow-sm"
+                style="position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden;">
+            </div>
+        </div>
         <div class="mb-3">
             {{> base/form/label for="editDisplayName" text="Display Name"}}
             {{> base/form/input type="text" id="editDisplayName"}}
@@ -26,12 +30,12 @@
                 {{> base/form/dropdown-option value="" text="Select aspect ratio" disabled=true selected=true}}
             {{/base/form/dropdown}}
             <div class="form-text text-muted" id="editDisplayAspectRatioNotice" hidden>
-                {% trans "Move the display to Inactive Displays to change the aspect ratio." %}
+                {{t "Move the display to Inactive Displays to change the aspect ratio."}}
             </div>
             {{> base/form/invalid-feedback text="Please select an aspect ratio."}}
         </div>
         <div class="mb-3">
-            <label class="form-label">{% trans "Display URL" %}</label>
+            <label class="form-label">{{t "Display URL"}}</label>
             {{> base/form/copyable-input
                 inputId="editDisplayUrlInput"
                 buttonId="copyUrlBtn"

@@ -1,6 +1,4 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-
-/* SPDX-License-Identifier: AGPL-3.0-only */
+@use "sass:color";
 @use "../../scss/colors" as *;
 @use "../../scss/font-sizes" as *;
 @use "../../scss/font-weights" as *;
@@ -20,16 +18,10 @@
   width: calc(100vw - 18rem);
 }
 
-#aspect-ratio-label {
-  color: #72787b;
-  font-size: 0.75rem;
-}
-
 #sidebar {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  width: 219px !important;
 }
 
 .player-mode {
@@ -41,14 +33,9 @@ body.player-mode {
   overflow: hidden !important;
 }
 
-body.player-mode .left-sidebar,
 body.player-mode #sidebar,
-body.player-mode .top-toolbar,
-body.player-mode .toolbar-container,
 body.player-mode .toolbar-general,
 body.player-mode .top-panel,
-body.player-mode .toolbar-section,
-body.player-mode .sidebar-and-content-container > .left-sidebar,
 body.player-mode .main-content > :not(.slide-canvas),
 body.player-mode .slide-item,
 body.player-mode .content-engine-status-bar,
@@ -62,6 +49,19 @@ body.player-mode .slide-element {
 }
 
 body.player-mode .gradient-border-wrapper {
+  display: none !important;
+}
+
+/* The sidebars live inside .slide-canvas, so the rules above (which only hide
+   .slide-canvas' siblings) leave them in place while playing. Their collapse
+   handles are position: absolute with z-index: 1, so they paint on top of the
+   fullscreen preview even after the panels themselves are squeezed to nothing.
+   Dropping the z-index alone wouldn't help — a positioned element still paints
+   above the non-positioned preview content — so hide the whole editor chrome
+   for the duration of playback. Purely class-driven, so exiting player mode
+   restores whatever collapsed/expanded state the panels had. */
+body.player-mode .right-panels,
+body.player-mode .slide-canvas-body > .publish-sidebar {
   display: none !important;
 }
 
@@ -170,42 +170,6 @@ body.player-mode .persistent-elements-container {
     font-size: 14px;
   }
 
-  &.os-dropdown-alt {
-    width: auto;
-    align-items: center;
-
-    & .arrow-container {
-      display: flex;
-      flex-direction: column;
-
-      padding-top: 0.375rem;
-      padding-bottom: 0.375rem;
-      padding-right: 0.5rem;
-
-      & .arrow {
-        cursor: pointer;
-      }
-    }
-
-    & .os-dropdown-trigger {
-      justify-content: start;
-      padding: 0.375rem 0.5rem;
-
-      &.os-dropdown-trigger-alt {
-        width: 3rem;
-        padding-right: 0;
-      }
-
-      & > span {
-        display: flex;
-      }
-    }
-
-    & .os-dropdown-alt-input {
-      color: $dark-gray;
-    }
-  }
-
   & .os-dropdown-trigger {
     width: 100%;
     display: flex;
@@ -246,24 +210,6 @@ body.player-mode .persistent-elements-container {
   }
 }
 
-.os-dropdown-coherent {
-  display: flex;
-
-  & > :first-child {
-    border-radius: 3.125rem 0 0 3.125rem;
-  }
-
-  & > :not(:first-child):not(:last-child) {
-    border-radius: 0;
-    border-left: none;
-  }
-
-  & > :last-child {
-    border-radius: 0 3.125rem 3.125rem 0;
-    border-left: none;
-  }
-}
-
 /* Status bar styles and layout adjustments */
 .content-engine-status-bar {
   font-feature-settings: "tnum";
@@ -295,13 +241,6 @@ body.player-mode .persistent-elements-container {
   align-items: center;
 }
 
-.status-bar-grid-info {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-right: 1rem;
-}
-
 .status-bar-right {
   display: flex;
   align-items: center;
@@ -309,12 +248,49 @@ body.player-mode .persistent-elements-container {
   justify-content: space-between;
 }
 
-.status-bar-info {
-  display: flex;
+// Smart-guides on/off switch. A labelled toggle switch so the state (and that
+// it's switchable) is obvious. Neutralises Bootstrap's .form-check block layout
+// so the switch, icon and label sit on one flex row inside the status bar.
+.smart-guides-toggle.form-check {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.8125rem;
   font-weight: 500;
-  min-width: 0;
+  color: var(--bs-darker-gray);
+  transition: background 0.15s ease;
+
+  // Nested (higher specificity) so these beat Bootstrap's .form-switch
+  // .form-check-input float / negative-margin layout regardless of CSS order.
+  .form-check-input {
+    float: none;
+    margin: 0;
+    width: 2em;
+    height: 1em;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .smart-guides-toggle-text {
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  // Active state: darker, bolder label (the switch itself turns primary/blue
+  // via Bootstrap's :checked styling).
+  &.is-on {
+    color: var(--bs-darkest-gray);
+    font-weight: 600;
+  }
 }
 
 .snap-controls {
@@ -326,36 +302,32 @@ body.player-mode .persistent-elements-container {
   border-radius: 6px;
 }
 
-.snap-options-container {
+.snap-show-grid-label,
+.snap-margin-enable-label {
   display: flex;
-  align-items: center;
-  column-gap: 0.5rem;
-}
-
-.snap-show-grid-label {
-  display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.35rem;
   cursor: pointer;
   user-select: none;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
-.snap-grid-axis-separator {
-  display: flex;
-  align-items: center;
-  background-color: $white;
-  border-top: 0.5px solid $gray;
-  border-bottom: 0.5px solid $gray;
-  border-right: 0.5px solid $gray;
-  padding: 0 5px;
-  font-size: 12px;
-  color: $darker-gray;
-  user-select: none;
+/* Keep the checkbox at its natural size and let the (often longer, translated)
+   caption wrap to the next line rather than overflow the narrow panel. */
+.snap-show-grid-label > input,
+.snap-margin-enable-label > input {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+}
 
-  &.disabled {
-    background-color: $gray;
-  }
+.snap-show-grid-label > span,
+.snap-margin-enable-label > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.snap-margin-enable-label {
+  margin-bottom: 0.35rem;
 }
 
 .snap-grid-input {
@@ -367,66 +339,29 @@ body.player-mode .persistent-elements-container {
   font-size: 0.75rem;
   text-align: center;
   outline: none;
+  -moz-appearance: textfield;
 
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  -moz-appearance: textfield;
 
   &:disabled {
     background: $gray;
     color: $dark-gray;
   }
-}
 
-.grid-size-badge {
-  font-weight: 600;
-  border-radius: 4px;
-  padding: 0 8px;
-  font-variant-numeric: tabular-nums;
+  &:focus {
+    border-color: $secondary;
+    box-shadow: 0 0 0 2px rgba($secondary, 0.3);
+  }
 }
 
 .main-content {
   padding-bottom: 32px;
 
   /* Account for status bar height */
-}
-
-.saving-icon {
-  animation: spin 0.5s linear;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.hide-scrollbars::-webkit-scrollbar {
-  display: none;
-}
-
-/* Custom bootsstrap class that makes a bootstrap table background color transparent */
-.table-transparent-dark-text {
-  --bs-table-bg: transparent !important;
-  --bs-table-color: $black;
-  --bs-table-striped-color: $black;
-}
-
-.table-transparent-white-text {
-  --bs-table-bg: transparent !important;
-  --bs-table-color: $white;
-  --bs-table-striped-color: $white;
-}
-
-.transparent-table-border {
-  --bs-table-border: transparent;
 }
 
 .overlay {
@@ -460,34 +395,6 @@ body {
   visibility: visible;
 }
 
-.top-toolbar {
-  background: $lightest-gray;
-  border-bottom: 1px solid $light-gray;
-  padding: 4px 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 48px;
-}
-
-.toolbar-section {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-}
-
-/* Sidebar pin icon styling */
-.pin-icon {
-  font-size: 18px;
-
-  /* slightly larger than normal material icon */
-  line-height: 1;
-  vertical-align: middle;
-  color: var(--bs-secondary, #6c757d);
-}
-
 .list-group-item .rank-badge {
   display: inline-block;
   min-width: 1.6rem;
@@ -498,23 +405,8 @@ body {
   border-radius: 0.375rem !important;
 }
 
-.list-group-item .pin-indicator,
-.list-group-item .pin-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.list-group-item .pin-indicator .material-symbols-outlined {
-  font-size: 18px;
-}
-
 .general-settings {
   background-color: $secondary-accent-light;
-}
-
-.add-element-buttons {
-  background-color: $lighter-gray;
 }
 
 .top-options-container {
@@ -523,128 +415,11 @@ body {
   align-items: center;
 }
 
-.top-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 10px 0;
-  color: $black;
-}
-
 .img-container {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.add-icon {
-  font-size: 16px;
-  position: absolute;
-  top: -17px;
-  padding: 0 !important;
-  border-color: rgba($darker-gray, 0.45) !important;
-  left: 37px;
-}
-
-.video-icon {
-  position: relative;
-  right: -10px;
-}
-
-/* Element indicators (top-right icons on slide elements) */
-.element-indicators-wrapper {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  z-index: 1015;
-  pointer-events: none;
-
-  /* don't block interactions */
-}
-
-.element-indicators-wrapper div {
-  box-shadow: none !important;
-}
-
-.element-indicator,
-.persistent-indicator,
-.lock-indicator,
-.blocked-indicator,
-.force-settings-indicator,
-.always-on-top-indicator {
-  /* shared indicator appearance */
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  font-size: 22px;
-  color: $white;
-  background: rgb(0 0 0 / 60%);
-  border: 3px solid $white;
-  pointer-events: none;
-}
-
-/* Per-indicator color / minor variants */
-.lock-indicator {
-  background: #dc3545;
-}
-
-.persistent-indicator {
-  background: #000;
-}
-
-.element-indicators-wrapper .blocked-indicator {
-  background: rgb(0 0 0 / 80%);
-  z-index: 1016;
-
-  /* sits above other indicators */
-}
-
-/* When using the new wrapper, existing indicator classes may have absolute positioning.
-   Ensure they behave as normal flex items when inside the wrapper. */
-.element-indicators-wrapper .lock-indicator,
-.element-indicators-wrapper .blocked-indicator,
-.element-indicators-wrapper .force-settings-indicator,
-.element-indicators-wrapper .always-on-top-indicator,
-.element-indicators-wrapper .persistent-indicator {
-  position: static !important;
-  top: auto !important;
-  right: auto !important;
-  z-index: auto !important;
-  border-radius: 8px !important;
-}
-
-/* Add Elements Section */
-.add-elements {
-  flex-grow: 1;
-  justify-content: flex-end;
-  padding-right: 8px;
-}
-
-.toolbar-btn {
-  padding: 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  width: 32px;
-}
-
-.toolbar-btn i.material-symbols-outlined {
-  font-size: 20px;
-  color: $darkest-gray;
 }
 
 .toolbar-general.disabled {
@@ -755,43 +530,12 @@ body {
   visibility: hidden;
 }
 
-/* New CSS for the media change button (used by images, videos, and embedded websites) */
-.media-change-btn {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 101;
-
-  /* make sure it sits on top of the element */
-  background-color: rgba($black, 0.5);
-  color: $white;
-  border: none;
-  padding: 4px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-  display: none;
-
-  /* hidden by default */
-}
-
 .slide-details {
   width: 100%;
   flex-wrap: wrap;
 }
 
 /* ---------------- Global Layout ---------------- */
-.container-flex {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-
-.left-sidebar {
-  /* Overflow over the status bar with force */
-  height: calc(100% + 32px);
-  display: flex;
-  flex-direction: column;
-}
 
 * {
   box-sizing: border-box;
@@ -799,20 +543,6 @@ body {
 
 span {
   vertical-align: middle;
-}
-
-#js-editor #css-editor #html-editor {
-  min-width: 200px;
-}
-
-.monaco-editor-container {
-  font-family: monospace;
-}
-
-.demo-options h5 {
-  margin: 0;
-  position: relative;
-  top: -15px;
 }
 
 .slide-item {
@@ -873,8 +603,6 @@ span {
 }
 
 /* Ensure flex children can shrink properly */
-.container-flex,
-.container-flex > .main-content,
 .slide-canvas {
   min-height: 0;
 }
@@ -884,6 +612,11 @@ span {
   background-color: $light-gray !important;
   border-bottom: 1px solid $dark-gray;
   box-sizing: border-box;
+
+  /* Query container so the add-element controls can react to the top menu's own
+     width (which shrinks as the side panels open), not the viewport. */
+  container-type: inline-size;
+  container-name: top-menu;
 }
 
 .top-panel-options {
@@ -892,17 +625,37 @@ span {
   overflow: auto hidden;
 }
 
-.top-option {
-  cursor: pointer;
-  text-align: center;
+/* Compact the top bar's add-element controls when the top menu itself gets
+   narrower than 800px (e.g. when side panels open): hide the quick-add shortcuts
+   and relabel "More elements" to the shorter "Add Element". */
+.add-element-label-compact {
+  display: none;
+}
+
+@container top-menu (max-width: 800px) {
+  #quick-add-textbox,
+  #quick-add-image,
+  #quick-add-video,
+  #quick-add-integration {
+    display: none !important;
+  }
+
+  #add-element-btn .add-element-label-full {
+    display: none;
+  }
+
+  #add-element-btn .add-element-label-compact {
+    display: inline;
+  }
 }
 
 .slide-right-sidebar.collapsed {
   width: 2rem !important;
-}
-
-.slide-right-sidebar .sidebar-section {
-  transition: opacity 120ms ease;
+  /* The expanded panel scrolls vertically (overflow: hidden auto !important).
+     In the 2rem collapsed rail that scrollbar gutter eats horizontal space and
+     forces the still-laid-out (visibility: hidden) content to overflow
+     sideways, which looks broken in Chromium. Suppress it while collapsed. */
+  overflow: hidden !important;
 }
 
 .slide-right-sidebar.collapsed .sidebar-section {
@@ -912,9 +665,16 @@ span {
 .sidebar-collapse-btn {
   position: absolute;
   right: 0;
+  top: 0;
   width: 2rem;
   background-color: transparent !important;
   border: none;
+
+  // .slide-right-sidebar is its own stacking context (position: relative), so
+  // this only has to beat siblings within one sidebar. Without it, this button
+  // and any z-index:auto positioned content inside .sidebar-section paint in
+  // DOM order — a tie that can silently flip which one ends up on top.
+  z-index: 1;
 }
 
 .sidebar-collapse-btn .collapse-icon {
@@ -923,24 +683,22 @@ span {
   margin-top: 0.5rem;
 }
 
-.top-option-utils {
-  cursor: pointer;
-  width: 120px;
-  height: 90%;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+// Right-docked sidebars: the chevron points right while expanded ("collapse
+// this way") and left once collapsed ("expand this way"). Left-docked panels
+// (the publish sidebar) collapse toward the left, so their chevron starts
+// pointing the opposite way and flips back when collapsed.
+.slide-right-sidebar.collapsed .sidebar-collapse-btn .collapse-icon {
+  transform: rotate(180deg);
 }
 
-.top-option-utils button {
-  width: 70%;
-  margin: auto;
+.slide-right-sidebar.left-docked .sidebar-collapse-btn .collapse-icon {
+  transform: rotate(180deg);
 }
 
-.top-option:hover {
-  scale: 1.02;
-  background-color: rgba($neutral-blue-light, 0.09);
+.slide-right-sidebar.left-docked.collapsed
+  .sidebar-collapse-btn
+  .collapse-icon {
+  transform: rotate(0deg);
 }
 
 .slide-name {
@@ -954,68 +712,12 @@ span {
   color: #1a1a1a;
 }
 
-.top-option .img-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-#unifiedTemplatePreviewModal .modal-dialog {
-  max-width: none;
-}
-
-/* Icon styling */
-.top-option .img-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-sizing: border-box;
-}
-
-.link-change-btn {
-  left: auto;
-  right: 0;
-}
-
-/* Vertical divider */
-.divider-vertical {
-  width: 1px;
-  height: 100%;
-  background-color: $gray;
-  margin: 0 4px;
-}
-
-/* Selected Element Toolbar */
-#selected-element-toolbar {
-  background-color: $light-gray;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
 .element-type-toolbar {
   height: auto;
 }
 
-.element-type-toolbar span {
+.element-type-toolbar:not(.html-element-toolbar) span {
   vertical-align: center;
-}
-
-.toolbar-container {
-  width: 100%;
-  height: 100%;
-  background-color: $light-gray !important;
-  margin: auto;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-#toolbar-general-container {
-  background-color: $lighter-gray;
-  height: 45px;
-  overflow-x: auto;
-  overflow-y: hidden !important;
 }
 
 .toolbar-general {
@@ -1035,23 +737,9 @@ span {
   cursor: pointer;
 }
 
-#muteLabel {
-  display: none;
-  font-size: 0.9em;
-  margin-left: 10px;
-  user-select: none;
-}
-
 .ProseMirror-focused {
   cursor: text;
   outline: none;
-}
-
-.selected-element-options {
-  height: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 
 .tiptap-toolbar button {
@@ -1078,10 +766,6 @@ span {
   flex-shrink: 0;
   padding-left: 0 !important;
   padding-right: 0 !important;
-}
-
-#selected-element-toolbar {
-  overflow: auto hidden;
 }
 
 /* ---------------- Slide Preview Area ---------------- */
@@ -1123,8 +807,317 @@ span {
   background: $lighter-gray;
   border-left: 1px solid $dark-gray;
   box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
 
-  /* place to the right inside .slide-canvas flex layout */
+  /* Scroll vertically only; the content-engine layout must not overflow. */
+  overflow: hidden auto !important;
+}
+
+/* Publish & versions panel width. Needs !important and extra specificity to
+   beat `.slide-right-sidebar:not(.element-edit-sidebar) { width: 11rem
+   !important }` (in _slide-elements-sidebar.scss). Scoped to :not(.collapsed)
+   so the collapsed rail rule (2rem !important) still wins when collapsed. */
+.slide-right-sidebar.publish-sidebar:not(.collapsed) {
+  width: unset !important;
+  max-width: 19rem !important;
+}
+
+/* The publish & versions panel is docked on the left (next to the slides
+   panel), so its divider belongs on the right edge against the preview. */
+.slide-right-sidebar.publish-sidebar.left-docked {
+  border-left: none;
+  border-right: 1px solid $dark-gray;
+}
+
+/* Slide Settings panel: a touch wider so the snap controls fit comfortably. */
+.slide-right-sidebar.slide-settings-sidebar:not(.collapsed) {
+  width: 13rem !important;
+}
+
+/* Stack the snap & grid controls vertically inside the narrow panel instead of
+   the single horizontal row used in the status bar. */
+.slide-settings-sidebar .snap-controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  background: transparent;
+}
+
+/* Snap mode radios: Free / Pixel Snap / Grid, each on its own line. */
+.snap-mode-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.snap-mode-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Contextual amount controls below the radios (pixel step or grid divisions). */
+.snap-dropdown-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.snap-amount-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Grid divisions: each axis (columns / rows) on its own titled line. */
+.snap-grid-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.snap-grid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  /* When a long label + control can't share a line, let the control drop to the
+     next line instead of overflowing the narrow panel. */
+  flex-wrap: wrap;
+}
+
+.snap-grid-row-label {
+  font-size: 0.75rem;
+  color: $darkest-gray;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Select rows (background fit / repeat / position, grid-line colour) stack the
+   dropdown on its own line beneath the label. This gives the <select> the full
+   panel width — so its option text is shown in full rather than clipped — and
+   lets long translated labels wrap freely above it. */
+.snap-grid-row-select {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.snap-grid-row-select .snap-grid-row-label {
+  flex: 0 0 auto;
+}
+
+.snap-grid-row .snap-grid-input {
+  border-radius: 4px;
+  border: 0.5px solid $gray;
+}
+
+/* Numeric snap inputs stay at their compact fixed width; the label absorbs the
+   slack and wraps, so the input never gets squeezed. */
+.snap-grid-row:not(.snap-grid-row-select) .snap-grid-input {
+  flex: 0 0 auto;
+}
+
+/* Slide margin inputs (Top / Right / Bottom / Left) in the Slide Settings panel. */
+.slide-margin-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Slide background controls (colour + image) at the top of the Slide Settings panel. */
+.slide-bg-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Colour swatch button — a previewing square that opens the colour palette. */
+.slide-bg-color-swatch {
+  width: 2.25rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0.5px solid $gray;
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: transparent;
+}
+
+/* Checkerboard hint shown when the slide has no (transparent) background colour. */
+.slide-bg-color-swatch.is-transparent {
+  background-image:
+    linear-gradient(45deg, #ccc 25%, transparent 25%),
+    linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%),
+    linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 10px 10px;
+  background-position:
+    0 0,
+    0 5px,
+    5px -5px,
+    -5px 0;
+}
+
+.slide-bg-image-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+/* Thumbnail of the chosen background image. */
+.slide-bg-image-preview {
+  width: 100%;
+  height: 4.5rem;
+  border: 0.5px solid $gray;
+  border-radius: 4px;
+  background-color: $light-gray;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Background & grid-line dropdowns fill their row, overriding the narrow 2rem
+   width meant for the numeric snap inputs (which .snap-grid-input also sets).
+   Without this the selected option is clipped to a couple of characters. */
+select.slide-bg-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 0.5px solid $gray;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+/* Each top-level group in the Slide Settings panel is a titled section with a
+   separator between it and the next, so the panel reads as distinct blocks
+   rather than one long list. The last section drops its trailing separator. */
+.slide-settings-section {
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 0.5px solid $gray;
+}
+
+.slide-settings-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.slide-settings-section-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: $darkest-gray;
+  overflow-wrap: break-word;
+}
+
+/* Grid display section: "Show grid" toggle + grid-line colour, stacked. */
+.slide-grid-display-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Template-authoring lock controls in the Slide Settings panel (shown only in
+   template_editor / suborg_templates modes). A small "lock this setting" row. */
+.slide-setting-lock-toggle,
+.slide-setting-lock-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: $darkest-gray;
+  cursor: pointer;
+  user-select: none;
+  overflow-wrap: break-word;
+}
+
+.slide-setting-lock-toggle .small-icon,
+.slide-setting-lock-heading .small-icon {
+  font-size: 1rem;
+  color: $darkest-gray;
+}
+
+.slide-setting-lock-heading {
+  cursor: default;
+  font-weight: 600;
+}
+
+/* "Allowed movement modes" checkbox group. */
+.slide-allowed-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.slide-allowed-mode-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  padding-left: 0.25rem;
+  overflow-wrap: break-word;
+}
+
+/* Amount controls frozen by a template lock: greyed and non-interactive. */
+.snap-dropdown-container.locked-by-template {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Collapsible "Template locks" section (authoring modes only). */
+.slide-locks-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.slide-locks-summary::-webkit-details-marker {
+  display: none;
+}
+
+.slide-locks-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.slide-locks-section[open] .slide-locks-chevron {
+  transform: rotate(180deg);
+}
+
+.slide-locks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.slide-locks-group-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: $darkest-gray;
+  margin-top: 0.35rem;
+}
+
+.slide-settings-sidebar .snap-show-grid-label {
+  justify-content: flex-start;
+  gap: 0.4rem;
 }
 
 /* Slide elements list inside the right sidebar */
@@ -1144,13 +1137,6 @@ span {
 #slide-elements-list {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-.element-indicators-wrapper i {
-  color: inherit;
-  background: inherit;
-  padding: inherit;
-  border-bottom-width: inherit;
 }
 
 #slide-elements-list .list-group-item {
@@ -1304,20 +1290,6 @@ span {
   }
 }
 
-/* Settings button in sidebar */
-.element-settings-btn {
-  color: $darker-gray;
-  text-decoration: none;
-
-  &:hover {
-    color: $secondary;
-  }
-
-  .material-symbols-outlined {
-    font-size: 18px;
-  }
-}
-
 /* Visibility toggle button in sidebar */
 .visibility-toggle-btn {
   color: $darker-gray;
@@ -1348,62 +1320,8 @@ span {
     background: rgba($warning, 0.1);
 
     &:hover {
-      color: darken($warning, 10%);
+      color: color.adjust($warning, $lightness: -10%);
       background: rgba($warning, 0.2);
-    }
-  }
-}
-
-/* Settings popover */
-.element-settings-popover {
-  position: fixed;
-  z-index: 100000;
-  width: 300px;
-  background: $white;
-  border: 1px solid $light-gray;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba($black, 0.15);
-  display: none;
-
-  .popover-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid $light-gray;
-
-    strong {
-      font-size: 0.9rem;
-      color: $darkest-gray;
-    }
-
-    .popover-close-btn {
-      color: $darker-gray;
-      text-decoration: none;
-
-      &:hover {
-        color: $darkest-gray;
-      }
-
-      .material-symbols-outlined {
-        font-size: 20px;
-      }
-    }
-  }
-
-  .popover-body {
-    padding: 12px 16px;
-  }
-
-  .setting-item {
-    .form-check-label {
-      font-size: 0.875rem;
-      cursor: pointer;
-      margin-bottom: 2px;
-    }
-
-    .text-muted {
-      line-height: 1.3;
     }
   }
 }
@@ -1439,16 +1357,34 @@ span {
   }
 }
 
-/* Ensure slide-canvas lays out preview and right sidebar side-by-side */
+/* The slide-canvas stacks three full-width rows: the top bar, the body row
+   (left sidebar + preview + right panels), and the status bar. */
 .slide-canvas {
-  flex-direction: row;
-
-  /* override earlier column so children are horizontal */
+  flex-direction: column;
   align-items: stretch;
 }
 
+/* Top bar: full width above the panels, keeping its natural (content) height. */
+.slide-canvas > .top-panel {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* Body row: lays out the left sidebar, preview column and right panels
+   side-by-side, filling the space between the top bar and the status bar. */
+.slide-canvas-body {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 /* Reserve space for the right sidebar so preview-container doesn't overlap */
-.slide-canvas > .preview-container {
+.slide-canvas-body > .preview-container {
   /* Take remaining space left of the sidebar */
   width: calc(100% - 10rem);
   min-width: 0;
@@ -1460,9 +1396,36 @@ span {
 .preview-column {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
+  /* Grow to fill the space left of the panels, and shrink first (high shrink
+     factor) so the right-panels group keeps its natural width until the
+     preview hits its floor below. */
+  flex: 1 1000 auto;
+  /* Never let the right panels push the preview narrower than this — they cap
+     their own width and scroll instead (see .right-panels). */
+  min-width: 500px;
   min-height: 0;
+}
+
+/* All right-side panels share one container that sits to the right of the
+   preview column. It holds the panels side by side and takes their natural
+   combined width. It won't grow past that, and once the preview column reaches
+   its 700px min-width it stops getting wider and scrolls its panels
+   horizontally instead of squeezing the preview further. */
+.right-panels {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  height: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Panels keep their own widths inside the scroll container rather than being
+   compressed, so the container scrolls horizontally once it is capped. */
+.right-panels > .slide-right-sidebar {
+  flex: 0 0 auto;
 }
 
 /* preview-container fills all remaining space after top-menu and status bar */
@@ -1524,23 +1487,6 @@ span {
 
 .preview-container.zoom-mode::-webkit-scrollbar-corner {
   background: $secondary-accent-hover;
-}
-
-/* Ensure the slide sidebar is never affected by zoom transformations */
-.slide-right-sidebar {
-  transform: none !important;
-  scale: none !important;
-  zoom: 1 !important;
-  position: relative;
-
-  /* Ensure sidebar maintains its fixed width */
-  flex-shrink: 0;
-}
-
-/* Ensure sidebar children are also protected from zoom effects */
-.slide-right-sidebar * {
-  transform: none !important;
-  scale: none !important;
 }
 
 /* Ensure preview-column layout doesn't interfere with sidebar positioning */
@@ -1617,11 +1563,125 @@ span {
   overflow: visible;
 }
 
-.grid-container.show-grid {
+/* The grid overlay (lines + usable-area boundary) is drawn on top of the slide
+   elements, not behind them, so it stays visible regardless of element fills.
+   Both live on pointer-events:none pseudo-elements at a z-index above the
+   elements (small, incremental z-indexes) but below the editor's interaction UI
+   (selection handles / alignment guides), so dragging and selecting still work. */
+$grid-overlay-z: 900;
+
+.grid-container.show-grid.snap-active {
+  /* Counter the preview zoom so grid lines keep a constant ~2px on-screen width
+     and don't thin out / disappear when the slide is scaled down. */
+  --grid-line-w: max(1px, calc(2px / var(--ce-preview-scale, 1)));
+  /* Grid line colour — dark by default; the .grid-light modifier switches it to
+     white for use over dark slide backgrounds. The overlay ::before inherits
+     these custom properties from the container. */
+  --grid-line-color: #{rgba($black, 0.4)};
+}
+
+/* Grid lines only render while snapping is active (Pixel Snap / Grid). The
+   solid lines mark each column/row start; the lighter lines mark each cell end,
+   so the cell spacing (gutter) is visible as the gap between a cell-end line and
+   the next column/row-start line. */
+.grid-container.show-grid.snap-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: $grid-overlay-z;
   background-image:
-    linear-gradient(to right, rgba($black, 0.4) 2px, transparent 2px),
-    linear-gradient(to bottom, rgba($black, 0.4) 2px, transparent 2px);
-  background-size: var(--snap-step-x, 20px) var(--snap-step-y, 20px);
+    linear-gradient(
+      to right,
+      var(--grid-line-color) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
+    linear-gradient(
+      to right,
+      transparent var(--grid-cell-x, 0px),
+      var(--grid-line-color) var(--grid-cell-x, 0px),
+      var(--grid-line-color) calc(var(--grid-cell-x, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-x, 0px) + var(--grid-line-w))
+    ),
+    linear-gradient(
+      to bottom,
+      var(--grid-line-color) var(--grid-line-w),
+      transparent var(--grid-line-w)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent var(--grid-cell-y, 0px),
+      var(--grid-line-color) var(--grid-cell-y, 0px),
+      var(--grid-line-color) calc(var(--grid-cell-y, 0px) + var(--grid-line-w)),
+      transparent calc(var(--grid-cell-y, 0px) + var(--grid-line-w))
+    );
+  background-size:
+    var(--snap-step-x, 20px) 100%,
+    var(--snap-step-x, 20px) 100%,
+    100% var(--snap-step-y, 20px),
+    100% var(--snap-step-y, 20px);
+
+  /* Align the grid to the margin-inset origin so it lines up with the usable
+     area when a slide margin is set. */
+  background-position: var(--snap-origin-x, 0px) var(--snap-origin-y, 0px);
+}
+
+/* White grid lines for use over dark slide backgrounds. */
+.grid-container.show-grid.grid-light {
+  --grid-line-color: #{rgba($white, 0.7)};
+}
+
+/* Dashed boundary marking the usable (margin-inset) area; shown with the grid
+   toggle so Free mode can display just the margins. Sits in the same on-top
+   overlay layer as the grid lines. */
+.grid-container.show-grid.has-slide-margin::after {
+  content: "";
+  position: absolute;
+  top: var(--slide-margin-top, 0px);
+  right: var(--slide-margin-right, 0px);
+  bottom: var(--slide-margin-bottom, 0px);
+  left: var(--slide-margin-left, 0px);
+  border: 2px dashed rgba($neutral-blue, 0.6);
+  pointer-events: none;
+  z-index: $grid-overlay-z;
+}
+
+/* Smart alignment guides: thin overlay lines drawn while dragging an element
+   when its edges/centre line up with another element or the slide. */
+.alignment-guides-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.alignment-guide {
+  position: absolute;
+  background: #ff3b5c;
+  pointer-events: none;
+}
+
+.alignment-guide--v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--h {
+  transform: translateY(-50%);
+}
+
+/* Equal-spacing markers: shown when an element is evenly spaced between its two
+   boundaries (other elements and/or the slide walls). A measurement segment per
+   gap, centred on the element, with a small perpendicular tick at each end. */
+.alignment-guide--space-h {
+  transform: translateY(-50%);
+}
+
+.alignment-guide--space-v {
+  transform: translateX(-50%);
+}
+
+.alignment-guide--space-cap {
+  transform: translate(-50%, -50%);
 }
 
 /* Slide-element styling */
@@ -1636,8 +1696,8 @@ span {
 
 .resize-handle {
   display: none;
-  width: 23px;
-  height: 23px;
+  width: 15px;
+  height: 15px;
   background: $white;
   border: 2px solid $neutral-blue;
   position: absolute;
@@ -1646,12 +1706,17 @@ span {
   box-shadow: 0 0 3px rgba($black, 0.35);
   z-index: 9999;
   border-radius: 50%;
+  /* The JS positions left/top at the handle's anchor point (corner / edge
+     midpoint); translate(-50%, -50%) centres the handle on it at any size, and
+     the counter-scale keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator {
   display: none;
-  width: 50px;
-  height: 50px;
+  width: 25px;
+  height: 25px;
   background: $white;
   border: 2px dashed $neutral-blue;
   position: absolute;
@@ -1663,11 +1728,15 @@ span {
   z-index: 10000;
   align-items: center;
   justify-content: center;
-  transform: translateX(-9px);
+  /* The JS positions left/top at the element centre; translate(-50%, -50%)
+     centres the indicator on that point at any size, and the counter-scale
+     keeps it a constant on-screen size at any zoom. */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--ce-preview-scale, 1)));
+  transform-origin: center center;
 }
 
 .drag-indicator .material-symbols-outlined {
-  font-size: 40px;
+  font-size: 20px;
   line-height: 1;
 }
 
@@ -1704,8 +1773,25 @@ span {
 
 /* iFrame / embed websites optimization */
 .slide-element.iframe,
+.slide-element.iframe-embed,
 .slide-element.embed-website {
   will-change: width, height;
+}
+
+/* Empty state for an iframe element that has no URL yet */
+.iframe-embed-placeholder {
+  gap: 0.5rem;
+  border: 2px dashed rgba($black, 0.25);
+  background-color: rgba($black, 0.03);
+  color: rgba($black, 0.55);
+
+  .material-symbols-outlined {
+    font-size: 4rem;
+  }
+
+  .iframe-embed-placeholder-text {
+    font-size: 1.5rem;
+  }
 }
 
 /* Custom color palette popup */
@@ -1763,17 +1849,6 @@ span {
     opacity: 1;
     transform: translateX(0);
   }
-}
-
-.color-palette-popover {
-  /* Bootstrap popover border-radius */
-  width: 250px;
-
-  /* Set a fixed width or max-width */
-  max-height: 300px;
-
-  /* Allow scrolling */
-  overflow: hidden auto;
 }
 
 #fileTypeName {
@@ -1835,66 +1910,6 @@ span {
   color: $darker-gray;
 }
 
-/* Custom border popover styles */
-.border-popover {
-  position: absolute;
-  border: 1px solid $gray;
-  background: $white;
-  padding: 10px;
-  z-index: 10000;
-  box-shadow: 0 2px 6px rgba($black, 0.2);
-  border-radius: 4px;
-  width: 220px;
-}
-
-.border-popover .color-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 30px);
-  gap: 5px;
-  margin-bottom: 10px;
-}
-
-.border-popover .color-grid div {
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-  border: 1px solid $gray;
-}
-
-.border-popover .thickness-input {
-  margin-bottom: 10px;
-}
-
-.border-popover button {
-  margin-right: 5px;
-  margin-top: 5px;
-}
-
-/* Table popover styles */
-.table-popover {
-  background-color: $white;
-  border: 1px solid rgba($black, 0.175);
-  border-radius: 0.375rem;
-  box-shadow: 0 0.5rem 1rem rgba($black, 0.15);
-  font-size: 0.875rem;
-}
-
-.table-popover h6 {
-  margin: 0;
-  font-weight: 600;
-  color: $black;
-}
-
-.table-popover .form-label {
-  margin-bottom: 0.25rem;
-  color: $darkest-gray;
-}
-
-.table-popover .form-control,
-.table-popover .form-select {
-  font-size: 0.875rem;
-}
-
 .form-select {
   min-width: 4rem;
   text-overflow: ellipsis;
@@ -1902,17 +1917,6 @@ span {
 
 .tiptap-font-family-select {
   min-width: 6rem;
-}
-
-.table-popover .form-check-label {
-  font-size: 0.875rem;
-  color: $darkest-gray;
-}
-
-.table-popover .form-control-color {
-  width: 100%;
-  height: 40px;
-  padding: 0.25rem;
 }
 
 /* Hide scrollbars for all elements inside a slide */
@@ -2031,35 +2035,9 @@ span {
   opacity: 0.7;
 }
 
-.image-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .image-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
-}
-
-.video-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
 }
 
 .video-toolbar label {
@@ -2067,45 +2045,14 @@ span {
   margin-bottom: 0;
 }
 
-.website-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .website-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
 }
 
-.shape-element-toolbar .btn-group-toggle .btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0.25rem 0.5rem;
-  line-height: 1;
-  height: auto;
-  min-height: 1.5rem;
-}
-
 .shape-element-toolbar label {
   font-weight: 400;
   margin-bottom: 0;
-}
-
-.toolbar-container {
-  background-color: $lighter-gray;
-  height: 45px !important;
 }
 
 .resolution-option.active {
@@ -2277,10 +2224,6 @@ span {
   text-transform: none;
 }
 
-.element-toolbar-name {
-  height: 100%;
-}
-
 #unifiedTemplatePreview {
   flex: 1;
   height: 100%;
@@ -2288,29 +2231,6 @@ span {
 
 #templateSlideSection {
   display: block;
-}
-
-#elementLinkDropdown {
-  max-width: 200px;
-}
-
-.template-preview-wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#img-align-left-btn,
-#video-align-left-btn {
-  transform: rotate(270deg);
-}
-
-#img-align-right-btn,
-#video-align-right-btn {
-  transform: rotate(90deg);
 }
 
 #template-list-table {
@@ -2429,35 +2349,9 @@ span {
   box-shadow: 0 1px 3px rgba($black, 0.1);
 }
 
-#imageGrid .image-box .checkerboard-bg {
-  flex-grow: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.checkerboard-bg img,
-.checkerboard-bg video {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-#slide-background-options,
-#undo-redo-text,
-#last-changed-text,
-.content-engine-info-text,
-#slideshow-mode-text {
+#slide-background-options {
   color: $darker-gray;
   font-size: 0.75rem;
-}
-
-#slideshow-mode-text {
-  display: none;
 }
 
 #addSlideBtn span {
@@ -2467,13 +2361,27 @@ span {
 .toolbar-general button,
 .toolbar-general span,
 .toolbar-general div,
-.element-type-toolbar span,
+.element-type-toolbar:not(.html-element-toolbar) span,
 .autosave-info {
   white-space: nowrap !important;
 }
 
-#aspect-ratio-label {
-  display: none;
+/* The CodeMirror editor is a contenteditable: if any app rule collapses
+   whitespace inside its token <span>s, the browser silently substitutes
+   U+00A0 for typed spaces and CodeMirror reads them back into the document,
+   corrupting the saved HTML. Pin pre-wrap so it can never inherit ours. */
+#htmlElementCode .cm-content,
+#htmlElementCode .cm-line,
+#htmlElementCode .cm-line span {
+  white-space: pre-wrap !important;
+}
+
+.autosave-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 #slideshow-name {
@@ -2488,10 +2396,6 @@ span {
 
 #add-elements-container i {
   color: $secondary;
-}
-
-#change-slideshow-btn {
-  font-weight: $font-weight-bold;
 }
 
 /* Ensure all tables in the content engine have zero margin to override Bootstrap's default */
@@ -2537,17 +2441,6 @@ span {
   box-shadow: 0 0 0 0.2rem rgba($secondary, 0.35) !important;
 }
 
-/* Lock indicator: position + any small overrides (shared appearance in base class) */
-.lock-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  border-radius: 50%;
-
-  /* keep circular lock for better affordance */
-}
-
 /* Locked element visual styling */
 .slide-element.is-locked:hover {
   opacity: 0.8;
@@ -2558,117 +2451,13 @@ span {
   display: none !important;
 }
 
-/* Placeholder element styling for better visual separation */
-.slide-element.placeholder-element {
-  /* Add a subtle inset margin to create visual separation between adjacent placeholders */
-  box-sizing: border-box;
-}
-
-/* Blocked selection indicator (when element disallows user interactions) */
-.blocked-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  background: #6c757d;
-
-  /* match neutral gray used in JS */
-  box-shadow: 0 3px 8px rgb(0 0 0 / 50%);
-}
-
-/* If the element is also persistent, move the blocked indicator left so it doesn't overlap the pin */
-.slide-element.is-persistent .blocked-indicator {
-  right: 56px;
-}
-
 /* Slightly dim blocked elements on hover to hint non-interactivity */
 .slide-element.is-selection-blocked:hover {
   opacity: 0.9;
 }
 
-/* Indicator for elements whose settings are forced in templates (non-changeable by template users) */
-.force-settings-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  font-size: 20px;
-  background: $secondary;
-
-  /* use secondary theme color */
-}
-
-/* When element is persistent, offset the force-settings indicator to avoid overlap */
-.slide-element.is-persistent .force-settings-indicator {
-  right: 56px;
-}
-
-/* If element is locked too, move further left */
-.slide-element.is-locked .force-settings-indicator {
-  right: 104px;
-}
-
-/* Always-on-top indicator (shows that element is top-most) */
-.always-on-top-indicator {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1000;
-  font-size: 20px;
-  background: $neutral-blue;
-
-  /* choose a distinct but consistent color */
-}
-
-/* Offsetting handled in JS to prevent complicated combinatorial CSS rules */
-
-.slide-element.placeholder-element > div {
-  /* The inner wrapper already has margin: 4px from JS,
-     but we'll add some additional styling for better visual separation */
-  position: relative;
-  transition: all 0.2s ease;
-}
-
-.slide-element.placeholder-element:hover > div {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba($black, 0.15);
-  border-color: $neutral-blue;
-  background-color: $lightest-gray;
-}
-
-/* When placeholder is selected, make it more prominent */
-.slide-element.placeholder-element.selected > div {
-  border-color: $neutral-blue;
-  background-color: $lightest-gray;
-  box-shadow: 0 0 0 3px rgba($neutral-blue, 0.25);
-}
-
-/* Ensure placeholders maintain visual separation even when grid cells are adjacent */
-.grid-container
-  .slide-element.placeholder-element
-  + .slide-element.placeholder-element {
-  /* Add extra visual separation for adjacent placeholders */
-  position: relative;
-}
-
-/* Add subtle animation to placeholder elements */
-.slide-element.placeholder-element > div {
-  animation: placeholder-pulse 3s ease-in-out infinite;
-}
-
 .slide-element.placeholder {
   background-color: transparent !important;
-}
-
-@keyframes placeholder-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.85;
-  }
 }
 
 /* Search Input */
@@ -2765,10 +2554,6 @@ span {
   overflow: auto;
 }
 
-.slide-right-sidebar {
-  overflow: hidden auto !important;
-}
-
 /* Ensure flex containers don't cause overflow */
 .d-flex.h-100 {
   overflow: hidden;
@@ -2777,12 +2562,6 @@ span {
 #right-content-container {
   display: flex;
   flex-direction: column;
-}
-
-.mask-toolbar-summary {
-  min-width: 8rem;
-  display: inline-flex;
-  align-items: center;
 }
 
 .mask-element {
@@ -2835,137 +2614,6 @@ span {
   margin-top: 1.5rem;
   margin-bottom: 1.5rem;
 }
-.template-filter-panel {
-  margin-top: 1rem;
-  font-size: 0.9rem;
-}
-
-.template-filter-panel__wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0 1rem 1rem;
-}
-
-.template-filter-panel__row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.template-filter-panel__sort {
-  min-width: 10.5rem;
-}
-
-.template-filter-panel__clear {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.5rem;
-  font-size: 0.75rem;
-  color: $dark-gray;
-}
-
-#templateFilterPanelFilterContainer {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-#templateFilterPanelSearchContainer {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  position: relative;
-}
-#templateFilterSearch {
-  width: 100%;
-  padding-left: 1.75rem;
-  font-size: 0.9rem;
-}
-
-#templateFilterSearchIcon {
-  position: absolute;
-  top: 0.75rem;
-  left: 0.5rem;
-  font-size: 17px;
-}
-
-.template-filter-panel__popover-trigger {
-  anchor-name: --filter-anchor;
-  padding: 0.5rem 0.25rem;
-}
-
-.template-filter-panel__popover-content {
-  anchor-name: --filter-anchor;
-  position-anchor: --filter-anchor;
-  width: 16rem;
-  padding: 0.5rem 1rem;
-  background-color: #fff;
-  border: 1px solid $gray;
-  border-radius: 0.25rem;
-  box-shadow: 1px 1px 10px 0 rgb(0, 0, 0, 0.2);
-}
-
-.template-filter-panel__toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.85rem;
-}
-
-.template-filter-panel__options {
-  max-height: 180px;
-  overflow-y: auto;
-  padding: 0.25rem 0.5rem;
-}
-
-.template-filter-checkbox + .template-filter-checkbox {
-  margin-top: 0.25rem;
-}
-
-.template-filter-checkbox .form-check-label {
-  font-size: 0.85rem;
-}
-
-.template-filter-panel__chips-container {
-  flex-wrap: wrap;
-  line-height: 1rem;
-}
-
-.template-filter-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 400;
-  border-radius: 0.25rem;
-  border: none;
-  background-color: $secondary-accent-hover;
-  color: $darkest-gray;
-
-  /* changes icon size */
-  & i {
-    font-size: 14px;
-  }
-}
-
-.template-filter-chip .btn-close {
-  width: 0.4rem;
-  height: 0.4rem;
-}
-
-.template-filter-panel__reset {
-  white-space: nowrap;
-  color: $darkest-gray;
-
-  &:hover {
-    color: $black;
-  }
-}
-
-#templateFilterPanelChipReset {
-  font-size: 0.85rem;
-}
 
 .template-filter-empty {
   padding: 1rem;
@@ -2976,22 +2624,6 @@ span {
 
 .template-filter-empty button {
   margin-top: 0.5rem;
-}
-
-@media (max-width: 1400px) {
-  .template-filter-panel__row {
-    flex-direction: column;
-  }
-
-  .template-filter-panel__sort {
-    min-width: auto;
-  }
-}
-
-#templateFilterPanelSlideCount {
-  font-size: 0.85rem;
-  color: $darkest-gray;
-  margin: 0;
 }
 
 /* Unified slide modal layout */

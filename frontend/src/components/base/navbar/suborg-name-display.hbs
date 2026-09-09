@@ -1,8 +1,9 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
-<a id="suborg-name-display" href="/select-sub-org"
-    class="d-flex justify-content-evenly btn btn-sm me-3 d-flex align-items-center text-white border border-white rounded">
+<a id="suborg-name-display" href="{{url "/select-sub-org"}}"
+    class="d-flex justify-content-evenly btn btn-sm me-3 d-flex align-items-center text-white border border-white rounded {{hiddenClass "/select-sub-org"}}">
     <span class="material-symbols-outlined pe-1">arrow_back</span><span
         class="material-symbols-outlined text-white fs-normal">business</span>&nbsp;
-    <span id="suborg-name" class="text-white"></span>
+    {{!-- As with the branch switcher: server-rendered from the suborg id in the URL,
+    and empty rather than filled in later when it could not be resolved. Pages that
+    also want the name in their own title read the same {{subOrgName}}. --}}
+    <span id="suborg-name" class="text-white">{{t "Settings"}} - {{subOrgName}}</span>
 </a>

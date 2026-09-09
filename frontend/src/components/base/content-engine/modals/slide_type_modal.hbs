@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="slideTypeModal" ariaLabelledby="slideTypeModalLabel" size="modal-xl" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Add Integrations & Widgets" id="slideTypeModalLabel" }}
@@ -11,7 +9,7 @@
         <div class="row" id="slideTypeOverviewRow">
             <!-- Left column: Category checkboxes -->
             <div class="col-3 border-end">
-                <h6>{% trans "Filter by Category" %}</h6>
+                <h6>{{t "Filter by Category"}}</h6>
                 <div id="categoryCheckboxes" class="mb-3">
                     <!-- Dynamically generated category checkboxes go here -->
                 </div>
@@ -26,9 +24,9 @@
                     <table class="table table-striped" id="slideTypeTable">
                         <thead>
                             <tr>
-                                <th data-sort-key="name" class="sortable-col">{% trans "Name" %}</th>
-                                <th data-sort-key="categoryName" class="sortable-col">{% trans "Category" %}</th>
-                                <th id="slideTypeTableActionTh">{% trans "Action" %}</th>
+                                <th data-sort-key="name" class="sortable-col">{{t "Name"}}</th>
+                                <th data-sort-key="categoryName" class="sortable-col">{{t "Category"}}</th>
+                                <th id="slideTypeTableActionTh">{{t "Action"}}</th>
                             </tr>
                         </thead>
                         <tbody>

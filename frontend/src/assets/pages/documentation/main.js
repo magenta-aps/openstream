@@ -1,11 +1,8 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "bootstrap";
 import "./style.scss";
 import { marked } from "marked";
 import MiniSearch from "minisearch";
-import { initOrgUrlRouting, makeActiveInNav } from "../../utils/utils.js";
-import { translateHTML } from "../../utils/locales.js";
+import { makeActiveInNav } from "../../utils/utils.js";
 
 // Documentation configuration
 const DOCS_CONFIG = {
@@ -46,8 +43,8 @@ const DOCS_CONFIG = {
       order: 7,
     },
     {
-      slug: "08_User_Settings",
-      title: "User Settings",
+      slug: "08_User_Menu",
+      title: "User Menu",
       order: 8,
     },
     {
@@ -181,55 +178,70 @@ class DocumentationApp {
     return renderer;
   }
 
-  async fetchChapterContent(slug) {
-    if (this.loadedChapters[slug]) {
-      return this.loadedChapters[slug];
-    }
-
+  /**
+   * Returns the ordered list of URLs to try for a chapter, with the
+   * current UI language first and English as a fallback.
+   */
+  buildFetchUrls(slug) {
     const lang = document.documentElement.lang || "en";
     const urls = [`/docs/${lang}/${slug}.md`];
     if (lang !== "en") {
       urls.push(`/docs/en/${slug}.md`); // Fallback to English
     }
+    return urls;
+  }
 
-    for (const url of urls) {
-      try {
-        const response = await fetch(url);
-        if (response.ok) {
-          const markdownContent = await response.text();
-          const renderer = await this.renderSectionNumbering(
-            this.chapters,
-            slug,
-          );
-          const htmlContent = marked.parse(markdownContent, { renderer });
-          this.loadedChapters[slug] = htmlContent;
+  /**
+   * Fetches a single markdown URL and renders it to HTML using the
+   * section-numbered renderer. Returns null when the request fails or
+   * the response is not OK.
+   */
+  async fetchMarkdownAsHtml(url, slug) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const markdownContent = await response.text();
+      const renderer = await this.renderSectionNumbering(this.chapters, slug);
+      return marked.parse(markdownContent, { renderer });
+    } catch (error) {
+      console.warn(`Failed to fetch ${url}:`, error);
+      return null;
+    }
+  }
 
-          // Extract H1 from the fetched content to use as localized chapter title
-          try {
-            const doc = new DOMParser().parseFromString(
-              htmlContent,
-              "text/html",
-            );
-            const h1 = doc.querySelector("h1");
-            if (h1 && h1.textContent.trim()) {
-              // Store localized title on the chapter object for later use
-              const chapter = this.chapters.find((c) => c.slug === slug);
-              if (chapter) {
-                const prefix = `${chapter.order}. `;
-                const rawTitle = h1.textContent.trim();
-                chapter.localizedTitle = rawTitle.startsWith(prefix)
-                  ? rawTitle.slice(prefix.length)
-                  : rawTitle;
-              }
-            }
-          } catch (e) {
-            // ignore parsing errors and keep original title
-            console.warn("Could not parse localized title for", slug, e);
-          }
-          return htmlContent;
-        }
-      } catch (error) {
-        console.warn(`Failed to fetch ${url}:`, error);
+  /**
+   * Parses the rendered HTML and stores a clean localized title on the
+   * matching chapter object. Silently ignores DOM-parsing errors.
+   */
+  extractLocalizedTitle(htmlContent, slug) {
+    try {
+      const doc = new DOMParser().parseFromString(htmlContent, "text/html");
+      const h1 = doc.querySelector("h1");
+      if (!h1 || !h1.textContent.trim()) return;
+      const chapter = this.chapters.find((c) => c.slug === slug);
+      if (!chapter) return;
+      const prefix = `${chapter.order}. `;
+      const rawTitle = h1.textContent.trim();
+      chapter.localizedTitle = rawTitle.startsWith(prefix)
+        ? rawTitle.slice(prefix.length)
+        : rawTitle;
+    } catch (e) {
+      // ignore parsing errors and keep original title
+      console.warn("Could not parse localized title for", slug, e);
+    }
+  }
+
+  async fetchChapterContent(slug) {
+    if (this.loadedChapters[slug]) {
+      return this.loadedChapters[slug];
+    }
+
+    for (const url of this.buildFetchUrls(slug)) {
+      const htmlContent = await this.fetchMarkdownAsHtml(url, slug);
+      if (htmlContent !== null) {
+        this.loadedChapters[slug] = htmlContent;
+        this.extractLocalizedTitle(htmlContent, slug);
+        return htmlContent;
       }
     }
 
@@ -577,18 +589,7 @@ class DocumentationApp {
               // Update URL to include both chapter and section
               window.location.hash = `${chapterSlug}#${sectionId}`;
 
-              setTimeout(() => {
-                const targetElement = document.getElementById(sectionId);
-                if (targetElement) {
-                  // Scroll with some space above the heading
-                  const elementTop = targetElement.offsetTop;
-                  const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-                  this.docContainer.scrollTo({
-                    top: scrollTop,
-                    behavior: "smooth",
-                  });
-                }
-              }, 100);
+              setTimeout(() => this.scrollToSection(sectionId), 100);
             } else {
               // Just chapter navigation
               window.location.hash = chapterSlug;
@@ -711,29 +712,25 @@ class DocumentationApp {
     if (chapterSlug === currentSlug) {
       // Already on this chapter — just scroll, don't reload (preserves accordion state)
       if (sectionId) {
-        const targetElement = document.getElementById(sectionId);
-        if (targetElement) {
-          const elementTop = targetElement.offsetTop;
-          const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-          this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
-        }
+        this.scrollToSection(sectionId);
       }
     } else {
       this.loadChapter(chapterSlug).then(() => {
         if (sectionId) {
-          setTimeout(() => {
-            const targetElement = document.getElementById(sectionId);
-            if (targetElement) {
-              const elementTop = targetElement.offsetTop;
-              const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
-              this.docContainer.scrollTo({
-                top: scrollTop,
-                behavior: "smooth",
-              });
-            }
-          }, 100);
+          setTimeout(() => this.scrollToSection(sectionId), 100);
         }
       });
+    }
+  }
+
+  // Smoothly scrolls the doc container to the given section heading,
+  // leaving SECTION_SCROLL_OFFSET of space above it.
+  scrollToSection(sectionId) {
+    const targetElement = document.getElementById(sectionId);
+    if (targetElement) {
+      const elementTop = targetElement.offsetTop;
+      const scrollTop = elementTop - this.SECTION_SCROLL_OFFSET;
+      this.docContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
     }
   }
 
@@ -752,9 +749,7 @@ class DocumentationApp {
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
-  translateHTML();
   makeActiveInNav("/documentation");
-  initOrgUrlRouting();
   // Then initialize the app
   new DocumentationApp();
 });

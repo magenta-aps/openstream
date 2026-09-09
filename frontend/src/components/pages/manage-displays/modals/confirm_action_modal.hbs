@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="confirmModal" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Confirm Action"}}
@@ -7,7 +5,7 @@
     {{/inline}}
 
     {{#*inline "body"}}
-        <p id="confirmModalMessage">{% trans "Are you sure?" %}</p>
+        <p id="confirmModalMessage">{{t "Are you sure?"}}</p>
     {{/inline}}
 
     {{#*inline "footer"}}

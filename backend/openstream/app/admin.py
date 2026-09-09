@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
@@ -51,7 +49,11 @@ admin.site.register(User, CustomUserAdmin)
 
 @admin.register(UserExtended)
 class UserExtendedAdmin(admin.ModelAdmin):
-    list_display = ("user", "language_preference")
+    # kc_uuid is listed and searchable so a lost link can be repaired by hand:
+    # find the user, paste the UUID from the Keycloak console in. Keycloak IDs
+    # are unique instance-wide, so the realm it came from need not be recorded.
+    list_display = ("user", "language_preference", "kc_uuid")
+    search_fields = ("user__username", "kc_uuid")
 
 
 ###############################################################################
@@ -61,7 +63,7 @@ class UserExtendedAdmin(admin.ModelAdmin):
 
 @admin.register(Organisation)
 class OrganisationAdmin(admin.ModelAdmin):
-    list_display = ("id", "name")
+    list_display = ("id", "name", "show_user_settings")
     search_fields = ("name",)
 
 

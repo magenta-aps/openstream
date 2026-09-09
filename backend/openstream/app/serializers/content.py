@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Serializers for content objects such as categories, slideshows, and playlists."""
 
 import base64
@@ -14,12 +12,49 @@ from app.models import (
     Slideshow,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
+    SlideshowVersion,
     SlideTemplate,
     SubOrganisation,
     Tag,
+    TaxonomyDomain,
 )
+from app.validation import sanitize_slide_elements, sanitize_slideshow_data
 
 from .organisation import OrganisationSerializer, SubOrganisationSerializer
+
+
+def _validate_unique_in_scope(model, instance, attrs):
+    """Enforce name uniqueness within the correct scope for Tag/Category.
+
+    Organisation-level rows (suborganisation is null) are unique per
+    (name, organisation, domain); suborganisation-level rows are unique per
+    (name, suborganisation, domain). Mirrors the model's partial constraints
+    so the client gets a clean validation error instead of an IntegrityError.
+    """
+
+    def current(field):
+        if field in attrs:
+            return attrs[field]
+        return getattr(instance, field, None)
+
+    name = current("name")
+    domain = current("domain")
+    suborganisation = current("suborganisation")
+    organisation = current("organisation")
+
+    queryset = model.objects.filter(name=name, domain=domain)
+    if suborganisation is not None:
+        queryset = queryset.filter(suborganisation=suborganisation)
+    else:
+        queryset = queryset.filter(
+            organisation=organisation, suborganisation__isnull=True
+        )
+    if instance is not None:
+        queryset = queryset.exclude(pk=instance.pk)
+
+    if queryset.exists():
+        raise serializers.ValidationError({"name": "unique_in_scope"})
+    return attrs
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -30,17 +65,33 @@ class CategorySerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    suborganisation = serializers.PrimaryKeyRelatedField(read_only=True)
+    suborganisation_id = serializers.PrimaryKeyRelatedField(
+        source="suborganisation",
+        queryset=SubOrganisation.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Category
-        fields = ["id", "name", "organisation", "organisation_id"]
-        validators = [
-            serializers.UniqueTogetherValidator(
-                queryset=Category.objects.all(),
-                fields=["name", "organisation"],
-                message="A category with this name already exists in your organisation.",
-            )
+        fields = [
+            "id",
+            "name",
+            "organisation",
+            "organisation_id",
+            "suborganisation",
+            "suborganisation_id",
+            "domain",
         ]
+        # Uniqueness is enforced by validate() below (scope-aware); disable
+        # DRF's auto-generated UniqueTogetherValidators, which would otherwise
+        # mark suborganisation_id required for the partial constraints.
+        validators = []
+
+    def validate(self, attrs):
+        return _validate_unique_in_scope(Category, self.instance, attrs)
 
     def to_representation(self, instance):
         """Customize the output representation."""
@@ -58,17 +109,33 @@ class TagSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    suborganisation = serializers.PrimaryKeyRelatedField(read_only=True)
+    suborganisation_id = serializers.PrimaryKeyRelatedField(
+        source="suborganisation",
+        queryset=SubOrganisation.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Tag
-        fields = ["id", "name", "organisation", "organisation_id"]
-        validators = [
-            serializers.UniqueTogetherValidator(
-                queryset=Tag.objects.all(),
-                fields=["name", "organisation"],
-                message="A tag with this name already exists in your organisation.",
-            )
+        fields = [
+            "id",
+            "name",
+            "organisation",
+            "organisation_id",
+            "suborganisation",
+            "suborganisation_id",
+            "domain",
         ]
+        # Uniqueness is enforced by validate() below (scope-aware); disable
+        # DRF's auto-generated UniqueTogetherValidators, which would otherwise
+        # mark suborganisation_id required for the partial constraints.
+        validators = []
+
+    def validate(self, attrs):
+        return _validate_unique_in_scope(Tag, self.instance, attrs)
 
     def to_representation(self, instance):
         """Customize the output representation."""
@@ -83,18 +150,20 @@ class SlideshowSerializer(serializers.ModelSerializer):
     tags = TagSerializer(many=True, read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
         source="category",
-        queryset=Category.objects.all(),
+        queryset=Category.objects.filter(domain=TaxonomyDomain.SLIDESHOW),
         write_only=True,
         allow_null=True,
         required=False,
     )
     tag_ids = serializers.PrimaryKeyRelatedField(
         source="tags",
-        queryset=Tag.objects.all(),
+        queryset=Tag.objects.filter(domain=TaxonomyDomain.SLIDESHOW),
         many=True,
         write_only=True,
         required=False,
     )
+
+    is_published = serializers.SerializerMethodField()
 
     class Meta:
         model = Slideshow
@@ -111,17 +180,109 @@ class SlideshowSerializer(serializers.ModelSerializer):
             "created_by",
             "preview_width",
             "preview_height",
-            "is_custom_dimensions",
             "slideshow_data",
             "is_legacy",
             "aspect_ratio",
+            "is_published",
         ]
         read_only_fields = ("branch", "created_by", "aspect_ratio")
 
+    def get_fields(self):
+        """The serialized fields, minus the slide deck if the caller opted out.
+
+        `slideshow_data` holds an entire deck and dwarfs every other field on
+        the model, so callers that only need a slideshow's name and id — list
+        endpoints, pickers, dropdowns — pass `include_slideshow_data=False` in
+        the context to leave it out.
+
+        Leaving it out here rather than stripping it off the finished dict in
+        `to_representation` means the attribute is never read at all, so those
+        callers can pair this with `.defer("slideshow_data")` and skip loading
+        the column from the database too.
+
+        Only read paths set the flag. The write views build their serializer
+        without a context, so the field stays writable.
+        """
+        fields = super().get_fields()
+
+        if not self.context.get("include_slideshow_data", True):
+            fields.pop("slideshow_data", None)
+
+        return fields
+
+    def get_is_published(self, instance):
+        # The FK's id lives on the slideshow row itself, so testing it answers
+        # "has this ever been published?" without loading the SlideshowVersion.
+        return instance.published_version_id is not None
+
+    def validate_slideshow_data(self, value):
+        # Scrub rather than reject: matches CollabPersistView, the other
+        # writer of this same field, so a document behaves the same way
+        # regardless of which path saved it.
+        return sanitize_slideshow_data(value)
+
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+
+        # Screen-facing paths set published_only=True so displays render the
+        # last published snapshot instead of the live working copy. The
+        # screen-relevant fields are swapped for the published version's values;
+        # if nothing has been published yet, no slides are emitted.
+        if self.context.get("published_only", False):
+            version = instance.published_version
+            if version is not None:
+                ret["slideshow_data"] = version.slideshow_data or {"slides": []}
+                ret["mode"] = version.mode
+                ret["preview_width"] = version.preview_width
+                ret["preview_height"] = version.preview_height
+            else:
+                ret["slideshow_data"] = {"slides": []}
+
+        # get_fields() already omits slideshow_data when the caller opted out
+        # of it. This covers the one case it cannot: the published_only branch
+        # above puts the key back unconditionally.
         include_slideshow_data = self.context.get("include_slideshow_data", True)
         if not include_slideshow_data:
+            ret.pop("slideshow_data", None)
+        return ret
+
+
+class SlideshowVersionSerializer(serializers.ModelSerializer):
+    """Serialize a published snapshot.
+
+    By default returns lightweight metadata for the versions list. Pass
+    `include_data=True` in the context to include the full `slideshow_data`
+    (used when restoring a version into the editor).
+    """
+
+    published_by = serializers.SerializerMethodField()
+    is_current = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SlideshowVersion
+        fields = [
+            "id",
+            "name",
+            "mode",
+            "preview_width",
+            "preview_height",
+            "slideshow_data",
+            "published_by",
+            "is_current",
+            "created_at",
+        ]
+
+    def get_published_by(self, obj):
+        if obj.published_by is None:
+            return None
+        return obj.published_by.get_full_name() or obj.published_by.get_username()
+
+    def get_is_current(self, obj):
+        return obj.slideshow.published_version_id == obj.id
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        if not self.context.get("include_data", False):
             ret.pop("slideshow_data", None)
         return ret
 
@@ -139,14 +300,14 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
 
     category_id = serializers.PrimaryKeyRelatedField(
         source="category",
-        queryset=Category.objects.all(),
+        queryset=Category.objects.filter(domain=TaxonomyDomain.TEMPLATE),
         write_only=True,
         allow_null=True,
         required=False,
     )
     tag_ids = serializers.PrimaryKeyRelatedField(
         source="tags",
-        queryset=Tag.objects.all(),
+        queryset=Tag.objects.filter(domain=TaxonomyDomain.TEMPLATE),
         many=True,
         write_only=True,
         required=False,
@@ -198,6 +359,9 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
             return {"id": obj.parent_template.id, "name": obj.parent_template.name}
         return None
 
+    def validate_slide_data(self, value):
+        return sanitize_slide_elements(value)
+
     def create(self, validated_data):
         tags = validated_data.pop("tags", [])
         instance = super().create(validated_data)
@@ -233,6 +397,9 @@ class GlobalSlideTemplateSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def validate_slide_data(self, value):
+        return sanitize_slide_elements(value)
 
     def validate_thumbnail_url(self, value):
         if value in (None, ""):
@@ -299,8 +466,12 @@ class SlideshowPlaylistSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch",)
 
     def get_items(self, obj):
-        include_slides = self.context.get("include_slides", False)
-        items_qs = obj.items.order_by("position")
+        # Items already arrive in position order — SlideshowPlaylistItem.Meta
+        # sets that ordering. Don't re-sort with .order_by() here: it builds a
+        # fresh queryset that ignores whatever the caller prefetched, which
+        # turns one prefetched playlist back into a query for its items plus a
+        # query per item for the slideshow nested underneath.
+        items_qs = obj.items.all()
         return SlideshowPlaylistItemSerializer(
             items_qs, many=True, context=self.context
         ).data

@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
-
 import os
 import hashlib
 import logging
@@ -12,7 +9,6 @@ from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.utils import timezone
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -21,6 +17,26 @@ def make_aware_if_needed(dt):
     if timezone.is_naive(dt):
         return timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
+
+
+def localize_wallclock(dt, tz_name):
+    """Interpret the wall-clock of ``dt`` as belonging to ``tz_name``.
+
+    The wall-clock (year/month/day/hour/minute) is preserved and the given IANA
+    timezone is attached, yielding a timezone-aware datetime that represents the
+    correct absolute instant (DST-aware). Any tzinfo already present on ``dt`` is
+    discarded first, so a value DRF has already made aware in the server timezone
+    is re-interpreted in ``tz_name`` rather than being shifted.
+
+    Falls back to the current Django timezone if ``tz_name`` is invalid.
+    """
+    from zoneinfo import ZoneInfo
+
+    naive = dt.replace(tzinfo=None)
+    try:
+        return naive.replace(tzinfo=ZoneInfo(tz_name))
+    except Exception:
+        return timezone.make_aware(naive, timezone.get_current_timezone())
 
 
 def calculate_aspect_ratio(width, height):
@@ -136,8 +152,6 @@ def convert_document_pdf(doc_id):
             # We are updating an existing record.
             # Note: The original file is still on storage.
             # We might want to delete it, but let's focus on replacing the reference.
-            old_file_name = doc.file.name
-
             doc.file = png_file
             content_hash = generate_content_hash(doc.file)
             doc.file.name = create_hashed_filename(doc.file.name, content_hash)
@@ -166,9 +180,22 @@ def _normalize_text(value):
     return normalized.casefold()
 
 
-def update_if_minutes_elapsed(minutes, last_update, update_func):
-    if time.time() > last_update + 60 * minutes:
-        update_func()
+def get_event_location_additional(event):
+    """Off-site venue of a DDF event (``address.locationAdditional``).
+
+    When set it names the place the event is held instead of the branch — e.g.
+    "Fredericia Gymnasium" — so it belongs with the branch names rather than
+    with ``address.location``, which holds the room inside the venue.
+    """
+    address = event.get("address") if isinstance(event, dict) else None
+    if not isinstance(address, dict):
+        return ""
+
+    value = address.get("locationAdditional")
+    if isinstance(value, (str, int, float)):
+        return str(value).strip()
+
+    return ""
 
 
 class CacheHandler:
@@ -204,7 +231,7 @@ class CacheHandler:
 
         if "bookables" in filtered_data:
             filtered_data["bookings"] = []
-            for key, bookable in filtered_data["bookables"].items():
+            for bookable in filtered_data["bookables"].values():
                 bookings = bookable.get("bookings")
                 if bookings:
                     bookable.pop("_last_refresh_booking_data", None)

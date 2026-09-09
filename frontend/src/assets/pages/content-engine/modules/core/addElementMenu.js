@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import {
   addPlaceholderToSlide,
   createElementTypeModal,
@@ -17,7 +15,8 @@ import { handleAddMask } from "../elements/maskElement.js";
 import { handleAddBox } from "../elements/boxElement.js";
 import { handleAddHtml } from "../elements/htmlElement.js";
 import { handleAddEmbedWebsite } from "../elements/embedWebsiteElement.js";
-import { handleAddDynamicElement } from "../elements/iframeElement.js";
+import { handleAddIframeEmbed } from "../elements/iframeEmbedElement.js";
+import { handleAddDynamicElement } from "../slideTypes/frontendSlideTypeModal.js";
 import { handleAddQRCode } from "../elements/qrcodeElement.js";
 
 // Maps the element types from getAvailableElementTypes() to the add-handler
@@ -32,14 +31,46 @@ const ADD_HANDLERS = {
   box: handleAddBox,
   html: handleAddHtml,
   "embed-website": handleAddEmbedWebsite,
+  "iframe-embed": handleAddIframeEmbed,
   "dynamic-element": handleAddDynamicElement,
   qrcode: handleAddQRCode,
   placeholder: addPlaceholderToSlide,
 };
 
+// Runs the add-handler for a given element type, guarding once that a slide is
+// selected and funnelling sync throws and async rejections through one catch.
+function triggerAddElement(type) {
+  const handler = ADD_HANDLERS[type];
+  if (!handler) {
+    console.warn(`No add-element handler found for type "${type}"`);
+    return;
+  }
+  // Every element type is added to the current slide, so guard once here
+  // instead of in each add-handler.
+  if (store.currentSlideIndex === -1) {
+    showToast(gettext("Please select a slide first!"), "Info");
+    return;
+  }
+  Promise.resolve()
+    .then(handler)
+    .catch((err) => {
+      console.error(`Add-element handler for type "${type}" failed:`, err);
+      showToast(gettext("Failed to select element type"), "Error");
+    });
+}
+
 export function initAddElementMenu() {
   const btn = document.getElementById("add-element-btn");
   if (!btn) return;
+
+  // Wire the icon-only quick-add buttons for the most common element types.
+  document
+    .querySelectorAll("#add-elements-container [data-element-type]")
+    .forEach((quickBtn) => {
+      quickBtn.addEventListener("click", () => {
+        triggerAddElement(quickBtn.dataset.elementType);
+      });
+    });
 
   btn.addEventListener("click", () => {
     // Only offer types that have a registered add-handler, so a drift between
@@ -67,26 +98,7 @@ export function initAddElementMenu() {
 
     createElementTypeModal({
       types,
-      onSelect: (typeInfo) => {
-        // Every element type is added to the current slide, so guard once
-        // here instead of in each add-handler.
-        if (store.currentSlideIndex === -1) {
-          showToast(gettext("Please select a slide first!"), "Info");
-          return;
-        }
-        // The filter above guarantees a handler exists for every offered
-        // type. Routing the call through .then() also converts synchronous
-        // throws into rejections, so one catch covers both.
-        Promise.resolve()
-          .then(ADD_HANDLERS[typeInfo.type])
-          .catch((err) => {
-            console.error(
-              `Add-element handler for type "${typeInfo.type}" failed:`,
-              err,
-            );
-            showToast(gettext("Failed to select element type"), "Error");
-          });
-      },
+      onSelect: (typeInfo) => triggerAddElement(typeInfo.type),
     });
   });
 }

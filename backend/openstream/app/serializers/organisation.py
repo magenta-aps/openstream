@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 """Serializers for organisation hierarchy objects."""
 
 from rest_framework import serializers
@@ -53,4 +51,11 @@ class BranchSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Branch
-        fields = ["id", "name", "suborganisation", "suborganisation_id"]
+        fields = [
+            "id",
+            "name",
+            "suborganisation",
+            "suborganisation_id",
+            "is_shared_assets",
+        ]
+        read_only_fields = ["is_shared_assets"]

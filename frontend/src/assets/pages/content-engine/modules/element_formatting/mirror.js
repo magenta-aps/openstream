@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 // Helper function for the render engine to apply the styling
 export function _renderMirror(container, el) {
   if (el.mirror) {

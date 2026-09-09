@@ -1,23 +1,13 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 from rest_framework import serializers
-
-from osauth.models import KeycloakSession
-
-
-class TokenResponseSerializer(serializers.Serializer):
-    token_type = serializers.CharField()
-    access_token = serializers.CharField()
-    expires_in = serializers.IntegerField()
-
-    refresh_token = serializers.CharField()
-    refresh_expires_in = serializers.IntegerField()
-
-    id_token = serializers.CharField()
-    not_before_policy = serializers.IntegerField()
-    session_state = serializers.CharField()
-    scope = serializers.CharField()
 
 
 class SignOutResponseSerializer(serializers.Serializer):
+    redirect_url = serializers.CharField()
+
+
+# Both of these carry a Keycloak URL the client is expected to navigate to, and
+# they stay separate serializers because they answer different questions —
+# "where do I end this session" and "where does this user manage it" — and only
+# happen to have the same one field today.
+class AccountConsoleResponseSerializer(serializers.Serializer):
     redirect_url = serializers.CharField()

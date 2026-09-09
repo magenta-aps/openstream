@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 import logging
 from django.core.paginator import Paginator
 from django.contrib.admin.models import LogEntry
@@ -9,17 +7,21 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
+    Category,
     GlobalSlideTemplate,
     SlideTemplate,
     Slideshow,
     SlideshowPlaylist,
     SlideshowPlaylistItem,
+    SlideshowVersion,
     SubOrganisation,
+    Tag,
 )
 from app.serializers import (
     GlobalSlideTemplateSerializer,
     SlideTemplateSerializer,
     SlideshowSerializer,
+    SlideshowVersionSerializer,
     SlideshowPlaylistSerializer,
     SlideshowPlaylistItemSerializer,
 )
@@ -27,13 +29,13 @@ from app.serializers import (
 logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    get_branch_from_request,
     get_organisation_from_identifier,
-    user_belongs_to_organisation,
     user_can_access_branch,
     handle_branch_request,
-    HasBranchAPIKeyOrCanAccessBranch,
+    user_can_access_suborg,
     user_can_manage_suborg,
+    user_can_read_org_templates,
+    user_can_read_template,
     user_is_admin_in_org,
     user_is_super_admin,
 )
@@ -56,8 +58,18 @@ class SlideshowCRUDView(APIView):
         include_data = (
             request.query_params.get("includeSlideshowData", "true").lower() == "true"
         )
+        # `?published_only=true` returns each slideshow's published snapshot
+        # instead of the live working copy — used by previews that show what a
+        # screen would actually render (e.g. the slideshow picker on the playlists
+        # page). Defaults to the working copy, so existing callers are unchanged.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
 
-        context = {"include_slideshow_data": include_data}
+        context = {
+            "include_slideshow_data": include_data,
+            "published_only": published_only,
+        }
 
         if slideshow_id:
             ss = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
@@ -101,6 +113,65 @@ class SlideshowCRUDView(APIView):
         return Response(status=204)
 
 
+class SlideshowPublishAPIView(APIView):
+    """Publish a slideshow's current working copy to the screens.
+
+    Snapshots the slideshow's current `slideshow_data` (the live copy the collab
+    sidecar autosaves) into a new immutable SlideshowVersion and points the
+    slideshow at it, so screens start showing this version. Anyone who can edit
+    the slideshow (branch access) may publish.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def post(self, request, branch, pk):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name=slideshow.name,
+            mode=slideshow.mode,
+            preview_width=slideshow.preview_width,
+            preview_height=slideshow.preview_height,
+            slideshow_data=slideshow.slideshow_data or {},
+            published_by=request.user,
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+
+        return Response(
+            SlideshowVersionSerializer(version).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class SlideshowVersionAPIView(APIView):
+    """List a slideshow's published versions, or fetch one version's data.
+
+    - GET without version_id: lightweight list (no slide data) for the panel.
+    - GET with version_id: the full version incl. `slideshow_data`, used when
+      restoring it into the editor.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def get(self, request, branch, pk, version_id=None):
+        slideshow = get_object_or_404(Slideshow, pk=pk, branch=branch)
+
+        if version_id is not None:
+            version = get_object_or_404(
+                SlideshowVersion, pk=version_id, slideshow=slideshow
+            )
+            return Response(
+                SlideshowVersionSerializer(version, context={"include_data": True}).data
+            )
+
+        versions = slideshow.versions.all()
+        return Response(SlideshowVersionSerializer(versions, many=True).data)
+
+
 class SlideshowPlaylistAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -108,18 +179,14 @@ class SlideshowPlaylistAPIView(APIView):
     def get(self, request, branch):
 
         playlist_id = request.query_params.get("id")
-        include_slides = (
-            request.query_params.get("includeSlides", "false").lower() == "true"
-        )
-        context = {"include_slides": include_slides}
 
         if playlist_id:
             sp = get_object_or_404(SlideshowPlaylist, pk=playlist_id, branch=branch)
-            ser = SlideshowPlaylistSerializer(sp, context=context)
+            ser = SlideshowPlaylistSerializer(sp)
             return Response(ser.data)
         else:
             playlists = SlideshowPlaylist.objects.filter(branch=branch)
-            ser = SlideshowPlaylistSerializer(playlists, many=True, context=context)
+            ser = SlideshowPlaylistSerializer(playlists, many=True)
             return Response(ser.data)
 
     @handle_branch_request
@@ -168,7 +235,17 @@ class SlideshowPlaylistItemAPIView(APIView):
                 {"detail": "Not allowed to view this playlist."}, status=403
             )
 
-        ser = SlideshowPlaylistItemSerializer(items, many=True)
+        # The playlist editor lists items by name, but the playlist preview needs
+        # the *published* slideshow snapshots (what screens actually render), not
+        # the live working copies. `?published_only=true` swaps each item's
+        # slideshow_data for its published version (empty if never published),
+        # matching get-active-content.
+        published_only = (
+            request.query_params.get("published_only", "false").lower() == "true"
+        )
+        ser = SlideshowPlaylistItemSerializer(
+            items, many=True, context={"published_only": published_only}
+        )
         return Response(ser.data)
 
     def post(self, request):
@@ -390,6 +467,29 @@ class LatestEditedPlaylistsAPIView(APIView):
         return Response(data)
 
 
+def _invalid_template_taxonomy_scope(org, category_id, tag_ids):
+    """
+    Category/Tag rows are org-scoped (see Category/Tag models), but the
+    serializer's category_id/tag_ids querysets only filter by domain, not by
+    organisation. Reject any id that isn't one of this org's own org-level
+    rows so a template can't be tagged with another org's vocabulary.
+    """
+    if (
+        category_id
+        and not Category.objects.filter(
+            pk=category_id, organisation=org, suborganisation__isnull=True
+        ).exists()
+    ):
+        return "Invalid category for this organisation."
+    if tag_ids:
+        valid_count = Tag.objects.filter(
+            pk__in=tag_ids, organisation=org, suborganisation__isnull=True
+        ).count()
+        if valid_count != len(set(tag_ids)):
+            return "Invalid tags for this organisation."
+    return None
+
+
 class SlideTemplateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -400,7 +500,10 @@ class SlideTemplateAPIView(APIView):
         """
         if pk:
             template = get_object_or_404(SlideTemplate, pk=pk)
-            if not user_belongs_to_organisation(request.user, template.organisation):
+            # This route serves both scopes of SlideTemplate — the editor's
+            # template picker previews suborg rows through it — so the check
+            # follows the row (see user_can_read_template).
+            if not user_can_read_template(request.user, template):
                 return Response(
                     {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
                 )
@@ -417,7 +520,7 @@ class SlideTemplateAPIView(APIView):
         org = get_organisation_from_identifier(org_identifier)
         if not org:
             return Response({"detail": "Organization not found."}, status=404)
-        if not user_belongs_to_organisation(request.user, org):
+        if not user_can_read_org_templates(request.user, org):
             return Response({"detail": "Not allowed."}, status=403)
 
         templates = SlideTemplate.objects.filter(
@@ -448,6 +551,19 @@ class SlideTemplateAPIView(APIView):
         data = request.data.copy()
         # The serializer expects 'organisation_id' or 'organisation' to be set
         data["organisation_id"] = org.id
+        # Org-level templates aren't scoped to a suborg or cloned from a
+        # parent through this endpoint — that's SuborgTemplateAPIView's job,
+        # and it runs its own permission check (user_can_manage_suborg) that
+        # this endpoint doesn't. Without stripping these, a client could
+        # attach the new template to a suborg in a different organisation.
+        data.pop("suborganisation_id", None)
+        data.pop("parent_template_id", None)
+
+        taxonomy_error = _invalid_template_taxonomy_scope(
+            org, data.get("category_id"), data.get("tag_ids")
+        )
+        if taxonomy_error:
+            return Response({"detail": taxonomy_error}, status=400)
 
         serializer = SlideTemplateSerializer(data=data)
         if serializer.is_valid():
@@ -465,10 +581,24 @@ class SlideTemplateAPIView(APIView):
         template = get_object_or_404(SlideTemplate, pk=pk)
         if not user_is_admin_in_org(request.user, template.organisation):
             return Response({"detail": "Not allowed."}, status=403)
+        if template.suborganisation is not None:
+            return Response(
+                {"detail": "This endpoint is only for organisation-level templates."},
+                status=400,
+            )
 
-        # We typically disallow changing organisation on PATCH
+        # Disallow changing organisation, suborganisation, or parent_template
+        # on PATCH — same reasoning as post() above.
         data = request.data.copy()
-        data.pop("organisation_id", None)  # ignore if present
+        data.pop("organisation_id", None)
+        data.pop("suborganisation_id", None)
+        data.pop("parent_template_id", None)
+
+        taxonomy_error = _invalid_template_taxonomy_scope(
+            template.organisation, data.get("category_id"), data.get("tag_ids")
+        )
+        if taxonomy_error:
+            return Response({"detail": taxonomy_error}, status=400)
 
         serializer = SlideTemplateSerializer(template, data=data, partial=True)
         if serializer.is_valid():
@@ -569,37 +699,23 @@ class GlobalSlideTemplateAPIView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class GlobalSlideTemplatePermissionAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response({"can_manage": user_is_super_admin(request.user)})
-
-
 class SuborgTemplateAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk=None):
         """
-        GET /api/suborg-templates/?suborg_id=<id> - List all templates available for a suborg
-          (includes global templates and suborg-specific templates)
+        GET /api/suborg-templates/?suborg_id=<id> - List a suborg's own templates
         GET /api/suborg-templates/<pk>/ - Get details of a specific template
         """
         if pk:
             template = get_object_or_404(SlideTemplate, pk=pk)
-            # Check if user can access this template
-            if template.suborganisation:
-                if not user_can_manage_suborg(request.user, template.suborganisation):
-                    return Response(
-                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
-                    )
-            else:
-                if not user_belongs_to_organisation(
-                    request.user, template.organisation
-                ):
-                    return Response(
-                        {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
-                    )
+            # Reading a template only needs access to its scope, not the right to
+            # manage it: branch members build content from the suborg's templates,
+            # so they may read them here as well as list them below.
+            if not user_can_read_template(request.user, template):
+                return Response(
+                    {"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN
+                )
             serializer = SlideTemplateSerializer(template)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -612,21 +728,15 @@ class SuborgTemplateAPIView(APIView):
 
         suborg = get_object_or_404(SubOrganisation, pk=suborg_id)
 
-        # User must be able to access this suborg
-        if (
-            not user_can_access_branch(request.user, suborg.branches.first())
-            if suborg.branches.exists()
-            else user_can_manage_suborg(request.user, suborg)
-        ):
+        # User must be able to access this suborg. Branch-scoped members
+        # (branch_admin, employee) build slideshows from the suborg's templates,
+        # so they are allowed to list them alongside the suborg's admins.
+        if not user_can_access_suborg(request.user, suborg):
             return Response({"detail": "Not allowed."}, status=403)
 
-        # Get global templates (no suborganisation) and suborg-specific templates
-        global_templates = SlideTemplate.objects.filter(
-            organisation=suborg.organisation, suborganisation__isnull=True
+        templates = SlideTemplate.objects.filter(suborganisation=suborg).order_by(
+            "name"
         )
-        suborg_templates = SlideTemplate.objects.filter(suborganisation=suborg)
-
-        templates = (global_templates | suborg_templates).distinct().order_by("name")
         serializer = SlideTemplateSerializer(templates, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

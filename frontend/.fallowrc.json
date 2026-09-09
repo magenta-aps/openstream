@@ -1,0 +1,14 @@
+{
+  "ignoreDependencies": ["sass"],
+  "overrides": [
+    {
+      "files": [
+        "src/assets/scss/main.scss",
+        "src/assets/slide-types/**/style.scss"
+      ],
+      "rules": {
+        "unresolved-imports": "off"
+      }
+    }
+  ]
+}

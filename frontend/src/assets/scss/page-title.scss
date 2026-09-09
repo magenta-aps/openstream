@@ -1,6 +1,6 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
+@use "colors" as *;
+@use "font-weights" as *;
 
-/* SPDX-License-Identifier: AGPL-3.0-only */
 .page-title {
   font-weight: $font-weight-bold;
   color: $secondary;

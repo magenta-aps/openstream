@@ -1,15 +1,11 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import "./style.scss";
 
-import { gettext, translateHTML } from "../../utils/locales";
-translateHTML();
+import { gettext } from "../../utils/locales";
 import {
   token,
   showToast,
   parentOrgID,
-  initOrgUrlRouting,
+  initSignOutButton,
   makeActiveInNav,
 } from "../../utils/utils";
 import { DEFAULT_ASPECT_RATIO } from "../../utils/availableAspectRatios";
@@ -828,5 +824,8 @@ async function parseErrorResponse(response) {
   }
 }
 
-makeActiveInNav("/template-store");
-initOrgUrlRouting();
+// Navbar chrome, same as every other global-settings page. The switcher and the
+// username are server-rendered now, so all that is left here is marking the active
+// link and wiring the sign-out button.
+makeActiveInNav("/global-settings/template-store");
+initSignOutButton();

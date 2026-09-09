@@ -1,6 +1,3 @@
-## SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-## SPDX-License-Identifier: AGPL-3.0-only
-
 import ipaddress
 import socket
 import json
@@ -23,11 +20,14 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import status
 
 from .utils import (
     CacheHandler,
     _normalize_text,
+    get_event_location_additional,
+    localize_wallclock,
     make_aware_if_needed,
 )
 
@@ -37,6 +37,122 @@ logger = logging.getLogger(__name__)
 def _check_overlap(start1, end1, start2, end2):
     """Check if two time ranges overlap."""
     return start1 < end2 and end1 > start2
+
+
+def filter_active_recurring(recurring_qs, tz_now):
+    """Yield the recurring entries from ``recurring_qs`` that are active at ``tz_now``.
+
+    Each entry is evaluated against the current moment expressed in *its own*
+    saved timezone, so e.g. "every Monday 09:00-17:00" in America/New_York is only
+    active while it is Monday 09:00-17:00 in New York. ``tz_now`` must be an
+    aware datetime (typically ``timezone.now()``).
+    """
+    for rsc in recurring_qs:
+        try:
+            local = tz_now.astimezone(ZoneInfo(rsc.timezone))
+        except Exception:
+            local = timezone.localtime(tz_now)
+        if (
+            rsc.weekday == local.weekday()
+            and rsc.start_time <= local.time() <= rsc.end_time
+            and rsc.active_from <= local.date()
+            and (rsc.active_until is None or rsc.active_until >= local.date())
+        ):
+            yield rsc
+
+
+def next_recurring_boundary(rsc, tz_now):
+    """Return the next aware datetime > ``tz_now`` at which ``rsc``'s active
+    state flips — i.e. its weekly window opens or closes — or None if there is
+    no further occurrence within its active range.
+
+    Wall-clock times and "today" are evaluated in the entry's own saved
+    timezone, mirroring :func:`filter_active_recurring`.
+    """
+    try:
+        local = tz_now.astimezone(ZoneInfo(rsc.timezone))
+    except Exception:
+        local = timezone.localtime(tz_now)
+    local_today = local.date()
+
+    active_now = (
+        rsc.weekday == local.weekday()
+        and rsc.start_time <= local.time() <= rsc.end_time
+        and rsc.active_from <= local_today
+        and (rsc.active_until is None or rsc.active_until >= local_today)
+    )
+    if active_now:
+        # The window is open; it next changes when it closes today.
+        return localize_wallclock(
+            datetime.combine(local_today, rsc.end_time), rsc.timezone
+        )
+
+    # Otherwise the next change is the next time the window opens.
+    start_date = max(local_today, rsc.active_from)
+    days_ahead = (rsc.weekday - start_date.weekday() + 7) % 7
+    candidate = start_date + timedelta(days=days_ahead)
+    candidate_start = localize_wallclock(
+        datetime.combine(candidate, rsc.start_time), rsc.timezone
+    )
+    if candidate_start <= tz_now:
+        candidate = candidate + timedelta(days=7)
+        candidate_start = localize_wallclock(
+            datetime.combine(candidate, rsc.start_time), rsc.timezone
+        )
+
+    if rsc.active_until and candidate > rsc.active_until:
+        return None
+    return candidate_start
+
+
+def compute_next_change_seconds(dwg, tz_now):
+    """Seconds from ``tz_now`` until the active content set for ``dwg`` next
+    changes because of a scheduled boundary (a one-off window opening/closing or
+    a recurring window opening/closing), or None when nothing is scheduled to
+    change.
+
+    Screens use this to schedule a precise reload at the next planned
+    transition, instead of waiting for the periodic safety-net refresh.
+    """
+    ScheduledContent = apps.get_model("app", "ScheduledContent")
+    RecurringScheduledContent = apps.get_model("app", "RecurringScheduledContent")
+
+    candidates = []
+
+    # One-off content active right now closes at its end_time.
+    candidates.extend(
+        ScheduledContent.objects.filter(
+            display_website_group=dwg,
+            start_time__lte=tz_now,
+            end_time__gte=tz_now,
+        ).values_list("end_time", flat=True)
+    )
+
+    # The soonest one-off content starting in the future opens at its start_time.
+    next_future_start = (
+        ScheduledContent.objects.filter(
+            display_website_group=dwg, start_time__gt=tz_now
+        )
+        .order_by("start_time")
+        .values_list("start_time", flat=True)
+        .first()
+    )
+    if next_future_start:
+        candidates.append(next_future_start)
+
+    # Each recurring entry contributes its next open/close boundary.
+    for rsc in RecurringScheduledContent.objects.filter(display_website_group=dwg):
+        boundary = next_recurring_boundary(rsc, tz_now)
+        if boundary is not None:
+            candidates.append(boundary)
+
+    future = [c for c in candidates if c and c > tz_now]
+    if not future:
+        return None
+    delta = (min(future) - tz_now).total_seconds()
+    # Round up so the reload never fires before the boundary (firing a hair
+    # early would just re-fetch the old content and reload again).
+    return max(1, int(delta) + (1 if delta > int(delta) else 0))
 
 
 def validate_scheduled_content(
@@ -122,12 +238,15 @@ def validate_scheduled_content(
         days_recurring = [r for r in relevant_recurring if r.weekday == weekday]
 
         for recurring in days_recurring:
-            # Construct the specific time range for this recurring event on this day
-            r_start = make_aware_if_needed(
-                datetime.combine(current_date, recurring.start_time)
+            # Construct the specific time range for this recurring event on this day,
+            # interpreting its wall-clock times in the recurring entry's timezone.
+            r_start = localize_wallclock(
+                datetime.combine(current_date, recurring.start_time),
+                recurring.timezone,
             )
-            r_end = make_aware_if_needed(
-                datetime.combine(current_date, recurring.end_time)
+            r_end = localize_wallclock(
+                datetime.combine(current_date, recurring.end_time),
+                recurring.timezone,
             )
 
             if _check_overlap(start_time, end_time, r_start, r_end):
@@ -156,11 +275,20 @@ def validate_recurring_content(
     active_until,
     display_website_group,
     combine_with_default,
+    tz_name=None,
     instance_id=None,
 ):
     """
     Validates a RecurringScheduledContent instance.
+
+    ``tz_name`` is the timezone the recurring wall-clock times are expressed in;
+    it is used to localize occurrences when comparing against the absolute
+    instants stored on ScheduledContent. Recurring-vs-recurring overlaps are
+    compared on wall-clock times, which is exact when both entries share a
+    timezone (the common case).
     """
+    if tz_name is None:
+        tz_name = timezone.get_current_timezone_name()
     ScheduledContent = apps.get_model("app", "ScheduledContent")
     RecurringScheduledContent = apps.get_model("app", "RecurringScheduledContent")
 
@@ -213,13 +341,16 @@ def validate_recurring_content(
     # - Overlaps with the date range [active_from, check_until]
     # - If we are override: ANY content. If we are not: only OVERRIDE content.
 
+    # Bound the window using the recurring entry's timezone so occurrences in a
+    # far-off zone near the date-range edges aren't excluded before the precise
+    # per-day check below.
     potential_conflicts = ScheduledContent.objects.filter(
         display_website_group=display_website_group,
-        start_time__lt=make_aware_if_needed(
-            datetime.combine(check_until, datetime.max.time())
+        start_time__lt=localize_wallclock(
+            datetime.combine(check_until, datetime.max.time()), tz_name
         ),
-        end_time__gt=make_aware_if_needed(
-            datetime.combine(active_from, datetime.min.time())
+        end_time__gt=localize_wallclock(
+            datetime.combine(active_from, datetime.min.time()), tz_name
         ),
     )
 
@@ -265,11 +396,13 @@ def validate_recurring_content(
         while current_occurrence <= overlap_end_date:
             # Check time overlap on this specific day
 
-            # Recurring time on this day
-            r_start = make_aware_if_needed(
-                datetime.combine(current_occurrence, start_time)
+            # Recurring time on this day, in the recurring entry's timezone
+            r_start = localize_wallclock(
+                datetime.combine(current_occurrence, start_time), tz_name
             )
-            r_end = make_aware_if_needed(datetime.combine(current_occurrence, end_time))
+            r_end = localize_wallclock(
+                datetime.combine(current_occurrence, end_time), tz_name
+            )
 
             # ScheduledContent time is sc.start_time to sc.end_time
             # It definitely overlaps if we are here, because sc spans this whole day (or part of it)
@@ -318,6 +451,23 @@ DDF_EVENT_API_URLS = {
                 {"name": "BIBLIOTEKET Rentemestervej", "branch_id": 209},
                 {"name": "Bibliotekshuset", "branch_id": 228},
                 {"name": "Ørestad Bibliotek", "branch_id": 246},
+                {"name": "Blågårdens Bibliotek", "branch_id": 229},
+                {"name": "Brønshøj Bibliotek", "branch_id": 47},
+                {"name": "Christianshavns Bibliotek", "branch_id": 231},
+                {"name": "Husum Bibliotek", "branch_id": 232},
+                {"name": "Islands Brygge Bibliotek", "branch_id": 233},
+                {"name": "Kildevæld Kulturcenter", "branch_id": 234},
+                {"name": "Kulturstationen Vanløse", "branch_id": 235},
+                {"name": "Nørrebro Bibliotek", "branch_id": 236},
+                {"name": "Solvang Bibliotek", "branch_id": 238},
+                {"name": "Sundby Bibliotek", "branch_id": 239},
+                {"name": "Sydhavnens Bibliotek", "branch_id": 240},
+                {"name": "Tingbjerg Bibliotek\\Kulturhus", "branch_id": 241},
+                {"name": "Valby Bibliotek", "branch_id": 242},
+                {"name": "Vesterbro Bibliotek og Kulturhus", "branch_id": 243},
+                {"name": "Vigerslev Bibliotek", "branch_id": 244},
+                {"name": "Øbro Jagtvej Bibliotek", "branch_id": 245},
+                {"name": "Østerbro Bibliotek", "branch_id": 247},
             ],
         },
         "Lyngby-Taarbaek": {
@@ -336,7 +486,7 @@ DDF_EVENT_API_URLS = {
                 {"name": "Haraldslund", "branch_id": 115},
                 {"name": "Hasseris Bibliotek", "branch_id": 117},
                 {"name": "HistorieAalborg", "branch_id": 119},
-                {"name": "Hovedbiblioteket", "branch_id": 170},
+                {"name": "Hovedbiblioteket i Aalborg", "branch_id": 170},
                 {"name": "Nibe Bibliotek", "branch_id": 121},
                 {"name": "Nørresundby Bibliotek", "branch_id": 192},
                 {"name": "Storvorde Bibliotek", "branch_id": 125},
@@ -344,6 +494,10 @@ DDF_EVENT_API_URLS = {
                 {"name": "Trekanten - Bibliotek og Kulturhus", "branch_id": 129},
                 {"name": "Vejgaard Bibliotek", "branch_id": 135},
                 {"name": "Vodskov Bibliotek", "branch_id": 137},
+                {
+                    "name": "Biblioteksvogne, servicepunkter og bogbilen",
+                    "branch_id": 546,
+                },
             ],
         },
         "Fredericia": {
@@ -354,6 +508,15 @@ DDF_EVENT_API_URLS = {
                 {"name": "Bredstrup-Pjedsted Hallen", "branch_id": 38},
                 {"name": "Brugsen Egeskov", "branch_id": 37},
                 {"name": "Erritsø Idrætscenter", "branch_id": 36},
+            ],
+        },
+        "Holbæk": {
+            "base_url": "https://bibliotek.holbaek.dk/api/v1",
+            "libraries": [
+                {"name": "Holbæk Bibliotek", "branch_id": 78},
+                {"name": "Jyderup Bibliotek", "branch_id": 75},
+                {"name": "Svinninge Bibliotek", "branch_id": 76},
+                {"name": "Tølløse Bibliotek", "branch_id": 77},
             ],
         },
     },
@@ -391,6 +554,26 @@ def _extract_unique_categories(events):
 
     # Return categories sorted alphabetically (case-insensitive) while keeping original casing
     return sorted(unique_categories.values(), key=lambda value: value.casefold())
+
+
+def _extract_unique_locations(events):
+    """Distinct off-site venues (``address.locationAdditional``) in ``events``.
+
+    The DDF API exposes no endpoint for these and library staff type them by
+    hand, so the values that happen to appear on the current events are the
+    only list we can offer.
+    """
+    unique_locations = {}
+
+    for event in events or []:
+        location = get_event_location_additional(event)
+        normalized = _normalize_text(location)
+        if not normalized:
+            continue
+
+        unique_locations.setdefault(normalized, location)
+
+    return sorted(unique_locations.values(), key=lambda value: value.casefold())
 
 
 def _collect_event_identifiers(event):
@@ -460,7 +643,7 @@ def _event_matches_search(event, normalized_query):
 
     address = event.get("address")
     if isinstance(address, dict):
-        for key in ("location", "street", "city"):
+        for key in ("locationAdditional", "location", "street", "city"):
             value = address.get(key)
             if isinstance(value, (str, int, float)):
                 candidate_values.append(str(value))
@@ -492,6 +675,7 @@ def fetch_cached_ddf_events(kommune):
 
     cache_key = f"ddf_events_{kommune}"
     categories_cache_key = f"ddf_events_categories_{kommune}"
+    locations_cache_key = f"ddf_events_locations_{kommune}"
     cached_events = cache.get(cache_key)
 
     if isinstance(cached_events, list):
@@ -499,6 +683,12 @@ def fetch_cached_ddf_events(kommune):
             cache.set(
                 categories_cache_key,
                 _extract_unique_categories(cached_events),
+                timeout=1800,
+            )
+        if cache.get(locations_cache_key) is None:
+            cache.set(
+                locations_cache_key,
+                _extract_unique_locations(cached_events),
                 timeout=1800,
             )
         return cached_events
@@ -535,6 +725,11 @@ def fetch_cached_ddf_events(kommune):
         _extract_unique_categories(valid_events),
         timeout=1800,
     )
+    cache.set(
+        locations_cache_key,
+        _extract_unique_locations(valid_events),
+        timeout=1800,
+    )
 
     return valid_events
 
@@ -557,19 +752,22 @@ def get_cached_ddf_categories(kommune, events=None):
     return categories
 
 
-###############################################################################
-# SpeedAdmin Services
-###############################################################################
+def get_cached_ddf_locations(kommune, events=None):
+    locations_cache_key = f"ddf_events_locations_{kommune}"
+    cached_locations = cache.get(locations_cache_key)
 
-SPEEDADMIN_API_URL = "https://speedadmin.dk/api/v1/bookings"  # Placeholder URL
+    if isinstance(cached_locations, list):
+        return cached_locations
 
+    if events is None:
+        events = cache.get(f"ddf_events_{kommune}") or []
 
-def fetch_speedadmin_data():
-    # This is a placeholder implementation based on what was in views.py
-    # In a real implementation, this would fetch from the API
+    if not isinstance(events, list):
+        events = []
 
-    # Return empty data and names for now
-    return [], []
+    locations = _extract_unique_locations(events)
+    cache.set(locations_cache_key, locations, timeout=1800)
+    return locations
 
 
 ###############################################################################

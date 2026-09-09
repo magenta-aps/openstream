@@ -1,15 +1,11 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
-import { translateHTML } from "../../utils/locales";
 import {
   validateToken,
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   showToast,
   genericFetch,
   selectedBranchID,
+  selectedSubOrgID,
   addDebounceEventListenerToElements,
   addTagToDisplay,
   createCheckboxDropdown,
@@ -17,7 +13,9 @@ import {
   debounce,
   getSelectedExtensions,
   initSignOutButton,
-  initOrgUrlRouting,
+  isSuborgSettingsScope,
+  showMediaInfoPopover,
+  showMediaUsageBlockedPopover,
 } from "../../utils/utils";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
@@ -26,9 +24,11 @@ import {
   createUploadEditModals,
   handleEditSubmit,
   handleUploadSubmit,
+  initPatternToggleButtons,
   refreshCategories,
   refreshModalTags,
   removeTagFromMedia,
+  renderMediaPreviewContent,
   syncFileTitleAndInput,
   updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModal.js";
@@ -41,15 +41,76 @@ import {
 
 // On page load
 document.addEventListener("DOMContentLoaded", async function () {
-  translateHTML();
-  makeActiveInNav("/manage-media-files");
-  initOrgUrlRouting();
+  // Each navbar variant authors its own href for this page, so the active link
+  // has to be looked up under the scope's settings-area prefix.
+  makeActiveInNav(
+    isSuborgScope
+      ? "/suborg-settings/manage-media-files"
+      : "/global-settings/manage-media-files",
+  );
   await validateToken();
-  updateNavbarBranchName();
-  updateNavbarUsername();
+  // The navbar and its switcher are server-rendered per scope (global-settings
+  // vs suborg-settings variant); suborg scope adds the dynamic chrome below.
+  if (isSuborgScope) {
+    applyMediaSuborgChrome();
+  }
   await initPage();
   initSignOutButton();
 });
+
+// In suborg scope, populate the branch filter with the suborg's own branches
+// (friendly-named) so the user can narrow the pooled media list by owner.
+function createSuborgBranchFilter() {
+  if (!isSuborgScope || !mediaBranchEl) return;
+  const suborgBranches = associatedBranches
+    .filter((b) => String(b.suborganisation?.id) === String(selectedSubOrgID))
+    .map((b) => ({ id: b.id, name: friendlyBranchName(b.name) }));
+  if (suborgBranches.length === 0) return;
+
+  createCheckboxDropdown(
+    mediaBranchEl,
+    gettext("Branch"),
+    suborgBranches,
+    false,
+  );
+  addDebounceEventListenerToElements(
+    mediaBranchEl.querySelectorAll("input"),
+    updateFilteringDebounce,
+  );
+  document
+    .getElementById("media-branch-filter-group")
+    ?.classList.remove("d-none");
+}
+
+// Suborg-scope chrome for this page. The navbar, its switcher, the page title and
+// the intro line are all server-rendered, so what is left is the one thing that
+// cannot be: a control that needs a listener. Only called in suborg scope (see
+// load handler).
+function applyMediaSuborgChrome() {
+  const intro = document.querySelector("#sidebar-content > p");
+  if (intro) {
+    // Toggle to additionally show the organisation's shared (Global) media,
+    // which is read-only here. Off by default. Anchored after the intro, which
+    // the template has already put in suborg wording.
+    const toggleWrap = document.createElement("div");
+    toggleWrap.className = "form-check mt-2";
+    const toggle = document.createElement("input");
+    toggle.className = "form-check-input";
+    toggle.type = "checkbox";
+    toggle.id = "show-shared-media-toggle";
+    const label = document.createElement("label");
+    label.className = "form-check-label";
+    label.htmlFor = toggle.id;
+    label.textContent = gettext("Show shared (global) media");
+    toggle.addEventListener("change", () => {
+      showSharedMedia = toggle.checked;
+      loadMediaFiles(1);
+    });
+    toggleWrap.appendChild(toggle);
+    toggleWrap.appendChild(label);
+    intro.insertAdjacentElement("afterend", toggleWrap);
+  }
+}
 
 // Global variables
 let currentPage = 1;
@@ -60,8 +121,29 @@ let globalBranchId = null;
 let currentlyEditingMedia = null;
 const currentMediaTags = new Set();
 
+// When entered from the Suborg Settings area (/…/suborg-settings/…) this manages
+// a single suborganisation's media (pooled across its branches) instead of the
+// whole organisation. The list is scoped with suborg_id, and edit/delete act on
+// each document's own branch since the pool spans branches. Global Settings runs
+// in the "Global" suborg's context, so a suborg in the URL alone isn't enough —
+// the settings area segment is what distinguishes the two.
+const isSuborgScope = isSuborgSettingsScope && Boolean(selectedSubOrgID);
+// In suborg scope the list shows only the suborg's own media by default; the
+// "show shared" toggle additionally pulls in the org's read-only Global media.
+let showSharedMedia = false;
+
+// Branch to use for an edit/delete operation. Org-wide management keeps the
+// historical behaviour (the entry branch); suborg management targets the
+// document's own branch so any branch in the suborg can be cleaned up.
+function branchForMedia(media) {
+  if (isSuborgScope && media && media.branch) {
+    return media.branch;
+  }
+  return selectedBranchID;
+}
+
 // Constants
-const videoExtensionsList = ["mp4", "webm", "gif"];
+const videoExtensionsList = ["mp4", "webm"];
 const validExtensions = [
   { value: "PNG" },
   { value: "JPEG" },
@@ -89,6 +171,24 @@ const mediaTagsWrapperEl = document.querySelector("#media-tags-wrapper");
 const mediaCategoryEl = document.querySelector("#media-category-wrapper");
 const mediaGrid = document.getElementById("mediaGrid");
 const pageSizeEl = document.querySelector("#resultsPerPageDropdown");
+const mediaBranchEl = document.querySelector("#media-branch-wrapper");
+
+// Friendly display name for the shared Global branch, used in the suborg branch
+// filter and the per-tile owner label. Other branches (including each suborg's
+// "<Suborg> - Shared Assets" branch) already have human-readable names.
+function friendlyBranchName(name) {
+  const n = (name || "").toLowerCase();
+  if (n === "global") return gettext("Organisation (shared)");
+  return name;
+}
+
+// Owning-branch label for a document id, resolved against the fetched branches.
+function branchLabelForMedia(branchId) {
+  const branch = associatedBranches.find(
+    (b) => String(b.id) === String(branchId),
+  );
+  return branch ? friendlyBranchName(branch.name) : "";
+}
 
 // Initialize Bootstrap components
 const bsPreviewModal = bootstrap.Modal.getOrCreateInstance(previewMediaModalEl);
@@ -133,9 +233,13 @@ async function initPage() {
     // await createUploadedBySelect();
   } catch (error) {
     console.error("Error fetching organisation branches:", error);
-    showToast(gettext("Error fetching branches."), "error");
+    showToast(gettext("Error fetching branches."), "Error");
     associatedBranches = [];
   }
+
+  // In suborg scope, offer a branch filter so the pooled list isn't
+  // overwhelming and each file's owning branch is clear.
+  createSuborgBranchFilter();
 
   initEventListeners();
   // Calculate how many media items fit in the current viewport and set the
@@ -155,7 +259,7 @@ function calculateAndSetPageSize() {
 
   // Create a temporary element to measure real rendered size (including padding/border)
   const temp = document.createElement("div");
-  temp.className = "media-box";
+  temp.className = isSuborgScope ? "media-box has-branch" : "media-box";
   temp.style.visibility = "hidden";
   document.body.appendChild(temp);
 
@@ -238,6 +342,12 @@ async function loadMediaFiles(page = 1) {
       branch_id: selectedBranchID,
       page: String(page),
       page_size,
+      ...(isSuborgScope
+        ? {
+            suborg_id: selectedSubOrgID,
+            ...(showSharedMedia ? { include_shared: "true" } : {}),
+          }
+        : {}),
     });
     currentPage = data?.current_page ?? currentPage;
 
@@ -269,7 +379,7 @@ function renderMediaGrid(mediaFiles) {
 
   mediaFiles.forEach((file) => {
     const mediaBox = document.createElement("div");
-    mediaBox.className = "media-box";
+    mediaBox.className = isSuborgScope ? "media-box has-branch" : "media-box";
 
     // Conditional rendering for image vs video preview
     let previewHTML;
@@ -290,9 +400,14 @@ function renderMediaGrid(mediaFiles) {
 
     // Create the info section
     const infoHTML = `
-      <div class="media-info d-flex gap-1 align-items-center mt-2">
-        <p class="media-title flex-grow-1 m-0" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
-        <div class="media-actions">
+      <div class="media-info d-flex flex-column mt-2">
+        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
+        ${
+          isSuborgScope
+            ? `<small class="text-muted d-block text-truncate" title="${branchLabelForMedia(file.branch)}">${branchLabelForMedia(file.branch)}</small>`
+            : ""
+        }
+        <div class="media-actions d-flex justify-content-end mt-auto">
           ${
             file.is_owned_by_branch
               ? `
@@ -312,6 +427,11 @@ function renderMediaGrid(mediaFiles) {
                     </button>
                   </li>
                   <li class="mt-2">
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                  <li class="mt-2">
                     <button class="btn btn-danger btn-sm d-flex gap-1 align-items-center delete-media-btn">
                       <span class="material-symbols-outlined">delete</span> ${gettext("Delete")}
                     </button>
@@ -319,9 +439,20 @@ function renderMediaGrid(mediaFiles) {
                 </ul>
               </div>
               `
-              : `<button class="btn btn-secondary btn-sm" disabled title="${gettext("Not editable")}">
-              <span class="material-symbols-outlined">lock</span>
-            </button>`
+              : `
+              <div class="dropdown">
+                <button class="btn btn-secondary btn-sm py-0 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="${gettext("Read-only")}">
+                  <span class="material-symbols-outlined">more_horiz</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-lighter-gray shadow-xl p-2">
+                  <li>
+                    <button class="btn btn-secondary btn-sm d-flex gap-1 align-items-center info-media-btn">
+                      <span class="material-symbols-outlined">info</span> ${gettext("Show info")}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+              `
           }
         </div>
       </div>`;
@@ -364,6 +495,13 @@ function renderMediaGrid(mediaFiles) {
       });
     }
 
+    // Available on every tile (owned and read-only/shared media alike).
+    const infoBtn = mediaBox.querySelector(".info-media-btn");
+    infoBtn?.addEventListener("click", () => {
+      currentlyEditingMedia = file;
+      showMediaInfoPopover(file.id, branchForMedia(file));
+    });
+
     mediaGrid.appendChild(mediaBox);
   });
 
@@ -373,7 +511,9 @@ function renderMediaGrid(mediaFiles) {
   if (remainingItems > 0) {
     for (let i = 0; i < remainingItems; i++) {
       const pseudoBox = document.createElement("div");
-      pseudoBox.className = "media-box pseudo-item";
+      pseudoBox.className = isSuborgScope
+        ? "media-box pseudo-item has-branch"
+        : "media-box pseudo-item";
       mediaGrid.appendChild(pseudoBox);
     }
   }
@@ -474,20 +614,7 @@ function openEditMediaModal() {
 }
 
 function openPreviewMediaModal() {
-  if (
-    videoExtensionsList.includes(
-      currentlyEditingMedia["file_type"]?.toLowerCase(),
-    )
-  ) {
-    previewContainer.innerHTML = `
-      <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
-        <source src="${currentlyEditingMedia["file_url"]}" type="video/${currentlyEditingMedia["file_type"]?.toLowerCase()}">
-        ${gettext("Your browser does not support the video tag.")}
-      </video>`;
-  } else {
-    previewContainer.innerHTML = `
-      <img src="${currentlyEditingMedia["file_url"]}" alt="${currentlyEditingMedia["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
-  }
+  renderMediaPreviewContent(previewContainer, currentlyEditingMedia);
 
   bsPreviewModal.show();
 }
@@ -531,36 +658,7 @@ function initEventListeners() {
   titleInput?.addEventListener("input", updateFilteringDebounce);
 
   // Background Pattern on Media preview (in mediaGrid and media_preview_modal) Toggle Buttons
-  const lightPatternBtns = document.querySelectorAll(".pattern-light-btn");
-  const darkPatternBtns = document.querySelectorAll(".pattern-dark-btn");
-
-  lightPatternBtns?.forEach((btn) => {
-    btn.addEventListener("change", () => {
-      if (btn.checked) {
-        mediaGrid?.classList.remove("checkerboard-dark");
-        mediaGrid?.classList.add("checkerboard-light");
-        previewContainer?.classList.remove("checkerboard-dark");
-        previewContainer?.classList.add("checkerboard-light");
-
-        // Make every lightPattern button be checked
-        lightPatternBtns.forEach((b) => (b.checked = true));
-      }
-    });
-  });
-
-  darkPatternBtns?.forEach((btn) => {
-    btn.addEventListener("change", () => {
-      if (btn.checked) {
-        mediaGrid?.classList.remove("checkerboard-light");
-        mediaGrid?.classList.add("checkerboard-dark");
-        previewContainer?.classList.remove("checkerboard-light");
-        previewContainer?.classList.add("checkerboard-dark");
-
-        // Make every darkPattern button be checked
-        darkPatternBtns.forEach((b) => (b.checked = true));
-      }
-    });
-  });
+  initPatternToggleButtons(mediaGrid, previewContainer);
 }
 
 // ============ FILTER FUNCTIONS ============
@@ -581,8 +679,17 @@ function createExtensionSelect() {
 }
 
 function getFilters() {
-  // Always show only Global branch media
-  const branches = globalBranchId ? [globalBranchId] : [];
+  // Org scope: restrict to the Global branch (the global media library).
+  // Suborg scope: use the branch filter selection (empty = all the suborg's
+  // branches, via the backend's suborg_id scoping). Forcing the Global branch
+  // here would intersect to nothing with the suborg filter.
+  const branches = isSuborgScope
+    ? mediaBranchEl
+      ? getSelectedExtensions(mediaBranchEl)
+      : []
+    : globalBranchId
+      ? [globalBranchId]
+      : [];
   const categories = getSelectedExtensions(mediaCategoryEl);
   const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
     (value) => value.toLowerCase(),
@@ -797,7 +904,7 @@ async function confirmDeleteMedia() {
     try {
       showLoadingOverlay(true);
       await genericFetch(
-        `${BASE_URL}/api/documents/${currentlyEditingMedia.id}/?branch_id=${selectedBranchID}`,
+        `${BASE_URL}/api/documents/${currentlyEditingMedia.id}/?branch_id=${branchForMedia(currentlyEditingMedia)}`,
         "DELETE",
       );
       showToast(gettext("Media successfully deleted"), "Success");
@@ -813,7 +920,11 @@ async function confirmDeleteMedia() {
       // Refresh the media grid
       await loadMediaFiles(currentPage);
     } catch (e) {
-      showToast(e.error || gettext("Failed to delete media"), "Error");
+      if (e && e.usage) {
+        showMediaUsageBlockedPopover(title, e.usage);
+      } else {
+        showToast(e.error || gettext("Failed to delete media"), "Error");
+      }
     } finally {
       showLoadingOverlay(false);
     }
@@ -869,7 +980,7 @@ async function editMediaSubmit(event) {
       await handleEditSubmit(
         editMediaElements,
         {
-          branch_id: selectedBranchID,
+          branch_id: branchForMedia(currentlyEditingMedia),
         },
         currentMediaTags,
         currentlyEditingMedia,

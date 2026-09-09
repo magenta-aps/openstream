@@ -1,5 +1,3 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
 import logging
 import secrets
 import os
@@ -12,11 +10,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from app.models import (
-    Branch,
     DisplayWebsite,
     SlideshowPlayerAPIKey,
     Category,
     Tag,
+    TaxonomyDomain,
+    SubOrganisation,
     BranchURLCollectionItem,
     CustomColor,
     CustomFont,
@@ -37,13 +36,74 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 from app.permissions import (
-    get_branch_from_request,
     handle_branch_request,
     user_is_super_admin,
     user_is_admin_in_org,
+    user_can_manage_suborg,
     get_organisation_from_identifier,
     user_belongs_to_organisation,
 )
+from django.db.models import Q
+
+
+def get_domain_from_request(request):
+    """Return the validated ``domain`` query param, or None if absent/invalid.
+
+    Tags and categories are scoped to a single domain (slideshow/template/media).
+    Listing without a domain returns every domain (back-compatible); creating
+    requires a valid one.
+    """
+    domain = request.query_params.get("domain")
+    if domain in TaxonomyDomain.values:
+        return domain
+    return None
+
+
+def get_suborg_from_request(request, organisation):
+    """Return the SubOrganisation named by ``suborg_id``, or None if absent.
+
+    Tags and categories are scoped to either an organisation (suborg null) or a
+    single suborganisation. Passing ``suborg_id`` selects the suborg tier; the
+    suborg must belong to ``organisation``. Returns the string "invalid" when an
+    id is supplied but does not resolve to a suborg of this organisation.
+    """
+    suborg_id = request.query_params.get("suborg_id")
+    if not suborg_id:
+        return None
+    try:
+        return SubOrganisation.objects.get(id=suborg_id, organisation=organisation)
+    except (SubOrganisation.DoesNotExist, ValueError):
+        return "invalid"
+
+
+def can_modify_taxonomy(user, organisation, obj):
+    """Whether ``user`` may edit/delete a Tag/Category ``obj``.
+
+    Suborganisation-level rows are managed by anyone who can manage that suborg
+    (its suborg_admin, the parent org_admin, or a super_admin); organisation-level
+    rows are managed by org admins only.
+    """
+    if user_is_super_admin(user):
+        return True
+    if obj.suborganisation_id:
+        return user_can_manage_suborg(user, obj.suborganisation)
+    return user_is_admin_in_org(user, organisation)
+
+
+def scope_taxonomy_queryset(queryset, organisation, suborg):
+    """Scope a Tag/Category queryset to a request.
+
+    Without a suborg: organisation-level rows only (suborganisation is null).
+    With a suborg: organisation-level rows plus that suborg's own rows, so
+    suborg admins and branch editors see the inherited and local vocabulary
+    together.
+    """
+    if suborg is None:
+        return queryset.filter(organisation=organisation, suborganisation__isnull=True)
+    return queryset.filter(
+        Q(organisation=organisation, suborganisation__isnull=True)
+        | Q(suborganisation=suborg)
+    )
 
 
 class CategoryAPIView(APIView):
@@ -94,10 +154,21 @@ class CategoryAPIView(APIView):
             category = get_object_or_404(Category, pk=pk, organisation=organisation)
             serializer = CategorySerializer(category)
         else:
-            # List all categories from the specified organisation
-            categories = Category.objects.filter(organisation=organisation).order_by(
-                "name"
-            )
+            suborg = get_suborg_from_request(request, organisation)
+            if suborg == "invalid":
+                return Response(
+                    {"detail": "Suborganisation not found in this organisation."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            # List categories scoped to the organisation (and suborg, if given),
+            # optionally narrowed to a domain.
+            categories = Category.objects.all()
+            domain = get_domain_from_request(request)
+            if domain:
+                categories = categories.filter(domain=domain)
+            categories = scope_taxonomy_queryset(
+                categories, organisation, suborg
+            ).order_by("name")
             serializer = CategorySerializer(categories, many=True)
 
         return Response(serializer.data, status=200)
@@ -120,19 +191,42 @@ class CategoryAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        domain = get_domain_from_request(request)
+        if not domain:
             return Response(
-                {"detail": "Only organisation admins can create categories."},
+                {"detail": "A valid domain parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        suborg = get_suborg_from_request(request, organisation)
+        if suborg == "invalid":
+            return Response(
+                {"detail": "Suborganisation not found in this organisation."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # Suborg-level categories may be managed by that suborg's admins;
+        # organisation-level categories require an org admin.
+        if suborg is not None:
+            allowed = user_is_super_admin(request.user) or user_can_manage_suborg(
+                request.user, suborg
+            )
+        else:
+            allowed = user_is_super_admin(request.user) or user_is_admin_in_org(
+                request.user, organisation
+            )
+        if not allowed:
+            return Response(
+                {"detail": "You don't have permission to create this category."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         data = request.data.copy()
         # Replace string organisation_id with integer PK for serializer
         data["organisation_id"] = organisation.id
+        data["domain"] = domain
+        if suborg is not None:
+            data["suborganisation_id"] = suborg.id
         serializer = CategorySerializer(data=data)
         if serializer.is_valid():
             # Organisation will be set via the serializer's organisation_id field
@@ -158,20 +252,19 @@ class CategoryAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        category = get_object_or_404(Category, pk=pk, organisation=organisation)
+        if not can_modify_taxonomy(request.user, organisation, category):
             return Response(
-                {"detail": "Only organisation admins can update categories."},
+                {"detail": "You don't have permission to update this category."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        category = get_object_or_404(Category, pk=pk, organisation=organisation)
         data = request.data.copy()
         # Replace string organisation_id with integer PK for serializer
         data["organisation_id"] = organisation.id
+        # Domain and scope are immutable after creation
+        data.pop("domain", None)
+        data.pop("suborganisation_id", None)
         # Prevent changing the organisation
         if "organisation" in data and data["organisation"] != category.organisation.id:
             return Response(
@@ -202,20 +295,19 @@ class CategoryAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        category = get_object_or_404(Category, pk=pk, organisation=organisation)
+        if not can_modify_taxonomy(request.user, organisation, category):
             return Response(
-                {"detail": "Only organisation admins can update categories."},
+                {"detail": "You don't have permission to update this category."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        category = get_object_or_404(Category, pk=pk, organisation=organisation)
         data = request.data.copy()
         # Replace string organisation_id with integer PK for serializer
         data["organisation_id"] = organisation.id
+        # Domain and scope are immutable after creation
+        data.pop("domain", None)
+        data.pop("suborganisation_id", None)
         # Prevent changing the organisation
         if "organisation" in data and data["organisation"] != category.organisation.id:
             return Response(
@@ -246,17 +338,13 @@ class CategoryAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        category = get_object_or_404(Category, pk=pk, organisation=organisation)
+        if not can_modify_taxonomy(request.user, organisation, category):
             return Response(
-                {"detail": "Only organisation admins can delete categories."},
+                {"detail": "You don't have permission to delete this category."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        category = get_object_or_404(Category, pk=pk, organisation=organisation)
         try:
             category.delete()
             return Response(status=204)
@@ -299,7 +387,17 @@ class TagListCreateAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        tags = Tag.objects.filter(organisation=organisation).order_by("name")
+        suborg = get_suborg_from_request(request, organisation)
+        if suborg == "invalid":
+            return Response(
+                {"detail": "Suborganisation not found in this organisation."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        tags = Tag.objects.all()
+        domain = get_domain_from_request(request)
+        if domain:
+            tags = tags.filter(domain=domain)
+        tags = scope_taxonomy_queryset(tags, organisation, suborg).order_by("name")
         serializer = TagSerializer(tags, many=True)
         return Response(serializer.data, status=200)
 
@@ -321,19 +419,42 @@ class TagListCreateAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        domain = get_domain_from_request(request)
+        if not domain:
             return Response(
-                {"detail": "Only admins can create tags."},
+                {"detail": "A valid domain parameter is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        suborg = get_suborg_from_request(request, organisation)
+        if suborg == "invalid":
+            return Response(
+                {"detail": "Suborganisation not found in this organisation."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # Suborg-level tags may be managed by that suborg's admins;
+        # organisation-level tags require an org admin.
+        if suborg is not None:
+            allowed = user_is_super_admin(request.user) or user_can_manage_suborg(
+                request.user, suborg
+            )
+        else:
+            allowed = user_is_super_admin(request.user) or user_is_admin_in_org(
+                request.user, organisation
+            )
+        if not allowed:
+            return Response(
+                {"detail": "You don't have permission to create this tag."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         data = request.data.copy()
         # Replace string organisation_id with integer PK for serializer
         data["organisation_id"] = organisation.id
+        data["domain"] = domain
+        if suborg is not None:
+            data["suborganisation_id"] = suborg.id
         serializer = TagSerializer(data=data)
         if serializer.is_valid():
             # Organisation will be set via the serializer's organisation_id field
@@ -399,20 +520,19 @@ class TagDetailAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        tag = get_object_or_404(Tag, pk=pk, organisation=organisation)
+        if not can_modify_taxonomy(request.user, organisation, tag):
             return Response(
-                {"detail": "Only admins can edit tags in their own organisation"},
+                {"detail": "You don't have permission to edit this tag."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        tag = get_object_or_404(Tag, pk=pk, organisation=organisation)
         data = request.data.copy()
         # Replace string organisation_id with integer PK for serializer
         data["organisation_id"] = organisation.id
+        # Domain and scope are immutable after creation
+        data.pop("domain", None)
+        data.pop("suborganisation_id", None)
         serializer = TagSerializer(tag, data=data, partial=True)
         if serializer.is_valid():
             updated_tag = serializer.save()
@@ -437,17 +557,13 @@ class TagDetailAPIView(APIView):
                 {"detail": "Organization not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Check if user has admin permission for this organization
-        if not (
-            user_is_super_admin(request.user)
-            or user_is_admin_in_org(request.user, organisation)
-        ):
+        tag = get_object_or_404(Tag, pk=pk, organisation=organisation)
+        if not can_modify_taxonomy(request.user, organisation, tag):
             return Response(
-                {"detail": "Only admins can edit tags in their own organisation"},
+                {"detail": "You don't have permission to delete this tag."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        tag = get_object_or_404(Tag, pk=pk, organisation=organisation)
         try:
             tag.delete()
         except Exception as e:
@@ -459,7 +575,11 @@ class TagDetailAPIView(APIView):
 
 class TagListAPIView(APIView):
     """
-    Retrieve, update, or delete a single Tag.
+    Typeahead search over an organisation's tags.
+
+    Returns at most 10 tags whose name contains ?search_query, scoped the same
+    way as TagListCreateAPIView's listing (organisation-level rows, plus a
+    suborganisation's own rows when ?suborg_id is given).
     """
 
     permission_classes = [IsAuthenticated]
@@ -488,10 +608,18 @@ class TagListAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        suborg = get_suborg_from_request(request, organisation)
+        if suborg == "invalid":
+            return Response(
+                {"detail": "Suborganisation not found in this organisation."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         search_query = request.query_params.get("search_query", "")
-        tags = Tag.objects.filter(
-            organisation=organisation, name__icontains=search_query
-        ).order_by("name")[:10]
+        tags = Tag.objects.filter(name__icontains=search_query)
+        domain = get_domain_from_request(request)
+        if domain:
+            tags = tags.filter(domain=domain)
+        tags = scope_taxonomy_queryset(tags, organisation, suborg).order_by("name")[:10]
         serializer = TagSerializer(tags, many=True)
         return Response(serializer.data, status=200)
 
@@ -550,8 +678,7 @@ class BranchURLCollectionItemAPIView(APIView):
     @handle_branch_request
     def delete(self, request, branch, pk):
         """
-                Delete an existing BOg han arbejde videre på noget i går med det så tror Heini selv arbejder på at få sat det op nu, når han laver OpenStream opgaver altså
-        ranchURLCollectionItem.
+        Delete an existing BranchURLCollectionItem.
         """
         item = get_object_or_404(BranchURLCollectionItem, pk=pk, branch=branch)
         item.delete()
@@ -798,24 +925,17 @@ class CustomFontAPIView(APIView):
                     {"detail": "Invalid API key."}, status=status.HTTP_403_FORBIDDEN
                 )
 
+            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch).
             # If we resolved a DisplayWebsite (dw) prefer to validate the api key against that branch.
             if dw:
-                if key_obj.branch and key_obj.branch != dw.branch:
+                if key_obj.branch != dw.branch:
                     return Response(
                         {"detail": "API key not valid for this branch."},
                         status=status.HTTP_403_FORBIDDEN,
                     )
             else:
                 # Fallback: ensure the api key's branch belongs to the requested organisation
-                try:
-                    key_org = key_obj.branch.suborganisation.organisation
-                except Exception:
-                    return Response(
-                        {"detail": "API key not linked to an organisation."},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
-
-                if key_org.id != organisation.id:
+                if key_obj.branch.suborganisation.organisation != organisation:
                     return Response(
                         {
                             "detail": "API key does not grant access to this organisation."
@@ -1167,11 +1287,8 @@ class RegisteredSlideTypesAPIView(APIView):
         Query params (for user authentication):
             - org_id (required): The organisation identifier (numeric id or organisation URI name) to fetch slide types for
 
-    Query params (for API key authentication):
-      - branch_id (optional): Required when using non-branch-limited API key
-
     Authentication: Supports both user authentication and X-API-KEY header.
-    For API key authentication, organisation is derived from the branch.
+    For API key authentication, organisation is derived from the key's branch.
     """
 
     permission_classes = []  # We handle both user & API-key auth ourselves
@@ -1192,23 +1309,9 @@ class RegisteredSlideTypesAPIView(APIView):
             if not key_obj:
                 return Response({"detail": "Invalid or inactive API key."}, status=403)
 
-            # For API key access, get branch from the key or use branch_id param
-            if key_obj.branch:
-                branch = key_obj.branch
-            else:
-                # If API key is not branch-limited, require branch_id parameter
-                branch_id = request.query_params.get("branch_id")
-                if not branch_id:
-                    return Response(
-                        {
-                            "detail": "branch_id is required when using non-branch-limited API key."
-                        },
-                        status=400,
-                    )
-                branch = get_object_or_404(Branch, id=branch_id)
-
-            # Get organisation from the branch
-            organisation = branch.suborganisation.organisation
+            # API keys are always branch-scoped (SlideshowPlayerAPIKey.branch),
+            # so the organisation follows from the key's branch.
+            organisation = key_obj.branch.suborganisation.organisation
         else:
             # User authentication
             if not request.user or not request.user.is_authenticated:

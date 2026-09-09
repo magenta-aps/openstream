@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 /************************************************************
  * frontendSlideTypeModal.js
  * Simple frontend slide type modal
@@ -8,6 +6,7 @@
 import { slideTypeRegistry } from "./slideTypeRegistry.js";
 import MiniSearch from "minisearch";
 import { addIframe } from "../elements/iframeElement.js";
+import { store } from "../core/slideStore.js";
 import * as bootstrap from "bootstrap";
 import { gettext } from "../../../../utils/locales.js";
 import { escapeHTML } from "../../../../utils/utils.js";
@@ -796,4 +795,32 @@ export async function showFrontendSlideTypeModal(existingElement = null) {
   } catch (error) {
     console.error("Error showing frontend slide type modal:", error);
   }
+}
+
+/**
+ * Entry point for the "Add Element" menu: open the Integrations & Widgets modal
+ * to add a new dynamic element.
+ */
+export function handleAddDynamicElement() {
+  window.selectedElementForUpdate = null;
+  // Use frontend modal instead of API-based modal
+  showFrontendSlideTypeModal();
+}
+
+export function initIframe() {
+  document
+    .getElementById("change-dynamic-content-btn")
+    .addEventListener("click", () => {
+      store.dynamicContentUpdateMode = true;
+      window.selectedElementForUpdate = store.selectedElement; // Set this for addIframe
+      const elementToUpdate = store.selectedElementData;
+
+      // Pass the element to the frontend modal function to load its settings
+      if (elementToUpdate?.isDynamic && elementToUpdate?.slideTypeId) {
+        showFrontendSlideTypeModal(elementToUpdate);
+      } else {
+        // Fallback for older elements or if data is missing
+        showFrontendSlideTypeModal();
+      }
+    });
 }

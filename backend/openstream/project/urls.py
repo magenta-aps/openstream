@@ -1,11 +1,12 @@
-# SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-# SPDX-License-Identifier: AGPL-3.0-only
-
 from django.contrib import admin
-from django.urls import path, include
-from rest_framework_simplejwt.views import TokenRefreshView
+from django.urls import path
 
-from osauth.views import AuthCodeAPIView, SignInViewAPIView, SignOutAPIView
+from osauth.views import (
+    AccountConsoleAPIView,
+    AuthCodeAPIView,
+    SignInViewAPIView,
+    SignOutAPIView,
+)
 
 # DRF API Views grouped by module
 from app.views.assets import (
@@ -21,44 +22,42 @@ from app.views.assets import (
 )
 from app.views.auth import (
     BranchAPIKeyView,
-    ChangePasswordAPIView,
-    ConfirmPasswordResetView,
-    CustomTokenObtainPairView,
     FrontdeskAPIKey,
-    GetUsernameFromTokenView,
-    ResetPasswordView,
-    SendLoginEmailView,
-    UserAPIKeyView,
     ValidateTokenView,
+)
+from app.views.collab import (
+    CollabAuthorizeView,
+    CollabLoadView,
+    CollabPersistView,
+    CollabTemplateAuthorizeView,
+    CollabTemplateLoadView,
+    CollabTemplatePersistView,
 )
 from app.views.content import (
     GlobalSlideTemplateAPIView,
-    GlobalSlideTemplatePermissionAPIView,
     LatestEditedPlaylistsAPIView,
     LatestEditedSlideshowsAPIView,
     SlideTemplateAPIView,
     SlideshowCRUDView,
     SlideshowPlaylistAPIView,
     SlideshowPlaylistItemAPIView,
+    SlideshowPublishAPIView,
+    SlideshowVersionAPIView,
     SuborgTemplateAPIView,
 )
 from app.views.documents import (
     DocumentAPIView,
     DocumentBase64View,
     DocumentFileTokenView,
-    DocumentFileView,
     DocumentListView,
 )
 from app.views.integrations import (
     CalendarICSAPIView,
     DDFEventAPIView,
     DDFEventOptionsAPIView,
-    DDFProxyAPIView,
     KMDDataAPIView,
     KMDLocationsAPIView,
     RSSToJSONAPIView,
-    SpeedAdminDataAPIView,
-    SpeedAdminSchoolsAPIView,
     WeatherAPIView,
     WeatherLocationsAPIView,
     WinKASBookingsAPIView,
@@ -81,6 +80,8 @@ from app.views.scheduling import (
     DisplayWebsiteAPIView,
     DisplayWebsiteGroupAPIView,
     EmergencySlideshowAPIView,
+    EmergencySlideshowDeactivateAllAPIView,
+    EmergencySlideshowToggleAPIView,
     GetActiveContentAPIView,
     RecurringScheduledContentAPIView,
     ScheduledContentAPIView,
@@ -88,27 +89,21 @@ from app.views.scheduling import (
 from app.views.screens import (
     CheckScreenGroupAPIView,
     CreateScreenAPIView,
-    RegisterScreenAPIView,
 )
 from app.views.users import (
-    CreateUserAPIView,
     MembershipAPIView,
     MembershipDetailAPIView,
     OrganisationUsersListAPIView,
-    ShowAllUserInfoView,
-    ShowUsernameAndEmailView,
-    UpdateUserAPIView,
     UserDetailAPIView,
+    UserInfoView,
     UserLanguagePreferenceView,
 )
-
 
 urlpatterns = [
     ###############################################################################
     # Admin & developer tooling
     ###############################################################################
     path("admin/", admin.site.urls),
-    path("__reload__/", include("django_browser_reload.urls")),
     ###############################################################################
     # Assets (app.views.assets)
     ###############################################################################
@@ -152,44 +147,73 @@ urlpatterns = [
     ###############################################################################
     # Auth (app.views.auth + osauth.views)
     ###############################################################################
-    path("api/token/", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),
-    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
-    path("api/get-username/", GetUsernameFromTokenView.as_view(), name="get-username"),
-    path("api/get-user-api-key/", UserAPIKeyView.as_view(), name="get_user_apikey"),
     path("api/branch-api-key", BranchAPIKeyView.as_view(), name="branch_api_key"),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",
         FrontdeskAPIKey.as_view(),
         name="frontdesk_api_key",
     ),
-    path(
-        "api/send-login-email/",
-        SendLoginEmailView.as_view(),
-        name="send_login_email",
-    ),
-    path(
-        "api/user/change-password/",
-        ChangePasswordAPIView.as_view(),
-        name="change-password",
-    ),
-    path("api/reset-password/", ResetPasswordView.as_view(), name="reset_password"),
-    path(
-        "api/confirm-password-reset/",
-        ConfirmPasswordResetView.as_view(),
-        name="confirm_password_reset",
-    ),
     path("auth/signin/", SignInViewAPIView.as_view(), name="osauth_signin"),
+    path("auth/account/", AccountConsoleAPIView.as_view(), name="osauth_account"),
     path("auth/code/", AuthCodeAPIView.as_view(), name="osauth_code"),
     path("auth/signout/api", SignOutAPIView.as_view(), name="osauth_signout_api"),
     ###############################################################################
     # Content (app.views.content)
     ###############################################################################
+    ###############################################################################
+    # Collaborative editing (app.views.collab)
+    ###############################################################################
+    path(
+        "api/collab/authorize/",
+        CollabAuthorizeView.as_view(),
+        name="collab_authorize",
+    ),
+    path(
+        "api/collab/load/<int:pk>/",
+        CollabLoadView.as_view(),
+        name="collab_load",
+    ),
+    path(
+        "api/collab/persist/<int:pk>/",
+        CollabPersistView.as_view(),
+        name="collab_persist",
+    ),
+    path(
+        "api/collab/authorize-template/",
+        CollabTemplateAuthorizeView.as_view(),
+        name="collab_authorize_template",
+    ),
+    path(
+        "api/collab/load-template/<str:scope>/<int:pk>/",
+        CollabTemplateLoadView.as_view(),
+        name="collab_load_template",
+    ),
+    path(
+        "api/collab/persist-template/<str:scope>/<int:pk>/",
+        CollabTemplatePersistView.as_view(),
+        name="collab_persist_template",
+    ),
     path("api/manage_content/", SlideshowCRUDView.as_view(), name="slideshow_crud"),
     path(
         "api/manage_content/<int:pk>/",
         SlideshowCRUDView.as_view(),
         name="slideshow_detail_crud",
+    ),
+    path(
+        "api/manage_content/<int:pk>/publish/",
+        SlideshowPublishAPIView.as_view(),
+        name="slideshow_publish",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_versions",
+    ),
+    path(
+        "api/manage_content/<int:pk>/versions/<int:version_id>/",
+        SlideshowVersionAPIView.as_view(),
+        name="slideshow_version_detail",
     ),
     path(
         "api/slideshow-playlists/",
@@ -232,11 +256,6 @@ urlpatterns = [
         name="suborg_templates_detail",
     ),
     path(
-        "api/global-templates/permissions/",
-        GlobalSlideTemplatePermissionAPIView.as_view(),
-        name="global_templates_permissions",
-    ),
-    path(
         "api/global-templates/",
         GlobalSlideTemplateAPIView.as_view(),
         name="global_templates_list_create",
@@ -266,7 +285,6 @@ urlpatterns = [
         DocumentAPIView.as_view(),
         name="document-api",
     ),
-    path("api/documents/images/", DocumentAPIView.as_view(), name="document-images"),
     path(
         "api/documents/base64/<int:document_id>/",
         DocumentBase64View.as_view(),
@@ -277,15 +295,9 @@ urlpatterns = [
         DocumentFileTokenView.as_view(),
         name="document-file-token",
     ),
-    path(
-        "api/documents/file/<int:document_id>/",
-        DocumentFileView.as_view(),
-        name="document-file",
-    ),
     ###############################################################################
     # Integrations (app.views.integrations)
     ###############################################################################
-    path("api/ddf/proxy/", DDFProxyAPIView.as_view(), name="ddf_proxy"),
     path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
     path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
     path("api/calendar-ics/", CalendarICSAPIView.as_view(), name="calendar_ics"),
@@ -295,12 +307,6 @@ urlpatterns = [
         "api/rss/weather/locations/",
         WeatherLocationsAPIView.as_view(),
         name="weather_locations",
-    ),
-    path("api/speedadmin/", SpeedAdminDataAPIView.as_view(), name="speedadmin_data"),
-    path(
-        "api/speedadmin/schools/",
-        SpeedAdminSchoolsAPIView.as_view(),
-        name="speedadmin_schools",
     ),
     path(
         "api/winkas/locations/",
@@ -407,6 +413,16 @@ urlpatterns = [
         name="emergency_slideshows_crud",
     ),
     path(
+        "api/emergency-slideshows/deactivate-all/",
+        EmergencySlideshowDeactivateAllAPIView.as_view(),
+        name="emergency_slideshows_deactivate_all",
+    ),
+    path(
+        "api/emergency-slideshows/<int:pk>/toggle/",
+        EmergencySlideshowToggleAPIView.as_view(),
+        name="emergency_slideshows_toggle",
+    ),
+    path(
         "api/emergency-slideshows/<int:pk>/",
         EmergencySlideshowAPIView.as_view(),
         name="emergency_slideshows_detail_crud",
@@ -429,11 +445,6 @@ urlpatterns = [
     ###############################################################################
     # Screens (app.views.screens)
     ###############################################################################
-    path(
-        "api/register-screen/",
-        RegisterScreenAPIView.as_view(),
-        name="register_screen_api",
-    ),
     path("api/create-screen/", CreateScreenAPIView.as_view(), name="create_screen_api"),
     path(
         "api/check-screen-group/",
@@ -443,11 +454,12 @@ urlpatterns = [
     ###############################################################################
     # Users (app.views.users)
     ###############################################################################
-    path("api/users/", CreateUserAPIView.as_view(), name="create_user"),
     path("api/users/<int:pk>/", UserDetailAPIView.as_view(), name="user_detail"),
-    path("api/user/allinfo/", ShowAllUserInfoView.as_view(), name="user_all_details"),
-    path("api/user/info/", ShowUsernameAndEmailView.as_view(), name="user_detail"),
-    path("api/user/update/", UpdateUserAPIView.as_view(), name="update_user_detail"),
+    # Not "user_detail" as well: two patterns under one name resolve by whichever
+    # matches the arguments given, so reverse("user_detail") with none happened to
+    # land here — a coincidence of this route taking no pk, and not something for
+    # a caller to rely on.
+    path("api/user/info/", UserInfoView.as_view(), name="user_info"),
     path(
         "api/organisations/<str:org_identifier>/users/",
         OrganisationUsersListAPIView.as_view(),

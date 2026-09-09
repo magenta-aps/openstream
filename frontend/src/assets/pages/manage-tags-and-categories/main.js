@@ -1,8 +1,6 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import "./style.scss";
 import * as bootstrap from "bootstrap";
-import { gettext, translateHTML } from "../../utils/locales";
+import { gettext } from "../../utils/locales";
 
 const CANNOT_DELETE_MSGS = {
   tag: gettext("This tag cannot be deleted because it is being used"),
@@ -16,13 +14,12 @@ const ITEM_TYPE_LABELS = {
 import {
   validateToken,
   makeActiveInNav,
-  updateNavbarBranchName,
-  updateNavbarUsername,
   showToast,
   genericFetch,
   parentOrgID,
+  selectedSubOrgID,
   initSignOutButton,
-  initOrgUrlRouting,
+  isSuborgSettingsScope,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 
@@ -64,19 +61,41 @@ const deleteConfirmModal = new bootstrap.Modal(
 const deleteItemName = document.getElementById("delete-item-name");
 const confirmDeleteBtn = document.getElementById("confirm-delete-btn");
 
+// DOM Elements - Domain Tabs
+const domainTabButtons = document.querySelectorAll(
+  "#domain-tabs [data-domain]",
+);
+
 // Data and State
 let itemToDelete = null;
 let deleteType = null; // "category" or "tag"
+// The taxonomy domain currently shown. Tags and categories are scoped per
+// domain, so every fetch/create/delete is qualified with this value.
+let activeDomain = "slideshow";
+
+// When opened in a suborganisation context (e.g. via the "Manage Tags &
+// Categories" button on the select-sub-org page) we manage that suborg's own
+// vocabulary and show inherited organisation-level rows read-only.
+// Suborg scope is entered only from the Suborg Settings area
+// (/…/suborg-settings/…), not merely when a suborg is in the URL — Global
+// Settings runs in the "Global" suborg's context and must stay
+// organisation-level here.
+const isSuborgScope = isSuborgSettingsScope && Boolean(selectedSubOrgID);
+// Suffix appended to every taxonomy request. In suborg scope the API returns
+// organisation-level rows plus this suborg's own rows.
+const scopeQuery = isSuborgScope ? `&suborg_id=${selectedSubOrgID}` : "";
 
 // Initialize the page
 document.addEventListener("DOMContentLoaded", async () => {
   initSignOutButton();
-  translateHTML();
-  makeActiveInNav("/manage-categories-and-tags");
-  initOrgUrlRouting();
+  // Each navbar variant authors its own href for this page, so the active link
+  // has to be looked up under the scope's settings-area prefix.
+  makeActiveInNav(
+    isSuborgScope
+      ? "/suborg-settings/manage-categories-and-tags"
+      : "/global-settings/manage-categories-and-tags",
+  );
   await validateToken();
-  updateNavbarBranchName();
-  updateNavbarUsername();
   // Fetch data
   await Promise.all([fetchCategories(), fetchTags()]);
 
@@ -97,7 +116,7 @@ async function fetchCategories() {
     }
 
     const categories = await genericFetch(
-      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
     );
     renderCategories(categories);
   } catch (error) {
@@ -121,7 +140,7 @@ async function fetchTags() {
     }
 
     const tags = await genericFetch(
-      `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+      `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
     );
     renderTags(tags);
   } catch (error) {
@@ -144,6 +163,22 @@ function setupEventListeners() {
 
   // Delete confirmation
   confirmDeleteBtn.addEventListener("click", confirmDelete);
+
+  // Domain tabs: switch the active domain and reload both lists
+  domainTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const domain = btn.dataset.domain;
+      if (domain === activeDomain) return;
+      activeDomain = domain;
+      domainTabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      // Reset the loading/empty state before refetching
+      categoriesLoading.classList.remove("d-none");
+      noCategoriesAlert.classList.add("d-none");
+      tagsLoading.classList.remove("d-none");
+      noTagsAlert.classList.add("d-none");
+      Promise.all([fetchCategories(), fetchTags()]);
+    });
+  });
 }
 
 // Show the add category modal
@@ -200,7 +235,7 @@ async function saveCategory() {
     } else {
       // Create new category
       await genericFetch(
-        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/categories/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
         "POST",
         JSON.stringify({ name: categoryName, organisation_id: parentOrgID }),
       );
@@ -212,8 +247,14 @@ async function saveCategory() {
     categoryModal.hide();
   } catch (error) {
     console.error("Error saving category:", error);
-    if (error.non_field_errors) {
-      showToast(error.non_field_errors, "Error");
+    const errorCode = error.name?.[0];
+    if (errorCode === "unique_in_scope") {
+      showToast(
+        gettext("A category with this name already exists in this scope."),
+        "Error",
+      );
+    } else if (errorCode) {
+      showToast(errorCode, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save category"), "Error");
     }
@@ -240,7 +281,7 @@ async function saveTag() {
       showToast(gettext("Tag updated successfully"), "Success");
     } else {
       await genericFetch(
-        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}`,
+        `${BASE_URL}/api/tags/?organisation_id=${parentOrgID}&domain=${activeDomain}${scopeQuery}`,
         "POST",
         JSON.stringify({ name: tagName, organisation_id: parentOrgID }),
       );
@@ -250,8 +291,14 @@ async function saveTag() {
     tagModal.hide();
   } catch (error) {
     console.error("Error saving tag:", error);
-    if (error.non_field_errors) {
-      showToast(error.non_field_errors, "Error");
+    const errorCode = error.name?.[0];
+    if (errorCode === "unique_in_scope") {
+      showToast(
+        gettext("A tag with this name already exists in this scope."),
+        "Error",
+      );
+    } else if (errorCode) {
+      showToast(errorCode, "Error");
     } else {
       showToast(error.detail || gettext("Failed to save tag"), "Error");
     }
@@ -301,6 +348,51 @@ async function confirmDelete() {
   }
 }
 
+// Build a table row for an item (tag or category) with a name cell and an
+// actions cell containing edit/delete buttons wired to the given handlers.
+function createItemRow(item, onEdit, onDelete, readOnly = false) {
+  const row = document.createElement("tr");
+
+  const nameCell = document.createElement("td");
+  nameCell.textContent = item.name;
+
+  const actionsCell = document.createElement("td");
+  actionsCell.className = "action-cell-td";
+
+  // Inherited organisation-level rows are shown for context but managed only
+  // from the organisation-level page, so they get a badge instead of actions.
+  if (readOnly) {
+    const badge = document.createElement("span");
+    badge.className = "badge bg-light text-secondary border";
+    badge.textContent = gettext("Organisation");
+    actionsCell.appendChild(badge);
+    row.appendChild(nameCell);
+    row.appendChild(actionsCell);
+    return row;
+  }
+
+  const editBtn = document.createElement("button");
+  editBtn.className =
+    "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
+  editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
+  editBtn.title = gettext("Edit");
+  editBtn.addEventListener("click", onEdit);
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.className = "btn btn-sm btn-outline-secondary-light text-secondary";
+  deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
+  deleteBtn.title = gettext("Delete");
+  deleteBtn.addEventListener("click", onDelete);
+
+  actionsCell.appendChild(editBtn);
+  actionsCell.appendChild(deleteBtn);
+
+  row.appendChild(nameCell);
+  row.appendChild(actionsCell);
+
+  return row;
+}
+
 // Render categories to the DOM
 function renderCategories(categories) {
   categoriesLoading.classList.add("d-none");
@@ -318,38 +410,13 @@ function renderCategories(categories) {
   noCategoriesAlert.classList.add("d-none");
 
   categories.forEach((category) => {
-    const row = document.createElement("tr");
-
-    // Create category name cell
-    const nameCell = document.createElement("td");
-    nameCell.textContent = category.name;
-
-    // Create actions cell
-    const actionsCell = document.createElement("td");
-    actionsCell.className = "action-cell-td";
-
-    const editBtn = document.createElement("button");
-    editBtn.className =
-      "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
-    editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
-    editBtn.title = gettext("Edit");
-    editBtn.addEventListener("click", () => showEditCategoryModal(category));
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className =
-      "btn btn-sm btn-outline-secondary-light text-secondary";
-    deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
-    deleteBtn.title = gettext("Delete");
-    deleteBtn.addEventListener("click", () =>
-      showDeleteConfirmation(category, "category"),
+    const inherited = isSuborgScope && !category.suborganisation;
+    const row = createItemRow(
+      category,
+      () => showEditCategoryModal(category),
+      () => showDeleteConfirmation(category, "category"),
+      inherited,
     );
-
-    actionsCell.appendChild(editBtn);
-    actionsCell.appendChild(deleteBtn);
-
-    // Add cells to row
-    row.appendChild(nameCell);
-    row.appendChild(actionsCell);
 
     // Add row to table
     categoryTableBody.appendChild(row);
@@ -373,38 +440,13 @@ function renderTags(tags) {
   noTagsAlert.classList.add("d-none");
 
   tags.forEach((tag) => {
-    const row = document.createElement("tr");
-
-    // Create tags name cell
-    const nameCell = document.createElement("td");
-    nameCell.textContent = tag.name;
-
-    // Create actions cell
-    const actionsCell = document.createElement("td");
-    actionsCell.className = "action-cell-td";
-
-    const editBtn = document.createElement("button");
-    editBtn.className =
-      "btn btn-sm btn-outline-secondary-light me-2 text-secondary";
-    editBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">edit</span> ${gettext("Edit")}`;
-    editBtn.title = gettext("Edit");
-    editBtn.addEventListener("click", () => showEditTagModal(tag));
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className =
-      "btn btn-sm btn-outline-secondary-light text-secondary";
-    deleteBtn.innerHTML = `<span class="material-symbols-outlined text-secondary-hover">delete_forever</span> ${gettext("Delete")}`;
-    deleteBtn.title = gettext("Delete");
-    deleteBtn.addEventListener("click", () =>
-      showDeleteConfirmation(tag, "tag"),
+    const inherited = isSuborgScope && !tag.suborganisation;
+    const row = createItemRow(
+      tag,
+      () => showEditTagModal(tag),
+      () => showDeleteConfirmation(tag, "tag"),
+      inherited,
     );
-
-    actionsCell.appendChild(editBtn);
-    actionsCell.appendChild(deleteBtn);
-
-    // Add cells to row
-    row.appendChild(nameCell);
-    row.appendChild(actionsCell);
 
     // Add row to table
     tagsTableBody.appendChild(row);

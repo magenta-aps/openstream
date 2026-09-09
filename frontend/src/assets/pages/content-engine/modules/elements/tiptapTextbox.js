@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk>
-// SPDX-License-Identifier: AGPL-3.0-only
 import { Editor, Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle, FontSize, LineHeight } from "@tiptap/extension-text-style";
@@ -20,6 +18,9 @@ import {
   getDefaultFont,
   getDefaultFonts,
   getFontDisplayLabel,
+  getMaxFontSizeFromHtml,
+  stripEmojiFallback,
+  withEmojiFallback,
 } from "../utils/fontUtils.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getNewZIndex } from "../utils/domUtils.js";
@@ -29,14 +30,6 @@ import {
   isTextFormattingFeatureEnabled,
   TEXT_FORMATTING_FEATURES,
 } from "../../../../utils/textFormattingSettings.js";
-
-function autoResizeTextbox(textEl, containerEl, dataObj) {
-  const requiredHeight = Math.ceil(textEl.scrollHeight);
-  if (requiredHeight > dataObj.gridHeight) {
-    dataObj.gridHeight = requiredHeight;
-    containerEl.style.height = requiredHeight + "px";
-  }
-}
 
 // Font sizes and line heights are now directly mapped from dropdown values
 // The dropdown values correspond to the actual CSS values (px for font size, unitless for line height)
@@ -261,8 +254,12 @@ function getTiptapExtensions(elementData) {
           ...this.parent?.(),
           fontFamily: {
             default: null,
+            // stripEmojiFallback, not a bare quote-strip: renderHTML below
+            // appends the bundled emoji family, and this attribute must stay a
+            // bare family NAME — it feeds the toolbar dropdown and
+            // store.selectedElementData.fontFamily.
             parseHTML: (element) =>
-              element.style.fontFamily?.replace(/['"]/g, ""),
+              stripEmojiFallback(element.style.fontFamily),
             renderHTML: (attributes) => {
               if (!attributes.fontFamily) {
                 return {};
@@ -270,7 +267,9 @@ function getTiptapExtensions(elementData) {
               // Always quote font family names to handle names starting with numbers
               const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
               return {
-                style: `font-family: ${quotedFamily}`,
+                // The chosen family alone has no emoji coverage, and a signage
+                // device may have none either, so append the bundled one.
+                style: `font-family: ${withEmojiFallback(quotedFamily)}`,
               };
             },
           },
@@ -285,7 +284,9 @@ function getTiptapExtensions(elementData) {
     FontFamily.configure({
       parseHTML: (element) => {
         return {
-          fontFamily: element.style.fontFamily?.replace(/['"]/g, ""),
+          // See the TextStyle extension above: strip the appended emoji
+          // fallback so the attribute stays a bare family name.
+          fontFamily: stripEmojiFallback(element.style.fontFamily),
         };
       },
       renderHTML: (attributes) => {
@@ -296,7 +297,7 @@ function getTiptapExtensions(elementData) {
         // or containing special characters
         const quotedFamily = `"${attributes.fontFamily.replace(/['"]/g, "")}"`;
         return {
-          style: `font-family: ${quotedFamily}`,
+          style: `font-family: ${withEmojiFallback(quotedFamily)}`,
         };
       },
     }),
@@ -377,7 +378,10 @@ export function disposeEditorForElement(elementId, preserveContent = true) {
   const existing = tiptapEditors.get(elementId);
   if (!existing) return;
 
-  if (preserveContent) {
+  // A read-only instance's HTML is Tiptap/ProseMirror's own re-serialization
+  // of stored content, not something the user produced — capturing it would
+  // write that back into elementData with no local edit behind it.
+  if (preserveContent && existing.isEditable) {
     const html = existing.getHTML();
     const elementData = findElementDataById(elementId);
     if (elementData) {
@@ -496,19 +500,6 @@ function populateFontDropdown() {
   }
 }
 
-export function getMaxFontSizeFromHtml(html, fallbackSizePx) {
-  const matches = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)];
-  let max = 0;
-  for (const m of matches) {
-    const val = parseFloat(m[1]);
-    if (val > max) max = val;
-  }
-  if (max === 0 && fallbackSizePx > 0) {
-    max = fallbackSizePx;
-  }
-  return max;
-}
-
 function applyGlyphOverflowPadding(wrapper, html, elementData) {
   const fallback =
     parseFloat(elementData?.fontSize) || parseFloat(DEFAULT_FONT_SIZE_KEY);
@@ -606,68 +597,85 @@ function syncToolbarFromData() {
   updateColorButton(data.textColor);
 }
 
+// Toggle a formatting button's active state to match the editor, or clear it
+// when the formatting feature is disabled.
+function syncFeatureToggleButton(button, feature, editor, mark) {
+  if (isTextFormattingFeatureEnabled(feature)) {
+    button?.classList.toggle("active", editor.isActive(mark));
+  } else {
+    button?.classList.remove("active");
+  }
+}
+
+function syncFontFamilyControl(attrs) {
+  if (!fontFamilySelect) return;
+  fontFamilySelect.value =
+    attrs.fontFamily?.replace?.(/"/g, "") ||
+    store.selectedElementData?.fontFamily ||
+    getDefaultFont();
+}
+
+function syncFontSizeControl(attrs) {
+  if (!fontSizeInput) return;
+  const sizeValue = attrs.fontSize;
+  if (sizeValue) {
+    // Extract the numeric value from the CSS value (e.g., "40px" -> "40")
+    fontSizeInput.value = sizeValue.replace("px", "");
+  } else if (store.selectedElementData?.fontSize) {
+    fontSizeInput.value = store.selectedElementData.fontSize;
+  } else {
+    fontSizeInput.value = DEFAULT_FONT_SIZE_KEY;
+  }
+  updateFontSizeStepperState(fontSizeInput.value);
+}
+
+function syncLineHeightControl(attrs) {
+  if (!lineHeightSelect) return;
+  const lineHeightValue =
+    attrs.lineHeight || store.selectedElementData?.lineHeight;
+  lineHeightSelect.value = lineHeightValue
+    ? String(lineHeightValue)
+    : DEFAULT_LINE_HEIGHT_KEY;
+}
+
+function resolveEditorTextAlign(editor) {
+  if (editor.isActive({ textAlign: "center" })) return "center";
+  if (editor.isActive({ textAlign: "right" })) return "right";
+  return "left";
+}
+
 function updateToolbarFromEditor(editor) {
   if (!editor) return;
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.BOLD)) {
-    boldBtn?.classList.toggle("active", editor.isActive("bold"));
-  } else {
-    boldBtn?.classList.remove("active");
-  }
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.ITALIC)) {
-    italicBtn?.classList.toggle("active", editor.isActive("italic"));
-  } else {
-    italicBtn?.classList.remove("active");
-  }
-  if (isTextFormattingFeatureEnabled(TEXT_FORMATTING_FEATURES.UNDERLINE)) {
-    underlineBtn?.classList.toggle("active", editor.isActive("underline"));
-  } else {
-    underlineBtn?.classList.remove("active");
-  }
+
+  syncFeatureToggleButton(
+    boldBtn,
+    TEXT_FORMATTING_FEATURES.BOLD,
+    editor,
+    "bold",
+  );
+  syncFeatureToggleButton(
+    italicBtn,
+    TEXT_FORMATTING_FEATURES.ITALIC,
+    editor,
+    "italic",
+  );
+  syncFeatureToggleButton(
+    underlineBtn,
+    TEXT_FORMATTING_FEATURES.UNDERLINE,
+    editor,
+    "underline",
+  );
 
   const attrs = editor.getAttributes("textStyle") || {};
-
-  if (fontFamilySelect) {
-    const family =
-      attrs.fontFamily?.replace?.(/"/g, "") ||
-      store.selectedElementData?.fontFamily ||
-      getDefaultFont();
-    fontFamilySelect.value = family;
-  }
-
-  if (fontSizeInput) {
-    const sizeValue = attrs.fontSize;
-    if (sizeValue) {
-      // Extract the numeric value from the CSS value (e.g., "40px" -> "40")
-      const sizeKey = sizeValue.replace("px", "");
-      fontSizeInput.value = sizeKey;
-    } else if (store.selectedElementData?.fontSize) {
-      fontSizeInput.value = store.selectedElementData.fontSize;
-    } else {
-      fontSizeInput.value = DEFAULT_FONT_SIZE_KEY;
-    }
-    updateFontSizeStepperState(fontSizeInput.value);
-  }
-
-  if (lineHeightSelect) {
-    const lineHeightValue =
-      attrs.lineHeight || store.selectedElementData?.lineHeight;
-    if (lineHeightValue) {
-      lineHeightSelect.value = String(lineHeightValue);
-    } else {
-      lineHeightSelect.value = DEFAULT_LINE_HEIGHT_KEY;
-    }
-  }
+  syncFontFamilyControl(attrs);
+  syncFontSizeControl(attrs);
+  syncLineHeightControl(attrs);
 
   const resolvedColor =
     attrs.color || store.selectedElementData?.textColor || DEFAULT_TEXT_COLOR;
   updateColorButton(resolvedColor);
 
-  const textAlign = editor.isActive({ textAlign: "center" })
-    ? "center"
-    : editor.isActive({ textAlign: "right" })
-      ? "right"
-      : "left";
-  updateAlignmentButtons(textAlign);
+  updateAlignmentButtons(resolveEditorTextAlign(editor));
   updateVerticalAlignmentButtons(
     store.selectedElementData?.verticalAlign || "top",
   );
@@ -989,7 +997,7 @@ function handleToolbarMousedown(e) {
   }
 }
 
-function createEditorForElement(elementData, wrapper, container) {
+function createEditorForElement(elementData, wrapper) {
   const editor = new Editor({
     element: wrapper,
     extensions: getTiptapExtensions(elementData),
@@ -1035,13 +1043,18 @@ function createEditorForElement(elementData, wrapper, container) {
   });
 
   editor.on("update", () => {
+    // A read-only (editable: false) instance is rendering remote/stored
+    // content, not producing it — Tiptap/ProseMirror's own HTML parse/
+    // normalize pass can still fire this event, and writing that
+    // re-serialized HTML back into elementData would broadcast it as a
+    // "local edit" and echo-loop with other clients doing the same. Only the
+    // instance the user is actually typing into should feed the store.
+    if (!editor.isEditable) return;
+
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
     applyGlyphOverflowPadding(wrapper, html, elementData);
-    if (container) {
-      autoResizeTextbox(wrapper, container, elementData);
-    }
     updateToolbarFromEditor(editor);
   });
 
@@ -1054,6 +1067,11 @@ function createEditorForElement(elementData, wrapper, container) {
   });
 
   editor.on("transaction", () => {
+    // Same reasoning as the "update" guard above: fires for every dispatched
+    // transaction, including selection-only ones (see resetEditorSelection),
+    // so it must not write back on a read-only instance either.
+    if (!editor.isEditable) return;
+
     const html = editor.getHTML();
     elementData.tiptapContent = html;
     elementData.text = html;
@@ -1080,9 +1098,6 @@ function createEditorForElement(elementData, wrapper, container) {
     elementData.tiptapContent || elementData.text || DEFAULT_TEXT_HTML,
     elementData,
   );
-  if (container) {
-    autoResizeTextbox(wrapper, container, elementData);
-  }
   updateToolbarFromEditor(editor);
   return editor;
 }
@@ -1178,7 +1193,7 @@ export function addTiptapTextboxToSlide() {
   const defaultSize = getDefaultElementSize("textbox");
 
   const newTextbox = {
-    id: store.elementIdCounter++,
+    id: store.newElementId(),
     type: "tiptap-textbox",
     tiptapContent: DEFAULT_TEXT_HTML,
     text: DEFAULT_TEXT_HTML,
@@ -1202,9 +1217,14 @@ export function addTiptapTextboxToSlide() {
 
   store.slides[store.currentSlideIndex].elements.push(newTextbox);
   loadSlide(store.slides[store.currentSlideIndex]);
+
+  // Re-read the pushed element back out of the store instead of reusing the
+  // raw `newTextbox` reference: the push wraps it in the reactive Proxy that
+  // drives collab sync/persistence, and edits must go through that Proxy.
+  const pushedTextbox = store.slides[store.currentSlideIndex].elements.at(-1);
   const newElDom = document.getElementById(`el-${newTextbox.id}`);
   if (newElDom) {
-    selectElement(newElDom, newTextbox);
+    selectElement(newElDom, pushedTextbox);
   }
 }
 
@@ -1250,7 +1270,12 @@ export function initTiptapTextbox() {
 
 export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
   finalizeEditorForElement(el.id);
-  disposeEditorForElement(el.id);
+  // Re-render rebuilds the editor from `el` (element data), which is the source
+  // of truth and is kept current by the editor's live "update" handler. Do NOT
+  // preserve the disposed editor's content here: on a re-render driven by a
+  // remote (collab) change, the stale editor still holds the OLD text and
+  // preserving it would clobber the freshly-applied remote content.
+  disposeEditorForElement(el.id, false);
 
   const textWrapper = document.createElement("div");
   textWrapper.classList.add("text-content", "tiptap-text-content");
@@ -1261,7 +1286,7 @@ export function _renderTiptapTextbox(el, container, isInteractivePlayback) {
 
   container.appendChild(textWrapper);
 
-  const editor = createEditorForElement(el, textWrapper, container);
+  const editor = createEditorForElement(el, textWrapper);
 
   const isEditableContext =
     !isInteractivePlayback &&

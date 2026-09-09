@@ -1,5 +1,3 @@
-/* SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> */
-/* SPDX-License-Identifier: AGPL-3.0-only */
 @use "../../scss/colors" as *;
 
 #add-emergency-slideshow {
@@ -32,6 +30,19 @@
     border-color: var(--bs-primary) !important;
     background-color: rgba(13, 110, 253, 0.08);
     box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.25);
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: var(--bs-gray-300) !important;
+      background-color: var(--bs-body-bg);
+    }
+
+    & .slideshow-card-name {
+      opacity: 0.6;
+    }
   }
 
   .slideshow-card-content {
@@ -90,16 +101,6 @@
     display: flex;
     gap: 0.5rem;
   }
-}
-
-.slideshow-table-header {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--bs-gray-600);
 }
 
 .emergency-groups-list {

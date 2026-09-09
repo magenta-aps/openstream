@@ -1,5 +1,3 @@
-{{!-- SPDX-FileCopyrightText: 2025 Magenta ApS <https://magenta.dk> --}}
-{{!-- SPDX-License-Identifier: AGPL-3.0-only --}}
 {{#> base/modal/modal id="editRecurringScheduledModal" }}
     {{#*inline "header"}}
         {{> base/modal/modal-title title="Edit Recurring Scheduled Content"}}
@@ -71,6 +69,14 @@
                 rightType="date"
                 rightLabel="Active Until"
                 rightSmall="optional"}}
+        <div class="mb-3">
+            {{> base/form/label for="editRecurringTimezone" text="Timezone"}}
+            {{#> base/form/dropdown id="editRecurringTimezone"}}
+                <!-- Populated by JS with available timezones -->
+            {{/base/form/dropdown}}
+            <small
+                class="text-muted d-block">{{t "Timezone the screen is in. Defaults to your current timezone."}}</small>
+        </div>
         <div class="mb-3">
             {{> base/form/label for="editRecurringScheduledDescription" text="Description"}}
             <textarea id="editRecurringScheduledDescription" class="form-control"></textarea>
