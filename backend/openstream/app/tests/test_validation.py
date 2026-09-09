@@ -108,6 +108,24 @@ class SanitizeSlideElementsTests(TestCase):
         sanitize_slide_elements(slide)
         self.assertEqual(slide["elements"][0]["url"], "javascript:alert(1)")
 
+    def test_strips_persisted_undo_redo_stacks(self):
+        # Local-only editor state the pre-multiplayer editor used to autosave.
+        slide = {
+            "id": "s1",
+            "undoStack": [[{"type": "text"}]],
+            "redoStack": [],
+            "elements": [{"type": "text"}],
+        }
+        sanitize_slide_elements(slide)
+        self.assertNotIn("undoStack", slide)
+        self.assertNotIn("redoStack", slide)
+        self.assertEqual(slide["id"], "s1")
+        self.assertEqual(slide["elements"], [{"type": "text"}])
+
+    def test_strips_undo_stacks_on_slide_without_elements(self):
+        slide = {"undoStack": [], "redoStack": []}
+        self.assertEqual(sanitize_slide_elements(slide), {})
+
     def test_non_dict_slide_does_not_raise(self):
         self.assertEqual(sanitize_slide_elements("not a slide"), "not a slide")
         self.assertIsNone(sanitize_slide_elements(None))
@@ -138,6 +156,19 @@ class SanitizeSlideshowDataTests(TestCase):
         sanitize_slideshow_data(sd)
         self.assertEqual(sd["slides"][0]["elements"][0]["url"], "https://good.com")
         self.assertEqual(sd["slides"][1]["elements"][0]["url"], "")
+
+    def test_strips_undo_redo_stacks_from_every_slide(self):
+        sd = {
+            "slides": [
+                {"id": "a", "undoStack": [[{"type": "text"}]], "redoStack": []},
+                {"id": "b", "undoStack": [], "redoStack": [[{"type": "image"}]]},
+            ]
+        }
+        sanitize_slideshow_data(sd)
+        for slide in sd["slides"]:
+            self.assertNotIn("undoStack", slide)
+            self.assertNotIn("redoStack", slide)
+        self.assertEqual([s["id"] for s in sd["slides"]], ["a", "b"])
 
     def test_non_dict_or_missing_slides_does_not_raise(self):
         self.assertEqual(sanitize_slideshow_data("garbage"), "garbage")
