@@ -36,10 +36,13 @@ class SchedulingCrossTenantTests(APITestCase):
     to the same tenant.
 
     So an org_admin of Org A can point their own group at Org B's slideshow by
-    pk. It is a cross-tenant IDOR twice over: the write links another tenant's
-    content onto your screens, and the response echoes it back through the
-    nested read-only SlideshowSerializer -- including `slideshow_data`, the
-    full slide content -- so the foreign slideshow is disclosed outright.
+    pk, linking another tenant's content onto your screens.
+
+    These responses nest SlideshowOverviewSerializer, which carries no slide
+    content, so a rejected write can no longer echo the foreign deck back. The
+    leak assertions below stay as regression cover: they would catch a nested
+    serializer growing `slideshow_data` again as much as they catch the write
+    itself being let through.
 
     This is the same class of hole already closed for SlideTemplate
     (see SlideTemplateCrossTenantTests / _invalid_template_taxonomy_scope).
