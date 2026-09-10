@@ -188,24 +188,34 @@ class SlideshowSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch", "created_by", "aspect_ratio")
 
     def get_fields(self):
-        """The serialized fields, minus the slide deck if the caller opted out.
+        """The serialized fields, minus the slide deck where nothing reads it.
 
         `slideshow_data` holds an entire deck and dwarfs every other field on
         the model, so callers that only need a slideshow's name and id — list
         endpoints, pickers, dropdowns — pass `include_slideshow_data=False` in
         the context to leave it out.
 
-        Leaving it out here rather than stripping it off the finished dict in
-        `to_representation` means the attribute is never read at all, so those
-        callers can pair this with `.defer("slideshow_data")` and skip loading
-        the column from the database too.
+        `published_only` drops the field for a different reason: on that fork
+        `to_representation` replaces the value outright with the published
+        snapshot's, so the working copy's column has no reader either way. It
+        has to be dropped *here* rather than overwritten later, because a field
+        left in place is one `super().to_representation()` reads on the way
+        past — which is the whole cost this exists to avoid.
 
-        Only read paths set the flag. The write views build their serializer
+        Leaving the field out rather than stripping it off the finished dict
+        means the attribute is never touched, so both kinds of caller can pair
+        this with `.defer("slideshow_data")` and skip loading the column from
+        the database too. Leave it in and that defer turns into a reload per
+        row: strictly worse than not deferring at all.
+
+        Only read paths set either flag. The write views build their serializer
         without a context, so the field stays writable.
         """
         fields = super().get_fields()
 
-        if not self.context.get("include_slideshow_data", True):
+        if not self.context.get("include_slideshow_data", True) or self.context.get(
+            "published_only", False
+        ):
             fields.pop("slideshow_data", None)
 
         return fields
@@ -230,12 +240,15 @@ class SlideshowSerializer(serializers.ModelSerializer):
         # screen-relevant fields are swapped for the published version's values;
         # if nothing has been published yet, no slides are emitted.
         #
-        # The deck is only read when the caller actually wants it. A caller that
-        # opted out would have it popped again on the way out, and reading it
-        # here is not free: the snapshot lives on another table, so pairing
-        # published_only with include_slideshow_data=False lets a caller
-        # `.defer("published_version__slideshow_data")` and still get the
-        # published mode and preview size.
+        # `slideshow_data` is *added* here rather than overwritten: get_fields()
+        # has already dropped it on this fork, precisely so the working copy's
+        # column never has to be read. Which means this is the only writer of
+        # the key, and the deck below is the only one any published_only caller
+        # pays for.
+        #
+        # The mode and preview size come off the snapshot too, so a caller that
+        # wants those without either deck can pair published_only with
+        # include_slideshow_data=False and defer both columns.
         if self.context.get("published_only", False):
             version = instance.published_version
             if version is not None:
