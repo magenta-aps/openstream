@@ -1,3 +1,5 @@
+import json
+
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import SimpleTestCase
@@ -19,6 +21,7 @@ from app.models import (
     Tag,
     TaxonomyDomain,
 )
+from app.tests.helpers import working_copy_deck_reads
 from app.utils import query_flag
 
 
@@ -436,8 +439,6 @@ class ContentOverviewPayloadTests(APITestCase):
 
     @staticmethod
     def _body(response):
-        import json
-
         return json.dumps(response.data)
 
     # -- playlists ---------------------------------------------------------
@@ -504,6 +505,38 @@ class ContentOverviewPayloadTests(APITestCase):
         # Never published: no slides rather than a missing key or the draft.
         self.assertEqual(
             response.data[1]["slideshow"]["slideshow_data"], {"slides": []}
+        )
+
+    def test_item_list_published_only_reads_only_the_deck_it_emits(self):
+        """The preview needs decks, but only the published ones.
+
+        `published_only` replaces every slide the working copy holds, so
+        reading that column is pure waste -- and it is the largest one in the
+        schema, read once per item on the page this endpoint exists to draw.
+
+        Deferring it is only safe because the serializer drops the field
+        outright on this fork; leave the field in place and the deferral turns
+        into a reload per row, which this same assertion also catches.
+        """
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/slideshow-playlist-items/?playlist_id={self.playlist.id}"
+                f"&published_only=true"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        # The snapshot still has to arrive -- this is the preview's own fork.
+        self.assertEqual(
+            [
+                s["id"]
+                for s in response.data[0]["slideshow"]["slideshow_data"]["slides"]
+            ],
+            [self.published_marker],
+        )
+        self.assertFalse(
+            working_copy_deck_reads(captured),
+            "the preview read each item's working-copy deck and then threw it "
+            "away -- the snapshot's slides are what it renders.",
         )
 
     def test_item_list_published_only_does_not_grow_a_query_per_item(self):
@@ -606,6 +639,67 @@ class ContentOverviewPayloadTests(APITestCase):
         # Never published: empty slides rather than the draft or a missing key.
         draft = next(s for s in response.data if s["id"] == self.unpublished.id)
         self.assertEqual(draft["slideshow_data"], {"slides": []})
+
+    def test_manage_content_detail_published_only_reads_only_the_deck_it_emits(self):
+        """The preview's own request: `?id=…&published_only=true`.
+
+        renderSlide.js fetches this every time a preview opens, and it is one
+        row -- but that row is a whole slide deck, and on this fork the slides
+        served come off the snapshot instead. The detail read goes through the
+        same queryset builder as the list for exactly this reason.
+        """
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/manage_content/?id={self.slideshow.id}"
+                f"&branch_id={self.branch.id}&published_only=true"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            [s["id"] for s in response.data["slideshow_data"]["slides"]],
+            [self.published_marker],
+        )
+        self.assertFalse(
+            working_copy_deck_reads(captured),
+            "the single-slideshow preview read the working copy's deck to "
+            "serve the published snapshot's slides.",
+        )
+
+    def test_manage_content_detail_still_serves_the_working_copy_by_default(self):
+        """The editor opens a slideshow through this same route, without the
+        flag, and must still get the live slides it is about to edit."""
+        response = self.client.get(
+            f"/api/manage_content/?id={self.slideshow.id}&branch_id={self.branch.id}"
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            [s["id"] for s in response.data["slideshow_data"]["slides"]],
+            [self.working_marker],
+        )
+
+    def test_manage_content_list_published_only_reads_only_the_deck_it_emits(self):
+        """Same waste as the preview fork, on the list that feeds the pickers.
+
+        Asking for slides here means asking for the *published* ones, so the
+        working copy's column has no reader and should not be in the SELECT.
+        """
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/manage_content/?branch_id={self.branch.id}&published_only=true"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        published = next(s for s in response.data if s["id"] == self.slideshow.id)
+        self.assertEqual(
+            [s["id"] for s in published["slideshow_data"]["slides"]],
+            [self.published_marker],
+        )
+        self.assertFalse(
+            working_copy_deck_reads(captured),
+            "the published-snapshot list read every working copy's deck as "
+            "well as the snapshot it actually serves.",
+        )
 
     def test_manage_content_list_published_only_can_omit_slides(self):
         """Both flags at once: the snapshot's metadata without either deck.

@@ -1031,13 +1031,21 @@ class BranchActiveContentAPIView(APIView):
             "slideshow__category__organisation", "slideshow__published_version"
         ).prefetch_related("slideshow__tags__organisation")
 
+        # Both forks of this endpoint are published_only, so no payload it can
+        # produce carries a working copy's slides. That column comes out of
+        # every query here unconditionally — it was being read for a group's
+        # default content, for everything scheduled on it, and once per item of
+        # every playlist involved.
+        playlist_items = playlist_items.defer("slideshow__slideshow_data")
+        queryset = queryset.defer(f"{slideshow_field}__slideshow_data")
+
+        # The snapshot's deck is the one the full payload actually serves, so
+        # it only goes when the caller asked for no slides at all.
         if not self.include_slideshow_data:
             playlist_items = playlist_items.defer(
-                "slideshow__slideshow_data",
                 "slideshow__published_version__slideshow_data",
             )
             queryset = queryset.defer(
-                f"{slideshow_field}__slideshow_data",
                 f"{slideshow_field}__published_version__slideshow_data",
             )
 

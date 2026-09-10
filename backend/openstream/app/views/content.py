@@ -72,11 +72,19 @@ class SlideshowCRUDView(APIView):
         }
 
         if slideshow_id:
-            ss = get_object_or_404(Slideshow, pk=slideshow_id, branch=branch)
+            # Through the same builder as the list below, not a bare
+            # get_object_or_404: this is the preview's own path
+            # (renderSlide.js fetches `?id=…&published_only=true` every time a
+            # preview opens), so it wants the deck deferrals just as much —
+            # one row, but that row is a whole slide deck.
+            ss = get_object_or_404(
+                self.read_queryset(branch, include_data, published_only),
+                pk=slideshow_id,
+            )
             ser = SlideshowSerializer(ss, context=context)
             return Response(ser.data)
         else:
-            slideshows = self.list_queryset(branch, include_data, published_only)
+            slideshows = self.read_queryset(branch, include_data, published_only)
             # Presence is what turns this filter on; the value only picks which
             # side of it to keep, and an unreadable one means the emergency
             # slideshows are not what was asked for.
@@ -89,8 +97,12 @@ class SlideshowCRUDView(APIView):
             return Response(ser.data)
 
     @staticmethod
-    def list_queryset(branch, include_data, published_only):
+    def read_queryset(branch, include_data, published_only):
         """The branch's slideshows, loaded in a fixed number of queries.
+
+        Both of get()'s branches build on this — the list and the single
+        `?id=` read — so a preview fetching one slideshow gets the same joins
+        and the same deferred columns as a picker fetching forty.
 
         SlideshowSerializer nests the category and the tag list, which off a
         plain queryset costs two queries per slideshow — and this is the list
@@ -121,7 +133,13 @@ class SlideshowCRUDView(APIView):
             # The snapshot's mode and preview size are read per row, so join it
             # rather than querying it once per slideshow. Its own deck comes
             # along only when the caller asked for slides.
-            slideshows = slideshows.select_related("published_version")
+            #
+            # The working copy's deck never does: on this fork the serializer
+            # answers with the snapshot's slides, so that column has no reader
+            # whether or not slides were asked for.
+            slideshows = slideshows.select_related("published_version").defer(
+                "slideshow_data"
+            )
             if not include_data:
                 slideshows = slideshows.defer("published_version__slideshow_data")
 
@@ -297,13 +315,20 @@ class SlideshowPlaylistItemAPIView(APIView):
         published_only = query_flag(request.query_params, "published_only", False)
 
         if published_only:
-            # The preview renders these, so it does need the decks: the
-            # published snapshot comes off a second table, and the full
-            # serializer nests the category and tags too — each of which nests
-            # an organisation of its own, so the join goes all the way down.
-            items = items.select_related(
-                "slideshow__category__organisation", "slideshow__published_version"
-            ).prefetch_related("slideshow__tags__organisation")
+            # The preview renders these, so it does need the decks — but only
+            # the published ones. The snapshot comes off a second table, and
+            # the full serializer nests the category and tags too, each of
+            # which nests an organisation of its own, so the join goes all the
+            # way down. The working copy's deck is deferred: `published_only`
+            # replaces every slide it holds, so on a full playlist it was the
+            # largest column in the schema read once per item and discarded.
+            items = (
+                items.select_related(
+                    "slideshow__category__organisation", "slideshow__published_version"
+                )
+                .prefetch_related("slideshow__tags__organisation")
+                .defer("slideshow__slideshow_data")
+            )
             ser = SlideshowPlaylistItemSerializer(
                 items, many=True, context={"published_only": True}
             )

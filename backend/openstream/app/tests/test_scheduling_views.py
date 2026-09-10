@@ -2,6 +2,8 @@ import json
 from datetime import time, timedelta
 
 from django.contrib.auth.models import User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -23,6 +25,7 @@ from app.models import (
     Tag,
     TaxonomyDomain,
 )
+from app.tests.helpers import working_copy_deck_reads
 
 
 class SchedulingCrossTenantTests(APITestCase):
@@ -529,9 +532,6 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
         varies. That is the part the serializer walks: each emergency nests its
         slideshow and every group it covers, each group its default content.
         """
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         groups = [self._group("Group 1"), self._group("Group 2")]
         ids = ",".join(str(g.id) for g in groups)
         url = f"/api/emergency-slideshows/?ids={ids}"
@@ -575,6 +575,46 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
             "reads the published slides from here.",
         )
 
+    def test_branch_active_content_reads_only_the_deck_it_emits(self):
+        """Serving slides here means serving the published ones, only.
+
+        This endpoint is `published_only` on both of its forks, so the working
+        copy's deck is never emitted even in the full payload above -- and
+        every group's default content, everything scheduled on it and every
+        slideshow of every playlist involved would otherwise read one.
+        """
+        playlist = SlideshowPlaylist.objects.create(
+            name="Foyer playlist", branch=self.branch
+        )
+        SlideshowPlaylistItem.objects.create(
+            slideshow_playlist=playlist, slideshow=self.slideshow, position=1
+        )
+        self._group("Group 1")
+        DisplayWebsiteGroup.objects.create(
+            name="Group with playlist", branch=self.branch, default_playlist=playlist
+        )
+
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            [
+                s["id"]
+                for s in response.data["results"][0]["slideshow"]["slideshow_data"][
+                    "slides"
+                ]
+            ],
+            [self.published_marker],
+        )
+        self.assertFalse(
+            working_copy_deck_reads(captured),
+            "a working-copy deck was read for a payload built entirely from "
+            "published snapshots.",
+        )
+
     def test_branch_active_content_omits_playlist_slides_without_reloading_them(self):
         """A playlist's items are the deep end of this payload.
 
@@ -583,9 +623,6 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
         time -- which would leave the payload small while the database work
         stayed exactly as it was.
         """
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         playlist = SlideshowPlaylist.objects.create(
             name="Foyer playlist", branch=self.branch
         )
@@ -627,9 +664,6 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
         into a query per item, and the slideshows here carry the taxonomy for
         exactly that reason (see _slideshow).
         """
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         playlist = SlideshowPlaylist.objects.create(
             name="Foyer playlist", branch=self.branch
         )
@@ -678,9 +712,6 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
 
         Nothing else in the suite exercises this endpoint.
         """
-        from django.db import connection
-        from django.test.utils import CaptureQueriesContext
-
         group = self._group("Group 1")
         playlist = SlideshowPlaylist.objects.create(
             name="Foyer playlist", branch=self.branch
