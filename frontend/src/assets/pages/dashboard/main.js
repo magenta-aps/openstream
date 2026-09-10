@@ -129,6 +129,11 @@ async function fetchNowPlaying(
       branch_id: branchId,
       page,
       page_size: pageSize,
+      // This column shows names only (see renderNowPlaying), so ask the API to
+      // leave the slide decks out — a group's default content, everything
+      // scheduled on it and every slideshow of every playlist involved would
+      // otherwise arrive in full.
+      include_slideshow_data: "false",
     });
     const res = await fetch(
       `${BASE_URL}/api/branch/get-active-content/?${params.toString()}`,
@@ -169,10 +174,11 @@ function renderNowPlaying(items) {
   items.forEach((item) => {
     const { article, left, titleWrapper, title } =
       createCalendarEntryScaffold();
-    // get-active-content serializes each item's slideshow in full, so `name` is
-    // the only place a title lives: `slideshow_playlist` alongside it is a bare
-    // id rather than an object, and the serializer renames `slideshow_detail`
-    // to `slideshow` before emitting it.
+    // `name` is the only place a title lives: `slideshow_playlist` alongside it
+    // is a bare id rather than an object, and the serializer renames
+    // `slideshow_detail` to `slideshow` before emitting it. fetchNowPlaying()
+    // asks for these items without their slides, so `slideshow` here carries
+    // the name and little else — read anything more and ask for it there too.
     const name = item.slideshow ? item.slideshow.name : "";
 
     // Prefer the display group name provided by the API; fall back to 'All screens'

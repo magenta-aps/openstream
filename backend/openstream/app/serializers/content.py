@@ -223,27 +223,30 @@ class SlideshowSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+        include_slideshow_data = self.context.get("include_slideshow_data", True)
 
         # Screen-facing paths set published_only=True so displays render the
         # last published snapshot instead of the live working copy. The
         # screen-relevant fields are swapped for the published version's values;
         # if nothing has been published yet, no slides are emitted.
+        #
+        # The deck is only read when the caller actually wants it. A caller that
+        # opted out would have it popped again on the way out, and reading it
+        # here is not free: the snapshot lives on another table, so pairing
+        # published_only with include_slideshow_data=False lets a caller
+        # `.defer("published_version__slideshow_data")` and still get the
+        # published mode and preview size.
         if self.context.get("published_only", False):
             version = instance.published_version
             if version is not None:
-                ret["slideshow_data"] = version.slideshow_data or {"slides": []}
+                if include_slideshow_data:
+                    ret["slideshow_data"] = version.slideshow_data or {"slides": []}
                 ret["mode"] = version.mode
                 ret["preview_width"] = version.preview_width
                 ret["preview_height"] = version.preview_height
-            else:
+            elif include_slideshow_data:
                 ret["slideshow_data"] = {"slides": []}
 
-        # get_fields() already omits slideshow_data when the caller opted out
-        # of it. This covers the one case it cannot: the published_only branch
-        # above puts the key back unconditionally.
-        include_slideshow_data = self.context.get("include_slideshow_data", True)
-        if not include_slideshow_data:
-            ret.pop("slideshow_data", None)
         return ret
 
 
@@ -508,9 +511,10 @@ class SlideshowPlaylistOverviewSerializer(serializers.ModelSerializer):
     No `items`: the full serializer expands each one into a whole slideshow,
     and nothing that lists playlists reads them.
 
-    No `mode` either, and that one is load-bearing — populateDropdown() in
-    manage-displays groups its options into optgroups when the items it is
-    given carry a `mode`, and playlists are meant to render flat.
+    Don't add a `mode` here either, however tempting the symmetry with
+    SlideshowOverviewSerializer: playlists have no such field, and
+    populateDropdown() in manage-displays groups its options into optgroups as
+    soon as the items it is given carry one. Playlists are meant to render flat.
     """
 
     class Meta:

@@ -11,6 +11,34 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
+TRUTHY_QUERY_VALUES = frozenset({"1", "true", "yes", "on"})
+FALSY_QUERY_VALUES = frozenset({"0", "false", "no", "off"})
+
+
+def query_flag(query_params, name, default):
+    """Read a boolean `?name=` query parameter.
+
+    The read endpoints had grown three spellings of this test — `== "true"`,
+    `!= "false"`, and a membership check against a set of words — so the same
+    `?flag=0` switched one endpoint's flag off and left the next one's on. One
+    parser and one set of accepted spellings instead.
+
+    A missing parameter, and anything not recognised as either, leaves
+    ``default`` in place: these flags choose how much of a payload to send, and
+    a value the server does not understand is a poor reason to send a caller
+    something other than what the endpoint documents as its default.
+    """
+    raw = query_params.get(name)
+    if raw is None:
+        return default
+
+    raw = raw.strip().lower()
+    if raw in TRUTHY_QUERY_VALUES:
+        return True
+    if raw in FALSY_QUERY_VALUES:
+        return False
+    return default
+
 
 def make_aware_if_needed(dt):
     """Make a datetime object timezone-aware if it's naive."""
