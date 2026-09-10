@@ -150,6 +150,29 @@ class Command(BaseCommand):
             self.delete(branch, options["branch_id"])
             return
 
+        # Everything downstream picks its content with `% len(...)` over these
+        # three, so a zero here is a modulo by zero several frames from the
+        # argument that caused it. Say so up front instead. The counts that
+        # only ever consume — screens, scheduled rows, items per playlist —
+        # are fine at zero and stay unchecked, so a run can still isolate one
+        # endpoint.
+        for name in ("slideshows", "playlists", "groups"):
+            if options[name] < 1:
+                raise CommandError(
+                    f"--{name} must be at least 1: the seeded screens, "
+                    f"playlists and scheduled rows are all distributed over "
+                    f"them."
+                )
+
+        # Every generated name carries a tag unique to this run. DisplayWebsite
+        # is unique on (name, branch), so without one a second seed into the
+        # same branch — including the default LOADTEST branch, which is
+        # get_or_create'd — died on the screens with an IntegrityError and
+        # rolled the whole run back. Runs stack instead: seed twice to double a
+        # branch, and `--delete` still finds them all by the PREFIX they open
+        # with.
+        self.run_tag = f"{PREFIX} {uuid.uuid4().hex[:6]}"
+
         with transaction.atomic():
             shows = self.make_slideshows(branch, options)
             playlists = self.make_playlists(branch, shows, options)
@@ -159,7 +182,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded branch {branch.id} ({branch.name}): "
+                f"Seeded branch {branch.id} ({branch.name}) as {self.run_tag}: "
                 f"{len(shows)} slideshows, {len(playlists)} playlists, "
                 f"{len(groups)} groups, {options['screens']} screens."
             )
@@ -227,7 +250,7 @@ class Command(BaseCommand):
         while created < options["slideshows"]:
             batch = [
                 Slideshow(
-                    name=f"{PREFIX} slideshow {i}",
+                    name=f"{self.run_tag} slideshow {i}",
                     branch=branch,
                     slideshow_data=json.loads(encoded),
                 )
@@ -236,15 +259,22 @@ class Command(BaseCommand):
             Slideshow.objects.bulk_create(batch)
             created += len(batch)
 
+        # Matched on this run's tag, not on the bare PREFIX: `--branch-id` seeds
+        # into a branch that may already hold an earlier run's slideshows, and
+        # those carry the same prefix *and* the same numbering. Matching the
+        # prefix would hand every caller below both runs' rows, so the command
+        # would report the count it was asked for while spreading the playlists
+        # and schedules over twice as many decks.
+        #
         # Deferred, or the batching above is pointless: the callers only use
         # these rows as foreign keys (and DisplayWebsiteGroup.clean() reads the
         # preview size behind `aspect_ratio`), so reading every deck back would
         # put the whole seeded corpus in memory at once — 30 MB of JSON at the
         # defaults, and it grows with --slideshows.
         return list(
-            Slideshow.objects.filter(branch=branch, name__startswith=PREFIX).defer(
-                "slideshow_data"
-            )
+            Slideshow.objects.filter(
+                branch=branch, name__startswith=self.run_tag
+            ).defer("slideshow_data")
         )
 
     def make_playlists(self, branch, shows, options):
@@ -256,7 +286,9 @@ class Command(BaseCommand):
         playlists = SlideshowPlaylist.objects.bulk_create(
             [
                 SlideshowPlaylist(
-                    name=f"{PREFIX} playlist {p}", branch=branch, aspect_ratio="16:9"
+                    name=f"{self.run_tag} playlist {p}",
+                    branch=branch,
+                    aspect_ratio="16:9",
                 )
                 for p in range(options["playlists"])
             ]
@@ -283,7 +315,7 @@ class Command(BaseCommand):
         return DisplayWebsiteGroup.objects.bulk_create(
             [
                 DisplayWebsiteGroup(
-                    name=f"{PREFIX} group {g}",
+                    name=f"{self.run_tag} group {g}",
                     branch=branch,
                     aspect_ratio="16:9",
                     # Alternate so both nested branches of the serializer are
@@ -300,7 +332,7 @@ class Command(BaseCommand):
     def make_screens(self, branch, groups, options):
         screens = [
             DisplayWebsite(
-                name=f"{PREFIX} screen {i}",
+                name=f"{self.run_tag} screen {i}",
                 branch=branch,
                 uid=str(uuid.uuid4())[:16],
                 aspect_ratio="16:9",
