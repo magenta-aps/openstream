@@ -231,16 +231,40 @@ async function persistNow(docName, w, ydoc) {
 // editors that are still sitting in this room's debounce. Called from the
 // POST /flush/<room> endpoint in main.js.
 export async function flushRoom(docName) {
+  // Everything that settles the answer without a PATCH of our own. Evaluated
+  // before AND after waiting out an in-flight flush: that flush can hit a
+  // terminal 4xx, and the room's last client can leave, while we wait — both
+  // leave the room in a state that is otherwise indistinguishable from
+  // "Django already holds this content".
+  const settled = () => {
+    // writeState is running this room's final flush (its last client left).
+    // Checked BEFORE the writer because the unload deletes that entry as it
+    // goes, so a missing writer during teardown would read as "never dirty".
+    // The final flush's outcome isn't observable from here, and racing it
+    // would put a second PATCH for the same room in flight.
+    if (unloading.has(docName)) return { flushed: false, reason: "unloading" };
+    if (persistBlocked.has(docName)) {
+      return { flushed: false, reason: "blocked" };
+    }
+    // No writer means the room has never gone dirty: Django already holds the
+    // document's content, so there is nothing to wait for.
+    if (!writers.get(docName)) return { flushed: false, reason: "clean" };
+    if (seedPending.has(docName)) return { flushed: false, reason: "seeding" };
+    if (seedFailed.has(docName)) {
+      return { flushed: false, reason: "seed-failed" };
+    }
+    return null;
+  };
+  const before = settled();
+  if (before) return before;
   const w = writers.get(docName);
-  // No writer means the room has never gone dirty: Django already holds the
-  // document's content, so there is nothing to wait for.
-  if (!w) return { flushed: false, reason: "clean" };
-  if (seedPending.has(docName)) return { flushed: false, reason: "seeding" };
-  if (seedFailed.has(docName)) return { flushed: false, reason: "seed-failed" };
-  if (persistBlocked.has(docName)) return { flushed: false, reason: "blocked" };
   // Never overlap with an in-flight idle/max flush — two PATCHes for one room
-  // can land out of order. Its result may already cover us; re-check dirty.
-  if (w.flushing && w.promise) await w.promise.catch(() => {});
+  // can land out of order. Its result may already cover us; re-check after.
+  if (w.flushing && w.promise) {
+    await w.promise.catch(() => {});
+    const after = settled();
+    if (after) return after;
+  }
   if (!w.dirty || !w.ydoc) return { flushed: false, reason: "clean" };
   if (writers.get(docName) !== w) return { flushed: false, reason: "clean" };
   return persistNow(docName, w, w.ydoc);
