@@ -126,6 +126,20 @@ export function setActiveSlideshowId(slideshowId) {
   activeSlideshowId = slideshowId;
 }
 
+// The title rename commits on blur and is not awaited by whoever caused the
+// blur, so clicking Publish fires the PATCH and the publish POST back to back.
+// A published version snapshots `name` from the Django row, so it could still
+// capture the OLD name. Publishing awaits this instead (publishVersions.js).
+let pendingRename = null;
+
+/**
+ * Resolve once any in-flight title rename has settled (it never rejects — the
+ * rename reports its own failure and reverts the title).
+ */
+export function whenRenameSettled() {
+  return pendingRename || Promise.resolve();
+}
+
 /**
  * Reflect a slideshow rename in the editor title, used to apply a
  * collaborator's rename live (wired in via renderHooks.updateSlideshowTitle).
@@ -163,9 +177,22 @@ function initEditableSlideshowTitle() {
 
     let committed = false;
 
-    const commit = async () => {
-      if (committed) return;
+    const commit = () => {
+      if (committed) return pendingRename || Promise.resolve();
       committed = true;
+      const p = runCommit()
+        // runCommit reports its own failure and reverts the title. Swallowing
+        // here keeps that true structurally, so awaiting this promise can
+        // never turn a rename problem into a blocked publish.
+        .catch((err) => console.error("[content-engine] rename failed:", err))
+        .finally(() => {
+          if (pendingRename === p) pendingRename = null;
+        });
+      pendingRename = p;
+      return p;
+    };
+
+    const runCommit = async () => {
       const newName = input.value.trim();
       if (!newName || newName === currentText) {
         titleEl.innerHTML = autoHyphenate(currentText);

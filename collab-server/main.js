@@ -126,8 +126,19 @@ function allowCors(req, res) {
   return true;
 }
 
-app.options("/flush/:room", (req, res) => {
+// As middleware, so the CORS headers are already on the response when a later
+// stage fails: a body-parser rejection (malformed/oversized JSON) answers from
+// inside express, and without them the browser hides the status from fetch.
+function cors(req, res, next) {
   if (!allowCors(req, res)) return res.sendStatus(403);
+  next();
+}
+
+// The only body is a state vector (a few bytes per client that has edited the
+// room), so this is generous; it just bounds an oversized/malicious payload.
+const flushBody = express.json({ limit: "64kb" });
+
+app.options("/flush/:room", cors, (_req, res) => {
   res.sendStatus(204);
 });
 
@@ -174,24 +185,37 @@ function waitForClientState(ydoc, stateVectorB64, timeoutMs) {
 // stale — including other editors' edits still sitting in the debounce.
 // Authorized exactly like a WebSocket join (end-user JWT + branch), since the
 // caller is the browser, not Django.
-app.post("/flush/:room", express.json({ limit: "64kb" }), async (req, res) => {
-  if (!allowCors(req, res)) return res.sendStatus(403);
+// Failures answer with a stable `reason` code, never a sentence: the caller
+// shows this to the user, and only the client knows their language.
+app.post("/flush/:room", cors, flushBody, async (req, res) => {
   const info = parseRoom(req.params.room);
-  if (!info) return res.status(400).json({ error: "bad room" });
+  if (!info) return res.status(400).json({ reason: "bad-room" });
   const parsed = { name: req.params.room, info };
 
+  // Bearer only. The WS upgrade accepts ?token= because browsers cannot set
+  // headers on a WebSocket; an HTTP caller always can, and a token in the
+  // query string would end up in proxy and access logs.
   const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : req.query.token;
+  if (!auth.startsWith("Bearer ")) {
+    return res.status(403).json({ reason: "forbidden" });
+  }
   const branchId = req.query.branch_id;
-  const user = await authorizeCached(parsed, token, branchId);
-  if (!user) return res.status(403).json({ error: "not authorized" });
-
-  // No in-memory doc means no unflushed edits: Django already holds the
-  // content and the caller can publish straight away.
-  const ydoc = docs.get(parsed.name);
-  if (!ydoc) return res.json({ flushed: false, reason: "room-not-loaded" });
+  const user = await authorizeCached(parsed, auth.slice(7), branchId);
+  if (!user) return res.status(403).json({ reason: "forbidden" });
 
   const stateVector = req.body?.stateVector;
+  const ydoc = docs.get(parsed.name);
+  if (!ydoc) {
+    // y-websocket drops a room from `docs` the moment its last client
+    // disconnects, so an unloaded room means nobody is connected — the caller
+    // included. A caller that sent a state vector therefore has a doc whose
+    // updates may still be queued in its provider, and those are exactly the
+    // edits a publish would miss: tell it to retry once it is back. Without a
+    // state vector there is nothing to wait for and Django holds the content.
+    if (stateVector) return res.status(503).json({ reason: "not-connected" });
+    return res.json({ flushed: false, reason: "room-not-loaded" });
+  }
+
   if (stateVector) {
     const caughtUp = await waitForClientState(
       ydoc,
@@ -203,18 +227,20 @@ app.post("/flush/:room", express.json({ limit: "64kb" }), async (req, res) => {
         `[collab] flush of ${parsed.name} timed out waiting for the caller's ` +
           `updates after ${FLUSH_SYNC_TIMEOUT_MS}ms`,
       );
-      return res
-        .status(504)
-        .json({ error: "timed out waiting for your changes" });
+      return res.status(504).json({ reason: "sync-timeout" });
     }
   }
 
   const result = await flushRoom(parsed.name);
   if (result.reason === "error" || result.reason === "blocked") {
-    return res.status(502).json({ error: result.error || result.reason });
+    return res.status(502).json({ reason: result.reason, error: result.error });
   }
-  if (result.reason === "seeding" || result.reason === "seed-failed") {
-    return res.status(503).json({ error: result.reason });
+  if (
+    result.reason === "seeding" ||
+    result.reason === "seed-failed" ||
+    result.reason === "unloading"
+  ) {
+    return res.status(503).json({ reason: result.reason });
   }
   console.info(
     `[collab] flush ${parsed.name} by ${user.username || "user"} ` +

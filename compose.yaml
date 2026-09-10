@@ -166,6 +166,11 @@ services:
       # auto-loads it for interpolation); the fallback matches the dev
       # default in dev-environment/backend/openstream.env.
       COLLAB_SERVER_API_KEY: ${COLLAB_SERVER_API_KEY:-insecure-dev-collab-key}
+      # Origins allowed to call POST /flush from the browser (comma-separated).
+      # Unset reflects the request origin, which is safe here — the endpoint
+      # authenticates with an explicit Bearer token and never cookies, so it
+      # carries no ambient authority. Pin it to the frontend origin in prod.
+      COLLAB_ALLOWED_ORIGINS: ${COLLAB_ALLOWED_ORIGINS:-}
     networks: *common-networks
     ports:
       - "3001:3001"
