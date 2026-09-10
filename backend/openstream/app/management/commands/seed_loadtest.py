@@ -1,4 +1,4 @@
-# Copyright (C) 2025 Magenta ApS, https://magenta.dk.
+# Copyright (C) 2026 Magenta ApS, https://magenta.dk.
 # Contact: info@magenta.dk.
 
 """Generate a branch full of heavy content, to load-test the list endpoints.
@@ -13,6 +13,11 @@ branches heavy. Writing through the ORM is what makes that possible —
 sanitize_slide_elements strips those keys on every API write path, so the
 legacy shape cannot be reproduced through the API. Pass --undo-depth 0 for
 decks as they look today.
+
+Nothing here is published, so the decks live only in the working copies the
+list endpoints read. The published-snapshot paths (a screen's
+get-active-content, the dashboard's "now playing") will report empty slides for
+this content — seed a publish by hand if that is what you mean to measure.
 
     python manage.py seed_loadtest                 # defaults, own LOADTEST org
     python manage.py seed_loadtest --branch-id 44  # into an existing branch
@@ -230,33 +235,54 @@ class Command(BaseCommand):
             ]
             Slideshow.objects.bulk_create(batch)
             created += len(batch)
-        return list(Slideshow.objects.filter(branch=branch, name__startswith=PREFIX))
+
+        # Deferred, or the batching above is pointless: the callers only use
+        # these rows as foreign keys (and DisplayWebsiteGroup.clean() reads the
+        # preview size behind `aspect_ratio`), so reading every deck back would
+        # put the whole seeded corpus in memory at once — 30 MB of JSON at the
+        # defaults, and it grows with --slideshows.
+        return list(
+            Slideshow.objects.filter(branch=branch, name__startswith=PREFIX).defer(
+                "slideshow_data"
+            )
+        )
 
     def make_playlists(self, branch, shows, options):
-        playlists, items = [], []
-        for p in range(options["playlists"]):
-            playlists.append(
-                SlideshowPlaylist.objects.create(
+        # bulk_create throughout, and not only for speed: every .create() here
+        # would fire post_save, and notify_express_of_change answers that with a
+        # blocking request to the polling server plus a reload broadcast to every
+        # screen. Seeding is not a content change anyone needs to hear about, and
+        # with --branch-id that broadcast lands on a shared environment's screens.
+        playlists = SlideshowPlaylist.objects.bulk_create(
+            [
+                SlideshowPlaylist(
                     name=f"{PREFIX} playlist {p}", branch=branch, aspect_ratio="16:9"
                 )
+                for p in range(options["playlists"])
+            ]
+        )
+
+        items = [
+            SlideshowPlaylistItem(
+                slideshow_playlist=playlist,
+                slideshow=shows[(p + pos) % len(shows)],
+                position=pos,
             )
-            for pos in range(1, options["items_per_playlist"] + 1):
-                items.append(
-                    SlideshowPlaylistItem(
-                        slideshow_playlist=playlists[-1],
-                        slideshow=shows[(p + pos) % len(shows)],
-                        position=pos,
-                    )
-                )
+            for p, playlist in enumerate(playlists)
+            for pos in range(1, options["items_per_playlist"] + 1)
+        ]
         # bulk_create skips Model.save(), and so the position>=1 full_clean.
         SlideshowPlaylistItem.objects.bulk_create(items, batch_size=200)
         return playlists
 
     def make_groups(self, branch, shows, playlists, options):
-        groups = []
-        for g in range(options["groups"]):
-            groups.append(
-                DisplayWebsiteGroup.objects.create(
+        # Also bulk, for the reason in make_playlists. That skips
+        # DisplayWebsiteGroup.clean() too, so the alternation below has to hold
+        # up on its own: exactly one of the two defaults is set on every row,
+        # and both match the group's aspect ratio (1920x1080 decks are 16:9).
+        return DisplayWebsiteGroup.objects.bulk_create(
+            [
+                DisplayWebsiteGroup(
                     name=f"{PREFIX} group {g}",
                     branch=branch,
                     aspect_ratio="16:9",
@@ -267,8 +293,9 @@ class Command(BaseCommand):
                     ),
                     default_slideshow=shows[g % len(shows)] if g % 2 else None,
                 )
-            )
-        return groups
+                for g in range(options["groups"])
+            ]
+        )
 
     def make_screens(self, branch, groups, options):
         screens = [
