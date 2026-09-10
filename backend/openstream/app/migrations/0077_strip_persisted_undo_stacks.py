@@ -18,16 +18,19 @@ discards these keys, and sanitize_slide_elements now strips them on write, so
 this is a one-off sweep of what predates that. Covers live working copies
 (Slideshow), published snapshots (SlideshowVersion), and single-slide templates
 (SlideTemplate / GlobalSlideTemplate). Uses .update() so it does not bump
-`updated_at`.
+`updated_at`, and so no post_save fires: a strip changes nothing a screen shows,
+and notifying per row would tell every screen in the install to reload.
 """
 
 from django.db import migrations
 
 LOCAL_ONLY_SLIDE_KEYS = ("undoStack", "redoStack")
 
-# Slide decks are large and this walks every row; keep the batches small so the
-# sweep's memory stays flat on branches with a lot of content.
-CHUNK_SIZE = 100
+# Slide decks are large and this walks every row, so the rows are fetched a
+# handful at a time. Keep this small: a legacy deck carrying undo history runs
+# to megabytes of JSON, which is several times that again once parsed into
+# Python, and a chunk is held in memory all at once.
+CHUNK_SIZE = 20
 
 
 def _strip_slide(slide):
@@ -53,9 +56,23 @@ def _strip_slides(slides):
     return changed
 
 
+def _rows(Model, field):
+    """Yield every row of Model, CHUNK_SIZE at a time, carrying only `field`.
+
+    The primary keys are collected up front and the rows fetched by key in
+    small batches, rather than streamed from one long-lived cursor: this
+    migration writes as it reads, and the batches keep a bounded number of
+    decks in memory at a time regardless of how much content the install has.
+    """
+    pks = list(Model.objects.order_by("pk").values_list("pk", flat=True))
+    for start in range(0, len(pks), CHUNK_SIZE):
+        batch = pks[start : start + CHUNK_SIZE]
+        yield from Model.objects.filter(pk__in=batch).only("pk", field)
+
+
 def _strip_slideshow_field(Model, field):
     """Strip a `{"slides": [...]}` JSON field on every row of Model."""
-    for obj in Model.objects.all().iterator(chunk_size=CHUNK_SIZE):
+    for obj in _rows(Model, field):
         data = getattr(obj, field)
         if not isinstance(data, dict):
             continue
@@ -65,7 +82,7 @@ def _strip_slideshow_field(Model, field):
 
 def _strip_template_field(Model, field):
     """Strip a single-slide `slide_data` JSON field on every row of Model."""
-    for obj in Model.objects.all().iterator(chunk_size=CHUNK_SIZE):
+    for obj in _rows(Model, field):
         slide = getattr(obj, field)
         if _strip_slide(slide):
             Model.objects.filter(pk=obj.pk).update(**{field: slide})
@@ -89,6 +106,14 @@ def noop_reverse(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+
+    # Not one transaction. Django would otherwise wrap the whole sweep in one,
+    # holding a row lock on every slideshow it has touched until the last
+    # template is done — a long time on a large install, and long enough to
+    # block editor saves during a deploy. Each row is stripped independently and
+    # re-running is a no-op, so committing as it goes loses nothing if it stops
+    # halfway.
+    atomic = False
 
     dependencies = [
         ("app", "0076_organisation_show_user_settings_help_text"),
