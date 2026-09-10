@@ -3,7 +3,7 @@ from django.utils import timezone
 import logging
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -15,6 +15,7 @@ from app.models import (
     EmergencySlideshow,
     RecurringScheduledContent,
     ScheduledContent,
+    SlideshowPlaylistItem,
 )
 from app.serializers import (
     DisplayWebsiteGroupSerializer,
@@ -89,7 +90,7 @@ def _display_group_cross_org_error(branch, validated_data):
 
 
 from app.services import compute_next_change_seconds, filter_active_recurring
-from app.utils import localize_wallclock
+from app.utils import localize_wallclock, query_flag
 
 # Serializer context that makes the active-content endpoints emit each
 # slideshow's *published* snapshot (what screens render) instead of the live
@@ -99,6 +100,15 @@ from app.utils import localize_wallclock
 # actually reads these keys.
 PUBLISHED_SLIDESHOW_CONTEXT = {
     "include_slideshow_data": True,
+    "published_only": True,
+}
+
+# Same published-snapshot view of the content, minus the slides: for callers
+# that list what is playing by name rather than render it (the dashboard's "now
+# playing" column). Pairs with defer() on the two deck columns — the working
+# copy and the published snapshot — so the decks are neither read nor sent.
+PUBLISHED_OVERVIEW_CONTEXT = {
+    "include_slideshow_data": False,
     "published_only": True,
 }
 
@@ -117,6 +127,38 @@ def prefetch_content_relations(queryset, slideshow_field, playlist_field):
     """
     return queryset.select_related(slideshow_field, playlist_field).defer(
         f"{slideshow_field}__slideshow_data"
+    )
+
+
+def requested_groups(group_ids):
+    """The display groups named by an `?id=`/`?ids=` parameter.
+
+    Every caller of this hands the rows to user_can_access_branch(), which
+    walks branch -> suborganisation -> organisation; joining that chain keeps a
+    list of group ids from costing two queries per group before the permission
+    check has even run.
+    """
+    return DisplayWebsiteGroup.objects.filter(id__in=group_ids).select_related(
+        "branch__suborganisation__organisation"
+    )
+
+
+def emergency_queryset(queryset):
+    """Load emergencies with everything EmergencySlideshowSerializer serializes.
+
+    That serializer nests the emergency's own slideshow plus every display
+    group it covers, and each group nests its default slideshow/playlist — so
+    off a plain queryset the emergency list costs a query per emergency, two
+    more per group, and the emergency page refetches it on every live update.
+    Overviews all the way down, so no deck is needed anywhere.
+    """
+    groups = prefetch_content_relations(
+        DisplayWebsiteGroup.objects.all(), "default_slideshow", "default_playlist"
+    )
+    return (
+        queryset.select_related("slideshow")
+        .defer("slideshow__slideshow_data")
+        .prefetch_related(Prefetch("display_website_groups", queryset=groups))
     )
 
 
@@ -280,7 +322,7 @@ class ScheduledContentAPIView(APIView):
 
         if group_ids:
             group_ids_list = [int(x) for x in group_ids.split(",") if x.strip()]
-            groups = DisplayWebsiteGroup.objects.filter(id__in=group_ids_list)
+            groups = requested_groups(group_ids_list)
             if groups.count() != len(group_ids_list):
                 return Response(
                     {"detail": "Unknown display website group."}, status=404
@@ -363,7 +405,7 @@ class RecurringScheduledContentAPIView(APIView):
 
         if group_ids:
             group_ids_list = [int(x) for x in group_ids.split(",") if x.strip()]
-            groups = DisplayWebsiteGroup.objects.filter(id__in=group_ids_list)
+            groups = requested_groups(group_ids_list)
             if groups.count() != len(group_ids_list):
                 return Response(
                     {"detail": "Unknown display website group."}, status=404
@@ -449,7 +491,9 @@ class EmergencySlideshowAPIView(APIView):
 
     def get(self, request, pk=None):
         if pk is not None:
-            emergency = get_object_or_404(EmergencySlideshow, pk=pk)
+            emergency = get_object_or_404(
+                emergency_queryset(EmergencySlideshow.objects.all()), pk=pk
+            )
             groups = list(emergency.display_website_groups.all())
             if not can_access_emergency_groups(request, groups):
                 return Response({"detail": "Not allowed."}, status=403)
@@ -485,16 +529,18 @@ class EmergencySlideshowAPIView(APIView):
             )
 
         requested_set = set(requested_ids)
-        groups = DisplayWebsiteGroup.objects.filter(id__in=requested_set)
+        groups = requested_groups(requested_set)
         if groups.count() != len(requested_set):
             return Response({"detail": "Unknown display website group."}, status=404)
 
         if not can_access_emergency_groups(request, groups):
             return Response({"detail": "Not allowed."}, status=403)
 
-        emergencies = EmergencySlideshow.objects.filter(
-            display_website_groups__in=groups
-        ).distinct()
+        emergencies = emergency_queryset(
+            EmergencySlideshow.objects.filter(
+                display_website_groups__in=groups
+            ).distinct()
+        )
         serializer = EmergencySlideshowSerializer(emergencies, many=True)
         return Response(serializer.data)
 
@@ -944,22 +990,81 @@ class BranchActiveContentAPIView(APIView):
 
     permission_classes = []  # we handle auth internally
 
+    # Whether the response carries each slideshow's slides. The dashboard's
+    # "now playing" column renders `item.slideshow.name` and nothing else, so it
+    # asks for `?include_slideshow_data=false` and every deck — a group's
+    # default content, everything scheduled on it, and every slideshow of every
+    # playlist involved — stays out of both the queries and the payload. Screens
+    # do not read this endpoint (they have
+    # /api/display-website/get-active-content), but external branch-level API
+    # consumers might, so the full payload stays the default.
+    include_slideshow_data = True
+
+    def serializer_context(self):
+        return (
+            PUBLISHED_SLIDESHOW_CONTEXT
+            if self.include_slideshow_data
+            else PUBLISHED_OVERVIEW_CONTEXT
+        )
+
+    def content_relations(
+        self, queryset, slideshow_field="slideshow", playlist_field="playlist"
+    ):
+        """Join a row's slideshow/playlist and everything serialized off them.
+
+        Every slideshow here is serialized as its published snapshot, so that
+        row is joined too rather than fetched per slideshow. A playlist expands
+        into its items, each nesting a whole slideshow: without the prefetch
+        those arrive one query — and one deck — at a time, which is also what
+        would defeat the deferral.
+
+        The category and tags come with the organisation each of their
+        serializers nests. Joining only as far as the category and the tag
+        leaves a query per slideshow behind for the level below, which is the
+        cost this method exists to remove.
+
+        Relation names differ by model, as in prefetch_content_relations():
+        scheduled rows call them slideshow/playlist, display groups call them
+        default_slideshow/default_playlist.
+        """
+        playlist_items = SlideshowPlaylistItem.objects.select_related(
+            "slideshow__category__organisation", "slideshow__published_version"
+        ).prefetch_related("slideshow__tags__organisation")
+
+        if not self.include_slideshow_data:
+            playlist_items = playlist_items.defer(
+                "slideshow__slideshow_data",
+                "slideshow__published_version__slideshow_data",
+            )
+            queryset = queryset.defer(
+                f"{slideshow_field}__slideshow_data",
+                f"{slideshow_field}__published_version__slideshow_data",
+            )
+
+        return queryset.select_related(
+            f"{slideshow_field}__category__organisation",
+            f"{slideshow_field}__published_version",
+            playlist_field,
+        ).prefetch_related(
+            f"{slideshow_field}__tags__organisation",
+            Prefetch(f"{playlist_field}__items", queryset=playlist_items),
+        )
+
     def get_playlist_items(self, content, content_type):
+        context = self.serializer_context()
         if content_type == "slideshow":
             return [
                 {
                     "id": content.id,
                     "position": 0,
                     "slideshow_playlist": 1,
-                    "slideshow": SlideshowSerializer(
-                        content, context=PUBLISHED_SLIDESHOW_CONTEXT
-                    ).data,
+                    "slideshow": SlideshowSerializer(content, context=context).data,
                 }
             ]
         elif content_type == "playlist":
-            return SlideshowPlaylistSerializer(
-                content, context=PUBLISHED_SLIDESHOW_CONTEXT
-            ).data.get("items", [])
+            return SlideshowPlaylistSerializer(content, context=context).data.get(
+                "items", []
+            )
         return []
 
     def get(self, request):
@@ -967,23 +1072,37 @@ class BranchActiveContentAPIView(APIView):
         if error:
             return error
 
+        self.include_slideshow_data = query_flag(
+            request.query_params, "include_slideshow_data", True
+        )
+
         tz_now = timezone.now()
 
         items = []
         grouped = []  # new: list of { display_website_group: name, items: [...] }
 
-        groups = DisplayWebsiteGroup.objects.filter(branch=branch)
+        groups = self.content_relations(
+            DisplayWebsiteGroup.objects.filter(branch=branch),
+            "default_slideshow",
+            "default_playlist",
+        )
         for dwg in groups:
-            scheduled_qs = ScheduledContent.objects.filter(
-                display_website_group=dwg,
-                start_time__lte=tz_now,
-                end_time__gte=tz_now,
+            scheduled_qs = self.content_relations(
+                ScheduledContent.objects.filter(
+                    display_website_group=dwg,
+                    start_time__lte=tz_now,
+                    end_time__gte=tz_now,
+                )
             ).order_by("start_time")
             # Recurring content is evaluated per-entry against the current moment
             # in each entry's own saved timezone.
             recurring_qs = sorted(
                 filter_active_recurring(
-                    RecurringScheduledContent.objects.filter(display_website_group=dwg),
+                    self.content_relations(
+                        RecurringScheduledContent.objects.filter(
+                            display_website_group=dwg
+                        )
+                    ),
                     tz_now,
                 ),
                 key=lambda r: r.start_time,
@@ -1150,8 +1269,16 @@ class BranchUpcomingContentAPIView(APIView):
         now_dt = timezone.now()
 
         # Upcoming scheduled content (start_time >= now)
-        scheduled_qs = ScheduledContent.objects.filter(
-            display_website_group__branch=branch, start_time__gte=now_dt
+        # Each entry below reads the group's, slideshow's and playlist's name,
+        # so all three are joined: a query per row per relation would otherwise
+        # pull a whole slide deck along for every scheduled row in the branch,
+        # only to keep the ten soonest.
+        scheduled_qs = prefetch_content_relations(
+            ScheduledContent.objects.filter(
+                display_website_group__branch=branch, start_time__gte=now_dt
+            ).select_related("display_website_group"),
+            "slideshow",
+            "playlist",
         ).order_by("start_time")
 
         upcoming = []
@@ -1184,12 +1311,18 @@ class BranchUpcomingContentAPIView(APIView):
         # The date bounds are loosened by a day so entries near a timezone/midnight
         # boundary are not dropped; get_next_recurring_instance applies the precise,
         # per-entry-timezone check.
-        recurring_qs = RecurringScheduledContent.objects.filter(
-            display_website_group__branch=branch,
-            active_from__lte=now_dt.date() + timedelta(days=1),
-        ).filter(
-            Q(active_until__isnull=True)
-            | Q(active_until__gte=now_dt.date() - timedelta(days=1))
+        recurring_qs = prefetch_content_relations(
+            RecurringScheduledContent.objects.filter(
+                display_website_group__branch=branch,
+                active_from__lte=now_dt.date() + timedelta(days=1),
+            )
+            .filter(
+                Q(active_until__isnull=True)
+                | Q(active_until__gte=now_dt.date() - timedelta(days=1))
+            )
+            .select_related("display_website_group"),
+            "slideshow",
+            "playlist",
         )
 
         for rsc in recurring_qs:
