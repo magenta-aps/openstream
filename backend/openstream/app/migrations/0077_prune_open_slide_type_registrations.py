@@ -23,7 +23,7 @@ def delete_open_slide_type_rows(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("app", "0075_organisation_show_user_settings"),
+        ("app", "0076_organisation_show_user_settings_help_text"),
     ]
 
     operations = [
