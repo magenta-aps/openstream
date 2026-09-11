@@ -1,12 +1,15 @@
 import json
-from datetime import timedelta
+from datetime import time, timedelta
 
 from django.contrib.auth.models import User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from app.models import (
     Branch,
+    Category,
     DisplayWebsite,
     DisplayWebsiteGroup,
     EmergencySlideshow,
@@ -15,9 +18,14 @@ from app.models import (
     RecurringScheduledContent,
     ScheduledContent,
     Slideshow,
+    SlideshowPlaylist,
+    SlideshowPlaylistItem,
     SlideshowVersion,
     SubOrganisation,
+    Tag,
+    TaxonomyDomain,
 )
+from app.tests.helpers import working_copy_deck_reads
 
 
 class SchedulingCrossTenantTests(APITestCase):
@@ -36,10 +44,13 @@ class SchedulingCrossTenantTests(APITestCase):
     to the same tenant.
 
     So an org_admin of Org A can point their own group at Org B's slideshow by
-    pk. It is a cross-tenant IDOR twice over: the write links another tenant's
-    content onto your screens, and the response echoes it back through the
-    nested read-only SlideshowSerializer -- including `slideshow_data`, the
-    full slide content -- so the foreign slideshow is disclosed outright.
+    pk, linking another tenant's content onto your screens.
+
+    These responses nest SlideshowOverviewSerializer, which carries no slide
+    content, so a rejected write can no longer echo the foreign deck back. The
+    leak assertions below stay as regression cover: they would catch a nested
+    serializer growing `slideshow_data` again as much as they catch the write
+    itself being let through.
 
     This is the same class of hole already closed for SlideTemplate
     (see SlideTemplateCrossTenantTests / _invalid_template_taxonomy_scope).
@@ -430,3 +441,355 @@ class DisplayWebsiteGroupCrossTenantTests(APITestCase):
                 display_website_group=self.own_group,
             ).exists()
         )
+
+
+class EmergencyAndDashboardOverviewTests(APITestCase):
+    """Two read paths that answer with names, and must not pay for slides.
+
+    The emergency list nests every display group an emergency covers, and each
+    group its default slideshow or playlist -- so it walked a relation tree per
+    row, and the emergency page refetches it on every live update. The
+    dashboard's "now playing" column renders `item.slideshow.name` only, but
+    /api/branch/get-active-content/ answers screens as well, so it keeps the
+    full payload by default and the dashboard opts out.
+    """
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+        self.published_marker = "published-snapshot-slide"
+        self.slideshow = self._slideshow("Evacuate", is_emergency=True)
+        version = SlideshowVersion.objects.create(
+            slideshow=self.slideshow,
+            name=self.slideshow.name,
+            slideshow_data={"slides": [{"id": self.published_marker}]},
+        )
+        self.slideshow.published_version = version
+        self.slideshow.save()
+
+        self.admin = User.objects.create_user(
+            username="org_admin_a", password="testpass123"
+        )
+        OrganisationMembership.objects.create(
+            user=self.admin, organisation=self.org, role="org_admin"
+        )
+        self.client.force_authenticate(user=self.admin)
+
+    def _slideshow(self, name, is_emergency=False):
+        """A slideshow carrying a category and a tag, like real content does.
+
+        get-active-content serializes these with the full SlideshowSerializer,
+        which nests the category and the tag list -- and each of those nests an
+        organisation. A slideshow with neither walks none of that, so the query
+        counts below would hold no matter how few relations the view joined.
+        Each row gets its own category and tag, so nothing is shared between
+        rows and no per-row query can hide behind Django's instance cache.
+        """
+        category = Category.objects.create(
+            name=f"Category for {name}",
+            organisation=self.org,
+            domain=TaxonomyDomain.SLIDESHOW,
+        )
+        tag = Tag.objects.create(
+            name=f"Tag for {name}",
+            organisation=self.org,
+            domain=TaxonomyDomain.SLIDESHOW,
+        )
+        slideshow = Slideshow.objects.create(
+            name=name,
+            branch=self.branch,
+            category=category,
+            is_emergency_slideshow=is_emergency,
+            slideshow_data={"slides": [{"id": "live-working-copy-slide"}]},
+        )
+        slideshow.tags.add(tag)
+        return slideshow
+
+    def _group(self, name):
+        return DisplayWebsiteGroup.objects.create(
+            name=name, branch=self.branch, default_slideshow=self.slideshow
+        )
+
+    def _emergency(self, groups):
+        emergency = EmergencySlideshow.objects.create(
+            slideshow=self.slideshow, is_active=False
+        )
+        emergency.display_website_groups.set(groups)
+        return emergency
+
+    def test_emergency_list_does_not_grow_a_query_per_emergency(self):
+        """Adding emergencies must not add queries.
+
+        The list is O(groups) by design -- user_can_access_branch() is asked
+        about every group named in `?ids=`, one membership check each -- so the
+        group set is held fixed here and only the number of emergencies over it
+        varies. That is the part the serializer walks: each emergency nests its
+        slideshow and every group it covers, each group its default content.
+        """
+        groups = [self._group("Group 1"), self._group("Group 2")]
+        ids = ",".join(str(g.id) for g in groups)
+        url = f"/api/emergency-slideshows/?ids={ids}"
+
+        self._emergency(groups)
+        with CaptureQueriesContext(connection) as one:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data), 1)
+
+        self._emergency(groups)
+        self._emergency(groups[:1])
+        with CaptureQueriesContext(connection) as three:
+            response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data), 3)
+        self.assertEqual(
+            len(three.captured_queries),
+            len(one.captured_queries),
+            "the emergency list gained queries as emergencies were added -- the "
+            "nested group/default-content tree is not being prefetched.",
+        )
+        self.assertNotIn(self.published_marker, json.dumps(response.data))
+        self.assertNotIn("live-working-copy-slide", json.dumps(response.data))
+
+    def test_branch_active_content_serves_slides_by_default(self):
+        self._group("Group 1")
+
+        response = self.client.get(
+            f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        item = response.data["results"][0]
+        self.assertEqual(item["slideshow"]["name"], self.slideshow.name)
+        self.assertEqual(
+            [s["id"] for s in item["slideshow"]["slideshow_data"]["slides"]],
+            [self.published_marker],
+            "the default payload still has to render: a screen-side consumer "
+            "reads the published slides from here.",
+        )
+
+    def test_branch_active_content_reads_only_the_deck_it_emits(self):
+        """Serving slides here means serving the published ones, only.
+
+        This endpoint is `published_only` on both of its forks, so the working
+        copy's deck is never emitted even in the full payload above -- and
+        every group's default content, everything scheduled on it and every
+        slideshow of every playlist involved would otherwise read one.
+        """
+        playlist = SlideshowPlaylist.objects.create(
+            name="Foyer playlist", branch=self.branch
+        )
+        SlideshowPlaylistItem.objects.create(
+            slideshow_playlist=playlist, slideshow=self.slideshow, position=1
+        )
+        self._group("Group 1")
+        DisplayWebsiteGroup.objects.create(
+            name="Group with playlist", branch=self.branch, default_playlist=playlist
+        )
+
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            [
+                s["id"]
+                for s in response.data["results"][0]["slideshow"]["slideshow_data"][
+                    "slides"
+                ]
+            ],
+            [self.published_marker],
+        )
+        self.assertFalse(
+            working_copy_deck_reads(captured),
+            "a working-copy deck was read for a payload built entirely from "
+            "published snapshots.",
+        )
+
+    def test_branch_active_content_omits_playlist_slides_without_reloading_them(self):
+        """A playlist's items are the deep end of this payload.
+
+        Each item nests a whole slideshow, so this is both where the decks were
+        heaviest and where a deferred column can quietly reload one row at a
+        time -- which would leave the payload small while the database work
+        stayed exactly as it was.
+        """
+        playlist = SlideshowPlaylist.objects.create(
+            name="Foyer playlist", branch=self.branch
+        )
+        SlideshowPlaylistItem.objects.create(
+            slideshow_playlist=playlist, slideshow=self.slideshow, position=1
+        )
+        DisplayWebsiteGroup.objects.create(
+            name="Group with playlist", branch=self.branch, default_playlist=playlist
+        )
+
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+                f"&include_slideshow_data=false"
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        item = response.data["results"][0]
+        self.assertEqual(item["slideshow"]["name"], self.slideshow.name)
+        self.assertNotIn("slideshow_data", item["slideshow"])
+        self.assertNotIn(self.published_marker, json.dumps(response.data))
+        self.assertFalse(
+            [
+                q["sql"]
+                for q in captured.captured_queries
+                if "slideshow_data" in q["sql"]
+            ],
+            "a deck column was still read off the database for a payload that "
+            "does not carry it.",
+        )
+
+    def test_branch_active_content_does_not_grow_a_query_per_playlist_item(self):
+        """Adding slideshows to the playlist must not add queries.
+
+        This is the endpoint's deepest relation: a group's default playlist,
+        each of its items, and the whole slideshow each item nests -- category,
+        tags, published snapshot, and the organisation hanging off the category
+        and off every tag. Every one of those is a place a missing join turns
+        into a query per item, and the slideshows here carry the taxonomy for
+        exactly that reason (see _slideshow).
+        """
+        playlist = SlideshowPlaylist.objects.create(
+            name="Foyer playlist", branch=self.branch
+        )
+        DisplayWebsiteGroup.objects.create(
+            name="Group with playlist", branch=self.branch, default_playlist=playlist
+        )
+        url = (
+            f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+            f"&include_slideshow_data=false&page_size=100"
+        )
+
+        def add_items(count, start):
+            for position in range(start, start + count):
+                SlideshowPlaylistItem.objects.create(
+                    slideshow_playlist=playlist,
+                    slideshow=self._slideshow(f"Playlist slideshow {position}"),
+                    position=position,
+                )
+
+        add_items(1, start=1)
+        with CaptureQueriesContext(connection) as one_item:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, response.data)
+
+        add_items(3, start=2)
+        with CaptureQueriesContext(connection) as four_items:
+            response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data["results"]), 4)
+        self.assertEqual(
+            len(four_items.captured_queries),
+            len(one_item.captured_queries),
+            "the payload gained a query per playlist item -- a serializer is "
+            "reaching for a relation content_relations() does not join.",
+        )
+
+    def test_upcoming_content_does_not_grow_a_query_per_entry(self):
+        """The dashboard's calendar column: every entry is three names.
+
+        The endpoint keeps only the ten soonest entries, but both querysets
+        walk every future row in the branch to find them -- so an unjoined
+        relation here costs a query, and a whole deck, per scheduled row that
+        will not even be rendered. The group, the slideshow and the playlist
+        are all read per entry, so all three have to be joined.
+
+        Nothing else in the suite exercises this endpoint.
+        """
+        group = self._group("Group 1")
+        playlist = SlideshowPlaylist.objects.create(
+            name="Foyer playlist", branch=self.branch
+        )
+        url = f"/api/branch/get-upcoming-content/?branch_id={self.branch.id}"
+        soon = timezone.now() + timedelta(days=1)
+
+        def add_scheduled(count, start_offset):
+            """Scheduled and recurring rows in equal number, both relations used.
+
+            Each pair uses a fresh slideshow so no per-row query can hide
+            behind Django's instance cache, and every other row points at a
+            playlist instead so the playlist join is exercised too.
+            """
+            for index in range(start_offset, start_offset + count):
+                content = (
+                    {"playlist": playlist}
+                    if index % 2
+                    else {"slideshow": self._slideshow(f"Scheduled {index}")}
+                )
+                ScheduledContent.objects.create(
+                    display_website_group=group,
+                    start_time=soon + timedelta(hours=index),
+                    end_time=soon + timedelta(hours=index + 1),
+                    **content,
+                )
+                RecurringScheduledContent.objects.create(
+                    display_website_group=group,
+                    weekday=index % 7,
+                    start_time=time(9, 0),
+                    end_time=time(17, 0),
+                    active_from=timezone.now().date(),
+                    **content,
+                )
+
+        add_scheduled(1, start_offset=0)
+        with CaptureQueriesContext(connection) as one_each:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data["results"]), 2)
+
+        add_scheduled(3, start_offset=1)
+        with CaptureQueriesContext(connection) as four_each:
+            response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data["results"]), 8)
+        # Names, not slides -- what the column renders.
+        for entry in response.data["results"]:
+            self.assertIn("name", entry["content"])
+            self.assertEqual(entry["group"], group.name)
+        self.assertEqual(
+            len(four_each.captured_queries),
+            len(one_each.captured_queries),
+            "the upcoming list gained a query per entry -- the group, "
+            "slideshow or playlist is not being joined.",
+        )
+        self.assertNotIn(self.published_marker, json.dumps(response.data))
+        self.assertFalse(
+            [
+                q["sql"]
+                for q in four_each.captured_queries
+                if "slideshow_data" in q["sql"]
+            ],
+            "a deck column was read for a list of names.",
+        )
+
+    def test_branch_active_content_can_omit_slides(self):
+        self._group("Group 1")
+
+        response = self.client.get(
+            f"/api/branch/get-active-content/?branch_id={self.branch.id}"
+            f"&include_slideshow_data=false"
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        item = response.data["results"][0]
+        # The dashboard's column needs exactly this much.
+        self.assertEqual(item["slideshow"]["name"], self.slideshow.name)
+        self.assertNotIn("slideshow_data", item["slideshow"])
+        self.assertNotIn(self.published_marker, json.dumps(response.data))

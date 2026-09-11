@@ -760,8 +760,6 @@ function buildNewTemplateSlideData(name) {
   const slideData = isBlank
     ? {
         elements: [],
-        redoStack: [],
-        undoStack: [],
         backgroundColor: "#ffffff",
         name: name, // Default name for blank slide
         duration: 5, // Default duration
@@ -786,6 +784,11 @@ function buildNewTemplateSlideData(name) {
   delete slideData.categoryId;
   delete slideData.tagIds;
   delete slideData.aspect_ratio;
+  // Cloning the live slide would otherwise carry its in-memory undo/redo
+  // history into the saved template — the history belongs to this client's
+  // session, and a stack is up to 50 snapshots of the whole element array.
+  delete slideData.undoStack;
+  delete slideData.redoStack;
 
   return slideData;
 }

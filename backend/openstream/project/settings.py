@@ -367,6 +367,14 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Surface migration 0078's progress logs at INFO. `manage.py migrate`
+        # runs before gunicorn starts, so this is what lets `docker logs` show
+        # the sweep is still moving on an install with a lot of legacy decks.
+        "app.migrations.0078_strip_persisted_undo_stacks": {
+            "handlers": ["management_command"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 

@@ -770,8 +770,6 @@ function handleTagsFormSubmit(e) {
 function blankSlideData(name) {
   return {
     elements: [],
-    redoStack: [],
-    undoStack: [],
     backgroundColor: "#ffffff",
     name,
     duration: 5,
