@@ -15,7 +15,10 @@ from django.conf import settings
 from app.permissions import branch_organisation_id
 from app.utils import localize_wallclock
 
-from .content import SlideshowPlaylistSerializer, SlideshowSerializer
+from .content import (
+    SlideshowOverviewSerializer,
+    SlideshowPlaylistOverviewSerializer,
+)
 from .screens import DisplayWebsiteGroupSerializer
 
 
@@ -50,7 +53,7 @@ def _reject_cross_org_content(group, slideshow, playlist):
 
 
 class ScheduledContentSerializer(serializers.ModelSerializer):
-    slideshow = SlideshowSerializer(read_only=True)
+    slideshow = SlideshowOverviewSerializer(read_only=True)
     slideshow_id = serializers.PrimaryKeyRelatedField(
         queryset=ScheduledContent._meta.get_field(
             "slideshow"
@@ -60,7 +63,7 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False,
     )
-    playlist = SlideshowPlaylistSerializer(read_only=True)
+    playlist = SlideshowPlaylistOverviewSerializer(read_only=True)
     playlist_id = serializers.PrimaryKeyRelatedField(
         queryset=ScheduledContent._meta.get_field(
             "playlist"
@@ -147,7 +150,7 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
 
 
 class RecurringScheduledContentSerializer(serializers.ModelSerializer):
-    slideshow = SlideshowSerializer(read_only=True)
+    slideshow = SlideshowOverviewSerializer(read_only=True)
     slideshow_id = serializers.PrimaryKeyRelatedField(
         queryset=RecurringScheduledContent._meta.get_field(
             "slideshow"
@@ -157,7 +160,7 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False,
     )
-    playlist = SlideshowPlaylistSerializer(read_only=True)
+    playlist = SlideshowPlaylistOverviewSerializer(read_only=True)
     playlist_id = serializers.PrimaryKeyRelatedField(
         queryset=RecurringScheduledContent._meta.get_field(
             "playlist"
@@ -246,7 +249,7 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
 
 
 class EmergencySlideshowSerializer(serializers.ModelSerializer):
-    slideshow = SlideshowSerializer(read_only=True)
+    slideshow = SlideshowOverviewSerializer(read_only=True)
     slideshow_id = serializers.PrimaryKeyRelatedField(
         queryset=EmergencySlideshow._meta.get_field(
             "slideshow"

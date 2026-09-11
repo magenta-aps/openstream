@@ -9,7 +9,10 @@ from app.models import (
     SlideshowPlaylist,
 )
 
-from .content import SlideshowPlaylistSerializer, SlideshowSerializer
+from .content import (
+    SlideshowOverviewSerializer,
+    SlideshowPlaylistOverviewSerializer,
+)
 
 
 class DisplayWebsiteSerializer(serializers.ModelSerializer):
@@ -20,7 +23,7 @@ class DisplayWebsiteSerializer(serializers.ModelSerializer):
 
 
 class DisplayWebsiteGroupSerializer(serializers.ModelSerializer):
-    default_slideshow = SlideshowSerializer(read_only=True)
+    default_slideshow = SlideshowOverviewSerializer(read_only=True)
     default_slideshow_id = serializers.PrimaryKeyRelatedField(
         queryset=Slideshow.objects.all(),
         source="default_slideshow",
@@ -28,7 +31,7 @@ class DisplayWebsiteGroupSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False,
     )
-    default_playlist = SlideshowPlaylistSerializer(read_only=True)
+    default_playlist = SlideshowPlaylistOverviewSerializer(read_only=True)
     default_playlist_id = serializers.PrimaryKeyRelatedField(
         queryset=SlideshowPlaylist.objects.all(),
         source="default_playlist",

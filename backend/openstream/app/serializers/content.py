@@ -188,24 +188,34 @@ class SlideshowSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch", "created_by", "aspect_ratio")
 
     def get_fields(self):
-        """The serialized fields, minus the slide deck if the caller opted out.
+        """The serialized fields, minus the slide deck where nothing reads it.
 
         `slideshow_data` holds an entire deck and dwarfs every other field on
         the model, so callers that only need a slideshow's name and id — list
         endpoints, pickers, dropdowns — pass `include_slideshow_data=False` in
         the context to leave it out.
 
-        Leaving it out here rather than stripping it off the finished dict in
-        `to_representation` means the attribute is never read at all, so those
-        callers can pair this with `.defer("slideshow_data")` and skip loading
-        the column from the database too.
+        `published_only` drops the field for a different reason: on that fork
+        `to_representation` replaces the value outright with the published
+        snapshot's, so the working copy's column has no reader either way. It
+        has to be dropped *here* rather than overwritten later, because a field
+        left in place is one `super().to_representation()` reads on the way
+        past — which is the whole cost this exists to avoid.
 
-        Only read paths set the flag. The write views build their serializer
+        Leaving the field out rather than stripping it off the finished dict
+        means the attribute is never touched, so both kinds of caller can pair
+        this with `.defer("slideshow_data")` and skip loading the column from
+        the database too. Leave it in and that defer turns into a reload per
+        row: strictly worse than not deferring at all.
+
+        Only read paths set either flag. The write views build their serializer
         without a context, so the field stays writable.
         """
         fields = super().get_fields()
 
-        if not self.context.get("include_slideshow_data", True):
+        if not self.context.get("include_slideshow_data", True) or self.context.get(
+            "published_only", False
+        ):
             fields.pop("slideshow_data", None)
 
         return fields
@@ -223,28 +233,59 @@ class SlideshowSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
+        include_slideshow_data = self.context.get("include_slideshow_data", True)
 
         # Screen-facing paths set published_only=True so displays render the
         # last published snapshot instead of the live working copy. The
         # screen-relevant fields are swapped for the published version's values;
         # if nothing has been published yet, no slides are emitted.
+        #
+        # `slideshow_data` is *added* here rather than overwritten: get_fields()
+        # has already dropped it on this fork, precisely so the working copy's
+        # column never has to be read. Which means this is the only writer of
+        # the key, and the deck below is the only one any published_only caller
+        # pays for.
+        #
+        # The mode and preview size come off the snapshot too, so a caller that
+        # wants those without either deck can pair published_only with
+        # include_slideshow_data=False and defer both columns.
         if self.context.get("published_only", False):
             version = instance.published_version
             if version is not None:
-                ret["slideshow_data"] = version.slideshow_data or {"slides": []}
+                if include_slideshow_data:
+                    ret["slideshow_data"] = version.slideshow_data or {"slides": []}
                 ret["mode"] = version.mode
                 ret["preview_width"] = version.preview_width
                 ret["preview_height"] = version.preview_height
-            else:
+            elif include_slideshow_data:
                 ret["slideshow_data"] = {"slides": []}
 
-        # get_fields() already omits slideshow_data when the caller opted out
-        # of it. This covers the one case it cannot: the published_only branch
-        # above puts the key back unconditionally.
-        include_slideshow_data = self.context.get("include_slideshow_data", True)
-        if not include_slideshow_data:
-            ret.pop("slideshow_data", None)
         return ret
+
+
+class SlideshowOverviewSerializer(serializers.ModelSerializer):
+    """A slideshow as a list shows it: enough to name it and link to it.
+
+    Lists opt in to this instead of opting out of SlideshowSerializer. That one
+    carries the slide deck plus the category and tag trees, so every list that
+    reused it had to remember `include_slideshow_data=False` — and forgetting
+    once shipped whole decks to a dropdown. Here the fields simply do not
+    exist, so a caller can `.defer()` the deck column with no serializer
+    reaching back for it, and a future field added to SlideshowSerializer
+    doesn't silently land in every list payload.
+
+    Keep this minimal: add a field only when a list consumer reads it.
+    """
+
+    is_published = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Slideshow
+        fields = ["id", "name", "mode", "is_published"]
+
+    def get_is_published(self, instance):
+        # The FK's id lives on the slideshow row, so this costs no extra query.
+        return instance.published_version_id is not None
 
 
 class SlideshowVersionSerializer(serializers.ModelSerializer):
@@ -475,3 +516,30 @@ class SlideshowPlaylistSerializer(serializers.ModelSerializer):
         return SlideshowPlaylistItemSerializer(
             items_qs, many=True, context=self.context
         ).data
+
+
+class SlideshowPlaylistOverviewSerializer(serializers.ModelSerializer):
+    """A playlist as a list shows it.
+
+    No `items`: the full serializer expands each one into a whole slideshow,
+    and nothing that lists playlists reads them.
+
+    Don't add a `mode` here either, however tempting the symmetry with
+    SlideshowOverviewSerializer: playlists have no such field, and
+    populateDropdown() in manage-displays groups its options into optgroups as
+    soon as the items it is given carry one. Playlists are meant to render flat.
+    """
+
+    class Meta:
+        model = SlideshowPlaylist
+        fields = ["id", "name", "aspect_ratio"]
+
+
+class SlideshowPlaylistItemOverviewSerializer(serializers.ModelSerializer):
+    """A playlist item as the playlist editor lists it: a position and a name."""
+
+    slideshow = SlideshowOverviewSerializer(read_only=True)
+
+    class Meta:
+        model = SlideshowPlaylistItem
+        fields = ["id", "slideshow", "position"]
