@@ -27,6 +27,8 @@ export const KmdForeningsportalenSlideType = {
   name: gettext("KMD - Foreningsportalen"),
   description: "Display booking overview from KMD Foreningsportalen system",
   categoryId: 1,
+  // Closed integration: only organisations granted this slide type may use it.
+  restricted: true,
 
   ...getDefaultSlideSettings(),
 
