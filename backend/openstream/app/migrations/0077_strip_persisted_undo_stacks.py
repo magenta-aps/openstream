@@ -22,7 +22,11 @@ this is a one-off sweep of what predates that. Covers live working copies
 and notifying per row would tell every screen in the install to reload.
 """
 
+import logging
+
 from django.db import migrations
+
+logger = logging.getLogger(__name__)
 
 LOCAL_ONLY_SLIDE_KEYS = ("undoStack", "redoStack")
 
@@ -31,6 +35,13 @@ LOCAL_ONLY_SLIDE_KEYS = ("undoStack", "redoStack")
 # to megabytes of JSON, which is several times that again once parsed into
 # Python, and a chunk is held in memory all at once.
 CHUNK_SIZE = 20
+
+# How often (in rows) to log progress. The container isn't serving traffic
+# until this migration returns, so on a large install an operator watching
+# `docker logs` during a deploy needs a way to tell the sweep is still moving
+# rather than stuck -- logging every CHUNK_SIZE would flood that output, so
+# this is a coarser cadence just for that visibility.
+LOG_EVERY = 2000
 
 
 def _strip_slide(slide):
@@ -65,9 +76,22 @@ def _rows(Model, field):
     decks in memory at a time regardless of how much content the install has.
     """
     pks = list(Model.objects.order_by("pk").values_list("pk", flat=True))
-    for start in range(0, len(pks), CHUNK_SIZE):
+    total = len(pks)
+    if total:
+        logger.info("0077: checking %d %s.%s row(s)", total, Model.__name__, field)
+
+    done = 0
+    next_log = LOG_EVERY
+    for start in range(0, total, CHUNK_SIZE):
         batch = pks[start : start + CHUNK_SIZE]
         yield from Model.objects.filter(pk__in=batch).only("pk", field)
+
+        done += len(batch)
+        if done >= next_log or done == total:
+            logger.info(
+                "0077: %s.%s -- %d/%d checked", Model.__name__, field, done, total
+            )
+            next_log = done + LOG_EVERY
 
 
 def _strip_slideshow_field(Model, field):
