@@ -1,6 +1,6 @@
 """Data-migration sweeps, exercised against rows.
 
-Migration 0077 runs during test-database setup, but on an empty database: the
+Migration 0078 runs during test-database setup, but on an empty database: the
 sweep collects no primary keys, so its batching loop never iterates and the
 deferred-column queryset it builds per batch is never compiled. Everything
 below the `for` in `_rows()` is therefore untested by the act of running the
@@ -30,7 +30,7 @@ from app.models import (
 )
 
 # The module name starts with a digit, so it cannot be imported by `from`.
-migration = importlib.import_module("app.migrations.0077_strip_persisted_undo_stacks")
+migration = importlib.import_module("app.migrations.0078_strip_persisted_undo_stacks")
 
 
 def legacy_slide(slide_id):
@@ -48,7 +48,7 @@ def legacy_slide(slide_id):
 
 
 class StripPersistedUndoStacksTests(TestCase):
-    """Migration 0077's one-off sweep of the persisted undo/redo stacks."""
+    """Migration 0078's one-off sweep of the persisted undo/redo stacks."""
 
     def setUp(self):
         self.org = Organisation.objects.create(name="Org A")
