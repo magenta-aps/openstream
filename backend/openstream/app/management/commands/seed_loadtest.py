@@ -8,7 +8,7 @@ interesting here would be hundreds of megabytes of JSON, and the interesting
 part is the shape and the scale, both of which are arguments.
 
 Decks are built with the per-slide `undoStack`/`redoStack` the pre-multiplayer
-editor used to persist (see migration 0077), because that is what made real
+editor used to persist (see migration 0078), because that is what made real
 branches heavy. Writing through the ORM is what makes that possible —
 sanitize_slide_elements strips those keys on every API write path, so the
 legacy shape cannot be reproduced through the API. Pass --undo-depth 0 for
