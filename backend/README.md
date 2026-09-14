@@ -4,14 +4,17 @@ API for the OpenStream frontend, made with Django & Django-Rest-Framework.
 
 ## Development
 
-We use docker both in production and for development, so the repo comes with a docker compose file (`compose.yml`).
-Running the docker compose file will start 5 containers:
+We use docker both in production and for development, so the repo comes with a docker compose file (`compose.yaml`).
+Running the docker compose file will start the following containers:
 
 * `openstream` - The Django Backend application
-* `openstream-frontend` - Frontend made with NodeJS & Vite
+* `openstream-frontend` - Frontend, served by a Node.js + Express server (Vite-built assets)
 * `openstream-cron` - CRON container, based on the backend docker-image
 * `openstream-keycloak` - Keycloak development instance
 * `openstream-db` - Postgres db server with databases for the backend & keycloak
+* `openstream-polling` - Polling server used for live display refresh
+* `openstream-collab` - Collab server sidecar for multiplayer content-engine editing
+* `openstream-minio` - Local S3-compatible storage (MinIO) for media uploads in development
 
 Configurations / environment variables for each container can be found in the folder `dev-environment/`.
 
@@ -27,7 +30,7 @@ pipx install poetry
 
 ```shell
 git clone git@git.magenta.dk:os2borgerpc/openstream/openstreamadminsite.git
-cd openstreamadminsite
+cd openstreamadminsite/backend
 
 poetry install
 ```
@@ -50,7 +53,7 @@ Create the following files:
 
 ```bash
 # File: .env
-PYTHONPATH=${PYTHONPATH}:${workspaceFolder}/openstream
+PYTHONPATH=${PYTHONPATH}:${workspaceFolder}/backend/openstream
 ```
 
 NOTE: These files are in `.gitignore`.
@@ -69,10 +72,10 @@ You can now access the site at: http://localhost:8000
 
 ### Developing with `just`
 
-The project have a `justfile`, with some helper commands. Ex. to
+The project has a `justfile`. It currently has no project-specific recipes beyond the default, which lists what's available:
 
 ```shell
-just run
+just
 ```
 
 ## STATIC files
@@ -81,11 +84,10 @@ OpenStream hosts static files using the Whitenoise middleware (`whitenoise.middl
 
 Whitenoise will host files specified in `STATIC_ROOT` (`/data/static`) when running in production (`DEBUG=False`).
 
-When running in development (`DEBUG=True`), static files are served directly from the `static/` folder in each Django app.
-This is also the reason why we have an empty Django app called `frontend`. During the Docker build, frontend dependencies
-from `npm ci` are stored in the folder `/app/frontend/static`. This is done to prevent volume-mount problems during development,
-since we mount `./openstream/app:/app/app`. If we stored the frontend npm dependencies in `/app/app/static`, these would be
-overridden by the Docker Compose volume mount.
+When running in development (`DEBUG=True`), static files are served directly from the `static/` folder in each Django app
+(currently `app`, `osauth`, `project`). The frontend is no longer part of the Django project — it's built and served by
+its own Node.js + Express server (see `frontend/README.md`), so there is no longer a `frontend` Django app or an
+`npm ci`-into-`/app/frontend/static` workaround for it.
 
 ## Production
 
@@ -99,14 +101,14 @@ of `.gitlab-ci.yml` very minimal.
 In order to run OpenStream's production build locally, we need to override the `compose.yaml`-file in the project root,
 since that file is configured for development.
 
-To do so, make the following `compose.override.yml` file:
+To do so, make the following `compose.override.yaml` file (this extension is what `.gitignore` excludes, so it won't get committed by accident):
 
 ```yaml
 services:
   openstream:
     container_name: openstream-prod
     build:
-      context: .
+      context: ./backend
       dockerfile: docker/Dockerfile
       target: production
       args:
