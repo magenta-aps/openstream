@@ -12,8 +12,7 @@ dev-environment/
 │   ├── keycloak.env       # Keycloak environment variables
 │   └── openstream.env     # Backend/Django environment variables
 └── frontend/
-    ├── frontend.env       # Frontend development environment variables
-    └── production.env     # Frontend production environment variables
+    └── frontend.env       # Frontend environment variables (used in both deployment modes)
 ```
 
 ## Backend Environment (backend/)
@@ -25,8 +24,7 @@ dev-environment/
 
 ## Frontend Environment (frontend/)
 
-- **frontend.env**: Contains frontend development environment variables (DEPLOYMENT_MODE=development)
-- **production.env**: Contains frontend production environment variables (DEPLOYMENT_MODE=production)
+- **frontend.env**: Contains frontend environment variables, used in both development and production. `DEPLOYMENT_MODE` itself is set as a shell/compose variable (see Quick Start below), not inside this file — it selects the Docker build `target`.
 
 ### Frontend Deployment Modes
 
@@ -59,7 +57,7 @@ DEPLOYMENT_MODE=production docker compose up --build
 - **Development**: http://localhost:4174 (Express server with Vite middleware)
 - **Production**: http://localhost:4173 (Express server serving the built `dist/`)
 
-The Docker Compose file automatically uses the environment files when starting services. The backend services use the backend environment files, and the frontend uses the appropriate frontend environment file based on the deployment mode.
+The Docker Compose file automatically uses the environment files when starting services. Each service loads its own env file (e.g. `dev-environment/frontend/frontend.env` for the frontend), regardless of deployment mode.
 
 ## Security Note
 
