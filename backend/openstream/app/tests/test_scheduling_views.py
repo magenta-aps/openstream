@@ -736,6 +736,7 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
                     display_website_group=group,
                     start_time=soon + timedelta(hours=index),
                     end_time=soon + timedelta(hours=index + 1),
+                    combine_with_default=True,
                     **content,
                 )
                 RecurringScheduledContent.objects.create(
@@ -744,6 +745,7 @@ class EmergencyAndDashboardOverviewTests(APITestCase):
                     start_time=time(9, 0),
                     end_time=time(17, 0),
                     active_from=timezone.now().date(),
+                    combine_with_default=True,
                     **content,
                 )
 
