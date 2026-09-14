@@ -7439,6 +7439,42 @@
     "de": "Beim Wiederherstellen dieser Version wird Ihre aktuelle Diashow ersetzt und alle nicht veröffentlichten Änderungen gehen verloren. Fortfahren?",
     "no": "Å gjenopprette denne versjonen erstatter det gjeldende lysbildeshowet, og alt upublisert arbeid går tapt. Fortsette?"
   },
+  "You appear to be disconnected from the editing server. Reconnect and try again.": {
+    "da": "Du ser ud til at være afbrudt fra redigeringsserveren. Opret forbindelse igen, og prøv igen.",
+    "sv": "Du verkar ha tappat anslutningen till redigeringsservern. Anslut igen och försök på nytt.",
+    "de": "Sie scheinen vom Bearbeitungsserver getrennt zu sein. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
+    "no": "Du ser ut til å ha mistet forbindelsen til redigeringsserveren. Koble til igjen, og prøv på nytt."
+  },
+  "Your latest changes have not reached the editing server yet. Try again in a moment.": {
+    "da": "Dine seneste ændringer er endnu ikke nået frem til redigeringsserveren. Prøv igen om et øjeblik.",
+    "sv": "Dina senaste ändringar har ännu inte nått redigeringsservern. Försök igen om en stund.",
+    "de": "Ihre letzten Änderungen haben den Bearbeitungsserver noch nicht erreicht. Versuchen Sie es gleich noch einmal.",
+    "no": "De siste endringene dine har ennå ikke nådd redigeringsserveren. Prøv igjen om et øyeblikk."
+  },
+  "The slideshow is still loading on the editing server. Try again in a moment.": {
+    "da": "Slideshowet indlæses stadig på redigeringsserveren. Prøv igen om et øjeblik.",
+    "sv": "Bildspelet läses fortfarande in på redigeringsservern. Försök igen om en stund.",
+    "de": "Die Diashow wird auf dem Bearbeitungsserver noch geladen. Versuchen Sie es gleich noch einmal.",
+    "no": "Lysbildeshowet lastes fortsatt inn på redigeringsserveren. Prøv igjen om et øyeblikk."
+  },
+  "You do not have permission to edit this slideshow.": {
+    "da": "Du har ikke tilladelse til at redigere dette slideshow.",
+    "sv": "Du har inte behörighet att redigera det här bildspelet.",
+    "de": "Sie haben keine Berechtigung, diese Diashow zu bearbeiten.",
+    "no": "Du har ikke tillatelse til å redigere dette lysbildeshowet."
+  },
+  "Your latest changes could not be saved.": {
+    "da": "Dine seneste ændringer kunne ikke gemmes.",
+    "sv": "Dina senaste ändringar kunde inte sparas.",
+    "de": "Ihre letzten Änderungen konnten nicht gespeichert werden.",
+    "no": "De siste endringene dine kunne ikke lagres."
+  },
+  "Could not save your latest changes, so nothing was published: ": {
+    "da": "Kunne ikke gemme dine seneste ændringer, så intet blev udgivet: ",
+    "sv": "Kunde inte spara dina senaste ändringar, så ingenting publicerades: ",
+    "de": "Die letzten Änderungen konnten nicht gespeichert werden, daher wurde nichts veröffentlicht: ",
+    "no": "Kunne ikke lagre de siste endringene dine, så ingenting ble publisert: "
+  },
   "Slideshow published to screens.": {
     "da": "Slideshow udgivet til skærme.",
     "sv": "Bildspel publicerat till skärmar.",

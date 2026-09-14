@@ -266,6 +266,19 @@ export function replaceAllSlides(
 }
 
 /**
+ * Push any debounced local edit into the shared doc RIGHT NOW and return the
+ * doc, so the caller can prove to the sidecar that its edits arrived (see
+ * collabFlush.js). Publishing reads Django, which is up to two debounces
+ * behind the canvas: this one and the sidecar's write-back. Returns null if no
+ * binding is active (non-collab editing).
+ */
+export function flushPendingLocalEdits() {
+  if (!activeBinding) return null;
+  activeBinding.flushPendingPush();
+  return activeBinding.ydoc;
+}
+
+/**
  * Mirror the slideshow name into the shared doc's meta so a rename propagates
  * to other collaborators (Django remains the persistence source of truth via
  * the rename PATCH; this is just the live-notify channel). Written under
@@ -637,7 +650,8 @@ export function startBinding(ydoc) {
   // Expose this binding for external whole-document replacements (see
   // replaceAllSlides). applyRemote materializes the doc into the store and
   // re-renders; cancelPendingPush drops a debounced local edit so it can't be
-  // flushed over an external replacement.
+  // flushed over an external replacement; flushPendingPush is its opposite —
+  // it commits that edit immediately (used before publishing).
   activeBinding = {
     ydoc,
     applyRemote,
@@ -646,6 +660,11 @@ export function startBinding(ydoc) {
         clearTimeout(debounceTimer);
         debounceTimer = null;
       }
+    },
+    flushPendingPush() {
+      if (!debounceTimer) return;
+      clearTimeout(debounceTimer);
+      pushLocalToY();
     },
   };
 

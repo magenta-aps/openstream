@@ -232,11 +232,21 @@ Built on `y-websocket`'s server utilities (the package ships a server helper) + 
 - **Room teardown**: when `clientCount` hits 0, do a final flush and unload the doc immediately (y-websocket behavior). A re-join during the final flush awaits the previous incarnation's flush before seeding, so the stale write can't race the fresh seed (this replaces the grace-period idea from an earlier draft).
 - **Shutdown**: SIGTERM/SIGINT flushes every dirty doc before exit — the last-disconnect flush never fires for sessions that are still connected when the container stops.
 
+### On-demand flush (`POST /flush/<room>`)
+Publishing (`SlideshowPublishAPIView`) snapshots Django's `slideshow_data` row, so the debounced write-back above means the publish button could ship content up to `WRITEBACK_MAX_MS` stale — including edits by *other* editors still sitting in the room's debounce. The editor therefore calls `POST /flush/<room>` and waits for it before publishing.
+
+- Authorized like a WS join (§8.1) — the caller is the browser, so it presents the END USER's JWT plus `?branch_id=`, through the same `authorizeCached` path. Not the service key. **`Authorization: Bearer` only**: the WS upgrade accepts `?token=` because browsers can't set headers on a WebSocket, but an HTTP caller always can, and a token in a query string leaks into proxy/access logs.
+- Body carries the caller's Y.Doc **state vector** (base64). The client's edits travel over the WebSocket while this request travels over HTTP, so their arrival order isn't guaranteed; the endpoint waits (up to `FLUSH_SYNC_TIMEOUT_MS`) until the room's doc contains every update the caller holds, then materializes. Timing out returns 504 and the client aborts the publish rather than publishing stale content.
+- Then forces the room's write-back and awaits the Django PATCH (`flushRoom` in `lib/persistence.js`, sharing all the bookkeeping of the timer-driven flush: no overlapping PATCH, redundant-payload signature check, terminal-4xx blocking). `flushRoom` re-checks its blocking conditions AFTER waiting out an in-flight flush — that flush can hit a terminal 4xx, or the room can start unloading, and both leave the writer un-dirty, which would otherwise read as "Django is up to date".
+- A room with nothing dirty returns 200 immediately — Django already holds the content. A room with **no in-memory doc** does so only for a caller that sent no state vector: y-websocket drops a room the moment its last client disconnects, so an unloaded room means the caller isn't connected either and may hold updates its provider has not delivered — exactly the edits a publish would miss. That case returns 503 and the client retries once it is back.
+- Failures answer with a stable `reason` code (`not-connected`, `sync-timeout`, `seeding`, `seed-failed`, `blocked`, `unloading`, `forbidden`, `bad-room`), never a sentence: the client renders the user-facing message so it can be translated. Technical detail rides along in `error` for the console/logs.
+- CORS applies (the frontend is a different origin). Auth is an explicit Bearer token and never cookies, so the default reflects the request origin; set `COLLAB_ALLOWED_ORIGINS` to restrict it.
+
 ### Health
 - `GET /healthz` for compose/orchestrator. Optional `/metrics` (rooms, clients, dirty count).
 
 ### Config (env)
-- `PORT` (e.g. 3001), `COLLAB_SERVER_API_KEY`, `DJANGO_BASE_URL` (e.g. `http://openstream:8000`), debounce/idle/max-interval tunables, `LEVELDB_PATH`.
+- `PORT` (e.g. 3001), `COLLAB_SERVER_API_KEY`, `DJANGO_BASE_URL` (e.g. `http://openstream:8000`), debounce/idle/max-interval tunables, `LEVELDB_PATH`, `FLUSH_SYNC_TIMEOUT_MS`, `COLLAB_ALLOWED_ORIGINS`.
 
 ---
 

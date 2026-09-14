@@ -15,6 +15,8 @@ import { initSidebarToggle } from "./sidebarUtils.js";
 import { registerFontsFromSlides } from "../utils/fontUtils.js";
 import { splitHtmlElementContent } from "../utils/htmlElementContent.js";
 import { showConfirmModal } from "../modals/confirmModal.js";
+import { flushCollabToDjango } from "./collab/collabFlush.js";
+import { whenRenameSettled } from "./slideshowDataManager.js";
 import {
   escapeHTML,
   selectedBranchID,
@@ -165,8 +167,33 @@ async function refreshPanel() {
 
 async function publishNow() {
   const btn = document.getElementById("publishNowBtn");
+  // The button is icon-only, so show progress by swapping the glyph (never the
+  // button's textContent — that would drop the <i> element entirely).
+  const icon = btn ? btn.querySelector("i") : null;
+  const iconGlyph = icon ? icon.textContent : null;
   if (btn) btn.disabled = true;
+  if (icon) icon.textContent = "hourglass_top";
   try {
+    // Publishing snapshots what Django holds, which lags the canvas by the
+    // local push debounce plus the sidecar's write-back debounce. Flush both
+    // first, so the version we create contains the edits on screen. On failure
+    // we abort rather than publish content we know may be stale.
+    try {
+      // A version snapshots `name` from the Django row too, and the title
+      // rename is an un-awaited PATCH fired by the blur this very click
+      // caused — so wait for it or the version can carry the old name.
+      await whenRenameSettled();
+      await flushCollabToDjango(slideshowId);
+    } catch (err) {
+      showToast(
+        gettext(
+          "Could not save your latest changes, so nothing was published: ",
+        ) + err.message,
+        "Error",
+      );
+      return;
+    }
+
     const url = `${versionsBaseUrl()}/publish/?branch_id=${selectedBranchID}`;
     const resp = await fetch(url, {
       method: "POST",
@@ -181,6 +208,7 @@ async function publishNow() {
     showToast(gettext("Failed to publish: ") + err.message, "Error");
   } finally {
     if (btn) btn.disabled = false;
+    if (icon && iconGlyph !== null) icon.textContent = iconGlyph;
   }
 }
 
