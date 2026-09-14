@@ -171,6 +171,7 @@ services:
       # authenticates with an explicit Bearer token and never cookies, so it
       # carries no ambient authority. Pin it to the frontend origin in prod.
       COLLAB_ALLOWED_ORIGINS: ${COLLAB_ALLOWED_ORIGINS:-}
+      FLUSH_SYNC_TIMEOUT_MS: ${FLUSH_SYNC_TIMEOUT_MS:-2000}
     networks: *common-networks
     ports:
       - "3001:3001"
