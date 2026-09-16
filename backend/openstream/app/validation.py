@@ -1,4 +1,5 @@
-"""Server-side sanitization for element data embedded in slide/slideshow JSON.
+"""Server-side sanitization for user-supplied content: names, and the element
+data embedded in slide/slideshow JSON.
 
 The editor already restricts iframe-embed URLs on the client
 (iframeEmbedElement.js's normalizeIframeUrl), but slideshow_data/slide_data are
@@ -9,6 +10,11 @@ iframe-embed element's url to a disallowed scheme or to the app's own origin,
 which is unsafe together with the "allow-same-origin" sandbox flag that iframe
 is given. This module is the server-side backstop; keep it in sync with
 normalizeIframeUrl if the allowed schemes or same-origin check ever change.
+
+normalize_name() at the bottom is the equivalent backstop for name fields,
+and exists for the same reason: the client cannot be the only thing enforcing
+it, because the public API and the Django admin both write names without
+going near the frontend.
 """
 
 import re
@@ -102,3 +108,55 @@ def sanitize_slideshow_data(slideshow_data):
         sanitize_slide_elements(slide)
 
     return slideshow_data
+
+
+# Invisible characters that must never survive into a stored name.
+#
+# U+00AD is the one that actually bites: autoHyphenate() (utils.js) renders
+# every name in the admin with a soft hyphen between *every* character, so a
+# name copied out of any table or title carries one per character. Pasted into
+# a create or rename field, that reaches the database and breaks search both
+# ways: MiniSearch sees a soft hyphen between every letter and indexes tokens
+# no user will ever type, and every equality check and grep someone reaches for
+# while debugging it silently misses too. On screen it looks entirely normal,
+# which is what makes it so unpleasant to track down.
+#
+# The content-engine's inline title rename produces them without any copying at
+# all: it seeds its <input> from titleEl.textContent, and the title's text
+# content is the hyphenated string.
+#
+# The rest are the zero-width characters that arrive the same way from Word,
+# PDFs and rich-text editors. They are equally invisible and break search
+# equally well, so they are worth removing while we are here.
+#
+# Deliberately NOT included: U+00A0 NO-BREAK SPACE. It is a common paste
+# artifact too, but unlike these it renders as something the user can see and
+# intended, so silently rewriting it would change a visible name.
+_INVISIBLE_NAME_CHARS = (
+    "\u00ad",  # SOFT HYPHEN          <- autoHyphenate's output
+    "\u200b",  # ZERO WIDTH SPACE
+    "\u200c",  # ZERO WIDTH NON-JOINER
+    "\u200d",  # ZERO WIDTH JOINER
+    "\u2060",  # WORD JOINER
+    "\ufeff",  # ZERO WIDTH NO-BREAK SPACE / BOM
+)
+
+_INVISIBLE_NAME_RE = re.compile(f"[{''.join(_INVISIBLE_NAME_CHARS)}]")
+
+
+def normalize_name(value):
+    """Strip invisible characters from a user-supplied name.
+
+    Scrubs rather than rejects, matching how this module treats slideshow_data:
+    a pasted name is a typo the user cannot see, so failing the save would only
+    show them an error about characters that are not on screen. Whitespace is
+    left alone -- callers already trim, and collapsing runs would change names
+    in ways nobody asked for.
+
+    Non-strings pass through untouched so DRF's own field validation is what
+    reports a wrong type.
+    """
+    if not isinstance(value, str):
+        return value
+
+    return _INVISIBLE_NAME_RE.sub("", value)
