@@ -4,6 +4,10 @@
 .page-title {
   font-weight: $font-weight-bold;
   color: $secondary;
+
+  // Several page titles are a user-supplied name (#contentEngineTitle is the
+  // open slideshow or template), so they need the same wrapping as the tables.
+  overflow-wrap: anywhere;
 }
 
 .page-title.slideshow-title-editable {

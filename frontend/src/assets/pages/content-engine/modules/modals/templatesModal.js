@@ -2,7 +2,6 @@ import { store } from "../core/slideStore.js";
 import { fetchUnifiedTemplates } from "./unifiedTemplateBrowser.js";
 
 import {
-  autoHyphenate,
   parentOrgID,
   selectedSubOrgID,
   showToast,
@@ -217,7 +216,7 @@ function applyTemplateMetadataLocally(
   // (it is otherwise only set once at chrome init).
   const titleEl = document.getElementById("contentEngineTitle");
   if (titleEl && targetSlide.name) {
-    titleEl.innerHTML = autoHyphenate(targetSlide.name);
+    titleEl.textContent = targetSlide.name;
   }
 
   renderHooks.updateSlideSelector();

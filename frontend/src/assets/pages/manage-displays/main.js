@@ -5,7 +5,6 @@ import {
   token,
   selectedBranchID,
   showToast,
-  autoHyphenate,
   initSignOutButton,
 } from "../../utils/utils";
 import { gettext } from "../../utils/locales";
@@ -2570,7 +2569,7 @@ function buildGroupHeader(group) {
 
   const titleSpan = document.createElement("span");
   titleSpan.classList.add("group-title", "text-truncate");
-  titleSpan.innerHTML = autoHyphenate(group.name);
+  titleSpan.textContent = group.name;
   titleSpan.title = group.name;
   leftDiv.appendChild(titleSpan);
 
@@ -2619,11 +2618,11 @@ function buildGroupDisplaysSection(group, expandIcon) {
   if (isCollapsedGroup) expandIcon.textContent = "expand_more";
 
   const subtitleSpan = document.createElement("span");
-  subtitleSpan.classList.add("group-default");
+  subtitleSpan.classList.add("group-default", "wrap-anywhere");
   subtitleSpan.style.color = "var(--darker-gray)";
   if (group.default_slideshow) {
-    subtitleSpan.innerHTML =
-      gettext("Default: ") + autoHyphenate(group.default_slideshow.name);
+    subtitleSpan.textContent =
+      gettext("Default: ") + group.default_slideshow.name;
   } else if (group.default_playlist) {
     subtitleSpan.textContent =
       gettext("Default: ") + group.default_playlist.name;

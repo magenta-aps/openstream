@@ -21,11 +21,7 @@ import {
   openEditTemplateMetadataModal,
 } from "../modals/templatesModal.js";
 import { openActivationModal } from "../modals/activationModal.js";
-import {
-  queryParams,
-  showToast,
-  autoHyphenate,
-} from "../../../../utils/utils.js";
+import { queryParams, showToast } from "../../../../utils/utils.js";
 import {
   deleteTemplateOnBackend,
   duplicateTemplateOnBackend,
@@ -103,7 +99,7 @@ function buildSlideNameDiv(slide) {
   const slideNameDiv = document.createElement("div");
   slideNameDiv.classList.add("slide-name");
   const slideNameStrong = document.createElement("span");
-  slideNameStrong.innerHTML = autoHyphenate(slide.name);
+  slideNameStrong.textContent = slide.name;
   slideNameDiv.appendChild(slideNameStrong);
 
   // Add aspect ratio display for templates
