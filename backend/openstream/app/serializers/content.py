@@ -18,7 +18,11 @@ from app.models import (
     Tag,
     TaxonomyDomain,
 )
-from app.validation import sanitize_slide_elements, sanitize_slideshow_data
+from app.validation import (
+    normalize_name,
+    sanitize_slide_elements,
+    sanitize_slideshow_data,
+)
 
 from .organisation import OrganisationSerializer, SubOrganisationSerializer
 
@@ -55,6 +59,25 @@ def _validate_unique_in_scope(model, instance, attrs):
     if queryset.exists():
         raise serializers.ValidationError({"name": "unique_in_scope"})
     return attrs
+
+
+class NormalizedNameMixin:
+    """Strip invisible characters from `name` on the way in.
+
+    Mixed into every serializer that writes a user-supplied name rather than
+    applied once, because there is no shared base class to hang it on -- each
+    of these subclasses ModelSerializer directly. Put it first in the bases so
+    validate_name runs regardless of what the serializer itself defines.
+
+    The client is not the right place for this on its own: the same names are
+    written by the public API and the Django admin, and the content-engine
+    title rename feeds its input from the rendered (hyphenated) title, so a
+    per-page guard would have to be repeated on every page that can rename
+    anything and would still miss the non-browser writers.
+    """
+
+    def validate_name(self, value):
+        return normalize_name(value)
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -145,7 +168,7 @@ class TagSerializer(serializers.ModelSerializer):
         return ret
 
 
-class SlideshowSerializer(serializers.ModelSerializer):
+class SlideshowSerializer(NormalizedNameMixin, serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     category_id = serializers.PrimaryKeyRelatedField(
@@ -328,7 +351,7 @@ class SlideshowVersionSerializer(serializers.ModelSerializer):
         return ret
 
 
-class SlideTemplateSerializer(serializers.ModelSerializer):
+class SlideTemplateSerializer(NormalizedNameMixin, serializers.ModelSerializer):
     """Serializer for SlideTemplate with nested read-only relationships."""
 
     category = CategorySerializer(read_only=True)
@@ -417,7 +440,7 @@ class SlideTemplateSerializer(serializers.ModelSerializer):
         return updated_instance
 
 
-class GlobalSlideTemplateSerializer(serializers.ModelSerializer):
+class GlobalSlideTemplateSerializer(NormalizedNameMixin, serializers.ModelSerializer):
     MAX_THUMBNAIL_BYTES = 1_000_000  # 1 MB decoded payload limit
 
     thumbnail_url = serializers.CharField(
@@ -498,7 +521,7 @@ class SlideshowPlaylistItemSerializer(serializers.ModelSerializer):
         return rep
 
 
-class SlideshowPlaylistSerializer(serializers.ModelSerializer):
+class SlideshowPlaylistSerializer(NormalizedNameMixin, serializers.ModelSerializer):
     items = serializers.SerializerMethodField()
 
     class Meta:

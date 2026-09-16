@@ -21,10 +21,12 @@ from django.test.utils import CaptureQueriesContext
 
 from app.models import (
     Branch,
+    DisplayWebsiteGroup,
     GlobalSlideTemplate,
     Organisation,
     SlideTemplate,
     Slideshow,
+    SlideshowPlaylist,
     SlideshowVersion,
     SubOrganisation,
 )
@@ -290,3 +292,142 @@ class StripPersistedUndoStacksTests(TestCase):
 
         slideshow.refresh_from_db()
         self.assertNotIn("undoStack", slideshow.slideshow_data["slides"][0])
+
+
+name_migration = importlib.import_module(
+    "app.migrations.0079_strip_invisible_characters_from_names"
+)
+
+
+def copied_from_the_ui(name):
+    """A name as it comes back off the clipboard from any admin table.
+
+    autoHyphenate() joins every character with a soft hyphen, so this is what
+    the user actually pastes into a create or rename field -- and it renders
+    identically to the clean string, which is why it went unnoticed.
+    """
+    return "\u00ad".join(name)
+
+
+class StripInvisibleCharactersFromNamesTests(TestCase):
+    """Migration 0079's sweep of the invisible characters in name columns."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+    def sweep(self):
+        """Run the migration's forward function against the live models.
+
+        `schema_editor` is unused -- the sweep only updates rows -- and the
+        historical models are shape-identical to the live ones on `name`.
+        """
+        name_migration.strip_invisible_characters(global_apps, None)
+
+    def test_cleans_the_name_on_every_targeted_model(self):
+        slideshow = Slideshow.objects.create(
+            name=copied_from_the_ui("Foyer"), branch=self.branch
+        )
+        playlist = SlideshowPlaylist.objects.create(
+            name=copied_from_the_ui("Morning Loop"), branch=self.branch
+        )
+        template = SlideTemplate.objects.create(
+            name=copied_from_the_ui("Welcome"), organisation=self.org
+        )
+        global_template = GlobalSlideTemplate.objects.create(
+            name=copied_from_the_ui("Notice")
+        )
+        # A group validates on save: exactly one default must be set, and its
+        # aspect ratio has to match. Both slideshows here are the 16:9 default.
+        group = DisplayWebsiteGroup.objects.create(
+            name=copied_from_the_ui("Lobby"),
+            branch=self.branch,
+            default_slideshow=slideshow,
+        )
+
+        self.sweep()
+
+        for obj, expected in (
+            (slideshow, "Foyer"),
+            (playlist, "Morning Loop"),
+            (template, "Welcome"),
+            (global_template, "Notice"),
+            (group, "Lobby"),
+        ):
+            with self.subTest(model=type(obj).__name__):
+                obj.refresh_from_db()
+                self.assertEqual(obj.name, expected)
+
+    def test_strips_every_targeted_character(self):
+        planted = "Foyer\u00ad\u200b\u200c\u200d\u2060\ufeffScreen"
+        slideshow = Slideshow.objects.create(name=planted, branch=self.branch)
+
+        self.sweep()
+
+        slideshow.refresh_from_db()
+        self.assertEqual(slideshow.name, "FoyerScreen")
+
+    def test_leaves_clean_names_exactly_as_they_are(self):
+        clean = Slideshow.objects.create(name="Foyer-Screen æøå", branch=self.branch)
+
+        self.sweep()
+
+        clean.refresh_from_db()
+        # The real hyphen, the spacing and the non-ASCII all survive: only the
+        # invisible characters are in scope.
+        self.assertEqual(clean.name, "Foyer-Screen æøå")
+
+    def test_only_dirty_rows_are_rewritten(self):
+        clean = Slideshow.objects.create(name="Already Fine", branch=self.branch)
+        Slideshow.objects.create(name=copied_from_the_ui("Dirty"), branch=self.branch)
+
+        with self.assertLogs(name_migration.logger, level="INFO") as logs:
+            with CaptureQueriesContext(connection) as queries:
+                self.sweep()
+
+        # One row touched, not both. An unfiltered sweep would instead rewrite
+        # every row of every content table on deploy to set most of them to the
+        # value they already hold.
+        self.assertIn("0079: cleaned 1 name(s) in total", logs.output[-1])
+
+        updates = [q["sql"] for q in queries.captured_queries if "UPDATE" in q["sql"]]
+        # One statement per targeted model, each carrying the LIKE filter that
+        # keeps it off the clean rows.
+        self.assertEqual(len(updates), len(name_migration.TARGET_MODELS))
+        self.assertTrue(all("LIKE" in sql for sql in updates))
+
+        clean.refresh_from_db()
+        self.assertEqual(clean.name, "Already Fine")
+
+    def test_does_not_bump_updated_at(self):
+        slideshow = Slideshow.objects.create(
+            name=copied_from_the_ui("Foyer"), branch=self.branch
+        )
+        before = Slideshow.objects.values_list("updated_at", flat=True).get(
+            pk=slideshow.pk
+        )
+
+        self.sweep()
+
+        after = Slideshow.objects.values_list("updated_at", flat=True).get(
+            pk=slideshow.pk
+        )
+        # Removing a character nobody can see is not an edit; bumping the
+        # timestamp would reorder every "recently edited" list on deploy day.
+        self.assertEqual(before, after)
+
+    def test_is_idempotent(self):
+        slideshow = Slideshow.objects.create(
+            name=copied_from_the_ui("Foyer"), branch=self.branch
+        )
+
+        self.sweep()
+        self.sweep()
+
+        slideshow.refresh_from_db()
+        self.assertEqual(slideshow.name, "Foyer")
