@@ -10,6 +10,7 @@ from app.models import (
 )
 
 from .content import (
+    NormalizedNameMixin,
     SlideshowOverviewSerializer,
     SlideshowPlaylistOverviewSerializer,
 )
@@ -22,7 +23,7 @@ class DisplayWebsiteSerializer(serializers.ModelSerializer):
         read_only_fields = ("branch",)
 
 
-class DisplayWebsiteGroupSerializer(serializers.ModelSerializer):
+class DisplayWebsiteGroupSerializer(NormalizedNameMixin, serializers.ModelSerializer):
     default_slideshow = SlideshowOverviewSerializer(read_only=True)
     default_slideshow_id = serializers.PrimaryKeyRelatedField(
         queryset=Slideshow.objects.all(),
