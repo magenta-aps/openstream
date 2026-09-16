@@ -6,7 +6,6 @@ import {
   token,
   selectedBranchID,
   showToast,
-  autoHyphenate,
   queryParams,
   setupDeleteConfirmation,
 } from "../../utils/utils";
@@ -101,9 +100,8 @@ function renderSlideshowPlaylists(slideshowPlaylists) {
     contentContainer.style.maxWidth = "75%";
 
     const nameSpan = document.createElement("div");
-    nameSpan.innerHTML = autoHyphenate(pl.name);
-    nameSpan.style.wordBreak = "break-all";
-    nameSpan.style.hyphens = "auto";
+    nameSpan.className = "wrap-anywhere";
+    nameSpan.textContent = pl.name;
     nameSpan.style.fontWeight = "500";
 
     const aspectRatioSpan = document.createElement("small");
@@ -470,11 +468,11 @@ function renderSlideshowPlaylistItems(items) {
 
     // 2) name cell
     const nameTd = document.createElement("td");
-    nameTd.className = "fs-medium";
-    nameTd.innerHTML =
+    nameTd.className = "fs-medium wrap-anywhere";
+    nameTd.textContent =
       slideshow.is_published === false
-        ? `${autoHyphenate(slideshow.name)} (${gettext("not published")})`
-        : autoHyphenate(slideshow.name);
+        ? `${slideshow.name} (${gettext("not published")})`
+        : slideshow.name;
 
     // 3) position cell
     const posTd = document.createElement("td");

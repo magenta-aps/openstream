@@ -2,7 +2,7 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
   makeActiveInNav,
-  autoHyphenate,
+  escapeHTML,
   createMiniSearchInstance,
   queryParams,
   searchItems,
@@ -866,7 +866,7 @@ function renderSlideshowsTable(slideshows) {
       ? `<span class='legacy-grid-badge badge bg-warning text-dark ms-2'>${gettext("Legacy grid")}</span>`
       : "";
     nameCell.innerHTML = `
-      <span>${autoHyphenate(ss.name)}</span>
+      <span class="wrap-anywhere">${escapeHTML(ss.name)}</span>
       ${legacyBadge}
       <i class="material-symbols-outlined ms-1"
          style="cursor:pointer;" title="${gettext("Edit Name")}">
