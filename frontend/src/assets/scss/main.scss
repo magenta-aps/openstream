@@ -43,6 +43,24 @@ body {
   overflow: hidden;
 }
 
+// Wrapping for free-form user-supplied names (slideshows, playlists,
+// templates, display groups). They have no length limit and no guaranteed
+// spaces, so a single word can be wider than the cell holding it.
+//
+// `anywhere` rather than `break-word`: only `anywhere` lowers the element's
+// min-content width, and that is what lets an auto-layout table column
+// actually shrink. `break-word` wraps the text but still reports the longest
+// word as the column's minimum, so the table keeps getting pushed wider than
+// its container -- the exact overflow this is here to prevent.
+//
+// This replaces autoHyphenate(), which bought the same wrapping by inserting a
+// soft hyphen (U+00AD) between every character of every name. That made the
+// rendered text unsafe to copy: the hyphens travelled with it, invisibly, and
+// broke search when the name was pasted back into a create or rename field.
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
 .btn {
   border-radius: 0.375rem !important;
 }

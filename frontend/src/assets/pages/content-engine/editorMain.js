@@ -2,7 +2,6 @@ import "./style.scss";
 import { gettext } from "../../utils/locales";
 import {
   queryParams,
-  autoHyphenate,
   makeActiveInNav,
   initSignOutButton,
   initCollapseLeftSidebarBtn,
@@ -213,7 +212,7 @@ const renderSingleTemplateChrome = () => {
   const currentSlide = store.slides[store.currentSlideIndex];
   const titleEl = document.getElementById("contentEngineTitle");
   if (titleEl && currentSlide?.name) {
-    titleEl.innerHTML = autoHyphenate(currentSlide.name);
+    titleEl.textContent = currentSlide.name;
   }
 };
 

@@ -17,7 +17,6 @@
 import * as bootstrap from "bootstrap";
 import "./style.scss";
 import {
-  autoHyphenate,
   buildActionsMenu,
   createMiniSearchInstance,
   createUrl,
@@ -341,9 +340,9 @@ function renderTemplatesTable(templates) {
 
     const nameCell = row.insertCell();
     const nameLink = document.createElement("a");
-    nameLink.className = "text-decoration-none text-reset";
+    nameLink.className = "text-decoration-none text-reset wrap-anywhere";
     nameLink.href = editorUrlFor(t.id);
-    nameLink.innerHTML = autoHyphenate(t.name);
+    nameLink.textContent = t.name;
     nameCell.appendChild(nameLink);
     const editIcon = document.createElement("i");
     editIcon.className = "material-symbols-outlined ms-1";
