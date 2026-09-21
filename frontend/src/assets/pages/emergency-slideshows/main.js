@@ -2,7 +2,6 @@ import * as bootstrap from "bootstrap";
 import "./style.scss";
 import { gettext } from "../../utils/locales";
 import {
-  autoHyphenate,
   escapeHTML,
   genericFetch,
   initSignOutButton,
@@ -613,7 +612,7 @@ function renderSlideshows() {
     const textWrapper = document.createElement("div");
     textWrapper.className = "slideshow-card-text";
     textWrapper.innerHTML = `
-            <span class="slideshow-card-name h6 mb-0">${slideshow?.is_published === false ? `${autoHyphenate(slideshow?.name || gettext("Untitled slideshow"))} (<span class="text-uppercase">${gettext("Note:")}</span> ${gettext("not published")})` : autoHyphenate(slideshow?.name || gettext("Untitled slideshow"))}</span>
+            <span class="slideshow-card-name h6 mb-0 wrap-anywhere">${slideshow?.is_published === false ? `${escapeHTML(slideshow?.name || gettext("Untitled slideshow"))} (<span class="text-uppercase">${gettext("Note:")}</span> ${gettext("not published")})` : escapeHTML(slideshow?.name || gettext("Untitled slideshow"))}</span>
         `;
 
     const metaWrapper = document.createElement("div");
@@ -712,7 +711,7 @@ function renderGroups() {
     const nameSpan = document.createElement("span");
     nameSpan.className = "fw-semibold text-truncate";
     const groupName = group?.name || gettext("Untitled group");
-    nameSpan.innerHTML = autoHyphenate(groupName);
+    nameSpan.textContent = groupName;
     nameSpan.title = groupName;
 
     const ratioSpan = document.createElement("span");
@@ -776,7 +775,7 @@ function renderEmergencies() {
 
     const slideshowCell = document.createElement("td");
     slideshowCell.innerHTML = `
-            <span class="fw-semibold">${autoHyphenate(
+            <span class="fw-semibold wrap-anywhere">${escapeHTML(
               emergency.slideshow?.name || gettext("Untitled slideshow"),
             )}</span>
         `;
@@ -789,7 +788,8 @@ function renderEmergencies() {
         const badge = document.createElement("span");
         badge.className = "badge text-bg-light border";
         const groupName = group?.name || gettext("Untitled group");
-        badge.innerHTML = autoHyphenate(groupName);
+        badge.classList.add("wrap-anywhere");
+        badge.textContent = groupName;
         badge.title = groupName;
         groupsWrapper.appendChild(badge);
       });

@@ -1,6 +1,15 @@
 from django.test import TestCase, override_settings
 
+from app.models import Branch, Organisation, Slideshow, SubOrganisation
+from app.serializers.content import (
+    GlobalSlideTemplateSerializer,
+    SlideTemplateSerializer,
+    SlideshowPlaylistSerializer,
+    SlideshowSerializer,
+)
+from app.serializers.screens import DisplayWebsiteGroupSerializer
 from app.validation import (
+    normalize_name,
     sanitize_iframe_url,
     sanitize_slide_elements,
     sanitize_slideshow_data,
@@ -176,4 +185,118 @@ class SanitizeSlideshowDataTests(TestCase):
         self.assertEqual(
             sanitize_slideshow_data({"slides": "not a list"}),
             {"slides": "not a list"},
+        )
+
+
+class NormalizeNameTests(TestCase):
+    """normalize_name(): the invisible characters that must not reach a name."""
+
+    def test_strips_autohyphenate_output(self):
+        # What a name copied out of any admin table actually contains: one soft
+        # hyphen between every character, courtesy of autoHyphenate().
+        copied = "\u00ad".join("Reception Screen")
+        self.assertEqual(normalize_name(copied), "Reception Screen")
+
+    def test_strips_every_targeted_character(self):
+        for char, label in (
+            ("\u00ad", "soft hyphen"),
+            ("\u200b", "zero width space"),
+            ("\u200c", "zero width non-joiner"),
+            ("\u200d", "zero width joiner"),
+            ("\u2060", "word joiner"),
+            ("\ufeff", "zero width no-break space"),
+        ):
+            with self.subTest(char=label):
+                self.assertEqual(normalize_name(f"Foy{char}er"), "Foyer")
+
+    def test_leaves_a_clean_name_untouched(self):
+        self.assertEqual(normalize_name("Foyer 16:9"), "Foyer 16:9")
+
+    def test_keeps_a_real_hyphen(self):
+        # U+002D is a character the user typed and can see; only the invisible
+        # U+00AD is the problem.
+        self.assertEqual(normalize_name("Foyer-Screen"), "Foyer-Screen")
+
+    def test_keeps_non_ascii_names(self):
+        self.assertEqual(
+            normalize_name("Hovedindgang \u00e6\u00f8\u00e5"),
+            "Hovedindgang \u00e6\u00f8\u00e5",
+        )
+
+    def test_leaves_whitespace_alone(self):
+        # Deliberate: trimming and collapsing runs would change names in ways
+        # nobody asked for, and the clients already trim.
+        self.assertEqual(normalize_name("  Foyer  "), "  Foyer  ")
+
+    def test_no_break_space_is_kept(self):
+        # Also deliberate -- it renders as something the user can see.
+        self.assertEqual(normalize_name("Foyer\u00a0Screen"), "Foyer\u00a0Screen")
+
+    def test_a_name_of_only_invisibles_becomes_empty(self):
+        # Which then fails the field's own blank validation, as it should.
+        self.assertEqual(normalize_name("\u00ad\u200b"), "")
+
+    def test_non_strings_pass_through(self):
+        # DRF's field validation is what should report a wrong type.
+        self.assertIsNone(normalize_name(None))
+        self.assertEqual(normalize_name(42), 42)
+
+
+class SerializerNameNormalizationTests(TestCase):
+    """NormalizedNameMixin, through DRF's own validation.
+
+    normalize_name() being correct is not enough: the mixin has to actually be
+    in the bases of every serializer that writes a name, and DRF has to reach
+    validate_name when the field arrives. These go through is_valid() so both
+    are covered -- a serializer that loses the mixin fails here rather than
+    silently going back to storing whatever was pasted.
+    """
+
+    # A name as it comes off the clipboard from any admin table: autoHyphenate
+    # joins every character with a soft hyphen.
+    PASTED = "\u00ad".join("Foyer Screen")
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+    def assert_normalizes(self, serializer_class, extra=None):
+        serializer = serializer_class(data={"name": self.PASTED, **(extra or {})})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.validated_data["name"], "Foyer Screen")
+
+    def test_slideshow(self):
+        self.assert_normalizes(SlideshowSerializer)
+
+    def test_slideshow_playlist(self):
+        self.assert_normalizes(SlideshowPlaylistSerializer)
+
+    def test_slide_template(self):
+        self.assert_normalizes(
+            SlideTemplateSerializer, {"organisation_id": self.org.pk}
+        )
+
+    def test_global_slide_template(self):
+        self.assert_normalizes(GlobalSlideTemplateSerializer)
+
+    def test_display_website_group(self):
+        # A group's own validate() insists on exactly one default, so this one
+        # needs a real slideshow to point at.
+        slideshow = Slideshow.objects.create(name="Default", branch=self.branch)
+        self.assert_normalizes(
+            DisplayWebsiteGroupSerializer, {"default_slideshow_id": slideshow.pk}
+        )
+
+    def test_a_clean_name_is_left_alone(self):
+        serializer = SlideshowSerializer(
+            data={"name": "Foyer-Screen \u00e6\u00f8\u00e5"}
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(
+            serializer.validated_data["name"], "Foyer-Screen \u00e6\u00f8\u00e5"
         )

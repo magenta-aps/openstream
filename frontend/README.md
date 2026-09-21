@@ -8,13 +8,11 @@ This frontend is a multi-page app whose Handlebars pages are compiled and render
 src/
 ├── pages/           # Handlebars pages (.hbs files - rendered per request)
 ├── components/      # Handlebars components/partials, grouped in folders
-│   ├── buttons/     # Button components
-│   ├── containers/  # Layout containers
-│   ├── navbar/      # Navigation components
-│   ├── sidebar/     # Sidebar components
-│   └── and so on.../     
+│   ├── base/        # Shared, page-agnostic partials (buttons/, containers/, navbar/, sidebar/, form/, modal/, content-engine/, text/, ...)
+│   └── pages/        # Page-specific partials, one folder per page (manage-content/, manage-displays/, slide-types/, ...)
 └── assets/          # JavaScript, CSS, and other assets
     ├── pages/       # Page-specific JS/CSS
+    ├── slide-types/ # Slide-type-specific JS/CSS (own Vite entrypoints)
     ├── scss/        # Global SCSS files
     └── utils/       # Utility functions
 public/              # Static assets (favicon, images, etc.)
@@ -34,7 +32,7 @@ public/              # Static assets (favicon, images, etc.)
 Frontend automatically starts with docker compose.
 
 ```bash
-# Auto format Handlebars and Javascript
+# Auto format Handlebars, JavaScript, and SCSS
 npm run format:all
 ```
 
@@ -68,7 +66,7 @@ The request reaches the template through helpers registered in `server/render.js
 
 | Helper | Use | What it resolves |
 | --- | --- | --- |
-| `{{t "Save"}}` / `{{t label}}` | Translation | Looks the key up in `translations.json` for the request's language (the `django_language` cookie). Also sets `<html lang>`. |
+| `{{t "Save"}}` / `{{t label}}` | Translation | Looks the key up in `translations.json` for the request's language (the `django_language` cookie). The same `lang` value is used elsewhere to set `<html lang>`. |
 | `{{pt "context" "Save"}}` | Contextual translation | The `pgettext` equivalent. |
 | `{{url "/dashboard"}}` | Internal links | Adds the `/<org>/suborg/<id>/branch/<id>` prefix. Inside a partial parameter use the subexpression form: `href=(url "/dashboard")`. |
 | `{{hiddenClass "/template-store"}}` | Nav soft-hiding | Emits `d-none` when `HIDE_PAGES` names the page. |

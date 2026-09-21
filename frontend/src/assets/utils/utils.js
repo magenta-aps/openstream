@@ -927,18 +927,6 @@ export function splitSkipValuesStrict(value) {
     .filter(Boolean);
 }
 
-export function autoHyphenate(text) {
-  if (text === undefined || text === null) {
-    return "";
-  }
-
-  const stringValue = typeof text === "string" ? text : String(text);
-  const SOFT_HYPHEN = "\u00AD";
-  const hyphenated = stringValue.split("").join(SOFT_HYPHEN);
-
-  return hyphenated.replace(/[&<>"']/g, (char) => HTML_ESCAPE_MAP[char]);
-}
-
 export async function genericFetch(
   fetchPath,
   method,
