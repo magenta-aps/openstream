@@ -1,12 +1,7 @@
 import { store } from "./slideStore.js";
 import { loadSlide, scaleAllSlides } from "./renderSlide.js";
 import { renderHooks } from "./renderHooks.js";
-import {
-  autoHyphenate,
-  selectedBranchID,
-  showToast,
-  token,
-} from "../../../../utils/utils.js";
+import { selectedBranchID, showToast, token } from "../../../../utils/utils.js";
 import { openAddSlideModal } from "../modals/unifiedTemplateBrowser.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -28,9 +23,7 @@ export async function applySlideshowData(data) {
     const resumePersistedNotifications = suspendPersistedStateNotifications();
     try {
       store.slideshowMode = data.mode;
-      document.querySelector("#contentEngineTitle").innerHTML = autoHyphenate(
-        data.name,
-      );
+      document.querySelector("#contentEngineTitle").textContent = data.name;
       initEditableSlideshowTitle();
 
       // Set preview dimensions if they exist in the data (regardless of slides)
@@ -144,15 +137,13 @@ export function whenRenameSettled() {
  * Reflect a slideshow rename in the editor title, used to apply a
  * collaborator's rename live (wired in via renderHooks.updateSlideshowTitle).
  * Skips while the local user is mid-rename (an <input> is open) so we never
- * clobber their in-progress edit. Mirrors the formatting applySlideshowData
- * uses for the initial title.
+ * clobber their in-progress edit.
  */
 export function updateSlideshowTitleDisplay(name) {
   if (name == null) return;
   const titleEl = document.querySelector("#contentEngineTitle");
   if (!titleEl || titleEl.querySelector("input")) return;
-  const next = autoHyphenate(name);
-  if (titleEl.innerHTML !== next) titleEl.innerHTML = next;
+  if (titleEl.textContent !== name) titleEl.textContent = name;
 }
 
 function initEditableSlideshowTitle() {
@@ -164,6 +155,10 @@ function initEditableSlideshowTitle() {
   titleEl.addEventListener("click", () => {
     if (!activeSlideshowId || titleEl.querySelector("input")) return;
 
+    // The title holds the name verbatim, so this reads back exactly what was
+    // rendered. It used to be written through autoHyphenate(), which meant
+    // textContent handed back a copy with a soft hyphen between every
+    // character -- and any edit then PATCHed that to the API.
     const currentText = titleEl.textContent.trim();
     const input = document.createElement("input");
     input.type = "text";
@@ -195,10 +190,10 @@ function initEditableSlideshowTitle() {
     const runCommit = async () => {
       const newName = input.value.trim();
       if (!newName || newName === currentText) {
-        titleEl.innerHTML = autoHyphenate(currentText);
+        titleEl.textContent = currentText;
         return;
       }
-      titleEl.innerHTML = autoHyphenate(newName);
+      titleEl.textContent = newName;
       try {
         await renameSlideshowViaApi(activeSlideshowId, newName);
         // Mirror the new name into the shared doc so other collaborators see
@@ -207,7 +202,7 @@ function initEditableSlideshowTitle() {
         // No-op when collab is not active.
         setDocName(newName);
       } catch (err) {
-        titleEl.innerHTML = autoHyphenate(currentText);
+        titleEl.textContent = currentText;
         showToast(
           gettext("Failed to rename slideshow: ") + err.message,
           "Error",
@@ -218,7 +213,7 @@ function initEditableSlideshowTitle() {
     const cancel = () => {
       if (committed) return;
       committed = true;
-      titleEl.innerHTML = autoHyphenate(currentText);
+      titleEl.textContent = currentText;
     };
 
     input.addEventListener("keydown", (e) => {

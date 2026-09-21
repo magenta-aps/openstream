@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   SKIP_SEPARATOR,
-  autoHyphenate,
   comparePositionThenName,
   escapeHTML,
   greatestCommonDivisor,
@@ -23,8 +22,11 @@ import {
 // load-bearing somewhere a bug would be quiet rather than loud: escaping feeds
 // innerHTML, the skip-value splitters parse persisted slide-type config, and
 // the comparator decides playlist order.
-
-const SOFT_HYPHEN = "­";
+//
+// autoHyphenate() used to be covered here. It inserted a soft hyphen between
+// every character of a name so long names would wrap; wrapping is now the
+// .wrap-anywhere CSS rule instead, because the hyphens travelled with any name
+// copied out of the UI and broke search when pasted back into a name field.
 
 describe("escapeHTML", () => {
   it("escapes the five characters that break out of markup", () => {
@@ -47,29 +49,6 @@ describe("escapeHTML", () => {
     expect(escapeHTML('<script>alert("x")</script>')).toBe(
       "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;",
     );
-  });
-});
-
-describe("autoHyphenate", () => {
-  it("puts a soft hyphen between every character so long names can wrap", () => {
-    expect(autoHyphenate("abc")).toBe(`a${SOFT_HYPHEN}b${SOFT_HYPHEN}c`);
-  });
-
-  it("escapes after hyphenating, leaving the entity itself unbroken", () => {
-    // Order matters: hyphenating first and escaping second means the soft
-    // hyphens sit around the original "&", never inside the "&amp;" it
-    // becomes. Escaping first would scatter soft hyphens through the entity
-    // and render it as literal text.
-    expect(autoHyphenate("a&b")).toBe(`a${SOFT_HYPHEN}&amp;${SOFT_HYPHEN}b`);
-  });
-
-  it("returns an empty string for null and undefined", () => {
-    expect(autoHyphenate(null)).toBe("");
-    expect(autoHyphenate(undefined)).toBe("");
-  });
-
-  it("leaves a single character alone", () => {
-    expect(autoHyphenate("a")).toBe("a");
   });
 });
 
