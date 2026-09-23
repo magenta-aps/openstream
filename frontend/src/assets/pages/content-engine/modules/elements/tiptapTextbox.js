@@ -997,6 +997,27 @@ function handleToolbarMousedown(e) {
   }
 }
 
+// Pasted HTML (from Word, Google Docs, a webpage, ...) carries its own
+// inline font-family, and TipTap's default paste handling keeps it. That
+// name then becomes the mark's real fontFamily via the parseHTML overrides
+// below — the pasted text renders in whatever font the source declared,
+// available on this machine or not, instead of one of the org's own fonts.
+// Swapping it here, for the element's own chosen font (the same one the
+// toolbar's font-family select shows and applies via setFontFamily), makes
+// pasted text behave like text typed directly into this element.
+function createPastedFontFamilySanitizer(elementData) {
+  return function sanitizePastedFontFamily(html) {
+    const correctFont = elementData?.fontFamily || getDefaultFont();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("[style]").forEach((element) => {
+      if (element.style.fontFamily) {
+        element.style.fontFamily = correctFont;
+      }
+    });
+    return doc.body.innerHTML;
+  };
+}
+
 function createEditorForElement(elementData, wrapper) {
   const editor = new Editor({
     element: wrapper,
@@ -1008,6 +1029,7 @@ function createEditorForElement(elementData, wrapper) {
       preserveWhitespace: "full",
     },
     editorProps: {
+      transformPastedHTML: createPastedFontFamilySanitizer(elementData),
       handleKeyDown: (view, event) => {
         // Intercept Ctrl+A to create a proper content-only selection
         if ((event.ctrlKey || event.metaKey) && event.key === "a") {
