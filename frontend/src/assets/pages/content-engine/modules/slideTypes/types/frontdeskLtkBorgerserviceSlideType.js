@@ -6,7 +6,6 @@
 import { gettext } from "../../../../../utils/locales.js";
 import {
   fetchSlideTypeJson,
-  generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
   loadFormTemplateWithCallback,
@@ -195,22 +194,23 @@ export const FrontdeskLtkBorgerserviceSlideType = {
   },
 
   async generateSlide() {
-    // This integration creates embed website elements instead of custom slides
-    // So this method shouldn't be called, but we'll provide a fallback
+    // The queue display is an external page, so this is the one slide type
+    // whose URL is not one of ours. It previously went through
+    // generateSlideUrl, which produced "about:blank?url=..." — a string no
+    // iframe can load — and returned raw HTML on the error path, where the
+    // caller assigns the result straight to iframe.src.
     const apiKey = await this.fetchApiKey();
+
     if (!apiKey) {
-      return getErrorTemplate(
-        "Could not retrieve API key for Frontdesk LTK Borgerservice",
-        "Frontdesk LTK Borgerservice",
-      );
+      return `data:text/html,${encodeURIComponent(
+        getErrorTemplate(
+          "Could not retrieve API key for Frontdesk LTK Borgerservice",
+          "Frontdesk LTK Borgerservice",
+        ),
+      )}`;
     }
 
-    const url = `https://clientdevicebrowser.frontdesksuite.com/ltk?clientIdentifier=${apiKey}`;
-    return generateSlideUrl(
-      "about:blank",
-      { url },
-      "Frontdesk LTK Borgerservice",
-    );
+    return `https://clientdevicebrowser.frontdesksuite.com/ltk?clientIdentifier=${encodeURIComponent(apiKey)}`;
   },
 
   extractFormData() {
@@ -229,7 +229,6 @@ export const FrontdeskLtkBorgerserviceSlideType = {
 
     return {
       backgroundColor: defaults.backgroundColor,
-      config: {},
       integrationName: "Frontdesk LTK Borgerservice",
     };
   },

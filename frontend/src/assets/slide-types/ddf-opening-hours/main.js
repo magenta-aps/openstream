@@ -1,5 +1,6 @@
 import "./style.scss";
-import { queryParams, SKIP_SEPARATOR } from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { ddfOpeningHoursSpec } from "../shared/paramSpecs.js";
 
 /**
  * @typedef {Object} Context
@@ -8,22 +9,13 @@ import { queryParams, SKIP_SEPARATOR } from "../../utils/utils";
  * @property {string} days
  * @property {string} dateHeaderFontSize
  * @property {string} listElementFontSize
- * @property {string} skipped_category_title
+ * @property {string[]} skipped_category_title
  */
 
 /** @type {Context} */
-const ctx = {
-  baseURL: queryParams.baseURL,
-  branchID: queryParams.branchID,
-  days: queryParams.days,
-  dateHeaderFontSize: queryParams.dateHeaderFontSize,
-  listElementFontSize: queryParams.listElementFontSize,
-  skipped_category_title: queryParams.skipped_category_title || "",
-};
+const ctx = decodeParams(ddfOpeningHoursSpec);
 
-const skippedCategoryTitles = ctx.skipped_category_title
-  ? ctx.skipped_category_title.split(SKIP_SEPARATOR).filter(Boolean)
-  : [];
+const skippedCategoryTitles = ctx.skipped_category_title;
 
 /**
  * @typedef {Object} DomCtx

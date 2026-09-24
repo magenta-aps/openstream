@@ -13,6 +13,8 @@
 
 import { gettext } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
+import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import { dateSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
   generateSlideUrl,
   getDefaultSlideSettings,
@@ -336,26 +338,16 @@ export const DateSlideType = {
    * @param {CurrentData} config
    */
   generateSlide(config) {
-    const lang = document.documentElement.lang;
-
-    /** @type {CurrentData & {lang: string}} */
-    const params = {
-      color: config.color,
-      fontSize: config.fontSize,
-      lang,
-    };
-
-    if (config.weekday) {
-      params.weekday = config.weekday;
-    }
-    if (config.day) {
-      params.day = config.day;
-    }
-    if (config.month) {
-      params.month = config.month;
-    }
-
-    return generateSlideUrl("/slide-types/date", params, "Date widget");
+    // The parts the user left out have no default, so encodeParams drops them
+    // and the widget renders only what was chosen.
+    return generateSlideUrl(
+      "/slide-types/date",
+      encodeParams(dateSpec, {
+        ...config,
+        lang: document.documentElement.lang,
+      }),
+      "Date widget",
+    );
   },
 
   generateSlideData() {

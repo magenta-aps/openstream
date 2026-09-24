@@ -1,12 +1,8 @@
-import { queryParams } from "../../utils/utils";
+import { isEditorPreview } from "../shared/slideTypeCommon.js";
+import { decodeParams } from "../shared/paramSpec.js";
+import { drStreamsSpec } from "../shared/paramSpecs.js";
 
-// Parse config from query parameters
-const config = {
-  channel_url:
-    queryParams.channel_url ||
-    "https://drlivedr1hls.akamaized.net/hls/live/2113625/drlivedr1/6.m3u8",
-  mute: queryParams.mute === "true",
-};
+const config = decodeParams(drStreamsSpec);
 
 document.addEventListener("DOMContentLoaded", function () {
   const video = document.getElementById("video");
@@ -18,14 +14,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const channelUrl = config.channel_url;
 
-  // Check if we're in edit mode (mute by default in edit mode)
-  const isInEditMode = queryParams.mode === "edit";
-
-  if (!isInEditMode) {
-    video.muted = config.mute;
-  } else {
-    video.muted = true; // Always muted in edit mode
-  }
+  // Always silent while being edited, whatever the slide is configured to do.
+  video.muted = isEditorPreview() ? true : config.mute;
 
   // Initialize HLS streaming
   if (window.Hls && window.Hls.isSupported()) {

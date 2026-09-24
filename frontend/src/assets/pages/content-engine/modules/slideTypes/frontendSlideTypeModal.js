@@ -739,28 +739,20 @@ class FrontendSlideTypeModal {
       // Get slide type info
       const slideType = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
 
-      // Get slide data which may include default size properties
+      // Sizing and appearance defaults from the slide type. It no longer
+      // carries a config: `config` above is the only one, so the two can no
+      // longer disagree about what the user just filled in.
       const slideData = slideTypeRegistry.generateSlideData(
         this.currentSlideTypeId,
       );
 
-      // Ensure slideData cannot override the numeric slideTypeId (some slide types
-      // incorrectly return a string id like "winkas" which breaks later lookup).
-      if (
-        slideData &&
-        Object.prototype.hasOwnProperty.call(slideData, "slideTypeId")
-      ) {
-        delete slideData.slideTypeId;
-      }
-
-      // Prepare overrides - start with slide data defaults. Explicitly set the
-      // numeric slideTypeId (this.currentSlideTypeId) so slideData can't override it.
       const overrides = {
-        ...slideData, // include defaults from the slide type (without slideTypeId)
+        ...slideData,
+        // Pinned last so slideData cannot override them: some slide types used
+        // to return a string id like "winkas", which broke every later lookup.
         slideTypeId: this.currentSlideTypeId,
-        config: config,
-        integrationName: slideType.name,
-        ...slideData, // re-apply slideData to allow its config to be present
+        config,
+        integrationName: slideData?.integrationName || slideType.name,
       };
 
       // If we're updating an existing element (e.g., from placeholder conversion),
