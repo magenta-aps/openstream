@@ -425,7 +425,14 @@ export function getDefaultFont() {
 const EMOJI_FONT_FAMILY = "Noto Color Emoji";
 
 /**
- * Appends the bundled emoji family to a font stack.
+ * The bundled text family, mirroring $font-family-base in scss/font-family.scss.
+ * Fontsource registers it as "Figtree Variable" — a bare "Figtree" never
+ * matches and silently falls through to the browser default.
+ */
+const BASE_FONT_FAMILY = "Figtree Variable";
+
+/**
+ * Appends the bundled text and emoji families to a font stack.
  *
  * Stylesheets get this from $font-family-base, but a font chosen in the editor
  * is written as an inline `font-family` on the element, and an inline stack of
@@ -433,15 +440,19 @@ const EMOJI_FONT_FAMILY = "Noto Color Emoji";
  * table cell then renders as tofu on any device without a system emoji font,
  * which is the normal state of a bare Ubuntu Server signage box.
  *
- * Emoji goes last, after the generic family, for the reason spelled out in
- * font-family.scss: the browser walks the whole stack, so it is still reached,
- * and it cannot hijack digits if the text font fails to load.
+ * Figtree comes next rather than the generic sans-serif, so a chosen font that
+ * fails to load falls back to the app's own bundled face instead of whatever
+ * the device happens to resolve sans-serif to.
+ *
+ * Emoji goes last, for the reason spelled out in font-family.scss: the browser
+ * walks the whole stack, so it is still reached, and it cannot hijack digits if
+ * the text font fails to load.
  *
  * @param {string} family Quoted or bare family name chosen for the element.
- * @returns {string} The same stack with the emoji fallback appended.
+ * @returns {string} The same stack with the Figtree and emoji fallbacks appended.
  */
 export function withEmojiFallback(family) {
-  return `${family}, sans-serif, "${EMOJI_FONT_FAMILY}"`;
+  return `${family}, "${BASE_FONT_FAMILY}", "${EMOJI_FONT_FAMILY}"`;
 }
 
 /**
