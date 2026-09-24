@@ -20,14 +20,14 @@ repos:
         entry: bash -c 'cd frontend && npm run lint'
         language: system
         pass_filenames: false
-        files: ^frontend/src/assets/.*\.js$
+        files: ^frontend/(src/assets|tests)/.*\.js$
 
       - id: prettier-js
         name: Check Frontend JavaScript formatting (Prettier)
         entry: bash -c 'cd frontend && npm run check-js'
         language: system
         pass_filenames: false
-        files: ^frontend/src/assets/.*\.js$
+        files: ^frontend/(src/assets|tests)/.*\.js$
 
       - id: prettier-scss
         name: Check Frontend SCSS formatting (Prettier)

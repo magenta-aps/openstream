@@ -5,6 +5,11 @@
 
 import { gettext } from "../../../../../utils/locales.js";
 import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { newstickerSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
   elementValueSetters,
   fetchSlideTypeJson,
   generateSlideUrl,
@@ -42,16 +47,7 @@ export const NewstickerSlideType = {
   },
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      showNews: config.showNews !== false,
-      showClock: config.showClock !== false,
-      showWeather: config.showWeather !== false,
-      selectedLocation: config.selectedLocation || "",
-      tickerSpeed: config.tickerSpeed || 80,
-      fontSize: config.fontSize || 2,
-      lightMode: config.lightMode || false,
-    };
+    return applyDefaults(newstickerSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -114,18 +110,12 @@ export const NewstickerSlideType = {
     this.currentWeatherLocations = null;
   },
 
-  async generateSlide(config) {
-    const params = {
-      showNews: config.showNews || "false",
-      showClock: config.showClock || "false",
-      showWeather: config.showWeather || "false",
-      selectedLocation: config.selectedLocation || "",
-      tickerSpeed: config.tickerSpeed || "80",
-      fontSize: config.fontSize || "2",
-      lightMode: config.lightMode || "false",
-    };
-
-    return generateSlideUrl("/slide-types/newsticker", params, "Newsticker");
+  generateSlide(config) {
+    return generateSlideUrl(
+      "/slide-types/newsticker",
+      encodeParams(newstickerSpec, config),
+      "Newsticker",
+    );
   },
 
   extractFormData() {
@@ -159,13 +149,11 @@ export const NewstickerSlideType = {
   },
 
   generateSlideData() {
-    const config = this.extractFormData();
     const defaults = getDefaultSlideSettings();
 
     // Don't hardcode sizes - let the aspect ratio presets handle it
     return {
       backgroundColor: defaults.backgroundColor,
-      config: config,
       integrationName: "Newsticker",
     };
   },
