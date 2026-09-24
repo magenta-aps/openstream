@@ -293,6 +293,123 @@ describe("every slide type round-trips its config", () => {
     expect("day" in decoded).toBe(false);
     expect("month" in decoded).toBe(false);
   });
+
+  // The remaining declared specs (winkas, kmd, the two DDF ones) are covered
+  // for their list fields by listParams.test.js already; these pin the scalar
+  // fields the same way, through the real generateSlide.
+
+  it("winkas", async () => {
+    const config = {
+      location: "42",
+      sub_locations: ["Sal 1", "Sal 2"],
+      scroll_speed: 8,
+      skipped_events_title: ["Yoga", "Kor"].join(SKIP_SEPARATOR),
+      skipped_events_booked_by: ["Idrætsforeningen"].join(SKIP_SEPARATOR),
+    };
+
+    const url = WinkasSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.winkasSpec)).resolves.toEqual({
+      location: "42",
+      sub_locations: ["Sal 1", "Sal 2"],
+      scroll_speed: 8,
+      skipped_events_title: ["Yoga", "Kor"],
+      skipped_events_booked_by: ["Idrætsforeningen"],
+    });
+  });
+
+  it("kmd foreningsportalen", async () => {
+    const config = {
+      location: "42",
+      sub_locations: ["Sal 1", "Sal 2"],
+      scroll_speed: 8,
+      skipped_events: ["Yoga", "Kor"].join(SKIP_SEPARATOR),
+      skipped_events_booked_by: ["Idrætsforeningen"].join(SKIP_SEPARATOR),
+    };
+
+    const url = KmdForeningsportalenSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.kmdForeningsportalenSpec)).resolves.toEqual({
+      location: "42",
+      sub_locations: ["Sal 1", "Sal 2"],
+      scroll_speed: 8,
+      skipped_events: ["Yoga", "Kor"],
+      skipped_events_booked_by: ["Idrætsforeningen"],
+    });
+  });
+
+  it("ddf opening hours", async () => {
+    const config = {
+      baseURL: "http://ddf.test",
+      branchID: "7",
+      days: "3",
+      dateHeaderFontSize: "24",
+      listElementFontSize: "16",
+      skipped_category_title: ["Voksne, 18+", "Børn"].join(SKIP_SEPARATOR),
+    };
+
+    const url = DDFOpeningHoursSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.ddfOpeningHoursSpec)).resolves.toEqual(
+      {
+        ...config,
+        skipped_category_title: ["Voksne, 18+", "Børn"],
+      },
+    );
+  });
+
+  it("ddf events api, in automatic mode", async () => {
+    const config = {
+      kommune: "vejle",
+      days: "5",
+      selectionMode: "automatic",
+      showPrice: true,
+      showFreeEvents: true,
+      showPaidEvents: false,
+      libraries: ["Vejle Bibliotek"],
+      locations: ["Vejle, Midtby"],
+      categories: ["Koncert"],
+      layout: "horizontal",
+      slideDuration: 15,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
+      showQr: false,
+      showDateTime: true,
+      showLocation: true,
+    };
+
+    const url = DDFEventsApiSlideType.generateSlide(config);
+    await expect(decodeFrom(url, specs.ddfEventsApiSpec)).resolves.toEqual({
+      ...config,
+      // Legacy singular mirrors, derived from the first list entry.
+      library: "Vejle Bibliotek",
+      category: "Koncert",
+      eventIds: [],
+    });
+  });
+
+  it("ddf events marquee, in automatic mode", async () => {
+    const config = {
+      kommune: "vejle",
+      days: "5",
+      selectionMode: "automatic",
+      showPrice: true,
+      showFreeEvents: true,
+      showPaidEvents: false,
+      libraries: ["Vejle Bibliotek"],
+      locations: ["Vejle, Midtby"],
+      categories: ["Koncert"],
+      theme: "light",
+      scrollSpeed: 6,
+      showLocation: false,
+    };
+
+    const url = DDFEventsRolling.generateSlide(config);
+    await expect(decodeFrom(url, specs.ddfEventsMarqueeSpec)).resolves.toEqual(
+      {
+        ...config,
+        eventIds: [],
+      },
+    );
+  });
 });
 
 describe("the muted-in-the-editor defaults the form always promised", () => {
