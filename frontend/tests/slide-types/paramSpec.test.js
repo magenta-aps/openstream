@@ -333,7 +333,9 @@ describe("every slide type round-trips its config", () => {
     };
 
     const url = KmdForeningsportalenSlideType.generateSlide(config);
-    await expect(decodeFrom(url, specs.kmdForeningsportalenSpec)).resolves.toEqual({
+    await expect(
+      decodeFrom(url, specs.kmdForeningsportalenSpec),
+    ).resolves.toEqual({
       location: "42",
       sub_locations: ["Sal 1", "Sal 2"],
       scroll_speed: 8,
@@ -353,12 +355,10 @@ describe("every slide type round-trips its config", () => {
     };
 
     const url = DDFOpeningHoursSlideType.generateSlide(config);
-    await expect(decodeFrom(url, specs.ddfOpeningHoursSpec)).resolves.toEqual(
-      {
-        ...config,
-        skipped_category_title: ["Voksne, 18+", "Børn"],
-      },
-    );
+    await expect(decodeFrom(url, specs.ddfOpeningHoursSpec)).resolves.toEqual({
+      ...config,
+      skipped_category_title: ["Voksne, 18+", "Børn"],
+    });
   });
 
   it("ddf events api, in automatic mode", async () => {
@@ -409,12 +409,10 @@ describe("every slide type round-trips its config", () => {
     };
 
     const url = DDFEventsRolling.generateSlide(config);
-    await expect(decodeFrom(url, specs.ddfEventsMarqueeSpec)).resolves.toEqual(
-      {
-        ...config,
-        eventIds: [],
-      },
-    );
+    await expect(decodeFrom(url, specs.ddfEventsMarqueeSpec)).resolves.toEqual({
+      ...config,
+      eventIds: [],
+    });
   });
 });
 
