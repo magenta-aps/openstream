@@ -5,6 +5,7 @@ import {
   encodeParams,
 } from "../../src/assets/slide-types/shared/paramSpec.js";
 import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
+import { SKIP_SEPARATOR } from "../../src/assets/utils/utils.js";
 import { generateSlideUrl } from "../../src/assets/pages/content-engine/modules/slideTypes/slideTypeUtils.js";
 import { ClockSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/clockSlideType.js";
 import { NewstickerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newstickerSlideType.js";
@@ -13,6 +14,11 @@ import { DrStreamsSlideType } from "../../src/assets/pages/content-engine/module
 import { DreambrokerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dreambrokerSlideType.js";
 import { CalendarEventsSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/calendarEventsSlideType.js";
 import { DateSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dateSlideType.js";
+import { WinkasSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/winkasSlideType.js";
+import { KmdForeningsportalenSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/kmdForeningsportalenSlideType.js";
+import { DDFOpeningHoursSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/ddfOpeningHoursSlideType.js";
+import { DDFEventsApiSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/ddfEventsApiSlideType.js";
+import { DDFEventsRolling } from "../../src/assets/pages/content-engine/modules/slideTypes/types/ddfEventsMarqueeSlideType.js";
 
 // The spec is the single source of truth for a slide type's wire format. These
 // tests pin the two properties that matter: a config survives the trip to its
