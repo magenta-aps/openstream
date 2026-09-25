@@ -185,10 +185,11 @@ services:
     image: docker.io/chrislusf/seaweedfs:4.47
     # `weed mini` runs master, volume, filer and S3 in one process and creates
     # the bucket on startup. s3.json holds the backend's keys and makes objects
-    # in the bucket publicly readable (GET only, no listing).
+    # in the bucket publicly readable (GET only, no listing). The admin UI
+    # login is admin/admin (development only).
     command: >
       mini -dir=/data -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
-      -bucket=infoscreen
+      -bucket=infoscreen -admin.user=admin -admin.password=admin
     networks: *common-networks
     ports:
       - "9000:9000" # S3 API
