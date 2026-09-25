@@ -182,7 +182,12 @@ services:
 
   minio:
     container_name: openstream-minio
-    image: quay.io/minio/minio:latest
+    # MinIO no longer publishes free images to Docker Hub or Quay; Chainguard's
+    # build is public and bundles mc (used by the healthcheck) and sh.
+    image: cgr.dev/chainguard/minio:latest
+    # The image defaults to UID 65532, but existing ./dev-environment/minio/data
+    # was created as root by the old upstream image.
+    user: root
     environment:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
@@ -200,7 +205,7 @@ services:
       retries: 5
 
   minio-init:
-    image: quay.io/minio/mc
+    image: cgr.dev/chainguard/minio:latest
     depends_on:
       minio:
         condition: service_healthy # Waits for the healthcheck to pass
