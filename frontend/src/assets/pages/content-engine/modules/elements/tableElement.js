@@ -1201,18 +1201,18 @@ function populateTableFontDropdowns() {
       // Add to header font dropdown
       if (headerFontFamilySelect) {
         const option = document.createElement("option");
-        option.value = font.name;
+        option.value = font.family;
         option.textContent = getFontDisplayLabel(font) || font.name;
-        option.style.fontFamily = `'${font.name}'`;
+        option.style.fontFamily = `'${font.family}'`;
         headerFontFamilySelect.appendChild(option);
       }
 
       // Add to row font dropdown
       if (rowFontFamilySelect) {
         const option = document.createElement("option");
-        option.value = font.name;
+        option.value = font.family;
         option.textContent = getFontDisplayLabel(font) || font.name;
-        option.style.fontFamily = `'${font.name}'`;
+        option.style.fontFamily = `'${font.family}'`;
         rowFontFamilySelect.appendChild(option);
       }
     }

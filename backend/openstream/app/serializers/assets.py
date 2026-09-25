@@ -33,9 +33,12 @@ class CustomColorSerializer(serializers.ModelSerializer):
 
 
 class CustomFontSerializer(serializers.ModelSerializer):
+    # What slides store to reference the font; `name` is only for display.
+    family = serializers.CharField(source="css_family", read_only=True)
+
     class Meta:
         model = CustomFont
-        fields = ["id", "name", "font_url", "position", "organisation"]
+        fields = ["id", "name", "family", "font_url", "position", "organisation"]
         read_only_fields = ["id", "organisation"]
 
     def validate(self, data):

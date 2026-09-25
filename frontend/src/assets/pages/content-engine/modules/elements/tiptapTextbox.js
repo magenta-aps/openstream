@@ -460,9 +460,9 @@ function populateFontDropdown() {
     availableFonts.forEach((font) => {
       if (!font?.name) return;
       const option = document.createElement("option");
-      option.value = font.name;
+      option.value = font.family;
       option.textContent = getFontDisplayLabel(font) || font.name;
-      option.style.fontFamily = `"${font.name}"`;
+      option.style.fontFamily = `"${font.family}"`;
       option.title = font.name;
       fontFamilySelect.appendChild(option);
     });
