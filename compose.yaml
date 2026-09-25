@@ -180,37 +180,24 @@ services:
     depends_on:
       - openstream
 
-  minio:
-    container_name: openstream-minio
-    # MinIO no longer publishes free images to Docker Hub or Quay; Chainguard's
-    # build is public and bundles mc (used by the healthcheck) and sh.
-    image: cgr.dev/chainguard/minio:latest
-    # The image defaults to UID 65532, but existing ./dev-environment/minio/data
-    # was created as root by the old upstream image.
-    user: root
-    environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
+  seaweedfs:
+    container_name: openstream-seaweedfs
+    image: docker.io/chrislusf/seaweedfs:4.47
+    # `weed mini` runs master, volume, filer and S3 in one process and creates
+    # the bucket on startup. s3.json holds the backend's keys and makes objects
+    # in the bucket publicly readable (GET only, no listing).
+    command: >
+      mini -dir=/data -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json
+      -bucket=infoscreen
     networks: *common-networks
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000" # S3 API
+      - "9001:23646" # Admin UI
     volumes:
-      - ./dev-environment/minio/data:/data:Z
-    command: server /data --console-address ":9001"
+      - ./dev-environment/seaweedfs/data:/data:Z
+      - ./dev-environment/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro,Z
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9000/healthz"]
       interval: 5s
       timeout: 5s
       retries: 5
-
-  minio-init:
-    image: cgr.dev/chainguard/minio:latest
-    depends_on:
-      minio:
-        condition: service_healthy # Waits for the healthcheck to pass
-    networks: *common-networks
-    entrypoint: /bin/sh
-    command: -c "/scripts/minio-init.sh"
-    volumes:
-      - ./minio-init.sh:/scripts/minio-init.sh:Z
