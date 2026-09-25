@@ -12,7 +12,7 @@ development.
 
 Compose service:
 - S3 API: http://localhost:9000
-- Admin UI: http://localhost:9001
+- Admin UI: http://localhost:9001 (login `admin` / `admin`, development only)
 
 The Django backend uses S3 when `AWS_S3_KEY`, `AWS_S3_SECRET` and
 `AWS_S3_BUCKET` are set in `dev-environment/backend/openstream.env`.
