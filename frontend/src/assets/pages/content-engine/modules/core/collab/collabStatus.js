@@ -8,13 +8,20 @@
 // brief reconnect blip) resolves within that window, so delaying avoids a
 // flash of the banner on every page load. Hiding it, and the inline indicator,
 // stay immediate.
+//
+// A sidecar on another protocol version (a deploy that bumped it, see
+// collabProtocol.js) closes the socket with PROTOCOL_MISMATCH_CLOSE_CODE and
+// will refuse every retry. The banner then asks for a reload instead, and
+// reconnecting stops for good.
 
 import { gettext } from "../../../../../utils/locales.js";
+import { PROTOCOL_MISMATCH_CLOSE_CODE } from "./collabProtocol.js";
 
 const BANNER_SHOW_DELAY_MS = 2000;
 
 let banner = null;
 let bannerShowTimer = null;
+let protocolMismatch = false;
 
 function ensureBanner() {
   if (banner) return banner;
@@ -47,6 +54,23 @@ function ensureBanner() {
   return banner;
 }
 
+function showProtocolMismatch() {
+  protocolMismatch = true;
+  if (bannerShowTimer) {
+    clearTimeout(bannerShowTimer);
+    bannerShowTimer = null;
+  }
+  const el = ensureBanner();
+  el.textContent = gettext(
+    "A new version of OpenStream is available. Reload the page to keep editing — changes made since the update are not saved.",
+  );
+  el.style.display = "block";
+  setInlineStatus(false);
+  // Not "Reconnecting…": nothing retries any more.
+  const text = document.getElementById("autosave-status-text");
+  if (text) text.textContent = gettext("Reload required");
+}
+
 // Update the inline top-menu indicator (replaces the old bare autosave icon).
 // Connected -> green dot + "Connected"; disconnected -> red dot + reconnecting.
 function setInlineStatus(connected) {
@@ -73,6 +97,7 @@ function setInlineStatus(connected) {
 
 export function initConnectionStatus(provider) {
   const setConnected = (connected) => {
+    if (protocolMismatch) return;
     if (connected) {
       if (bannerShowTimer) {
         clearTimeout(bannerShowTimer);
@@ -89,5 +114,13 @@ export function initConnectionStatus(provider) {
   };
 
   provider.on("status", (e) => setConnected(e.status === "connected"));
+  // y-websocket emits connection-close before it schedules the reconnect, and
+  // that reconnect is a no-op once shouldConnect is false. (disconnect() would
+  // re-enter the close handler for the socket still being closed.)
+  provider.on("connection-close", (event) => {
+    if (event?.code !== PROTOCOL_MISMATCH_CLOSE_CODE) return;
+    provider.shouldConnect = false;
+    showProtocolMismatch();
+  });
   setConnected(provider.wsconnected === true);
 }
