@@ -3,7 +3,7 @@
 **/.env
 **/.vscode
 **/compose.override.yaml
-dev-environment/minio/data/**
+dev-environment/seaweedfs/data/**
 **/node_modules
 .idea
 .svelte-kit
