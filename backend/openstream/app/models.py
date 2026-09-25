@@ -1321,14 +1321,20 @@ class CustomColor(models.Model):
 class CustomFont(models.Model):
     """
     Represents a custom font linked to an Organisation.
+
+    Slides never store `name`: they reference the font by `css_family`, the
+    CSS family its @font-face is registered under, so renaming a font is a
+    change to this row alone.
     """
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="custom_fonts"
     )
     name = models.CharField(
-        max_length=100, help_text=_("Name of the font (e.g., 'Roboto Slab')")
+        max_length=100,
+        help_text=_("Display name of the font (e.g., 'Roboto Slab')"),
     )
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     font_url = models.URLField(
         max_length=500, help_text=_("URL to the font file (e.g., WOFF2, TTF)")
     )
@@ -1345,6 +1351,17 @@ class CustomFont(models.Model):
             "name",
         )  # Ensure unique font names per organisation
         ordering = ["organisation", "position", "name"]
+
+    @property
+    def css_family(self):
+        """The family name slides store and the frontend registers the font as.
+
+        Prefixed so it can't be mistaken for a global or system font name, which
+        slides store as-is, and so it is a valid unquoted CSS identifier (a bare
+        UUID may start with a digit). Keep the prefix in sync with
+        FONT_FAMILY_PREFIX in migration 0081.
+        """
+        return f"osf-{self.uuid}"
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
