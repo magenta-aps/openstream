@@ -78,3 +78,37 @@
     }
   }
 }
+
+/* Branch / suborg name pills: ellipsize long names (the full name is in the title
+   tooltip) instead of letting them break the navbar. The user-action group takes
+   whatever width is left in the row (flex-basis 0, so it never wraps onto its own
+   line) and the pill shrinks inside it; the user dropdown keeps its size. */
+.navbar-user-actions {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+
+  .dropdown {
+    flex-shrink: 0;
+  }
+}
+
+.navbar-name-pill {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The user dropdown does not shrink, so cap the username instead: never wider
+   than 12rem, and narrower on phones so the pill keeps some room beside it. */
+#navbar-username {
+  max-width: min(12rem, 30vw);
+}
+
+/* With the links inline, keep them at their natural width so the leftover space
+   goes to the user-action group rather than being split with the links. */
+@media (min-width: 1400px) {
+  #mainNav {
+    flex-grow: 0;
+    flex-shrink: 0;
+  }
+}

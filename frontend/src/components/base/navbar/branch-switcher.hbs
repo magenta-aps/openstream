@@ -1,10 +1,10 @@
 <a id="branches" href="{{url "/select-sub-org"}}"
-    class="d-flex justify-content-evenly btn btn-sm me-3 d-flex align-items-center text-white border border-white rounded {{hiddenClass "/select-sub-org"}}">
-    <span class="material-symbols-outlined pe-1">swap_horiz</span><span
-        class="material-symbols-outlined text-white fs-normal">domain</span>&nbsp;
+    class="navbar-name-pill d-flex justify-content-evenly btn btn-sm me-3 align-items-center text-white border border-white rounded {{hiddenClass "/select-sub-org"}}">
+    <span class="material-symbols-outlined flex-shrink-0 pe-1">swap_horiz</span><span
+        class="material-symbols-outlined flex-shrink-0 text-white fs-normal">domain</span>&nbsp;
     {{!-- Resolved before the page is sent, from the branch id in the URL, and only
     if this caller may see it. Empty when it could not be — there is no client-side
     fallback. --}}
-    <span id="branch-name"
-        class="text-white">{{#if isGlobalBranch}}{{t "Global Settings"}}{{else}}{{branchName}}{{/if}}</span>
+    <span id="branch-name" class="text-white text-truncate"
+        title="{{#if isGlobalBranch}}{{t "Global Settings"}}{{else}}{{branchName}}{{/if}}">{{#if isGlobalBranch}}{{t "Global Settings"}}{{else}}{{branchName}}{{/if}}</span>
 </a>
