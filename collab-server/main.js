@@ -24,6 +24,20 @@ import { setupPersistence, flushAll, flushRoom } from "./lib/persistence.js";
 
 const PORT = Number(process.env.PORT || 3001);
 
+// Clients address rooms as ".../v<N>/<room>" and flush as "/v<N>/flush/<room>".
+// Bump this (and COLLAB_PROTOCOL_VERSION in the frontend's collabProtocol.js)
+// only when editor tabs still running the previous bundle must stop writing,
+// e.g. because a migration rewrote content they would write back in the old
+// shape. Every other release keeps it, so open tabs reconnect across deploys.
+// The frontend and sidecar images ship together, so both move in one deploy.
+// frontend/tests/.../collab/collabProtocol.test.js reads the line below by
+// regex and fails CI if the two versions differ, so keep its shape.
+const COLLAB_PROTOCOL_VERSION = 2;
+
+// WebSocket close code for a client on another protocol version. Such clients
+// know to stop reconnecting and ask for a reload (see collabStatus.js).
+const PROTOCOL_MISMATCH_CLOSE_CODE = 4426;
+
 // How long POST /flush waits for the caller's own edits to arrive over its
 // WebSocket before giving up. The edits are sent before the HTTP call, but the
 // two travel on different connections, so ordering isn't guaranteed; this
@@ -89,9 +103,11 @@ if (!hasServiceKey()) {
 
 // Extract the room from the WS URL. Rooms are "slideshow:<id>" or
 // "template:<scope>:<id>". The room is the LAST path segment, so an optional
-// reverse-proxy prefix (e.g. "/collab/slideshow:42") is tolerated but can
-// never be mistaken for the room itself. Returns null on any malformed URL
-// (including bad percent-encoding, which would otherwise throw).
+// reverse-proxy prefix (e.g. "/collab/v2/slideshow:42") is tolerated but can
+// never be mistaken for the room itself. The segment before it is the protocol
+// version ("v2"); `version` is null when there is none, as with bundles from
+// before versioning. Returns null on any malformed URL (including bad
+// percent-encoding, which would otherwise throw).
 function extractRoom(rawUrl) {
   let path;
   try {
@@ -102,7 +118,18 @@ function extractRoom(rawUrl) {
   const segments = path.replace(/^\/+|\/+$/g, "").split("/");
   const segment = segments[segments.length - 1];
   const info = parseRoom(segment);
-  return info ? { name: segment, info } : null;
+  if (!info) return null;
+  return {
+    name: segment,
+    info,
+    version: parseProtocolVersion(segments[segments.length - 2]),
+  };
+}
+
+// "v2" -> 2; anything else -> null.
+function parseProtocolVersion(segment) {
+  const m = /^v(\d+)$/.exec(segment || "");
+  return m ? Number(m[1]) : null;
 }
 
 // Configure persistence before accepting connections (must precede any getYDoc).
@@ -138,8 +165,14 @@ function cors(req, res, next) {
 // room), so this is generous; it just bounds an oversized/malicious payload.
 const flushBody = express.json({ limit: "64kb" });
 
-app.options("/flush/:room", cors, (_req, res) => {
+app.options(["/flush/:room", "/:version/flush/:room"], cors, (_req, res) => {
   res.sendStatus(204);
+});
+
+// Unversioned flushes come from bundles that predate protocol versioning. They
+// get the same answer as any other version mismatch: the caller must reload.
+app.post("/flush/:room", cors, (_req, res) => {
+  res.status(426).json({ reason: "protocol-mismatch" });
 });
 
 // Does this room's doc already contain every update the caller had locally?
@@ -185,9 +218,13 @@ function waitForClientState(ydoc, stateVectorB64, timeoutMs) {
 // stale — including other editors' edits still sitting in the debounce.
 // Authorized exactly like a WebSocket join (end-user JWT + branch), since the
 // caller is the browser, not Django.
+// A caller on another protocol version gets 426 before anything else.
 // Failures answer with a stable `reason` code, never a sentence: the caller
 // shows this to the user, and only the client knows their language.
-app.post("/flush/:room", cors, flushBody, async (req, res) => {
+app.post("/:version/flush/:room", cors, flushBody, async (req, res) => {
+  if (parseProtocolVersion(req.params.version) !== COLLAB_PROTOCOL_VERSION) {
+    return res.status(426).json({ reason: "protocol-mismatch" });
+  }
   const info = parseRoom(req.params.room);
   if (!info) return res.status(400).json({ reason: "bad-room" });
   const parsed = { name: req.params.room, info };
@@ -265,6 +302,36 @@ server.on("upgrade", async (request, socket, head) => {
       console.info(`[collab] rejected upgrade 400 (bad room) url=${request.url}`);
       socket.write("HTTP/1.1 400 Bad Request\r\n\r\n");
       socket.destroy();
+      return;
+    }
+
+    // A bundle from before versioning only knows y-websocket's own reconnect
+    // loop, so refuse it before the handshake: a failed handshake keeps that
+    // loop on its exponential backoff and the tab on its "disconnected"
+    // banner. Accepting and then closing would reset the backoff on every
+    // attempt (a reconnect each 100ms) and flash the tab back to "connected".
+    if (parsed.version === null) {
+      console.info(
+        `[collab] rejected upgrade 426 (unversioned client) room=${parsed.name}`,
+      );
+      socket.write("HTTP/1.1 426 Upgrade Required\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+
+    // A versioned client can read a close code, which a refused handshake does
+    // not give it (the browser reports only 1006), so accept and close with
+    // one. The client then stops reconnecting and asks for a reload. Nothing
+    // is authorized or joined, so the connection never touches a room.
+    if (parsed.version !== COLLAB_PROTOCOL_VERSION) {
+      console.info(
+        `[collab] closed upgrade ${PROTOCOL_MISMATCH_CLOSE_CODE} (client ` +
+          `protocol v${parsed.version}, server v${COLLAB_PROTOCOL_VERSION}) ` +
+          `room=${parsed.name}`,
+      );
+      wss.handleUpgrade(request, socket, head, (conn) => {
+        conn.close(PROTOCOL_MISMATCH_CLOSE_CODE, "protocol-mismatch");
+      });
       return;
     }
 
