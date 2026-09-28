@@ -3,7 +3,8 @@
 // sidecar refuses any other version, so a tab still running an older bundle
 // cannot write to the shared documents after a deploy that bumps it.
 //
-// Keep in sync with COLLAB_PROTOCOL_VERSION in collab-server/main.js. Bump it
+// Keep in sync with COLLAB_PROTOCOL_VERSION in collab-server/main.js
+// (collabProtocol.test.js fails if they differ). Bump it
 // only when old tabs must stop writing (e.g. a migration rewrote content they
 // would write back in the old shape); other releases keep it, so open tabs
 // reconnect across the deploy without losing their edits.
