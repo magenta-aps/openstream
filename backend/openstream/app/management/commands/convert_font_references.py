@@ -1,4 +1,4 @@
-# Copyright (C) 2025 Magenta ApS, https://magenta.dk.
+# Copyright (C) 2026 Magenta ApS, https://magenta.dk.
 # Contact: info@magenta.dk.
 
 import importlib
