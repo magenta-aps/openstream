@@ -30,6 +30,8 @@ const PORT = Number(process.env.PORT || 3001);
 // e.g. because a migration rewrote content they would write back in the old
 // shape. Every other release keeps it, so open tabs reconnect across deploys.
 // The frontend and sidecar images ship together, so both move in one deploy.
+// frontend/tests/.../collab/collabProtocol.test.js reads the line below by
+// regex and fails CI if the two versions differ, so keep its shape.
 const COLLAB_PROTOCOL_VERSION = 2;
 
 // WebSocket close code for a client on another protocol version. Such clients
