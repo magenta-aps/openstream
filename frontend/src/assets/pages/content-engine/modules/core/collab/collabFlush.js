@@ -16,7 +16,7 @@
 
 import { Y } from "./collabYjs.js";
 import { flushPendingLocalEdits } from "./collabBinding.js";
-import { COLLAB_URL } from "../../../../../utils/constants.js";
+import { collabHttpBase } from "./collabProtocol.js";
 import { gettext } from "../../../../../utils/locales.js";
 import { selectedBranchID, token } from "../../../../../utils/utils.js";
 
@@ -40,6 +40,10 @@ function flushErrorMessage(reason, status) {
       return gettext(
         "The slideshow is still loading on the editing server. Try again in a moment.",
       );
+    case "protocol-mismatch":
+      return gettext(
+        "A new version of OpenStream is available. Reload the page to keep editing.",
+      );
     case "forbidden":
       return gettext("You do not have permission to edit this slideshow.");
     default:
@@ -55,10 +59,6 @@ function toBase64(bytes) {
     binary += String.fromCharCode(bytes[i]);
   }
   return btoa(binary);
-}
-
-function collabHttpBase() {
-  return String(COLLAB_URL || "").replace(/^ws/, "http");
 }
 
 /**

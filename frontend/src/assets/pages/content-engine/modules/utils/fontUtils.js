@@ -16,7 +16,7 @@ import { SPECIAL_SAVE_ENABLED } from "./specialSaveUtils.js";
 import { GLOBAL_FONTS } from "./globalFonts.js";
 
 let availableFonts = []; // Primary font list from current mode
-const transientFontRegistry = new Map(); // name -> { font, slides:Set }
+const transientFontRegistry = new Map(); // family -> { font, slides:Set }
 let fontStyleSheet = null; // Global stylesheet for @font-face rules
 let fontInitializationPromise = null; // Prevent duplicate initialization
 let slideKeyCounter = 0;
@@ -51,7 +51,7 @@ function isBaseFont(name) {
     return false;
   }
   return availableFonts.some(
-    (font) => normalizeFontName(font.name) === normalized,
+    (font) => normalizeFontName(font.family) === normalized,
   );
 }
 
@@ -121,7 +121,12 @@ function normalizeFontRecord(font, source = "org", { transient = false } = {}) {
   }
   const fontUrl = font.font_url || font.url;
   return {
+    // Display only: manage pages and font pickers show it.
     name: font.name,
+    // What slides store and the @font-face is registered under. The API gives
+    // organisation fonts a stable "osf-<uuid>" family so renaming one never
+    // touches slide content; global fonts have none and are stored by name.
+    family: font.family || font.name,
     font_url: fontUrl,
     // No weight or style is carried: the injected @font-face deliberately
     // declares neither, so nothing would consume them. See
@@ -161,14 +166,14 @@ function addTransientFonts(fonts = [], { source = "global" } = {}) {
   const normalized = fonts
     .map((font) => normalizeFontRecord(font, source, { transient: true }))
     .filter(Boolean)
-    .filter((font) => !fontExists(font.name));
+    .filter((font) => !fontExists(font.family));
 
   if (normalized.length === 0) {
     return [];
   }
 
   normalized.forEach((font) => {
-    const key = normalizeFontName(font.name);
+    const key = normalizeFontName(font.family);
     if (!key) {
       return;
     }
@@ -341,8 +346,8 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
   }
 
   fontsToInject.forEach((font) => {
-    if (!font.name || !font.font_url) {
-      console.warn(`Skipping font with missing name or URL:`, font);
+    if (!font.family || !font.font_url) {
+      console.warn(`Skipping font with missing family or URL:`, font);
       return;
     }
 
@@ -363,7 +368,7 @@ function injectFontFacesIntoStylesheet(fonts = getAllFonts()) {
     // entirely for single-weight uploads.
     const rule = `
       @font-face {
-        font-family: '${font.name}';
+        font-family: '${font.family}';
         font-display: swap;
         src: url('${font.font_url}');
       }
@@ -405,12 +410,12 @@ export function getDefaultFonts() {
 
 /**
  * Gets a default font (first custom font or fallback to Arial)
- * @returns {string} Default font name
+ * @returns {string} Default font family, as slides store it
  */
 export function getDefaultFont() {
   const fonts = getAllFonts();
   if (fonts.length > 0) {
-    return fonts[0].name;
+    return fonts[0].family;
   }
 
   const defaults = getDefaultFonts();
@@ -504,10 +509,10 @@ async function verifyFontsActuallyWork() {
     const fontSize = 20;
 
     for (const font of fonts) {
-      if (!font.name) continue;
+      if (!font.family) continue;
 
       // Measure text with custom font
-      ctx.font = `${fontSize}px "${font.name}", Arial`;
+      ctx.font = `${fontSize}px "${font.family}", Arial`;
       const customMetrics = ctx.measureText(testText);
 
       // Measure text with fallback font
@@ -554,8 +559,8 @@ function checkAllFontsReadiness(fonts) {
   let allReady = true;
 
   for (const font of fonts) {
-    if (!font.name) continue;
-    const result = checkOneFontReadiness(font.name);
+    if (!font.family) continue;
+    const result = checkOneFontReadiness(font.family);
     results.push(result);
     if (!result.ready) allReady = false;
   }
@@ -681,9 +686,9 @@ function debugFonts() {
 
   // Test font availability
   fonts.forEach((font) => {
-    if (font.name) {
+    if (font.family) {
       try {
-        document.fonts.check(`12px "${font.name}"`);
+        document.fonts.check(`12px "${font.family}"`);
       } catch {
         // intentional
       }
@@ -699,9 +704,9 @@ if (typeof window !== "undefined") {
   window.waitForFontsReady = waitForFontsReady;
 
   // Add a simple visual test function
-  window.testFontRendering = function (fontName = null) {
+  window.testFontRendering = function (family = null) {
     const allFonts = getAllFonts();
-    const testFonts = fontName ? [{ name: fontName }] : allFonts;
+    const testFonts = family ? [{ name: family, family }] : allFonts;
 
     // Create test container
     const testContainer = document.createElement("div");
@@ -746,11 +751,11 @@ if (typeof window !== "undefined") {
     testContainer.appendChild(arialDiv);
 
     testFonts.forEach((font) => {
-      if (!font.name) return;
+      if (!font.family) return;
 
       const testDiv = document.createElement("div");
       testDiv.style.cssText = `
-        font-family: '${font.name}', Arial, sans-serif;
+        font-family: '${font.family}', Arial, sans-serif;
         margin: 5px 0;
         padding: 5px;
         background: rgba(255,255,255,0.1);
@@ -813,10 +818,10 @@ if (typeof window !== "undefined") {
   };
 
   // Add function to force-apply a custom font to test if it works
-  window.forceApplyFont = function (fontName = null) {
+  window.forceApplyFont = function (family = null) {
     const allFonts = getAllFonts();
     const targetFont =
-      fontName || (allFonts.length > 0 ? allFonts[0].name : null);
+      family || (allFonts.length > 0 ? allFonts[0].family : null);
     if (!targetFont) {
       console.error("No font specified and no fonts available");
       return;

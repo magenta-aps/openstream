@@ -6,8 +6,13 @@ import { WebsocketProvider } from "y-websocket";
 import { Y, isDocEmpty } from "./collabYjs.js";
 import { createTimeline } from "./collabTiming.js";
 import { initConnectionStatus } from "./collabStatus.js";
-import { COLLAB_URL } from "../../../../../utils/constants.js";
+import {
+  PROTOCOL_MISMATCH_CLOSE_CODE,
+  collabHttpRoot,
+  collabWsBase,
+} from "./collabProtocol.js";
 import { token, selectedBranchID } from "../../../../../utils/utils.js";
+import { gettext } from "../../../../../utils/locales.js";
 
 // How long to wait after initial sync for the server-side seed (a Django round
 // trip in bindState) to arrive, before treating the doc as a legitimately
@@ -42,7 +47,7 @@ function waitForSeedOrTimeout(ydoc) {
 // slow to authenticate, so a tight timeout would spuriously fail the connect.
 function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
   const ydoc = new Y.Doc();
-  const wsBase = COLLAB_URL;
+  const wsBase = collabWsBase();
   const timeline = createTimeline(roomName);
   const provider = new WebsocketProvider(wsBase, roomName, ydoc, { params });
   // Wire the banner/indicator up immediately (not just once connected) so a
@@ -71,7 +76,7 @@ function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
     //   probe fast       -> the WS *upgrade* path specifically is slow (proxy
     //                      mishandling Upgrade, connection queue), not plain
     //                      HTTP to the host.
-    const healthUrl = wsBase.replace(/^ws/, "http") + "/healthz";
+    const healthUrl = collabHttpRoot() + "/healthz";
     const probeStart = performance.now();
     fetch(healthUrl, { mode: "no-cors", cache: "no-store" })
       .then(() =>
@@ -144,6 +149,23 @@ function connectRoom(roomName, params, { connectTimeoutMs = 100000 } = {}) {
         "connection-close",
         `(code=${event?.code ?? "?"} reason="${event?.reason || ""}" attempt #${provider.wsUnsuccessfulReconnects})`,
       );
+      // The sidecar speaks another protocol version and will refuse every
+      // retry (initConnectionStatus has already stopped them), so fail now
+      // rather than after connectTimeoutMs. destroy() is deferred: y-websocket
+      // emits this event while provider.ws is still the closing socket, so
+      // destroying now would run its close handling a second time.
+      if (event?.code === PROTOCOL_MISMATCH_CLOSE_CODE && !settled) {
+        settled = true;
+        cleanup();
+        setTimeout(() => provider.destroy());
+        reject(
+          new Error(
+            gettext(
+              "A new version of OpenStream is available. Reload the page to keep editing.",
+            ),
+          ),
+        );
+      }
     };
     const onError = () => {
       timeline.mark(

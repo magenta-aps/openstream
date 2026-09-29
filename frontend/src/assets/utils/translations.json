@@ -8266,5 +8266,23 @@
     "sv": "Vissa webbplatser tillåter inte att bäddas in och förblir tomma. Använd Bädda in webbplats för dem.",
     "de": "Manche Websites lassen sich nicht einbetten und bleiben leer. Verwenden Sie dafür Website einbetten.",
     "no": "Noen nettsteder tillater ikke å bli bygget inn og vil forbli tomme. Bruk Bygg inn nettsted for disse."
+  },
+  "A new version of OpenStream is available. Reload the page to keep editing.": {
+    "da": "En ny version af OpenStream er tilgængelig. Genindlæs siden for at fortsætte redigeringen.",
+    "sv": "En ny version av OpenStream finns tillgänglig. Ladda om sidan för att fortsätta redigera.",
+    "de": "Eine neue Version von OpenStream ist verfügbar. Laden Sie die Seite neu, um weiter zu bearbeiten.",
+    "no": "En ny versjon av OpenStream er tilgjengelig. Last inn siden på nytt for å fortsette redigeringen."
+  },
+  "A new version of OpenStream is available. Reload the page to keep editing — changes made since the update are not saved.": {
+    "da": "En ny version af OpenStream er tilgængelig. Genindlæs siden for at fortsætte redigeringen — ændringer foretaget siden opdateringen er ikke gemt.",
+    "sv": "En ny version av OpenStream finns tillgänglig. Ladda om sidan för att fortsätta redigera — ändringar som gjorts sedan uppdateringen har inte sparats.",
+    "de": "Eine neue Version von OpenStream ist verfügbar. Laden Sie die Seite neu, um weiter zu bearbeiten — seit dem Update vorgenommene Änderungen wurden nicht gespeichert.",
+    "no": "En ny versjon av OpenStream er tilgjengelig. Last inn siden på nytt for å fortsette redigeringen — endringer gjort siden oppdateringen er ikke lagret."
+  },
+  "Reload required": {
+    "da": "Genindlæsning påkrævet",
+    "sv": "Omladdning krävs",
+    "de": "Neu laden erforderlich",
+    "no": "Må lastes inn på nytt"
   }
 }
