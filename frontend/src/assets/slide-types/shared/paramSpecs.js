@@ -173,7 +173,6 @@ export const ddfEventsApiSpec = {
   layout: { default: "vertical" },
   slideDuration: { type: "int", default: 10, min: 1 },
   showTitle: { type: "bool", default: true },
-  showSubtitle: { type: "bool", default: false },
   showDescription: { type: "bool", default: false },
   showQr: { type: "bool", default: true },
   showDateTime: { type: "bool", default: true },
