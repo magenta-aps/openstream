@@ -68,16 +68,19 @@
   flex-direction: column;
   justify-content: space-between;
 
-  /* The height of the bottom band, and so also what is left over for the
-     image. It follows the text-size step: at the smallest step a fixed band
-     leaves the text stranded in a mostly empty strip, which is the one place
-     the type ramp is not enough on its own — the band is a box, not text.
+  /* The bottom band's minimum height; its content can make it taller. It
+     follows the text-size step: at the smallest step a fixed floor would leave
+     the text stranded in a mostly empty strip, which is the one place the type
+     ramp is not enough on its own — the band is a box, not text.
      Named outside the --st-* namespace, which belongs to the shared theme
      tokens; a test asserts every --st-* a slide reads is one of those. */
   --ddf-band: calc(240px * var(--st-scale));
 
+  /* The image takes whatever the band leaves, so a taller band shrinks the
+     image rather than being pushed off the foot of the slide. */
   .col-image {
-    height: calc(100vh - var(--ddf-band));
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
 
@@ -169,11 +172,19 @@
   border-radius: 4px;
 }
 
-.event-body {
-  margin-top: 24px;
-  font-size: var(--st-fs-sm);
-  line-height: 1.2;
+// The event's one- or two-sentence teaser. Set apart from the facts above it
+// by size and weight rather than colour: it is the one run of prose on the
+// slide, so it gets a prose line-height, and a regular weight under the bold
+// title and the date line is enough to read as the secondary voice.
+.event-description {
+  font-size: calc(var(--st-fs-xl) * 1.1);
+  font-weight: 400;
+  line-height: 1.35;
   color: var(--st-text);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
 }
 
 // Horizontal-mode spacing.
@@ -186,9 +197,12 @@
     margin-bottom: 16px;
   }
 
-  .event-body {
-    margin-top: 28px;
-    margin-bottom: 20px;
+  // The panel has the room for a few lines, and a teaser runs to about 250
+  // characters at most, which is six lines here — so this is a guard against
+  // an outlier, not a crop.
+  .event-description {
+    margin-top: 16px;
+    -webkit-line-clamp: 6;
   }
 
   .event-qr {
@@ -208,9 +222,8 @@
   padding: 0;
 }
 
-// The bottom band is a fixed 240px, so the vertical layout runs a notch tighter
-// than the horizontal one — with a subtitle shown, the full-size ramp does not
-// fit and the body line gets clipped off the bottom.
+// The bottom band is short, so the vertical layout runs a notch tighter than
+// the horizontal one.
 .carousel-item.vertical {
   // The band's text runs from the top down, and with the type scale above it
   // reaches the foot of the QR code beside it — which is the alignment this
@@ -218,8 +231,7 @@
   // fill the band, rather than pinned to its floor.
   // The title needs air under it before the date and location line — they are
   // the same colour and weight apart from size, so without the gap they read
-  // as one block. The body's own margin gives some of it back, keeping the
-  // whole thing inside the fixed band.
+  // as one block.
   .event-title {
     margin-bottom: calc(16px * var(--st-scale));
   }
@@ -229,17 +241,20 @@
     margin-bottom: calc(8px * var(--st-scale));
   }
 
-  .event-body {
-    margin-top: calc(16px * var(--st-scale));
+  // Up to the "Cut off description at line" setting: every line here is a
+  // line the image gives up.
+  .event-description {
+    margin-top: calc(24px * var(--st-scale));
+    -webkit-line-clamp: var(--ddf-description-lines, 2);
   }
 
-  // A subtitle is optional and the band is a fixed height, so showing one has
-  // to come out of somewhere. It costs the title and the subtitle a step each,
-  // which keeps the body line inside the band instead of clipped off the
-  // bottom. The old design never had to make this trade — its subtitle was
-  // display:none, and so never took up any of the band at all.
+  // A subtitle is optional, and showing one has to come out of somewhere. It
+  // costs the title and the subtitle a step each, so the band grows by less
+  // than a whole extra line. The old design never had to make this trade — its
+  // subtitle was display:none, and so never took up any of the band at all.
   .vertical-layout-text:has(.event-subtitle) {
     .event-title {
+      margin-bottom: calc(8px * var(--st-scale));
       font-size: var(--st-fs-3xl);
     }
 
@@ -253,12 +268,8 @@
       font-size: var(--st-fs-xl);
     }
 
-    .event-body {
-      margin-top: calc(8px * var(--st-scale));
-    }
-
-    .event-title {
-      margin-bottom: calc(8px * var(--st-scale));
+    .event-description {
+      margin-top: calc(16px * var(--st-scale));
     }
   }
 }
@@ -269,9 +280,11 @@
   padding: 0;
   display: flex;
 
-  /* The fallback matches --ddf-band's own default, for the case where this
-     markup is rendered outside a .carousel-item.vertical. */
-  height: var(--ddf-band, 240px);
+  /* Sized by its content, so it grows by the lines the description wraps
+     onto, up to its line-limit setting. --ddf-band is the floor, which keeps
+     the QR code clear of the band's edges. */
+  min-height: var(--ddf-band);
+  flex-shrink: 0;
 
   /* Positioned, so the z-index that lifts the band above .carousel-item's
      blurred ::before backdrop holds whatever the parent's display turns out to
@@ -291,18 +304,22 @@
      smallest step and overflow it at the largest. */
   padding: calc(32px * var(--st-scale));
 
-  /* Every line in the band is clamped to one line, so the 1.5 body line-height
-     is only wasted vertical space — and the band is a fixed 240px, so wasted
-     space is what pushes the last line out of sight. */
+  /* Every line in the band is clamped, so the 1.5 body line-height is only
+     wasted vertical space, taken straight out of the image above. */
   line-height: 1.2;
 }
 
-// The band is a fixed height, so its text is clamped to one line each.
+// Every line in the band is clamped to one line, except the description.
 .vertical-layout-text,
 .vertical-layout-bottom .vertical-layout-text * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// Outranks the one-line rule above, which would otherwise pin it to one line.
+.vertical-layout-bottom .vertical-layout-text .event-description {
+  white-space: normal;
 }
 
 .vertical-layout-qr {

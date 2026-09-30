@@ -56,6 +56,9 @@ export const DDFEventsApiSlideType = {
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
+      descriptionMaxLines:
+        config.descriptionMaxLines ||
+        ddfEventsApiSpec.descriptionMaxLines.default,
       ...this._getCommonConfigDefaults(config, ddfEventsApiSpec),
     };
   },
@@ -73,6 +76,10 @@ export const DDFEventsApiSlideType = {
     this._populateCommonFormData(config);
 
     this.setElementValue("slideDurationInput", config.slideDuration);
+    this.setElementValue(
+      "descriptionMaxLinesInput",
+      config.descriptionMaxLines,
+    );
     this._populateCommonAppearance(config, ddfEventsApiSpec);
     this.setElementChecked(
       `input[name="layout"][value="${config.layout}"]`,
@@ -108,7 +115,21 @@ export const DDFEventsApiSlideType = {
       });
     });
 
+    document
+      .getElementById("description")
+      ?.addEventListener("change", () => this.updateDescriptionLineLimit(), {
+        signal,
+      });
+
     this.updateLayoutVisuals();
+    this.updateDescriptionLineLimit();
+  },
+
+  // The description's line limit does nothing while the description is hidden,
+  // so it is disabled rather than left looking like it applies.
+  updateDescriptionLineLimit() {
+    const input = document.getElementById("descriptionMaxLinesInput");
+    if (input) input.disabled = !getElementChecked("description");
   },
 
   updateLayoutVisuals() {
@@ -126,6 +147,14 @@ export const DDFEventsApiSlideType = {
         if (visualRadios[index]) visualRadios[index].checked = false;
       }
     });
+
+    // Only the vertical layout reads the line limit.
+    const vertical =
+      document.querySelector('input[name="layout"]:checked')?.value !==
+      "horizontal";
+    document
+      .querySelectorAll(".ddf-vertical-only")
+      .forEach((field) => field.classList.toggle("d-none", !vertical));
   },
 
   extractFormData() {
@@ -138,6 +167,8 @@ export const DDFEventsApiSlideType = {
     return {
       ...common,
       slideDuration: document.getElementById("slideDurationInput")?.value || "",
+      descriptionMaxLines:
+        document.getElementById("descriptionMaxLinesInput")?.value || "",
       layout: getSelectedRadio("layout"),
       showTitle: getElementChecked("title"),
       showSubtitle: getElementChecked("subtitle"),
