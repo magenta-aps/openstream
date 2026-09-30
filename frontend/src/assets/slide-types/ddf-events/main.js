@@ -167,16 +167,8 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
   const isActive = index === 0 ? "active" : "";
   const imageUrl = event.image?.url || "https://via.placeholder.com/800x400";
   const title = event.title || "Untitled Event";
-  const subtitle = event.subtitle || "";
   const titleMarkup = config.showTitle
     ? `<div class="event-title">${escapeHTML(title)}</div>`
-    : "";
-  const shownSubtitle = config.showSubtitle ? subtitle : "";
-  // Only emitted when there is something to show. The element used to be
-  // `display: none` unconditionally, so an always-present empty <div> would
-  // now push the panel's content down for every slide that has the toggle off.
-  const subtitleMarkup = shownSubtitle
-    ? `<div class="event-subtitle">${escapeHTML(shownSubtitle)}</div>`
     : "";
   const description = config.showDescription ? eventDescription(event) : "";
   const descriptionMarkup = description
@@ -194,7 +186,6 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
     imageUrl,
     title,
     titleMarkup,
-    subtitleMarkup,
     dateInfo,
     locationMarkup,
     descriptionMarkup,
@@ -213,7 +204,6 @@ function buildVerticalCarouselItem(vm, index) {
           <div class="vertical-layout-bottom">
             <div class="vertical-layout-text">
               ${vm.titleMarkup}
-              ${vm.subtitleMarkup}
               <div class="event-meta">
                 ${vm.dateInfo ? `<span class="event-date">${escapeHTML(vm.dateInfo)}</span>` : ""}
                 ${vm.locationMarkup}
@@ -237,7 +227,6 @@ function buildHorizontalCarouselItem(vm, index) {
             </div>
             <div class="col-6 col-info">
               ${vm.titleMarkup}
-              ${vm.subtitleMarkup}
               <div class="event-meta">
                 ${vm.dateInfo ? `<span class="event-date">${escapeHTML(vm.dateInfo)}</span>` : ""}
                 ${vm.locationMarkup}

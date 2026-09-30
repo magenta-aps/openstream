@@ -377,7 +377,6 @@ describe("every slide type round-trips its config", () => {
       layout: "horizontal",
       slideDuration: 15,
       showTitle: true,
-      showSubtitle: true,
       showDescription: true,
       showQr: false,
       showDateTime: true,
