@@ -8243,6 +8243,12 @@
     "de": "Sonnenuntergang",
     "no": "Solnedgang"
   },
+  "Cut off title at line:": {
+    "da": "Afkort titlen efter linje:",
+    "sv": "Korta av titeln efter rad:",
+    "de": "Titel abschneiden nach Zeile:",
+    "no": "Kutt tittelen etter linje:"
+  },
   "Cut off description at line:": {
     "da": "Afkort beskrivelsen efter linje:",
     "sv": "Korta av beskrivningen efter rad:",

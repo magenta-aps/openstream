@@ -56,6 +56,8 @@ export const DDFEventsApiSlideType = {
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
+      titleMaxLines:
+        config.titleMaxLines || ddfEventsApiSpec.titleMaxLines.default,
       descriptionMaxLines:
         config.descriptionMaxLines ||
         ddfEventsApiSpec.descriptionMaxLines.default,
@@ -76,6 +78,7 @@ export const DDFEventsApiSlideType = {
     this._populateCommonFormData(config);
 
     this.setElementValue("slideDurationInput", config.slideDuration);
+    this.setElementValue("titleMaxLinesInput", config.titleMaxLines);
     this.setElementValue(
       "descriptionMaxLinesInput",
       config.descriptionMaxLines,
@@ -148,7 +151,7 @@ export const DDFEventsApiSlideType = {
       }
     });
 
-    // Only the vertical layout reads the line limit.
+    // Only the vertical layout reads the line limits.
     const vertical =
       document.querySelector('input[name="layout"]:checked')?.value !==
       "horizontal";
@@ -167,6 +170,7 @@ export const DDFEventsApiSlideType = {
     return {
       ...common,
       slideDuration: document.getElementById("slideDurationInput")?.value || "",
+      titleMaxLines: document.getElementById("titleMaxLinesInput")?.value || "",
       descriptionMaxLines:
         document.getElementById("descriptionMaxLinesInput")?.value || "",
       layout: getSelectedRadio("layout"),

@@ -148,9 +148,14 @@
   margin-bottom: 16px;
 }
 
+// Wraps rather than cuts: the date, the place and the price are what a passer-by
+// needs to act on, so none of it may be lost to an ellipsis. Each wraps as a
+// whole onto the next row, instead of being squeezed into a narrow column.
 .event-meta {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 4px;
   align-items: center;
   margin-bottom: 8px;
   font-size: var(--st-fs-2xl);
@@ -165,6 +170,8 @@
 }
 
 .event-price {
+  // A price split over two rows stops reading as one tag.
+  white-space: nowrap;
   color: var(--st-accent);
   font-weight: 700;
   background-color: color-mix(in srgb, var(--st-accent) 10%, transparent);
@@ -280,9 +287,10 @@
   padding: 0;
   display: flex;
 
-  /* Sized by its content, so it grows by the lines the description wraps
-     onto, up to its line-limit setting. --ddf-band is the floor, which keeps
-     the QR code clear of the band's edges. */
+  /* Sized by its content, so it grows by the lines the title, the date line
+     and the description wrap onto; the title and the description are capped
+     by their line-limit settings. --ddf-band is the floor, which keeps the QR
+     code clear of the band's edges. */
   min-height: var(--ddf-band);
   flex-shrink: 0;
 
@@ -309,12 +317,30 @@
   line-height: 1.2;
 }
 
-// Every line in the band is clamped to one line, except the description.
+// Every line in the band is clamped to one line, except the title, the
+// description and the date line.
 .vertical-layout-text,
 .vertical-layout-bottom .vertical-layout-text * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// The date line wraps instead (see .event-meta); the band grows to fit it. The
+// price keeps its own nowrap, so it moves to the next row as one tag.
+.vertical-layout-bottom .vertical-layout-text .event-meta,
+.vertical-layout-bottom .vertical-layout-text .event-meta > :not(.event-price) {
+  overflow: visible;
+  white-space: normal;
+}
+
+// The title may wrap, up to the "Cut off title at line" setting: the band grows
+// by each line past the first, and a long title reads worse cut off.
+.vertical-layout-bottom .vertical-layout-text .event-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--ddf-title-lines, 2);
+  white-space: normal;
 }
 
 // Outranks the one-line rule above, which would otherwise pin it to one line.
