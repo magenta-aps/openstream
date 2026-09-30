@@ -51,7 +51,6 @@ export const DDFEventsApiSlideType = {
       slideDuration: config.slideDuration || "",
       layout: config.layout || "vertical",
       showTitle: config.showTitle !== false,
-      showSubtitle: config.showSubtitle || false,
       showDateTime: config.showDateTime !== false,
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
@@ -91,7 +90,6 @@ export const DDFEventsApiSlideType = {
 
     const checkboxMapping = {
       title: config.showTitle,
-      subtitle: config.showSubtitle,
       dateTime: config.showDateTime,
       description: config.showDescription,
       qrCode: config.showQr,
@@ -175,7 +173,6 @@ export const DDFEventsApiSlideType = {
         document.getElementById("descriptionMaxLinesInput")?.value || "",
       layout: getSelectedRadio("layout"),
       showTitle: getElementChecked("title"),
-      showSubtitle: getElementChecked("subtitle"),
       showDateTime: getElementChecked("dateTime"),
       showDescription: getElementChecked("description"),
       showQr: getElementChecked("qrCode"),
@@ -204,9 +201,6 @@ export const DDFEventsApiSlideType = {
       "DDF Events",
     );
   },
-
-  // Show event subtitles in the preview list (see shared renderPreviewEvents)
-  _previewShowsSubtitle: true,
 
   // Attach the manual-selection checkbox directly to the list item
   _attachManualSelectionControls(item, checkbox) {

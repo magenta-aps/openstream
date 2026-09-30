@@ -138,7 +138,6 @@ export const DDFEventsSharedMixin = {
           id: rawId,
           normalizedId,
           title: "",
-          subtitle: "",
           start: "",
           formattedStart: "",
           location: "",
@@ -520,7 +519,6 @@ export const DDFEventsSharedMixin = {
             id: effectiveRawId,
             normalizedId,
             title: effectiveRawId,
-            subtitle: "",
             start: "",
             formattedStart: "",
             location: "",
@@ -1372,7 +1370,6 @@ export const DDFEventsSharedMixin = {
       id: rawId,
       normalizedId,
       title: event?.title || "",
-      subtitle: event?.subtitle || "",
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
       location: venue || fallbackLocation,
@@ -1981,9 +1978,6 @@ export const DDFEventsSharedMixin = {
     });
   },
 
-  // Whether the event preview list shows event subtitles
-  _previewShowsSubtitle: false,
-
   renderPreviewEvents(
     events,
     { kommune, selectedLibraries, selectedCategories, selectionMode } = {},
@@ -2077,13 +2071,6 @@ export const DDFEventsSharedMixin = {
       meta.className = "small text-muted";
       meta.textContent = metaParts.join(" | ");
       contentTarget.appendChild(meta);
-    }
-
-    if (this._previewShowsSubtitle && event?.subtitle) {
-      const subtitle = document.createElement("div");
-      subtitle.className = "small text-muted";
-      subtitle.textContent = event.subtitle;
-      contentTarget.appendChild(subtitle);
     }
 
     if (mode === "manual" && !normalizedId) {

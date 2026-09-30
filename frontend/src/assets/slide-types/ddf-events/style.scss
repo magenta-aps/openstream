@@ -142,12 +142,6 @@
   color: var(--st-text);
 }
 
-.event-subtitle {
-  font-size: var(--st-fs-3xl);
-  color: var(--st-text);
-  margin-bottom: 16px;
-}
-
 // Wraps rather than cuts: the date, the place and the price are what a passer-by
 // needs to act on, so none of it may be lost to an ellipsis. Each wraps as a
 // whole onto the next row, instead of being squeezed into a narrow column.
@@ -243,7 +237,6 @@
     margin-bottom: calc(16px * var(--st-scale));
   }
 
-  .event-subtitle,
   .event-meta {
     margin-bottom: calc(8px * var(--st-scale));
   }
@@ -254,34 +247,9 @@
     margin-top: calc(24px * var(--st-scale));
     -webkit-line-clamp: var(--ddf-description-lines, 2);
   }
-
-  // A subtitle is optional, and showing one has to come out of somewhere. It
-  // costs the title and the subtitle a step each, so the band grows by less
-  // than a whole extra line. The old design never had to make this trade — its
-  // subtitle was display:none, and so never took up any of the band at all.
-  .vertical-layout-text:has(.event-subtitle) {
-    .event-title {
-      margin-bottom: calc(8px * var(--st-scale));
-      font-size: var(--st-fs-3xl);
-    }
-
-    .event-subtitle {
-      font-size: var(--st-fs-2xl);
-    }
-
-    // With four lines in the band instead of three, each rung of the hierarchy
-    // drops one ramp step rather than the body being squeezed to nothing.
-    .event-meta {
-      font-size: var(--st-fs-xl);
-    }
-
-    .event-description {
-      margin-top: calc(16px * var(--st-scale));
-    }
-  }
 }
 
-// Vertical layout: a fixed-height band across the bottom.
+// Vertical layout: a band across the bottom.
 .vertical-layout-bottom {
   background-color: color-mix(in srgb, var(--st-surface) 70%, transparent);
   padding: 0;
