@@ -30,7 +30,12 @@ const config = {
 
 applyTheme(config);
 
-// Read by the description's line clamp in the vertical layout's bottom band.
+// Read by the title's and the description's line clamps in the vertical
+// layout's bottom band.
+document.documentElement.style.setProperty(
+  "--ddf-title-lines",
+  String(config.titleMaxLines),
+);
 document.documentElement.style.setProperty(
   "--ddf-description-lines",
   String(config.descriptionMaxLines),
