@@ -382,6 +382,7 @@ describe("every slide type round-trips its config", () => {
       showQr: false,
       showDateTime: true,
       showLocation: true,
+      titleMaxLines: 3,
       descriptionMaxLines: 4,
       theme: "dark",
       textSize: "lg",

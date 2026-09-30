@@ -178,9 +178,12 @@ export const ddfEventsApiSpec = {
   showQr: { type: "bool", default: true },
   showDateTime: { type: "bool", default: true },
   showLocation: { type: "bool", default: true },
-  // How many lines the description may wrap to before it is cut off with an
+  // How many lines the title may wrap to before it is cut off with an
   // ellipsis. Only the vertical layout's bottom band reads it; the horizontal
-  // panel keeps its own, roomier limit.
+  // panel has the room to let a title wrap freely.
+  titleMaxLines: { type: "int", default: 2, min: 1 },
+  // The same for the description, in the vertical layout's bottom band. The
+  // horizontal panel keeps its own, roomier limit.
   descriptionMaxLines: { type: "int", default: 2, min: 1 },
   // Legacy single-value mirrors of libraries/categories, still read by the
   // backend and by slides saved before the lists existed.
