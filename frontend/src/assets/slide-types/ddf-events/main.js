@@ -30,6 +30,12 @@ const config = {
 
 applyTheme(config);
 
+// Read by the description's line clamp in the vertical layout's bottom band.
+document.documentElement.style.setProperty(
+  "--ddf-description-lines",
+  String(config.descriptionMaxLines),
+);
+
 // The QR is a canvas, so it has to be drawn at its final size rather than
 // scaled by CSS afterwards. 180px is the size it has always been at the default
 // step; the smaller steps shrink it in step with the text, or the bottom band
@@ -97,6 +103,22 @@ function displayEventsInCarousel(events) {
   });
 }
 
+/**
+ * The event's short plain-text teaser. `body` is the full event page — headings,
+ * lists and links, a median of ~750 characters and up to several thousand —
+ * which a slide can neither fit nor style; `description` is the one or two
+ * sentences written to introduce it. The body's text is only a fallback for a
+ * feed that leaves the teaser empty.
+ */
+function eventDescription(event) {
+  const teaser = (event.description || "").trim();
+  if (teaser) return teaser;
+  if (!event.body) return "";
+  const text = new DOMParser().parseFromString(event.body, "text/html").body
+    .textContent;
+  return text.replace(/\s+/g, " ").trim();
+}
+
 /** Format an event's start as "1. januar kl. 12:00" (da-DK), or "" if invalid. */
 function formatEventDateTime(event) {
   const startDate = new Date(event.date_time?.start);
@@ -134,7 +156,7 @@ function buildEventLocationMarkup(event, selectedLibrarySet) {
 
 /**
  * Compute the display strings for a single event (image, title, date, location,
- * price, body, QR value) honoring the configured visibility toggles.
+ * price, description, QR value) honoring the configured visibility toggles.
  */
 function buildEventViewModel(event, index, selectedLibrarySet) {
   const isActive = index === 0 ? "active" : "";
@@ -144,16 +166,19 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
   const titleMarkup = config.showTitle
     ? `<div class="event-title">${escapeHTML(title)}</div>`
     : "";
-  const description = config.showSubtitle ? subtitle : "";
+  const shownSubtitle = config.showSubtitle ? subtitle : "";
   // Only emitted when there is something to show. The element used to be
   // `display: none` unconditionally, so an always-present empty <div> would
   // now push the panel's content down for every slide that has the toggle off.
-  const subtitleMarkup = description
-    ? `<div class="event-subtitle">${escapeHTML(description)}</div>`
+  const subtitleMarkup = shownSubtitle
+    ? `<div class="event-subtitle">${escapeHTML(shownSubtitle)}</div>`
+    : "";
+  const description = config.showDescription ? eventDescription(event) : "";
+  const descriptionMarkup = description
+    ? `<div class="event-description">${escapeHTML(description)}</div>`
     : "";
   const dateInfo = config.showDateTime ? formatEventDateTime(event) : "";
   const locationMarkup = buildEventLocationMarkup(event, selectedLibrarySet);
-  const body = config.showDescription ? event.body : "";
   const qrValue = event.url || "";
   const priceMarkup = config.showPrice
     ? `<span class="event-price">${escapeHTML(getEventPrice(event))}</span>`
@@ -167,7 +192,7 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
     subtitleMarkup,
     dateInfo,
     locationMarkup,
-    body,
+    descriptionMarkup,
     qrValue,
     priceMarkup,
   };
@@ -189,7 +214,7 @@ function buildVerticalCarouselItem(vm, index) {
                 ${vm.locationMarkup}
                 ${vm.priceMarkup}
               </div>
-              <div class="event-body">${vm.body}</div>
+              ${vm.descriptionMarkup}
             </div>
             ${config.showQr ? `<div class="vertical-layout-qr"><div id="qrcode-${index}"></div></div>` : ``}
           </div>
@@ -213,8 +238,8 @@ function buildHorizontalCarouselItem(vm, index) {
                 ${vm.locationMarkup}
                 ${vm.priceMarkup}
               </div>
+              ${vm.descriptionMarkup}
               ${config.showQr ? `<div class="event-qr"><div id="qrcode-${index}"></div></div>` : ``}
-              <div class="event-body">${vm.body}</div>
             </div>
           </div>
         </div>

@@ -8242,5 +8242,11 @@
     "sv": "Solnedgång",
     "de": "Sonnenuntergang",
     "no": "Solnedgang"
+  },
+  "Cut off description at line:": {
+    "da": "Afkort beskrivelsen efter linje:",
+    "sv": "Korta av beskrivningen efter rad:",
+    "de": "Beschreibung abschneiden nach Zeile:",
+    "no": "Kutt beskrivelsen etter linje:"
   }
 }
