@@ -86,7 +86,7 @@ AWS_S3_BUCKET = os.environ.get("AWS_S3_BUCKET") or os.environ.get(
 )
 
 # Endpoint the backend itself talks to. AWS_S3_INTERNAL_ENDPOINT_URL lets
-# containers reach MinIO on the compose network (e.g. http://minio:9000)
+# containers reach SeaweedFS on the compose network (e.g. http://seaweedfs:9000)
 # while browsers get the public URL below.
 S3_ENDPOINT = os.environ.get("AWS_S3_ENDPOINT_URL")
 S3_INTERNAL_ENDPOINT = os.environ.get("AWS_S3_INTERNAL_ENDPOINT_URL")
@@ -115,7 +115,7 @@ if AWS_S3_KEY and AWS_S3_SECRET and AWS_S3_BUCKET:
         MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/"
 
     if AWS_S3_ENDPOINT_URL:
-        # MinIO and most other S3-compatibles need path-style addressing and
+        # SeaweedFS and most other S3-compatibles need path-style addressing and
         # signature v4, and boto3 insists on a region even when it is unused.
         AWS_S3_ADDRESSING_STYLE = os.environ.get("AWS_S3_ADDRESSING_STYLE", "path")
         AWS_S3_SIGNATURE_VERSION = os.environ.get("AWS_S3_SIGNATURE_VERSION", "s3v4")
