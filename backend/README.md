@@ -14,7 +14,7 @@ Running the docker compose file will start the following containers:
 * `openstream-db` - Postgres db server with databases for the backend & keycloak
 * `openstream-polling` - Polling server used for live display refresh
 * `openstream-collab` - Collab server sidecar for multiplayer content-engine editing
-* `openstream-minio` - Local S3-compatible storage (MinIO) for media uploads in development
+* `openstream-seaweedfs` - Local S3-compatible storage (SeaweedFS) for media uploads in development
 
 Configurations / environment variables for each container can be found in the folder `dev-environment/`.
 
@@ -129,19 +129,19 @@ Note: The production image now runs `manage.py collectstatic --noinput` during c
 static assets (including the Django admin CSS) are written to `/data/static` and served by WhiteNoise. Also ensure
 `STATIC_URL` is set to begin with a leading slash (`/static/`) so templates generate correct absolute paths.
 
-### Using MinIO / local S3 for media files
+### Using a local S3 server for media files
 
-If you want to use a local MinIO server for media uploads, set the env vars below in your container or `.env` file.
+If you want to use a local S3-compatible server (such as the `seaweedfs` compose service) for media uploads, set the env vars below in your container or `.env` file.
 
 Example env vars:
 
 ```env
-# minio running on localhost:9000
-AWS_S3_KEY=minioaccesskey
-AWS_S3_SECRET=miniosecretkey
+# S3 server running on localhost:9000
+AWS_S3_KEY=devaccesskey
+AWS_S3_SECRET=devsecretkey
 AWS_S3_BUCKET=infoscreen
 AWS_S3_ENDPOINT_URL=http://localhost:9000
 ```
 
 With the above, Django will construct MEDIA_URL from the endpoint and bucket, e.g.: `http://localhost:9000/infoscreen/`.
-This ensures generated file URLs point to the actual MinIO host and port instead of a fabricated `<bucket>.local` domain.
+This ensures generated file URLs point to the actual S3 host and port instead of a fabricated `<bucket>.local` domain.

@@ -318,7 +318,7 @@ class DocumentAPIView(APIView):
             branch_obj = doc.branch
             suborg = getattr(branch_obj, "suborganisation", None)
             org = getattr(suborg, "organisation", None)
-            # file.size hits storage (a HEAD request against MinIO); only do it
+            # file.size hits storage (a HEAD request against S3); only do it
             # here, on demand, never on the list endpoint. Tolerate failures.
             try:
                 file_size = doc.file.size if doc.file else None
