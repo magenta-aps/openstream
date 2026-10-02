@@ -62,6 +62,10 @@ export const dateSpec = {
 /** Scrolling news/clock/weather ticker. */
 export const newstickerSpec = {
   ...appearanceSpec,
+  // `onyx` is this slide's own dark look, reproduced as a theme, and what it
+  // opened on before there were themes. Slides saved since then carry `dark`
+  // or `light` explicitly and keep it.
+  theme: { default: "onyx" },
   showNews: { type: "bool", default: true },
   showClock: { type: "bool", default: true },
   showWeather: { type: "bool", default: true },

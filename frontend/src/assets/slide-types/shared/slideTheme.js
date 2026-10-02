@@ -24,8 +24,9 @@
  * Each is a scheme that already existed and used to belong to one slide type:
  * `dark` and `light` are the booking and marquee pair, `frost` and `graphite`
  * are the ICS calendar's own light and dark schemes, `paper` is what
- * ddf-opening-hours hardcoded, and `midnight` is newsfeed-with-image's black
- * page and red ticker. What they have in common is that each fills all
+ * ddf-opening-hours hardcoded, `midnight` is newsfeed-with-image's black
+ * page and red ticker, and `mist` and `onyx` are the newsticker's light and
+ * dark modes. What they have in common is that each fills all
  * fourteen roles — a theme is a whole look,
  * not a colour, which is why the widgets that only need a colour take one
  * directly instead (applyTextColor).
@@ -37,6 +38,8 @@ export const THEMES = [
   { id: "graphite" },
   { id: "paper" },
   { id: "midnight" },
+  { id: "mist" },
+  { id: "onyx" },
   { id: "cyberpunk" },
   { id: "nordic" },
   { id: "emerald" },
