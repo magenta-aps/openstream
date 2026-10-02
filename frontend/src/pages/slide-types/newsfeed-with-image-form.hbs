@@ -9,8 +9,8 @@
         <h4 class=" mb-3">{{t "Settings"}}</h4>
         <!-- Settings -->
         <div class="row">
-            <!-- Column 1: Content -->
-            <div class="col-md-6">
+            <div class="col-12">
+                <!-- Content -->
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" id="include-clock" checked />
                     <label for="include-clock" class="form-check-label">{{t "Include Clock"}}</label>
@@ -26,10 +26,8 @@
                     <input type="number" id="story-duration" class="form-control border-gray" value="10" min="3"
                         max="30" />
                 </div>
-            </div>
 
-            <!-- Column 2: Appearance -->
-            <div class="col-md-6">
+                <!-- Appearance -->
                 {{> pages/slide-types/appearance-fields}}
             </div>
         </div>
