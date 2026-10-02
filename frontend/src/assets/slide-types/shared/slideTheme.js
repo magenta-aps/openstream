@@ -116,6 +116,44 @@ export function textSizeScale(id) {
 }
 
 /**
+ * Read a font size saved before the text-size step as the closest step.
+ *
+ * Each slide type used to store its own size, in its own unit — rem on the
+ * newsticker and newsfeed, px on the calendar, opening hours and date — under
+ * a key its spec no longer declares, so encodeParams dropped it and every old
+ * slide came back at its default step. `base` is the old value that renders
+ * as the `md` step today, so `value / base` is the scale it was drawn at; the
+ * step nearest that scale, as a ratio, is the one it gets. Past the largest
+ * step it is capped there.
+ *
+ * Applied on read, like the newsticker's lightMode migration: a config that
+ * already carries a textSize is left alone, and once the slide is saved again
+ * it carries one and this stops mattering.
+ *
+ * @param {Object} [config]
+ * @param {string} legacyKey The key the old size was saved under.
+ * @param {number} base The old value that matches the `md` step.
+ * @returns {Object}
+ */
+export function migrateTextSize(config, legacyKey, base) {
+  const source = config || {};
+  if (source.textSize) return source;
+
+  const value = Number(source[legacyKey]);
+  if (source[legacyKey] === "" || !(value > 0)) return source;
+
+  const scale = value / base;
+  const closest = TEXT_SIZES.reduce((best, size) =>
+    Math.abs(Math.log(size.scale / scale)) <
+    Math.abs(Math.log(best.scale / scale))
+      ? size
+      : best,
+  );
+
+  return { ...source, textSize: closest.id };
+}
+
+/**
  * Apply a slide's appearance config to its document. Sets the attribute
  * _slideTheme.scss keys its colour blocks off, and the scale its type ramp
  * multiplies by.

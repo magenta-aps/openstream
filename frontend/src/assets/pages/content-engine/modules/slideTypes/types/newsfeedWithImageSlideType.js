@@ -9,6 +9,7 @@ import {
   encodeParams,
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { newsfeedWithImageSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
 import {
   extractAppearanceConfig,
   populateAppearanceControls,
@@ -32,7 +33,10 @@ export const NewsfeedWithImageSlideType = {
   ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
-    return applyDefaults(newsfeedWithImageSpec, existingConfig);
+    return applyDefaults(
+      newsfeedWithImageSpec,
+      migrateLegacyConfig(existingConfig),
+    );
   },
 
   async generateForm(existingConfig = null) {
@@ -72,10 +76,12 @@ export const NewsfeedWithImageSlideType = {
     // No cleanup needed for this slide type
   },
 
+  // The slide is rendered from the saved config as-is, not through
+  // getDefaultConfig, so the migration has to run here as well.
   generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/newsfeed-with-image",
-      encodeParams(newsfeedWithImageSpec, config),
+      encodeParams(newsfeedWithImageSpec, migrateLegacyConfig(config)),
       "Newsfeed with Image",
     );
   },
@@ -107,3 +113,13 @@ export const NewsfeedWithImageSlideType = {
     };
   },
 };
+
+/**
+ * Read the free rem font sizes this slide saved before the shared text-size
+ * step as the closest step. It had five, one per element; the title is the
+ * one read, since it is the slide's main text and its old default, 2.5rem, is
+ * the 40px the title renders at the `md` step today.
+ */
+function migrateLegacyConfig(existingConfig) {
+  return migrateTextSize(existingConfig, "titleFontSize", 2.5);
+}
