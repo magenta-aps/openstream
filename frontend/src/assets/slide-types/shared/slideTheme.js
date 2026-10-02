@@ -78,17 +78,6 @@ export function isKnownTheme(id) {
 }
 
 /**
- * The multiplier for a text-size step, falling back to the default step for an
- * unknown one — the same number applyTheme() writes into --st-scale.
- *
- * CSS gets the scale through that custom property and needs nothing else. This
- * is for the few things a stylesheet cannot size: a canvas has to be *drawn* at
- * its final size, not scaled after the fact, or it renders soft.
- *
- * @param {string} [id]
- * @returns {number}
- */
-/**
  * The active theme's `ink` — pure black or pure white, whichever reads on its
  * surface. Read from the document, so it follows whatever applyTheme() last set.
  *
@@ -108,6 +97,17 @@ export function themeInk(fallback = "#000000") {
   return ink || fallback;
 }
 
+/**
+ * The multiplier for a text-size step, falling back to the default step for an
+ * unknown one — the same number applyTheme() writes into --st-scale.
+ *
+ * CSS gets the scale through that custom property and needs nothing else. This
+ * is for the few things a stylesheet cannot size: a canvas has to be *drawn* at
+ * its final size, not scaled after the fact, or it renders soft.
+ *
+ * @param {string} [id]
+ * @returns {number}
+ */
 export function textSizeScale(id) {
   return TEXT_SIZE_SCALES.get(id) ?? TEXT_SIZE_SCALES.get(DEFAULT_TEXT_SIZE);
 }
