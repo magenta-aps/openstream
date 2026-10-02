@@ -145,7 +145,7 @@ export function extractAppearanceConfig() {
 // date, which are a line of text over the slideshow's own background. The
 // palette is the organisation's, the same one the element toolbars open, so a
 // widget can be set to a colour the organisation has already defined instead of
-// one of ten themes that would reach it as a single value anyway.
+// any of the themes that would reach it as a single value anyway.
 
 /** Show a colour on the button, and keep it where extract can read it back. */
 function setButtonColor(button, color) {
@@ -161,11 +161,11 @@ function setButtonColor(button, color) {
  * that has no colour field.
  *
  * @param {{color?: string}} [config]
- * @param {string} [fallback] The colour to show when the config carries none —
- *   the slide's own spec default, since white suits the clock and black the
- *   date.
+ * @param {string} fallback The colour to show when the config carries none —
+ * the slide's own spec default, since white suits the clock and black the
+ * date.
  */
-export function populateTextColorControl(config = {}, fallback = "#000000") {
+export function populateTextColorControl(config = {}, fallback) {
   const button = document.getElementById(TEXT_COLOR_BUTTON_ID);
   if (!button) return;
 
