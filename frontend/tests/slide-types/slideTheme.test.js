@@ -13,10 +13,15 @@ import {
   applyTextColor,
   applyTextSize,
   isKnownTheme,
+  migrateTextSize,
   textSizeScale,
   themeInk,
 } from "../../src/assets/slide-types/shared/slideTheme.js";
 import { NewstickerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newstickerSlideType.js";
+import { NewsfeedWithImageSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/newsfeedWithImageSlideType.js";
+import { CalendarEventsSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/calendarEventsSlideType.js";
+import { DDFOpeningHoursSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/ddfOpeningHoursSlideType.js";
+import { DateSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dateSlideType.js";
 import { populateAppearanceControls } from "../../src/assets/pages/content-engine/modules/slideTypes/types/appearanceControls.js";
 import * as specs from "../../src/assets/slide-types/shared/paramSpecs.js";
 
@@ -446,5 +451,101 @@ describe("newsticker's lightMode migration", () => {
 
   it("renders a saved dark-mode ticker with the onyx theme", () => {
     expect(themeInUrl({ lightMode: false })).toBe("onyx");
+  });
+});
+
+describe("font sizes saved before the text-size step", () => {
+  // Each slide type stored its own size under a key its spec no longer
+  // declares, so encodeParams dropped it and every old slide came back at its
+  // default step. These read it as the closest step instead.
+
+  it("picks the step nearest the old size, as a ratio", () => {
+    const step = (value) =>
+      migrateTextSize({ size: value }, "size", 18).textSize;
+    expect(step(16)).toBe("sm");
+    expect(step(18)).toBe("md");
+    expect(step(20)).toBe("md");
+    expect(step(24)).toBe("lg");
+    expect(step(28)).toBe("xl");
+    expect(step(32)).toBe("2xl");
+  });
+
+  it("caps a size past the largest step there", () => {
+    expect(migrateTextSize({ size: 500 }, "size", 100).textSize).toBe("2xl");
+  });
+
+  it("leaves a config that already has a text size alone", () => {
+    expect(
+      migrateTextSize({ size: 32, textSize: "sm" }, "size", 18).textSize,
+    ).toBe("sm");
+  });
+
+  it("leaves a config with no old size, or an empty one, alone", () => {
+    expect(migrateTextSize({}, "size", 18).textSize).toBeUndefined();
+    expect(migrateTextSize({ size: "" }, "size", 18).textSize).toBeUndefined();
+    expect(migrateTextSize(null, "size", 18)).toEqual({});
+  });
+
+  // These check the URL the iframe actually loads, which is built from the
+  // saved config as-is rather than through the form.
+  const textSizeInUrl = (slideType, config) =>
+    new URLSearchParams(slideType.generateSlide(config).split("?")[1]).get(
+      "textSize",
+    );
+
+  it("keeps a newsticker at its old default size on the default step", () => {
+    expect(textSizeInUrl(NewstickerSlideType, { fontSize: 2 })).toBe("md");
+    expect(textSizeInUrl(NewstickerSlideType, { fontSize: 2.5 })).toBe("lg");
+    expect(textSizeInUrl(NewstickerSlideType, { fontSize: 3 })).toBe("xl");
+    expect(textSizeInUrl(NewstickerSlideType, { fontSize: 1.5 })).toBe("xs");
+  });
+
+  it("reads the newsticker's form config the same way", () => {
+    expect(NewstickerSlideType.getDefaultConfig({ fontSize: 4 }).textSize).toBe(
+      "2xl",
+    );
+  });
+
+  it("reads the newsfeed's size from its title", () => {
+    expect(
+      textSizeInUrl(NewsfeedWithImageSlideType, {
+        titleFontSize: 2.5,
+        descriptionFontSize: 3,
+      }),
+    ).toBe("md");
+    expect(
+      textSizeInUrl(NewsfeedWithImageSlideType, { titleFontSize: 4 }),
+    ).toBe("xl");
+  });
+
+  it("reads the ICS calendar's size from its events", () => {
+    expect(
+      textSizeInUrl(CalendarEventsSlideType, {
+        dayHeaderFontSize: "32",
+        eventHeaderFontSize: "24",
+      }),
+    ).toBe("lg");
+  });
+
+  it("reads opening hours from the list, then the date header", () => {
+    const opening = (config) =>
+      textSizeInUrl(DDFOpeningHoursSlideType, {
+        skipped_category_title: "",
+        ...config,
+      });
+    expect(opening({ listElementFontSize: "32" })).toBe("lg");
+    expect(opening({ listElementFontSize: "48" })).toBe("xl");
+    expect(opening({ listElementFontSize: "", dateHeaderFontSize: "24" })).toBe(
+      "sm",
+    );
+  });
+
+  it("reads the date's px size against its 100px base", () => {
+    expect(
+      textSizeInUrl(DateSlideType, { day: "numeric", fontSize: "100" }),
+    ).toBe("md");
+    expect(
+      textSizeInUrl(DateSlideType, { day: "numeric", fontSize: "150" }),
+    ).toBe("xl");
   });
 });

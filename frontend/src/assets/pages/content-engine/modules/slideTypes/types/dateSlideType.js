@@ -11,6 +11,7 @@ import { gettext } from "../../../../../utils/locales";
 import { createFormattedDate } from "../../../../../utils/utils";
 import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { dateSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
 import {
   extractAppearanceConfig,
   extractTextColorConfig,
@@ -260,7 +261,7 @@ export const DateSlideType = {
     return generateSlideUrl(
       "/slide-types/date",
       encodeParams(dateSpec, {
-        ...config,
+        ...migrateLegacyConfig(config),
         lang: document.documentElement.lang,
       }),
       "Date widget",
@@ -328,7 +329,7 @@ export const DateSlideType = {
    * this form, and that call skips what is not there.
    */
   populateAppearance(existingConfig) {
-    const config = existingConfig || {};
+    const config = migrateLegacyConfig(existingConfig);
 
     populateAppearanceControls(config, { spec: dateSpec });
     populateTextColorControl(config, dateSpec.color.default);
@@ -449,4 +450,14 @@ function setMonth(event) {
   const target = /** @type {HTMLSelectElement} */ (event.target);
 
   DateSlideType.setMonth(target.value);
+}
+
+/**
+ * Read the px font size this widget saved before the shared text-size step as
+ * the closest step. The date renders at 100px at the `md` step, the same as
+ * the old input's default. That input went up to 500px; anything past 200px is
+ * capped at the largest step.
+ */
+function migrateLegacyConfig(existingConfig) {
+  return migrateTextSize(existingConfig, "fontSize", 100);
 }

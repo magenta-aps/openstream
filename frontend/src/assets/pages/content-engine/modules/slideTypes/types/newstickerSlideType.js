@@ -9,6 +9,7 @@ import {
   encodeParams,
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { newstickerSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
 import {
   extractAppearanceConfig,
   populateAppearanceControls,
@@ -51,7 +52,7 @@ export const NewstickerSlideType = {
   },
 
   getDefaultConfig(existingConfig = {}) {
-    return applyDefaults(newstickerSpec, migrateLightMode(existingConfig));
+    return applyDefaults(newstickerSpec, migrateLegacyConfig(existingConfig));
   },
 
   async generateForm(existingConfig = null) {
@@ -114,11 +115,11 @@ export const NewstickerSlideType = {
   },
 
   // The slide is rendered from the saved config as-is, not through
-  // getDefaultConfig, so the lightMode migration has to run here as well.
+  // getDefaultConfig, so the migrations have to run here as well.
   generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/newsticker",
-      encodeParams(newstickerSpec, migrateLightMode(config)),
+      encodeParams(newstickerSpec, migrateLegacyConfig(config)),
       "Newsticker",
     );
   },
@@ -162,6 +163,20 @@ export const NewstickerSlideType = {
     };
   },
 };
+
+/**
+ * Read a config saved before the shared appearance controls: its Light Mode
+ * checkbox as a theme, and its free rem font size as a text-size step.
+ *
+ * The size is read relative to its old default of 2rem rather than as the px
+ * it drew. The theming work set the ticker's `md` step at 40px against that
+ * old 32px, so going by px alone would move every ticker left at the default
+ * size to `xs`; read relative to 2rem, those stay at `md` and only a size
+ * someone actually chose moves them.
+ */
+function migrateLegacyConfig(existingConfig) {
+  return migrateTextSize(migrateLightMode(existingConfig), "fontSize", 2);
+}
 
 /**
  * This slide used to be themed by a "Light Mode" checkbox rather than the
