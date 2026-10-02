@@ -430,4 +430,21 @@ describe("newsticker's lightMode migration", () => {
         .theme,
     ).toBe("dark");
   });
+
+  // The form reads the config through getDefaultConfig, but the slide itself
+  // is rendered from the saved config as-is: iframeElement hands it straight to
+  // generateSlide. These check the URL the iframe actually loads, so a ticker
+  // whose form says "light" can't still be painted dark.
+  const themeInUrl = (config) =>
+    new URLSearchParams(
+      NewstickerSlideType.generateSlide(config).split("?")[1],
+    ).get("theme");
+
+  it("renders a saved light-mode ticker with the light theme", () => {
+    expect(themeInUrl({ lightMode: true })).toBe("light");
+  });
+
+  it("renders a saved dark-mode ticker with the dark theme", () => {
+    expect(themeInUrl({ lightMode: false })).toBe("dark");
+  });
 });

@@ -113,10 +113,12 @@ export const NewstickerSlideType = {
     this.currentWeatherLocations = null;
   },
 
+  // The slide is rendered from the saved config as-is, not through
+  // getDefaultConfig, so the lightMode migration has to run here as well.
   generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/newsticker",
-      encodeParams(newstickerSpec, config),
+      encodeParams(newstickerSpec, migrateLightMode(config)),
       "Newsticker",
     );
   },
@@ -167,8 +169,10 @@ export const NewstickerSlideType = {
  * this, every light ticker already out on a display would come back dark.
  *
  * The spec's `aliases` cannot express it — that renames a parameter, and this
- * changes a boolean into a theme name. The mapping is applied on read, so the
- * next time the slide is saved it carries `theme` and this stops mattering.
+ * changes a boolean into a theme name. The mapping is applied both when the
+ * form reads the config and when the slide is rendered from it, so a ticker
+ * shows light whether or not anyone has opened its form since. The next time
+ * the slide is saved it carries `theme` and this stops mattering.
  */
 function migrateLightMode(existingConfig) {
   const config = existingConfig || {};
