@@ -82,6 +82,26 @@
     flex: 1 1 0;
     min-height: 0;
   }
+
+  // The band is short, so the gaps run tighter than in the horizontal layout —
+  // except above the description, which needs the extra space to read as a
+  // separate paragraph rather than as more of the date line.
+  // The title needs air under it before the date line: they share a colour,
+  // so without the gap they read as one block.
+  .event-title {
+    margin-bottom: calc(16px * var(--st-scale));
+  }
+
+  .event-meta {
+    margin-bottom: calc(8px * var(--st-scale));
+  }
+
+  // Up to the "Cut off description at line" setting: every line here is a
+  // line the image gives up.
+  .event-description {
+    margin-top: calc(24px * var(--st-scale));
+    -webkit-line-clamp: var(--ddf-description-lines, 2);
+  }
 }
 
 .carousel-item .row {
@@ -221,32 +241,6 @@
   align-items: center;
   justify-content: flex-start;
   padding: 0;
-}
-
-// The bottom band is short, so the vertical layout runs a notch tighter than
-// the horizontal one.
-.carousel-item.vertical {
-  // The band's text runs from the top down, and with the type scale above it
-  // reaches the foot of the QR code beside it — which is the alignment this
-  // slide has always had. It is not a bottom alignment: the block is sized to
-  // fill the band, rather than pinned to its floor.
-  // The title needs air under it before the date and location line — they are
-  // the same colour and weight apart from size, so without the gap they read
-  // as one block.
-  .event-title {
-    margin-bottom: calc(16px * var(--st-scale));
-  }
-
-  .event-meta {
-    margin-bottom: calc(8px * var(--st-scale));
-  }
-
-  // Up to the "Cut off description at line" setting: every line here is a
-  // line the image gives up.
-  .event-description {
-    margin-top: calc(24px * var(--st-scale));
-    -webkit-line-clamp: var(--ddf-description-lines, 2);
-  }
 }
 
 // Vertical layout: a band across the bottom.
