@@ -165,8 +165,9 @@ export const NewstickerSlideType = {
 
 /**
  * This slide used to be themed by a "Light Mode" checkbox rather than the
- * shared theme select. A config saved with it on means the light theme; without
- * this, every light ticker already out on a display would come back dark.
+ * shared theme select. A config saved with it on means `mist`, and with it off
+ * `onyx` — the two themes that reproduce those looks; without this, every light
+ * ticker already out on a display would come back dark.
  *
  * The spec's `aliases` cannot express it — that renames a parameter, and this
  * changes a boolean into a theme name. The mapping is applied both when the
@@ -182,7 +183,7 @@ function migrateLightMode(existingConfig) {
     ...config,
     theme:
       config.lightMode === true || config.lightMode === "true"
-        ? "light"
-        : "dark",
+        ? "mist"
+        : "onyx",
   };
 }
