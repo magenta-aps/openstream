@@ -168,5 +168,27 @@ export const CalendarEventsSlideType = {
  * today.
  */
 function migrateLegacyConfig(existingConfig) {
-  return migrateTextSize(existingConfig, "eventHeaderFontSize", 18);
+  return migrateTextSize(
+    migrateLegacyThemeNames(existingConfig),
+    "eventHeaderFontSize",
+    18,
+  );
+}
+
+/**
+ * This slide used to have a "Light" and "Dark" theme, but these themes are now called "frost" and "graphite".
+ * A config saved with the old names should be migrated to the new names.
+ */
+function migrateLegacyThemeNames(existingConfig) {
+  const themeMapping = {
+    light: "frost",
+    dark: "graphite",
+  };
+  console.log("Migrating legacy theme names:", existingConfig.theme);
+  if (existingConfig.theme && themeMapping[existingConfig.theme]) {
+    console.log("Migrated theme:", themeMapping[existingConfig.theme]);
+    return { ...existingConfig, theme: themeMapping[existingConfig.theme] };
+  }
+
+  return existingConfig;
 }
