@@ -8183,6 +8183,18 @@
     "de": "Mitternacht",
     "no": "Midnatt"
   },
+  "Mist": {
+    "da": "Dis",
+    "sv": "Dis",
+    "de": "Nebel",
+    "no": "Dis"
+  },
+  "Onyx": {
+    "da": "Onyx",
+    "sv": "Onyx",
+    "de": "Onyx",
+    "no": "Onyx"
+  },
   "Text color": {
     "da": "Tekstfarve",
     "sv": "Textfärg",

@@ -406,22 +406,22 @@ describe("newsticker's lightMode migration", () => {
   // this mapping every light ticker already out on a display would come back
   // dark the moment its slide type was loaded.
 
-  it("reads a saved light-mode ticker as the light theme", () => {
+  it("reads a saved light-mode ticker as the mist theme", () => {
     expect(
       NewstickerSlideType.getDefaultConfig({ lightMode: true }).theme,
-    ).toBe("light");
+    ).toBe("mist");
   });
 
   it("accepts the string form older configs may carry", () => {
     expect(
       NewstickerSlideType.getDefaultConfig({ lightMode: "true" }).theme,
-    ).toBe("light");
+    ).toBe("mist");
   });
 
-  it("reads a saved dark-mode ticker as the dark theme", () => {
+  it("reads a saved dark-mode ticker as the onyx theme", () => {
     expect(
       NewstickerSlideType.getDefaultConfig({ lightMode: false }).theme,
-    ).toBe("dark");
+    ).toBe("onyx");
   });
 
   it("leaves a config that already has a theme alone", () => {
@@ -434,17 +434,17 @@ describe("newsticker's lightMode migration", () => {
   // The form reads the config through getDefaultConfig, but the slide itself
   // is rendered from the saved config as-is: iframeElement hands it straight to
   // generateSlide. These check the URL the iframe actually loads, so a ticker
-  // whose form says "light" can't still be painted dark.
+  // whose form says "mist" can't still be painted dark.
   const themeInUrl = (config) =>
     new URLSearchParams(
       NewstickerSlideType.generateSlide(config).split("?")[1],
     ).get("theme");
 
-  it("renders a saved light-mode ticker with the light theme", () => {
-    expect(themeInUrl({ lightMode: true })).toBe("light");
+  it("renders a saved light-mode ticker with the mist theme", () => {
+    expect(themeInUrl({ lightMode: true })).toBe("mist");
   });
 
-  it("renders a saved dark-mode ticker with the dark theme", () => {
-    expect(themeInUrl({ lightMode: false })).toBe("dark");
+  it("renders a saved dark-mode ticker with the onyx theme", () => {
+    expect(themeInUrl({ lightMode: false })).toBe("onyx");
   });
 });
