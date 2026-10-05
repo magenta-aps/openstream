@@ -107,8 +107,7 @@ export const dreambrokerSpec = {
 export const calendarEventsSpec = {
   ...appearanceSpec,
   // `frost` is this slide's own light scheme, reproduced as a theme, and what
-  // it shipped as before there were themes. Slides saved since then carry
-  // `light` explicitly — ddf-events-marquee's light variant — and keep it.
+  // it shipped as before there were themes.
   theme: { default: "frost" },
   icsUrl: { default: "" },
   maxDays: { type: "int", default: 7, min: 1, max: 365 },

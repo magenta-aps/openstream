@@ -131,6 +131,8 @@ export const CalendarEventsSlideType = {
       scrollSpeed: scrollSpeed || 4,
       layout: get("layout-behavior") || "scroll",
       ...extractAppearanceConfig(),
+      // Saved with the current theme names; see migrateLegacyThemeNames.
+      hasMigratedTheme: true,
     };
   },
 
@@ -178,16 +180,21 @@ function migrateLegacyConfig(existingConfig) {
 /**
  * This slide used to have a "Light" and "Dark" theme, but these themes are now called "frost" and "graphite".
  * A config saved with the old names should be migrated to the new names.
+ *
+ * The shared themes are also called "light" and "dark", so the name alone
+ * cannot tell an old config from a new one. extractFormData stamps
+ * `hasMigratedTheme` on every config saved from the current form, and only
+ * configs without it are migrated.
  */
 function migrateLegacyThemeNames(existingConfig) {
   const themeMapping = {
     light: "frost",
     dark: "graphite",
   };
-  console.log("Migrating legacy theme names:", existingConfig.theme);
-  if (existingConfig.theme && themeMapping[existingConfig.theme]) {
-    console.log("Migrated theme:", themeMapping[existingConfig.theme]);
-    return { ...existingConfig, theme: themeMapping[existingConfig.theme] };
+
+  const legacyTheme = themeMapping[existingConfig?.theme];
+  if (!existingConfig?.hasMigratedTheme && legacyTheme) {
+    return { ...existingConfig, theme: legacyTheme, hasMigratedTheme: true };
   }
 
   return existingConfig;
