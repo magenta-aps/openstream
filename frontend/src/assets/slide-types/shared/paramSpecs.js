@@ -77,6 +77,7 @@ export const newstickerSpec = {
 /** Full-bleed news carousel with images. */
 export const newsfeedWithImageSpec = {
   ...appearanceSpec,
+  theme: { default: "midnight" },
   includeClock: { type: "bool", default: true },
   includeWeather: { type: "bool", default: true },
   storyDuration: { type: "int", default: 10, min: 1 },
