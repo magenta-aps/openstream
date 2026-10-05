@@ -270,11 +270,31 @@ describe("every slide type round-trips its config", () => {
       layout: "static",
     };
 
-    const url = CalendarEventsSlideType.generateSlide(config);
+    const url = CalendarEventsSlideType.generateSlide({
+      ...config,
+      hasMigratedTheme: true,
+    });
     await expect(decodeFrom(url, specs.calendarEventsSpec)).resolves.toEqual(
       config,
     );
   });
+
+  // The original light and dark themes are now called Frost and Graphite.
+  it.each([
+    ["light", "frost"],
+    ["dark", "graphite"],
+  ])(
+    "calendar events saved before the theme rename, %s → %s",
+    async (legacyTheme, theme) => {
+      const url = CalendarEventsSlideType.generateSlide({
+        icsUrl: "https://example.test/cal.ics",
+        theme: legacyTheme,
+      });
+      await expect(
+        decodeFrom(url, specs.calendarEventsSpec),
+      ).resolves.toMatchObject({ theme });
+    },
+  );
 
   it("date, keeping the parts the user left out out of the URL", async () => {
     const url = DateSlideType.generateSlide({
