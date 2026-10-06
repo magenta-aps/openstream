@@ -49,6 +49,19 @@ function fontsOf(editor, needle) {
   return fonts;
 }
 
+// Every text node as [text, textStyle fontFamily]. ProseMirror merges adjacent
+// text with identical marks, so this also shows where runs did or didn't merge.
+function textRuns(editor) {
+  const runs = [];
+  editor.state.doc.descendants((node) => {
+    if (node.isText) {
+      const mark = node.marks.find((m) => m.type.name === "textStyle");
+      runs.push([node.text, mark?.attrs.fontFamily ?? null]);
+    }
+  });
+  return runs;
+}
+
 const WORD_HTML =
   '<p><span style="font-family: Calibri, sans-serif; color: red">pasted</span></p>';
 
@@ -102,7 +115,11 @@ describe("copy-pasting within the editor", () => {
 
     paste(editor, dom.innerHTML);
 
-    expect(fontsOf(editor, "styled")).toEqual(["Roboto", "Roboto"]);
+    // The pasted copy keeps Roboto, so it merges with the original run.
+    expect(textRuns(editor)).toEqual([
+      ["plain ", "Open Sans"],
+      ["styledstyled", "Roboto"],
+    ]);
   });
 });
 
