@@ -1023,7 +1023,7 @@ function createPastedFontFamilySanitizer(elementData) {
 
     doc.querySelectorAll("[style]").forEach((element) => {
       if (element.style.fontFamily) {
-        element.style.fontFamily = correctFont;
+        element.style.fontFamily = `"${correctFont.replace(/['"]/g, "")}"`;
       }
     });
     return doc.body.innerHTML;
