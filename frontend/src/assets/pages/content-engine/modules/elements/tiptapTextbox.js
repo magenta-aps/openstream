@@ -194,7 +194,10 @@ const DefaultFormattingExtension = Extension.create({
               // Check which default attributes are missing
               const missingAttrs = {};
               Object.keys(defaultAttrs).forEach((key) => {
-                if (existingAttrs[key] == null) {
+                // "" counts as missing too: the stock FontFamily extension's
+                // global parseHTML returns element.style.fontFamily as-is,
+                // which is "" for a styled span without a font-family.
+                if (existingAttrs[key] == null || existingAttrs[key] === "") {
                   missingAttrs[key] = defaultAttrs[key];
                 }
               });
