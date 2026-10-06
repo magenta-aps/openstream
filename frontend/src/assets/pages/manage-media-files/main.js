@@ -16,6 +16,7 @@ import {
   isSuborgSettingsScope,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
+  escapeHTML,
 } from "../../utils/utils";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
@@ -401,7 +402,7 @@ function renderMediaGrid(mediaFiles) {
     // Create the info section
     const infoHTML = `
       <div class="media-info d-flex flex-column mt-2">
-        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
+        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}</p>
         ${
           isSuborgScope
             ? `<small class="text-muted d-block text-truncate" title="${branchLabelForMedia(file.branch)}">${branchLabelForMedia(file.branch)}</small>`
