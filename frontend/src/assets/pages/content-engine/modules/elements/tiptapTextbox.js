@@ -997,18 +997,27 @@ function handleToolbarMousedown(e) {
   }
 }
 
-// Pasted HTML (from Word, Google Docs, a webpage, ...) carries its own
-// inline font-family, and TipTap's default paste handling keeps it. That
-// name then becomes the mark's real fontFamily via the parseHTML overrides
-// below — the pasted text renders in whatever font the source declared,
-// available on this machine or not, instead of one of the org's own fonts.
-// Swapping it here, for the element's own chosen font (the same one the
-// toolbar's font-family select shows and applies via setFontFamily), makes
-// pasted text behave like text typed directly into this element.
+/**
+ * Pasted HTML (from Word, Google Docs, a webpage, ...) carries its own
+ * inline font-family, and TipTap's default paste handling keeps it. That
+ * name then becomes the mark's real fontFamily via the parseHTML overrides
+ * below — the pasted text renders in whatever font the source declared,
+ * available on this machine or not, instead of one of the org's own fonts.
+ * Swapping it here, for the element's own chosen font (the same one the
+ * toolbar's font-family select shows and applies via setFontFamily), makes
+ * pasted text behave like text typed directly into this element.
+ *
+ * OBS: An exception is ProseMirror's own internal slice representation,
+ * which is used for copy/paste within the editor itself — that must be left
+ * alone, or a font the user chose for a run would be replaced.
+ */
 function createPastedFontFamilySanitizer(elementData) {
   return function sanitizePastedFontFamily(html) {
     const correctFont = elementData?.fontFamily || getDefaultFont();
     const doc = new DOMParser().parseFromString(html, "text/html");
+
+    if (doc.querySelector("[data-pm-slice]")) return html; // Don't modify the font-family if it's a ProseMirror slice (internal copy/paste)
+
     doc.querySelectorAll("[style]").forEach((element) => {
       if (element.style.fontFamily) {
         element.style.fontFamily = correctFont;
