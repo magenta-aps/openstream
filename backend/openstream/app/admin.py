@@ -63,8 +63,15 @@ class UserExtendedAdmin(admin.ModelAdmin):
 
 @admin.register(Organisation)
 class OrganisationAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "show_user_settings")
-    search_fields = ("name",)
+    list_display = (
+        "id",
+        "name",
+        "organisation_number",
+        "context_handler_managed",
+        "show_user_settings",
+    )
+    list_filter = ("context_handler_managed",)
+    search_fields = ("name", "organisation_number")
 
 
 @admin.register(SubOrganisation)

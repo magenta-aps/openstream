@@ -56,6 +56,32 @@ class UserExtended(models.Model):
 class Organisation(models.Model):
     name = models.CharField(max_length=255, unique=True)
     uri_name = models.SlugField(max_length=255, unique=True)
+    # The organisation's official registration number — for Danish
+    # organisations the CVR number, as carried in the `O=` attribute of SAML
+    # payloads. Required for a Context Handler managed organisation, which is
+    # identified by it (see the constraint in Meta); optional for the rest,
+    # which may have none. `unique` still holds, as Postgres does not count
+    # NULLs as duplicates.
+    organisation_number = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text="Official registration number, e.g. the CVR number.",
+    )
+    # Whether this organisation's users sign in through KOMBIT's Context
+    # Handler, in the Keycloak realm shared by every such organisation, rather
+    # than through a realm of the organisation's own. It decides how a sign-in
+    # is matched to the organisation (by CVR rather than by realm) and where
+    # its users' roles are managed.
+    context_handler_managed = models.BooleanField(
+        default=False,
+        help_text=(
+            "Users sign in through KOMBIT's Context Handler and are matched to "
+            "this organisation by its organisation number (CVR), which is then "
+            "required."
+        ),
+    )
     show_user_settings = models.BooleanField(
         default=False,
         help_text=(
@@ -70,6 +96,22 @@ class Organisation(models.Model):
             "knows its URL, which only a realm setting there changes."
         ),
     )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(context_handler_managed=False)
+                | (
+                    models.Q(organisation_number__isnull=False)
+                    & ~models.Q(organisation_number="")
+                ),
+                name="context_handler_org_has_organisation_number",
+                violation_error_message=(
+                    "A Context Handler managed organisation needs an "
+                    "organisation number."
+                ),
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -102,6 +144,11 @@ class Organisation(models.Model):
 
 class SubOrganisation(models.Model):
     name = models.CharField(max_length=255)
+    # Stable identifier for use outside this database: identity providers name
+    # suborgs by it in the privileges they assert. The integer pk differs
+    # between environments and is lost when a suborg is recreated, so an IdP
+    # configured against it would break silently.
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     organisation = models.ForeignKey(
         Organisation, related_name="suborganisations", on_delete=models.CASCADE
     )
@@ -117,6 +164,8 @@ class Branch(models.Model):
     """
 
     name = models.CharField(max_length=255)
+    # Same purpose as SubOrganisation.uuid: what an IdP names the branch by.
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     suborganisation = models.ForeignKey(
         SubOrganisation, related_name="branches", on_delete=models.CASCADE
     )

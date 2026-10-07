@@ -62,6 +62,7 @@ class SubOrganisationWithRoleSerializer(serializers.ModelSerializer):
         model = SubOrganisation
         fields = [
             "id",
+            "uuid",
             "name",
             "organisation",
             "organisation_name",

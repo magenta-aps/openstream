@@ -870,6 +870,56 @@ function getSharedAssetsBranchId(suborg) {
   return suborg.branches?.find((branch) => branch.is_shared_assets)?.id ?? null;
 }
 
+// A small icon button that copies `value` to the clipboard, for the suborg and
+// branch UUIDs someone configuring an IdP has to paste into its privileges.
+// The icon turns into a check mark for a moment as confirmation.
+function buildCopyIdButton(value) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn btn-link copy-id-btn text-muted";
+  btn.title = gettext("Copy");
+  btn.setAttribute("aria-label", gettext("Copy"));
+
+  const icon = document.createElement("span");
+  icon.className = "material-symbols-outlined";
+  icon.textContent = "content_copy";
+  btn.appendChild(icon);
+
+  btn.onclick = async function (e) {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch (err) {
+      console.error("Failed to copy: ", err);
+      showToast(gettext("Failed to copy ID."), gettext("Error"));
+      return;
+    }
+    icon.textContent = "check";
+    btn.title = gettext("Copied!");
+    setTimeout(() => {
+      icon.textContent = "content_copy";
+      btn.title = gettext("Copy");
+    }, 1500);
+  };
+
+  return btn;
+}
+
+// `label` followed by a copy button for `value`, kept on one line with the
+// button centred on the text.
+function buildCopyableId(label, value, extraClasses = "") {
+  const wrapper = document.createElement("span");
+  wrapper.className = `copyable-id text-muted ${extraClasses}`;
+
+  const text = document.createElement("span");
+  text.className = "font-monospace";
+  text.textContent = label;
+  wrapper.appendChild(text);
+  wrapper.appendChild(buildCopyIdButton(value));
+
+  return wrapper;
+}
+
 // Build the card header element containing the suborg title and action buttons.
 function buildSuborgCardHeader(suborg, sharedBranchId) {
   const isAdmin = isActingUserOrgAdmin || suborg.user_role === "suborg_admin";
@@ -877,10 +927,23 @@ function buildSuborgCardHeader(suborg, sharedBranchId) {
   const cardHeader = document.createElement("div");
   cardHeader.className = "d-flex align-items-center mx-1 mb-3";
 
+  // Name and UUID stacked, so the UUID gets a line of its own instead of
+  // pushing the header past the action buttons.
+  const titleBlock = document.createElement("div");
+  titleBlock.className = "d-flex flex-column me-3";
+
   const headerContent = document.createElement("h3");
   headerContent.className = "mb-0 text-secondary";
   headerContent.innerHTML = `${suborg.name}`;
-  cardHeader.appendChild(headerContent);
+  titleBlock.appendChild(headerContent);
+
+  // The UUID is shown because an identity provider will name suborgs by it in
+  // the privileges it asserts, so whoever configures the IdP needs to read it
+  // off here.
+  titleBlock.appendChild(
+    buildCopyableId(`${gettext("ID")}: ${suborg.uuid}`, suborg.uuid, "small"),
+  );
+  cardHeader.appendChild(titleBlock);
 
   const suborgButtonsContainer = document.createElement("div");
   suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
@@ -981,8 +1044,9 @@ function buildBranchTableHeader() {
   }
 
   headerRow.appendChild(makeHeaderCell(gettext("Branch"), "25%"));
+  headerRow.appendChild(makeHeaderCell(gettext("ID"), "30%"));
   headerRow.appendChild(makeHeaderCell(gettext("Actions"), "25%"));
-  headerRow.appendChild(makeHeaderCell("", "50%"));
+  headerRow.appendChild(makeHeaderCell("", "20%"));
   thead.appendChild(headerRow);
   return thead;
 }
@@ -1009,6 +1073,12 @@ function buildBranchTableRow(branch, index, totalCount, suborg) {
   branchCell.innerHTML = `${branch.name}`;
   branchCell.style.fontSize = "1rem";
   applyTableCellStyle(branchCell, "25%");
+
+  // Shown for the same reason as the suborg UUID in the card header: an IdP
+  // will grant access to a branch by it.
+  const idCell = document.createElement("td");
+  idCell.appendChild(buildCopyableId(branch.uuid, branch.uuid));
+  applyTableCellStyle(idCell, "30%");
 
   const actionsCell = document.createElement("td");
   applyTableCellStyle(actionsCell, "25%");
@@ -1058,9 +1128,10 @@ arrow_outward
   actionsCell.appendChild(actionDiv);
 
   const fillerCell = document.createElement("td");
-  applyTableCellStyle(fillerCell, "50%");
+  applyTableCellStyle(fillerCell, "20%");
 
   row.appendChild(branchCell);
+  row.appendChild(idCell);
   row.appendChild(actionsCell);
   row.appendChild(fillerCell);
   return row;

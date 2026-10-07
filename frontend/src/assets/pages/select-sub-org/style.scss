@@ -122,6 +122,33 @@
   color: $white;
 }
 
+/* Copy button beside a suborg/branch UUID: icon-only, sized to the text it
+   follows rather than to the 31px .btn-sm action buttons. */
+.copyable-id {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.copy-id-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  margin-left: 0.25rem;
+  line-height: 1;
+  border: none;
+  text-decoration: none;
+
+  .material-symbols-outlined {
+    font-size: 1.1em;
+    vertical-align: 0;
+  }
+
+  &:hover {
+    color: $neutral-blue !important;
+  }
+}
+
 /* Ensure consistent spacing for action buttons */
 .btn + .btn {
   margin-left: 0.25rem;

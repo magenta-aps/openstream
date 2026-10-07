@@ -29,6 +29,7 @@ class SubOrganisationSerializer(serializers.ModelSerializer):
         model = SubOrganisation
         fields = [
             "id",
+            "uuid",
             "name",
             "organisation",
             "organisation_id",
@@ -53,6 +54,7 @@ class BranchSerializer(serializers.ModelSerializer):
         model = Branch
         fields = [
             "id",
+            "uuid",
             "name",
             "suborganisation",
             "suborganisation_id",
