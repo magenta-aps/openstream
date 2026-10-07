@@ -8428,5 +8428,11 @@
     "sv": "sekunder",
     "de": "Sekunden",
     "no": "sekunder"
+  },
+  "The language of the days, hours, minutes and seconds labels on the screen.": {
+    "da": "Sproget for etiketterne dage, timer, minutter og sekunder på skærmen.",
+    "sv": "Språket för etiketterna dagar, timmar, minuter och sekunder på skärmen.",
+    "de": "Die Sprache der Beschriftungen für Tage, Stunden, Minuten und Sekunden auf dem Bildschirm.",
+    "no": "Språket for etikettene dager, timer, minutter og sekunder på skjermen."
   }
 }

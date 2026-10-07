@@ -95,6 +95,7 @@ export const CountdownSlideType = {
   populateFormData(config) {
     this.setElementValue("countdown-target", config.target);
     this.setElementValue("countdown-message", config.message);
+    this.populateLanguage(config.lang);
     this.populateTimezoneMode(config);
 
     const colorSelect = document.getElementById("countdown-color-select");
@@ -112,6 +113,24 @@ export const CountdownSlideType = {
       colorPickerWrapper?.classList.remove("d-none");
       if (colorPicker) colorPicker.value = config.color;
     }
+  },
+
+  /**
+   * Select the saved language. A new countdown starts in the configuring
+   * user's own language, which is also what slides saved before the setting
+   * existed captured.
+   * @param {string} [lang]
+   */
+  populateLanguage(lang) {
+    const select = document.getElementById("countdown-language-select");
+    if (!select) return;
+
+    const options = [...select.options].map((option) => option.value);
+    const pageLang = document.documentElement.lang;
+    select.value =
+      [lang, pageLang].find((value) => options.includes(value)) ??
+      // The page itself can be in a language the widget has no labels for.
+      "en";
   },
 
   /**
@@ -268,7 +287,8 @@ export const CountdownSlideType = {
     }
 
     previewEl.replaceChildren(
-      ...getCountdownSegments(remaining).map((segment) => {
+      // In the chosen language, so the preview matches the screen.
+      ...getCountdownSegments(remaining, config.lang).map((segment) => {
         const segmentEl = document.createElement("div");
 
         const valueEl = document.createElement("div");
@@ -295,6 +315,7 @@ export const CountdownSlideType = {
   setupFormEventListeners() {
     const targetInput = document.getElementById("countdown-target");
     const messageInput = document.getElementById("countdown-message");
+    const languageSelect = document.getElementById("countdown-language-select");
     const colorSelect = document.getElementById("countdown-color-select");
     const colorPickerWrapper = document.getElementById(
       "countdown-color-picker-wrapper",
@@ -333,6 +354,7 @@ export const CountdownSlideType = {
 
     targetInput.addEventListener("input", update, { signal });
     messageInput?.addEventListener("input", update, { signal });
+    languageSelect?.addEventListener("change", update, { signal });
     colorPicker?.addEventListener("input", update, { signal });
     timezoneSelect?.addEventListener("change", update, { signal });
 
@@ -402,8 +424,8 @@ export const CountdownSlideType = {
         //
         // `lang` comes from the stored config only: the slide URL is
         // regenerated on whatever device renders the slide (see
-        // _renderIframe), and a screen running in slideshow-player mode has no
-        // user language of its own.
+        // _renderIframe), and the labels must follow the language chosen in
+        // the form, not that device's.
         target: this.resolveTargetParam(config),
       }),
       "Countdown",
@@ -430,10 +452,12 @@ export const CountdownSlideType = {
       message:
         document.getElementById("countdown-message")?.value?.trim() || "",
       color: this.getSelectedColor(),
-      // Captured while the slide is configured: the unit labels have to be
-      // rendered in the language of the person setting the countdown up, not
-      // in the language of the screen that ends up showing it.
-      lang: document.documentElement.lang,
+      // Chosen in the form rather than taken from whoever configures the slide
+      // or whichever screen shows it: a screen in slideshow-player mode has no
+      // user language, and the audience is not necessarily the editor.
+      lang:
+        document.getElementById("countdown-language-select")?.value ||
+        document.documentElement.lang,
     };
   },
 
