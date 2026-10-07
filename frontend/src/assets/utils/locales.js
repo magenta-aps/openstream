@@ -41,9 +41,14 @@ export function gettext(key) {
   return translated;
 }
 
-export function pgettext(context, key) {
-  const lang = document.documentElement.lang;
-
+/**
+ * @param {string} context
+ * @param {string} key
+ * @param {string} [lang] Translate into this language instead of the page's —
+ *   for content shown in a language chosen for it, such as a countdown's unit
+ *   labels, rather than in the language of whoever is looking at it.
+ */
+export function pgettext(context, key, lang = document.documentElement.lang) {
   if (lang === "en") return key;
 
   const translated = translations[key]?.[lang];

@@ -72,8 +72,8 @@ export const countdownSpec = {
   timezone: { default: "" },
   message: { default: "" },
   color: { default: "white" },
-  // Captured when the slide is configured, so the unit labels follow the
-  // language of the person who set it up rather than the screen showing it.
+  // Chosen in the form, so the unit labels follow the language picked for the
+  // slide rather than the editor's or the screen's.
   lang: {},
 };
 
