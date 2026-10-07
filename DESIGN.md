@@ -46,10 +46,10 @@ gets no rights until it maps its jobfunktionsroller to our brugersystemroller.
 | `fk-adgangsstyring` (shared) | Users of every CH-managed organisation | Each PrivilegeGroup's `Scope` CVR → `Organisation.organisation_number` |
 | One per organisation (`<uri_name>`) | Users of organisations that manage their own accounts ("Direct Login") | The realm *is* the organisation, as today |
 
-- The CH realm is named **`fk-adgangsstyring` in every environment** (test,
-  staging, production). The name is part of the SP entityID registered with
-  KOMBIT, so it is permanent. It is read from a setting, e.g.
-  `KEYCLOAK_CONTEXT_HANDLER_REALM`, never repeated as a literal.
+- The CH realm name is set by the `KEYCLOAK_CONTEXT_HANDLER_REALM` environment
+  variable (default `fk-adgangsstyring`) and never repeated as a literal. The
+  name is part of the SP entityID registered with KOMBIT, so changing it in an
+  environment means registering again.
 - Non-CH organisations keep their own realm. The realm is the boundary between
   tenants in Keycloak, so an organisation's admins can get `manage-users` in
   their realm without seeing anyone else's users. Usernames only need to be
