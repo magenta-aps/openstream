@@ -1550,9 +1550,13 @@ export function formatClockTime(date = new Date()) {
  * remaining units are zero-padded so the widget does not jump around while it
  * counts down. Shared between the countdown form preview and the widget itself.
  * @param {number} remainingMs Milliseconds left; negative values clamp to zero.
+ * @param {string} [lang] Language of the unit labels; the page's by default.
  * @returns {{value: string, label: string}[]}
  */
-export function getCountdownSegments(remainingMs) {
+export function getCountdownSegments(
+  remainingMs,
+  lang = document.documentElement.lang,
+) {
   const pad = (value) => String(value).padStart(2, "0");
   const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
 
@@ -1571,8 +1575,8 @@ export function getCountdownSegments(remainingMs) {
       value: String(days),
       label:
         days === 1
-          ? pgettext("countdown", "day")
-          : pgettext("countdown", "days"),
+          ? pgettext("countdown", "day", lang)
+          : pgettext("countdown", "days", lang),
     });
   }
 
@@ -1581,22 +1585,22 @@ export function getCountdownSegments(remainingMs) {
       value: pad(hours),
       label:
         hours === 1
-          ? pgettext("countdown", "hour")
-          : pgettext("countdown", "hours"),
+          ? pgettext("countdown", "hour", lang)
+          : pgettext("countdown", "hours", lang),
     },
     {
       value: pad(minutes),
       label:
         minutes === 1
-          ? pgettext("countdown", "minute")
-          : pgettext("countdown", "minutes"),
+          ? pgettext("countdown", "minute", lang)
+          : pgettext("countdown", "minutes", lang),
     },
     {
       value: pad(seconds),
       label:
         seconds === 1
-          ? pgettext("countdown", "second")
-          : pgettext("countdown", "seconds"),
+          ? pgettext("countdown", "second", lang)
+          : pgettext("countdown", "seconds", lang),
     },
   );
 

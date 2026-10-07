@@ -4,6 +4,7 @@ import {
   SKIP_SEPARATOR,
   comparePositionThenName,
   escapeHTML,
+  getCountdownSegments,
   greatestCommonDivisor,
   showToast,
   splitSkipValues,
@@ -168,6 +169,33 @@ describe("comparePositionThenName", () => {
         { position: 1, name: "Aarhus" },
       ]),
     ).toEqual(["Aarhus", "Ærø"]);
+  });
+});
+
+describe("getCountdownSegments", () => {
+  // 1 day, 1 hour, 1 minute and 1 second.
+  const remaining = ((24 + 1) * 60 + 1) * 60 * 1000 + 1000;
+
+  afterEach(() => {
+    document.documentElement.lang = "";
+  });
+
+  it("labels the units in the language it is given, not the page's", () => {
+    document.documentElement.lang = "en";
+
+    expect(
+      getCountdownSegments(remaining, "da").map((segment) => segment.label),
+    ).toEqual(["dag", "time", "minut", "sekund"]);
+  });
+
+  it("falls back to the page's language", () => {
+    document.documentElement.lang = "de";
+
+    expect(getCountdownSegments(2 * 3600 * 1000)).toEqual([
+      { value: "02", label: "Stunden" },
+      { value: "00", label: "Minuten" },
+      { value: "00", label: "Sekunden" },
+    ]);
   });
 });
 

@@ -17,8 +17,9 @@ export const makeGettextCallRegex = () =>
 /**
  * Matches pgettext("context", "key") in JS source.
  * Handles single quotes inside double-quoted strings (and vice versa),
- * and trailing commas from multi-line calls.
+ * trailing commas from multi-line calls, and the optional third argument
+ * that names a language: pgettext("context", "key", lang).
  * Named groups: context, key
  */
 export const makePgettextCallRegex = () =>
-  /pgettext\s*\(\s*(?<q1>["'])(?<context>(?:(?!\k<q1>)[^])*)\k<q1>\s*,\s*(?<q2>["'])(?<key>(?:(?!\k<q2>)[^])*)\k<q2>\s*,?\s*\)/g;
+  /pgettext\s*\(\s*(?<q1>["'])(?<context>(?:(?!\k<q1>)[^])*)\k<q1>\s*,\s*(?<q2>["'])(?<key>(?:(?!\k<q2>)[^])*)\k<q2>\s*(?:,[^()]*)?\)/g;

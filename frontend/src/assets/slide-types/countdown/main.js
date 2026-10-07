@@ -21,10 +21,10 @@ const config = decodeParams(countdownSpec);
 // - a full ISO instant with a UTC offset — the same moment on every screen.
 const targetTime = new Date(config.target).getTime();
 
-// A screen running in slideshow-player mode is never signed in, so it has no
-// language cookie for `locales.js` to pick up and the unit labels would fall
-// back to English. The language the countdown was configured in travels with
-// the slide instead; set it before the first gettext() call.
+// The unit labels are shown in the language chosen for the countdown, not in
+// whatever language this page was rendered in — a screen in slideshow-player
+// mode is never signed in, and an editor's language is not the audience's.
+// Set it before the first gettext() call.
 if (config.lang) {
   document.documentElement.lang = config.lang;
 }
