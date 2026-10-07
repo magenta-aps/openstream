@@ -5,7 +5,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from app.models import Organisation
 from rest_framework import exceptions
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -45,32 +45,98 @@ def _get_org_helper(request: Request):
     return get_object_or_404(Organisation, uri_name=org_realm)
 
 
+def _keycloak_sign_in_redirect(request: Request, realm: str, callback_path: str):
+    """Send the browser to `realm`'s login, to come back to `callback_path`."""
+    kc_client = KeycloakClient(
+        host=settings.KEYCLOAK_HOST,
+        port=settings.KEYCLOAK_PORT,
+        realm=realm,
+        client_id=settings.KEYCLOAK_CLIENT_ID,
+        scheme=settings.KEYCLOAK_SCHEME,
+    )
+
+    params = {
+        "client_id": kc_client.client_id,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "redirect_uri": request.build_absolute_uri(callback_path),
+    }
+
+    return redirect(
+        f"{kc_client.url_realm()}/protocol/openid-connect/auth?{urlencode(params)}"
+    )
+
+
 class SignInViewAPIView(APIView):
+    """Direct Login: sign in through the organisation's own realm."""
+
     def get(self, request: Request):
         org_realm = request.GET.get("org")
         if not org_realm:
             raise exceptions.APIException("Missing org_realm")
 
-        kc_client = KeycloakClient(
-            host=settings.KEYCLOAK_HOST,
-            port=settings.KEYCLOAK_PORT,
-            realm=org_realm,
-            client_id=settings.KEYCLOAK_CLIENT_ID,
-            scheme=settings.KEYCLOAK_SCHEME,
+        return _keycloak_sign_in_redirect(
+            request, org_realm, f"/auth/code/?{urlencode({'org': org_realm})}"
         )
 
-        params = {
-            "client_id": kc_client.client_id,
-            "response_type": "code",
-            "scope": "openid email profile",
-            "redirect_uri": request.build_absolute_uri(
-                f"/auth/code/?{urlencode({'org': org_realm})}"
-            ),
-        }
 
-        return redirect(
-            f"{kc_client.url_realm()}/protocol/openid-connect/auth?{urlencode(params)}"
+class SignInOrganisationsAPIView(APIView):
+    """The organisations offered under Direct Login on the landing page.
+
+    Public, since it is read before anyone has signed in, so it exposes only
+    what the list shows: the name, and the uri_name the sign-in goes to. Only
+    organisations with a realm of their own are listed. A Context Handler
+    managed organisation has none, and its users sign in through FK
+    Adgangsstyring instead.
+    """
+
+    permission_classes = [AllowAny]
+    # A stale token in the browser must not turn this public read into a 401.
+    authentication_classes = []
+
+    def get(self, request: Request):
+        organisations = (
+            Organisation.objects.filter(context_handler_managed=False)
+            .order_by("name")
+            .values("name", "uri_name")
         )
+        return Response(list(organisations))
+
+
+class ContextHandlerSignInAPIView(APIView):
+    """FK Adgangsstyring: sign in through the shared Context Handler realm.
+
+    The realm comes from settings and never from the request, so nothing a
+    caller sends can choose which realm's payload is treated as Context
+    Handler's (DESIGN.md, "Trust model").
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request: Request):
+        return _keycloak_sign_in_redirect(
+            request,
+            settings.KEYCLOAK_CONTEXT_HANDLER_REALM,
+            "/auth/code/context-handler/",
+        )
+
+
+class ContextHandlerAuthCodeAPIView(APIView):
+    """Callback for the FK Adgangsstyring sign-in. Not implemented yet.
+
+    Mapping a Context Handler payload to organisations and memberships is still
+    to be built (DESIGN.md, "Roles from the privilege list"), so the code is
+    never exchanged. The browser goes back to the landing page, which explains
+    that this sign-in is not available yet.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request: Request):
+        params = urlencode({"sign_in_error": "context_handler_unavailable"})
+        return redirect(f"{settings.FRONTEND_HOST}/?{params}")
 
 
 def _return_url_helper(request: Request, org: Organisation) -> str:

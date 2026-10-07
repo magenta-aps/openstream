@@ -16,7 +16,7 @@ const token = localStorage.getItem("accessToken");
 
 // Check if user is authenticated
 if (!token) {
-  window.location.href = "/sign-in";
+  window.location.href = "/";
   throw new Error("No access token found");
 }
 

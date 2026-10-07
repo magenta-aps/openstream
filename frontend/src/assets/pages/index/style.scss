@@ -1,0 +1,43 @@
+@use "../../scss/colors" as *;
+
+body {
+  background-color: $secondary;
+}
+
+/* html and body are overflow: hidden (base html-container), so the page
+   scrolls itself rather than the window. */
+.sign-in-container {
+  max-width: 40rem;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
+.sign-in-logo {
+  width: 50%;
+  max-width: 16rem;
+}
+
+.sign-in-option {
+  cursor: pointer;
+  border: 1px solid $light-gray;
+  color: inherit;
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+
+  &:hover,
+  &:focus-visible {
+    border-color: $neutral-blue;
+    box-shadow: 0 0 0 0.2rem rgba($neutral-blue, 0.25);
+  }
+}
+
+.sign-in-option-icon {
+  font-size: 2rem;
+  color: $neutral-blue;
+}
+
+#organisation-list {
+  max-height: min(50vh, 28rem);
+  overflow-y: auto;
+}

@@ -4,6 +4,9 @@ from django.urls import path
 from osauth.views import (
     AccountConsoleAPIView,
     AuthCodeAPIView,
+    ContextHandlerAuthCodeAPIView,
+    ContextHandlerSignInAPIView,
+    SignInOrganisationsAPIView,
     SignInViewAPIView,
     SignOutAPIView,
 )
@@ -155,8 +158,23 @@ urlpatterns = [
         name="frontdesk_api_key",
     ),
     path("auth/signin/", SignInViewAPIView.as_view(), name="osauth_signin"),
+    path(
+        "auth/signin/organisations/",
+        SignInOrganisationsAPIView.as_view(),
+        name="osauth_signin_organisations",
+    ),
+    path(
+        "auth/signin/context-handler/",
+        ContextHandlerSignInAPIView.as_view(),
+        name="osauth_signin_context_handler",
+    ),
     path("auth/account/", AccountConsoleAPIView.as_view(), name="osauth_account"),
     path("auth/code/", AuthCodeAPIView.as_view(), name="osauth_code"),
+    path(
+        "auth/code/context-handler/",
+        ContextHandlerAuthCodeAPIView.as_view(),
+        name="osauth_code_context_handler",
+    ),
     path("auth/signout/api", SignOutAPIView.as_view(), name="osauth_signout_api"),
     ###############################################################################
     # Content (app.views.content)

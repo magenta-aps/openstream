@@ -8488,5 +8488,65 @@
     "sv": "Den här webbläsaren stöder inte den valda tidszonen. Välj en annan.",
     "de": "Dieser Browser unterstützt die gewählte Zeitzone nicht. Bitte wählen Sie eine andere.",
     "no": "Denne nettleseren støtter ikke den valgte tidssonen. Velg en annen."
+  },
+  "Back": {
+    "da": "Tilbage",
+    "sv": "Tillbaka",
+    "de": "Zurück",
+    "no": "Tilbake"
+  },
+  "Choose your organisation": {
+    "da": "Vælg din organisation",
+    "sv": "Välj din organisation",
+    "de": "Wählen Sie Ihre Organisation",
+    "no": "Velg din organisasjon"
+  },
+  "Choose your organisation from a list": {
+    "da": "Vælg din organisation fra en liste",
+    "sv": "Välj din organisation från en lista",
+    "de": "Wählen Sie Ihre Organisation aus einer Liste",
+    "no": "Velg din organisasjon fra en liste"
+  },
+  "Direct login": {
+    "da": "Direkte login",
+    "sv": "Direkt inloggning",
+    "de": "Direkte Anmeldung",
+    "no": "Direkte innlogging"
+  },
+  "For municipalities using Fælleskommunal Adgangsstyring": {
+    "da": "For kommuner, der bruger Fælleskommunal Adgangsstyring",
+    "sv": "För kommuner som använder Fælleskommunal Adgangsstyring",
+    "de": "Für Kommunen, die Fælleskommunal Adgangsstyring nutzen",
+    "no": "For kommuner som bruker Fælleskommunal Adgangsstyring"
+  },
+  "Last used": {
+    "da": "Senest brugt",
+    "sv": "Senast använd",
+    "de": "Zuletzt verwendet",
+    "no": "Sist brukt"
+  },
+  "No organisations match your search.": {
+    "da": "Ingen organisationer matcher din søgning.",
+    "sv": "Inga organisationer matchar din sökning.",
+    "de": "Keine Organisationen entsprechen Ihrer Suche.",
+    "no": "Ingen organisasjoner samsvarer med søket ditt."
+  },
+  "Sign-in options": {
+    "da": "Loginmuligheder",
+    "sv": "Inloggningsalternativ",
+    "de": "Anmeldeoptionen",
+    "no": "Innloggingsalternativer"
+  },
+  "Sign-in with FK Adgangsstyring is not available yet.": {
+    "da": "Login med FK Adgangsstyring er ikke tilgængeligt endnu.",
+    "sv": "Inloggning med FK Adgangsstyring är inte tillgänglig ännu.",
+    "de": "Die Anmeldung über FK Adgangsstyring ist noch nicht verfügbar.",
+    "no": "Innlogging med FK Adgangsstyring er ikke tilgjengelig ennå."
+  },
+  "The list of organisations could not be loaded. Please try again.": {
+    "da": "Listen over organisationer kunne ikke indlæses. Prøv igen.",
+    "sv": "Listan över organisationer kunde inte läsas in. Försök igen.",
+    "de": "Die Liste der Organisationen konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "no": "Listen over organisasjoner kunne ikke lastes inn. Prøv igjen."
   }
 }

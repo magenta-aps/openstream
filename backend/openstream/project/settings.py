@@ -411,6 +411,11 @@ KEYCLOAK_ADMIN_PASSWORD = os.environ.get(
 KEYCLOAK_CLIENT_ID = os.environ.get(
     "KEYCLOAK_CLIENT_ID", "openstream-customer_name-client_id-here"
 )
+# The realm shared by every organisation that signs in through KOMBIT's Context
+# Handler (FK Adgangsstyring). Deliberately not read from the environment: the
+# name is part of the SP entityID registered with KOMBIT, so it is the same in
+# every environment and changing it means registering again. See DESIGN.md.
+KEYCLOAK_CONTEXT_HANDLER_REALM = "fk-adgangsstyring"
 
 ###############################################################################
 # OpenStream Auth Configurations
