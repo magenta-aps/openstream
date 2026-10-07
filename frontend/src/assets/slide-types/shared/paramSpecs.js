@@ -60,6 +60,23 @@ export const dateSpec = {
   lang: {},
 };
 
+/** Countdown widget. */
+export const countdownSpec = {
+  // A bare wall clock ("YYYY-MM-DDTHH:mm") in the stored config. generateSlide
+  // turns it into an absolute instant first when `timezone` is set, so the
+  // iframe receives either shape and parses both with `new Date()`.
+  target: { default: "" },
+  // Empty means "each screen's own local time"; an IANA zone pins every screen
+  // to the same instant. Only the form reads it back — the iframe gets a target
+  // that is already resolved — but it is kept so the form can be repopulated.
+  timezone: { default: "" },
+  message: { default: "" },
+  color: { default: "white" },
+  // Captured when the slide is configured, so the unit labels follow the
+  // language of the person who set it up rather than the screen showing it.
+  lang: {},
+};
+
 /** Scrolling news/clock/weather ticker. */
 export const newstickerSpec = {
   ...appearanceSpec,
