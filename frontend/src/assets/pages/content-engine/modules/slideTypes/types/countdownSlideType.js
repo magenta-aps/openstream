@@ -3,14 +3,20 @@
  * Countdown Widget slide type definition
  ************************************************************/
 
-import { gettext, translateHTML } from "../../../../../utils/locales.js";
+import { gettext } from "../../../../../utils/locales.js";
 import { getCountdownSegments } from "../../../../../utils/utils.js";
+import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { countdownSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import {
   getClientTimezone,
   populateTimezoneSelect,
   wallClockToInstant,
 } from "../../../../../utils/timezones.js";
 import {
+  elementValueSetters,
   generateSlideUrl,
   getDefaultSlideSettings,
   getErrorTemplate,
@@ -51,6 +57,8 @@ export const CountdownSlideType = {
   description: "Counts down to a chosen date and time",
   categoryId: 4, // Widgets category
 
+  ...elementValueSetters,
+
   /** @type {AbortController | null} */
   _controller: null,
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -60,15 +68,7 @@ export const CountdownSlideType = {
   _setupAttempts: 0,
 
   getDefaultConfig(existingConfig = {}) {
-    const config = existingConfig || {};
-    return {
-      target: config.target || "",
-      // Empty means "each screen's own local time"; an IANA zone pins every
-      // screen to the same instant.
-      timezone: config.timezone || "",
-      message: config.message || "",
-      color: config.color || "white",
-    };
+    return applyDefaults(countdownSpec, existingConfig);
   },
 
   async generateForm(existingConfig = null) {
@@ -79,7 +79,6 @@ export const CountdownSlideType = {
         "/slide-types/countdown-form",
         "Countdown Form",
         () => {
-          translateHTML(); // Translate after loading template
           this.populateFormData(config);
           this.setupFormEventListeners();
         },
@@ -113,11 +112,6 @@ export const CountdownSlideType = {
       colorPickerWrapper?.classList.remove("d-none");
       if (colorPicker) colorPicker.value = config.color;
     }
-  },
-
-  setElementValue(id, value) {
-    const element = document.getElementById(id);
-    if (element) element.value = value ?? "";
   },
 
   /**
@@ -387,33 +381,33 @@ export const CountdownSlideType = {
     this._setupAttempts = 0;
   },
 
-  async generateSlide(config) {
-    const params = {
-      // Two shapes, both of which `new Date()` parses in the widget:
-      //
-      // - no timezone: the bare wall clock travels as typed and each screen
-      //   resolves it against its own clock, so screens in different countries
-      //   reach zero at their own local time (a New Year countdown).
-      // - a timezone: resolved to an absolute instant with its UTC offset here,
-      //   so every screen reaches zero at the same moment (a live stream).
-      //
-      // The conversion is deterministic given (wall clock, zone), so doing it
-      // here rather than at save time keeps the stored config readable and
-      // cannot drift out of sync with the wall clock the user typed.
-      target: this.resolveTargetParam(config),
-      message: config.message || "",
-      color: config.color || "white",
-    };
-
-    // The slide URL is regenerated on whatever device renders the slide (see
-    // _renderIframe), and a screen running in slideshow-player mode has no
-    // user language, so the language is read from the stored config instead of
-    // from the rendering document.
-    if (config.lang) {
-      params.lang = config.lang;
-    }
-
-    return generateSlideUrl("/slide-types/countdown", params, "Countdown");
+  generateSlide(config) {
+    return generateSlideUrl(
+      "/slide-types/countdown",
+      encodeParams(countdownSpec, {
+        ...config,
+        // Two shapes, both of which `new Date()` parses in the widget:
+        //
+        // - no timezone: the bare wall clock travels as typed and each screen
+        //   resolves it against its own clock, so screens in different
+        //   countries reach zero at their own local time (a New Year
+        //   countdown).
+        // - a timezone: resolved to an absolute instant with its UTC offset
+        //   here, so every screen reaches zero at the same moment (a live
+        //   stream).
+        //
+        // The conversion is deterministic given (wall clock, zone), so doing it
+        // here rather than at save time keeps the stored config readable and
+        // cannot drift out of sync with the wall clock the user typed.
+        //
+        // `lang` comes from the stored config only: the slide URL is
+        // regenerated on whatever device renders the slide (see
+        // _renderIframe), and a screen running in slideshow-player mode has no
+        // user language of its own.
+        target: this.resolveTargetParam(config),
+      }),
+      "Countdown",
+    );
   },
 
   /**

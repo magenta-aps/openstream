@@ -1,5 +1,7 @@
 import "./style.scss";
-import { getCountdownSegments, queryParams } from "../../utils/utils";
+import { getCountdownSegments } from "../../utils/utils";
+import { decodeParams } from "../shared/paramSpec.js";
+import { countdownSpec } from "../shared/paramSpecs.js";
 
 /** Space kept free around the countdown when scaling it to the element. */
 const PADDING = 16;
@@ -8,25 +10,23 @@ const MAX_FONT_SIZE = 800;
 /** Iterations of the binary search that scales the text to the element. */
 const FIT_STEPS = 12;
 
-const config = {
-  // Either shape, depending on which clock the countdown was configured to
-  // follow (see countdownSlideType.generateSlide):
-  //
-  // - "YYYY-MM-DDTHH:mm" — a bare wall clock, parsed in this screen's own
-  //   timezone, so screens in different countries reach zero at their own
-  //   local time.
-  // - a full ISO instant with a UTC offset — the same moment on every screen.
-  target: new Date(queryParams.target).getTime(),
-  message: queryParams.message || "",
-  color: queryParams.color || "white",
-};
+const config = decodeParams(countdownSpec);
+
+// Either shape, depending on which clock the countdown was configured to
+// follow (see countdownSlideType.generateSlide):
+//
+// - "YYYY-MM-DDTHH:mm" — a bare wall clock, parsed in this screen's own
+//   timezone, so screens in different countries reach zero at their own local
+//   time.
+// - a full ISO instant with a UTC offset — the same moment on every screen.
+const targetTime = new Date(config.target).getTime();
 
 // A screen running in slideshow-player mode is never signed in, so it has no
 // language cookie for `locales.js` to pick up and the unit labels would fall
 // back to English. The language the countdown was configured in travels with
 // the slide instead; set it before the first gettext() call.
-if (queryParams.lang) {
-  document.documentElement.lang = queryParams.lang;
+if (config.lang) {
+  document.documentElement.lang = config.lang;
 }
 
 const countdownEl = document.getElementById("countdown");
@@ -105,7 +105,7 @@ function renderFinishedMessage() {
  * @returns {boolean} Whether the countdown has finished.
  */
 function tick() {
-  const remaining = config.target - Date.now();
+  const remaining = targetTime - Date.now();
   const finished = remaining <= 0;
   let layoutKey;
 
@@ -133,10 +133,10 @@ function tick() {
 
 if (!countdownEl) {
   console.error("Countdown element not found");
-} else if (Number.isNaN(config.target)) {
+} else if (Number.isNaN(targetTime)) {
   // A missing or unparseable target is a misconfiguration; leave the widget
   // blank rather than showing an error on a screen.
-  console.error("Countdown has no valid target date:", queryParams.target);
+  console.error("Countdown has no valid target date:", config.target);
 } else {
   countdownEl.style.color = config.color;
 
