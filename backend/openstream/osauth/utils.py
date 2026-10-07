@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 
 from django.conf import settings
+from django.contrib.auth.models import update_last_login
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -421,6 +422,12 @@ def parse_kc_sso_privilege_list(privilege_list: str):
 
 
 def configure_keycloak_session(django_user: User, keycloak_token: TokenResponse):
+    # Record the sign-in. Nothing else sets `last_login` for a Keycloak user:
+    # Django only does so in `login()`, which this flow never calls, since it
+    # issues its own JWTs. Inactivity cleanup of Context Handler users keys on
+    # it, so it has to be written on every sign-in, not just the first.
+    update_last_login(None, django_user)
+
     # Generate django-rest-framework tokens
     refresh = RefreshToken.for_user(django_user)
     access = str(refresh.access_token)
