@@ -1,2 +1,66 @@
 {{#> base/containers/html-container title="Sign In" script-src="/src/assets/pages/index/main.js" }}
+    <div class="container py-5 sign-in-container">
+        <!-- Logo -->
+        <div class="w-100 d-flex justify-content-center mb-5">
+            <img src="/openstream_logo_light.svg" class="img-fluid sign-in-logo" alt="OpenStream Logo" />
+        </div>
+
+        <div class="card rounded-3 bg-secondary-accent-light">
+            <div class="card-body p-4">
+                <div id="sign-in-error" class="d-none alert alert-warning d-flex align-items-center" role="alert">
+                    <span class="material-symbols-outlined me-2">error</span>
+                    <div id="sign-in-error-text"></div>
+                </div>
+
+                <!-- Step 1: choose how to sign in -->
+                <div id="sign-in-options">
+                    <h2 class="text-center mb-4 fw-bold">{{t "Sign-in options"}}</h2>
+
+                    <a id="context-handler-option" class="card sign-in-option mb-3 text-decoration-none" href="#">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="material-symbols-outlined sign-in-option-icon me-3">account_balance</span>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold fs-4">FK Adgangsstyring</div>
+                                <div class="text-muted">{{t "For municipalities using Fælleskommunal Adgangsstyring"}}
+                                </div>
+                            </div>
+                            <span class="material-symbols-outlined text-muted">arrow_forward_ios</span>
+                        </div>
+                    </a>
+
+                    <button id="direct-login-option" type="button" class="card sign-in-option w-100 text-start p-0">
+                        <div class="card-body d-flex align-items-center w-100">
+                            <span class="material-symbols-outlined sign-in-option-icon me-3">login</span>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold fs-4">{{t "Direct login"}}</div>
+                                <div class="text-muted">{{t "Choose your organisation from a list"}}</div>
+                            </div>
+                            <span class="material-symbols-outlined text-muted">arrow_forward_ios</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Step 2: Direct login, choose the organisation -->
+                <div id="direct-login" class="d-none">
+                    <div class="d-flex align-items-center mb-4">
+                        <button id="direct-login-back" type="button"
+                            class="btn btn-link text-decoration-none p-0 me-3 d-flex align-items-center">
+                            <span class="material-symbols-outlined">arrow_back</span>
+                            <span class="ms-1">{{t "Back"}}</span>
+                        </button>
+                        <h2 class="mb-0 fw-bold flex-grow-1 text-center me-5">{{t "Choose your organisation"}}</h2>
+                    </div>
+
+                    <input id="organisation-search" type="search" class="form-control mb-3" placeholder="{{t "Search"}}"
+                        aria-label="{{t "Search"}}" autocomplete="off" />
+
+                    <div id="organisation-list" class="list-group"></div>
+
+                    <div id="organisation-empty" class="d-none text-center py-4 text-muted">
+                        {{t "No organisations match your search."}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 {{/base/containers/html-container}}

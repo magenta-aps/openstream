@@ -68,8 +68,38 @@ class Command(BaseCommand):
                     f"Realm at index {i} is missing required 'uri' field."
                 )
 
+            if realm_config.get("context_handler_realm"):
+                self._setup_context_handler_realm(uri, realm_config)
+                continue
+
+            if uri == settings.KEYCLOAK_CONTEXT_HANDLER_REALM:
+                raise CommandError(
+                    f"'{uri}' is the Context Handler realm and cannot be an"
+                    " organisation. Mark its entry with"
+                    ' "context_handler_realm": true instead.'
+                )
+
             name = realm_config.get("name", uri)
+            org_fields = self._build_organisation_fields(uri, realm_config)
             users = self._build_user_list(uri, realm_config)
+
+            # A Context Handler managed organisation has no realm of its own:
+            # its users sign in through the shared Context Handler realm and get
+            # their roles from the privilege list. There is nothing to create in
+            # Keycloak and no one to seed.
+            if org_fields.get("context_handler_managed"):
+                if users:
+                    raise CommandError(
+                        f"Realm '{uri}' is Context Handler managed, so it cannot"
+                        " seed 'users': they sign in through"
+                        f" '{settings.KEYCLOAK_CONTEXT_HANDLER_REALM}'."
+                    )
+                self.stdout.write(
+                    f"Setting up Context Handler managed organisation '{uri}'..."
+                )
+                with transaction.atomic():
+                    self._setup_organisation(uri, name, realm_config, org_fields)
+                continue
 
             # Only realms that say so get Keycloak's password-recovery flow. Left
             # unset the realm keeps whatever it has, so adding an SSO customer here
@@ -120,16 +150,88 @@ class Command(BaseCommand):
             kc_subs = self._fetch_keycloak_subs(uri, users)
 
             with transaction.atomic():
-                org = self._setup_organisation(uri, name, realm_config)
+                org = self._setup_organisation(uri, name, realm_config, org_fields)
                 self._setup_memberships(org, users, kc_subs)
 
-    def _setup_organisation(self, uri, name, realm_config):
-        org, created = Organisation.objects.get_or_create(
-            uri_name=uri, defaults={"name": name}
+    def _setup_context_handler_realm(self, uri, realm_config):
+        """Create the realm shared by every Context Handler managed organisation.
+
+        Only the realm and OpenStream's client: it belongs to no organisation,
+        and its users come from Context Handler, so there are none to seed.
+        """
+        if uri != settings.KEYCLOAK_CONTEXT_HANDLER_REALM:
+            raise CommandError(
+                f"Realm '{uri}' is marked as the Context Handler realm, but the"
+                f" Context Handler realm is"
+                f" '{settings.KEYCLOAK_CONTEXT_HANDLER_REALM}'."
+            )
+
+        unexpected = sorted(set(realm_config) - {"uri", "context_handler_realm"})
+        if unexpected:
+            raise CommandError(
+                f"The Context Handler realm '{uri}' takes no organisation"
+                f" settings, but has: {', '.join(unexpected)}."
+            )
+
+        self.stdout.write(f"Setting up Context Handler realm '{uri}'...")
+        call_command(
+            "create_keycloak_realm",
+            uri,
+            stdout=self.stdout,
+            stderr=self.stderr,
         )
-        if not created and org.name != name:
-            org.name = name
-            org.save()
+
+    def _build_organisation_fields(self, uri, realm_config):
+        """The Organisation fields this entry sets, validated.
+
+        A field left out of the entry is left out here too, so it keeps whatever
+        the organisation already has rather than being reset on every start.
+        """
+        fields = {}
+
+        if "organisation_number" in realm_config:
+            number = realm_config["organisation_number"]
+            if not isinstance(number, str) or not number.strip():
+                raise CommandError(
+                    f"Realm '{uri}': 'organisation_number' must be a non-empty"
+                    f" string, got {number!r}."
+                )
+            fields["organisation_number"] = number.strip()
+
+        if "context_handler_managed" in realm_config:
+            managed = realm_config["context_handler_managed"]
+            if not isinstance(managed, bool):
+                raise CommandError(
+                    f"Realm '{uri}': 'context_handler_managed' must be true or"
+                    f" false, got {managed!r}."
+                )
+            fields["context_handler_managed"] = managed
+
+            # Mirrors the context_handler_org_has_organisation_number check
+            # constraint, so a bad entry fails with a readable message instead
+            # of an IntegrityError.
+            if managed and "organisation_number" not in fields:
+                raise CommandError(
+                    f"Realm '{uri}' is Context Handler managed, so it needs an"
+                    " 'organisation_number'."
+                )
+
+        return fields
+
+    def _setup_organisation(self, uri, name, realm_config, org_fields):
+        desired = {"name": name, **org_fields}
+        try:
+            org, created = Organisation.objects.get_or_create(
+                uri_name=uri, defaults=desired
+            )
+            changed = [f for f, v in desired.items() if getattr(org, f) != v]
+            if changed:
+                for field in changed:
+                    setattr(org, field, desired[field])
+                org.save(update_fields=changed)
+        except IntegrityError as e:
+            # Most likely an organisation_number another organisation holds.
+            raise CommandError(f"Organisation '{uri}' could not be saved: {e}")
         logger.info(
             "Organisation '%s' %s", uri, "created" if created else "already exists"
         )

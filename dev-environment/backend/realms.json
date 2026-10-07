@@ -2,6 +2,7 @@
   {
     "uri": "magenta",
     "name": "Magenta",
+    "organisation_number": "25052943",
     "reset_password": true,
     "suborganisations": [
       {
@@ -85,6 +86,8 @@
   {
     "uri": "ltk",
     "name": "Lyngby-Taarbæk Kommune",
+    "organisation_number": "19435075",
+    "context_handler_managed": false,
     "reset_password": true,
     "suborganisations": [
       {
@@ -615,5 +618,9 @@
         ]
       }
     ]
+  },
+  {
+    "uri": "fk-adgangsstyring",
+    "context_handler_realm": true
   }
 ]

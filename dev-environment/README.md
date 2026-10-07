@@ -19,7 +19,12 @@ dev-environment/
 
 - **openstream.env**: Contains Django and database configuration
 - **keycloak.env**: Contains Keycloak authentication server configuration
-- **realms.json**: Keycloak realms, clients and users seeded on startup (see `REALM_CONFIG_FILE`)
+- **realms.json**: Keycloak realms, clients and users seeded on startup (see `REALM_CONFIG_FILE`). Besides the realm, users and suborg/branch structure, an entry can set:
+  - `organisation_number`: the organisation's CVR.
+  - `context_handler_managed`: `true` makes the organisation sign in through FK Adgangsstyring. It then needs an `organisation_number`, gets no realm of its own and cannot seed `users`.
+  - `context_handler_realm`: `true` on the `fk-adgangsstyring` entry, which creates the realm shared by every Context Handler managed organisation and belongs to no organisation.
+
+  Leaving a field out keeps the organisation's current value. See `DESIGN.md` at the repo root for the sign-in design.
 - **initdb.sh**: PostgreSQL initialization script
 
 ## Frontend Environment (frontend/)
