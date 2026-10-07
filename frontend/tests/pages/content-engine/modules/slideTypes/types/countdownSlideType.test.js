@@ -441,6 +441,21 @@ describe("the preview", () => {
   });
 });
 
+describe("a saved zone this browser does not know", () => {
+  it("still opens, with the zone kept in the list", () => {
+    openForm({ target: FUTURE, timezone: "Not/A_Zone" });
+
+    expect($("countdown-timezone").value).toBe("Not/A_Zone");
+  });
+
+  it("keeps the preview running instead of throwing every second", () => {
+    openForm({ target: FUTURE, timezone: "Not/A_Zone" });
+
+    expect(() => vi.advanceTimersByTime(3000)).not.toThrow();
+    expect(readPreview()).toBe("Choose a date and time");
+  });
+});
+
 describe("validateSlide", () => {
   beforeEach(() => {
     vi.spyOn(window, "alert").mockImplementation(() => {});
@@ -460,6 +475,25 @@ describe("validateSlide", () => {
 
   it("refuses a countdown with no target", () => {
     openForm({ message: "Done" });
+
+    expect(CountdownSlideType.validateSlide()).toBe(false);
+    expect(window.alert).toHaveBeenCalledWith(
+      "Please choose when the countdown should be finished.",
+    );
+  });
+
+  it("blames the zone, not the date, when only the zone is unusable", () => {
+    // A countdown saved with a zone this browser has since dropped.
+    openForm({ target: FUTURE, timezone: "Not/A_Zone", message: "Done" });
+
+    expect(CountdownSlideType.validateSlide()).toBe(false);
+    expect(window.alert).toHaveBeenCalledWith(
+      "This browser does not support the chosen timezone. Please choose another.",
+    );
+  });
+
+  it("asks for a date, not a zone, when the date is missing too", () => {
+    openForm({ timezone: "Not/A_Zone", message: "Done" });
 
     expect(CountdownSlideType.validateSlide()).toBe(false);
     expect(window.alert).toHaveBeenCalledWith(
@@ -559,6 +593,17 @@ describe("generateSlide", () => {
     });
 
     expect(paramsOf(url).get("target")).toBe("2026-13-45T99:99");
+  });
+
+  it("falls back to each screen's own clock for a zone it does not know", () => {
+    // The screen counts to 00:00 on its own clock rather than not rendering.
+    const url = CountdownSlideType.generateSlide({
+      target: FUTURE,
+      timezone: "Not/A_Zone",
+      message: "Done",
+    });
+
+    expect(paramsOf(url).get("target")).toBe(FUTURE);
   });
 
   it("sends an empty target for a countdown never given one", () => {

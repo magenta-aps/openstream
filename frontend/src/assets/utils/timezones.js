@@ -179,7 +179,8 @@ export function zonedTimeToUTC(year, month, day, hour, minute, tz) {
  * own zone, which is what a bare `new Date(value)` would do.
  * @param {string} value
  * @param {string} [tz]
- * @returns {Date | null} null when the value is not a parseable wall clock.
+ * @returns {Date | null} null when the value is not a parseable wall clock,
+ *   or when `tz` is a zone this browser does not know.
  */
 export function wallClockToInstant(value, tz) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value ?? "");
@@ -202,7 +203,15 @@ export function wallClockToInstant(value, tz) {
     return null;
   }
 
-  const instant = zonedTimeToUTC(year, month, day, hour, minute, tz);
+  let instant;
+  try {
+    instant = zonedTimeToUTC(year, month, day, hour, minute, tz);
+  } catch (error) {
+    // Intl throws a RangeError for a zone it does not know. The pickers only
+    // offer zones Intl lists, but a saved value can outlive a browser's list.
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
   return Number.isNaN(instant.getTime()) ? null : instant;
 }
 
