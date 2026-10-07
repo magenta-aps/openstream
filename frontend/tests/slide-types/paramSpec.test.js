@@ -14,6 +14,7 @@ import { DrStreamsSlideType } from "../../src/assets/pages/content-engine/module
 import { DreambrokerSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dreambrokerSlideType.js";
 import { CalendarEventsSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/calendarEventsSlideType.js";
 import { DateSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/dateSlideType.js";
+import { CountdownSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/countdownSlideType.js";
 import { WinkasSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/winkasSlideType.js";
 import { KmdForeningsportalenSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/kmdForeningsportalenSlideType.js";
 import { DDFOpeningHoursSlideType } from "../../src/assets/pages/content-engine/modules/slideTypes/types/ddfOpeningHoursSlideType.js";
@@ -312,6 +313,41 @@ describe("every slide type round-trips its config", () => {
     });
     expect("day" in decoded).toBe(false);
     expect("month" in decoded).toBe(false);
+  });
+
+  it("countdown, keeping a bare wall clock for each screen's own time", async () => {
+    const url = CountdownSlideType.generateSlide({
+      target: "2027-01-01T00:00",
+      timezone: "",
+      message: "Happy New Year!",
+      color: "#ff0000",
+      lang: "da",
+    });
+
+    await expect(decodeFrom(url, specs.countdownSpec)).resolves.toEqual({
+      target: "2027-01-01T00:00",
+      timezone: "",
+      message: "Happy New Year!",
+      color: "#ff0000",
+      lang: "da",
+    });
+  });
+
+  it("countdown, resolving a pinned timezone to one instant", async () => {
+    const url = CountdownSlideType.generateSlide({
+      target: "2027-01-01T00:00",
+      timezone: "America/New_York",
+      message: "Live now",
+    });
+
+    const decoded = await decodeFrom(url, specs.countdownSpec);
+
+    // Midnight in New York is 05:00 UTC in January, wherever this test runs.
+    expect(new Date(decoded.target).toISOString()).toBe(
+      "2027-01-01T05:00:00.000Z",
+    );
+    expect(decoded).toMatchObject({ message: "Live now", color: "white" });
+    expect("lang" in decoded).toBe(false);
   });
 
   // The remaining declared specs (winkas, kmd, the two DDF ones) are covered
