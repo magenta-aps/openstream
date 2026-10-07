@@ -14,10 +14,12 @@ from osauth.utils import (
     configure_keycloak_session,
     create_local_user,
     identity_realm,
+    keycloak_org_roles,
     match_local_user,
     mirror_keycloak_identity,
     offers_account_console,
     organisation_for_realm,
+    parse_context_handler_privileges,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
     sync_keycloak_realm_roles_org_memberships,
@@ -75,6 +77,17 @@ class SignInViewAPIView(APIView):
         if not org_realm:
             raise exceptions.APIException("Missing org_realm")
 
+        # Old /<org>/sign-in links of a Context Handler organisation go to
+        # FK Adgangsstyring, the only sign-in it accepts.
+        if Organisation.objects.filter(
+            uri_name=org_realm, context_handler_managed=True
+        ).exists():
+            return _keycloak_sign_in_redirect(
+                request,
+                settings.KEYCLOAK_CONTEXT_HANDLER_REALM,
+                "/auth/code/context-handler/",
+            )
+
         return _keycloak_sign_in_redirect(
             request, org_realm, f"/auth/code/?{urlencode({'org': org_realm})}"
         )
@@ -123,20 +136,69 @@ class ContextHandlerSignInAPIView(APIView):
 
 
 class ContextHandlerAuthCodeAPIView(APIView):
-    """Callback for the FK Adgangsstyring sign-in. Not implemented yet.
+    """Callback for the FK Adgangsstyring sign-in.
 
-    Mapping a Context Handler payload to organisations and memberships is still
-    to be built (DESIGN.md, "Roles from the privilege list"), so the code is
-    never exchanged. The browser goes back to the landing page, which explains
-    that this sign-in is not available yet.
+    Each PrivilegeGroup's `Scope` CVR picks a Context Handler managed
+    organisation, which gets the `org_admin`/`org_user` roles of that group the
+    same way the per-organisation sign-in grants them: added, never removed.
+    Constraints and the forced role sync are still to be built (DESIGN.md,
+    "Roles from the privilege list" and "Role sync").
     """
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request: Request):
-        params = urlencode({"sign_in_error": "context_handler_unavailable"})
-        return redirect(f"{settings.FRONTEND_HOST}/?{params}")
+        code = request.GET.get("code")
+        if not code:
+            raise exceptions.APIException("Missing SSO authorization code")
+
+        kc_client = KeycloakClient(
+            host=settings.KEYCLOAK_INTERNAL_HOST,
+            port=settings.KEYCLOAK_PORT,
+            realm=settings.KEYCLOAK_CONTEXT_HANDLER_REALM,
+            client_id=settings.KEYCLOAK_CLIENT_ID,
+            scheme=settings.KEYCLOAK_SCHEME,
+        )
+        try:
+            keycloak_token = kc_client.token_from_code(
+                code,
+                redirect_uri=request.build_absolute_uri("/auth/code/context-handler/"),
+            )
+        except KeycloakError as e:
+            handle_keycloak_error(e)
+        keycloak_user_info = kc_client.user_info(keycloak_token.access_token)
+
+        roles_by_cvr = (
+            parse_context_handler_privileges(keycloak_user_info.sso_privilege_list)
+            if keycloak_user_info.sso_privilege_list
+            else {}
+        )
+        valid_roles = set(keycloak_org_roles())
+        organisations = [
+            org
+            for org in Organisation.objects.filter(
+                context_handler_managed=True,
+                organisation_number__in=roles_by_cvr,
+            ).order_by("name")
+            if roles_by_cvr[org.organisation_number] & valid_roles
+        ]
+        if not organisations:
+            params = urlencode({"sign_in_error": "context_handler_no_access"})
+            return redirect(f"{settings.FRONTEND_HOST}/?{params}")
+
+        django_user = match_local_user(keycloak_user_info, organisations[0])
+        if not django_user:
+            django_user = create_local_user(keycloak_user_info, organisations[0])
+        else:
+            mirror_keycloak_identity(django_user, keycloak_user_info)
+
+        for org in organisations:
+            sync_keycloak_realm_roles_org_memberships(
+                org, django_user, list(roles_by_cvr[org.organisation_number])
+            )
+
+        return _signed_in_redirect(django_user, keycloak_token, organisations[0])
 
 
 def _return_url_helper(request: Request, org: Organisation) -> str:
@@ -278,6 +340,12 @@ class AccountConsoleAPIView(APIView):
 class AuthCodeAPIView(APIView):
     def get(self, request: Request):
         org = _get_org_helper(request)
+        # A Context Handler organisation accepts only Context Handler sign-ins
+        # (DESIGN.md, "Trust model"), never one from a realm named after it.
+        if org.context_handler_managed:
+            raise exceptions.PermissionDenied(
+                "This organisation signs in through FK Adgangsstyring"
+            )
         code = request.GET.get("code")
         if not code:
             raise exceptions.APIException("Missing SSO authorization code")
@@ -384,22 +452,26 @@ class AuthCodeAPIView(APIView):
                 current_user_roles,  # <--- CRITICAL FIX: Pass what the user HAS
             )
 
-        # Store the keycloak session in the DB and redirect the client
-        redirect_params = configure_keycloak_session(django_user, keycloak_token)
-        redirect_url = f"{settings.FRONTEND_HOST}/{org.uri_name}/sign-in-callback?{urlencode(redirect_params)}"
-        response = redirect(redirect_url)
-        try:
-            language = django_user.userextended.language_preference
-        except AttributeError:
-            language = "en"
-        response.set_cookie(
-            "django_language",
-            language,
-            max_age=365 * 24 * 60 * 60,
-            path="/",
-            samesite="Lax",
-        )
-        return response
+        return _signed_in_redirect(django_user, keycloak_token, org)
+
+
+def _signed_in_redirect(django_user, keycloak_token, org: Organisation):
+    """Store the Keycloak session and send the browser on into `org`."""
+    redirect_params = configure_keycloak_session(django_user, keycloak_token)
+    redirect_url = f"{settings.FRONTEND_HOST}/{org.uri_name}/sign-in-callback?{urlencode(redirect_params)}"
+    response = redirect(redirect_url)
+    try:
+        language = django_user.userextended.language_preference
+    except AttributeError:
+        language = "en"
+    response.set_cookie(
+        "django_language",
+        language,
+        max_age=365 * 24 * 60 * 60,
+        path="/",
+        samesite="Lax",
+    )
+    return response
 
 
 class SignOutAPIView(APIView):
@@ -451,11 +523,16 @@ class SignOutAPIView(APIView):
         # is: signing in again means signing in where the identity is. For the
         # switched-into case that is not the organisation just left — its sign-in
         # page would refuse the account, because the realm has never heard of it.
+        # The Context Handler realm is no organisation, so its users go to the
+        # landing page instead.
+        if realm == settings.KEYCLOAK_CONTEXT_HANDLER_REALM:
+            post_logout_url = f"{settings.FRONTEND_HOST}/"
+        else:
+            post_logout_url = f"{settings.FRONTEND_HOST}/{realm}/sign-in"
         serializer = SignOutResponseSerializer(
             instance={
                 "redirect_url": kc_client.url_signout(
-                    db_keycloak_session.id_token,
-                    f"{settings.FRONTEND_HOST}/{kc_client.realm}/sign-in",
+                    db_keycloak_session.id_token, post_logout_url
                 ),
             },
             context={"request": request},

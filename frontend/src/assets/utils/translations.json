@@ -8345,11 +8345,11 @@
     "de": "Anmeldeoptionen",
     "no": "Innloggingsalternativer"
   },
-  "Sign-in with FK Adgangsstyring is not available yet.": {
-    "da": "Login med FK Adgangsstyring er ikke tilgængeligt endnu.",
-    "sv": "Inloggning med FK Adgangsstyring är inte tillgänglig ännu.",
-    "de": "Die Anmeldung über FK Adgangsstyring ist noch nicht verfügbar.",
-    "no": "Innlogging med FK Adgangsstyring er ikke tilgjengelig ennå."
+  "Your FK Adgangsstyring login gives no access to OpenStream. Ask your municipality to assign you a role.": {
+    "da": "Dit login via FK Adgangsstyring giver ikke adgang til OpenStream. Bed din kommune om at tildele dig en rolle.",
+    "sv": "Din inloggning via FK Adgangsstyring ger ingen åtkomst till OpenStream. Be din kommun att tilldela dig en roll.",
+    "de": "Ihre Anmeldung über FK Adgangsstyring gewährt keinen Zugang zu OpenStream. Bitten Sie Ihre Kommune, Ihnen eine Rolle zuzuweisen.",
+    "no": "Innloggingen din via FK Adgangsstyring gir ikke tilgang til OpenStream. Be kommunen din om å tildele deg en rolle."
   },
   "The list of organisations could not be loaded. Please try again.": {
     "da": "Listen over organisationer kunne ikke indlæses. Prøv igen.",
