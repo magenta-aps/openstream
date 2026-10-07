@@ -104,13 +104,10 @@ describe("wallClockToInstant", () => {
     ).toBe("2026-03-29T01:30:00.000Z");
   });
 
-  it("throws for a zone the browser does not know", () => {
-    // Pinned as-is: Intl throws a RangeError on an unknown zone and nothing
-    // here catches it. The form only offers zones Intl lists, so a saved
-    // countdown reaches this only with a zone a later browser dropped.
-    expect(() =>
-      wallClockToInstant("2027-01-01T00:00", "Not/A_Zone"),
-    ).toThrow();
+  it("returns null for a zone the browser does not know", () => {
+    // The pickers only offer zones Intl lists, but a saved value can outlive a
+    // browser's list. Callers get "no instant" rather than an exception.
+    expect(wallClockToInstant("2027-01-01T00:00", "Not/A_Zone")).toBeNull();
   });
 });
 

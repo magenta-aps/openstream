@@ -8434,5 +8434,11 @@
     "sv": "Språket för etiketterna dagar, timmar, minuter och sekunder på skärmen.",
     "de": "Die Sprache der Beschriftungen für Tage, Stunden, Minuten und Sekunden auf dem Bildschirm.",
     "no": "Språket for etikettene dager, timer, minutter og sekunder på skjermen."
+  },
+  "This browser does not support the chosen timezone. Please choose another.": {
+    "da": "Denne browser understøtter ikke den valgte tidszone. Vælg venligst en anden.",
+    "sv": "Den här webbläsaren stöder inte den valda tidszonen. Välj en annan.",
+    "de": "Dieser Browser unterstützt die gewählte Zeitzone nicht. Bitte wählen Sie eine andere.",
+    "no": "Denne nettleseren støtter ikke den valgte tidssonen. Velg en annen."
   }
 }

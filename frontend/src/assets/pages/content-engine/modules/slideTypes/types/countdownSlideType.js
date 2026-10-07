@@ -440,6 +440,10 @@ export const CountdownSlideType = {
     if (!config.target) return "";
     if (!config.timezone) return config.target;
 
+    // Unresolvable means a target the form would not accept, or a saved zone
+    // the rendering browser does not know. Sending the wall clock as typed
+    // makes the screen count to that time on its own clock — off by the zone
+    // difference at worst, which beats a slide that does not render.
     const instant = wallClockToInstant(config.target, config.timezone);
     return instant ? instant.toISOString() : config.target;
   },
@@ -465,7 +469,18 @@ export const CountdownSlideType = {
     const data = this.extractFormData();
 
     if (!resolveTargetInstant(data)) {
-      alert(gettext("Please choose when the countdown should be finished."));
+      // A valid date and time that only fails in its zone is the zone's fault,
+      // and the user should be told so rather than to pick a date again.
+      const zoneIsTheProblem =
+        data.timezone && wallClockToInstant(data.target) !== null;
+
+      alert(
+        zoneIsTheProblem
+          ? gettext(
+              "This browser does not support the chosen timezone. Please choose another.",
+            )
+          : gettext("Please choose when the countdown should be finished."),
+      );
       return false;
     }
 
