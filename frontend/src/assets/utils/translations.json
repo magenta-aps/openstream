@@ -959,6 +959,12 @@
     "de": "Niederlassung",
     "no": "Avdeling"
   },
+  "ID": {
+    "da": "ID",
+    "sv": "ID",
+    "de": "ID",
+    "no": "ID"
+  },
   "No branches found.": {
     "da": "Ingen afdelinger fundet.",
     "sv": "Inga avdelningar hittades.",
@@ -1384,6 +1390,12 @@
     "sv": "Klart",
     "de": "Erfolgreich",
     "no": "Vellykket"
+  },
+  "Failed to copy ID.": {
+    "da": "Kunne ikke kopiere ID.",
+    "sv": "Det gick inte att kopiera ID.",
+    "de": "ID konnte nicht kopiert werden.",
+    "no": "Kunne ikke kopiere ID."
   },
   "Failed to copy URL.": {
     "da": "Kunne ikke kopiere URL.",
