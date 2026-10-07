@@ -1,7 +1,7 @@
 import base64
 import logging
 from http import HTTPStatus
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Set
 from uuid import UUID
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -419,6 +419,29 @@ def parse_kc_sso_privilege_list(privilege_list: str):
         privilege_dict[role].append(value)
 
     return {k: ",".join(v) for k, v in privilege_dict.items()}
+
+
+CVR_SCOPE_PREFIX = "urn:dk:gov:saml:cvrNumberIdentifier:"
+
+
+def parse_context_handler_privileges(privilege_list: str) -> Dict[str, Set[str]]:
+    """Roles per CVR, read from each PrivilegeGroup's `Scope`.
+
+    Unlike `parse_kc_sso_privilege_list`, groups are never merged across
+    Scopes. Constraints are not read yet (DESIGN.md, "Roles from the
+    privilege list").
+    """
+    root = ET.fromstring(base64.b64decode(privilege_list))
+    roles = defaultdict(set)
+    for group in root.findall(".//{*}PrivilegeGroup"):
+        scope = group.get("Scope", "")
+        if not scope.startswith(CVR_SCOPE_PREFIX):
+            continue
+        for privilege in group.findall("{*}Privilege"):
+            roles[scope.removeprefix(CVR_SCOPE_PREFIX)].add(
+                privilege.text.strip().split("/")[-2]
+            )
+    return dict(roles)
 
 
 def configure_keycloak_session(django_user: User, keycloak_token: TokenResponse):

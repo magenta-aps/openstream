@@ -34,8 +34,8 @@ function rememberOrganisation(uriName) {
 }
 
 const SIGN_IN_ERRORS = {
-  context_handler_unavailable: gettext(
-    "Sign-in with FK Adgangsstyring is not available yet.",
+  context_handler_no_access: gettext(
+    "Your FK Adgangsstyring login gives no access to OpenStream. Ask your municipality to assign you a role.",
   ),
 };
 

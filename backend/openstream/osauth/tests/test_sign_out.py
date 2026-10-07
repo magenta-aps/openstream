@@ -3,7 +3,7 @@ from urllib.parse import parse_qs, urlparse
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -130,4 +130,28 @@ class SignOutRealmTests(TestCase):
         self.assertIn(
             f"/realms/{self.other_org.uri_name}/protocol/openid-connect/logout",
             redirect_url,
+        )
+
+
+@override_settings(KEYCLOAK_CONTEXT_HANDLER_REALM="fk-adgangsstyring")
+class ContextHandlerSignOutTests(TestCase):
+    def test_sends_the_browser_on_to_the_landing_page(self):
+        org = Organisation.objects.create(name="Test Kommune")
+        user = User.objects.create_user(username="ch_user")
+        KeycloakSession.objects.create(
+            user=user,
+            access_token="access",
+            refresh_token="refresh",
+            id_token=id_token_from("fk-adgangsstyring"),
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        response = client.get(reverse("osauth_signout_api"), {"org": org.uri_name})
+
+        redirect_url = response.data["redirect_url"]
+        self.assertIn("/realms/fk-adgangsstyring/", redirect_url)
+        self.assertEqual(
+            parse_qs(urlparse(redirect_url).query)["post_logout_redirect_uri"],
+            [f"{settings.FRONTEND_HOST}/"],
         )

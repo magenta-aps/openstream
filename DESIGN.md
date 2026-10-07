@@ -289,14 +289,20 @@ Done, on branch `context_handler_org_identity`:
 - `SubOrganisation.uuid` and `Branch.uuid`, with existing rows given UUIDs
   (0084–0086). They are shown with copy buttons on the select-sub-org page.
 - `last_login` recorded on every Keycloak sign-in.
+- A first CH callback: each `Scope` CVR picks a CH-managed organisation, and
+  `org_admin`/`org_user` are added the way the realm-role sync adds them. No
+  constraints and no forced sync yet.
+- CH organisations accept only CH sign-ins: the per-organisation callback
+  refuses them, and their old `/<org>/sign-in` links go to FK Adgangsstyring.
+- CH users are sent to the root page after sign-out.
 
 To do:
 - The `KEYCLOAK_CONTEXT_HANDLER_REALM` setting and the reserved `uri_name`
   values.
 - The root sign-in page (FK Adgangsstyring / Direct Login with the
   organisation list), the CH callback route and the post-login redirect.
-- Sign-out redirect to the root page, and a quiet account-console warning for
-  the CH realm.
+- Sign-out redirect to the root page for Direct Login users too, and a quiet
+  account-console warning for the CH realm.
 - `OrganisationMembership.source` and the uniqueness change.
 - The new privilege parser, the forced role sync and read-only CH memberships.
 - A shorter access-token lifetime.
