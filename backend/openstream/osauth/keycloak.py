@@ -72,7 +72,7 @@ class KeycloakError(Exception):
 class UserInfo(BaseModel):
     sub: UUID
     preferred_username: str
-    email: str
+    email: str = ""
     email_verified: bool
 
     name: Optional[str] = None
