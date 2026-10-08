@@ -395,14 +395,14 @@ function renderMediaGrid(mediaFiles) {
     } else {
       previewHTML = `
         <div class="preview-container checkerboard-bg">
-          <img src="${file.file_url}" alt="${file.title}">
+          <img src="${file.file_url}" alt="${escapeHTML(file.title)}">
         </div>`;
     }
 
     // Create the info section
     const infoHTML = `
       <div class="media-info d-flex flex-column mt-2">
-        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}</p>
+        <p class="media-title m-0 text-truncate" title="${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}">${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}</p>
         ${
           isSuborgScope
             ? `<small class="text-muted d-block text-truncate" title="${branchLabelForMedia(file.branch)}">${branchLabelForMedia(file.branch)}</small>`
@@ -555,7 +555,7 @@ function openModal(mediaModal, categories) {
   categories.forEach((category) => {
     select.insertAdjacentHTML(
       "beforeend",
-      `<option value="${category.id}">${category.name}</option>`,
+      `<option value="${category.id}">${escapeHTML(category.name)}</option>`,
     );
   });
 
@@ -753,7 +753,7 @@ function renderFilter(values, targetSelector, data = null) {
 
       const el = document.createElement("p");
       el.classList = "m-0";
-      el.innerHTML = `<span class="material-symbols-outlined fs-6">add</span> ${name}`;
+      el.innerHTML = `<span class="material-symbols-outlined fs-6">add</span> ${escapeHTML(name)}`;
       wrapper.appendChild(el);
     });
 
