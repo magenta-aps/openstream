@@ -9,6 +9,7 @@ import {
   createCheckboxDropdown,
   createPageSelector,
   debounce,
+  escapeHTML,
   getSelectedExtensions,
   promptDelete,
   showMediaInfoPopover,
@@ -94,7 +95,7 @@ export function renderMediaPreviewContent(container, media) {
       </video>`;
   } else {
     container.innerHTML = `
-      <img src="${media["file_url"]}" alt="${media["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
+      <img src="${media["file_url"]}" alt="${escapeHTML(media["title"])}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
   }
 }
 
@@ -379,7 +380,7 @@ function buildMediaPreviewHTML(file) {
             </video>`;
   }
   return `
-            <img src="${file.file_url}" alt="${file.title}">`;
+            <img src="${file.file_url}" alt="${escapeHTML(file.title)}">`;
 }
 
 /**
@@ -1113,7 +1114,7 @@ function uploadEditMediaClicked(mediaModal) {
   for (const category of categories) {
     categoryEl.insertAdjacentHTML(
       "beforeend",
-      `<option value="${category.id}">${category.name}</option>`,
+      `<option value="${category.id}">${escapeHTML(category.name)}</option>`,
     );
   }
 
@@ -1410,7 +1411,7 @@ function displaySelectedFiles(uploadModal) {
     const fileItem = document.createElement("div");
     fileItem.className = "file-item";
     fileItem.innerHTML = `
-      <span class="file-name">${file.name}</span>
+      <span class="file-name">${escapeHTML(file.name)}</span>
       <button type="button" class="btn btn-sm btn-danger remove-file" data-index="${index}" title="${gettext("Remove file")}">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -1906,7 +1907,7 @@ function syncFileTitleAndInputUpload(uploadModal) {
     const lastDotIndex = fileName.lastIndexOf(".");
     if (lastDotIndex !== -1) {
       submitMediaFormElements.title.value = fileName.substring(0, lastDotIndex);
-      fileExtensionDisplay.innerHTML = fileName.substring(lastDotIndex);
+      fileExtensionDisplay.textContent = fileName.substring(lastDotIndex);
     } else {
       submitMediaFormElements.title.value = fileName;
       fileExtensionDisplay.innerHTML = "";

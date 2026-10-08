@@ -1091,7 +1091,7 @@ export function promptDelete(
   });
 
   deleteModalEl.querySelector(".modal-body").innerHTML =
-    `${gettext("Are you sure you want to delete")} <strong>${name}</strong>? ${gettext("This action cannot be undone.")}`;
+    `${gettext("Are you sure you want to delete")} <strong>${escapeHTML(name)}</strong>? ${gettext("This action cannot be undone.")}`;
   bsDeleteModal.show();
 
   function removeLocalEvent() {
@@ -1188,8 +1188,8 @@ export function addTagToDisplay(container, tag, callBack) {
       "p-1",
     );
     tagBadge.innerHTML = `
-      ${tag}
-      <button type="button" class="btn p-0" data-id="${tag}">
+      ${escapeHTML(tag)}
+      <button type="button" class="btn p-0" data-id="${escapeHTML(tag)}">
         <span class="material-symbols-outlined">close</span>
       </button>
     `;
@@ -1201,7 +1201,7 @@ export function addTagToDisplay(container, tag, callBack) {
     // Original styling for backwards compatibility
     const tagWrapper = document.createElement("div");
     tagWrapper.classList.add("alert", "alert-info", "fw-bold", "m-1");
-    tagWrapper.innerHTML = `${tag}<button type="button" data-id="${tag}" class="btn btn-sm btn-secondary mx-3 material-symbols-outlined">delete</button>`;
+    tagWrapper.innerHTML = `${escapeHTML(tag)}<button type="button" data-id="${escapeHTML(tag)}" class="btn btn-sm btn-secondary mx-3 material-symbols-outlined">delete</button>`;
     tagWrapper
       .querySelector("button")
       .addEventListener("click", () => callBack(tag));
@@ -1240,13 +1240,14 @@ function createOriginalDropdown(container, buttonText, options, checkAll) {
 </ul>`;
   const ul = wrapper.querySelector("ul");
   options.forEach((entry) => {
+    const displayText = entry.display ?? entry.name ?? entry.value ?? entry.id;
     ul.insertAdjacentHTML(
       "beforeend",
       `
         <li>
       <label class="form-check">
         <input class="form-check-input extension-checkbox" type="checkbox" ${checkAll ? "checked" : ""} value="${entry.value ?? entry.id}">
-        <span class="form-check-label">${entry.display ?? entry.name ?? entry.value ?? entry.id}</span>
+        <span class="form-check-label">${escapeHTML(displayText)}</span>
       </label>
     </li>
     `,
