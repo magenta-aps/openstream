@@ -7097,6 +7097,12 @@
     "de": "Die Endzeit muss nach der Startzeit liegen.",
     "no": "Sluttidspunktet må være etter starttidspunktet."
   },
+  "Please select an activation or deactivation date.": {
+    "da": "Vælg venligst en aktiverings- eller deaktiveringsdato.",
+    "sv": "Välj ett aktiverings- eller inaktiveringsdatum.",
+    "de": "Bitte wählen Sie ein Aktivierungs- oder Deaktivierungsdatum aus.",
+    "no": "Vennligst velg en aktiverings- eller deaktiveringsdato."
+  },
   "from": {
     "da": "fra",
     "sv": "från",
