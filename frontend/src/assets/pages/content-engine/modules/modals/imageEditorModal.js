@@ -192,9 +192,13 @@ async function fetchDocumentMeta(documentId) {
 }
 
 async function uploadEditedImage(blob) {
-  const titleBase = sanitizeTitle(currentDocumentMeta?.title);
-  const timestamp = Date.now();
-  const finalTitle = `${titleBase}-edited-${timestamp}`;
+  const suffix = `-edited-${Date.now()}`;
+  // Editing an edited image replaces its suffix instead of adding another,
+  // and the title can be at most 255 characters long.
+  const titleBase = sanitizeTitle(currentDocumentMeta?.title)
+    .replace(/-edited-\d+$/, "")
+    .slice(0, 255 - suffix.length);
+  const finalTitle = `${titleBase}${suffix}`;
   const formData = new FormData();
   formData.append("branch_id", selectedBranchID);
   formData.append("title", finalTitle);
