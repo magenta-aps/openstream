@@ -73,7 +73,7 @@ class UserInfo(BaseModel):
     sub: UUID
     preferred_username: str
     email: str = ""
-    email_verified: bool
+    email_verified: bool = False
 
     name: Optional[str] = None
     given_name: Optional[str] = None
