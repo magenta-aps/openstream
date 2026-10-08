@@ -332,6 +332,18 @@ export function initActivationModal() {
       slide.deactivationDate = null;
     } else {
       // Handle one-time activation; stored as "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"
+
+      // Validate that at least an activation date or deactivation date is provided
+      if (
+        enabledSwitch.checked &&
+        !activationDateInput.value &&
+        !deactivationDateInput.value
+      ) {
+        alert(gettext("Please select an activation or deactivation date."));
+        return;
+      }
+
+      // Validate that if a time is provided, a date must also be provided
       if (
         enabledSwitch.checked &&
         ((activationTimeInput.value && !activationDateInput.value) ||
