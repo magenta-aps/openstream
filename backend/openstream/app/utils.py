@@ -1,6 +1,7 @@
 import os
 import hashlib
 import logging
+import re
 import fitz  # PyMuPDF
 import time
 import copy
@@ -126,11 +127,25 @@ def generate_content_hash(file_obj, chunk_size=8192):
         return None
 
 
-def create_hashed_filename(filename, content_hash):
-    """Returns filename-hash.ext."""
+CONTENT_HASH_SUFFIX_RE = re.compile(r"-[0-9a-f]{12}$")
+
+
+def create_hashed_filename(filename, content_hash, max_length=None):
+    """Returns base-hash.ext, at most max_length characters long.
+
+    The hash is what keeps two different files with the same name apart in
+    storage, which overwrites on a name clash. Storage shortens names that are
+    too long by cutting from the end, which would cut the hash first, so the
+    base is shortened here instead and the hash always survives.
+    """
     if not content_hash:
         return filename
-    base, ext = os.path.splitext(filename)
+    base, ext = os.path.splitext(os.path.basename(filename))
+    # A re-hashed file (a PDF converted to PNG) replaces its old hash instead
+    # of stacking a second one.
+    base = CONTENT_HASH_SUFFIX_RE.sub("", base)
+    if max_length is not None:
+        base = base[: max(max_length - len(content_hash) - 1 - len(ext), 1)]
     return f"{base}-{content_hash}{ext}"
 
 
@@ -180,9 +195,8 @@ def convert_document_pdf(doc_id):
             # We are updating an existing record.
             # Note: The original file is still on storage.
             # We might want to delete it, but let's focus on replacing the reference.
+            # Document.save() hashes the new file's name, as for any new file.
             doc.file = png_file
-            content_hash = generate_content_hash(doc.file)
-            doc.file.name = create_hashed_filename(doc.file.name, content_hash)
             doc.file_type = Document.FileType.PNG
             doc.save()
 
