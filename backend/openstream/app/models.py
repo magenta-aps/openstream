@@ -5,7 +5,11 @@ import uuid
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.core.validators import MinLengthValidator, MinValueValidator
+from django.core.validators import (
+    MinLengthValidator,
+    MinValueValidator,
+    ProhibitNullCharactersValidator,
+)
 from django.db import models, transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -1184,8 +1188,12 @@ class Document(models.Model):
         help_text=_("Status of background processing (e.g. PDF conversion)."),
     )
 
-    title = models.CharField(max_length=255)
-    file = models.FileField(upload_to="uploads/")
+    # Postgres can't store NUL characters; reject them in full_clean() rather
+    # than failing on INSERT, after the file is already in storage.
+    title = models.CharField(
+        max_length=255, validators=[ProhibitNullCharactersValidator()]
+    )
+    file = models.FileField(upload_to="uploads/", max_length=255)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     tags = models.ManyToManyField(Tag, blank=True)
     category = models.ForeignKey(
@@ -1226,25 +1234,20 @@ class Document(models.Model):
             except Document.DoesNotExist:
                 pass  # Proceed as new object
 
-        # 3. Handle PDF Conversion (Special Case)
-        # Note: This logic replaces the original PDF with the PNG thumbnail.
+        # 3. Hash the new file's name so different files never share a name.
+        # The stored name is upload_to + this name, and must fit the column.
+        file_field = self._meta.get_field("file")
+        self.file.name = create_hashed_filename(
+            self.file.name,
+            generate_content_hash(self.file),
+            max_length=file_field.max_length - len(file_field.upload_to),
+        )
+
+        # 4. PDFs wait for background conversion to a PNG thumbnail; all
+        # other files are completed immediately.
         if detected_type == self.FileType.PDF:
-            # Just hash the PDF so it has a unique name
-            content_hash = generate_content_hash(self.file)
-            if content_hash:
-                self.file.name = create_hashed_filename(self.file.name, content_hash)
-
-            # Set status to PENDING for PDFs
             self.processing_status = self.ProcessingStatus.PENDING
-
-        # 4. Handle Video and Generic Files (Hashing only)
-        # We group MP4, WEBM, and 'Other' logic as they just need hashing
         else:
-            content_hash = generate_content_hash(self.file)
-            if content_hash:
-                self.file.name = create_hashed_filename(self.file.name, content_hash)
-
-            # Non-PDFs are completed immediately
             self.processing_status = self.ProcessingStatus.COMPLETED
 
         super().save(*args, **kwargs)

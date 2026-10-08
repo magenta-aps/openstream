@@ -987,9 +987,10 @@ export async function handleUploadSubmit(
     filesUploaded = files.map(async (file) => {
       const originalName = file.name;
 
-      let fileName =
-        originalName.substring(0, originalName.lastIndexOf(".")) ||
-        originalName;
+      // The title can be at most 255 characters long.
+      let fileName = (
+        originalName.substring(0, originalName.lastIndexOf(".")) || originalName
+      ).slice(0, 255);
 
       await uploadFile(formData, fileName, file, path);
     });
