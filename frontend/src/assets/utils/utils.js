@@ -426,9 +426,12 @@ export function showMediaUsageBlockedPopover(title, usage = {}) {
   headerTitle.textContent = gettext("This file can't be deleted");
   const headerSubtitle = document.createElement("p");
   headerSubtitle.className = "mb-0 text-muted small";
+  // title is user-provided: pass it via a function so "$&", "$'" etc. in the
+  // title aren't treated as replace() patterns. No HTML escaping needed since
+  // this is assigned to textContent.
   headerSubtitle.textContent = gettext(
     '"%(title)s" is still being used. Remove it from the items below first, then try deleting again.',
-  ).replace("%(title)s", title || "");
+  ).replace("%(title)s", () => title || "");
   headerText.append(headerTitle, headerSubtitle);
 
   const closeBtn = document.createElement("button");
