@@ -1,5 +1,6 @@
 from django.test import TestCase
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from app.models import User
 from osauth.keycloak import TokenResponse
@@ -50,3 +51,33 @@ class LastLoginTests(TestCase):
 
         self.user.refresh_from_db()
         self.assertGreater(self.user.last_login, stale)
+
+
+class SessionRefreshTests(TestCase):
+    """The frontend keeps an active session alive by trading in its tokens."""
+
+    def test_a_refresh_token_buys_a_fresh_pair(self):
+        user = User.objects.create(username="anna")
+        refresh = configure_keycloak_session(
+            user,
+            TokenResponse.model_validate(
+                {
+                    "token_type": "Bearer",
+                    "access_token": "access",
+                    "expires_in": 300,
+                    "refresh_token": "refresh",
+                    "refresh_expires_in": 1800,
+                    "id_token": id_token_from("ltk"),
+                    "not-before-policy": 0,
+                    "session_state": "state",
+                    "scope": "openid email profile",
+                }
+            ),
+        )["refresh"]
+
+        response = APIClient().post(
+            "/api/token/refresh/", {"refresh": str(refresh)}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(set(response.json()), {"access", "refresh"})

@@ -92,7 +92,7 @@ if (!queryParams.mode && TEMPLATE_EDITOR_PAGES.has(pageSlug)) {
     : "template_editor";
 }
 
-export const token = localStorage.getItem("accessToken");
+export let token = localStorage.getItem("accessToken");
 
 // The token is copied into a cookie as well as localStorage, because the express
 // server renders the parts of a page that depend on who is signed in — the
@@ -107,18 +107,21 @@ const readCookie = (name) =>
     .find((row) => row.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
-// Seconds until the token itself expires, so the cookie cannot outlive what it
-// carries. The payload is decoded without verifying it — this is our own token,
-// read only to size a cookie — and base64url has to be converted first.
-const secondsUntilExpiry = (token) => {
+// The token's claims, decoded without verifying them: this is our own token,
+// read only to time things by. base64url has to be converted first.
+const tokenClaims = (token) => {
   try {
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload));
-    return Math.max(0, exp - Math.floor(Date.now() / 1000));
+    return JSON.parse(atob(payload));
   } catch {
-    return 0;
+    return {};
   }
 };
+
+// Seconds until the token itself expires, so the cookie cannot outlive what it
+// carries.
+const secondsUntilExpiry = (token) =>
+  Math.max(0, (tokenClaims(token).exp ?? 0) - Math.floor(Date.now() / 1000));
 
 export function setAccessTokenCookie(token) {
   const maxAge = secondsUntilExpiry(token);
@@ -148,6 +151,7 @@ export function setAccessTokenCookie(token) {
  */
 export function forgetAccessToken() {
   localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
   document.cookie = `${ACCESS_TOKEN_COOKIE}=;path=/;max-age=0;SameSite=Lax`;
 }
 
@@ -156,6 +160,51 @@ export function forgetAccessToken() {
 // next document request can be rendered with their name and branch in it.
 if (token && !readCookie(ACCESS_TOKEN_COOKIE)) {
   setAccessTokenCookie(token);
+}
+
+// A session ends after the server's inactivity timeout (G16, 60 minutes by
+// default). While the user is active, the tokens are traded for fresh ones once
+// they are a few minutes old, so only an idle session runs out.
+const REFRESH_AFTER_SECONDS = 5 * 60;
+let refreshing = false;
+
+async function refreshSession() {
+  const refresh = localStorage.getItem("refreshToken");
+  const issuedAt = tokenClaims(localStorage.getItem("accessToken")).iat ?? 0;
+  if (
+    refreshing ||
+    !refresh ||
+    Date.now() / 1000 - issuedAt < REFRESH_AFTER_SECONDS
+  ) {
+    return;
+  }
+
+  refreshing = true;
+  try {
+    const response = await fetch(`${BASE_URL}/api/token/refresh/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh }),
+    });
+    // A failure is left alone: the current token stays valid until it expires,
+    // and the next activity tries again.
+    if (response.ok) {
+      const data = await response.json();
+      localStorage.setItem("accessToken", data.access);
+      localStorage.setItem("refreshToken", data.refresh);
+      setAccessTokenCookie(data.access);
+    }
+  } catch {
+    // Offline; the next activity tries again.
+  } finally {
+    refreshing = false;
+    // Also picks up a token another tab refreshed.
+    token = localStorage.getItem("accessToken");
+  }
+}
+
+for (const event of ["pointerdown", "keydown"]) {
+  window.addEventListener(event, refreshSession, { passive: true });
 }
 
 export const parentOrgID = window.ORG_NAME || "";

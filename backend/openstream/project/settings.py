@@ -310,9 +310,14 @@ REST_FRAMEWORK = {
     },
 }
 
+# G16: a session ends after this long without activity. The frontend trades
+# its tokens for fresh ones while the user is active, so both last this long.
+SESSION_INACTIVITY_TIMEOUT = timedelta(
+    minutes=int(os.environ.get("SESSION_INACTIVITY_TIMEOUT_MINUTES", "60"))
+)
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=99999),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "ACCESS_TOKEN_LIFETIME": SESSION_INACTIVITY_TIMEOUT,
+    "REFRESH_TOKEN_LIFETIME": SESSION_INACTIVITY_TIMEOUT,
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "ALGORITHM": "HS256",
@@ -416,6 +421,11 @@ KEYCLOAK_CLIENT_ID = os.environ.get(
 # with KOMBIT, so changing it means registering again. See DESIGN.md.
 KEYCLOAK_CONTEXT_HANDLER_REALM = os.environ.get(
     "KEYCLOAK_CONTEXT_HANDLER_REALM", "fk-adgangsstyring"
+)
+# The domain of the brugersystemroller and constraints registered with KOMBIT
+# for this environment's SP, e.g. `http://openstream.dk` in production.
+CONTEXT_HANDLER_URI_PREFIX = os.environ.get(
+    "CONTEXT_HANDLER_URI_PREFIX", "http://openstream.dk"
 )
 
 ###############################################################################

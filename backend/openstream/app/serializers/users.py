@@ -18,8 +18,17 @@ class OrganisationMembershipSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrganisationMembership
-        fields = ["id", "user", "organisation", "suborganisation", "branch", "role"]
-        read_only_fields = ["id"]
+        fields = [
+            "id",
+            "user",
+            "organisation",
+            "suborganisation",
+            "branch",
+            "role",
+            "source",
+        ]
+        # Only the Context Handler sync creates KOMBIT memberships.
+        read_only_fields = ["id", "source"]
 
 
 class UserMembershipDetailSerializer(serializers.ModelSerializer):
@@ -34,6 +43,7 @@ class UserMembershipDetailSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "role",
+            "source",
             "organisation",
             "suborganisation",
             "branch",

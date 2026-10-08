@@ -415,6 +415,27 @@ function showManageUsersModal() {
     return;
   }
   fetchOrgUsers(orgId);
+  showContextHandlerRolesWarning(orgId);
+}
+
+// Roles of FK Adgangsstyring users belong in FK Administration, so admins of a
+// Context Handler managed organisation are warned before adding any here.
+async function showContextHandlerRolesWarning(orgId) {
+  const warning = document.getElementById("contextHandlerRolesWarning");
+  warning.classList.add("d-none");
+  try {
+    const resp = await fetch(`${BASE_URL}/api/organisations/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return;
+    const organisations = await resp.json();
+    const org = organisations.find((o) =>
+      organisationMatches(o.id, o.uri_name, o.name, orgId),
+    );
+    warning.classList.toggle("d-none", !org?.context_handler_managed);
+  } catch (error) {
+    console.error("Failed to load organisation:", error);
+  }
 }
 
 async function fetchOrgUsers(orgId) {
@@ -558,13 +579,18 @@ async function fetchUserMemberships(userId) {
     const memberships = await resp.json();
     const container = document.getElementById("membershipListContainer");
     container.innerHTML = "";
+    // Only manual memberships can be removed; KOMBIT ones are managed by the
+    // municipality and come back on the next FK Adgangsstyring sign-in.
+    if (!memberships.some((m) => !isKombitMembership(m))) {
+      document.getElementById("deleteUserBtn").style.display = "none";
+    }
     const orgAdminMemberships = memberships.filter(
       (m) => m.role === "org_admin",
     );
     if (orgAdminMemberships.length > 0) {
       container.innerHTML = `<div class="fw-bold mt-2">${gettext(
         "Organisation Admin",
-      )}</div>`;
+      )}${orgAdminMemberships.some(isKombitMembership) ? kombitBadge() : ""}</div>`;
       document.getElementById("addSuborgMembershipContainer").style.display =
         "none";
       return;
@@ -586,15 +612,28 @@ async function fetchUserMemberships(userId) {
         if (m.role === "employee" && m.branch_name) {
           displayText += " - " + m.branch_name;
         }
-        row.innerHTML = `
-          <span>${displayText}</span>
-          <button class="btn btn-sm btn-warning d-flex align-items-center"><span class="material-symbols-outlined">
-cancel
-</span>&nbsp;${gettext("Remove Access")}</button>
-        `;
-        row.querySelector("button").addEventListener("click", () => {
-          removeMembership(m.id, userId);
-        });
+        const label = document.createElement("span");
+        label.textContent = displayText;
+        row.appendChild(label);
+        if (isKombitMembership(m)) {
+          label.insertAdjacentHTML("beforeend", kombitBadge());
+          row.insertAdjacentHTML(
+            "beforeend",
+            `<span class="text-muted d-flex align-items-center"><span class="material-symbols-outlined me-1">lock</span>${gettext(
+              "Managed in KOMBIT",
+            )}</span>`,
+          );
+        } else {
+          row.insertAdjacentHTML(
+            "beforeend",
+            `<button class="btn btn-sm btn-warning d-flex align-items-center"><span class="material-symbols-outlined">cancel</span>&nbsp;${gettext(
+              "Remove Access",
+            )}</button>`,
+          );
+          row.querySelector("button").addEventListener("click", () => {
+            removeMembership(m.id, userId);
+          });
+        }
         container.appendChild(row);
       });
     } else {
@@ -633,6 +672,13 @@ cancel
     console.error(gettext("Error fetching memberships:"), error);
   }
 }
+
+const isKombitMembership = (m) => m.source === "context_handler";
+
+const kombitBadge = () =>
+  `<span class="badge bg-info text-dark ms-2" title="${gettext(
+    "This role comes from FK Adgangsstyring and is managed by the municipality in KOMBIT.",
+  )}">KOMBIT</span>`;
 
 async function removeMembership(membershipId, userId) {
   try {
