@@ -3,7 +3,7 @@ from urllib.parse import urlencode, urlparse
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from app.models import Organisation
+from app.models import Organisation, User
 from rest_framework import exceptions
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -12,9 +12,9 @@ from rest_framework.views import APIView
 
 from osauth.utils import (
     configure_keycloak_session,
+    context_handler_memberships,
     create_local_user,
     identity_realm,
-    keycloak_org_roles,
     match_local_user,
     mirror_keycloak_identity,
     offers_account_console,
@@ -22,6 +22,7 @@ from osauth.utils import (
     parse_context_handler_privileges,
     parse_kc_sso_privilege_list,
     sync_keycloak_privilege_list_org_memberships,
+    sync_context_handler_memberships,
     sync_keycloak_realm_roles_org_memberships,
 )
 from osauth.models import KeycloakSession
@@ -139,10 +140,9 @@ class ContextHandlerAuthCodeAPIView(APIView):
     """Callback for the FK Adgangsstyring sign-in.
 
     Each PrivilegeGroup's `Scope` CVR picks a Context Handler managed
-    organisation, which gets the `org_admin`/`org_user` roles of that group the
-    same way the per-organisation sign-in grants them: added, never removed.
-    Constraints and the forced role sync are still to be built (DESIGN.md,
-    "Roles from the privilege list" and "Role sync").
+    organisation, and the group's role and constraints become memberships there
+    (`context_handler_memberships`), replacing whatever the user held in
+    Context Handler organisations before (`sync_context_handler_memberships`).
     """
 
     permission_classes = [AllowAny]
@@ -169,34 +169,36 @@ class ContextHandlerAuthCodeAPIView(APIView):
             handle_keycloak_error(e)
         keycloak_user_info = kc_client.user_info(keycloak_token.access_token)
 
-        roles_by_cvr = (
+        groups = (
             parse_context_handler_privileges(keycloak_user_info.sso_privilege_list)
             if keycloak_user_info.sso_privilege_list
-            else {}
+            else []
         )
-        valid_roles = set(keycloak_org_roles())
-        organisations = [
-            org
-            for org in Organisation.objects.filter(
-                context_handler_managed=True,
-                organisation_number__in=roles_by_cvr,
-            ).order_by("name")
-            if roles_by_cvr[org.organisation_number] & valid_roles
-        ]
-        if not organisations:
+        memberships_by_org = {}
+        for org in Organisation.objects.filter(
+            context_handler_managed=True,
+            organisation_number__in={group.cvr for group in groups},
+        ).order_by("name"):
+            memberships = context_handler_memberships(org, groups)
+            if memberships:
+                memberships_by_org[org] = memberships
+        if not memberships_by_org:
+            # Offboarded on the municipality's side: drop what they held.
+            django_user = User.objects.filter(
+                userextended__kc_uuid=keycloak_user_info.sub
+            ).first()
+            if django_user:
+                sync_context_handler_memberships(django_user, {})
             params = urlencode({"sign_in_error": "context_handler_no_access"})
             return redirect(f"{settings.FRONTEND_HOST}/?{params}")
+        organisations = list(memberships_by_org)
 
         django_user = match_local_user(keycloak_user_info, organisations[0])
         if not django_user:
             django_user = create_local_user(keycloak_user_info, organisations[0])
         else:
             mirror_keycloak_identity(django_user, keycloak_user_info)
-
-        for org in organisations:
-            sync_keycloak_realm_roles_org_memberships(
-                org, django_user, list(roles_by_cvr[org.organisation_number])
-            )
+        sync_context_handler_memberships(django_user, memberships_by_org)
 
         return _signed_in_redirect(django_user, keycloak_token, organisations[0])
 

@@ -67,6 +67,14 @@ def _revoke_in_keycloak(target_user, realms_to_roles):
     return None
 
 
+KOMBIT_MANAGED_ERROR = {
+    "detail": (
+        "This role comes from FK Adgangsstyring and is managed by the "
+        "municipality in KOMBIT."
+    )
+}
+
+
 class UserDetailAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -100,9 +108,12 @@ class UserDetailAPIView(APIView):
                 status=403,
             )
 
-        # Remove memberships for target_user in the appropriate organizations
+        # Remove memberships for target_user in the appropriate organizations.
+        # KOMBIT memberships stay: the municipality manages those.
         memberships_to_remove = OrganisationMembership.objects.filter(
-            user=target_user, organisation_id__in=admin_orgs
+            user=target_user,
+            organisation_id__in=admin_orgs,
+            source=OrganisationMembership.Source.MANUAL,
         )
 
         if not memberships_to_remove.exists():
@@ -368,6 +379,11 @@ class MembershipDetailAPIView(APIView):
 
     def delete(self, request, pk):
         mship = get_object_or_404(OrganisationMembership, pk=pk)
+
+        # Managed by the municipality in KOMBIT: the next Context Handler
+        # sign-in would only bring it back.
+        if mship.source == OrganisationMembership.Source.CONTEXT_HANDLER:
+            return Response(KOMBIT_MANAGED_ERROR, status=403)
         # If you want the same checks as above:
         # i.e. _can_manage_membership(acting_user, mship.org, mship.suborg, etc.)
         # For brevity, let's allow super_admin, org_admin of that org or suborg_admin of that suborg:

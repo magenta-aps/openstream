@@ -5,6 +5,25 @@
     {{/inline}}
 
     {{#*inline "body"}}
+        <div id="contextHandlerRolesWarning" class="d-none alert alert-warning border-2 border-warning mb-4"
+            role="alert">
+            <div class="d-flex align-items-center mb-2">
+                <span class="material-symbols-outlined fs-1 me-3">warning</span>
+                <h4 class="alert-heading mb-0">{{t "This organisation is managed by FK Adgangsstyring"}}</h4>
+            </div>
+            <p class="mb-2">
+                {{t "Do not add roles here for users who sign in through FK Adgangsstyring. Their roles come from your municipality: in FK Administration, assign OpenStream's system roles to your job function roles, and use constraints to limit them to specific suborganisations or branches."}}
+            </p>
+            <p class="fw-bold">
+                {{t "Roles marked KOMBIT come from FK Adgangsstyring and can only be changed in FK Administration."}}
+            </p>
+            <ul class="mb-0">
+                <li><a href="https://docs.openstream.dk/fk-adgangsstyring/system-roles" target="_blank"
+                        rel="noopener">{{t "OpenStream: system roles and constraints"}}</a></li>
+                <li><a href="https://www.kombit.dk/fk-adgangsstyring/brugersystemroller" target="_blank"
+                        rel="noopener">{{t "KOMBIT: user system roles and constraints"}}</a></li>
+            </ul>
+        </div>
         <div class="row">
             <!-- LEFT: List of users in this org -->
             <div class="col-3 border-end">

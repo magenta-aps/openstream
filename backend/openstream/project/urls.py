@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from osauth.views import (
     AccountConsoleAPIView,
@@ -151,6 +152,7 @@ urlpatterns = [
     # Auth (app.views.auth + osauth.views)
     ###############################################################################
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/branch-api-key", BranchAPIKeyView.as_view(), name="branch_api_key"),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",

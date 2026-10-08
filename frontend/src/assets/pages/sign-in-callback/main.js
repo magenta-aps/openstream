@@ -18,6 +18,7 @@ if (!username || !access_token || !refresh_token) {
   window.location.href = redirectUrl.toString();
 } else {
   localStorage.setItem("accessToken", access_token);
+  localStorage.setItem("refreshToken", refresh_token);
   localStorage.setItem("username", username);
   // The express server renders the username and the branch/suborg names, and a
   // cookie is the only part of the request it can read them from.

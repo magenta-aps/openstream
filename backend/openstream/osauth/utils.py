@@ -1,7 +1,7 @@
 import base64
 import logging
 from http import HTTPStatus
-from typing import Any, Dict, Iterator, List, Optional, Set
+from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Set
 from uuid import UUID
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -19,7 +19,14 @@ from osauth.keycloak import (
     kc_adm_client_from_settings,
     realm_from_token,
 )
-from app.models import Organisation, OrganisationMembership, User, UserExtended
+from app.models import (
+    Branch,
+    Organisation,
+    OrganisationMembership,
+    SubOrganisation,
+    User,
+    UserExtended,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -377,7 +384,10 @@ def sync_keycloak_realm_roles_org_memberships(
 
     memberships = [
         OrganisationMembership.objects.get_or_create(
-            user=user, organisation=organisation, role=role
+            user=user,
+            organisation=organisation,
+            role=role,
+            source=OrganisationMembership.Source.MANUAL,
         )
         for role in filtered_roles
     ]
@@ -424,24 +434,166 @@ def parse_kc_sso_privilege_list(privilege_list: str):
 CVR_SCOPE_PREFIX = "urn:dk:gov:saml:cvrNumberIdentifier:"
 
 
-def parse_context_handler_privileges(privilege_list: str) -> Dict[str, Set[str]]:
-    """Roles per CVR, read from each PrivilegeGroup's `Scope`.
+class PrivilegeGroup(NamedTuple):
+    cvr: str
+    roles: Set[str]
+    # Constraint name -> its comma-separated values, split.
+    constraints: Dict[str, List[str]]
 
-    Unlike `parse_kc_sso_privilege_list`, groups are never merged across
-    Scopes. Constraints are not read yet (DESIGN.md, "Roles from the
-    privilege list").
+
+def parse_context_handler_privileges(privilege_list: str) -> List[PrivilegeGroup]:
+    """The PrivilegeGroups of a Context Handler PrivilegeList, kept apart.
+
+    Groups are never merged, since each group's constraints apply only to its
+    own privileges. Groups whose `Scope` is not a CVR are skipped.
     """
     root = ET.fromstring(base64.b64decode(privilege_list))
-    roles = defaultdict(set)
+    groups = []
     for group in root.findall(".//{*}PrivilegeGroup"):
         scope = group.get("Scope", "")
         if not scope.startswith(CVR_SCOPE_PREFIX):
             continue
-        for privilege in group.findall("{*}Privilege"):
-            roles[scope.removeprefix(CVR_SCOPE_PREFIX)].add(
-                privilege.text.strip().split("/")[-2]
+        groups.append(
+            PrivilegeGroup(
+                cvr=scope.removeprefix(CVR_SCOPE_PREFIX),
+                roles={p.text.strip() for p in group.findall("{*}Privilege")},
+                constraints={
+                    c.get("Name", "").strip(): [
+                        v.strip() for v in (c.text or "").split(",") if v.strip()
+                    ]
+                    for c in group.findall("{*}Constraint")
+                },
             )
-    return dict(roles)
+        )
+    return groups
+
+
+# The constraint each role Context Handler may grant requires, or None.
+CONTEXT_HANDLER_ROLE_CONSTRAINTS = {
+    OrganisationMembership.Role.ORG_ADMIN: None,
+    OrganisationMembership.Role.ORG_USER: None,
+    OrganisationMembership.Role.SUBORG_ADMIN: "suborg_admin",
+    OrganisationMembership.Role.EMPLOYEE: "branch",
+}
+
+
+def _context_handler_uri(kind: str, name: str) -> str:
+    """The exact URI registered in FK Administration, e.g. for a role:
+    `http://test.openstream.dk/roles/usersystemrole/org_user/1`."""
+    prefix = settings.CONTEXT_HANDLER_URI_PREFIX.rstrip("/")
+    return f"{prefix}/{kind}/{name}/1"
+
+
+def _group_memberships(
+    organisation: Organisation, group: PrivilegeGroup
+) -> Optional[List[Dict[str, Any]]]:
+    """The memberships `group` grants in `organisation`, or None if invalid."""
+    roles = {
+        _context_handler_uri("roles/usersystemrole", role): role
+        for role in CONTEXT_HANDLER_ROLE_CONSTRAINTS
+    }
+    memberships = []
+    for role_uri in group.roles:
+        if role_uri not in roles:
+            return None
+        role = roles[role_uri]
+        constraint = CONTEXT_HANDLER_ROLE_CONSTRAINTS[role]
+        constraint_uri = constraint and _context_handler_uri("constraints", constraint)
+        if set(group.constraints) != ({constraint_uri} if constraint else set()):
+            return None
+        if constraint is None:
+            memberships.append({"role": role, "suborganisation": None, "branch": None})
+            continue
+
+        try:
+            uuids = {UUID(v) for v in group.constraints[constraint_uri]}
+        except ValueError:
+            return None
+        # Every UUID must belong to the Scope's organisation: KOMBIT does not
+        # stop a municipality from entering another customer's.
+        if constraint == "branch":
+            found = Branch.objects.filter(
+                uuid__in=uuids, suborganisation__organisation=organisation
+            ).select_related("suborganisation")
+            scopes = [(b.suborganisation, b) for b in found]
+        else:
+            found = SubOrganisation.objects.filter(
+                uuid__in=uuids, organisation=organisation
+            )
+            scopes = [(suborg, None) for suborg in found]
+        if not uuids or len(scopes) != len(uuids):
+            return None
+        memberships += [
+            {"role": role, "suborganisation": suborg, "branch": branch}
+            for suborg, branch in scopes
+        ]
+    return memberships
+
+
+def context_handler_memberships(
+    organisation: Organisation, groups: List[PrivilegeGroup]
+) -> List[Dict[str, Any]]:
+    """The memberships the groups scoped to `organisation`'s CVR grant there.
+
+    Roles and constraints are matched on their exact URIs. A group with any
+    other role, constraints that do not fit its role, or a UUID outside the
+    organisation is dropped with a warning (DESIGN.md, "Roles
+    from the privilege list").
+    """
+    memberships = []
+    for group in groups:
+        if group.cvr != organisation.organisation_number:
+            continue
+        group_memberships = _group_memberships(organisation, group)
+        if group_memberships is None:
+            logger.warning(
+                "Dropped Context Handler privilege group for '%s': %s",
+                organisation.uri_name,
+                group,
+            )
+        else:
+            memberships += group_memberships
+    return memberships
+
+
+def sync_context_handler_memberships(
+    user: User, memberships_by_org: Dict[Organisation, List[Dict[str, Any]]]
+) -> None:
+    """Make `user`'s Context Handler memberships exactly these.
+
+    Only rows with `source=context_handler` are touched: one the token no
+    longer grants is removed, and a missing one is created (DESIGN.md, "Role
+    sync"). Manual memberships, wherever they are, are left alone.
+    """
+    wanted = {
+        (
+            org.pk,
+            m["role"],
+            m["suborganisation"] and m["suborganisation"].pk,
+            m["branch"] and m["branch"].pk,
+        ): (org, m)
+        for org, memberships in memberships_by_org.items()
+        for m in memberships
+    }
+    with transaction.atomic():
+        for membership in user.organisation_memberships.filter(
+            source=OrganisationMembership.Source.CONTEXT_HANDLER
+        ):
+            key = (
+                membership.organisation_id,
+                membership.role,
+                membership.suborganisation_id,
+                membership.branch_id,
+            )
+            if wanted.pop(key, None) is None:
+                membership.delete()
+        for org, m in wanted.values():
+            OrganisationMembership.objects.create(
+                user=user,
+                organisation=org,
+                source=OrganisationMembership.Source.CONTEXT_HANDLER,
+                **m,
+            )
 
 
 def configure_keycloak_session(django_user: User, keycloak_token: TokenResponse):

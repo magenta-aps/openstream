@@ -243,8 +243,33 @@ class OrganisationMembership(models.Model):
     )
     role = models.CharField(max_length=20, choices=Role.choices)
 
+    class Source(models.TextChoices):
+        MANUAL = "manual", _("Manual")
+        # Synced from the Context Handler token on every CH sign-in, so it is
+        # read-only in OpenStream: the municipality manages it in KOMBIT.
+        CONTEXT_HANDLER = "context_handler", _("KOMBIT")
+
+    source = models.CharField(
+        max_length=20, choices=Source.choices, default=Source.MANUAL
+    )
+
     class Meta:
-        unique_together = ("user", "organisation", "suborganisation", "branch")
+        # Includes role and source so that a manual grant and a Context Handler
+        # grant of the same place can coexist; access is the union of both.
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "user",
+                    "organisation",
+                    "suborganisation",
+                    "branch",
+                    "role",
+                    "source",
+                ],
+                nulls_distinct=False,
+                name="unique_membership",
+            )
+        ]
 
     def clean(self):
         # Validation logic broken down into readable steps

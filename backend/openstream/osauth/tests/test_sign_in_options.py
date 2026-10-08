@@ -7,10 +7,20 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from app.models import Organisation, OrganisationMembership
+from app.models import (
+    Branch,
+    Organisation,
+    OrganisationMembership,
+    SubOrganisation,
+    User,
+)
 from osauth.keycloak import TokenResponse, UserInfo
 from osauth.management.commands.create_realms_from_config import Command
-from osauth.utils import parse_context_handler_privileges
+from osauth.utils import (
+    PrivilegeGroup,
+    context_handler_memberships,
+    parse_context_handler_privileges,
+)
 
 from .helpers import id_token_from
 
@@ -114,13 +124,26 @@ class ContextHandlerSignInTests(TestCase):
         token_from_code.assert_not_called()
 
 
-def privilege_list(*groups, prefix=""):
-    """A base64 PrivilegeList with one group per (CVR, role) pair."""
+ROLE = "http://test.openstream.dk/roles/usersystemrole/{}/1"
+CONSTRAINT = "http://test.openstream.dk/constraints/{}/1"
+
+
+def privilege_list(*groups, prefix="", version=1):
+    """A base64 PrivilegeList, one group per (CVR, role[, constraints])."""
+
+    def constraints(names):
+        return "".join(
+            f'<{prefix}Constraint Name="http://test.openstream.dk/constraints/{name}/1">'
+            f"{values}</{prefix}Constraint>"
+            for name, values in names.items()
+        )
+
     body = "".join(
         f'<{prefix}PrivilegeGroup Scope="urn:dk:gov:saml:cvrNumberIdentifier:{cvr}">'
-        f"<{prefix}Privilege>http://test.openstream.dk/roles/usersystemrole/{role}/1"
-        f"</{prefix}Privilege></{prefix}PrivilegeGroup>"
-        for cvr, role in groups
+        f"<{prefix}Privilege>http://test.openstream.dk/roles/usersystemrole/{role}/{version}"
+        f"</{prefix}Privilege>{constraints(names[0] if names else {})}"
+        f"</{prefix}PrivilegeGroup>"
+        for cvr, role, *names in groups
     )
     xml = (
         '<bpp:PrivilegeList xmlns:bpp="http://digst.dk/oiosaml/basic_privilege_profile">'
@@ -130,30 +153,134 @@ def privilege_list(*groups, prefix=""):
 
 
 class ContextHandlerPrivilegesTests(TestCase):
-    def test_roles_are_grouped_by_scope_cvr(self):
-        roles = parse_context_handler_privileges(
+    def test_groups_are_kept_apart(self):
+        groups = parse_context_handler_privileges(
             privilege_list(
-                ("25052943", "org_admin"),
                 ("25052943", "org_user"),
+                ("25052943", "employee", {"branch": "\n  a , b\n "}),
                 ("12345678", "org_user"),
             )
         )
 
         self.assertEqual(
-            roles,
-            {"25052943": {"org_admin", "org_user"}, "12345678": {"org_user"}},
+            groups,
+            [
+                PrivilegeGroup("25052943", {ROLE.format("org_user")}, {}),
+                PrivilegeGroup(
+                    "25052943",
+                    {ROLE.format("employee")},
+                    {CONSTRAINT.format("branch"): ["a", "b"]},
+                ),
+                PrivilegeGroup("12345678", {ROLE.format("org_user")}, {}),
+            ],
         )
 
     def test_namespaced_elements_are_read(self):
-        roles = parse_context_handler_privileges(
-            privilege_list(("25052943", "org_user"), prefix="bpp:")
+        groups = parse_context_handler_privileges(
+            privilege_list(("25052943", "employee", {"branch": "a"}), prefix="bpp:")
         )
 
-        self.assertEqual(roles, {"25052943": {"org_user"}})
+        self.assertEqual(
+            groups,
+            [
+                PrivilegeGroup(
+                    "25052943",
+                    {ROLE.format("employee")},
+                    {CONSTRAINT.format("branch"): ["a"]},
+                )
+            ],
+        )
+
+
+@override_settings(CONTEXT_HANDLER_URI_PREFIX="http://test.openstream.dk")
+class ContextHandlerMembershipsTests(TestCase):
+    def setUp(self):
+        self.org = Organisation.objects.create(
+            name="Test Kommune", uri_name="test-kommune", organisation_number="1"
+        )
+        self.suborg = SubOrganisation.objects.create(
+            organisation=self.org, name="Skoler"
+        )
+        self.branches = [
+            Branch.objects.create(suborganisation=self.suborg, name=name)
+            for name in ("Nord", "Syd")
+        ]
+        other = Organisation.objects.create(name="Anden", uri_name="anden")
+        self.foreign_suborg = SubOrganisation.objects.create(
+            organisation=other, name="Fremmed"
+        )
+
+    def memberships(self, *groups, **kwargs):
+        return context_handler_memberships(
+            self.org,
+            parse_context_handler_privileges(privilege_list(*groups, **kwargs)),
+        )
+
+    def test_employee_gets_one_membership_per_branch(self):
+        uuids = ",".join(str(b.uuid) for b in self.branches)
+
+        memberships = self.memberships(("1", "employee", {"branch": uuids}))
+
+        self.assertCountEqual(
+            memberships,
+            [
+                {"role": "employee", "suborganisation": self.suborg, "branch": b}
+                for b in self.branches
+            ],
+        )
+
+    def test_suborg_admin_gets_the_suborganisation(self):
+        memberships = self.memberships(
+            ("1", "suborg_admin", {"suborg_admin": str(self.suborg.uuid)})
+        )
+
+        self.assertEqual(
+            memberships,
+            [{"role": "suborg_admin", "suborganisation": self.suborg, "branch": None}],
+        )
+
+    def test_org_user_takes_no_constraint(self):
+        self.assertEqual(
+            self.memberships(("1", "org_user")),
+            [{"role": "org_user", "suborganisation": None, "branch": None}],
+        )
+
+    @override_settings(CONTEXT_HANDLER_URI_PREFIX="http://openstream.dk")
+    def test_roles_of_another_domain_are_dropped(self):
+        self.assertEqual(self.memberships(("1", "org_user")), [])
+
+    def test_roles_of_another_version_are_dropped(self):
+        self.assertEqual(self.memberships(("1", "org_user"), version=2), [])
+
+    def test_a_uuid_of_another_organisation_drops_the_group(self):
+        uuids = f"{self.suborg.uuid},{self.foreign_suborg.uuid}"
+
+        memberships = self.memberships(
+            ("1", "suborg_admin", {"suborg_admin": uuids}), ("1", "org_user")
+        )
+
+        self.assertEqual(
+            memberships,
+            [{"role": "org_user", "suborganisation": None, "branch": None}],
+        )
+
+    def test_groups_whose_constraints_do_not_fit_the_role_are_dropped(self):
+        self.assertEqual(
+            self.memberships(
+                ("1", "employee"),
+                ("1", "employee", {"suborg_admin": str(self.suborg.uuid)}),
+                ("1", "org_admin", {"branch": str(self.branches[0].uuid)}),
+                ("1", "employee", {"branch": "not-a-uuid"}),
+                ("1", "branch_admin", {"branch": str(self.branches[0].uuid)}),
+                ("2", "org_user"),
+            ),
+            [],
+        )
 
 
 @override_settings(
     KEYCLOAK_CONTEXT_HANDLER_REALM="fk-adgangsstyring",
+    CONTEXT_HANDLER_URI_PREFIX="http://test.openstream.dk",
     FRONTEND_HOST="https://openstream.example",
 )
 @patch("osauth.views.KeycloakClient.token_from_code")
@@ -167,6 +294,7 @@ class ContextHandlerCallbackTests(TestCase):
             organisation_number="25052943",
             context_handler_managed=True,
         )
+        self.sub = uuid4()
         self.token = TokenResponse.model_validate(
             {
                 "token_type": "Bearer",
@@ -183,7 +311,7 @@ class ContextHandlerCallbackTests(TestCase):
 
     def user_info(self, privileges):
         return UserInfo(
-            sub=uuid4(),
+            sub=self.sub,
             preferred_username="123464f5-f4dc-43a8-af14-9f548db65626",
             email="anna@example.com",
             email_verified=False,
@@ -209,6 +337,115 @@ class ContextHandlerCallbackTests(TestCase):
             OrganisationMembership.objects.filter(
                 organisation=self.org, role="org_admin"
             ).exists()
+        )
+
+    def test_constrained_roles_become_scoped_memberships(
+        self, user_info, token_from_code
+    ):
+        suborg = SubOrganisation.objects.create(organisation=self.org, name="Skoler")
+        branch = Branch.objects.create(suborganisation=suborg, name="Nord")
+        token_from_code.return_value = self.token
+        user_info.return_value = self.user_info(
+            privilege_list(
+                ("25052943", "employee", {"branch": str(branch.uuid)}),
+                ("25052943", "suborg_admin", {"suborg_admin": str(suborg.uuid)}),
+            )
+        )
+
+        self.client.get("/auth/code/context-handler/?code=abc")
+
+        self.assertCountEqual(
+            OrganisationMembership.objects.values_list(
+                "role", "suborganisation", "branch"
+            ),
+            [("employee", suborg.pk, branch.pk), ("suborg_admin", suborg.pk, None)],
+        )
+
+    def sign_in(self, user_info, token_from_code, *groups):
+        token_from_code.return_value = self.token
+        user_info.return_value = self.user_info(
+            privilege_list(*groups) if groups else None
+        )
+        return self.client.get("/auth/code/context-handler/?code=abc")
+
+    def roles(self):
+        return set(
+            OrganisationMembership.objects.values_list(
+                "organisation__uri_name", "role", "branch__name"
+            )
+        )
+
+    def test_a_role_no_longer_granted_is_removed(self, user_info, token_from_code):
+        suborg = SubOrganisation.objects.create(organisation=self.org, name="Skoler")
+        branch = Branch.objects.create(suborganisation=suborg, name="Nord")
+        self.sign_in(
+            user_info,
+            token_from_code,
+            ("25052943", "org_user"),
+            ("25052943", "employee", {"branch": str(branch.uuid)}),
+        )
+
+        self.sign_in(user_info, token_from_code, ("25052943", "org_user"))
+
+        self.assertEqual(self.roles(), {("test-kommune", "org_user", None)})
+
+    def test_no_grants_left_removes_every_context_handler_membership(
+        self, user_info, token_from_code
+    ):
+        self.sign_in(user_info, token_from_code, ("25052943", "org_user"))
+
+        response = self.sign_in(user_info, token_from_code)
+
+        self.assertEqual(
+            response["Location"],
+            "https://openstream.example/?sign_in_error=context_handler_no_access",
+        )
+        self.assertEqual(self.roles(), set())
+
+    def test_manual_roles_are_kept(self, user_info, token_from_code):
+        suborg = SubOrganisation.objects.create(organisation=self.org, name="Skoler")
+        branch = Branch.objects.create(suborganisation=suborg, name="Nord")
+        self.sign_in(user_info, token_from_code, ("25052943", "org_user"))
+        OrganisationMembership.objects.create(
+            user=User.objects.get(),
+            organisation=self.org,
+            suborganisation=suborg,
+            branch=branch,
+            role="branch_admin",
+        )
+
+        self.sign_in(
+            user_info,
+            token_from_code,
+            ("25052943", "employee", {"branch": str(branch.uuid)}),
+        )
+
+        self.assertEqual(
+            self.roles(),
+            {
+                ("test-kommune", "employee", "Nord"),
+                ("test-kommune", "branch_admin", "Nord"),
+            },
+        )
+        self.assertEqual(
+            set(OrganisationMembership.objects.values_list("role", "source")),
+            {("employee", "context_handler"), ("branch_admin", "manual")},
+        )
+
+    def test_memberships_in_other_organisations_are_kept(
+        self, user_info, token_from_code
+    ):
+        self.sign_in(user_info, token_from_code, ("25052943", "org_user"))
+        other = Organisation.objects.create(name="Anden", uri_name="anden")
+        OrganisationMembership.objects.create(
+            user=User.objects.get(), organisation=other, role="org_admin"
+        )
+
+        self.sign_in(user_info, token_from_code, ("25052943", "org_admin"))
+
+        self.assertEqual(
+            self.roles(),
+            {("test-kommune", "org_admin", None), ("anden", "org_admin", None)},
         )
 
     def test_a_cvr_of_an_organisation_not_managed_by_context_handler_gives_no_access(

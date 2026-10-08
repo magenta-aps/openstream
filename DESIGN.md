@@ -182,11 +182,23 @@ constraints:
     KOMBIT does not stop a municipality from entering another customer's UUID.
     A group that fails is dropped with a warning. The login is refused only
     when no valid group remains.
-- **Mapping roles to OpenStream roles:** to be decided (see open questions).
-  The working idea is one brugersystemrolle per OpenStream role with a fixed
-  constraint type: `org_admin` (none), `suborg_admin` (suborg constraint),
-  `employee` (branch constraint). A role arriving without a required
-  constraint, or with an unexpected one, is rejected rather than guessed at.
+- **Mapping roles to OpenStream roles:** one brugersystemrolle per OpenStream
+  role, each with a fixed constraint type. Both are matched on their exact
+  URIs, `<prefix>/roles/usersystemrole/<role>/1` and
+  `<prefix>/constraints/<constraint>/1`. Test and production are separate
+  SPs with their own registrations, so `<prefix>` comes from the
+  `CONTEXT_HANDLER_URI_PREFIX` environment variable (production
+  `http://openstream.dk`, test `http://test.openstream.dk`). Another domain or
+  version is dropped like an unknown role.
+
+  | Role | Constraint | Memberships |
+  | --- | --- | --- |
+  | `org_admin`, `org_user` | none | one for the organisation |
+  | `suborg_admin` | `suborg_admin` (suborg UUIDs) | one per suborg |
+  | `employee` | `branch` (branch UUIDs) | one per branch |
+
+  `branch_admin` is not offered through CH. A group with any other role, a
+  missing constraint or an unexpected one is dropped rather than guessed at.
 
 ## Role sync
 
@@ -195,31 +207,37 @@ For CH users, roles flow strictly one way: municipality IdP → Context Handler
 municipality can fully offboard someone from its own side. Nothing is ever
 written back to Keycloak.
 
-- `OrganisationMembership.source` (TextChoices): `manual`, `context_handler`.
+- `OrganisationMembership.source` (TextChoices): `manual`, `context_handler`
+  (shown as "KOMBIT").
   - Rows created by today's realm-role sync stay `manual`. That sync only adds,
     and revocation (`revoke_keycloak_org_roles`) goes by role name, so it needs
     no source of its own.
-  - A `keycloak_role` value can be added if that sync is ever made forced.
-- **Sync on each CH login**
+- **Sync on each CH login** (`sync_context_handler_memberships`)
   - Build the desired set of (organisation, role, suborg, branch) from the
     token. Only groups whose `Scope` matches an organisation with
     `context_handler_managed=True` count.
   - In one transaction: delete the user's `source=context_handler` rows not in
     the set, and create the missing ones.
-  - `manual` rows, `super_admin`, and organisations that are not CH-managed are
-    never touched.
-- **Read-only in OpenStream:** `context_handler` rows cannot be edited or
-  deleted through the membership API. The Manage Users UI shows them as
-  managed in KOMBIT. `revoke_keycloak_org_roles` skips them.
-- **Uniqueness:** today's `unique_together = (user, organisation,
-  suborganisation, branch)` must become a `UniqueConstraint` that includes
-  `role` and `source`, with `nulls_distinct=False`.
-  - A manual grant and a CH grant of the same scope can then coexist, and
-    access is the union of both.
-  - Organisation-level rows (NULL suborg and branch) also become truly unique.
-  - Check existing data for duplicates before migrating.
-- When an organisation stops being CH-managed, its `context_handler` rows are
-  deleted.
+  - A login that grants nothing removes all of them and shows "no access".
+  - `manual` rows and `super_admin` are never touched.
+- **Keycloak forwards the current list.** CH always sends the PrivilegeList,
+  and the CH realm overwrites `sso_privilege_list` with it on every login (open
+  question 5, answered), so a removed role cannot come back from a stale list.
+- **Read-only in OpenStream:** `context_handler` rows cannot be created,
+  edited or deleted through the membership API, and "Remove from organisation"
+  leaves them in place. The Manage Users UI marks them KOMBIT with a lock
+  instead of a remove button.
+- **Manual roles stay possible, but are discouraged.** For a CH-managed
+  organisation the Manage Users modal opens with a prominent warning not to add
+  roles for CH users there, but to assign OpenStream's system roles to the
+  municipality's job function roles in FK Administration, with constraints. It
+  links to our docs and KOMBIT's (placeholder URLs for now).
+- **Uniqueness:** a `UniqueConstraint` over (user, organisation, suborg,
+  branch, role, source) with `nulls_distinct=False` replaces `unique_together`
+  (migration 0088, which first drops exact duplicates the old rule let through).
+  - A manual grant and a CH grant of the same scope can coexist, and access is
+    the union of both.
+  - Organisation-level rows (NULL suborg and branch) are now truly unique.
 
 ## Account lifecycle and offboarding
 
@@ -242,10 +260,11 @@ written back to Keycloak.
 - **Offboarding is enforced at sign-in.** An offboarded user can no longer
   authenticate at the municipality's IdP. What closes access that is already
   open is a short session:
-  - `SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"]` is currently 99999 minutes (about
-    69 days) for every user. It must be shortened, with the 1-day refresh
-    rotation doing the work, to satisfy G16 and to end an offboarded user's
-    access within the session timeout.
+  - Access and refresh tokens both last `SESSION_INACTIVITY_TIMEOUT_MINUTES`
+    (default 60, G16). While the user clicks or types, the frontend trades
+    its tokens for fresh ones at `/api/token/refresh/` once they are five
+    minutes old, so only an idle session expires. An offboarded user's access
+    ends within the timeout.
   - Logout requests from CH (G17) must end the OpenStream session, not just
     the Keycloak one.
 
@@ -266,18 +285,17 @@ Before moving, decide between two options:
 1. Which brugersystemroller and constraint types to register in FK
    Administration, and how each maps to an OpenStream role. Settle this before
    implementing the sync.
-2. Whether a CH organisation may grant extra **manual** roles to a user who
-   signs in through CH. Under KOMBIT's model the municipality is the authority
-   (G3). A narrower option is to allow manual grants in CH organisations only
-   for users who do not sign in through CH, e.g. external contractors.
+2. ~~Whether a CH organisation may grant extra **manual** roles to a user who
+   signs in through CH.~~ Possible but discouraged, with a warning in Manage
+   Users. CH roles themselves are read-only (see "Role sync").
 3. Whether a CH organisation needs **Direct Login** too, for such contractors.
    If so, that is a separate organisation flag ("has own realm"). It is not
    implied by `context_handler_managed`.
 4. Ask KOMBIT what CH sends for a user whose municipality has mapped no roles:
    an empty PrivilegeList, or a refused login?
-5. Does Keycloak's attribute importer clear `sso_privilege_list` when a login
-   carries no privileges? If not, a stale list could restore removed roles.
-   Verify in the CH realm.
+5. ~~Does Keycloak's attribute importer clear `sso_privilege_list` when a
+   login carries no privileges?~~ CH always sends the list and Keycloak
+   overwrites the attribute with it on every login, so it is never stale.
 6. The fate of authorship data when a user is deleted: accept `SET_NULL`,
    or deactivate first and delete later.
 
@@ -289,9 +307,16 @@ Done, on branch `context_handler_org_identity`:
 - `SubOrganisation.uuid` and `Branch.uuid`, with existing rows given UUIDs
   (0084–0086). They are shown with copy buttons on the select-sub-org page.
 - `last_login` recorded on every Keycloak sign-in.
-- A first CH callback: each `Scope` CVR picks a CH-managed organisation, and
-  `org_admin`/`org_user` are added the way the realm-role sync adds them. No
-  constraints and no forced sync yet.
+- The CH callback and privilege parser: each `Scope` CVR picks a CH-managed
+  organisation, and each group's role and constraints become memberships
+  there, checked against that organisation.
+- A 60-minute inactivity timeout, kept alive by token refresh while the user
+  is active.
+- The forced role sync: a CH login replaces the user's `context_handler`
+  memberships with what the token grants. `OrganisationMembership.source` and
+  the new uniqueness constraint (0088).
+- Read-only KOMBIT memberships in the membership API and Manage Users, with a
+  warning against manual roles in CH-managed organisations.
 - CH organisations accept only CH sign-ins: the per-organisation callback
   refuses them, and their old `/<org>/sign-in` links go to FK Adgangsstyring.
 - CH users are sent to the root page after sign-out.
@@ -303,8 +328,6 @@ To do:
   organisation list), the CH callback route and the post-login redirect.
 - Sign-out redirect to the root page for Direct Login users too, and a quiet
   account-console warning for the CH realm.
-- `OrganisationMembership.source` and the uniqueness change.
-- The new privilege parser, the forced role sync and read-only CH memberships.
-- A shorter access-token lifetime.
+- Real URLs for the documentation links in the Manage Users warning.
 - The 6-month inactivity cleanup job.
 - The LTK migration.
