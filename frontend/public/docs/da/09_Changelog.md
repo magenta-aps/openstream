@@ -1,6 +1,20 @@
 # Ændringslog
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
+## [v. 7.15.0] - 09-10-2026
+- **Temaer til integrationer og widgets:** Alle integrationer og widgets, såsom kalendere, bookinglister, DDF-Events, åbningstider, nyhedsfeeds og nyhedstickeren, deler nu de samme temaer. I stedet for at hver integration og widget har deres egne farveindstillinger, vælger du nu blot et **Tema** i integrationens indstillinger. Der er 15 temaer at vælge imellem, for eksempel **Mørk**, **Lys**, **Papir**, **Nordisk** og **Solnedgang**. Da temaerne er de samme for alle integrationer og widgets, er det nemt at give alle slides i et slideshow det samme udseende.
+
+- **Nemmere tekststørrelse:** Integrationer og widgets har nu en fælles indstilling for **Tekststørrelse** med seks trin, fra **Ekstra lille** til **Meget stor**. Når du ændrer tekststørrelsen, skaleres al tekst på sliden, mens overskrifter altid forbliver større end resten af teksten. Et trin betyder det samme på alle integrationer og widgets, så "Stor" ser ens ud overalt.
+
+- **Tekstfarve til ur og dato:** Ur og dato widgets har ingen baggrund selv, så i stedet for et tema vælger du nu en **Tekstfarve** blandt din organisations egne farver.
+
+- **Bemærk ved eksisterende slides:** De gamle indstillinger for farver og skriftstørrelse ved integrationer og widgets er blevet erstattet af temaer og tekststørrelser. Eksisterende slides har fået et tilsvarende tema, men nogle kan se en smule anderledes ud end før. Vi anbefaler, at du gennemgår dine slides og vælger et andet tema eller en anden tekststørrelse, hvis det er nødvendigt.
+
+- **Rettelser til integrationer og widgets:**
+    - Bjælken nederst med information om arrangementet i **DDF Events** vises igen, når sliden er i portrætformat, og dens tekst og QR-kode følger nu den valgte tekststørrelse.
+    - QR-koden i **DDF Events** tegnes nu i temaets farver, så den også er synlig på mørke temaer.
+    - Titler og datoer på arrangementer i **DDF Events** fortsætter nu på en ny linje i stedet for at blive skåret af, og arrangementets korte beskrivelse vises nu. I portrætformat kan du vælge, hvor mange linjer titlen og beskrivelsen må fylde, med indstillingerne **Afkort titlen efter linje** og **Afkort beskrivelsen efter linje**. På den måde bestemmer du selv, om længere tekst skal vises helt eller afkortes.
+
 ## [v. 7.13.2] - 10-09-2026
 - **Samtidig redigering i realtid:** Du kan nu redigere en slide sammen med dine kolleger på samme tid. Du kan se, hvem der ellers er i editoren, og et element, som en anden er i gang med at redigere, bliver låst, så jeres ændringer ikke støder sammen. En bjælke for forbindelsesstatus fortæller dig, hvis du mister eller genvinder din forbindelse, og fortryd/gentag tager højde for andres ændringer. Læs mere om [samtidig redigering](#07_Edit_Content#712-samtidig-redigering).
 
