@@ -1,1 +1,16 @@
-@use "../../scss/colors" as *;
+// Date widget.
+//
+// A transparent overlay like the clock: it shows the date on top of whatever
+// the slide put behind it, so the theme gives it a text colour and nothing
+// else. Its size used to be a free 50–500px number input; it now comes off the
+// shared step, scaled from the 100px that was the default.
+
+@use "../shared/slideBase" as *;
+
+@include slide-widget;
+
+#date-display {
+  margin: 0;
+  font-size: calc(100px * var(--st-scale));
+  color: var(--st-text);
+}

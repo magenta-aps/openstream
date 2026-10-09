@@ -201,9 +201,9 @@ describe("paramSpec decoding", () => {
 // generateSlide, must come back out of the URL as the same values.
 describe("every slide type round-trips its config", () => {
   it("clock", async () => {
-    const url = ClockSlideType.generateSlide({ color: "#ff0000" });
+    const url = ClockSlideType.generateSlide({ color: "#A1B2C3" });
     await expect(decodeFrom(url, specs.clockSpec)).resolves.toEqual({
-      color: "#ff0000",
+      color: "#A1B2C3",
     });
   });
 
@@ -214,8 +214,8 @@ describe("every slide type round-trips its config", () => {
       showWeather: true,
       selectedLocation: "Vejle, Midtby",
       tickerSpeed: 120,
-      fontSize: 1.5,
-      lightMode: true,
+      theme: "light",
+      textSize: "lg",
     };
 
     const url = NewstickerSlideType.generateSlide(config);
@@ -226,16 +226,11 @@ describe("every slide type round-trips its config", () => {
 
   it("newsfeed with image", async () => {
     const config = {
-      textColor: "#111111",
-      backgroundColor: "#eeeeee",
       includeClock: false,
       includeWeather: true,
-      titleFontSize: 3,
-      descriptionFontSize: 1,
-      categoryFontSize: 0.5,
-      clockFontSize: 2,
-      weatherFontSize: 1,
       storyDuration: 20,
+      theme: "light",
+      textSize: "xl",
     };
 
     const url = NewsfeedWithImageSlideType.generateSlide(config);
@@ -269,32 +264,51 @@ describe("every slide type round-trips its config", () => {
     const config = {
       icsUrl: "https://example.test/cal.ics?a=1&b=2",
       maxDays: 30,
-      dayHeaderFontSize: "24",
-      eventHeaderFontSize: "16",
       theme: "dark",
+      textSize: "sm",
       scrollSpeed: 8,
       layout: "static",
     };
 
-    const url = CalendarEventsSlideType.generateSlide(config);
+    const url = CalendarEventsSlideType.generateSlide({
+      ...config,
+      hasMigratedTheme: true,
+    });
     await expect(decodeFrom(url, specs.calendarEventsSpec)).resolves.toEqual(
       config,
     );
   });
 
+  // The original light and dark themes are now called Frost and Graphite.
+  it.each([
+    ["light", "frost"],
+    ["dark", "graphite"],
+  ])(
+    "calendar events saved before the theme rename, %s → %s",
+    async (legacyTheme, theme) => {
+      const url = CalendarEventsSlideType.generateSlide({
+        icsUrl: "https://example.test/cal.ics",
+        theme: legacyTheme,
+      });
+      await expect(
+        decodeFrom(url, specs.calendarEventsSpec),
+      ).resolves.toMatchObject({ theme });
+    },
+  );
+
   it("date, keeping the parts the user left out out of the URL", async () => {
     const url = DateSlideType.generateSlide({
       weekday: "long",
-      color: "#000000",
-      fontSize: "40",
+      color: "#A1B2C3",
+      textSize: "2xl",
     });
 
     const decoded = await decodeFrom(url, specs.dateSpec);
 
     expect(decoded).toMatchObject({
       weekday: "long",
-      color: "#000000",
-      fontSize: "40",
+      color: "#A1B2C3",
+      textSize: "2xl",
     });
     expect("day" in decoded).toBe(false);
     expect("month" in decoded).toBe(false);
@@ -311,6 +325,8 @@ describe("every slide type round-trips its config", () => {
       scroll_speed: 8,
       skipped_events_title: ["Yoga", "Kor"].join(SKIP_SEPARATOR),
       skipped_events_booked_by: ["Idrætsforeningen"].join(SKIP_SEPARATOR),
+      theme: "light",
+      textSize: "lg",
     };
 
     const url = WinkasSlideType.generateSlide(config);
@@ -320,6 +336,8 @@ describe("every slide type round-trips its config", () => {
       scroll_speed: 8,
       skipped_events_title: ["Yoga", "Kor"],
       skipped_events_booked_by: ["Idrætsforeningen"],
+      theme: "light",
+      textSize: "lg",
     });
   });
 
@@ -330,6 +348,8 @@ describe("every slide type round-trips its config", () => {
       scroll_speed: 8,
       skipped_events: ["Yoga", "Kor"].join(SKIP_SEPARATOR),
       skipped_events_booked_by: ["Idrætsforeningen"].join(SKIP_SEPARATOR),
+      theme: "paper",
+      textSize: "sm",
     };
 
     const url = KmdForeningsportalenSlideType.generateSlide(config);
@@ -341,6 +361,8 @@ describe("every slide type round-trips its config", () => {
       scroll_speed: 8,
       skipped_events: ["Yoga", "Kor"],
       skipped_events_booked_by: ["Idrætsforeningen"],
+      theme: "paper",
+      textSize: "sm",
     });
   });
 
@@ -349,8 +371,8 @@ describe("every slide type round-trips its config", () => {
       baseURL: "http://ddf.test",
       branchID: "7",
       days: "3",
-      dateHeaderFontSize: "24",
-      listElementFontSize: "16",
+      theme: "midnight",
+      textSize: "xl",
       skipped_category_title: ["Voksne, 18+", "Børn"].join(SKIP_SEPARATOR),
     };
 
@@ -375,11 +397,14 @@ describe("every slide type round-trips its config", () => {
       layout: "horizontal",
       slideDuration: 15,
       showTitle: true,
-      showSubtitle: true,
       showDescription: true,
       showQr: false,
       showDateTime: true,
       showLocation: true,
+      titleMaxLines: 3,
+      descriptionMaxLines: 4,
+      theme: "dark",
+      textSize: "lg",
     };
 
     const url = DDFEventsApiSlideType.generateSlide(config);
@@ -404,6 +429,7 @@ describe("every slide type round-trips its config", () => {
       locations: ["Vejle, Midtby"],
       categories: ["Koncert"],
       theme: "light",
+      textSize: "sm",
       scrollSpeed: 6,
       showLocation: false,
     };
