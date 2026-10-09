@@ -24,8 +24,9 @@
  * Each is a scheme that already existed and used to belong to one slide type:
  * `dark` and `light` are the booking and marquee pair, `frost` and `graphite`
  * are the ICS calendar's own light and dark schemes, `paper` is what
- * ddf-opening-hours hardcoded, and `midnight` is newsfeed-with-image's black
- * page and red ticker. What they have in common is that each fills all
+ * ddf-opening-hours hardcoded, `midnight` is newsfeed-with-image's black
+ * page and red ticker, and `mist` and `onyx` are the newsticker's light and
+ * dark modes. What they have in common is that each fills all
  * fourteen roles — a theme is a whole look,
  * not a colour, which is why the widgets that only need a colour take one
  * directly instead (applyTextColor).
@@ -37,6 +38,8 @@ export const THEMES = [
   { id: "graphite" },
   { id: "paper" },
   { id: "midnight" },
+  { id: "mist" },
+  { id: "onyx" },
   { id: "cyberpunk" },
   { id: "nordic" },
   { id: "emerald" },
@@ -78,17 +81,6 @@ export function isKnownTheme(id) {
 }
 
 /**
- * The multiplier for a text-size step, falling back to the default step for an
- * unknown one — the same number applyTheme() writes into --st-scale.
- *
- * CSS gets the scale through that custom property and needs nothing else. This
- * is for the few things a stylesheet cannot size: a canvas has to be *drawn* at
- * its final size, not scaled after the fact, or it renders soft.
- *
- * @param {string} [id]
- * @returns {number}
- */
-/**
  * The active theme's `ink` — pure black or pure white, whichever reads on its
  * surface. Read from the document, so it follows whatever applyTheme() last set.
  *
@@ -108,8 +100,57 @@ export function themeInk(fallback = "#000000") {
   return ink || fallback;
 }
 
+/**
+ * The multiplier for a text-size step, falling back to the default step for an
+ * unknown one — the same number applyTheme() writes into --st-scale.
+ *
+ * CSS gets the scale through that custom property and needs nothing else. This
+ * is for the few things a stylesheet cannot size: a canvas has to be *drawn* at
+ * its final size, not scaled after the fact, or it renders soft.
+ *
+ * @param {string} [id]
+ * @returns {number}
+ */
 export function textSizeScale(id) {
   return TEXT_SIZE_SCALES.get(id) ?? TEXT_SIZE_SCALES.get(DEFAULT_TEXT_SIZE);
+}
+
+/**
+ * Read a font size saved before the text-size step as the closest step.
+ *
+ * Each slide type used to store its own size, in its own unit — rem on the
+ * newsticker and newsfeed, px on the calendar, opening hours and date — under
+ * a key its spec no longer declares, so encodeParams dropped it and every old
+ * slide came back at its default step. `base` is the old value that renders
+ * as the `md` step today, so `value / base` is the scale it was drawn at; the
+ * step nearest that scale, as a ratio, is the one it gets. Past the largest
+ * step it is capped there.
+ *
+ * Applied on read, like the newsticker's lightMode migration: a config that
+ * already carries a textSize is left alone, and once the slide is saved again
+ * it carries one and this stops mattering.
+ *
+ * @param {Object} [config]
+ * @param {string} legacyKey The key the old size was saved under.
+ * @param {number} base The old value that matches the `md` step.
+ * @returns {Object}
+ */
+export function migrateTextSize(config, legacyKey, base) {
+  const source = config || {};
+  if (source.textSize) return source;
+
+  const value = Number(source[legacyKey]);
+  if (source[legacyKey] === "" || !(value > 0)) return source;
+
+  const scale = value / base;
+  const closest = TEXT_SIZES.reduce((best, size) =>
+    Math.abs(Math.log(size.scale / scale)) <
+    Math.abs(Math.log(best.scale / scale))
+      ? size
+      : best,
+  );
+
+  return { ...source, textSize: closest.id };
 }
 
 /**

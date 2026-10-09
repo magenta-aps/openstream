@@ -9,6 +9,7 @@ import {
   encodeParams,
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { calendarEventsSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
 import {
   extractAppearanceConfig,
   populateAppearanceControls,
@@ -28,7 +29,10 @@ export const CalendarEventsSlideType = {
   ...getDefaultSlideSettings(),
 
   getDefaultConfig(existingConfig = {}) {
-    return applyDefaults(calendarEventsSpec, existingConfig);
+    return applyDefaults(
+      calendarEventsSpec,
+      migrateLegacyConfig(existingConfig),
+    );
   },
 
   async generateForm(existingConfig = null) {
@@ -103,10 +107,12 @@ export const CalendarEventsSlideType = {
     this._controller = null;
   },
 
+  // The slide is rendered from the saved config as-is, not through
+  // getDefaultConfig, so the migration has to run here as well.
   generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/calendar-events",
-      encodeParams(calendarEventsSpec, config),
+      encodeParams(calendarEventsSpec, migrateLegacyConfig(config)),
       "Calendar Events",
     );
   },
@@ -125,6 +131,8 @@ export const CalendarEventsSlideType = {
       scrollSpeed: scrollSpeed || 4,
       layout: get("layout-behavior") || "scroll",
       ...extractAppearanceConfig(),
+      // Saved with the current theme names; see migrateLegacyThemeNames.
+      hasMigratedTheme: true,
     };
   },
 
@@ -153,3 +161,41 @@ export const CalendarEventsSlideType = {
     };
   },
 };
+
+/**
+ * Read the px font size this slide saved before the shared text-size step as
+ * the closest step. It had two selects, one for the day header and one for
+ * the events; the events' is the one read, since they are most of the text,
+ * and its old default, 18px, is what an event title renders at the `md` step
+ * today.
+ */
+function migrateLegacyConfig(existingConfig) {
+  return migrateTextSize(
+    migrateLegacyThemeNames(existingConfig),
+    "eventHeaderFontSize",
+    18,
+  );
+}
+
+/**
+ * This slide used to have a "Light" and "Dark" theme, but these themes are now called "frost" and "graphite".
+ * A config saved with the old names should be migrated to the new names.
+ *
+ * The shared themes are also called "light" and "dark", so the name alone
+ * cannot tell an old config from a new one. extractFormData stamps
+ * `hasMigratedTheme` on every config saved from the current form, and only
+ * configs without it are migrated.
+ */
+function migrateLegacyThemeNames(existingConfig) {
+  const themeMapping = {
+    light: "frost",
+    dark: "graphite",
+  };
+
+  const legacyTheme = themeMapping[existingConfig?.theme];
+  if (!existingConfig?.hasMigratedTheme && legacyTheme) {
+    return { ...existingConfig, theme: legacyTheme, hasMigratedTheme: true };
+  }
+
+  return existingConfig;
+}

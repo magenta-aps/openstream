@@ -33,8 +33,9 @@
 // booking and marquee slides looked like (navy header over dark grey, yellow
 // times) and `light` the light variant ddf-events-marquee shipped. `frost` and
 // `graphite` are calendar-events' own light and dark schemes, `paper` is what
-// ddf-opening-hours hardcoded, and `midnight` newsfeed-with-image's black page
-// and red ticker — promoting those means the look one slide had is now
+// ddf-opening-hours hardcoded, `midnight` newsfeed-with-image's black page
+// and red ticker, and `mist` and `onyx` the newsticker's light and dark
+// modes — promoting those means the look one slide had is now
 // something any slide type can be set to.
 //
 // To add a theme: one map entry, plus the name in THEMES in slideTheme.js.
@@ -176,6 +177,44 @@ $themes: (
       accent: #d32f2f,
       accent-text: $white,
       accent-alt: #ff6f60,
+      ink: #fff,
+    ),
+  // newsticker's original "Light Mode": black text on a pale blue-grey bar,
+  // with the feed names in blue. The ticker paints only bg, text and
+  // accent-alt; the other roles carry the same blue-grey and blue so a list
+  // slide set to this theme still reads as the same look.
+  "mist": (
+      bg: $lighter-gray,
+      surface: $white,
+      surface-alt: rgba($light-gray, 0.5),
+      text: $black,
+      text-muted: rgba($black, 0.75),
+      border: $light-gray,
+      header-bg: $neutral-blue,
+      header-text: $white,
+      section-bg: $light-gray,
+      section-text: $black,
+      accent: $neutral-blue,
+      accent-text: $white,
+      accent-alt: $neutral-blue,
+      ink: #000,
+    ),
+  // newsticker's original dark look, and what it opens on: white text on pure
+  // black, with the feed names in a pale blue. The counterpart to `mist`.
+  "onyx": (
+      bg: $black,
+      surface: $black,
+      surface-alt: #111,
+      text: $white,
+      text-muted: $neutral-blue-light,
+      border: $darkest-gray,
+      header-bg: $black,
+      header-text: $white,
+      section-bg: #1a1a1a,
+      section-text: $white,
+      accent: $neutral-blue-light,
+      accent-text: $black,
+      accent-alt: $neutral-blue-light,
       ink: #fff,
     ),
   // Electric high-contrast synthwave vibe
@@ -393,43 +432,4 @@ $font-sizes: (
       --st-#{$role}: #{$value};
     }
   }
-}
-
-// ---------------------------------------------------------------------------
-// Utilities
-// ---------------------------------------------------------------------------
-//
-// For the slides whose markup is built in JS (ddf-events, newsfeed-with-image)
-// and does not map onto the components in _slideBase.scss. These let that
-// markup opt into the system without each slide growing its own rules.
-
-@each $name, $size in $font-sizes {
-  .st-fs-#{$name} {
-    font-size: var(--st-fs-#{$name});
-  }
-}
-
-.st-text {
-  color: var(--st-text);
-}
-
-.st-text-muted {
-  color: var(--st-text-muted);
-}
-
-.st-text-accent {
-  color: var(--st-accent);
-}
-
-.st-bg {
-  background-color: var(--st-bg);
-}
-
-.st-bg-surface {
-  background-color: var(--st-surface);
-}
-
-.st-bg-accent {
-  background-color: var(--st-accent);
-  color: var(--st-accent-text);
 }

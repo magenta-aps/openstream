@@ -7,6 +7,7 @@ import {
 } from "../../../../../utils/utils";
 import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { ddfOpeningHoursSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
 import {
   extractAppearanceConfig,
   populateAppearanceControls,
@@ -221,7 +222,7 @@ export const DDFOpeningHoursSlideType = {
     return generateSlideUrl(
       "/slide-types/ddf-opening-hours",
       encodeParams(ddfOpeningHoursSpec, {
-        ...config,
+        ...migrateLegacyConfig(config),
         skipped_category_title: splitSkipValuesStrict(
           config.skipped_category_title,
         ),
@@ -271,7 +272,7 @@ export const DDFOpeningHoursSlideType = {
     this._currentData.days = daysInputEl.value;
 
     this.ensureSkippedCategoryInput("");
-    populateAppearanceControls(existingConfig || {}, {
+    populateAppearanceControls(migrateLegacyConfig(existingConfig), {
       spec: ddfOpeningHoursSpec,
     });
 
@@ -625,3 +626,16 @@ export const DDFOpeningHoursSlideType = {
     }
   },
 };
+
+/**
+ * Read the px font size this slide saved before the shared text-size step as
+ * the closest step. It had two selects, for the date header and the opening
+ * hours; the opening hours' is the one read, since they are most of the text,
+ * and the date header's only when that one was left empty. Both render at
+ * 28px at the `md` step today. The old selects went up to 128px, and anything
+ * past 72px is capped at the largest step, 56px.
+ */
+function migrateLegacyConfig(existingConfig) {
+  const migrated = migrateTextSize(existingConfig, "listElementFontSize", 28);
+  return migrateTextSize(migrated, "dateHeaderFontSize", 28);
+}

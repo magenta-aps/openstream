@@ -62,6 +62,10 @@ export const dateSpec = {
 /** Scrolling news/clock/weather ticker. */
 export const newstickerSpec = {
   ...appearanceSpec,
+  // `onyx` is this slide's own dark look, reproduced as a theme, and what it
+  // opened on before there were themes. Slides saved since then carry `dark`
+  // or `light` explicitly and keep it.
+  theme: { default: "onyx" },
   showNews: { type: "bool", default: true },
   showClock: { type: "bool", default: true },
   showWeather: { type: "bool", default: true },
@@ -73,6 +77,7 @@ export const newstickerSpec = {
 /** Full-bleed news carousel with images. */
 export const newsfeedWithImageSpec = {
   ...appearanceSpec,
+  theme: { default: "midnight" },
   includeClock: { type: "bool", default: true },
   includeWeather: { type: "bool", default: true },
   storyDuration: { type: "int", default: 10, min: 1 },
@@ -103,8 +108,7 @@ export const dreambrokerSpec = {
 export const calendarEventsSpec = {
   ...appearanceSpec,
   // `frost` is this slide's own light scheme, reproduced as a theme, and what
-  // it shipped as before there were themes. Slides saved since then carry
-  // `light` explicitly — ddf-events-marquee's light variant — and keep it.
+  // it shipped as before there were themes.
   theme: { default: "frost" },
   icsUrl: { default: "" },
   maxDays: { type: "int", default: 7, min: 1, max: 365 },
