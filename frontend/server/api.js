@@ -241,7 +241,7 @@ const fetchName = async (token, kind, id) => {
  * @param {string|undefined} token the caller's access token, from the request
  *     cookie, or undefined when the request carried none — callers hand this
  *     over unguarded and let the defaults below answer.
- * @returns {Promise<{username: string|null, showUserSettings: boolean}>} the
+ * @returns {Promise<{displayName: string|null, showUserSettings: boolean}>} the
  *     safe defaults when the request carried no usable token or the read
  *     failed: no name, and no account-console row rather than a guess. No
  *     upstream request is spent on a token that could not be one of ours.
@@ -251,7 +251,7 @@ export const fetchUserInfo = async (token) => {
 
     // camelCase at the boundary, so the templates carry no snake_case.
     return {
-        username: data?.username ?? null,
+        displayName: data?.display_name ?? null,
         showUserSettings: data?.show_user_settings ?? false
     }
 }

@@ -61,6 +61,15 @@ class UserInfoTests(TestCase):
         self.assertEqual(response.data["username"], "multi_org_user")
         self.assertEqual(response.data["email"], "multi_org_user@example.test")
 
+    def test_display_name_is_the_full_name_or_the_username(self):
+        response = self.client.get(reverse("user_info"))
+        self.assertEqual(response.data["display_name"], "multi_org_user")
+
+        self.user.first_name, self.user.last_name = "Hans", "Hansen"
+        self.user.save()
+        response = self.client.get(reverse("user_info"))
+        self.assertEqual(response.data["display_name"], "Hans Hansen")
+
     def test_follows_the_issuing_organisation_not_the_one_browsed(self):
         self.issuing_org.show_user_settings = False
         self.issuing_org.save()

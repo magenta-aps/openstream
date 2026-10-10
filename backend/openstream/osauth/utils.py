@@ -78,6 +78,11 @@ def offers_account_console(org: Optional[Organisation]) -> bool:
     return bool(org and org.show_user_settings)
 
 
+def display_name(user: User) -> str:
+    """The user's full name, or their username when Keycloak gave no name."""
+    return user.get_full_name() or user.get_username()
+
+
 def keycloak_identity_fields(kc_user: UserInfo) -> Dict[str, str]:
     """The local user fields Keycloak is authoritative for.
 
@@ -620,7 +625,7 @@ def configure_keycloak_session(django_user: User, keycloak_token: TokenResponse)
 
     # Redirect back to the frontend
     redirect_params = {
-        "username": django_user.username,
+        "username": display_name(django_user),
         "access": access,
         "refresh": refresh,
     }

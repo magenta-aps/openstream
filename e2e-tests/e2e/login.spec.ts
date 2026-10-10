@@ -22,5 +22,5 @@ test('Successful login redirects to select-sub-org', async ({ page }) => {
   // 6. ASSERTION: Verify the Navbar shows the correct logged-in user
   const navbarUsername = page.locator('#navbar-username');
   await expect(navbarUsername).toBeVisible();
-  await expect(navbarUsername).toHaveText('e2e_org_admin');
+  await expect(navbarUsername).toHaveText('Organisation Admin');
 });

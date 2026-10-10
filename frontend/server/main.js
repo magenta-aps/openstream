@@ -472,7 +472,7 @@ const start = async () => {
                 // nothing on the client fills them in, so a request with no
                 // usable token — or a branch this caller may not see — renders
                 // them empty rather than late.
-                username: userInfo.username,
+                displayName: userInfo.displayName,
                 branchName,
                 // The organisation-wide settings context is stored under the name
                 // "Global" but shown as "Global Settings"; the relabel lives in

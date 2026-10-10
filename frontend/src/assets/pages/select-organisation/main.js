@@ -35,7 +35,7 @@ async function fetchUserInfo() {
 
     if (response.ok) {
       const userData = await response.json();
-      usernameDisplay.textContent = userData.username || "User";
+      usernameDisplay.textContent = userData.display_name || "User";
     }
   } catch (error) {
     console.error("Error fetching user info:", error);

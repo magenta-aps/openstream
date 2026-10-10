@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from app.models import OrganisationMembership, SubOrganisation
 from osauth.utils import (
+    display_name,
     identity_realm,
     offers_account_console,
     organisation_for_realm,
@@ -110,9 +111,14 @@ class SubOrganisationWithRoleSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     """Basic user info (omits password)."""
 
+    display_name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "username", "email"]
+        fields = ["id", "username", "display_name", "email"]
+
+    def get_display_name(self, user):
+        return display_name(user)
 
 
 class UserInfoSerializer(serializers.ModelSerializer):
@@ -126,15 +132,19 @@ class UserInfoSerializer(serializers.ModelSerializer):
     served one.
     """
 
+    display_name = serializers.SerializerMethodField()
     show_user_settings = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["username", "email", "show_user_settings"]
+        fields = ["username", "display_name", "email", "show_user_settings"]
         # A SerializerMethodField is read-only already, and DRF asserts if a
         # declared field is named here as well — hence the explicit two rather
         # than `fields`.
         read_only_fields = ["username", "email"]
+
+    def get_display_name(self, user):
+        return display_name(user)
 
     def get_show_user_settings(self, user):
         """Whether the organisation that issued this user's Keycloak identity

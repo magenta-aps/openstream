@@ -83,7 +83,7 @@ function syncManageBranchSelectVisibility() {
 function createUserListItem(u) {
   const item = document.createElement("button");
   item.className = "list-group-item list-group-item-action";
-  item.textContent = u.username;
+  item.textContent = u.display_name;
   item.addEventListener("click", () => {
     currentSelectedUserId = u.id;
     displayUserDetails(u);
@@ -549,10 +549,10 @@ async function confirmDeleteUser(userObj) {
   document.getElementById("deleteUserName").value = userObj.username;
 
   // Set up modal content
-  const requiredText = `${gettext("Remove")} ${userObj.username}`;
+  const requiredText = `${gettext("Remove")} ${userObj.display_name}`;
   messageEl.textContent = `${gettext(
     "Are you sure you want to remove user",
-  )} '${userObj.username}' ${gettext("from the organization")}?`;
+  )} '${userObj.display_name}' ${gettext("from the organization")}?`;
   textToTypeEl.textContent = requiredText;
 
   // Use the utility function for delete confirmation setup
