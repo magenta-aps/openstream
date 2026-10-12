@@ -20,6 +20,8 @@ afterEach(() => {
     .forEach((listener) => window.removeEventListener("resize", listener));
   document.body.innerHTML = "";
   document.documentElement.lang = "";
+  // applyTextColor writes to the root, which outlives each test's page.
+  document.documentElement.removeAttribute("style");
 });
 
 /**
@@ -96,17 +98,19 @@ describe("counting down", () => {
     expect(read(el)).toEqual(["3 days", "01 hour", "00 minutes", "00 seconds"]);
   });
 
+  // Through the theme's text token, like the clock, so the stylesheet is
+  // what paints it.
+  const textColor = () =>
+    document.documentElement.style.getPropertyValue("--st-text");
+
   it("takes the configured colour", async () => {
-    const el = await load(
-      { target: IN_TWO_HOURS, color: "#ff8800" },
-      { now: NOW },
-    );
-    expect(el.style.color).toBe("rgb(255, 136, 0)");
+    await load({ target: IN_TWO_HOURS, color: "#ff8800" }, { now: NOW });
+    expect(textColor()).toBe("#ff8800");
   });
 
   it("is white when no colour is configured", async () => {
-    const el = await load({ target: IN_TWO_HOURS }, { now: NOW });
-    expect(el.style.color).toBe("white");
+    await load({ target: IN_TWO_HOURS }, { now: NOW });
+    expect(textColor()).toBe("white");
   });
 });
 
@@ -241,7 +245,7 @@ describe("fitting the element", () => {
 
     expect(el.style.maxWidth).toBe("768px");
     expect(el.style.maxHeight).toBe("218px");
-    expect(el.style.fontSize).not.toBe("");
+    expect(el.style.getPropertyValue("--countdown-size")).toMatch(/^[\d.]+px$/);
   });
 
   it("refits when the element is resized", async () => {
