@@ -423,7 +423,8 @@ describe("the preview", () => {
 
   it("switches to the message when the countdown reaches zero", () => {
     openForm({ ...ONE_HOUR_AHEAD, message: "Live now", lang: "en" });
-    vi.advanceTimersByTime(60 * 60 * 1000);
+    vi.setSystemTime(NOW.getTime() + 60 * 60 * 1000);
+    vi.advanceTimersByTime(1000);
 
     expect(readPreview()).toBe("Live now");
   });
