@@ -346,7 +346,7 @@ describe("every slide type round-trips its config", () => {
     expect(new Date(decoded.target).toISOString()).toBe(
       "2027-01-01T05:00:00.000Z",
     );
-    expect(decoded).toMatchObject({ message: "Live now", color: "white" });
+    expect(decoded).toMatchObject({ message: "Live now", color: "#FFFFFF" });
     expect("lang" in decoded).toBe(false);
   });
 

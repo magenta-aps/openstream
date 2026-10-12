@@ -10,6 +10,17 @@ import {
 
 import { renderPage } from "../../../../../../server/render.js";
 import { CountdownSlideType } from "../../../../../../src/assets/pages/content-engine/modules/slideTypes/types/countdownSlideType.js";
+import { showColorPalette } from "../../../../../../src/assets/pages/content-engine/modules/utils/colorUtils.js";
+
+// The organisation palette fetches the organisation's colours and draws a
+// popover; the form only cares about the colour it hands back.
+vi.mock(
+  "../../../../../../src/assets/pages/content-engine/modules/utils/colorUtils.js",
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    showColorPalette: vi.fn(),
+  }),
+);
 
 // The Countdown form, run against the real countdown-form.hbs rendered by the
 // server's own engine — so an id renamed in the template but not in the slide
@@ -72,6 +83,12 @@ function set(id, value, event = "input") {
   $(id).dispatchEvent(new Event(event, { bubbles: true }));
 }
 
+/** Open the organisation palette from the colour button and pick `color`. */
+function pickColor(color) {
+  showColorPalette.mockImplementationOnce((_button, onPick) => onPick(color));
+  $("slide-text-color").click();
+}
+
 function chooseMode(mode) {
   const radio = $(`countdown-timezone-mode-${mode}`);
   radio.checked = true;
@@ -104,7 +121,7 @@ describe("getDefaultConfig", () => {
       target: "",
       timezone: "",
       message: "",
-      color: "white",
+      color: "#FFFFFF",
     });
   });
 
@@ -140,7 +157,7 @@ describe("generateForm", () => {
     expect(fetch).toHaveBeenCalledWith("/slide-types/countdown-form");
     expect($("countdown-target").value).toBe(FUTURE);
     expect($("countdown-message").value).toBe("Done");
-    expect($("countdown-color-select").value).toBe("red");
+    expect($("slide-text-color").dataset.color).toBe("red");
     expect($("countdown-language-select").value).toBe("sv");
   });
 
@@ -164,23 +181,17 @@ describe("populating the form", () => {
     expect($("countdown-message").value).toBe("Happy New Year!");
   });
 
-  it("selects a preset colour and hides the picker", () => {
-    openForm({ color: "purple" });
-
-    expect($("countdown-color-select").value).toBe("purple");
-    expect(
-      $("countdown-color-picker-wrapper").classList.contains("d-none"),
-    ).toBe(true);
-  });
-
-  it("shows any other colour in the custom picker", () => {
+  it("shows the saved colour on the colour button", () => {
     openForm({ color: "#ff8800" });
 
-    expect($("countdown-color-select").value).toBe("custom");
-    expect($("countdown-color-picker").value).toBe("#ff8800");
-    expect(
-      $("countdown-color-picker-wrapper").classList.contains("d-none"),
-    ).toBe(false);
+    expect($("slide-text-color").dataset.color).toBe("#ff8800");
+    expect($("slide-text-color-name").textContent).toBe("#ff8800");
+  });
+
+  it("starts a new countdown in white", () => {
+    openForm();
+
+    expect($("slide-text-color").dataset.color).toBe("#FFFFFF");
   });
 
   it("starts in each screen's own time, without building the zone list", () => {
@@ -274,10 +285,16 @@ describe("extractFormData", () => {
     expect(CountdownSlideType.extractFormData().message).toBe("Done");
   });
 
-  it("reads the custom colour when one is chosen", () => {
+  it("reads the colour chosen from the organisation's palette", () => {
     openForm();
-    set("countdown-color-select", "custom", "change");
-    set("countdown-color-picker", "#123456");
+    pickColor("#123456");
+
+    expect(CountdownSlideType.extractFormData().color).toBe("#123456");
+  });
+
+  it("keeps the colour when the palette's remove entry is picked", () => {
+    openForm({ color: "#123456" });
+    pickColor(null);
 
     expect(CountdownSlideType.extractFormData().color).toBe("#123456");
   });
@@ -436,9 +453,9 @@ describe("the preview", () => {
 
   it("takes the chosen colour", () => {
     openForm({ target: FUTURE });
-    set("countdown-color-select", "red", "change");
+    pickColor("#ff0000");
 
-    expect($("countdown-preview").style.color).toBe("red");
+    expect($("countdown-preview").style.color).toBe("rgb(255, 0, 0)");
   });
 });
 
