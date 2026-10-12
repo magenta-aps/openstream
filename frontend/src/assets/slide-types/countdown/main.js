@@ -2,6 +2,7 @@ import "./style.scss";
 import { getCountdownSegments } from "../../utils/utils";
 import { decodeParams } from "../shared/paramSpec.js";
 import { countdownSpec } from "../shared/paramSpecs.js";
+import { applyTextColor } from "../shared/slideTheme.js";
 
 /** Space kept free around the countdown when scaling it to the element. */
 const PADDING = 16;
@@ -11,6 +12,8 @@ const MAX_FONT_SIZE = 800;
 const FIT_STEPS = 12;
 
 const config = decodeParams(countdownSpec);
+
+applyTextColor(config.color);
 
 // Either shape, depending on which clock the countdown was configured to
 // follow (see countdownSlideType.generateSlide):
@@ -36,8 +39,17 @@ let lastLayoutKey = null;
 let tickInterval = null;
 
 /**
+ * Set the size the countdown is drawn at. The stylesheet derives the labels and
+ * gaps from the same property, so they follow along.
+ * @param {number} size In px.
+ */
+function setSize(size) {
+  countdownEl.style.setProperty("--countdown-size", `${size}px`);
+}
+
+/**
  * Scale the countdown so it fills as much of the element as it can without
- * overflowing. The label font size is relative, so it follows along.
+ * overflowing.
  */
 function fitToElement() {
   const maxWidth = document.documentElement.clientWidth - PADDING * 2;
@@ -55,7 +67,7 @@ function fitToElement() {
 
   for (let step = 0; step < FIT_STEPS; step++) {
     const size = (low + high) / 2;
-    countdownEl.style.fontSize = `${size}px`;
+    setSize(size);
 
     if (
       countdownEl.scrollWidth <= maxWidth &&
@@ -68,7 +80,7 @@ function fitToElement() {
     }
   }
 
-  countdownEl.style.fontSize = `${best}px`;
+  setSize(best);
 }
 
 /**
@@ -138,8 +150,6 @@ if (!countdownEl) {
   // blank rather than showing an error on a screen.
   console.error("Countdown has no valid target date:", config.target);
 } else {
-  countdownEl.style.color = config.color;
-
   // Once the finished message is up nothing changes, so stop ticking.
   if (!tick()) {
     tickInterval = setInterval(() => {
