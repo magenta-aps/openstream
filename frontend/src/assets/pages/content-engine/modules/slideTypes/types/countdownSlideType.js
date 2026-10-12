@@ -22,17 +22,11 @@ import {
   getErrorTemplate,
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils.js";
-
-const PRESET_COLORS = [
-  "white",
-  "black",
-  "red",
-  "blue",
-  "green",
-  "yellow",
-  "orange",
-  "purple",
-];
+import {
+  extractTextColorConfig,
+  populateTextColorControl,
+  setupTextColorControl,
+} from "./appearanceControls.js";
 
 /** Retries while waiting for the form template to reach the DOM. */
 const SETUP_RETRY_LIMIT = 20;
@@ -97,22 +91,7 @@ export const CountdownSlideType = {
     this.setElementValue("countdown-message", config.message);
     this.populateLanguage(config.lang);
     this.populateTimezoneMode(config);
-
-    const colorSelect = document.getElementById("countdown-color-select");
-    const colorPickerWrapper = document.getElementById(
-      "countdown-color-picker-wrapper",
-    );
-    const colorPicker = document.getElementById("countdown-color-picker");
-    if (!colorSelect) return;
-
-    if (PRESET_COLORS.includes(config.color)) {
-      colorSelect.value = config.color;
-      colorPickerWrapper?.classList.add("d-none");
-    } else {
-      colorSelect.value = "custom";
-      colorPickerWrapper?.classList.remove("d-none");
-      if (colorPicker) colorPicker.value = config.color;
-    }
+    populateTextColorControl(config, countdownSpec.color.default);
   },
 
   /**
@@ -245,19 +224,6 @@ export const CountdownSlideType = {
     );
   },
 
-  getSelectedColor() {
-    const colorSelect = document.getElementById("countdown-color-select");
-    if (!colorSelect) return "white";
-
-    if (colorSelect.value === "custom") {
-      return (
-        document.getElementById("countdown-color-picker")?.value || "#ffffff"
-      );
-    }
-
-    return colorSelect.value;
-  },
-
   updatePreview() {
     const previewEl = document.getElementById("countdown-preview");
     if (!previewEl) return;
@@ -316,11 +282,6 @@ export const CountdownSlideType = {
     const targetInput = document.getElementById("countdown-target");
     const messageInput = document.getElementById("countdown-message");
     const languageSelect = document.getElementById("countdown-language-select");
-    const colorSelect = document.getElementById("countdown-color-select");
-    const colorPickerWrapper = document.getElementById(
-      "countdown-color-picker-wrapper",
-    );
-    const colorPicker = document.getElementById("countdown-color-picker");
     const timezoneSelect = document.getElementById("countdown-timezone");
     const timezoneWrapper = document.getElementById(
       "countdown-timezone-wrapper",
@@ -329,7 +290,7 @@ export const CountdownSlideType = {
       "input[name='countdown-timezone-mode']",
     );
 
-    if (!targetInput || !colorSelect) {
+    if (!targetInput || !document.getElementById("slide-text-color")) {
       // The form template may not have reached the DOM yet. Keep the handle so
       // cleanup can cancel the retry — otherwise closing the modal inside this
       // window leaves a preview interval running with nothing to clear it.
@@ -355,7 +316,6 @@ export const CountdownSlideType = {
     targetInput.addEventListener("input", update, { signal });
     messageInput?.addEventListener("input", update, { signal });
     languageSelect?.addEventListener("change", update, { signal });
-    colorPicker?.addEventListener("input", update, { signal });
     timezoneSelect?.addEventListener("change", update, { signal });
 
     modeInputs.forEach((input) =>
@@ -373,17 +333,9 @@ export const CountdownSlideType = {
       ),
     );
 
-    colorSelect.addEventListener(
-      "change",
-      (event) => {
-        colorPickerWrapper?.classList.toggle(
-          "d-none",
-          event.target.value !== "custom",
-        );
-        update();
-      },
-      { signal },
-    );
+    // updatePreview reads the colour back from the button, so a chosen colour
+    // needs nothing more than a redraw.
+    setupTextColorControl({ signal, onChange: update });
 
     this.updatePreview();
     this._previewInterval = setInterval(update, 1000);
@@ -455,7 +407,8 @@ export const CountdownSlideType = {
       timezone: this.getSelectedTimezone(),
       message:
         document.getElementById("countdown-message")?.value?.trim() || "",
-      color: this.getSelectedColor(),
+      // From the organisation's palette, like the clock's.
+      color: extractTextColorConfig().color || countdownSpec.color.default,
       // Chosen in the form rather than taken from whoever configures the slide
       // or whichever screen shows it: a screen in slideshow-player mode has no
       // user language, and the audience is not necessarily the editor.

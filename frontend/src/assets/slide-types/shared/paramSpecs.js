@@ -71,7 +71,7 @@ export const countdownSpec = {
   // that is already resolved — but it is kept so the form can be repopulated.
   timezone: { default: "" },
   message: { default: "" },
-  color: { default: "white" },
+  color: { default: "#FFFFFF" },
   // Chosen in the form, so the unit labels follow the language picked for the
   // slide rather than the editor's or the screen's.
   lang: {},
