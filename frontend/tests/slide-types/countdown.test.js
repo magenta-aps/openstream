@@ -110,7 +110,7 @@ describe("counting down", () => {
 
   it("is white when no colour is configured", async () => {
     await load({ target: IN_TWO_HOURS }, { now: NOW });
-    expect(textColor()).toBe("white");
+    expect(textColor()).toBe("#FFFFFF");
   });
 });
 
