@@ -69,7 +69,7 @@ Furthermore, the element panel allows you to adjust the text alignment *(left, c
 ![Text box](/docs/docs_images/en/edit_content_textbox_en.png) 
 
 ### Integrations and Widgets
-As a unique feature of OpenStream, you can utilize integrations and widgets in your content. This can range from automatically retrieving and displaying opening hours to fetching and showing upcoming events in the municipality. We offer a selection of existing integrations and widgets that can be made available to your organization, and we also offer the possibility of custom-building an integration tailored to your specific needs.
+As a unique feature of OpenStream, you can utilize integrations and widgets in your content. This can range from automatically retrieving and displaying opening hours to fetching and showing upcoming events in the municipality. We offer a selection of existing integrations and widgets, and we also offer the possibility of custom-building an integration tailored to your specific needs.
 
 Integrations and widgets can be smart to use to display information that has changing content, such as an event overview or a queue system. It can also be used to show a news overview from DR (Danmarks Radio), the weather in your local area or simply the time and today's date. Integration and widget elements are automatically updated on the screens continuously, so that your content shows users the desired information. 
 
@@ -78,6 +78,109 @@ When selecting an integrations and widgets element, a modal window appears with 
 An example of a dynamic content element can be seen below. This shows our News Ticker, which can be configured to display the time, news from DR, and the weather for a chosen location:
 
 ![Newssticker](/docs/docs_images/en/edit_content_newssticker_en.png) 
+
+**Theme and text size**   
+Many of the integrations and widgets share the same two appearance settings:
+- **Theme:** Sets the colours of the element, e.g. *Dark*, *Light*, *Frost*, *Paper* or *Midnight*. The themes are shared by all integrations and widgets, so if you use the same theme throughout a slideshow, the elements will look consistent.
+- **Text size:** Scales all the text in the element, from *Extra small* to *Huge*. Headings stay larger than the body text.
+
+The available integrations and widgets are described below.
+
+#### DDF Events API
+Shows events from the libraries' shared event database (DDF – Danish Digital Library). The events are shown one at a time, and the element automatically moves on to the next event after a chosen number of seconds. This is useful for showing upcoming library events on an information screen.
+
+**Settings:**
+- **Municipality and libraries:** Choose a municipality and then one or more of its libraries whose events should be shown.
+- **Other venues:** Events held somewhere other than a library can also be included by selecting the venue. Only venues with current events are listed.
+- **Categories:** Show only events in certain categories. Leave it blank to include all categories.
+- **Price:** Choose whether free events, paid events or both should be shown.
+- **Fetch events automatically or manually:** Automatically shows all events matching your filters within a chosen number of days. Manually lets you search for and pick the exact events you want to show.
+- **Layout:** Choose between a *vertical* layout (image with the text in a band at the bottom) and a *horizontal* layout (image with the text in a panel next to it).
+- **Content:** Choose which information to show for each event: title, date & time, description, QR code (linking to the event), location and price.
+- **Slide duration:** How many seconds each event is shown before moving on to the next.
+- *(Only for vertical layout)* **Cut off title / description at line:** How many lines the title and description may take up before they are cut off.
+- **Theme and text size.**
+
+#### DDF Events API (Scrolling list)
+Shows events from the same DDF event database as above, but as one continuously scrolling list instead of one event at a time. This gives an overview of many events at once.
+
+**Settings:**
+- **Municipality, libraries, other venues, categories and price:** Work the same way as for *DDF Events API* above.
+- **Fetch events automatically or manually:** Same as above.
+- **Content:** Choose whether the location and the price should be shown for each event.
+- **Scroll speed:** How fast the list scrolls. Higher values mean faster scrolling.
+- **Theme and text size.**
+
+#### DDF Opening Hours
+Shows the opening hours for a chosen library, fetched from DDF. The opening hours update automatically, so the screen always shows the current times.
+
+**Settings:**
+- **Municipality and library:** Choose the municipality and the library whose opening hours should be shown.
+- **Number of days:** How many days ahead, starting from today, should be shown.
+- **Hidden opening hours categories:** Opening hours are divided into categories (e.g. staffed or self-service hours). Type the exact name of a category and press **+** to hide it from the element.
+- **Theme and text size.**
+
+#### Calendar Events (ICS)
+Shows upcoming events from a calendar feed in ICS format. Many calendar systems (e.g. Outlook and Google Calendar) can share a calendar as a public ICS link, which can then be shown on your screens.
+
+**Settings:**
+- **ICS Calendar URL:** The address of the calendar. The calendar must be publicly accessible.
+- **Number of days to display:** How many days ahead, starting from today, events should be shown for *(1–365)*.
+- **Layout:** Choose between a *scrolling list* and a *static list*. With a static list, only as many events as there is room for in the element are shown.
+- **Scroll speed:** How fast the list scrolls *(only used with the scrolling list)*.
+- **Theme and text size.**
+
+#### Dreambroker
+Plays a video from Dreambroker on the slide.
+
+**Settings:**
+- **Dreambroker Video URL:** Paste the link to the video, e.g. `https://dreambroker.com/channel/v0fmvsex/3hhn4c7v`.
+- **Mute video:** Whether the video should play without sound. This is recommended for most screens.
+
+**Note:** Videos are always muted in the editor. The sound setting only applies on the screens.
+
+#### Newsfeed with image
+Shows the latest news from DR as a carousel, where each news story is shown with its image *(if available)*, one at a time. The weather and the time can be shown alongside the news.
+
+**Settings:**
+- **Include clock:** Show the current time in the element.
+- **Include weather:** Show the current weather from DMI.
+- **Seconds per story:** How long each news story is shown before moving on to the next *(3–30 seconds)*.
+- **Theme and text size.**
+
+#### Newsticker
+A narrow bar that continuously scrolls news headlines from DR, the time and the weather for a chosen location. The newsticker is typically placed at the bottom of the slide, but it can be moved and resized like any other element.
+
+**Tip:** If the newsticker should be visible throughout the whole slideshow, then the element should be pinned. Then it will appear on all slides.
+
+**Settings:**
+- **Include news / clock / weather:** Choose which parts to show. At least one must be selected.
+- **Weather location:** Choose the location to show the weather for. This is required when the weather is included.
+- **Speed:** How fast the ticker scrolls, in pixels per second.
+- **Theme and text size.**
+
+#### Clock
+Shows a digital clock with the current time, updated every second. The clock has no background of its own, so it is shown on top of whatever is behind it on the slide. The text automatically scales to fit the size of the element.
+
+**Settings:**
+- **Text color:** Choose a colour from your organisation's colours.
+
+#### Date
+Shows today's date. The date has no background of its own, so it is shown on top of whatever is behind it on the slide. The date is shown in the language chosen by the editor in OpenStream.
+
+**Settings:**
+- **Day of week, Day and Month:** Choose how each part of the date is written, e.g. the day of the week as *F*, *Fri* or *Friday*, and the month as *01*, *Jan* or *January*. A part can also be left out. At least one part must be selected. A preview of the date is shown in the form.
+- **Text color:** Choose a colour from your organisation's colours.
+- **Text size.**
+
+#### DR Video Streams
+Shows a live TV stream from DR on the slide.
+
+**Settings:**
+- **Select channel:** Choose between DR1, DR2, Ramasjang and DRTV.
+- **Mute audio:** Whether the stream should play without sound. This is recommended for most screens.
+
+**Note:** Streams are always muted in the editor. The sound setting only applies on the screens.
 
 ### Integrated Website Element
 With the Integrated Website element *(the globe icon)*, an element with an integrated website can be inserted. This element is for displaying a desired website on a slide, which could for example be your own website. Note that this element is only rendered in the OpenStream desktop app — in the editor, in previews and on screens running an ordinary browser it only shows a placeholder. If the website needs to be visible everywhere, use the **Iframe** element below instead.
