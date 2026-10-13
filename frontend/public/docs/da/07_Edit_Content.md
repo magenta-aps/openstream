@@ -69,7 +69,7 @@ Ved element-panelet er det desuden muligt at justere teksten placering *(Venstre
 ![Tekstboks](/docs/docs_images/da/edit_content_textbox_da.png) 
 
 ### Integrationer og widgets
-Som noget helt særligt i OpenStream er det muligt at benytte integrationer og widgets i dit indhold. Det kan være alt fra at få automatisk hentet og vist åbningstider, til at hente og vise kommende begivender i kommunen. Vi har et udvalg af eksisterende integrationer og widgets, som kan gøres tilgængelig for organisationen, og der er mulighed for at få speciellavet en integration til lige det I har brug for. 
+Som noget helt særligt i OpenStream er det muligt at benytte integrationer og widgets i dit indhold. Det kan være alt fra at få automatisk hentet og vist åbningstider, til at hente og vise kommende begivenheder i kommunen. Vi har et udvalg af eksisterende integrationer og widgets, og der er mulighed for at få specieludviklet en integration til lige det I har brug for. 
 
 Integrationer og widgets kan være smarte at benytte til at vise informationer, der har skiftende indhold, såsom en begivenhedsoversigt eller et køsystem. Det kan også bruges til at vise en nyhedsoversigt fra DR, vejret i dit lokalområde eller blot klokken og dagens dato. Integrations og widgets elementer bliver automatisk opdateret på skærmene løbende, så dit indhold viser brugerne de ønskede informationer. 
 
@@ -77,7 +77,110 @@ Ved valg af et integrationer og widgets element dukker et modal vindue op med en
 
 Et eksempel på et element med dynamisk indhold kan ses herunder. Her vises vores nyhedsticker, der kan indstilles til at vise klokken, nyheder fra DR, samt vejret fra en ønsket lokation:  
 
-![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)
+![Nyhedssticker](/docs/docs_images/da/edit_content_newssticker_da.png)   
+
+**Tema og Tekststørrelse**   
+Flere integrationer og widgets deler de samme to indstillinger for udseende:
+- **Tema:** Sætter farverne på elementet. Eksempler på temaer kan være *Mørk*, *Lys*, *Frost*, *Papir* eller *Midnat*. Temaerne kan benyttes af alle integrationer og widgets, så hvis du vælger det samme tema ved alle slides, vil elementerne se ensartede ud.
+- **Tekststørrelser:** Skalerer al tekst i elementet fra *Ekstra lille* til *Meget stor*. Overskrifter vil altid være større end brødteksten.
+
+De tilgængelige integrationer og widgets bliver beskrevet herunder.
+
+#### DDF Events API
+Viser begivenheder fra bibliotekernes fælles database (DDF - Det Digitale Folkebibliotek). Begivenhederne bliver vist én af gangen, og elementet skifter automatisk til den næste begivenhed efter et selvvalgt antal sekunder. Dette er brugbart til at få vist kommende begivenheder for et bibliotek på en informationsskærm.
+
+**Indstillinger:**
+- **Kommune og biblioteker:** Vælg hvilken kommune og én eller flere af de tilhørende biblioteker, der skal vises begivenheder fra.
+- **Medtag andre steder:** Begivenheder, der bliver afholdt andre steder end biblioteket, kan også blive inkluderet ved at vælge dem fra listen. Det er kun steder med kommende begivenheder, der vises i listen.
+- **Kategorier:** Vis kun begivenheder fra bestemte kategorier. Lad feltet stå tomt for at inkludere alle kategorier.
+- **Pris:** Vælg, om der skal vises gratis, betalte eller begge typer begivenheder.
+- **Hent begivenheder automatisk eller manuelt:** Automatisk viser alle begivenheder, der matcher dine filtreringer inden for den valgte periode. Manuel tillader dig at søge og vælge præcis, hvilke begivenheder du vil vise.
+- **Layout:** Vælg mellem *vertikalt* layout (billede med teksten vist i bunden) og *horisontalt* layout (billede med teksten vist ved siden af).
+- **Indhold:** Vælg hvilke informationer, der skal vises for hver begivenhed: titel, dato & tid, beskrivelse, QR-kode (linker til begivenheden), lokation og pris.
+- **Slide varighed:** Hvor mange sekunder hver begivenhed skal vises før den skifter til næste begivenhed.
+- *(Kun for det vertikale layout)* **Afkort titlen / beskrivelsen efter linje:** Hvor mange linjer titlen og beskrivelsen må fylde før de bliver afkortet.
+- **Tema og tekststørrelse.**
+
+#### DDF Events API (Rullende liste)
+Viser begivenheder fra samme DDF begivenhedsdatabase som ovenstående, men i form af en kontinuerligt rullende liste i stedet for én begivenhed ad gangen. Dette giver et overblik over flere begivenheder på én gang.
+
+**Indstillinger:**
+- **Kommune, biblioteker, andre steder, kategorier og pris:** Virker på samme måde som *DDF Events API*, der er beskrevet ovenfor.
+- **Hent begivenheder automatisk eller manuelt:** Samme som ovenstående.
+- **Indhold:** Vælg om lokationen og prisen skal vises ved hver enkelt begivenhed.
+- **Scroll hastighed:** Hvor hurtigt listen skal bevæge sig. Høje værdier betyder hurtigere scrolling.
+- **Tema og tekststørrelse.**
+
+#### DDF Åbningstider
+Viser åbningstiderne for et valgt bibliotek, hentet fra DDF. Åbningstiderne opdateres automatisk, så skærmen altid viser de nuværende tider.
+
+**Indstillinger:**
+- **Kommune og bibliotek:** Vælg hvilken kommune og bibliotek, der skal vises åbningstider for.
+- **Antal dage:** Hvor mange dage frem, fra og med i dag, der skal vises åbningstider for.
+- **Skjulte åbningstider kategorier:** Åbningstider er delt op i kategorier (f.eks. *Med betjening* eller *Telefontid*). Skriv det præcise navn på den kategori af åbningstid, som du ikke vil have vist og tryk på **+**-ikonet.
+- **Tema og tekststørrelse.**
+
+#### Kalenderbegivenheder (ICS)
+Viser kommende begivenheder fra et kalenderfeed i ICS format. Flere kalendersystemer (eks. Outlook eller Google kalender) kan dele en kalender med et offentligt ICS link, som kan bruges her til at vise kalenderbegivenhederne på en skærm i OpenStream.
+
+**Indstillinger:**
+- **ICS kalender URL:** URL'en til kalenderen. Kalenderen skal være offentligt tilgængelig.
+- **Antal dage vist:** Hvor mange dage fra i dag, der skal vises begivenheder for *(1-365)*.
+- **Layout:** Vælg mellem *rullende liste* og en *statisk liste*. Ved en statisk liste bliver kun det antal begivenheder, der er plads til, vist.
+- **Scroll hastighed:** Hvor hurtigt listen skal bevæge sig *(Kun brugt ved det rullende layout)*.
+- **Tema og tekststørrelse.**
+
+#### Dreambroker
+Viser en video fra Dreambroker på slidet.
+
+**Indstillinger:**
+- **Dreambroker Video URL:** Indsæt linket til videoen, eks. `https://dreambroker.com/channel/v0fmvsex/3hhn4c7v`.
+- **Slå lyden fra video:** Vælg om lyden skal slås fra videoen. Dette er anbefalet for de fleste skærme.
+
+**Bemærk:** Videoer er altid uden lyd i editoren. Lydindstillingen gælder kun på skærmene.
+
+#### Nyhedsfeed med billede
+Viser de seneste nyheder fra DR i en karrusel, hvor hver nyhed bliver vist med sit billede *(hvis der er et tilgængeligt)*. Vejret og klokkeslættet kan også vises sammen med nyhederne.
+
+**Indstillinger:**
+- **Inkluder ur:** Vis klokkeslæt i elementet.
+- **Inkluder vejr:** Vis vejret fra DMI.
+- **Sekunder pr. nyhed:** Hvor lang tid hver nyhedshistorie bliver vist før den skifter til næste nyhed *(3-30 sekunder)*.
+- **Tema og tekststørrelse.**
+
+#### Nyhedsticker
+Et smalt element, der i et rullende format viser nyhedsoverskrifter fra DR, tiden og vejret for en selvvalgt lokation. Nyhedstickeren er typisk placeret i bunden af et slide, men kan rykkes og ændres i størrelsen som alle andre elementer.
+
+**Tip:** Hvis nyhedstickeren skal vises på alle slides, kan den med fordel fastgøres, så den dukker op på alle slides i slideshowet.
+
+**Indstillinger:**
+- **Inkluder nyheder / ur / vejr:** Vælg hvilke dele, der skal vises. Mindst én del skal vælges.
+- **Vejr lokation:** Vælg hvilken vejr lokation, der skal vises. Dette er påkrævet, hvis vejret er valgt til at blive vist.
+- **Hastighed:** Hvor hurtigt nyhederne skal rulle, i pixels pr. sekund.
+- **Tema og tekststørrelse.**
+
+#### Ur
+Viser et digitalt ur med det aktuelle tidspunkt, opdateret hvert sekund. Uret har ingen baggrund, så det kan blive vist oven på andre elementer på slidet. Teksten tilpasses automatisk elementets størrelse.
+
+**Indstillinger:**
+- **Tekstfarve:** Vælg hvilken farve uret skal have, ud fra din organisations farver.
+
+#### Dato
+Viser dagens dato. Datoen har ingen baggrund, så den kan blive vist oven på andre elementer på slidet. Datoen vises i editorens indstillede sprog i OpenStream.
+
+**Indstillinger:**
+- **Ugedag, Dag og Måned:** Vælg, hvilket format hver enkelt del skal skrives i, eks. ugedagen som *F*, *Fre.* eller *Fredag*, og måneden som *01*, *jan.* eller *januar*. Dele kan udelades, men mindst én del skal vælges. En forhåndsvisning af datoen kan ses ved opsætningen.
+- **Tekstfarve:** Vælg hvilken farve datoen skal have, ud fra din organisations farver.
+- **Tekststørrelse.**
+
+#### DR Video Streams
+Viser en live TV stream fra DR på slidet.
+
+**Indstillinger:**
+- **Vælg kanal:** Vælg mellem DR1, DR2, Ramasjang og DRTV.
+- **Slå lyden fra:** Vælg om lyden skal slås fra. Dette er anbefalet til de fleste skærme.
+
+**Bemærk:** Streams er altid uden lyd i editoren. Lydindstillingen gælder kun på skærmene.
 
 ### Integreret Webside element
 Ved Integreret Webside elementet *(globus ikonet)* kan et element med en integreret hjemmeside indsættes. Dette element er til at vise en ønsket hjemmeside på et slide, som eksempelvis kunne være jeres egen hjemmeside. Bemærk, at dette element kun vises i OpenStream desktop-appen — i editoren, i forhåndsvisninger og på skærme, der kører i en almindelig browser, vises blot en pladsholder. Skal hjemmesiden kunne ses alle steder, kan du i stedet bruge **Iframe** elementet herunder.
