@@ -654,9 +654,14 @@ class KMDDataAPIView(APIView):
                     }
                     return Response(data_for_location)
 
+            # Valid location with no remaining bookings today: return an empty
+            # list so the slide shows its "no events" state instead of an error.
             return Response(
-                {"error": f"No data found for location {location}"},
-                status=status.HTTP_404_NOT_FOUND,
+                {
+                    "loc_name": location,
+                    "data": [],
+                    "is_sub_loc": sub_locations != "all" and len(sub_locations) > 0,
+                }
             )
 
 
