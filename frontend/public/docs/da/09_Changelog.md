@@ -1,7 +1,7 @@
 # Ændringslog
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
-## [v. 7.15.0] - 20-10-2026
+## [v. 7.15.0] - 19-10-2026
 - **Temaer til integrationer og widgets:** Alle integrationer og widgets, såsom kalendere, bookinglister, DDF-Events, åbningstider, nyhedsfeeds og nyhedstickeren, deler nu de samme temaer. I stedet for at hver integration og widget har deres egne farveindstillinger, vælger du nu blot et **Tema** i integrationens indstillinger. Der er 15 temaer at vælge imellem, for eksempel **Mørk**, **Lys**, **Papir**, **Nordisk** og **Solnedgang**. Da temaerne er de samme for alle integrationer og widgets, er det nemt at give alle slides i et slideshow det samme udseende.
 
 - **Nemmere tekststørrelse:** Integrationer og widgets har nu en fælles indstilling for **Tekststørrelse** med seks trin, fra **Ekstra lille** til **Meget stor**. Når du ændrer tekststørrelsen, skaleres al tekst på sliden, mens overskrifter altid forbliver større end resten af teksten. Et trin betyder det samme på alle integrationer og widgets, så "Stor" ser ens ud overalt.
