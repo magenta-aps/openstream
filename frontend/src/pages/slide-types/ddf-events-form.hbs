@@ -62,11 +62,6 @@
                                 <label class="form-check-label" for="title">{{t "Title"}}</label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input fs-5" type="checkbox" id="subtitle" name="subtitle"
-                                    value="subtitle" />
-                                <label class="form-check-label" for="subtitle">{{t "Subtitle"}}</label>
-                            </div>
-                            <div class="form-check">
                                 <input class="form-check-input fs-5" type="checkbox" id="dateTime" name="dateTime"
                                     value="dateTime" />
                                 <label class="form-check-label" for="dateTime">{{t "Date & Time"}}</label>
@@ -103,4 +98,21 @@
         </label>
         <input required type="number" id="slideDurationInput" class="form-control border-gray" min="0" value="10" />
     </div>
+
+    <div class="mb-4 ddf-vertical-only">
+        <label for="titleMaxLinesInput" class="form-label mb-1">
+            {{t "Cut off title at line:"}}
+        </label>
+        <input type="number" id="titleMaxLinesInput" class="form-control border-gray" min="1" step="1" value="2" />
+    </div>
+
+    <div class="mb-4 ddf-vertical-only">
+        <label for="descriptionMaxLinesInput" class="form-label mb-1">
+            {{t "Cut off description at line:"}}
+        </label>
+        <input type="number" id="descriptionMaxLinesInput" class="form-control border-gray" min="1" step="1"
+            value="2" />
+    </div>
+    {{> pages/slide-types/appearance-fields}}
+
 </div>

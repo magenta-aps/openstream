@@ -14,6 +14,7 @@ import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { winkasSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { createSkippedEventsControls } from "./skippedEventsControls.js";
 import { createBookingSlideTypeBase } from "./bookingSlideTypeBase.js";
+import { extractAppearanceConfig } from "./appearanceControls.js";
 
 const skippedEventsControls = createSkippedEventsControls({
   parseTitleValues: splitSkipValuesStrict,
@@ -34,6 +35,7 @@ export const WinkasSlideType = {
     formTemplatePath: "/slide-types/winkas-form",
     formTitle: "WinKAS Form",
     skippedEventsControls,
+    paramSpec: winkasSpec,
     skippedTitleConfigKey: "skipped_events_title",
   }),
 
@@ -118,6 +120,7 @@ export const WinkasSlideType = {
         document
           .getElementById("skipped-events-booked-by-input")
           ?.value.trim() || "",
+      ...extractAppearanceConfig(),
     };
   },
 

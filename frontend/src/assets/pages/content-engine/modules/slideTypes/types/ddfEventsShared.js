@@ -9,7 +9,15 @@ import {
   loadFormTemplateWithCallback,
   validateRequired,
 } from "../slideTypeUtils.js";
-import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
+import {
+  applyDefaults,
+  encodeParams,
+} from "../../../../../slide-types/shared/paramSpec.js";
+import { appearanceSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
 import {
   appendListParam,
   normalizeEventId,
@@ -130,7 +138,6 @@ export const DDFEventsSharedMixin = {
           id: rawId,
           normalizedId,
           title: "",
-          subtitle: "",
           start: "",
           formattedStart: "",
           location: "",
@@ -512,7 +519,6 @@ export const DDFEventsSharedMixin = {
             id: effectiveRawId,
             normalizedId,
             title: effectiveRawId,
-            subtitle: "",
             start: "",
             formattedStart: "",
             location: "",
@@ -1364,7 +1370,6 @@ export const DDFEventsSharedMixin = {
       id: rawId,
       normalizedId,
       title: event?.title || "",
-      subtitle: event?.subtitle || "",
       start: event?.date_time?.start || "",
       formattedStart: this.formatDateTime(event?.date_time?.start),
       location: venue || fallbackLocation,
@@ -1873,8 +1878,15 @@ export const DDFEventsSharedMixin = {
    * Shared tail of getDefaultConfig: price visibility, free/paid filters
    * and manual selection defaults.
    */
-  _getCommonConfigDefaults(config) {
+  _getCommonConfigDefaults(config, spec = appearanceSpec) {
     return {
+      // Both DDF slide types build their config by hand rather than through
+      // applyDefaults, so the shared appearance defaults are filled in here —
+      // one place, for both of them. Each passes its own param spec, because
+      // the two shipped with different themes: the marquee dark, the carousel
+      // light. Reading the defaults from the spec keeps the editor and the
+      // iframe agreeing on what an unsaved slide looks like.
+      ...applyDefaults({ theme: spec.theme, textSize: spec.textSize }, config),
       showPrice: config.showPrice === true || config.showPrice === "true",
       showFreeEvents:
         config.showFreeEvents === false || config.showFreeEvents === "false"
@@ -1889,6 +1901,20 @@ export const DDFEventsSharedMixin = {
         ? config.selectedEventIds
         : [],
     };
+  },
+
+  /**
+   * The appearance controls, shared by both DDF slide types' forms. Each
+   * passes its own spec, for the same reason _getCommonConfigDefaults takes
+   * one: the carousel shipped light and the marquee dark.
+   */
+  _populateCommonAppearance(config, spec = appearanceSpec) {
+    populateAppearanceControls(config, { spec });
+  },
+
+  /** @returns {{theme?: string, textSize?: string}} */
+  _extractCommonAppearance() {
+    return extractAppearanceConfig();
   },
 
   /**
@@ -1951,9 +1977,6 @@ export const DDFEventsSharedMixin = {
       eventIds: selectedEventIds,
     });
   },
-
-  // Whether the event preview list shows event subtitles
-  _previewShowsSubtitle: false,
 
   renderPreviewEvents(
     events,
@@ -2048,13 +2071,6 @@ export const DDFEventsSharedMixin = {
       meta.className = "small text-muted";
       meta.textContent = metaParts.join(" | ");
       contentTarget.appendChild(meta);
-    }
-
-    if (this._previewShowsSubtitle && event?.subtitle) {
-      const subtitle = document.createElement("div");
-      subtitle.className = "small text-muted";
-      subtitle.textContent = event.subtitle;
-      contentTarget.appendChild(subtitle);
     }
 
     if (mode === "manual" && !normalizedId) {

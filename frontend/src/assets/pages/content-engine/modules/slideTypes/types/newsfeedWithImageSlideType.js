@@ -9,6 +9,11 @@ import {
   encodeParams,
 } from "../../../../../slide-types/shared/paramSpec.js";
 import { newsfeedWithImageSpec } from "../../../../../slide-types/shared/paramSpecs.js";
+import { migrateTextSize } from "../../../../../slide-types/shared/slideTheme.js";
+import {
+  extractAppearanceConfig,
+  populateAppearanceControls,
+} from "./appearanceControls.js";
 import {
   elementValueSetters,
   generateSlideUrl,
@@ -28,7 +33,10 @@ export const NewsfeedWithImageSlideType = {
   ...elementValueSetters,
 
   getDefaultConfig(existingConfig = {}) {
-    return applyDefaults(newsfeedWithImageSpec, existingConfig);
+    return applyDefaults(
+      newsfeedWithImageSpec,
+      migrateLegacyConfig(existingConfig),
+    );
   },
 
   async generateForm(existingConfig = null) {
@@ -53,23 +61,10 @@ export const NewsfeedWithImageSlideType = {
   },
 
   populateFormData(config) {
-    // Set color inputs
-    this.setElementValue("text-color", config.textColor);
-    this.setElementValue("background-color", config.backgroundColor);
-
-    // Set checkboxes
     this.setElementChecked("include-clock", config.includeClock);
     this.setElementChecked("include-weather", config.includeWeather);
-
-    // Set font sizes
-    this.setElementValue("title-font-size", config.titleFontSize);
-    this.setElementValue("description-font-size", config.descriptionFontSize);
-    this.setElementValue("category-font-size", config.categoryFontSize);
-    this.setElementValue("clock-font-size", config.clockFontSize);
-    this.setElementValue("weather-font-size", config.weatherFontSize);
-
-    // Set duration
     this.setElementValue("story-duration", config.storyDuration);
+    populateAppearanceControls(config, { spec: newsfeedWithImageSpec });
   },
 
   setupFormEventListeners() {
@@ -81,74 +76,31 @@ export const NewsfeedWithImageSlideType = {
     // No cleanup needed for this slide type
   },
 
+  // The slide is rendered from the saved config as-is, not through
+  // getDefaultConfig, so the migration has to run here as well.
   generateSlide(config) {
     return generateSlideUrl(
       "/slide-types/newsfeed-with-image",
-      encodeParams(newsfeedWithImageSpec, config),
+      encodeParams(newsfeedWithImageSpec, migrateLegacyConfig(config)),
       "Newsfeed with Image",
     );
   },
 
   extractFormData() {
     return {
-      textColor: getElementValue("text-color") || "#ffffff",
-      backgroundColor: getElementValue("background-color") || "#000000",
       includeClock: getElementChecked("include-clock"),
       includeWeather: getElementChecked("include-weather"),
-      titleFontSize: parseFloat(getElementValue("title-font-size")) || 2.5,
-      descriptionFontSize:
-        parseFloat(getElementValue("description-font-size")) || 1.25,
-      categoryFontSize:
-        parseFloat(getElementValue("category-font-size")) || 0.875,
-      clockFontSize: parseFloat(getElementValue("clock-font-size")) || 1.75,
-      weatherFontSize: parseFloat(getElementValue("weather-font-size")) || 1.25,
       storyDuration: parseInt(getElementValue("story-duration")) || 10,
+      ...extractAppearanceConfig(),
     };
   },
 
   validateSlide() {
     const data = this.extractFormData();
 
-    // Validate story duration
     if (data.storyDuration < 3 || data.storyDuration > 30) {
-      alert("Story duration must be between 3 and 30 seconds.");
+      alert(gettext("Story duration must be between 3 and 30 seconds."));
       return false;
-    }
-
-    // Validate font sizes
-    const fontSizeValidations = [
-      { value: data.titleFontSize, min: 1, max: 4, name: "Title font size" },
-      {
-        value: data.descriptionFontSize,
-        min: 0.75,
-        max: 2,
-        name: "Description font size",
-      },
-      {
-        value: data.categoryFontSize,
-        min: 0.5,
-        max: 1.5,
-        name: "Category font size",
-      },
-      { value: data.clockFontSize, min: 0.75, max: 3, name: "Clock font size" },
-      {
-        value: data.weatherFontSize,
-        min: 0.75,
-        max: 2,
-        name: "Weather font size",
-      },
-    ];
-
-    for (const validation of fontSizeValidations) {
-      if (
-        validation.value < validation.min ||
-        validation.value > validation.max
-      ) {
-        alert(
-          `${validation.name} must be between ${validation.min} and ${validation.max} rem.`,
-        );
-        return false;
-      }
     }
 
     return true;
@@ -161,3 +113,13 @@ export const NewsfeedWithImageSlideType = {
     };
   },
 };
+
+/**
+ * Read the free rem font sizes this slide saved before the shared text-size
+ * step as the closest step. It had five, one per element; the title is the
+ * one read, since it is the slide's main text and its old default, 2.5rem, is
+ * the 40px the title renders at the `md` step today.
+ */
+function migrateLegacyConfig(existingConfig) {
+  return migrateTextSize(existingConfig, "titleFontSize", 2.5);
+}

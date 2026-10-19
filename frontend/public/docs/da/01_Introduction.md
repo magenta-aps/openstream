@@ -4,9 +4,9 @@ Velkommen til OpenStream Admin side dokumentationen. Denne dokumentation vil gui
 Denne dokumentation er designet til at hjælpe dig med at få mest muligt ud af OpenStream. Uanset om du er en ny bruger eller en erfaren administrator, vil du finde brugbar information her. 
 
 ## Dokumentationens struktur
-Dokumentationen er opdelt i afsnit og underafsnit, som nemt kan tilgås i indholdsfortegnelsesen til venstre. 
+Dokumentationen er opdelt i afsnit og underafsnit, som nemt kan tilgås i indholdsfortegnelsen til venstre. Indholdsfortegnelsen kan gøres bredere ved at holde musen nede på kanten til højre og trække den.
 
-Browseren generer også et link baseret på, hvor du er i dokumentationen, så du nemt kan bogmærke en side i dokumentationen eller sende den til nogen andre.
+Browseren genererer også et link baseret på, hvor du er i dokumentationen, så du nemt kan bogmærke en side i dokumentationen eller sende den til nogen andre.
 
 Udover det, kan man også søge i dokumentationen ved brug af søgefeltet til venstre. 
 

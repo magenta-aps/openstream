@@ -746,10 +746,52 @@ class DocumentationApp {
   }
 }
 
+// Lets the user drag the sidebar wider so long TOC entries are easier to read.
+// The default width (14.5rem from scss/sidebar.scss) is used as the minimum.
+function initSidebarResize() {
+  const sidebar = document.getElementById("sidebar");
+  if (!sidebar) return;
+
+  const minWidth = sidebar.offsetWidth;
+  const maxWidth = 600;
+
+  const handle = document.createElement("div");
+  handle.id = "sidebar-resize-handle";
+  sidebar.after(handle);
+
+  let isResizing = false;
+
+  handle.addEventListener("mousedown", (e) => {
+    isResizing = true;
+    document.body.style.cursor = "ew-resize";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isResizing) return;
+    const sidebarLeft = sidebar.getBoundingClientRect().left;
+    const newWidth = Math.min(
+      Math.max(e.clientX - sidebarLeft, minWidth),
+      maxWidth,
+    );
+    sidebar.style.flexBasis = `${newWidth}px`;
+  });
+
+  document.addEventListener("mouseup", () => {
+    if (isResizing) {
+      isResizing = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+  });
+}
+
 // Initialize the documentation app when DOM is loaded
 document.addEventListener("DOMContentLoaded", async () => {
   // Set up translations first
   makeActiveInNav("/documentation");
+  initSidebarResize();
   // Then initialize the app
   new DocumentationApp();
 });

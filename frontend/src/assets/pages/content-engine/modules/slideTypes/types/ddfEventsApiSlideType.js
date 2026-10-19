@@ -51,12 +51,16 @@ export const DDFEventsApiSlideType = {
       slideDuration: config.slideDuration || "",
       layout: config.layout || "vertical",
       showTitle: config.showTitle !== false,
-      showSubtitle: config.showSubtitle || false,
       showDateTime: config.showDateTime !== false,
       showDescription: config.showDescription || false,
       showQr: config.showQr !== false,
       showLocation: config.showLocation !== false,
-      ...this._getCommonConfigDefaults(config),
+      titleMaxLines:
+        config.titleMaxLines || ddfEventsApiSpec.titleMaxLines.default,
+      descriptionMaxLines:
+        config.descriptionMaxLines ||
+        ddfEventsApiSpec.descriptionMaxLines.default,
+      ...this._getCommonConfigDefaults(config, ddfEventsApiSpec),
     };
   },
 
@@ -73,6 +77,12 @@ export const DDFEventsApiSlideType = {
     this._populateCommonFormData(config);
 
     this.setElementValue("slideDurationInput", config.slideDuration);
+    this.setElementValue("titleMaxLinesInput", config.titleMaxLines);
+    this.setElementValue(
+      "descriptionMaxLinesInput",
+      config.descriptionMaxLines,
+    );
+    this._populateCommonAppearance(config, ddfEventsApiSpec);
     this.setElementChecked(
       `input[name="layout"][value="${config.layout}"]`,
       true,
@@ -80,7 +90,6 @@ export const DDFEventsApiSlideType = {
 
     const checkboxMapping = {
       title: config.showTitle,
-      subtitle: config.showSubtitle,
       dateTime: config.showDateTime,
       description: config.showDescription,
       qrCode: config.showQr,
@@ -107,7 +116,21 @@ export const DDFEventsApiSlideType = {
       });
     });
 
+    document
+      .getElementById("description")
+      ?.addEventListener("change", () => this.updateDescriptionLineLimit(), {
+        signal,
+      });
+
     this.updateLayoutVisuals();
+    this.updateDescriptionLineLimit();
+  },
+
+  // The description's line limit does nothing while the description is hidden,
+  // so it is disabled rather than left looking like it applies.
+  updateDescriptionLineLimit() {
+    const input = document.getElementById("descriptionMaxLinesInput");
+    if (input) input.disabled = !getElementChecked("description");
   },
 
   updateLayoutVisuals() {
@@ -125,6 +148,14 @@ export const DDFEventsApiSlideType = {
         if (visualRadios[index]) visualRadios[index].checked = false;
       }
     });
+
+    // Only the vertical layout reads the line limits.
+    const vertical =
+      document.querySelector('input[name="layout"]:checked')?.value !==
+      "horizontal";
+    document
+      .querySelectorAll(".ddf-vertical-only")
+      .forEach((field) => field.classList.toggle("d-none", !vertical));
   },
 
   extractFormData() {
@@ -137,14 +168,17 @@ export const DDFEventsApiSlideType = {
     return {
       ...common,
       slideDuration: document.getElementById("slideDurationInput")?.value || "",
+      titleMaxLines: document.getElementById("titleMaxLinesInput")?.value || "",
+      descriptionMaxLines:
+        document.getElementById("descriptionMaxLinesInput")?.value || "",
       layout: getSelectedRadio("layout"),
       showTitle: getElementChecked("title"),
-      showSubtitle: getElementChecked("subtitle"),
       showDateTime: getElementChecked("dateTime"),
       showDescription: getElementChecked("description"),
       showQr: getElementChecked("qrCode"),
       showLocation: getElementChecked("location"),
       showPrice: getElementChecked("price"),
+      ...this._extractCommonAppearance(),
     };
   },
 
@@ -167,9 +201,6 @@ export const DDFEventsApiSlideType = {
       "DDF Events",
     );
   },
-
-  // Show event subtitles in the preview list (see shared renderPreviewEvents)
-  _previewShowsSubtitle: true,
 
   // Attach the manual-selection checkbox directly to the list item
   _attachManualSelectionControls(item, checkbox) {
