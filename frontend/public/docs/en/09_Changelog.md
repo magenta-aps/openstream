@@ -1,7 +1,7 @@
 # Changelog
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
-## [v. 7.15.0] - 09-10-2026
+## [v. 7.15.0] - 20-10-2026
 - **Themes for integration and widgets:** All integration and widget elements, such as calendars, booking lists, DDF events, opening hours, news feeds and the news ticker, now share the same set of themes. Instead of integrations and widgets having their own colour settings, you now simply choose a **Theme** in the integration's settings. There are 15 themes to choose from, for example **Dark**, **Light**, **Paper**, **Nordic** and **Sunset**. Because the themes are the same for every integration and widget, it is easy to give all the slides in a slideshow the same look.
 
 - **Easier text size:** Integrations and widgets now have a shared **Text size** setting with six steps, from **Extra small** to **Huge**. Changing the text size scales all the text on the slide, while headings always stay larger than the rest of the text. A step means the same thing on every integration and widget, so "Large" looks the same everywhere.
@@ -14,6 +14,14 @@ In this chapter, all the latest changes and corrections made in the OpenStream p
     - The bottom bar with event information in **DDF Events** is shown again when the slide is in portrait format, and its text and QR code now follow the chosen text size.
     - The QR code in **DDF Events** is now drawn in the theme's colours, so it is visible on dark themes as well.
     - Event titles and dates in **DDF Events** now wrap onto a new line instead of being cut off, and the event's short description is now shown. In portrait format, you can choose how many lines the title and description may take up with the settings **Cut off title at line** and **Cut off description at line**. This lets you decide whether longer text is shown in full or shortened.
+
+- **New documentation:** There has been added new documentation for all the available integration and widgets*. The new documentation can be found here: [Integrationer and widgets](#07_Edit_Content#733-integrations-and-widgets).
+
+***Note:** This does not apply to integrations that are available only to select customers. Only those integrations and widgets that are available to all users have documentation.
+
+- **Adjustable table of contents:** It is now possible to resize the table of contents in the documentation, making it wider and easier to navigate.
+
+- **Various fixes:** A range of bug fixes og improvements has been implemented.
 
 ## [v. 7.13.2] - 10-09-2026
 - **Real-time collaborative editing:** You can now edit a slide together with your colleagues at the same time. You can see who else is in the editor, and an element that someone else is editing is locked so your changes don't collide. A connection-status banner tells you if you lose or regain your connection, and undo/redo takes other people's changes into account. Read more about [Real-time collaborations](#07_Edit_Content#712-collaborative-editing).
