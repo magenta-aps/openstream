@@ -1,7 +1,7 @@
 # Changelog
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
-## [v. 7.15.0] - 20-10-2026
+## [v. 7.15.0] - 19-10-2026
 - **Themes for integration and widgets:** All integration and widget elements, such as calendars, booking lists, DDF events, opening hours, news feeds and the news ticker, now share the same set of themes. Instead of integrations and widgets having their own colour settings, you now simply choose a **Theme** in the integration's settings. There are 15 themes to choose from, for example **Dark**, **Light**, **Paper**, **Nordic** and **Sunset**. Because the themes are the same for every integration and widget, it is easy to give all the slides in a slideshow the same look.
 
 - **Easier text size:** Integrations and widgets now have a shared **Text size** setting with six steps, from **Extra small** to **Huge**. Changing the text size scales all the text on the slide, while headings always stay larger than the rest of the text. A step means the same thing on every integration and widget, so "Large" looks the same everywhere.
