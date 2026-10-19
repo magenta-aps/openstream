@@ -1013,6 +1013,18 @@ function handleToolbarMousedown(e) {
  * OBS: An exception is ProseMirror's own internal slice representation,
  * which is used for copy/paste within the editor itself — that must be left
  * alone, or a font the user chose for a run would be replaced.
+ *
+ * KNOWN GAP: data-pm-slice does not prove the slice came from *this* editor,
+ * nor that its fonts are the org's own, so two cases slip through:
+ *  1. Every ProseMirror/TipTap editor writes data-pm-slice on copy. One that
+ *     lets users set a font (another TipTap app with FontFamily, another
+ *     OpenStream site) passes its foreign fonts straight through.
+ *  2. Text pasted before this sanitizer existed may already carry a foreign
+ *     font (e.g. "Calibri" from Word) in its saved mark. Copying it within or
+ *     between textboxes carries that font along unchanged.
+ * Restricting internal slices to known fonts (fontUtils' fontExists, which
+ * would need exporting, plus the getDefaultFonts fallback) would close both.
+ * See the it.fails tests in tiptapTextboxPaste.test.js.
  */
 function createPastedFontFamilySanitizer(elementData) {
   return function sanitizePastedFontFamily(html) {
