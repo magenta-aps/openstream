@@ -173,6 +173,22 @@ Shows today's date. The date has no background of its own, so it is shown on top
 - **Text color:** Choose a colour from your organisation's colours.
 - **Text size.**
 
+#### Countdown
+Counts down to a chosen date and time, and shows a message once the countdown is finished, e.g. for an upcoming event or for New Year. The countdown shows hours, minutes and seconds, plus days when there is more than one day left. The countdown has no background of its own, so it is shown on top of whatever is behind it on the slide. The text automatically scales to fit the size of the element.
+
+**Settings:**
+- **Countdown ends at:** The date and time the countdown should reach zero.
+- **Which clock does that time follow?:** Choose how the time is read on the screens:
+  - **Each screen's own local time:** Every screen reaches zero at the chosen time on its own clock. Use this e.g. for a New Year countdown on screens in several countries.
+  - **One specific timezone:** Choose a timezone, and every screen reaches zero at the same moment, no matter where it is. Use this for a shared event such as a live stream.
+
+  Below the field, a summary shows when the screens will reach zero. If the time has already passed, you will be warned, as the message will then be shown right away.
+- **Message when finished:** The text shown instead of the countdown once the chosen date and time has passed *(max. 200 characters)*.
+- **Language:** The language of the days, hours, minutes and seconds labels on the screen. Choose between Danish, Swedish, English, German and Norwegian.
+- **Text color:** Choose a colour from your organisation's colours.
+
+A preview of the countdown is shown in the form.
+
 #### DR Video Streams
 Shows a live TV stream from DR on the slide.
 
