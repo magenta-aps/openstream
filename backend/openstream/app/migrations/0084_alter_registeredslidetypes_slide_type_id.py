@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("app", "0082_customfont_uuid_unique"),
+        ("app", "0083_document_file_max_length_and_title_nul"),
     ]
 
     operations = [
