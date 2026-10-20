@@ -14,7 +14,6 @@ import {
   promptDelete,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
-  updateTagSearchSuggestions,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -57,7 +56,6 @@ const titleInput = document.querySelector("#titleSearchInput");
 const mediaOwnerEl = document.querySelector("#media-owner-wrapper");
 const mediaCategoryEl = document.querySelector("#media-category-wrapper");
 const extensionSelectEl = document.querySelector("#extension-select-wrapper");
-const tagInput = document.querySelector("#submitMediaTagsInput");
 const imageGrid = document.getElementById("imageGrid");
 
 const currentMediaTags = new Set();
@@ -128,7 +126,6 @@ export function initPatternToggleButtons(grid, previewContainer) {
   });
 }
 
-const tagSearch = debounce(updateTagSearchSuggestions, 300);
 const updateFilteringDebounce = debounce(() => {
   if (currentOnSelectCallback) {
     displayMediaModal(1, currentOnSelectCallback, currentInitialFilters);
@@ -822,15 +819,6 @@ export async function handleUploadSubmit(
   queryParams,
   currentMediaTags,
 ) {
-  const formData = initSubmitMediaFormData(
-    uploadModal,
-    queryParams.branch_id,
-    currentMediaTags,
-  );
-  if (!formData) {
-    return;
-  }
-
   const file = uploadModal.formElements.file;
   const files = Array.from(file.files);
   if (files.length === 0) {
@@ -840,6 +828,14 @@ export async function handleUploadSubmit(
   const isMultipleFileUpload = files.length > 1;
 
   const path = createMediaSubmitURL(queryParams);
+  // Every request gets a FormData of its own. uploadFile appends the file to
+  // the one it is given, so a shared one would carry each earlier file along.
+  const newFormData = () =>
+    initSubmitMediaFormData(
+      uploadModal,
+      queryParams.branch_id,
+      currentMediaTags,
+    );
   /** @type {Promise<void>[]} */
   let filesUploaded = [];
   if (!isMultipleFileUpload) {
@@ -849,12 +845,12 @@ export async function handleUploadSubmit(
       return false;
     }
 
-    const singleFile = uploadFile(formData, title, files.at(0), path);
+    const singleFile = uploadFile(newFormData(), title, files.at(0), path);
     filesUploaded.push(singleFile);
   } else {
     filesUploaded = files.map(async (file) => {
       await uploadFile(
-        formData,
+        newFormData(),
         uploadTitleFromFileName(file.name),
         file,
         path,
@@ -878,7 +874,7 @@ export async function handleUploadSubmit(
 /**
  * @description
  * helper function for uploading a single or multiple files
- * @param {FormData} formData
+ * @param {FormData} formData - for this file alone; the title and file are appended to it
  * @param {string} title - name of the file
  * @param {File} file
  * @param {string} path - the url path
@@ -1424,62 +1420,6 @@ function initEventListeners() {
     if (titleInput) {
       titleInput.addEventListener("input", updateFilteringDebounce);
     }
-
-    // Tag Input Suggestions
-    const tagMappings = [
-      {
-        inputField: tagInput,
-        containerId: "tagSuggestionsSubmit",
-      },
-    ];
-
-    tagMappings.forEach((tagMapping) => {
-      if (tagMapping.inputField) {
-        const handleTagSuggestionSearch = (e) => {
-          // Get the DOM element instead of using the string ID
-          const containerElement = document.getElementById(
-            tagMapping.containerId,
-          );
-          if (containerElement) {
-            tagSearch(
-              e.target.value,
-              containerElement,
-              tagMapping.inputField,
-              () => {
-                addTagToMediaList(tagInput.value);
-                tagInput.focus();
-                tagInput.select();
-              },
-              "media",
-            );
-          } else {
-            console.warn(
-              `Tag suggestion container #${tagMapping.containerId} not found`,
-            );
-          }
-        };
-
-        tagMapping.inputField.addEventListener(
-          "input",
-          handleTagSuggestionSearch,
-        );
-        tagMapping.inputField.addEventListener(
-          "focusin",
-          handleTagSuggestionSearch,
-        );
-        tagMapping.inputField.addEventListener("focusout", (_e) => {
-          // Delay hiding suggestions to allow click event on suggestion item
-          setTimeout(() => {
-            const containerElement = document.getElementById(
-              tagMapping.containerId,
-            );
-            if (containerElement) {
-              containerElement.classList.add("d-none");
-            }
-          }, 150);
-        });
-      }
-    });
   } catch (e) {
     console.warn("initEventListeners error:", e);
   }

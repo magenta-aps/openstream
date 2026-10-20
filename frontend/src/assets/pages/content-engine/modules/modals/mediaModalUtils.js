@@ -362,7 +362,7 @@ export function removeTagFromMedia(
   }
   // Uncheck in dropdown if present
   const tagsSelectEl = mediaModal.formElements.tagsContainer;
-  if (tagsSelectEl) {
+  if (tagsSelectEl && tagObj) {
     const cbElem = tagsSelectEl.querySelector(`input[value="${tagObj.id}"]`);
     if (cbElem) cbElem.checked = false;
   }
