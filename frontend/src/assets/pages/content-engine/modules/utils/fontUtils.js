@@ -104,7 +104,7 @@ function getAllFonts() {
   ];
 }
 
-function fontExists(name) {
+export function fontExists(name) {
   const normalized = normalizeFontName(name);
   if (!normalized) {
     return false;
