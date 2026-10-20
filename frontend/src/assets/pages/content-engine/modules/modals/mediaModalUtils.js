@@ -136,7 +136,7 @@ export function fileTypesChanged(previousTypes, nextTypes) {
  * @param {string} type
  * @returns {string}
  */
-function toBackendFileType(type) {
+export function toBackendFileType(type) {
   return backendFileTypes[String(type).toLowerCase()] || type;
 }
 
