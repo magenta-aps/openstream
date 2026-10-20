@@ -1,4 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// The tests never fetch the org's fonts, so stand in for that list: the
+// sanitizer keeps a pasted font only when fontExists knows it.
+const ORG_FONTS = ["Open Sans", "Roboto"];
+vi.mock(
+  "../../../../../src/assets/pages/content-engine/modules/utils/fontUtils.js",
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    fontExists: (name) => ORG_FONTS.includes(name),
+  }),
+);
 
 import {
   _renderTiptapTextbox,
@@ -123,54 +134,47 @@ describe("copy-pasting within the editor", () => {
   });
 });
 
-// Known gaps in the data-pm-slice bypass (see createPastedFontFamilySanitizer).
-// These assert the desired behaviour and are marked it.fails, so they turn red
-// as a reminder to drop the .fails once the bypass checks fonts.
-describe("known gaps: foreign fonts inside ProseMirror slices", () => {
-  // 1. Another ProseMirror/TipTap editor's clipboard HTML also carries
-  // data-pm-slice, so it is mistaken for an internal copy.
-  it.fails(
-    "replaces a foreign font pasted from another ProseMirror editor",
-    () => {
-      const editor = renderTextbox({
-        fontFamily: "Open Sans",
-        text: "<p>x</p>",
-      });
-      paste(
-        editor,
-        '<p data-pm-slice="1 1 []"><span style="font-family: Calibri">pasted</span></p>',
-      );
-      expect(fontsOf(editor, "pasted")).toEqual(["Open Sans"]);
-    },
-  );
+// data-pm-slice only says the HTML came from *some* ProseMirror editor, so it
+// must not exempt a slice's fonts from the org-font check.
+describe("foreign fonts inside ProseMirror slices", () => {
+  // Another ProseMirror/TipTap editor's clipboard HTML also carries
+  // data-pm-slice.
+  it("replaces a foreign font pasted from another ProseMirror editor", () => {
+    const editor = renderTextbox({
+      fontFamily: "Open Sans",
+      text: "<p>x</p>",
+    });
+    paste(
+      editor,
+      '<p data-pm-slice="1 1 []"><span style="font-family: Calibri">pasted</span></p>',
+    );
+    expect(fontsOf(editor, "pasted")).toEqual(["Open Sans"]);
+  });
 
-  // 2. A run saved with a foreign font before the sanitizer existed keeps it
-  // when copied, because the copy is a genuine internal slice.
-  it.fails(
-    "replaces a foreign font already saved in the editor when copied",
-    () => {
-      const editor = renderTextbox({
-        fontFamily: "Open Sans",
-        text: '<p>plain <span style="font-family: Calibri">legacy</span></p>',
-      });
-      expect(fontsOf(editor, "legacy")).toEqual(["Calibri"]);
+  // A run saved with a foreign font before the sanitizer existed is a genuine
+  // internal slice when copied, but its font is still not the org's.
+  it("replaces a foreign font already saved in the editor when copied", () => {
+    const editor = renderTextbox({
+      fontFamily: "Open Sans",
+      text: '<p>plain <span style="font-family: Calibri">legacy</span></p>',
+    });
+    expect(fontsOf(editor, "legacy")).toEqual(["Calibri"]);
 
-      let from = null;
-      editor.state.doc.descendants((node, pos) => {
-        if (node.isText && node.text === "legacy") from = pos;
-      });
-      const slice = editor.state.doc.slice(from, from + "legacy".length);
-      const { dom } = editor.view.serializeForClipboard(slice);
+    let from = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "legacy") from = pos;
+    });
+    const slice = editor.state.doc.slice(from, from + "legacy".length);
+    const { dom } = editor.view.serializeForClipboard(slice);
 
-      const target = renderTextbox({
-        fontFamily: "Open Sans",
-        text: "<p>x</p>",
-      });
-      paste(target, dom.innerHTML);
+    const target = renderTextbox({
+      fontFamily: "Open Sans",
+      text: "<p>x</p>",
+    });
+    paste(target, dom.innerHTML);
 
-      expect(fontsOf(target, "legacy")).toEqual(["Open Sans"]);
-    },
-  );
+    expect(fontsOf(target, "legacy")).toEqual(["Open Sans"]);
+  });
 });
 
 describe("stripEmojiFallback", () => {
