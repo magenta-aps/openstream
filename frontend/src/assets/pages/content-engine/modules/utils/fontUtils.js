@@ -104,7 +104,7 @@ function getAllFonts() {
   ];
 }
 
-function fontExists(name) {
+export function fontExists(name) {
   const normalized = normalizeFontName(name);
   if (!normalized) {
     return false;
@@ -477,7 +477,14 @@ export function stripEmojiFallback(family) {
   if (typeof family !== "string") {
     return family;
   }
-  return family.split(",")[0].replace(/['"]/g, "").trim();
+  const bareFamily = family.split(",")[0].replace(/['"]/g, "").trim();
+  // null, not "": callers (tiptapTextbox.js's parseHTML overrides) feed this
+  // straight into a mark attribute, and DefaultFormattingExtension only
+  // backfills its own default font when the attribute is == null. An element
+  // with no font-family at all (e.g. pasted HTML that styled color but not
+  // font) has element.style.fontFamily === "", and "" would have permanently
+  // locked out the default instead of falling through to it.
+  return bareFamily || null;
 }
 
 export function getFontDisplayLabel(font) {

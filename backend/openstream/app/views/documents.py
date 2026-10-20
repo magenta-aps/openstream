@@ -4,6 +4,7 @@ import mimetypes
 from urllib.parse import urljoin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -210,6 +211,9 @@ class DocumentListView(APIView):
         data = request.data
 
         title = data.get("title")
+        if isinstance(title, str):
+            # No title can contain NUL, and Postgres rejects it in a query.
+            title = title.replace("\x00", "").strip()
         if title:
             docs = docs.filter(title__icontains=title)
 
@@ -293,6 +297,37 @@ class DocumentListView(APIView):
         return Response(data)
 
 
+def _clean_title(title):
+    """The submitted title without surrounding whitespace."""
+    return title.strip() if isinstance(title, str) else title
+
+
+def _validation_message(error):
+    """The first message of a ValidationError, whichever field it belongs to.
+
+    Document.clean() puts its messages under "error"; field validation (a
+    title over 255 characters, a NUL in the title) puts them under the
+    field's name.
+    """
+    if hasattr(error, "message_dict"):
+        messages = error.message_dict.get("error") or next(
+            iter(error.message_dict.values()), []
+        )
+    else:
+        messages = error.messages
+    return messages[0] if messages else str(error)
+
+
+def _delete_unreferenced_file(file):
+    """Remove a stored file no Document points at, e.g. after a failed upload.
+
+    Identical uploads share one stored file, so a file another Document still
+    uses is kept.
+    """
+    if file.name and not Document.objects.filter(file=file.name).exists():
+        file.storage.delete(file.name)
+
+
 class DocumentAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -362,7 +397,7 @@ class DocumentAPIView(APIView):
         Category and tag_names are optional
         """
 
-        title = request.data.get("title")
+        title = _clean_title(request.data.get("title"))
         uploaded_file = request.FILES.get("file")
         category = request.data.get("category")
         tag_ids = request.data.getlist("tags[]") or []
@@ -404,26 +439,21 @@ class DocumentAPIView(APIView):
 
         try:
             doc.full_clean()
-            doc.save()
-            doc.tags.set(
-                tags
-            )  # Many to many fields can't be instantiated directly on a new object
+            with transaction.atomic():
+                doc.save()
+                # Many to many fields can't be instantiated directly on a new object
+                doc.tags.set(tags)
 
             return Response(
                 DocumentSerializer(doc, context={"request": request}).data, status=201
             )
         except ValidationError as e:
-            # Handle ValidationError properly
-            if hasattr(e, "message_dict") and e.message_dict:
-                message = e.message_dict.get("error", ["Validation error"])[0]
-            elif hasattr(e, "messages") and e.messages:
-                message = e.messages[0]
-            else:
-                message = str(e)
-            return Response({"message": message}, status=400)
-        except Exception as e:
-            message = str(e)
-            return Response({"message": message}, status=400)
+            return Response({"message": _validation_message(e)}, status=400)
+        except Exception:
+            logger.exception("Failed to upload document")
+            # save() stores the file before the row is inserted.
+            _delete_unreferenced_file(doc.file)
+            return Response({"message": "Failed to upload the file."}, status=500)
 
     @handle_branch_request
     def patch(self, request, branch, document_id):
@@ -432,7 +462,7 @@ class DocumentAPIView(APIView):
         """
         doc = get_object_or_404(Document, id=document_id, branch=branch)
 
-        title = request.data.get("title")
+        title = _clean_title(request.data.get("title"))
         tag_ids = request.data.getlist("tags[]") or []
         category = request.data.get("category", None)
 
@@ -469,24 +499,20 @@ class DocumentAPIView(APIView):
             id__in=tag_ids,
             domain=TaxonomyDomain.MEDIA,
         )
-        doc.tags.set(tags)
 
         try:
             doc.full_clean()
-            doc.save()
+            # Tags are written straight to the database, so they are set only
+            # once the rest of the edit is valid, and together with it.
+            with transaction.atomic():
+                doc.save()
+                doc.tags.set(tags)
             return Response(DocumentSerializer(doc, context={"request": request}).data)
         except ValidationError as e:
-            # Handle ValidationError properly
-            if hasattr(e, "message_dict") and e.message_dict:
-                message = e.message_dict.get("error", ["Validation error"])[0]
-            elif hasattr(e, "messages") and e.messages:
-                message = e.messages[0]
-            else:
-                message = str(e)
-            return Response({"message": message}, status=400)
-        except Exception as e:
-            message = str(e)
-            return Response({"message": message}, status=400)
+            return Response({"message": _validation_message(e)}, status=400)
+        except Exception:
+            logger.exception("Failed to update document %s", doc.pk)
+            return Response({"message": "Failed to update the file."}, status=500)
 
     @handle_branch_request
     def delete(self, request, branch, document_id):

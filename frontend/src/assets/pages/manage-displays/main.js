@@ -14,6 +14,12 @@ import {
   DISPLAYABLE_ASPECT_RATIOS,
   getAspectRatioDefinition,
 } from "../../utils/availableAspectRatios";
+import {
+  formatForDatetimeLocalInTz,
+  getClientTimezone,
+  populateTimezoneSelect,
+  zonedTimeToUTC,
+} from "../../utils/timezones";
 
 makeActiveInNav("/manage-displays");
 
@@ -2757,86 +2763,9 @@ function toggleGroup(iconEl) {
 // ---------------------------------------------------------------------------
 // Timezone helpers
 // ---------------------------------------------------------------------------
-
-// Fallback list used only if Intl.supportedValuesOf("timeZone") is unavailable.
-const TZ_FALLBACK_LIST = [
-  "UTC",
-  "Europe/Copenhagen",
-  "Europe/London",
-  "Europe/Berlin",
-  "Europe/Paris",
-  "Europe/Madrid",
-  "Europe/Helsinki",
-  "America/New_York",
-  "America/Chicago",
-  "America/Denver",
-  "America/Los_Angeles",
-  "America/Sao_Paulo",
-  "Asia/Dubai",
-  "Asia/Kolkata",
-  "Asia/Shanghai",
-  "Asia/Tokyo",
-  "Australia/Sydney",
-];
-
-function getAvailableTimezones() {
-  try {
-    if (typeof Intl.supportedValuesOf === "function") {
-      return Intl.supportedValuesOf("timeZone");
-    }
-  } catch {
-    /* ignore and fall back */
-  }
-  return [...TZ_FALLBACK_LIST];
-}
-
-function getClientTimezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-// Current UTC offset of a timezone, formatted as "UTC+02:00".
-// Cached per zone for the session (offsets only shift at DST boundaries).
-const tzOffsetLabelCache = new Map();
-function formatUTCOffset(tz) {
-  if (tzOffsetLabelCache.has(tz)) return tzOffsetLabelCache.get(tz);
-  let label;
-  try {
-    const offsetMin = Math.round(tzOffsetMillis(Date.now(), tz) / 60000);
-    const sign = offsetMin >= 0 ? "+" : "-";
-    const abs = Math.abs(offsetMin);
-    const hh = String(Math.floor(abs / 60)).padStart(2, "0");
-    const mm = String(abs % 60).padStart(2, "0");
-    label = `UTC${sign}${hh}:${mm}`;
-  } catch {
-    label = "";
-  }
-  tzOffsetLabelCache.set(tz, label);
-  return label;
-}
-
-// Populate a <select> with IANA timezones, defaulting to `selected`
-// (or the client's timezone when not given). Each option shows the zone's
-// current UTC offset, e.g. "Europe/Copenhagen (UTC+02:00)".
-function populateTimezoneSelect(select, selected) {
-  if (!select) return;
-  const sel = selected || getClientTimezone();
-  const zones = getAvailableTimezones();
-  if (sel && !zones.includes(sel)) zones.unshift(sel);
-  select.innerHTML = "";
-  zones.forEach((tz) => {
-    const opt = document.createElement("option");
-    opt.value = tz;
-    const offset = formatUTCOffset(tz);
-    const name = tz.replace(/_/g, " ");
-    opt.textContent = offset ? `${name} (${offset})` : name;
-    if (tz === sel) opt.selected = true;
-    select.appendChild(opt);
-  });
-}
+// The IANA zone list, the DST-aware wall-clock conversion and the timezone
+// <select> now live in utils/timezones.js so the Countdown slide type can use
+// the same conversion. Only the calendar-specific formatting stays here.
 
 // Short label for a tz badge, e.g. "America/New_York" -> "New York".
 function tzBadgeLabel(tz) {
@@ -2850,86 +2779,6 @@ function formatTimeInTz(date, tz) {
   const opts = { hour: "2-digit", minute: "2-digit", hour12: false };
   if (tz) opts.timeZone = tz;
   return date.toLocaleTimeString("en-GB", opts);
-}
-
-// Format an absolute instant as a datetime-local value (YYYY-MM-DDTHH:mm)
-// expressed in `tz` (for populating edit inputs with the saved wall-clock).
-function formatForDatetimeLocalInTz(dateString, tz) {
-  if (!tz) return formatForDatetimeLocal(dateString);
-  const date = new Date(dateString);
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const get = (t) => parts.find((p) => p.type === t)?.value;
-  let hour = get("hour");
-  if (hour === "24") hour = "00";
-  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
-}
-
-// generateRecurringInstances calls this (via zonedTimeToUTC, twice each) for
-// every weekly instance of every recurring event in the generated window —
-// caching the formatter per timezone instead of constructing one on every
-// call cut that cost ~10x in testing (measured with 20 recurring events:
-// 315ms -> 25ms).
-const tzOffsetFormatters = new Map();
-
-function tzOffsetFormatter(tz) {
-  let formatter = tzOffsetFormatters.get(tz);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    });
-    tzOffsetFormatters.set(tz, formatter);
-  }
-  return formatter;
-}
-
-// Offset (tz minus UTC) in milliseconds at the given instant.
-function tzOffsetMillis(utcMillis, tz) {
-  const parts = tzOffsetFormatter(tz).formatToParts(new Date(utcMillis));
-  const map = {};
-  parts.forEach((p) => {
-    map[p.type] = p.value;
-  });
-  const hour = map.hour === "24" ? "00" : map.hour;
-  const asUTC = Date.UTC(
-    Number(map.year),
-    Number(map.month) - 1,
-    Number(map.day),
-    Number(hour),
-    Number(map.minute),
-    Number(map.second),
-  );
-  return asUTC - utcMillis;
-}
-
-// Convert a wall-clock time in `tz` to the true absolute instant (Date).
-function zonedTimeToUTC(year, month, day, hour, minute, tz) {
-  if (!tz) {
-    return new Date(year, month - 1, day, hour, minute, 0, 0);
-  }
-  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
-  const offset = tzOffsetMillis(utcGuess, tz);
-  let result = new Date(utcGuess - offset);
-  // Refine once to handle DST boundaries.
-  const offset2 = tzOffsetMillis(result.getTime(), tz);
-  if (offset2 !== offset) {
-    result = new Date(utcGuess - offset2);
-  }
-  return result;
 }
 
 function buildCalendarEventTimeDisplay(startDate, endDate, tz) {
@@ -3924,16 +3773,6 @@ function openAddScheduledModal(startStr = "", endStr = "") {
   if (addScheduledModal) {
     addScheduledModal.show();
   }
-}
-
-function formatForDatetimeLocal(dateString) {
-  const date = new Date(dateString);
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const min = String(date.getMinutes()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
 }
 
 function openEditScheduledModal(eventId) {

@@ -173,6 +173,22 @@ Viser dagens dato. Datoen har ingen baggrund, så den kan blive vist oven på an
 - **Tekstfarve:** Vælg hvilken farve datoen skal have, ud fra din organisations farver.
 - **Tekststørrelse.**
 
+#### Nedtælling
+Viser en nedtælling til en valgt dato og tidspunkt, eks. til et kommende arrangement eller til nytår. Når nedtællingen er slut, vises en besked. Nedtællingen viser timer, minutter og sekunder, samt dage, når der er mere end én dag tilbage. Nedtællingen har ingen baggrund, så den kan blive vist oven på andre elementer på slidet. Teksten tilpasses automatisk elementets størrelse.
+
+**Indstillinger:**
+- **Nedtællingen slutter:** Den dato og det tidspunkt, hvor nedtællingen skal nå nul.
+- **Hvilket ur følger det tidspunkt?:** Vælg hvordan tidspunktet læses på skærmene:
+  - **Hver skærms egen lokale tid:** Hver skærm når nul på det valgte tidspunkt efter sit eget ur. Brug dette eks. til en nytårsnedtælling på skærme i flere lande.
+  - **Én bestemt tidszone:** Vælg en tidszone, så alle skærme når nul på samme tidspunkt, uanset hvor de står. Brug dette til et fælles arrangement, eks. en livestream.
+
+  Under feltet vises en opsummering af, hvornår skærmene når nul. Hvis tidspunktet allerede er passeret, bliver du advaret, da beskeden så vises med det samme.
+- **Besked når nedtællingen er slut:** Teksten, der vises i stedet for nedtællingen, når den valgte dato og det valgte tidspunkt er passeret *(maks. 200 tegn)*.
+- **Sprog:** Sproget for betegnelserne dage, timer, minutter og sekunder på skærmen. Vælg mellem dansk, svensk, engelsk, tysk og norsk.
+- **Tekstfarve:** Vælg hvilken farve nedtællingen skal have, ud fra din organisations farver.
+
+En forhåndsvisning af nedtællingen kan ses ved opsætningen.
+
 #### DR Video Streams
 Viser en live TV stream fra DR på slidet.
 

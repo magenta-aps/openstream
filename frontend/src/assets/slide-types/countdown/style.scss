@@ -1,0 +1,54 @@
+// Countdown widget.
+//
+// A transparent overlay like the clock: it sits on whatever the slide put
+// behind it, so it takes a text colour from the organisation's palette
+// (applyTextColor in main.js) and never paints a background.
+//
+// It scales itself to fill the element (fitToElement in main.js), which writes
+// the size it settled on to --countdown-size. Everything else is derived from
+// that in px, so the labels and gaps keep their proportions at any size.
+
+@use "../shared/slideBase" as *;
+
+@include slide-widget;
+@include slide-widget-centered;
+
+.countdown {
+  --countdown-size: 25px; /* the base fitToElement() measures and scales from */
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: calc(var(--countdown-size) * 0.35);
+  font-size: var(--countdown-size);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--st-text);
+  text-align: center;
+  text-shadow: 2px 2px 10px rgb(0 0 0 / 30%);
+}
+
+/* The finished message is plain text and has to be allowed to wrap. */
+.countdown--finished {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.countdown-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.countdown-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-label {
+  --countdown-label-size: calc(var(--countdown-size) * 0.22);
+
+  font-size: var(--countdown-label-size);
+  font-weight: normal;
+  letter-spacing: calc(var(--countdown-label-size) * 0.08);
+  text-transform: uppercase;
+}
