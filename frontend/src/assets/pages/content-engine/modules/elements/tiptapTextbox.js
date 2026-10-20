@@ -14,6 +14,7 @@ import { selectElement } from "../core/elementSelector.js";
 import { queryParams } from "../../../../utils/utils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import {
+  fontExists,
   getAvailableFonts,
   getDefaultFont,
   getDefaultFonts,
@@ -1010,33 +1011,23 @@ function handleToolbarMousedown(e) {
  * toolbar's font-family select shows and applies via setFontFamily), makes
  * pasted text behave like text typed directly into this element.
  *
- * OBS: An exception is ProseMirror's own internal slice representation,
- * which is used for copy/paste within the editor itself — that must be left
- * alone, or a font the user chose for a run would be replaced.
+ * OBS: A font that is already one of the org's own (fontUtils' fontExists,
+ * or the getDefaultFonts fallback when the org has none) is kept, so a run
+ * the user set to another org font survives copy/paste within or between
+ * textboxes. Only foreign fonts are swapped.
  *
- * KNOWN GAP: data-pm-slice does not prove the slice came from *this* editor,
- * nor that its fonts are the org's own, so two cases slip through:
- *  1. Every ProseMirror/TipTap editor writes data-pm-slice on copy. One that
- *     lets users set a font (another TipTap app with FontFamily, another
- *     OpenStream site) passes its foreign fonts straight through.
- *  2. Text pasted before this sanitizer existed may already carry a foreign
- *     font (e.g. "Calibri" from Word) in its saved mark. Copying it within or
- *     between textboxes carries that font along unchanged.
- * Restricting internal slices to known fonts (fontUtils' fontExists, which
- * would need exporting, plus the getDefaultFonts fallback) would close both.
- * See the it.fails tests in tiptapTextboxPaste.test.js.
  */
 function createPastedFontFamilySanitizer(elementData) {
   return function sanitizePastedFontFamily(html) {
     const correctFont = elementData?.fontFamily || getDefaultFont();
     const doc = new DOMParser().parseFromString(html, "text/html");
 
-    if (doc.querySelector("[data-pm-slice]")) return html; // Don't modify the font-family if it's a ProseMirror slice (internal copy/paste)
-
     doc.querySelectorAll("[style]").forEach((element) => {
-      if (element.style.fontFamily) {
-        element.style.fontFamily = `"${correctFont.replace(/['"]/g, "")}"`;
-      }
+      const pastedFont = stripEmojiFallback(element.style.fontFamily);
+      if (!pastedFont) return;
+      if (fontExists(pastedFont) || getDefaultFonts().includes(pastedFont))
+        return; // our own font, keep it
+      element.style.fontFamily = `"${correctFont.replace(/['"]/g, "")}"`;
     });
     return doc.body.innerHTML;
   };
