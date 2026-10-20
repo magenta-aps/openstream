@@ -2,7 +2,7 @@
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
 ## [v. 7.15.1] - xx-xx-2026
-- **New widget - Countdown:** A new widget has been added to the selection of integrations and widgets. The countdown widget allows you to display a countdown to a specific date and time and shows a message when the countdown ends - for example, a countdown for an upcoming event or an annual occasion like New Year's.
+- **New widget - Countdown:** A new widget has been added to the selection of integrations and widgets. The countdown widget allows you to display a countdown to a specific date and time and shows a message when the countdown ends - for example, a countdown for an upcoming event or an annual occasion like New Year's. Read more about the new widget [here.](#07_Edit_Content#73310-countdown)
 
 ## [v. 7.15.0] - 19-10-2026
 - **Themes for integration and widgets:** All integration and widget elements, such as calendars, booking lists, DDF events, opening hours, news feeds and the news ticker, now share the same set of themes. Instead of integrations and widgets having their own colour settings, you now simply choose a **Theme** in the integration's settings. There are 15 themes to choose from, for example **Dark**, **Light**, **Paper**, **Nordic** and **Sunset**. Because the themes are the same for every integration and widget, it is easy to give all the slides in a slideshow the same look.
