@@ -28,11 +28,13 @@ import {
   initPatternToggleButtons,
   refreshCategories,
   refreshModalTags,
-  removeTagFromMedia,
   renderMediaPreviewContent,
   syncFileTitleAndInput,
-  updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModal.js";
+import {
+  removeTagFromMedia,
+  updateSelectedMediaTags,
+} from "../content-engine/modules/modals/mediaModalUtils.js";
 
 /**
  * @typedef {import("../content-engine/modules/modals/mediaModal.js").MediaModal} MediaModal
