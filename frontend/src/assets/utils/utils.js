@@ -1367,47 +1367,6 @@ export function setupDeleteConfirmation(
   };
 }
 
-export async function updateTagSearchSuggestions(
-  query,
-  suggestionContainer,
-  inputField,
-  callBack,
-  domain = "",
-) {
-  if (!query) {
-    suggestionContainer.classList.add("d-none");
-    return;
-  }
-  const domainParam = domain ? `&domain=${domain}` : "";
-  const searchResults = await genericFetch(
-    `/api/tags/list/?search_query=${query}${domainParam}`,
-  );
-  // const suggestions = document.getElementById("tagSuggestions");
-
-  suggestionContainer.innerHTML = "";
-
-  if (searchResults.length === 0) {
-    suggestionContainer.classList.add("d-none");
-    return;
-  }
-
-  // Add new suggestions
-  searchResults.forEach((tag) => {
-    const li = document.createElement("li");
-    li.textContent = tag.name;
-    li.className = "list-group-item list-group-item-action bg-light";
-    li.style.cursor = "pointer";
-    li.addEventListener("click", () => {
-      inputField.value = tag.name;
-      suggestionContainer.classList.add("d-none");
-      callBack();
-    });
-    suggestionContainer.appendChild(li);
-  });
-
-  suggestionContainer.classList.remove("d-none");
-}
-
 /** Fetches a suborganisation's name by id, or null. */
 export async function getSubOrgName(id) {
   if (!id) return null;
