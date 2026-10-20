@@ -239,6 +239,32 @@ class FrontendSlideTypeModal {
         this.showOverview();
       }
     });
+
+    // The close/cancel buttons, Esc and the backdrop are handled by Bootstrap
+    // itself and never reach hide(), so the active slide type would keep its
+    // timers running (for example the Clock and Countdown preview intervals)
+    // until the modal happened to be opened again.
+    this.modalElement.addEventListener("hidden.bs.modal", () => {
+      this.cleanupSlideType(this.currentSlideTypeId);
+    });
+  }
+
+  /**
+   * Let a slide type release whatever its form set up (event listeners,
+   * intervals). Safe to call for slide types that don't implement the hook.
+   * @param {number | string | null} slideTypeId
+   */
+  cleanupSlideType(slideTypeId) {
+    if (slideTypeId === null || slideTypeId === undefined) return;
+
+    const slideType = slideTypeRegistry.getSlideType(slideTypeId);
+    if (typeof slideType?.cleanupFormEventListeners !== "function") return;
+
+    try {
+      slideType.cleanupFormEventListeners();
+    } catch (e) {
+      console.debug("Error during slide type cleanup:", e);
+    }
   }
 
   async show(existingElement = null) {
@@ -500,14 +526,7 @@ class FrontendSlideTypeModal {
     // so handlers (like the Frontdesk click handler) don't persist and hijack
     // the centralized generate button when another slide type is selected.
     if (this.currentSlideTypeId) {
-      const prev = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
-      if (prev && typeof prev.cleanupFormEventListeners === "function") {
-        try {
-          prev.cleanupFormEventListeners();
-        } catch (e) {
-          console.debug("Error during slide type cleanup:", e);
-        }
-      }
+      this.cleanupSlideType(this.currentSlideTypeId);
       this.currentSlideTypeId = null;
     }
   }
@@ -525,15 +544,7 @@ class FrontendSlideTypeModal {
 
   hide() {
     // Cleanup slide type specific resources
-    if (this.currentSlideTypeId) {
-      const slideType = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
-      if (
-        slideType &&
-        typeof slideType.cleanupFormEventListeners === "function"
-      ) {
-        slideType.cleanupFormEventListeners();
-      }
-    }
+    this.cleanupSlideType(this.currentSlideTypeId);
 
     if (this.modal) {
       this.modal.hide();
@@ -545,14 +556,7 @@ class FrontendSlideTypeModal {
     // any event listeners it registered (for example on #generateSlideBtn)
     // are removed before the new slide type is shown.
     if (this.currentSlideTypeId && this.currentSlideTypeId !== slideTypeId) {
-      const prev = slideTypeRegistry.getSlideType(this.currentSlideTypeId);
-      if (prev && typeof prev.cleanupFormEventListeners === "function") {
-        try {
-          prev.cleanupFormEventListeners();
-        } catch (e) {
-          console.debug("Error during previous slide type cleanup:", e);
-        }
-      }
+      this.cleanupSlideType(this.currentSlideTypeId);
     }
 
     this.currentSlideTypeId = slideTypeId;

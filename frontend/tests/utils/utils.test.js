@@ -4,6 +4,7 @@ import {
   SKIP_SEPARATOR,
   comparePositionThenName,
   escapeHTML,
+  getCountdownSegments,
   greatestCommonDivisor,
   showToast,
   splitSkipValues,
@@ -168,6 +169,100 @@ describe("comparePositionThenName", () => {
         { position: 1, name: "Aarhus" },
       ]),
     ).toEqual(["Aarhus", "Ærø"]);
+  });
+});
+
+describe("getCountdownSegments", () => {
+  // 1 day, 1 hour, 1 minute and 1 second.
+  const remaining = ((24 + 1) * 60 + 1) * 60 * 1000 + 1000;
+
+  afterEach(() => {
+    document.documentElement.lang = "";
+  });
+
+  it("labels the units in the language it is given, not the page's", () => {
+    document.documentElement.lang = "en";
+
+    expect(
+      getCountdownSegments(remaining, "da").map((segment) => segment.label),
+    ).toEqual(["dag", "time", "minut", "sekund"]);
+  });
+
+  const SECOND = 1000;
+  const MINUTE = 60 * SECOND;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+
+  /** Segments as "value label" strings, read in English. */
+  function read(remainingMs) {
+    return getCountdownSegments(remainingMs, "en").map(
+      (segment) => `${segment.value} ${segment.label}`,
+    );
+  }
+
+  it("leaves out days once less than a day remains", () => {
+    expect(read(DAY - SECOND)).toEqual([
+      "23 hours",
+      "59 minutes",
+      "59 seconds",
+    ]);
+  });
+
+  it("shows days, unpadded, from a full day up", () => {
+    expect(read(DAY)).toEqual([
+      "1 day",
+      "00 hours",
+      "00 minutes",
+      "00 seconds",
+    ]);
+    expect(read(12 * DAY + 3 * HOUR)).toEqual([
+      "12 days",
+      "03 hours",
+      "00 minutes",
+      "00 seconds",
+    ]);
+    expect(read(400 * DAY)[0]).toBe("400 days");
+  });
+
+  it("pads hours, minutes and seconds to two digits", () => {
+    expect(read(5 * HOUR + 7 * MINUTE + 9 * SECOND)).toEqual([
+      "05 hours",
+      "07 minutes",
+      "09 seconds",
+    ]);
+  });
+
+  it("uses the singular for exactly one of a unit, the plural otherwise", () => {
+    expect(read(HOUR + MINUTE + SECOND)).toEqual([
+      "01 hour",
+      "01 minute",
+      "01 second",
+    ]);
+    // Zero takes the plural in every language the widget ships.
+    expect(read(0)).toEqual(["00 hours", "00 minutes", "00 seconds"]);
+  });
+
+  it("rounds a partial second down", () => {
+    // Counting down, the display must never claim more time than is left.
+    expect(read(2 * SECOND - 1)).toEqual([
+      "00 hours",
+      "00 minutes",
+      "01 second",
+    ]);
+  });
+
+  it("clamps a time already passed to zero", () => {
+    expect(read(-5 * MINUTE)).toEqual(["00 hours", "00 minutes", "00 seconds"]);
+  });
+
+  it("falls back to the page's language", () => {
+    document.documentElement.lang = "de";
+
+    expect(getCountdownSegments(2 * 3600 * 1000)).toEqual([
+      { value: "02", label: "Stunden" },
+      { value: "00", label: "Minuten" },
+      { value: "00", label: "Sekunden" },
+    ]);
   });
 });
 

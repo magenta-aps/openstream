@@ -114,6 +114,7 @@ function initDomCtx() {
  * @property {WeekdayValues} [CurrentData.weekday]
  * @property {DayValues} [CurrentData.day]
  * @property {MonthValues} [CurrentData.month]
+ * @property {string} [CurrentData.lang] Language the slide was configured in.
  */
 
 /**
@@ -231,13 +232,18 @@ export const DateSlideType = {
   },
 
   /**
-   * @returns {CurrentData}
+   * @returns {CurrentData & {lang: string}}
    */
   extractFormData() {
     return {
       ...this._currentData,
       ...extractAppearanceConfig(),
       ...extractTextColorConfig(),
+      // Captured while the slide is configured: the weekday and month names
+      // have to be formatted in the language of the person setting the date up,
+      // not in the language of the screen that ends up showing it. See
+      // generateSlide.
+      lang: document.documentElement.lang,
     };
   },
 
@@ -262,7 +268,12 @@ export const DateSlideType = {
       "/slide-types/date",
       encodeParams(dateSpec, {
         ...migrateLegacyConfig(config),
-        lang: document.documentElement.lang,
+        // The slide URL is regenerated on whatever device renders the slide
+        // (see _renderIframe), and a screen running in slideshow-player mode
+        // has no user language, so the language travels with the config.
+        // Slides saved before that was the case fall back to the rendering
+        // document.
+        lang: config.lang || document.documentElement.lang,
       }),
       "Date widget",
     );

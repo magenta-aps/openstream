@@ -55,7 +55,25 @@ export const dateSpec = {
   weekday: {},
   day: {},
   month: {},
-  // Resolved from the document at generate time rather than stored in config.
+  // Stored in config when the slide is set up; older slides fall back to the
+  // document's language at generate time.
+  lang: {},
+};
+
+/** Countdown widget. */
+export const countdownSpec = {
+  // A bare wall clock ("YYYY-MM-DDTHH:mm") in the stored config. generateSlide
+  // turns it into an absolute instant first when `timezone` is set, so the
+  // iframe receives either shape and parses both with `new Date()`.
+  target: { default: "" },
+  // Empty means "each screen's own local time"; an IANA zone pins every screen
+  // to the same instant. Only the form reads it back — the iframe gets a target
+  // that is already resolved — but it is kept so the form can be repopulated.
+  timezone: { default: "" },
+  message: { default: "" },
+  color: { default: "#FFFFFF" },
+  // Chosen in the form, so the unit labels follow the language picked for the
+  // slide rather than the editor's or the screen's.
   lang: {},
 };
 
