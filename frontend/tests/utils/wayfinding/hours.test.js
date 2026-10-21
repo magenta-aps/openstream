@@ -219,4 +219,8 @@ describe("weekOverview", () => {
     // February is too far ahead.
     expect(overview.exceptions).toEqual([direct, both]);
   });
+  it("is empty when no hours are entered, rather than closed every day", () => {
+    const empty = { timezone: "Europe/Copenhagen", building_hours: {} };
+    expect(weekOverview(shop, empty, [], at("2026-12-21T12:00:00"))).toBe(null);
+  });
 });

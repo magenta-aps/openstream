@@ -179,7 +179,8 @@ export function weekOverview(
   days = 14,
 ) {
   const schedule = scheduleFor(poi, system, exceptions);
-  if (!schedule.weekly) return null;
+  // No hours entered: nothing to show (not "Closed" every day).
+  if (!schedule.weekly || !hasHours(schedule)) return null;
   const local = zonedParts(now, system.timezone || "Europe/Copenhagen");
   const week = DAYS.map((day, index) => ({
     day: index,
