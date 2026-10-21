@@ -8482,5 +8482,143 @@
     "sv": "Används inte i några slideshows, mallar eller vägvisningssystem.",
     "de": "Wird in keinen Diashows, Vorlagen oder Wegeleitsystemen verwendet.",
     "no": "Brukes ikke i noen slideshows, maler eller veivisningssystemer."
+  },
+  "%(count)s issues": {
+    "da": "%(count)s problemer",
+    "sv": "%(count)s problem",
+    "de": "%(count)s Probleme",
+    "no": "%(count)s problemer"
+  },
+  "1 issue": {
+    "da": "1 problem",
+    "sv": "1 problem",
+    "de": "1 Problem",
+    "no": "1 problem"
+  },
+  "A wayfinding system is a set of floor plans with walkways, screens and places. Visitors use it on touch screens to find their way.": {
+    "da": "Et wayfinding-system er et sæt plantegninger med gangveje, skærme og steder. Besøgende bruger det på touchskærme til at finde vej.",
+    "sv": "Ett vägvisningssystem är en uppsättning planritningar med gångvägar, skärmar och platser. Besökare använder det på pekskärmar för att hitta rätt.",
+    "de": "Ein Wegeleitsystem ist eine Sammlung von Grundrissen mit Gehwegen, Bildschirmen und Orten. Besucher nutzen es auf Touchscreens, um sich zurechtzufinden.",
+    "no": "Et veivisningssystem er et sett plantegninger med ganger, skjermer og steder. Besøkende bruker det på berøringsskjermer for å finne frem."
+  },
+  "Display groups": {
+    "da": "Skærmgrupper",
+    "sv": "Skärmgrupper",
+    "de": "Bildschirmgruppen",
+    "no": "Skjermgrupper"
+  },
+  "E.g. Town hall": {
+    "da": "F.eks. Rådhuset",
+    "sv": "T.ex. Stadshuset",
+    "de": "Z. B. Rathaus",
+    "no": "F.eks. Rådhuset"
+  },
+  "Failed to create the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke oprettes.",
+    "sv": "Vägvisningssystemet kunde inte skapas.",
+    "de": "Das Wegeleitsystem konnte nicht erstellt werden.",
+    "no": "Veivisningssystemet kunne ikke opprettes."
+  },
+  "Failed to delete the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke slettes.",
+    "sv": "Vägvisningssystemet kunde inte tas bort.",
+    "de": "Das Wegeleitsystem konnte nicht gelöscht werden.",
+    "no": "Veivisningssystemet kunne ikke slettes."
+  },
+  "Failed to duplicate the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke duplikeres.",
+    "sv": "Vägvisningssystemet kunde inte dupliceras.",
+    "de": "Das Wegeleitsystem konnte nicht dupliziert werden.",
+    "no": "Veivisningssystemet kunne ikke dupliseres."
+  },
+  "Failed to load wayfinding systems.": {
+    "da": "Wayfinding-systemerne kunne ikke indlæses.",
+    "sv": "Vägvisningssystemen kunde inte läsas in.",
+    "de": "Die Wegeleitsysteme konnten nicht geladen werden.",
+    "no": "Veivisningssystemene kunne ikke lastes inn."
+  },
+  "Floors": {
+    "da": "Etager",
+    "sv": "Våningar",
+    "de": "Etagen",
+    "no": "Etasjer"
+  },
+  "Last modified": {
+    "da": "Senest ændret",
+    "sv": "Senast ändrad",
+    "de": "Zuletzt geändert",
+    "no": "Sist endret"
+  },
+  "Name is required.": {
+    "da": "Navn skal udfyldes.",
+    "sv": "Namn måste anges.",
+    "de": "Ein Name ist erforderlich.",
+    "no": "Navn må fylles ut."
+  },
+  "New wayfinding system": {
+    "da": "Nyt wayfinding-system",
+    "sv": "Nytt vägvisningssystem",
+    "de": "Neues Wegeleitsystem",
+    "no": "Nytt veivisningssystem"
+  },
+  "No wayfinding systems yet. Create one to get started.": {
+    "da": "Der er ingen wayfinding-systemer endnu. Opret et for at komme i gang.",
+    "sv": "Det finns inga vägvisningssystem än. Skapa ett för att komma igång.",
+    "de": "Noch keine Wegeleitsysteme. Erstellen Sie eines, um loszulegen.",
+    "no": "Det finnes ingen veivisningssystemer ennå. Opprett ett for å komme i gang."
+  },
+  "Not set up": {
+    "da": "Ikke sat op",
+    "sv": "Inte konfigurerad",
+    "de": "Nicht eingerichtet",
+    "no": "Ikke satt opp"
+  },
+  "OK": {
+    "da": "OK",
+    "sv": "OK",
+    "de": "OK",
+    "no": "OK"
+  },
+  "Places": {
+    "da": "Steder",
+    "sv": "Platser",
+    "de": "Orte",
+    "no": "Steder"
+  },
+  "Screens": {
+    "da": "Skærme",
+    "sv": "Skärmar",
+    "de": "Bildschirme",
+    "no": "Skjermer"
+  },
+  "Search by name...": {
+    "da": "Søg efter navn...",
+    "sv": "Sök efter namn...",
+    "de": "Nach Namen suchen...",
+    "no": "Søk etter navn..."
+  },
+  "The wayfinding system is still in use and can't be deleted.": {
+    "da": "Wayfinding-systemet er stadig i brug og kan ikke slettes.",
+    "sv": "Vägvisningssystemet används fortfarande och kan inte tas bort.",
+    "de": "Das Wegeleitsystem wird noch verwendet und kann nicht gelöscht werden.",
+    "no": "Veivisningssystemet er fortsatt i bruk og kan ikke slettes."
+  },
+  "Wayfinding": {
+    "da": "Wayfinding",
+    "sv": "Vägvisning",
+    "de": "Wegeleitung",
+    "no": "Veivisning"
+  },
+  "Wayfinding system deleted.": {
+    "da": "Wayfinding-systemet er slettet.",
+    "sv": "Vägvisningssystemet har tagits bort.",
+    "de": "Das Wegeleitsystem wurde gelöscht.",
+    "no": "Veivisningssystemet er slettet."
+  },
+  "Wayfinding system duplicated.": {
+    "da": "Wayfinding-systemet er duplikeret.",
+    "sv": "Vägvisningssystemet har duplicerats.",
+    "de": "Das Wegeleitsystem wurde dupliziert.",
+    "no": "Veivisningssystemet er duplisert."
   }
 }
