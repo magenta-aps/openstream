@@ -16,8 +16,15 @@ export function getLanguageCookie() {
 }
 
 export function gettext(key) {
-  const lang = document.documentElement.lang;
+  return translateTo(document.documentElement.lang, key);
+}
 
+/**
+ * gettext for an explicit language instead of the page's. The wayfinding
+ * display uses it (through wgettext) to follow the visitor's language choice
+ * without changing the page language.
+ */
+export function translateTo(lang, key) {
   if (lang === "en") return key;
 
   if (!translations[key]) {

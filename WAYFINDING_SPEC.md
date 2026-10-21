@@ -672,7 +672,7 @@ The player needs to know which screen marker is its point of view (POV).
   fills the viewport, with the "You are here" marker kept visible.
 - Icons and labels are **counter-rotated** so they stay upright.
 - **Other maps** (other floors, outdoor) are rotated by
-  `−(POV rotation) + (POV map rotation) − (other map rotation)`, using the
+  `−(POV rotation) − (POV map rotation) + (other map rotation)`, using the
   map rotation offsets (§4), so that the real-world direction the viewer
   faces points up on every floor, even when the floor images are drawn in
   different directions.
