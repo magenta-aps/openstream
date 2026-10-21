@@ -949,6 +949,7 @@ def save_system(system, payload, force=False):
 
             recompute_routes(system)
             system.refresh_from_db()
+            notify_screens(system)
     except IntegrityError as error:
         raise SaveError([f"The system couldn't be saved: {error}"]) from error
 
@@ -1084,6 +1085,18 @@ def duplicate_system(system):
                 )
         recompute_routes(copy)
     return copy
+
+
+def notify_screens(system):
+    """Tell screens showing the system that its data changed.
+
+    Opening hour exceptions are saved outside the editor, so they must not
+    bump updated_at (that would make the open editor's next save a conflict);
+    they notify screens through here instead.
+    """
+    from app.signals import notify_wayfinding_change
+
+    notify_wayfinding_change(system)
 
 
 def delete_system(system):

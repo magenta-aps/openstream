@@ -99,6 +99,8 @@ from app.views.users import (
     UserLanguagePreferenceView,
 )
 from app.views.wayfinding import (
+    WayfindingHoursExceptionDetailAPIView,
+    WayfindingHoursExceptionListAPIView,
     WayfindingPDFImportAPIView,
     WayfindingSystemDetailAPIView,
     WayfindingSystemDuplicateAPIView,
@@ -508,5 +510,15 @@ urlpatterns = [
         "api/wayfinding-systems/<int:pk>/duplicate/",
         WayfindingSystemDuplicateAPIView.as_view(),
         name="wayfinding_system_duplicate",
+    ),
+    path(
+        "api/wayfinding-systems/<int:system_pk>/hours-exceptions/",
+        WayfindingHoursExceptionListAPIView.as_view(),
+        name="wayfinding_hours_exceptions",
+    ),
+    path(
+        "api/wayfinding-systems/<int:system_pk>/hours-exceptions/<int:pk>/",
+        WayfindingHoursExceptionDetailAPIView.as_view(),
+        name="wayfinding_hours_exception_detail",
     ),
 ]

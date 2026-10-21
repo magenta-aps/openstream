@@ -6,10 +6,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from app.models import WAYFINDING_LANGUAGES, Document, WayfindingSystem
+from app.models import (
+    WAYFINDING_LANGUAGES,
+    Document,
+    WayfindingHoursException,
+    WayfindingSystem,
+)
 from app.permissions import handle_branch_request
 from app.utils import convert_pdf_to_png
-from app.wayfinding import images, services, usage
+from app.wayfinding import hours, images, services, usage
 
 MAX_PDF_IMPORT_PAGES = 20
 
@@ -168,3 +173,62 @@ class WayfindingPDFImportAPIView(APIView):
                     {"index": index, "document": document.id, "title": document.title}
                 )
         return Response({"documents": created}, status=201)
+
+
+class WayfindingHoursExceptionListAPIView(APIView):
+    """Opening hour exceptions, saved on their own (not with the editor)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def get(self, request, branch, system_pk):
+        system = get_object_or_404(WayfindingSystem, pk=system_pk, branch=branch)
+        exceptions = WayfindingHoursException.objects.filter(
+            system=system
+        ).prefetch_related("pois")
+        return Response([services.serialize_exception(e) for e in exceptions])
+
+    @handle_branch_request
+    def post(self, request, branch, system_pk):
+        system = get_object_or_404(WayfindingSystem, pk=system_pk, branch=branch)
+        cleaned, errors = hours.clean_exception(system, request.data)
+        if errors:
+            return Response({"errors": errors}, status=400)
+        pois = cleaned.pop("pois")
+        with transaction.atomic():
+            exception = WayfindingHoursException.objects.create(
+                system=system, **cleaned
+            )
+            exception.pois.set(pois)
+        services.notify_screens(system)
+        return Response(services.serialize_exception(exception), status=201)
+
+
+class WayfindingHoursExceptionDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get(self, branch, system_pk, pk):
+        system = get_object_or_404(WayfindingSystem, pk=system_pk, branch=branch)
+        return system, get_object_or_404(WayfindingHoursException, pk=pk, system=system)
+
+    @handle_branch_request
+    def put(self, request, branch, system_pk, pk):
+        system, exception = self._get(branch, system_pk, pk)
+        cleaned, errors = hours.clean_exception(system, request.data, exception)
+        if errors:
+            return Response({"errors": errors}, status=400)
+        pois = cleaned.pop("pois")
+        with transaction.atomic():
+            for field, value in cleaned.items():
+                setattr(exception, field, value)
+            exception.save()
+            exception.pois.set(pois)
+        services.notify_screens(system)
+        return Response(services.serialize_exception(exception))
+
+    @handle_branch_request
+    def delete(self, request, branch, system_pk, pk):
+        system, exception = self._get(branch, system_pk, pk)
+        exception.delete()
+        services.notify_screens(system)
+        return Response(status=204)
