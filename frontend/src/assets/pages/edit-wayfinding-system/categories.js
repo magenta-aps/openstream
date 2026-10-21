@@ -222,7 +222,7 @@ function renderRow(category, dialog, pendingDelete) {
   return row;
 }
 
-export function openCategories() {
+function openCategories() {
   const pendingDelete = { id: null };
   openDialog({
     id: "wfCategoriesModal",

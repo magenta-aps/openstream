@@ -76,7 +76,7 @@ const ROLE_LABELS = () => ({
   text: gettext("Panel text"),
 });
 
-export function openDisplaySettings() {
+function openDisplaySettings() {
   openDialog({
     id: "wfDisplaySettingsModal",
     title: gettext("Display settings"),
@@ -276,7 +276,7 @@ function translatedCount(list, language, fieldName = "name") {
     .length;
 }
 
-export function openLanguages() {
+function openLanguages() {
   openDialog({
     id: "wfLanguagesModal",
     title: gettext("Languages"),

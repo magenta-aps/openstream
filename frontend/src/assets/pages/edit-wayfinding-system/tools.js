@@ -49,7 +49,7 @@ function hitTarget(event) {
 }
 
 /** Resolve a hit's id to the id type stored in the draft (number or text). */
-export function normalizeTarget(target) {
+function normalizeTarget(target) {
   if (!target) return null;
   const sameId = (a) => String(a) === String(target.id);
   const map = state.system.maps.find(

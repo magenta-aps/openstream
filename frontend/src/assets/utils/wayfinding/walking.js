@@ -3,10 +3,10 @@
  * every map on the route is calibrated; otherwise distances are guesses.
  */
 
-export const WALKING_SPEED = 1.2; // metres per second
+const WALKING_SPEED = 1.2; // metres per second
 
 // Seconds spent using a connector: a fixed part plus a part per level.
-export const CONNECTOR_SECONDS = {
+const CONNECTOR_SECONDS = {
   elevator: { base: 45, perLevel: 5 },
   stairs: { base: 0, perLevel: 15 },
   escalator: { base: 0, perLevel: 20 },

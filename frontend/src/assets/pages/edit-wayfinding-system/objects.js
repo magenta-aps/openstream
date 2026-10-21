@@ -188,7 +188,7 @@ function editPoi(id, field, value, merge = true) {
   );
 }
 
-export function openPlacesTable() {
+function openPlacesTable() {
   const chosen = new Set();
   openDialog({
     id: "wfPlacesTable",

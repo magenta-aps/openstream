@@ -5,12 +5,12 @@
  */
 import { wgettext } from "../i18n.js";
 
-export const KEYBOARD_LAYOUTS = {
+const KEYBOARD_LAYOUTS = {
   da: ["1234567890", "qwertyuiopå", "asdfghjklæø", "zxcvbnm-'"],
   en: ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm-'"],
 };
 
-export function keyboardLayout(lang) {
+function keyboardLayout(lang) {
   return KEYBOARD_LAYOUTS[lang] || KEYBOARD_LAYOUTS.en;
 }
 

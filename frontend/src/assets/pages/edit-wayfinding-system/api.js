@@ -6,7 +6,7 @@ import {
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 
-export const systemId = new URLSearchParams(window.location.search).get("id");
+const systemId = new URLSearchParams(window.location.search).get("id");
 
 const url = (path = "", query = "") =>
   `${BASE_URL}/api/wayfinding-systems/${path}?branch_id=${selectedBranchID}${query}`;
@@ -61,9 +61,3 @@ export const loadCustomColors = () =>
 
 export const loadCustomFonts = () =>
   genericFetch(`${BASE_URL}/api/fonts/?organisation_id=${parentOrgID}`, "GET");
-
-export const playerData = (screenId) =>
-  genericFetch(
-    `${BASE_URL}/api/wayfinding-systems/${systemId}/player/${screenId ? `?screen=${screenId}` : ""}`,
-    "GET",
-  );

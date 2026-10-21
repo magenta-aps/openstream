@@ -73,7 +73,7 @@ registerTab({
 
 const preview = { screen: null, poi: null, option: 0, leg: 0 };
 
-export function previewRoute() {
+function previewRoute() {
   if (preview.screen === null || preview.poi === null) return null;
   const options =
     derived().routes[String(preview.screen)]?.[String(preview.poi)] || null;
@@ -95,7 +95,7 @@ function showLeg(index) {
 
 const byId = (list, id) => list.find((item) => String(item.id) === String(id));
 
-export function formatMinutes(minutes) {
+function formatMinutes(minutes) {
   return minutes
     ? gettext("%(minutes)s min").replace("%(minutes)s", minutes)
     : gettext("< 1 min");

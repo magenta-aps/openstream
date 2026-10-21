@@ -153,7 +153,7 @@ export function select(items, { add = false } = {}) {
 // nodes and edges also need their map.
 const MAP_SCOPED = new Set(["stop", "node", "edge"]);
 
-export const sameItem = (a, b) =>
+const sameItem = (a, b) =>
   a.kind === b.kind &&
   String(a.id) === String(b.id) &&
   (!MAP_SCOPED.has(a.kind) || String(a.map) === String(b.map));

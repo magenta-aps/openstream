@@ -26,7 +26,7 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { mountWayfinding } from "../../../../utils/wayfinding/player.js";
 
-export const WAYFINDING_ELEMENT_TYPE = "wayfinding";
+const WAYFINDING_ELEMENT_TYPE = "wayfinding";
 
 const EDITOR_MODES = ["edit", "template_editor", "suborg_templates"];
 // element id -> {key, view, loading}

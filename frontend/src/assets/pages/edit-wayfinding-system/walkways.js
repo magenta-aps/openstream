@@ -8,8 +8,6 @@
 
 const EPSILON = 1e-9;
 
-export const emptyWalkways = () => ({ nodes: [], edges: [] });
-
 function clone(walkways) {
   return {
     nodes: (walkways?.nodes || []).map((n) => ({ ...n })),
@@ -188,7 +186,7 @@ export function removeItems(input, nodeIds = [], edgeIds = []) {
 }
 
 /** Drop nodes without edges. */
-export function removeOrphans(input) {
+function removeOrphans(input) {
   const walkways = clone(input);
   const used = new Set(walkways.edges.flatMap((e) => [e.a, e.b]));
   walkways.nodes = walkways.nodes.filter((n) => used.has(n.id));

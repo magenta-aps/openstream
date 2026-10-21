@@ -81,7 +81,7 @@ function destroyViews() {
 
 const screenOptions = () => state.system.screens.map((s) => [s.id, s.name]);
 
-export function openViewAsScreen() {
+function openViewAsScreen() {
   let preset = PRESETS[0][0];
   let screenId = state.system.screens[0]?.id ?? "";
   openDialog({

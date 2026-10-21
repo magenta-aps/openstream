@@ -10,7 +10,7 @@ import { documentUrl, pdfPages } from "./api.js";
 import { currentMap, edit, setMap, state, temporaryId } from "./state.js";
 import { issues } from "./validation.js";
 
-export const MAP_IMAGE_TYPES = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
+const MAP_IMAGE_TYPES = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
 
 /** Maps in display order: by building, then level. */
 export function orderedMaps(maps = state.system.maps) {
@@ -23,7 +23,7 @@ export function orderedMaps(maps = state.system.maps) {
 }
 
 /** Natural size of an image URL (0 x 0 when it can't be measured). */
-export function measureImage(url) {
+function measureImage(url) {
   return new Promise((resolve) => {
     const image = new Image();
     image.onload = () =>

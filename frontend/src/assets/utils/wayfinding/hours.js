@@ -11,7 +11,7 @@
  */
 
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-export const CLOSING_SOON_MINUTES = 30;
+const CLOSING_SOON_MINUTES = 30;
 // How far ahead to look for the next opening time.
 const SEARCH_DAYS = 21;
 
@@ -61,7 +61,7 @@ export function addDays(isoDate, days) {
  * Which schedule applies to a POI: "always_open", "none", or a weekly
  * schedule plus the exceptions that apply to it.
  */
-export function scheduleFor(poi, system, exceptions = []) {
+function scheduleFor(poi, system, exceptions = []) {
   const mode = poi.hours_mode || "building";
   if (mode === "always_open" || mode === "none") return { mode };
   const weekly = mode === "own" ? poi.opening_hours : system.building_hours;
@@ -79,7 +79,7 @@ const covers = (exception, isoDate) =>
   exception.date_from <= isoDate && isoDate <= exception.date_to;
 
 /** The intervals on a date and the exception they come from, if any. */
-export function dayHours(schedule, isoDate) {
+function dayHours(schedule, isoDate) {
   const exception =
     schedule.direct.find((e) => covers(e, isoDate)) ||
     schedule.viaBuilding.find((e) => covers(e, isoDate));
@@ -93,7 +93,7 @@ export function dayHours(schedule, isoDate) {
 const crossesMidnight = ([start, end]) => toMinutes(end) <= toMinutes(start);
 
 /** True if the schedule has any hours at all (an empty one shows nothing). */
-export function hasHours(schedule) {
+function hasHours(schedule) {
   return (
     DAYS.some((day) => (schedule.weekly[day] || []).length) ||
     schedule.direct.length > 0 ||

@@ -42,7 +42,7 @@ let activeConnector = null;
 const byId = (id) =>
   state.system.connectors.find((c) => String(c.id) === String(id)) || null;
 
-export function connectorDefaults(type) {
+function connectorDefaults(type) {
   return (
     state.system.connector_defaults?.[type] || {
       direction: "both",
@@ -127,7 +127,7 @@ function copyStop(id, fromMap, mapId) {
 }
 
 /** Switch to a map with the connector tool ready to place this connector. */
-export function placeOn(connectorId, mapId) {
+function placeOn(connectorId, mapId) {
   activeConnector = connectorId;
   setMap(mapId);
   setTool("connector");
@@ -321,7 +321,7 @@ function renderStop(container, [selected]) {
   container.appendChild(wrapper);
 }
 
-export function openConnectors() {
+function openConnectors() {
   openDialog({
     id: "wfConnectorsModal",
     title: gettext("Floor connectors"),

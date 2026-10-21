@@ -12,10 +12,10 @@
  * See routing.py for the snapshot format and the meaning of each function.
  */
 
-export const NEUTRAL_CONNECTOR_TYPES = ["ramp", "exit"];
-export const OPTION_CONNECTOR_TYPES = ["elevator", "stairs", "escalator"];
-export const MAX_CONNECTOR_FRACTION = 0.15;
-export const DEFAULT_METRES_PER_WIDTH = 100;
+const NEUTRAL_CONNECTOR_TYPES = ["ramp", "exit"];
+const OPTION_CONNECTOR_TYPES = ["elevator", "stairs", "escalator"];
+const MAX_CONNECTOR_FRACTION = 0.15;
+const DEFAULT_METRES_PER_WIDTH = 100;
 const EPSILON = 1e-9;
 
 export function roundHalfUp(value, digits) {
@@ -35,12 +35,12 @@ function mapById(snapshot) {
   return maps;
 }
 
-export function isCalibrated(map) {
+function isCalibrated(map) {
   return Boolean(map.metres_per_width) && Boolean(map.width);
 }
 
 /** Metres per aspect-correct pixel for every map, keyed by map id. */
-export function metresPerPixel(snapshot) {
+function metresPerPixel(snapshot) {
   const maps = snapshot.maps || [];
   const calibrated = maps
     .filter((m) => m.metres_per_width && m.width)
@@ -178,7 +178,7 @@ export function attachPins(snapshot) {
 }
 
 /** The routing graph: walkways, pins joined to them, and transfer edges. */
-export function buildGraph(snapshot, attachments = attachPins(snapshot)) {
+function buildGraph(snapshot, attachments = attachPins(snapshot)) {
   const maps = mapById(snapshot);
   const scales = metresPerPixel(snapshot);
   const graph = new Graph();
@@ -332,7 +332,7 @@ class Heap {
 }
 
 /** Distances and predecessors from source, optionally limiting transfer types. */
-export function dijkstra(graph, source, allowedTypes = null) {
+function dijkstra(graph, source, allowedTypes = null) {
   const distances = new Map([[source, 0]]);
   const previous = new Map();
   const heap = new Heap();

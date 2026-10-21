@@ -162,7 +162,7 @@ addOverlayExtra(({ canvas, svg, svgElement }) => {
 // ---------------------------------------------------------------------------
 
 /** The reference map: the server's, or the first map for an unsaved system. */
-export function referenceMapId() {
+function referenceMapId() {
   const system = state.system;
   if (system.maps.some((m) => m.id === system.reference_map))
     return system.reference_map;
@@ -180,7 +180,7 @@ function setRotation(mapId, degrees) {
   return rotation;
 }
 
-export function openAlignView(map) {
+function openAlignView(map) {
   const others = orderedMaps().filter((m) => m.id !== map.id);
   let baseId = referenceMapId() !== map.id ? referenceMapId() : others[0]?.id;
   openDialog({

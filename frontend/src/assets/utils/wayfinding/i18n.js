@@ -34,7 +34,7 @@ export function localized(item, field, lang = displayLanguage) {
 }
 
 /** Locale tag for Intl formatting of day names and times. */
-export function localeFor(lang = displayLanguage) {
+function localeFor(lang = displayLanguage) {
   return { da: "da-DK", en: "en-GB" }[lang] || lang;
 }
 

@@ -18,7 +18,7 @@ import { state } from "./state.js";
 let cache = { json: null, value: null };
 
 /** The routing engine's view of the draft. */
-export function draftSnapshot(system = state.system) {
+function draftSnapshot(system = state.system) {
   return {
     maps: system.maps.map((m) => ({
       id: m.id,

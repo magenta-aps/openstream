@@ -21,7 +21,7 @@ export function registerTab(tab) {
   if (!activeTab) activeTab = tab.id;
 }
 
-export function showTab(id) {
+function showTab(id) {
   activeTab = id;
   renderTabs();
 }

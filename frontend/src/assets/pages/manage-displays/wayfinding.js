@@ -71,7 +71,7 @@ function markerOf(systemId, displayId) {
 }
 
 /** Display x system pairs in the group without a point of view. */
-export function missingPoints(group) {
+function missingPoints(group) {
   const missing = [];
   for (const systemId of systemIdsOf(group)) {
     for (const display of group.displays || []) {
@@ -170,7 +170,7 @@ async function assign(group, display, systemId, screenId) {
 }
 
 /** The table of displays x systems where each display's position is chosen. */
-export function openPositionsModal(group, onChange) {
+function openPositionsModal(group, onChange) {
   const modalEl = modalElement();
   modalEl.querySelector(".modal-title").textContent = gettext(
     "Wayfinding positions · %(group)s",

@@ -55,7 +55,7 @@ function headers(apiKey, token) {
 }
 
 /** The player payload for a system, falling back to the cached one. */
-export async function loadPlayerData({
+async function loadPlayerData({
   systemId,
   displayId,
   screenId,
@@ -91,7 +91,7 @@ export async function loadPlayerData({
  * A URL for a map image that also works offline: the image is stored in the
  * Cache API under the map id and the system version, and served from there.
  */
-export async function cachedImageUrl(url, map, version = "") {
+async function cachedImageUrl(url, map, version = "") {
   if (!("caches" in window) || !url) return url;
   const key = `${BASE_URL}/wayfinding-map/${map.id}?v=${encodeURIComponent(version)}`;
   if (objectUrls.has(key)) return objectUrls.get(key);

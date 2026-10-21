@@ -46,7 +46,7 @@ const dayName = (index) =>
     gettext("Sunday"),
   ][index];
 
-export const HOURS_MODES = () => [
+const HOURS_MODES = () => [
   ["building", gettext("Same as building")],
   ["own", gettext("Own hours")],
   ["always_open", gettext("Always open")],
@@ -90,7 +90,7 @@ function timeInput(value, onChange) {
  * The weekly schedule editor. `get()` returns the current schedule and
  * `set(schedule)` stores a changed one; `refresh()` redraws.
  */
-export function weekEditor(container, { get, set, refresh }) {
+function weekEditor(container, { get, set, refresh }) {
   const week = fullWeek(get());
   const table = element("div", "wf-week");
   DAYS.forEach((day, index) => {
@@ -187,7 +187,7 @@ function timezones() {
   }
 }
 
-export function openBuildingHours() {
+function openBuildingHours() {
   openDialog({
     id: "wfBuildingHoursModal",
     title: gettext("Building hours"),
@@ -250,7 +250,7 @@ const savedPois = () =>
 const listsPoi = (exception, poi) => exception.pois.includes(poi.id);
 
 /** Exceptions that apply to a place, directly or via the building hours. */
-export function exceptionsFor(poi) {
+function exceptionsFor(poi) {
   return exceptions.filter(
     (e) =>
       listsPoi(e, poi) ||
@@ -297,7 +297,7 @@ export function nextYear(iso) {
   return date.toISOString().slice(0, 10);
 }
 
-export function openExceptions() {
+function openExceptions() {
   let showPast = false;
   openDialog({
     id: "wfExceptionsModal",
@@ -411,11 +411,7 @@ export function openExceptions() {
  * `preselected` are POI ids to start with; `parent` is a dialog to refresh
  * afterwards.
  */
-export function openExceptionEditor(
-  exception,
-  preselected = [],
-  parent = null,
-) {
+function openExceptionEditor(exception, preselected = [], parent = null) {
   const draft = exception
     ? structuredClone(exception)
     : {
