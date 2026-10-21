@@ -110,6 +110,13 @@ export function renderProperties() {
   container.replaceChildren();
   const selection = state.selection.filter((item) => findSelected(item));
   if (!selection.length) {
+    // Tools can show their own panel while nothing is selected.
+    const toolPanel = propertyEditors.get(`${state.tool}-tool`);
+    if (toolPanel) {
+      container.classList.remove("is-collapsed");
+      toolPanel(container);
+      return;
+    }
     const done = renderChecklist(container);
     container.classList.toggle("is-collapsed", done);
     return;

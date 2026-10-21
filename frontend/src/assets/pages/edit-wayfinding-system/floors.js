@@ -7,14 +7,7 @@ import { displayMediaModal } from "../content-engine/modules/modals/mediaModalLa
 import { gettext } from "../../utils/locales.js";
 import { promptDelete, showToast } from "../../utils/utils.js";
 import { documentUrl, pdfPages } from "./api.js";
-import {
-  currentMap,
-  edit,
-  notify,
-  setMap,
-  state,
-  temporaryId,
-} from "./state.js";
+import { currentMap, edit, setMap, state, temporaryId } from "./state.js";
 import { issues } from "./validation.js";
 
 export const MAP_IMAGE_TYPES = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
@@ -277,7 +270,15 @@ function fillMapSettings(map) {
   modalEl.querySelector("#wf-map-image-preview").src =
     pendingImage?.image_url || map.image_url || "";
   modalEl.querySelector("#wf-map-image-warning").hidden = true;
-  notify("map-settings");
+  const extra = modalEl.querySelector("#wf-map-extra");
+  extra.replaceChildren();
+  for (const section of mapSettingsSections) section(extra, map);
+}
+
+// Other modules add sections to the map settings (scale, rotation).
+const mapSettingsSections = [];
+export function addMapSettingsSection(render) {
+  mapSettingsSections.push(render);
 }
 
 export function openMapSettings() {

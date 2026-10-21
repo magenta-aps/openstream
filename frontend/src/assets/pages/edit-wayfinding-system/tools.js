@@ -69,8 +69,12 @@ export function initPointerHandling(canvas) {
   const viewport = canvas.viewport;
   let pointer = null;
 
+  // Controls floating over the canvas handle their own clicks.
+  const isControl = (event) =>
+    event.target.closest?.(".wf-zoom-controls, .wf-preview-panel, .wf-empty");
+
   viewport.addEventListener("pointerdown", (event) => {
-    if (!state.system || !currentMap()) return;
+    if (!state.system || !currentMap() || isControl(event)) return;
     viewport.setPointerCapture(event.pointerId);
     const panRequested =
       event.button === 1 || canvas.spaceDown || state.tool === "pan";
@@ -121,6 +125,7 @@ export function initPointerHandling(canvas) {
   viewport.addEventListener("pointerup", finish);
   viewport.addEventListener("pointercancel", finish);
   viewport.addEventListener("dblclick", (event) => {
+    if (isControl(event)) return;
     activeTool().doubleClick?.({
       event,
       point: canvas.toNormalized(event),

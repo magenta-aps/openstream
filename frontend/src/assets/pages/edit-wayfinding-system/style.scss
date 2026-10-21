@@ -727,3 +727,47 @@
   border-color: $primary;
   color: $white;
 }
+
+.wf-connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+
+.wf-connector-card {
+  padding: 1rem;
+  border: 1px solid $light-gray;
+  border-radius: 0.5rem;
+
+  .form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+}
+
+.wf-stop-list .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+.wf-align-stage {
+  position: relative;
+  height: 60vh;
+  overflow: hidden;
+  background: $lighter-gray;
+  border-radius: 0.5rem;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.15s;
+  }
+}
+
+.wf-align-over {
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+}

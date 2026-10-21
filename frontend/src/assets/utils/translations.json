@@ -9628,5 +9628,251 @@
     "sv": "standard",
     "de": "Standard",
     "no": "standard"
+  },
+  "%(degrees)s° compared with %(reference)s.": {
+    "da": "%(degrees)s° i forhold til %(reference)s.",
+    "sv": "%(degrees)s° jämfört med %(reference)s.",
+    "de": "%(degrees)s° gegenüber %(reference)s.",
+    "no": "%(degrees)s° sammenlignet med %(reference)s."
+  },
+  "A connector only links the maps where it has a stop. All its stops are linked to each other.": {
+    "da": "En forbindelse forbinder kun de kort, hvor den har et stop. Alle dens stop er forbundet med hinanden.",
+    "sv": "En förbindelse länkar bara kartorna där den har ett stopp. Alla dess stopp är länkade till varandra.",
+    "de": "Eine Verbindung verbindet nur die Karten, auf denen sie einen Halt hat. Alle ihre Halte sind miteinander verbunden.",
+    "no": "En forbindelse kobler bare kartene der den har et stopp. Alle stoppene er koblet til hverandre."
+  },
+  "Add connector": {
+    "da": "Tilføj forbindelse",
+    "sv": "Lägg till förbindelse",
+    "de": "Verbindung hinzufügen",
+    "no": "Legg til forbindelse"
+  },
+  "Align %(name)s": {
+    "da": "Justér %(name)s",
+    "sv": "Justera %(name)s",
+    "de": "%(name)s ausrichten",
+    "no": "Juster %(name)s"
+  },
+  "Align with another map": {
+    "da": "Justér efter et andet kort",
+    "sv": "Justera mot en annan karta",
+    "de": "An einer anderen Karte ausrichten",
+    "no": "Juster etter et annet kart"
+  },
+  "Base cost (m)": {
+    "da": "Grundomkostning (m)",
+    "sv": "Grundkostnad (m)",
+    "de": "Grundkosten (m)",
+    "no": "Grunnkostnad (m)"
+  },
+  "Both ways": {
+    "da": "Begge veje",
+    "sv": "Åt båda hållen",
+    "de": "In beide Richtungen",
+    "no": "Begge veier"
+  },
+  "Calibrate scale": {
+    "da": "Kalibrér målestok",
+    "sv": "Kalibrera skala",
+    "de": "Maßstab kalibrieren",
+    "no": "Kalibrer målestokk"
+  },
+  "Click both ends of something whose length you know, e.g. a wall or a corridor.": {
+    "da": "Klik i begge ender af noget, hvis længde du kender, f.eks. en væg eller en gang.",
+    "sv": "Klicka i båda ändarna av något vars längd du känner till, t.ex. en vägg eller en korridor.",
+    "de": "Klicken Sie auf beide Enden von etwas, dessen Länge Sie kennen, z. B. eine Wand oder einen Flur.",
+    "no": "Klikk i begge ender av noe du vet lengden på, f.eks. en vegg eller en korridor."
+  },
+  "Click on the map to place its stop on this floor. Placing it again moves the stop.": {
+    "da": "Klik på kortet for at placere dens stop på denne etage. Placeres den igen, flyttes stoppet.",
+    "sv": "Klicka på kartan för att placera dess stopp på den här våningen. Placeras den igen flyttas stoppet.",
+    "de": "Klicken Sie auf die Karte, um ihren Halt auf dieser Etage zu setzen. Erneutes Setzen verschiebt den Halt.",
+    "no": "Klikk på kartet for å plassere stoppet på denne etasjen. Plasseres den igjen, flyttes stoppet."
+  },
+  "Click to place the chosen connector's stop on this floor.": {
+    "da": "Klik for at placere den valgte forbindelses stop på denne etage.",
+    "sv": "Klicka för att placera den valda förbindelsens stopp på den här våningen.",
+    "de": "Klicken Sie, um den Halt der gewählten Verbindung auf dieser Etage zu setzen.",
+    "no": "Klikk for å plassere den valgte forbindelsens stopp på denne etasjen."
+  },
+  "Compare with": {
+    "da": "Sammenlign med",
+    "sv": "Jämför med",
+    "de": "Vergleichen mit",
+    "no": "Sammenlign med"
+  },
+  "Connector": {
+    "da": "Forbindelse",
+    "sv": "Förbindelse",
+    "de": "Verbindung",
+    "no": "Forbindelse"
+  },
+  "Cost per level (m)": {
+    "da": "Omkostning pr. etage (m)",
+    "sv": "Kostnad per våning (m)",
+    "de": "Kosten pro Etage (m)",
+    "no": "Kostnad per etasje (m)"
+  },
+  "Costs are in equivalent walking metres. The router prefers a slightly longer walk over an elevator, and an elevator over many flights of stairs.": {
+    "da": "Omkostninger er i tilsvarende gåmeter. Ruteplanen foretrækker en lidt længere gåtur frem for en elevator og en elevator frem for mange trapper.",
+    "sv": "Kostnader anges i motsvarande gångmeter. Ruttplaneraren föredrar en något längre promenad framför en hiss och en hiss framför många trappor.",
+    "de": "Kosten werden in entsprechenden Gehmetern angegeben. Die Routenplanung bevorzugt einen etwas längeren Weg gegenüber einem Aufzug und einen Aufzug gegenüber vielen Treppen.",
+    "no": "Kostnader er i tilsvarende gangmeter. Ruteplanleggeren foretrekker en litt lengre gange fremfor en heis, og en heis fremfor mange trapper."
+  },
+  "Direction": {
+    "da": "Retning",
+    "sv": "Riktning",
+    "de": "Richtung",
+    "no": "Retning"
+  },
+  "Down only": {
+    "da": "Kun ned",
+    "sv": "Bara nedåt",
+    "de": "Nur abwärts",
+    "no": "Bare ned"
+  },
+  "Draw again": {
+    "da": "Tegn igen",
+    "sv": "Rita igen",
+    "de": "Neu zeichnen",
+    "no": "Tegn på nytt"
+  },
+  "Exit / entrance": {
+    "da": "Udgang / indgang",
+    "sv": "Utgång / ingång",
+    "de": "Ausgang / Eingang",
+    "no": "Utgang / inngang"
+  },
+  "Floor connector": {
+    "da": "Etageforbindelse",
+    "sv": "Våningsförbindelse",
+    "de": "Etagenverbindung",
+    "no": "Etasjeforbindelse"
+  },
+  "New connector": {
+    "da": "Ny forbindelse",
+    "sv": "Ny förbindelse",
+    "de": "Neue Verbindung",
+    "no": "Ny forbindelse"
+  },
+  "No floor connectors yet.": {
+    "da": "Ingen etageforbindelser endnu.",
+    "sv": "Inga våningsförbindelser än.",
+    "de": "Noch keine Etagenverbindungen.",
+    "no": "Ingen etasjeforbindelser ennå."
+  },
+  "No scale yet. Use the calibrate tool (K) to set it, so walking times can be shown.": {
+    "da": "Ingen målestok endnu. Brug kalibreringsværktøjet (K) til at angive den, så gangtider kan vises.",
+    "sv": "Ingen skala än. Använd kalibreringsverktyget (K) för att ange den, så att gångtider kan visas.",
+    "de": "Noch kein Maßstab. Legen Sie ihn mit dem Kalibrierwerkzeug (K) fest, damit Gehzeiten angezeigt werden können.",
+    "no": "Ingen målestokk ennå. Bruk kalibreringsverktøyet (K) for å angi den, slik at gangtider kan vises."
+  },
+  "Place a floor connector": {
+    "da": "Placér en etageforbindelse",
+    "sv": "Placera en våningsförbindelse",
+    "de": "Etagenverbindung setzen",
+    "no": "Plasser en etasjeforbindelse"
+  },
+  "Ramp": {
+    "da": "Rampe",
+    "sv": "Ramp",
+    "de": "Rampe",
+    "no": "Rampe"
+  },
+  "Real length of the line (metres)": {
+    "da": "Linjens virkelige længde (meter)",
+    "sv": "Linjens verkliga längd (meter)",
+    "de": "Tatsächliche Länge der Linie (Meter)",
+    "no": "Linjens faktiske lengde (meter)"
+  },
+  "Remove scale": {
+    "da": "Fjern målestok",
+    "sv": "Ta bort skala",
+    "de": "Maßstab entfernen",
+    "no": "Fjern målestokk"
+  },
+  "Remove this stop": {
+    "da": "Fjern dette stop",
+    "sv": "Ta bort det här stoppet",
+    "de": "Diesen Halt entfernen",
+    "no": "Fjern dette stoppet"
+  },
+  "Reset to defaults": {
+    "da": "Nulstil til standard",
+    "sv": "Återställ standardvärden",
+    "de": "Auf Standardwerte zurücksetzen",
+    "no": "Tilbakestill til standard"
+  },
+  "Rotation (degrees)": {
+    "da": "Rotation (grader)",
+    "sv": "Rotation (grader)",
+    "de": "Drehung (Grad)",
+    "no": "Rotasjon (grader)"
+  },
+  "Same position": {
+    "da": "Samme position",
+    "sv": "Samma position",
+    "de": "Gleiche Position",
+    "no": "Samme posisjon"
+  },
+  "Set scale": {
+    "da": "Angiv målestok",
+    "sv": "Ange skala",
+    "de": "Maßstab festlegen",
+    "no": "Angi målestokk"
+  },
+  "Set the map scale": {
+    "da": "Angiv kortets målestok",
+    "sv": "Ange kartans skala",
+    "de": "Kartenmaßstab festlegen",
+    "no": "Angi kartets målestokk"
+  },
+  "Show": {
+    "da": "Vis",
+    "sv": "Visa",
+    "de": "Anzeigen",
+    "no": "Vis"
+  },
+  "Stairs, elevators, escalators, ramps and exits that take visitors to another map. Create a connector once and give it a stop on every map it serves.": {
+    "da": "Trapper, elevatorer, rulletrapper, ramper og udgange, der fører besøgende til et andet kort. Opret en forbindelse én gang, og giv den et stop på hvert kort, den betjener.",
+    "sv": "Trappor, hissar, rulltrappor, ramper och utgångar som tar besökare till en annan karta. Skapa en förbindelse en gång och ge den ett stopp på varje karta den betjänar.",
+    "de": "Treppen, Aufzüge, Rolltreppen, Rampen und Ausgänge, die Besucher zu einer anderen Karte bringen. Legen Sie eine Verbindung einmal an und geben Sie ihr einen Halt auf jeder Karte, die sie bedient.",
+    "no": "Trapper, heiser, rulletrapper, ramper og utganger som tar besøkende til et annet kart. Opprett en forbindelse én gang, og gi den et stopp på hvert kart den betjener."
+  },
+  "Step-free (wheelchairs, prams)": {
+    "da": "Trinfri (kørestole, barnevogne)",
+    "sv": "Stegfri (rullstolar, barnvagnar)",
+    "de": "Stufenlos (Rollstühle, Kinderwagen)",
+    "no": "Trinnfri (rullestoler, barnevogner)"
+  },
+  "Stops": {
+    "da": "Stop",
+    "sv": "Stopp",
+    "de": "Halte",
+    "no": "Stopp"
+  },
+  "This map is %(metres)s m wide.": {
+    "da": "Dette kort er %(metres)s m bredt.",
+    "sv": "Den här kartan är %(metres)s m bred.",
+    "de": "Diese Karte ist %(metres)s m breit.",
+    "no": "Dette kartet er %(metres)s m bredt."
+  },
+  "Turn this map until it lines up with the map underneath. Shift snaps to 90°. Most floor plans only need 0, 90, 180 or 270 degrees.": {
+    "da": "Drej dette kort, til det flugter med kortet nedenunder. Shift fastlåser til 90°. De fleste plantegninger skal kun bruge 0, 90, 180 eller 270 grader.",
+    "sv": "Vrid kartan tills den ligger i linje med kartan under. Skift låser till 90°. De flesta planritningar behöver bara 0, 90, 180 eller 270 grader.",
+    "de": "Drehen Sie diese Karte, bis sie mit der darunterliegenden übereinstimmt. Umschalt rastet in 90°-Schritten ein. Die meisten Grundrisse brauchen nur 0, 90, 180 oder 270 Grad.",
+    "no": "Drei kartet til det flukter med kartet under. Shift låser til 90°. De fleste plantegninger trenger bare 0, 90, 180 eller 270 grader."
+  },
+  "Up means from a lower level to a higher one. An up and a down escalator are two connectors.": {
+    "da": "Op betyder fra et lavere niveau til et højere. En rulletrappe op og en ned er to forbindelser.",
+    "sv": "Upp betyder från ett lägre plan till ett högre. En rulltrappa upp och en ned är två förbindelser.",
+    "de": "Aufwärts heißt von einer tieferen zu einer höheren Ebene. Eine Rolltreppe aufwärts und eine abwärts sind zwei Verbindungen.",
+    "no": "Opp betyr fra et lavere nivå til et høyere. En rulletrapp opp og en ned er to forbindelser."
+  },
+  "Up only": {
+    "da": "Kun op",
+    "sv": "Bara uppåt",
+    "de": "Nur aufwärts",
+    "no": "Bare opp"
   }
 }
