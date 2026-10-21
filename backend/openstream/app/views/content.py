@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 from app.utils import query_flag
 
+from app.wayfinding.usage import sync_slideshow_wayfinding_systems
 from app.permissions import (
     get_organisation_from_identifier,
     user_can_access_branch,
@@ -199,6 +200,9 @@ class SlideshowPublishAPIView(APIView):
             published_by=request.user,
         )
         slideshow.published_version = version
+        # Before saving: the save notifies screens, and they read the derived
+        # wayfinding systems when they reload.
+        sync_slideshow_wayfinding_systems(slideshow)
         slideshow.save(update_fields=["published_version"])
 
         return Response(

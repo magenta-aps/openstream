@@ -163,6 +163,12 @@ async function fetchNowPlaying(
   }
 }
 
+// An active-content item carries either a slideshow or, for a display group
+// whose default content is wayfinding, a wayfinding system.
+function contentName(item) {
+  return item.slideshow?.name || item.wayfinding_system?.name || "";
+}
+
 function renderNowPlaying(items) {
   const container = document.getElementById("now-playing-list");
   if (!container) return;
@@ -180,7 +186,7 @@ function renderNowPlaying(items) {
     // `slideshow_detail` to `slideshow` before emitting it. fetchNowPlaying()
     // asks for these items without their slides, so `slideshow` here carries
     // the name and little else — read anything more and ask for it there too.
-    const name = item.slideshow ? item.slideshow.name : "";
+    const name = contentName(item);
 
     // Prefer the display group name provided by the API; fall back to 'All screens'
     const groupName = item.display_website_group || gettext("All screens");
@@ -210,8 +216,8 @@ function renderNowPlayingGrouped(groups) {
     const { article, left, titleWrapper, title } =
       createCalendarEntryScaffold();
     const first = items[0];
-    // See renderNowPlaying: only `slideshow.name` is ever populated.
-    const name = first && first.slideshow ? first.slideshow.name : "";
+    // See renderNowPlaying: only the content's name is ever populated.
+    const name = first ? contentName(first) : "";
 
     const groupName = group.display_website_group || gettext("All screens");
     title.innerHTML = `<span class="text-darkest-gray">${escapeHTML(groupName)}:</span> ${escapeHTML(name)}`;
@@ -232,7 +238,7 @@ function renderNowPlayingGrouped(groups) {
       items.slice(1).forEach((it) => {
         const row = document.createElement("div");
         row.className = "now-playing-popover-row";
-        row.textContent = it.slideshow?.name || gettext("Unknown content");
+        row.textContent = contentName(it) || gettext("Unknown content");
         pop.appendChild(row);
       });
 
