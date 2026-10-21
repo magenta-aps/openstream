@@ -487,12 +487,20 @@
   flex-direction: column;
 }
 
+// The global navbar rule (.nav-link.active) fills active links with a dark
+// $secondary-tab background using !important, so the text must be light.
 .wf-tabs {
   padding: 0.5rem 0.5rem 0;
 
   .nav-link {
     font-size: 0.85rem;
     padding: 0.35rem 0.75rem;
+    color: $secondary;
+  }
+
+  .nav-link:hover,
+  .nav-link.active {
+    color: $white !important;
   }
 }
 
