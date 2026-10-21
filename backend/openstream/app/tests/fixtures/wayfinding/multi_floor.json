@@ -1,0 +1,1193 @@
+{
+ "description": "Three floors and an outdoor map, uncalibrated. Elevator near the west end serves all floors, stairs at the east end, an up-only escalator between floor 0 and 1, an exit to the outdoor map, and an elevator with a single stop.",
+ "snapshot": {
+  "maps": [
+   {
+    "id": 1,
+    "level": 0,
+    "width": 1000,
+    "height": 1000,
+    "metres_per_width": null,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "ga",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "gb",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "id": "ge",
+       "a": "ga",
+       "b": "gb"
+      }
+     ]
+    }
+   },
+   {
+    "id": 2,
+    "level": 1,
+    "width": 500,
+    "height": 500,
+    "metres_per_width": null,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "fa",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "fb",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "id": "fe",
+       "a": "fa",
+       "b": "fb"
+      }
+     ]
+    }
+   },
+   {
+    "id": 3,
+    "level": 2,
+    "width": 1000,
+    "height": 1000,
+    "metres_per_width": null,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "sa",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "sb",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "id": "se",
+       "a": "sa",
+       "b": "sb"
+      }
+     ]
+    }
+   },
+   {
+    "id": 4,
+    "level": 0,
+    "width": 800,
+    "height": 400,
+    "metres_per_width": null,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "oa",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "ob",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "id": "oe",
+       "a": "oa",
+       "b": "ob"
+      }
+     ]
+    }
+   }
+  ],
+  "screens": [
+   {
+    "id": 1,
+    "map": 1,
+    "x": 0.15,
+    "y": 0.55
+   },
+   {
+    "id": 2,
+    "map": 3,
+    "x": 0.5,
+    "y": 0.55
+   }
+  ],
+  "pois": [
+   {
+    "id": 20,
+    "map": 3,
+    "x": 0.9,
+    "y": 0.55
+   },
+   {
+    "id": 21,
+    "map": 2,
+    "x": 0.5,
+    "y": 0.55
+   },
+   {
+    "id": 22,
+    "map": 4,
+    "x": 0.9,
+    "y": 0.55
+   },
+   {
+    "id": 23,
+    "map": 1,
+    "x": 0.5,
+    "y": 0.55
+   }
+  ],
+  "connectors": [
+   {
+    "id": 1,
+    "type": "elevator",
+    "direction": "both",
+    "base_cost": 30,
+    "cost_per_level": 5,
+    "stops": [
+     {
+      "map": 1,
+      "x": 0.15,
+      "y": 0.45
+     },
+     {
+      "map": 2,
+      "x": 0.15,
+      "y": 0.45
+     },
+     {
+      "map": 3,
+      "x": 0.15,
+      "y": 0.45
+     }
+    ]
+   },
+   {
+    "id": 2,
+    "type": "stairs",
+    "direction": "both",
+    "base_cost": 0,
+    "cost_per_level": 15,
+    "stops": [
+     {
+      "map": 1,
+      "x": 0.85,
+      "y": 0.45
+     },
+     {
+      "map": 2,
+      "x": 0.85,
+      "y": 0.45
+     },
+     {
+      "map": 3,
+      "x": 0.85,
+      "y": 0.45
+     }
+    ]
+   },
+   {
+    "id": 3,
+    "type": "escalator",
+    "direction": "up_only",
+    "base_cost": 0,
+    "cost_per_level": 8,
+    "stops": [
+     {
+      "map": 1,
+      "x": 0.5,
+      "y": 0.45
+     },
+     {
+      "map": 2,
+      "x": 0.5,
+      "y": 0.45
+     }
+    ]
+   },
+   {
+    "id": 4,
+    "type": "exit",
+    "direction": "both",
+    "base_cost": 5,
+    "cost_per_level": 0,
+    "stops": [
+     {
+      "map": 1,
+      "x": 0.9,
+      "y": 0.55
+     },
+     {
+      "map": 4,
+      "x": 0.1,
+      "y": 0.55
+     }
+    ]
+   },
+   {
+    "id": 5,
+    "type": "elevator",
+    "direction": "both",
+    "base_cost": 30,
+    "cost_per_level": 5,
+    "stops": [
+     {
+      "map": 3,
+      "x": 0.3,
+      "y": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ "expected": {
+  "routes": {
+   "1": {
+    "20": [
+     {
+      "kind": "default",
+      "types": [
+       "escalator",
+       "stairs"
+      ],
+      "cost": 105.5,
+      "distance": 82.5,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 3,
+        "type": "escalator",
+        "from_map": 1,
+        "to_map": 2,
+        "levels": 1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.5,
+          0.45
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 2,
+        "to_map": 3,
+        "levels": 1
+       },
+       {
+        "map": 3,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "elevator",
+      "types": [
+       "elevator"
+      ],
+      "cost": 135.0,
+      "distance": 95.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 1,
+        "type": "elevator",
+        "from_map": 1,
+        "to_map": 3,
+        "levels": 2
+       },
+       {
+        "map": 3,
+        "points": [
+         [
+          0.15,
+          0.45
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "stairs",
+      "types": [
+       "stairs"
+      ],
+      "cost": 125.0,
+      "distance": 95.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 1,
+        "to_map": 3,
+        "levels": 2
+       },
+       {
+        "map": 3,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "21": [
+     {
+      "kind": "default",
+      "types": [
+       "escalator"
+      ],
+      "cost": 58.0,
+      "distance": 50.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 3,
+        "type": "escalator",
+        "from_map": 1,
+        "to_map": 2,
+        "levels": 1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.5,
+          0.45
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "elevator",
+      "types": [
+       "elevator"
+      ],
+      "cost": 67.5,
+      "distance": 32.5,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 1,
+        "type": "elevator",
+        "from_map": 1,
+        "to_map": 2,
+        "levels": 1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.15,
+          0.45
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "stairs",
+      "types": [
+       "stairs"
+      ],
+      "cost": 117.5,
+      "distance": 102.5,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 1,
+        "to_map": 2,
+        "levels": 1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "22": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 158.0,
+      "distance": 153.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       },
+       {
+        "via": 4,
+        "type": "exit",
+        "from_map": 1,
+        "to_map": 4,
+        "levels": 0
+       },
+       {
+        "map": 4,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "23": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 45.0,
+      "distance": 45.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.55
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "2": {
+    "20": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 50.0,
+      "distance": 50.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "21": [
+     {
+      "kind": "default",
+      "types": [
+       "stairs"
+      ],
+      "cost": 82.5,
+      "distance": 67.5,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 3,
+        "to_map": 2,
+        "levels": -1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "elevator",
+      "types": [
+       "elevator"
+      ],
+      "cost": 102.5,
+      "distance": 67.5,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.15,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 1,
+        "type": "elevator",
+        "from_map": 3,
+        "to_map": 2,
+        "levels": -1
+       },
+       {
+        "map": 2,
+        "points": [
+         [
+          0.15,
+          0.45
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "22": [
+     {
+      "kind": "default",
+      "types": [
+       "stairs"
+      ],
+      "cost": 163.0,
+      "distance": 128.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 3,
+        "to_map": 1,
+        "levels": -2
+       },
+       {
+        "map": 1,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       },
+       {
+        "via": 4,
+        "type": "exit",
+        "from_map": 1,
+        "to_map": 4,
+        "levels": 0
+       },
+       {
+        "map": 4,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "elevator",
+      "types": [
+       "elevator"
+      ],
+      "cost": 243.0,
+      "distance": 198.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.15,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 1,
+        "type": "elevator",
+        "from_map": 3,
+        "to_map": 1,
+        "levels": -2
+       },
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.45
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       },
+       {
+        "via": 4,
+        "type": "exit",
+        "from_map": 1,
+        "to_map": 4,
+        "levels": 0
+       },
+       {
+        "map": 4,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.9,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "23": [
+     {
+      "kind": "default",
+      "types": [
+       "stairs"
+      ],
+      "cost": 120.0,
+      "distance": 90.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.85,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 2,
+        "type": "stairs",
+        "from_map": 3,
+        "to_map": 1,
+        "levels": -2
+       },
+       {
+        "map": 1,
+        "points": [
+         [
+          0.85,
+          0.45
+         ],
+         [
+          0.85,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "elevator",
+      "types": [
+       "elevator"
+      ],
+      "cost": 130.0,
+      "distance": 90.0,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 3,
+        "points": [
+         [
+          0.5,
+          0.55
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.15,
+          0.45
+         ]
+        ]
+       },
+       {
+        "via": 1,
+        "type": "elevator",
+        "from_map": 3,
+        "to_map": 1,
+        "levels": -2
+       },
+       {
+        "map": 1,
+        "points": [
+         [
+          0.15,
+          0.45
+         ],
+         [
+          0.15,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.55
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "analysis": {
+   "unconnected": [],
+   "unreachable_pois": {},
+   "lonely_connectors": [
+    "5"
+   ],
+   "two_way_escalators": [],
+   "uncalibrated_maps": []
+  }
+ }
+}
