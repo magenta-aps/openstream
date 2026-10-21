@@ -6,6 +6,7 @@
  * events can find what was hit.
  */
 import { stopKey, pinKey } from "../../utils/wayfinding/routing.js";
+import { CONNECTOR_ICONS, placeIcon } from "../../utils/wayfinding/icons.js";
 import { state, isSelected } from "./state.js";
 import { derived, pinStatus } from "./validation.js";
 
@@ -18,13 +19,6 @@ const COMPONENT_COLORS = [
   "#007f51",
   "#9700b9",
 ];
-export const CONNECTOR_ICONS = {
-  elevator: "elevator",
-  stairs: "stairs",
-  escalator: "escalator",
-  ramp: "accessible_forward",
-  exit: "door_open",
-};
 const LABEL_MIN_SPACING = 56;
 
 function svgElement(name, attributes = {}) {
@@ -222,7 +216,7 @@ export function renderOverlay(canvas) {
         x: poi.x,
         y: poi.y,
         className: "wf-pin-poi",
-        icon: poi.icon || category?.icon || "location_on",
+        icon: placeIcon(poi, category),
         color: category?.color,
         label: state.layers.labels ? poi.name : "",
       });

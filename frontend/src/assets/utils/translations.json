@@ -9112,5 +9112,443 @@
     "sv": "Klicka för att lägga till punkter. Dubbelklicka eller tryck Enter för att avsluta, Esc för att avbryta. Håll ned Skift för raka linjer.",
     "de": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Beenden, Esc zum Abbrechen. Umschalttaste für gerade Linien gedrückt halten.",
     "no": "Klikk for å legge til punkter. Dobbeltklikk eller trykk Enter for å avslutte, Esc for å avbryte. Hold inne Shift for rette linjer."
+  },
+  "%(count)s places": {
+    "da": "%(count)s steder",
+    "sv": "%(count)s platser",
+    "de": "%(count)s Orte",
+    "no": "%(count)s steder"
+  },
+  "ATM": {
+    "da": "Hæveautomat",
+    "sv": "Bankomat",
+    "de": "Geldautomat",
+    "no": "Minibank"
+  },
+  "Accessible": {
+    "da": "Handicapvenlig",
+    "sv": "Tillgänglig",
+    "de": "Barrierefrei",
+    "no": "Tilgjengelig"
+  },
+  "Add a category first.": {
+    "da": "Tilføj først en kategori.",
+    "sv": "Lägg först till en kategori.",
+    "de": "Fügen Sie zuerst eine Kategorie hinzu.",
+    "no": "Legg til en kategori først."
+  },
+  "Add another category first.": {
+    "da": "Tilføj først en anden kategori.",
+    "sv": "Lägg först till en annan kategori.",
+    "de": "Fügen Sie zuerst eine weitere Kategorie hinzu.",
+    "no": "Legg til en annen kategori først."
+  },
+  "Add category": {
+    "da": "Tilføj kategori",
+    "sv": "Lägg till kategori",
+    "de": "Kategorie hinzufügen",
+    "no": "Legg til kategori"
+  },
+  "Amenities (toilets, exits, information, ...) are quick buttons on the display that route to the nearest one. Other categories are shown as tiles and in the A–Z list.": {
+    "da": "Faciliteter (toiletter, udgange, information, ...) er genvejsknapper på skærmen, der viser vej til den nærmeste. Andre kategorier vises som felter og i A–Å-listen.",
+    "sv": "Bekvämligheter (toaletter, utgångar, information, ...) är snabbknappar på skärmen som visar vägen till den närmaste. Andra kategorier visas som rutor och i A–Ö-listan.",
+    "de": "Einrichtungen (Toiletten, Ausgänge, Information, ...) sind Schnelltasten auf dem Bildschirm, die zur nächstgelegenen führen. Andere Kategorien erscheinen als Kacheln und in der A–Z-Liste.",
+    "no": "Fasiliteter (toaletter, utganger, informasjon, ...) er hurtigknapper på skjermen som viser vei til den nærmeste. Andre kategorier vises som ruter og i A–Å-listen."
+  },
+  "Amenity": {
+    "da": "Facilitet",
+    "sv": "Bekvämlighet",
+    "de": "Einrichtung",
+    "no": "Fasilitet"
+  },
+  "Baby changing": {
+    "da": "Puslerum",
+    "sv": "Skötrum",
+    "de": "Wickelraum",
+    "no": "Stellerom"
+  },
+  "Bicycle parking": {
+    "da": "Cykelparkering",
+    "sv": "Cykelparkering",
+    "de": "Fahrradparkplatz",
+    "no": "Sykkelparkering"
+  },
+  "Bus": {
+    "da": "Bus",
+    "sv": "Buss",
+    "de": "Bus",
+    "no": "Buss"
+  },
+  "Café": {
+    "da": "Café",
+    "sv": "Kafé",
+    "de": "Café",
+    "no": "Kafé"
+  },
+  "Change the category of the selected places": {
+    "da": "Skift kategori for de valgte steder",
+    "sv": "Ändra kategori för de markerade platserna",
+    "de": "Kategorie der ausgewählten Orte ändern",
+    "no": "Endre kategori for de valgte stedene"
+  },
+  "Choose": {
+    "da": "Vælg",
+    "sv": "Välj",
+    "de": "Auswählen",
+    "no": "Velg"
+  },
+  "Choose a category": {
+    "da": "Vælg en kategori",
+    "sv": "Välj en kategori",
+    "de": "Kategorie auswählen",
+    "no": "Velg en kategori"
+  },
+  "Classroom": {
+    "da": "Klasselokale",
+    "sv": "Klassrum",
+    "de": "Klassenraum",
+    "no": "Klasserom"
+  },
+  "Click to place a place. It can be inside a room, away from the walkways.": {
+    "da": "Klik for at placere et sted. Det kan ligge inde i et rum, væk fra gangvejene.",
+    "sv": "Klicka för att placera en plats. Den kan ligga inne i ett rum, en bit från gångvägarna.",
+    "de": "Klicken, um einen Ort zu setzen. Er kann in einem Raum liegen, abseits der Gehwege.",
+    "no": "Klikk for å plassere et sted. Det kan ligge inne i et rom, unna gangveiene."
+  },
+  "Click where a physical screen stands. Then drag the pink handle to the direction the viewer faces.": {
+    "da": "Klik, hvor en fysisk skærm står. Træk derefter det lyserøde håndtag i den retning, beskueren kigger.",
+    "sv": "Klicka där en fysisk skärm står. Dra sedan det rosa handtaget åt det håll betraktaren tittar.",
+    "de": "Klicken Sie dort, wo ein physischer Bildschirm steht. Ziehen Sie dann den rosa Griff in die Blickrichtung des Betrachters.",
+    "no": "Klikk der en fysisk skjerm står. Dra deretter det rosa håndtaket i retningen den som ser på, vender."
+  },
+  "Cloakroom": {
+    "da": "Garderobe",
+    "sv": "Garderob",
+    "de": "Garderobe",
+    "no": "Garderobe"
+  },
+  "Colour": {
+    "da": "Farve",
+    "sv": "Färg",
+    "de": "Farbe",
+    "no": "Farge"
+  },
+  "Culture": {
+    "da": "Kultur",
+    "sv": "Kultur",
+    "de": "Kultur",
+    "no": "Kultur"
+  },
+  "Delete place": {
+    "da": "Slet sted",
+    "sv": "Ta bort plats",
+    "de": "Ort löschen",
+    "no": "Slett sted"
+  },
+  "Delete point": {
+    "da": "Slet punkt",
+    "sv": "Ta bort punkt",
+    "de": "Punkt löschen",
+    "no": "Slett punkt"
+  },
+  "Delete screen": {
+    "da": "Slet skærm",
+    "sv": "Ta bort skärm",
+    "de": "Bildschirm löschen",
+    "no": "Slett skjerm"
+  },
+  "Delete segment": {
+    "da": "Slet stykke",
+    "sv": "Ta bort segment",
+    "de": "Abschnitt löschen",
+    "no": "Slett segment"
+  },
+  "Direction the viewer faces (degrees)": {
+    "da": "Retning beskueren kigger (grader)",
+    "sv": "Riktning betraktaren tittar (grader)",
+    "de": "Blickrichtung des Betrachters (Grad)",
+    "no": "Retning den som ser på, vender (grader)"
+  },
+  "Drag any of them to move them together.": {
+    "da": "Træk i en af dem for at flytte dem samlet.",
+    "sv": "Dra i någon av dem för att flytta dem tillsammans.",
+    "de": "Ziehen Sie eines davon, um alle gemeinsam zu verschieben.",
+    "no": "Dra i en av dem for å flytte dem samlet."
+  },
+  "Drag the pink handle on the map, or type the angle. Shift snaps to 15°.": {
+    "da": "Træk i det lyserøde håndtag på kortet, eller skriv vinklen. Shift fastlåser til 15°.",
+    "sv": "Dra i det rosa handtaget på kartan eller skriv vinkeln. Skift låser till 15°.",
+    "de": "Ziehen Sie den rosa Griff auf der Karte oder geben Sie den Winkel ein. Umschalt rastet in 15°-Schritten ein.",
+    "no": "Dra i det rosa håndtaket på kartet, eller skriv inn vinkelen. Shift låser til 15°."
+  },
+  "Drag the point to move it. Connected walkways follow.": {
+    "da": "Træk i punktet for at flytte det. Forbundne gangveje følger med.",
+    "sv": "Dra i punkten för att flytta den. Anslutna gångvägar följer med.",
+    "de": "Ziehen Sie den Punkt, um ihn zu verschieben. Verbundene Gehwege folgen.",
+    "no": "Dra i punktet for å flytte det. Tilkoblede gangveier følger med."
+  },
+  "E.g. WC, restroom, lavatory": {
+    "da": "F.eks. WC, toilet, badeværelse",
+    "sv": "T.ex. WC, toalett, toa",
+    "de": "Z. B. WC, Klo, Waschraum",
+    "no": "F.eks. WC, do, toalett"
+  },
+  "Edit places in a table": {
+    "da": "Redigér steder i en tabel",
+    "sv": "Redigera platser i en tabell",
+    "de": "Orte in einer Tabelle bearbeiten",
+    "no": "Rediger steder i en tabell"
+  },
+  "Elevator": {
+    "da": "Elevator",
+    "sv": "Hiss",
+    "de": "Aufzug",
+    "no": "Heis"
+  },
+  "Escalator": {
+    "da": "Rulletrappe",
+    "sv": "Rulltrappa",
+    "de": "Rolltreppe",
+    "no": "Rulletrapp"
+  },
+  "Filter…": {
+    "da": "Filtrér…",
+    "sv": "Filtrera…",
+    "de": "Filtern…",
+    "no": "Filtrer…"
+  },
+  "First aid": {
+    "da": "Førstehjælp",
+    "sv": "Första hjälpen",
+    "de": "Erste Hilfe",
+    "no": "Førstehjelp"
+  },
+  "Floor": {
+    "da": "Etage",
+    "sv": "Våning",
+    "de": "Etage",
+    "no": "Etasje"
+  },
+  "Food": {
+    "da": "Mad",
+    "sv": "Mat",
+    "de": "Essen",
+    "no": "Mat"
+  },
+  "Generic": {
+    "da": "Generel",
+    "sv": "Allmän",
+    "de": "Allgemein",
+    "no": "Generell"
+  },
+  "Icon": {
+    "da": "Ikon",
+    "sv": "Ikon",
+    "de": "Symbol",
+    "no": "Ikon"
+  },
+  "Information": {
+    "da": "Information",
+    "sv": "Information",
+    "de": "Information",
+    "no": "Informasjon"
+  },
+  "Library": {
+    "da": "Bibliotek",
+    "sv": "Bibliotek",
+    "de": "Bibliothek",
+    "no": "Bibliotek"
+  },
+  "Linked display": {
+    "da": "Tilknyttet skærm",
+    "sv": "Kopplad skärm",
+    "de": "Zugeordneter Bildschirm",
+    "no": "Tilknyttet skjerm"
+  },
+  "Lockers": {
+    "da": "Skabe",
+    "sv": "Förvaringsskåp",
+    "de": "Schließfächer",
+    "no": "Oppbevaringsskap"
+  },
+  "Logo": {
+    "da": "Logo",
+    "sv": "Logotyp",
+    "de": "Logo",
+    "no": "Logo"
+  },
+  "Meeting room": {
+    "da": "Mødelokale",
+    "sv": "Mötesrum",
+    "de": "Besprechungsraum",
+    "no": "Møterom"
+  },
+  "Move and delete": {
+    "da": "Flyt og slet",
+    "sv": "Flytta och ta bort",
+    "de": "Verschieben und löschen",
+    "no": "Flytt og slett"
+  },
+  "Move its places to:": {
+    "da": "Flyt dens steder til:",
+    "sv": "Flytta dess platser till:",
+    "de": "Ihre Orte verschieben nach:",
+    "no": "Flytt stedene til:"
+  },
+  "New category": {
+    "da": "Ny kategori",
+    "sv": "Ny kategori",
+    "de": "Neue Kategorie",
+    "no": "Ny kategori"
+  },
+  "No display": {
+    "da": "Ingen skærm",
+    "sv": "Ingen skärm",
+    "de": "Kein Bildschirm",
+    "no": "Ingen skjerm"
+  },
+  "No places yet.": {
+    "da": "Ingen steder endnu.",
+    "sv": "Inga platser än.",
+    "de": "Noch keine Orte.",
+    "no": "Ingen steder ennå."
+  },
+  "Nothing found.": {
+    "da": "Intet fundet.",
+    "sv": "Inget hittades.",
+    "de": "Nichts gefunden.",
+    "no": "Ingenting funnet."
+  },
+  "Objects": {
+    "da": "Objekter",
+    "sv": "Objekt",
+    "de": "Objekte",
+    "no": "Objekter"
+  },
+  "Other words visitors might search for, separated by commas.": {
+    "da": "Andre ord, besøgende måske søger efter, adskilt af kommaer.",
+    "sv": "Andra ord besökare kan söka efter, åtskilda med kommatecken.",
+    "de": "Andere Wörter, nach denen Besucher suchen könnten, durch Kommas getrennt.",
+    "no": "Andre ord besøkende kan søke etter, skilt med komma."
+  },
+  "Parking": {
+    "da": "Parkering",
+    "sv": "Parkering",
+    "de": "Parken",
+    "no": "Parkering"
+  },
+  "Pharmacy": {
+    "da": "Apotek",
+    "sv": "Apotek",
+    "de": "Apotheke",
+    "no": "Apotek"
+  },
+  "Place": {
+    "da": "Sted",
+    "sv": "Plats",
+    "de": "Ort",
+    "no": "Sted"
+  },
+  "Same as category": {
+    "da": "Samme som kategorien",
+    "sv": "Samma som kategorin",
+    "de": "Wie die Kategorie",
+    "no": "Samme som kategorien"
+  },
+  "Screen": {
+    "da": "Skærm",
+    "sv": "Skärm",
+    "de": "Bildschirm",
+    "no": "Skjerm"
+  },
+  "Search keywords": {
+    "da": "Søgeord",
+    "sv": "Sökord",
+    "de": "Suchbegriffe",
+    "no": "Søkeord"
+  },
+  "Service desk": {
+    "da": "Servicedisk",
+    "sv": "Servicedisk",
+    "de": "Servicetheke",
+    "no": "Serviceskranke"
+  },
+  "Set category…": {
+    "da": "Angiv kategori…",
+    "sv": "Ange kategori…",
+    "de": "Kategorie festlegen…",
+    "no": "Angi kategori…"
+  },
+  "Shop": {
+    "da": "Butik",
+    "sv": "Butik",
+    "de": "Geschäft",
+    "no": "Butikk"
+  },
+  "Short description": {
+    "da": "Kort beskrivelse",
+    "sv": "Kort beskrivning",
+    "de": "Kurzbeschreibung",
+    "no": "Kort beskrivelse"
+  },
+  "Shown as a quick button that routes to the nearest one": {
+    "da": "Vises som en genvejsknap, der viser vej til den nærmeste",
+    "sv": "Visas som en snabbknapp som visar vägen till den närmaste",
+    "de": "Wird als Schnelltaste angezeigt, die zur nächstgelegenen führt",
+    "no": "Vises som en hurtigknapp som viser vei til den nærmeste"
+  },
+  "Smoking area": {
+    "da": "Rygeområde",
+    "sv": "Rökområde",
+    "de": "Raucherbereich",
+    "no": "Røykeområde"
+  },
+  "Sport": {
+    "da": "Sport",
+    "sv": "Sport",
+    "de": "Sport",
+    "no": "Sport"
+  },
+  "Stairs": {
+    "da": "Trappe",
+    "sv": "Trappa",
+    "de": "Treppe",
+    "no": "Trapp"
+  },
+  "Supermarket": {
+    "da": "Supermarked",
+    "sv": "Mataffär",
+    "de": "Supermarkt",
+    "no": "Matbutikk"
+  },
+  "The display that stands here. It can also be set per display group under Manage Displays.": {
+    "da": "Skærmen, der står her. Det kan også angives pr. skærmgruppe under Administrér skærme.",
+    "sv": "Skärmen som står här. Den kan också anges per skärmgrupp under Hantera skärmar.",
+    "de": "Der Bildschirm, der hier steht. Er kann auch pro Bildschirmgruppe unter Bildschirme verwalten festgelegt werden.",
+    "no": "Skjermen som står her. Den kan også angis per skjermgruppe under Administrer skjermer."
+  },
+  "Toilet": {
+    "da": "Toilet",
+    "sv": "Toalett",
+    "de": "Toilette",
+    "no": "Toalett"
+  },
+  "Train": {
+    "da": "Tog",
+    "sv": "Tåg",
+    "de": "Zug",
+    "no": "Tog"
+  },
+  "Walkway point": {
+    "da": "Gangvejspunkt",
+    "sv": "Gångvägspunkt",
+    "de": "Gehwegpunkt",
+    "no": "Gangveipunkt"
+  },
+  "now at %(name)s": {
+    "da": "nu ved %(name)s",
+    "sv": "nu vid %(name)s",
+    "de": "jetzt bei %(name)s",
+    "no": "nå ved %(name)s"
   }
 }
