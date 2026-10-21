@@ -8,7 +8,15 @@ import { gettext } from "../../utils/locales.js";
 import { CONNECTOR_ICONS, placeIcon } from "../../utils/wayfinding/icons.js";
 import { openDialog } from "./dialog.js";
 import { registerTab } from "./panel.js";
-import { edit, isSelected, mapById, select, setMap, state } from "./state.js";
+import {
+  edit,
+  isSelected,
+  mapById,
+  select,
+  setMap,
+  state,
+  subscribe,
+} from "./state.js";
 import { registerModule } from "./toolRegistry.js";
 import {
   button,
@@ -329,5 +337,15 @@ registerTab({
 registerModule({
   init({ canvas }) {
     canvasRef = canvas;
+    // ?screen=<id> (from manage-displays' "Show on map") opens at that marker.
+    const screenId = new URLSearchParams(window.location.search).get("screen");
+    if (!screenId) return;
+    const unsubscribe = subscribe((reason) => {
+      if (reason !== "load") return;
+      unsubscribe();
+      requestAnimationFrame(() =>
+        reveal({ kind: "screen", id: Number(screenId) }),
+      );
+    });
   },
 });

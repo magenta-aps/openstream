@@ -9,6 +9,13 @@ import {
   escapeHTML,
 } from "../../utils/utils";
 import { gettext } from "../../utils/locales";
+import {
+  buildMissingBadge,
+  buildWayfindingSection,
+  isWayfindingGroup,
+  loadWayfinding,
+  populateWayfindingDropdown,
+} from "./wayfinding.js";
 import Sortable from "sortablejs";
 import {
   DEFAULT_ASPECT_RATIO,
@@ -422,6 +429,20 @@ async function loadGroups() {
     console.error("Error loading groups:", error);
   }
 }
+// Show the default-content picker for one type ("slideshow", "playlist" or
+// "wayfinding") in the add ("add") or edit ("edit") group modal.
+function showDefaultContentContainer(prefix, type) {
+  const containers = {
+    slideshow: `${prefix}DefaultSlideshowContainer`,
+    playlist: `${prefix}DefaultPlaylistContainer`,
+    wayfinding: `${prefix}DefaultWayfindingContainer`,
+  };
+  for (const [key, id] of Object.entries(containers)) {
+    const container = document.getElementById(id);
+    if (container) container.style.display = key === type ? "block" : "none";
+  }
+}
+
 function openAddGroupModal() {
   document.getElementById("addGroupName").value = "";
 
@@ -443,6 +464,11 @@ function openAddGroupModal() {
       gettext("Select a default slideshow"),
       DEFAULT_ASPECT_RATIO,
     );
+  } else if (defaultContentType === "wayfinding") {
+    showDefaultContentContainer("add", "wayfinding");
+    populateWayfindingDropdown(
+      document.getElementById("addGroupDefaultWayfinding"),
+    );
   } else {
     // Show playlist container, hide slideshow container.
     document.getElementById("addDefaultSlideshowContainer").style.display =
@@ -456,6 +482,10 @@ function openAddGroupModal() {
       gettext("Select a default slideshow playlist"),
       DEFAULT_ASPECT_RATIO,
     );
+  }
+  if (defaultContentType !== "wayfinding") {
+    document.getElementById("addDefaultWayfindingContainer").style.display =
+      "none";
   }
 
   if (addGroupModal) {
@@ -504,6 +534,17 @@ function openEditGroupModal(groupId) {
       gettext("Select a default slideshow playlist"),
       group.aspect_ratio || DEFAULT_ASPECT_RATIO,
     );
+  } else if (group.default_wayfinding_system) {
+    document.getElementById("editDefaultWayfinding").checked = true;
+    showDefaultContentContainer("edit", "wayfinding");
+    populateWayfindingDropdown(
+      document.getElementById("editGroupDefaultWayfinding"),
+      group.default_wayfinding_system.id,
+    );
+  }
+  if (!group.default_wayfinding_system) {
+    document.getElementById("editDefaultWayfindingContainer").style.display =
+      "none";
   }
   if (editGroupModal) {
     editGroupModal.show();
@@ -550,6 +591,20 @@ async function saveGroupChanges() {
     }
     payload.default_playlist_id = parseInt(playlistId);
     payload.default_slideshow_id = null; // Clear slideshow
+  } else if (defaultContentType === "wayfinding") {
+    const systemId = document.getElementById(
+      "editGroupDefaultWayfinding",
+    ).value;
+    if (!systemId) {
+      alert(gettext("Please select a wayfinding system."));
+      return;
+    }
+    payload.default_wayfinding_system_id = parseInt(systemId);
+    payload.default_slideshow_id = null;
+    payload.default_playlist_id = null;
+  }
+  if (defaultContentType !== "wayfinding") {
+    payload.default_wayfinding_system_id = null;
   }
 
   try {
@@ -572,6 +627,7 @@ async function saveGroupChanges() {
       }
     } else {
       console.error("Failed to update group");
+      showToast(await groupErrorMessage(res), "Error");
     }
   } catch (error) {
     console.error("Error updating group:", error);
@@ -1388,6 +1444,18 @@ async function loadRecurringScheduledEvents() {
   }
 }
 
+// The validation message of a failed group request, for a toast.
+async function groupErrorMessage(response) {
+  try {
+    const data = await response.json();
+    const messages = Object.values(data).flat().filter(Boolean);
+    if (messages.length) return messages.join(" ");
+  } catch {
+    // Not JSON: fall through to the generic message.
+  }
+  return gettext("The group couldn't be saved.");
+}
+
 async function saveNewGroup() {
   const groupName = document.getElementById("addGroupName").value.trim();
   const aspectRatio = document.getElementById("addGroupAspectRatio").value;
@@ -1415,6 +1483,13 @@ async function saveNewGroup() {
       return;
     }
     payload.default_slideshow_id = parseInt(slideshowId);
+  } else if (contentType === "wayfinding") {
+    const systemId = document.getElementById("addGroupDefaultWayfinding").value;
+    if (!systemId) {
+      alert(gettext("Please select a wayfinding system."));
+      return;
+    }
+    payload.default_wayfinding_system_id = parseInt(systemId);
   } else {
     const playlistId = document.getElementById("addGroupDefaultPlaylist").value;
     if (!playlistId) {
@@ -1442,6 +1517,7 @@ async function saveNewGroup() {
       }
     } else {
       console.error("Failed to create group");
+      showToast(await groupErrorMessage(res), "Error");
     }
   } catch (error) {
     console.error("Error creating group:", error);
@@ -2069,6 +2145,15 @@ function wireEditGroupAspectRatioListener() {
 
   document.getElementsByName("editDefaultContentType").forEach((elem) => {
     elem.addEventListener("change", function () {
+      if (this.value === "wayfinding") {
+        showDefaultContentContainer("edit", "wayfinding");
+        populateWayfindingDropdown(
+          document.getElementById("editGroupDefaultWayfinding"),
+        );
+        return;
+      }
+      document.getElementById("editDefaultWayfindingContainer").style.display =
+        "none";
       if (this.value === "slideshow") {
         document.getElementById("editDefaultSlideshowContainer").style.display =
           "block";
@@ -2130,8 +2215,19 @@ function wireAddGroupListeners() {
     ?.addEventListener("change", refreshAddGroupContentDropdowns);
 
   document
+    .getElementById("addDefaultWayfinding")
+    ?.addEventListener("change", function () {
+      showDefaultContentContainer("add", "wayfinding");
+      populateWayfindingDropdown(
+        document.getElementById("addGroupDefaultWayfinding"),
+      );
+    });
+
+  document
     .getElementById("addDefaultSlideshow")
     ?.addEventListener("change", function () {
+      document.getElementById("addDefaultWayfindingContainer").style.display =
+        "none";
       document.getElementById("addDefaultSlideshowContainer").style.display =
         "block";
       document.getElementById("addDefaultPlaylistContainer").style.display =
@@ -2142,6 +2238,8 @@ function wireAddGroupListeners() {
   document
     .getElementById("addDefaultPlaylist")
     ?.addEventListener("change", function () {
+      document.getElementById("addDefaultWayfindingContainer").style.display =
+        "none";
       document.getElementById("addDefaultSlideshowContainer").style.display =
         "none";
       document.getElementById("addDefaultPlaylistContainer").style.display =
@@ -2490,6 +2588,7 @@ async function refreshData() {
     loadDisplays(),
     loadSlideshowPlaylists(),
     loadSlideshows(),
+    loadWayfinding(),
   ]);
   combineGroupsAndDisplays();
   // Render as soon as the group/display data is in — the calendar's events
@@ -2587,6 +2686,10 @@ function buildGroupHeader(group) {
   aspectRatioBadge.textContent = group.aspect_ratio || DEFAULT_ASPECT_RATIO;
   leftDiv.appendChild(aspectRatioBadge);
 
+  // Displays without a position on a wayfinding map in the group's content.
+  const wayfindingBadge = buildMissingBadge(group);
+  if (wayfindingBadge) leftDiv.appendChild(wayfindingBadge);
+
   const editIcon = document.createElement("span");
   editIcon.classList.add("material-symbols-outlined", "edit-icon-btn");
   editIcon.textContent = "edit";
@@ -2633,6 +2736,12 @@ function buildGroupDisplaysSection(group, expandIcon) {
   } else if (group.default_playlist) {
     subtitleSpan.textContent =
       gettext("Default: ") + group.default_playlist.name;
+  } else if (group.default_wayfinding_system) {
+    subtitleSpan.textContent =
+      gettext("Default: ") +
+      gettext("Wayfinding") +
+      " · " +
+      group.default_wayfinding_system.name;
   } else {
     subtitleSpan.textContent = "";
   }
@@ -2641,6 +2750,10 @@ function buildGroupDisplaysSection(group, expandIcon) {
   group.displays.forEach((display) => {
     displaysDiv.appendChild(createDisplayItem(display, group.id));
   });
+
+  // Positions of the group's displays on its wayfinding maps (§8.3).
+  const wayfindingSection = buildWayfindingSection(group, renderGroups);
+  if (wayfindingSection) displaysDiv.appendChild(wayfindingSection);
 
   return displaysDiv;
 }
@@ -4491,11 +4604,17 @@ function syncDefaultToggleAndGroup() {
 
     const isInteractive =
       group?.default_slideshow?.mode === "interactive" || false;
+    // Wayfinding is only ever replaced by scheduled content (§8.1).
+    const isWayfinding = isWayfindingGroup(group);
 
-    toggle.disabled = isInteractive;
-    toggle.checked = toggle.checked && !isInteractive; // Uncheck if it becomes disabled
+    toggle.disabled = isInteractive || isWayfinding;
+    toggle.checked = toggle.checked && !toggle.disabled; // Uncheck if it becomes disabled
     if (warningContainer) {
-      if (isInteractive) {
+      if (isWayfinding) {
+        warningContainer.innerHTML = gettext(
+          "Wayfinding can't be combined with other content. Scheduled content replaces it while it plays.",
+        );
+      } else if (isInteractive) {
         warningContainer.innerHTML = gettext(
           "You cannot combine with default content when the group has interactive slideshow as default",
         );

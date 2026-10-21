@@ -10558,5 +10558,119 @@
     "sv": "Du är här",
     "de": "Sie sind hier",
     "no": "Du er her"
+  },
+  "Another display stands at this screen marker. Move it to this display?": {
+    "da": "En anden skærm står ved denne skærmmarkør. Vil du flytte den til denne skærm?",
+    "sv": "En annan skärm står vid den här skärmmarkören. Vill du flytta den till den här skärmen?",
+    "de": "An dieser Bildschirmmarkierung steht ein anderer Bildschirm. Auf diesen Bildschirm übertragen?",
+    "no": "En annen skjerm står ved denne skjermmarkøren. Vil du flytte den til denne skjermen?"
+  },
+  "Choose where each display stands on the map. The display then shows “You are here” and routes from there. Positions belong to the display, so they stay when it moves to another group.": {
+    "da": "Vælg, hvor hver skærm står på kortet. Skærmen viser så “Du er her” og ruter derfra. Placeringer hører til skærmen, så de bliver, hvis den flyttes til en anden gruppe.",
+    "sv": "Välj var varje skärm står på kartan. Skärmen visar då ”Du är här” och rutter därifrån. Placeringar hör till skärmen, så de följer med om den flyttas till en annan grupp.",
+    "de": "Wählen Sie, wo jeder Bildschirm auf der Karte steht. Der Bildschirm zeigt dann „Sie sind hier“ und Routen von dort. Positionen gehören zum Bildschirm und bleiben erhalten, wenn er in eine andere Gruppe verschoben wird.",
+    "no": "Velg hvor hver skjerm står på kartet. Skjermen viser da «Du er her» og ruter derfra. Plasseringer hører til skjermen, så de blir med hvis den flyttes til en annen gruppe."
+  },
+  "Default wayfinding system": {
+    "da": "Standard wayfinding-system",
+    "sv": "Standardvägvisningssystem",
+    "de": "Standard-Wegeleitsystem",
+    "no": "Standard veivisningssystem"
+  },
+  "Display": {
+    "da": "Skærm",
+    "sv": "Skärm",
+    "de": "Bildschirm",
+    "no": "Skjerm"
+  },
+  "No wayfinding systems yet": {
+    "da": "Ingen wayfinding-systemer endnu",
+    "sv": "Inga vägvisningssystem än",
+    "de": "Noch keine Wegeleitsysteme",
+    "no": "Ingen veivisningssystemer ennå"
+  },
+  "Not set": {
+    "da": "Ikke angivet",
+    "sv": "Inte angiven",
+    "de": "Nicht festgelegt",
+    "no": "Ikke angitt"
+  },
+  "Please select a wayfinding system.": {
+    "da": "Vælg et wayfinding-system.",
+    "sv": "Välj ett vägvisningssystem.",
+    "de": "Bitte wählen Sie ein Wegeleitsystem.",
+    "no": "Velg et veivisningssystem."
+  },
+  "Select a wayfinding system": {
+    "da": "Vælg et wayfinding-system",
+    "sv": "Välj ett vägvisningssystem",
+    "de": "Wegeleitsystem auswählen",
+    "no": "Velg et veivisningssystem"
+  },
+  "Set positions": {
+    "da": "Angiv placeringer",
+    "sv": "Ange placeringar",
+    "de": "Positionen festlegen",
+    "no": "Angi plasseringer"
+  },
+  "Show on map": {
+    "da": "Vis på kortet",
+    "sv": "Visa på kartan",
+    "de": "Auf der Karte zeigen",
+    "no": "Vis på kartet"
+  },
+  "Some displays have no position on the wayfinding map, so they show it without “You are here”.": {
+    "da": "Nogle skærme har ingen placering på wayfinding-kortet, så de viser det uden “Du er her”.",
+    "sv": "Några skärmar saknar placering på vägvisningskartan, så de visar den utan ”Du är här”.",
+    "de": "Einige Bildschirme haben keine Position auf der Wegeleitkarte und zeigen sie daher ohne „Sie sind hier“.",
+    "no": "Noen skjermer har ingen plassering på veivisningskartet, så de viser det uten «Du er her»."
+  },
+  "The group couldn't be saved.": {
+    "da": "Gruppen kunne ikke gemmes.",
+    "sv": "Gruppen kunde inte sparas.",
+    "de": "Die Gruppe konnte nicht gespeichert werden.",
+    "no": "Gruppen kunne ikke lagres."
+  },
+  "The position couldn't be saved.": {
+    "da": "Placeringen kunne ikke gemmes.",
+    "sv": "Placeringen kunde inte sparas.",
+    "de": "Die Position konnte nicht gespeichert werden.",
+    "no": "Plasseringen kunne ikke lagres."
+  },
+  "This group has no displays yet.": {
+    "da": "Denne gruppe har ingen skærme endnu.",
+    "sv": "Den här gruppen har inga skärmar än.",
+    "de": "Diese Gruppe hat noch keine Bildschirme.",
+    "no": "Denne gruppen har ingen skjermer ennå."
+  },
+  "Wayfinding can't be combined with other content. Scheduled content replaces it while it plays.": {
+    "da": "Wayfinding kan ikke kombineres med andet indhold. Planlagt indhold erstatter det, mens det vises.",
+    "sv": "Vägvisning kan inte kombineras med annat innehåll. Schemalagt innehåll ersätter det medan det visas.",
+    "de": "Wegeleitung kann nicht mit anderen Inhalten kombiniert werden. Geplante Inhalte ersetzen sie, solange sie laufen.",
+    "no": "Veivisning kan ikke kombineres med annet innhold. Planlagt innhold erstatter det mens det vises."
+  },
+  "Wayfinding is shown full screen. Scheduled content replaces it while it plays.": {
+    "da": "Wayfinding vises i fuld skærm. Planlagt indhold erstatter det, mens det vises.",
+    "sv": "Vägvisning visas i helskärm. Schemalagt innehåll ersätter det medan det visas.",
+    "de": "Wegeleitung wird im Vollbild gezeigt. Geplante Inhalte ersetzen sie, solange sie laufen.",
+    "no": "Veivisning vises i fullskjerm. Planlagt innhold erstatter det mens det vises."
+  },
+  "Wayfinding positions · %(group)s": {
+    "da": "Wayfinding-placeringer · %(group)s",
+    "sv": "Vägvisningsplaceringar · %(group)s",
+    "de": "Wegeleit-Positionen · %(group)s",
+    "no": "Veivisningsplasseringer · %(group)s"
+  },
+  "Wayfinding: %(placed)s of %(total)s positions set": {
+    "da": "Wayfinding: %(placed)s af %(total)s placeringer angivet",
+    "sv": "Vägvisning: %(placed)s av %(total)s placeringar angivna",
+    "de": "Wegeleitung: %(placed)s von %(total)s Positionen festgelegt",
+    "no": "Veivisning: %(placed)s av %(total)s plasseringer angitt"
+  },
+  "now another display": {
+    "da": "nu en anden skærm",
+    "sv": "nu en annan skärm",
+    "de": "jetzt ein anderer Bildschirm",
+    "no": "nå en annen skjerm"
   }
 }

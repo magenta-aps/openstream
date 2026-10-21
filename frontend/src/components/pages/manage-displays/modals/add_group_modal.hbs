@@ -25,6 +25,7 @@
             <div>
                 {{> base/form/radio name="defaultContentType" id="addDefaultSlideshow" value="slideshow" text="Slideshow / Interactive Content" checked="true"}}
                 {{> base/form/radio name="defaultContentType" id="addDefaultPlaylist" value="playlist" text="Slideshow Playlist"}}
+                {{> base/form/radio name="defaultContentType" id="addDefaultWayfinding" value="wayfinding" text="Wayfinding"}}
             </div>
         </div>
         <!-- Dropdown for Slideshows -->
@@ -42,6 +43,14 @@
                 {{> base/form/dropdown-option value="" text="Select a default playlist" disabled="true" selected="true"}}
                 <!-- Options populated by JS -->
             {{/base/form/dropdown}}
+        </div>
+        <!-- Wayfinding system (hidden by default) -->
+        <div class="mb-3 hidden-container" id="addDefaultWayfindingContainer">
+            {{> base/form/label for="addGroupDefaultWayfinding" text="Default wayfinding system"}}
+            <select class="form-select" id="addGroupDefaultWayfinding"></select>
+            <div class="form-text">
+                {{t "Wayfinding is shown full screen. Scheduled content replaces it while it plays."}}
+            </div>
         </div>
     {{/inline}}
 
