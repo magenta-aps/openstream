@@ -15,6 +15,9 @@ const SVG = "http://www.w3.org/2000/svg";
 // Room around what is framed, for the cards and controls over the map.
 const MARGIN = 64;
 const MAX_ZOOM_FACTOR = 5;
+// Framing a route never magnifies the image more than this (image pixels to
+// screen pixels), so small floor plans don't turn blurry.
+const MAX_FIT_MAGNIFICATION = 2;
 const ROUTE_WIDTH = 10;
 
 function svg(name, attributes = {}) {
@@ -170,7 +173,11 @@ export class MapView {
       (rect.width - MARGIN) / mapWidth,
       (rect.height - MARGIN) / mapHeight,
     );
-    this.zoom = Math.min(zoom, this.fitZoom * MAX_ZOOM_FACTOR);
+    this.zoom = Math.min(
+      zoom,
+      this.fitZoom * MAX_ZOOM_FACTOR,
+      Math.max(this.fitZoom, MAX_FIT_MAGNIFICATION),
+    );
     this.panX = rect.width / 2 - (this.zoom * (minX + maxX)) / 2;
     this.panY =
       padTop +
