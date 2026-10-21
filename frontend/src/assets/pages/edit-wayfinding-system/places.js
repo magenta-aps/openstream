@@ -9,7 +9,6 @@ import { PLACE_ICONS } from "../../utils/wayfinding/icons.js";
 import { documentUrl, loadDisplays } from "./api.js";
 import { clamp01 } from "./canvas.js";
 import { iconLabel } from "./iconLabels.js";
-import { pinKey } from "../../utils/wayfinding/routing.js";
 import { registerProperties } from "./panel.js";
 import {
   currentMap,
@@ -24,13 +23,13 @@ import {
   deleteSelection,
   isTurnHandle,
   registerTool,
+  startTurn,
   turnTo,
 } from "./tools.js";
 import { registerModule } from "./toolRegistry.js";
-import { derived } from "./validation.js";
+import { entranceDirection } from "./validation.js";
 import {
   button,
-  checkbox,
   element,
   field,
   heading,
@@ -65,10 +64,10 @@ const screenTool = {
     gettext(
       "Click where a physical screen stands. Then drag the pink handle to the direction the viewer faces.",
     ),
-  pointerDown({ point, target }) {
+  pointerDown({ event, point, target }) {
     if (target?.kind === "screen") {
       select(target);
-      if (isTurnHandle(target)) rotating = { target, sequence: Date.now() };
+      if (isTurnHandle(target)) rotating = startTurn(target, event);
       return;
     }
     const id = temporaryId("screen");
@@ -93,7 +92,7 @@ const screenTool = {
 };
 
 function turnWhileRotating({ event, canvas }) {
-  if (rotating) turnTo(canvas, rotating.target, event, rotating.sequence);
+  if (rotating) turnTo(canvas, rotating, event);
 }
 
 function stopRotating() {
@@ -115,10 +114,10 @@ const poiTool = {
     gettext(
       "Click to place a place. It can be inside a room, away from the walkways.",
     ),
-  pointerDown({ point, target }) {
+  pointerDown({ event, point, target }) {
     if (target?.kind === "poi") {
       select(target);
-      if (isTurnHandle(target)) rotating = { target, sequence: Date.now() };
+      if (isTurnHandle(target)) rotating = startTurn(target, event);
       return;
     }
     const category = defaultCategory();
@@ -222,45 +221,39 @@ function angleControl(value, onChange) {
   return row;
 }
 
-/** The direction from a place to where it joins the walkways now. */
-function currentJoinDirection(poi) {
-  const attachment = derived().attachments.get(pinKey("poi", poi.id));
-  const map = byId(state.system.maps, poi.map);
-  if (!attachment || !map) return 0;
-  const dx = (attachment.x - poi.x) * (map.image_width || 1);
-  const dy = (attachment.y - poi.y) * (map.image_height || 1);
-  if (Math.hypot(dx, dy) < 1e-9) return 0;
-  const degrees = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
-  return (degrees + 360) % 360;
-}
-
+/** Automatic until the arrow is turned; then it's a manual direction. */
 function entranceFields(container, poi) {
-  const facing =
-    poi.entrance_direction !== null && poi.entrance_direction !== undefined;
-  const angle = angleControl(poi.entrance_direction ?? 0, (degrees) =>
-    editField("pois", poi.id, "entrance_direction", degrees),
-  );
-  angle.hidden = !facing;
-  const toggle = checkbox(
-    gettext("The entrance faces a direction"),
-    facing,
-    (checked) => {
-      // Start from where the place joins now, so nothing moves until the
-      // arrow is turned.
-      const degrees = checked ? currentJoinDirection(poi) : null;
-      editField("pois", poi.id, "entrance_direction", degrees);
-      angle.setValue(degrees ?? 0);
-      angle.hidden = !checked;
-    },
-  );
+  const direction = entranceDirection(poi);
+  const auto = !direction || direction.auto;
   const wrapper = element("div");
-  wrapper.append(toggle, angle);
+  wrapper.appendChild(
+    angleControl(direction?.degrees ?? 0, (degrees) =>
+      editField("pois", poi.id, "entrance_direction", degrees),
+    ),
+  );
+  if (auto) {
+    wrapper.appendChild(
+      element(
+        "div",
+        "small text-muted",
+        gettext("Automatic: faces the nearest walkway."),
+      ),
+    );
+  } else {
+    const reset = button(gettext("Back to automatic"), "auto_mode", () => {
+      editField("pois", poi.id, "entrance_direction", null);
+      // Let the panel rebuild without the button.
+      reset.blur();
+    });
+    reset.classList.add("mt-1");
+    wrapper.appendChild(reset);
+  }
   container.appendChild(
     field(
-      gettext("Entrance"),
+      gettext("Entrance direction (degrees)"),
       wrapper,
       gettext(
-        "Routes go to the nearest walkway. If the entrance faces a wider hall further away, turn on this option and drag the pink handle towards the entrance.",
+        "Routes join the walkway the entrance faces. Drag the arrow on the map if the entrance faces a hall further away than the nearest walkway.",
       ),
     ),
   );

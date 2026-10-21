@@ -279,8 +279,33 @@ const TURNABLE = {
 export const isTurnHandle = (target) =>
   target?.handle === "rotate" && Boolean(TURNABLE[target.kind]);
 
-/** Point the pin `target` at the pointer; one undo step per `sequence`. */
-export function turnTo(canvas, target, event, sequence) {
+// Pixels the pointer must move before a press on a handle turns the pin, so
+// a click doesn't set a direction by accident.
+const TURN_THRESHOLD = 4;
+let turnSequence = 0;
+
+/** Start turning the pin `target` from a pointer press. */
+export function startTurn(target, event) {
+  turnSequence += 1;
+  return {
+    target,
+    sequence: turnSequence,
+    start: [event.clientX, event.clientY],
+    moved: false,
+  };
+}
+
+/** Point the turned pin at the pointer; one undo step per turn. */
+export function turnTo(canvas, turn, event) {
+  if (!turn.moved) {
+    const distance = Math.hypot(
+      event.clientX - turn.start[0],
+      event.clientY - turn.start[1],
+    );
+    if (distance < TURN_THRESHOLD) return;
+    turn.moved = true;
+  }
+  const { target, sequence } = turn;
   const [list, field] = TURNABLE[target.kind];
   const sameId = (o) => String(o.id) === String(target.id);
   const pin = state.system[list].find(sameId);
@@ -298,8 +323,7 @@ export function turnTo(canvas, target, event, sequence) {
 const selectTool = {
   pointerDown({ event, point, target, canvas }) {
     if (isTurnHandle(target)) {
-      dragSequence += 1;
-      drag = { type: "rotate", target, sequence: dragSequence };
+      drag = { type: "rotate", turn: startTurn(target, event) };
       select(target);
       return;
     }
@@ -340,7 +364,7 @@ const selectTool = {
       return;
     }
     if (drag.type === "rotate") {
-      turnTo(canvas, drag.target, event, drag.sequence);
+      turnTo(canvas, drag.turn, event);
       return;
     }
     if (drag.type === "move") {

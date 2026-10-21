@@ -10697,28 +10697,34 @@
     "de": "Klicken, um Punkte hinzuzufügen. Doppelklick, Enter oder Esc zum Beenden. Umschalttaste für gerade Linien gedrückt halten.",
     "no": "Klikk for å legge til punkter. Dobbeltklikk, trykk Enter eller Esc for å avslutte. Hold inne Shift for rette linjer."
   },
-  "Entrance": {
-    "da": "Indgang",
-    "sv": "Entré",
-    "de": "Eingang",
-    "no": "Inngang"
-  },
-  "Routes go to the nearest walkway. If the entrance faces a wider hall further away, turn on this option and drag the pink handle towards the entrance.": {
-    "da": "Ruter går til den nærmeste gangvej. Hvis indgangen vender mod en bredere gang længere væk, så slå denne indstilling til og træk det lyserøde håndtag i indgangens retning.",
-    "sv": "Rutter går till närmaste gångväg. Om entrén vetter mot en bredare gång längre bort, slå på det här alternativet och dra det rosa handtaget mot entrén.",
-    "de": "Routen führen zum nächsten Gehweg. Wenn der Eingang zu einem breiteren, weiter entfernten Gang zeigt, aktivieren Sie diese Option und ziehen Sie den rosa Griff in Richtung des Eingangs.",
-    "no": "Ruter går til nærmeste gangvei. Hvis inngangen vender mot en bredere gang lenger unna, slå på dette alternativet og dra det rosa håndtaket mot inngangen."
-  },
-  "The entrance faces a direction": {
-    "da": "Indgangen vender i en bestemt retning",
-    "sv": "Entrén vetter åt ett visst håll",
-    "de": "Der Eingang zeigt in eine Richtung",
-    "no": "Inngangen vender i en bestemt retning"
-  },
   "The entrance of %(name)s doesn't face a walkway, so routes go to the nearest one.": {
     "da": "Indgangen til %(name)s vender ikke mod en gangvej, så ruterne går til den nærmeste.",
     "sv": "Entrén till %(name)s vetter inte mot någon gångväg, så rutterna går till den närmaste.",
     "de": "Der Eingang von %(name)s zeigt zu keinem Gehweg, daher führen Routen zum nächsten.",
     "no": "Inngangen til %(name)s vender ikke mot en gangvei, så rutene går til den nærmeste."
+  },
+  "Automatic: faces the nearest walkway.": {
+    "da": "Automatisk: vender mod den nærmeste gangvej.",
+    "sv": "Automatiskt: vetter mot närmaste gångväg.",
+    "de": "Automatisch: zeigt zum nächsten Gehweg.",
+    "no": "Automatisk: vender mot nærmeste gangvei."
+  },
+  "Back to automatic": {
+    "da": "Tilbage til automatisk",
+    "sv": "Tillbaka till automatiskt",
+    "de": "Zurück zu automatisch",
+    "no": "Tilbake til automatisk"
+  },
+  "Entrance direction (degrees)": {
+    "da": "Indgangens retning (grader)",
+    "sv": "Entréns riktning (grader)",
+    "de": "Richtung des Eingangs (Grad)",
+    "no": "Inngangens retning (grader)"
+  },
+  "Routes join the walkway the entrance faces. Drag the arrow on the map if the entrance faces a hall further away than the nearest walkway.": {
+    "da": "Ruter går til den gangvej, indgangen vender mod. Træk pilen på kortet, hvis indgangen vender mod en gang længere væk end den nærmeste gangvej.",
+    "sv": "Rutter går till den gångväg som entrén vetter mot. Dra pilen på kartan om entrén vetter mot en gång längre bort än närmaste gångväg.",
+    "de": "Routen führen zu dem Gehweg, zu dem der Eingang zeigt. Ziehen Sie den Pfeil auf der Karte, wenn der Eingang zu einem Gang zeigt, der weiter entfernt ist als der nächste Gehweg.",
+    "no": "Ruter går til gangveien inngangen vender mot. Dra pilen på kartet hvis inngangen vender mot en gang lenger unna enn nærmeste gangvei."
   }
 }

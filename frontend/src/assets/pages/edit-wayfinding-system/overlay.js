@@ -8,7 +8,7 @@
 import { stopKey, pinKey } from "../../utils/wayfinding/routing.js";
 import { CONNECTOR_ICONS, placeIcon } from "../../utils/wayfinding/icons.js";
 import { state, isSelected } from "./state.js";
-import { derived, pinStatus } from "./validation.js";
+import { derived, entranceDirection, pinStatus } from "./validation.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 // Distinct tints for disconnected walkway parts.
@@ -165,6 +165,10 @@ export function renderOverlay(canvas) {
     const direction = (className, degrees) => {
       const pointer = document.createElement("div");
       pointer.className = className;
+      pointer.dataset.kind = kind;
+      pointer.dataset.id = id;
+      pointer.dataset.map = map.id;
+      pointer.dataset.handle = "rotate";
       pointer.style.transform = `rotate(${degrees}deg)`;
       const handle = document.createElement("div");
       handle.className = "wf-rotate-handle";
@@ -176,7 +180,12 @@ export function renderOverlay(canvas) {
       pin.appendChild(pointer);
     };
     if (rotation !== undefined) direction("wf-cone", rotation);
-    if (entrance !== undefined) direction("wf-entrance", entrance);
+    if (entrance) {
+      direction(
+        `wf-entrance${entrance.auto ? " is-auto" : ""}`,
+        entrance.degrees,
+      );
+    }
     const body = document.createElement("div");
     body.className = "wf-pin-body";
     if (color) body.style.background = color;
@@ -224,7 +233,7 @@ export function renderOverlay(canvas) {
         icon: placeIcon(poi, category),
         color: category?.color,
         label: state.layers.labels ? poi.name : "",
-        entrance: poi.entrance_direction ?? undefined,
+        entrance: entranceDirection(poi),
       });
     }
   }

@@ -191,10 +191,11 @@ means placing a pin.
   - Opening hours (structured, see below)
   - Search keywords (optional, comma separated synonyms, e.g. "WC, restroom,
     lavatory" for a toilet)
-  - Entrance (optional): "The entrance faces a direction", with an angle. The
-    pin shows an arrow with a pink handle to drag, like a screen's direction.
-    Turning it on starts from the direction the POI joins the walkway now, so
-    nothing moves until the arrow is turned (§5.6).
+  - Entrance direction: every POI pin shows an entrance arrow. It is
+    automatic by default (grey, pointing where the POI joins the nearest
+    walkway). Dragging the arrow (or typing an angle) makes it manual (pink),
+    and the POI joins the walkway it faces (§5.6). "Back to automatic" clears
+    it. A click without dragging doesn't change it.
   - Translations tab: name, description, opening hours note and keywords per
     enabled language (§7.7)
 - **Bulk editing:** the objects panel (§5.9) has a table view of all POIs

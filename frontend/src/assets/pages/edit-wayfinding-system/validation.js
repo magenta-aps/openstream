@@ -70,6 +70,26 @@ export function derived() {
   return value;
 }
 
+/**
+ * The direction a place's entrance arrow points: {degrees, auto}. A manual
+ * direction is the admin's; an automatic one points to where the place joins
+ * the nearest walkway. Null when an automatic place isn't connected.
+ */
+export function entranceDirection(poi, system = state.system) {
+  const manual = poi.entrance_direction;
+  if (manual !== null && manual !== undefined) {
+    return { degrees: manual, auto: false };
+  }
+  const attachment = derived().attachments.get(pinKey("poi", poi.id));
+  const map = system.maps.find((m) => String(m.id) === String(poi.map));
+  if (!attachment || !map) return null;
+  const dx = (attachment.x - poi.x) * (map.image_width || 1);
+  const dy = (attachment.y - poi.y) * (map.image_height || 1);
+  if (Math.hypot(dx, dy) < 1e-9) return { degrees: 0, auto: true };
+  const degrees = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+  return { degrees: (degrees + 360) % 360, auto: true };
+}
+
 const nameOf = (list, id) =>
   list.find((item) => String(item.id) === String(id))?.name || "";
 
