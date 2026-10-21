@@ -1051,7 +1051,9 @@ def duplicate_system(system):
             map_.system = copy
             if map_.display_image:
                 # Give the copy its own display image file, so deleting one
-                # system doesn't remove the other's.
+                # system doesn't remove the other's. Forget the original's
+                # file first, or rendering the copy would delete it.
+                map_.display_image = None
                 try:
                     refresh_display_image(map_)
                 except MapImageError:

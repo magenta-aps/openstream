@@ -2,6 +2,7 @@
 
 import base64
 import os
+import uuid
 
 import fitz
 from django.core.files.base import ContentFile
@@ -77,7 +78,10 @@ def render_display_image(document):
         raise
     except Exception as error:
         raise MapImageError(f"Can't render the image: {error}") from error
-    return ContentFile(jpeg, name=f"map-{document.id}.jpg"), width, height
+    # A unique name per render: S3 storage overwrites files with the same
+    # name, and maps using the same image must not share (and delete) a file.
+    name = f"map-{document.id}-{uuid.uuid4().hex[:12]}.jpg"
+    return ContentFile(jpeg, name=name), width, height
 
 
 def pdf_page_count(data):

@@ -19,6 +19,7 @@ from app.models import (
 )
 from app.tests.wayfinding_helpers import WayfindingTestMixin, pdf_bytes
 from app.wayfinding import services
+from app.wayfinding.images import render_display_image
 
 
 def corridor():
@@ -349,6 +350,25 @@ class DeleteAndDuplicateTests(WayfindingAPITestCase):
         self.assertEqual(len(copy["pois"]), 1)
         copy_system = WayfindingSystem.objects.get(pk=copy["id"])
         self.assertTrue(copy_system.routes)
+
+    def test_duplicate_keeps_the_original_display_image(self):
+        system = self.create()
+        self.save(system["id"], self.basic_payload(system))
+        original = WayfindingMap.objects.get().display_image
+        response = self.client.post(self.url(f"{system['id']}/duplicate/"))
+        self.assertEqual(response.status_code, 201)
+        copy = WayfindingMap.objects.get(system_id=response.data["id"])
+        self.assertNotEqual(copy.display_image.name, original.name)
+        self.assertTrue(original.storage.exists(original.name))
+        self.assertTrue(copy.display_image.storage.exists(copy.display_image.name))
+
+
+class DisplayImageTests(WayfindingAPITestCase):
+    def test_maps_with_the_same_image_get_their_own_file(self):
+        # S3 storage overwrites files with the same name, so the names must
+        # differ even when the storage wouldn't rename them.
+        names = {render_display_image(self.image)[0].name for _ in range(2)}
+        self.assertEqual(len(names), 2)
 
 
 class PDFImportTests(WayfindingAPITestCase):
