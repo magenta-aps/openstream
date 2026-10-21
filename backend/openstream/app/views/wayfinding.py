@@ -8,11 +8,18 @@ from rest_framework.views import APIView
 
 from app.models import (
     WAYFINDING_LANGUAGES,
+    DisplayWebsite,
+    DisplayWebsiteGroup,
     Document,
     WayfindingHoursException,
+    WayfindingScreen,
     WayfindingSystem,
 )
-from app.permissions import handle_branch_request
+from app.permissions import (
+    HasAPIKeyOrIsAuthenticated,
+    handle_branch_request,
+    user_can_access_branch,
+)
 from app.utils import convert_pdf_to_png
 from app.wayfinding import hours, images, services, usage
 
@@ -232,3 +239,64 @@ class WayfindingHoursExceptionDetailAPIView(APIView):
         exception.delete()
         services.notify_screens(system)
         return Response(status=204)
+
+
+class WayfindingPlayerAPIView(APIView):
+    """Data for the wayfinding view on a display (or a preview).
+
+    Displays authenticate with their API key and pass ?display=<id>; the
+    point of view is the screen marker linked to that display. Editors and the
+    content engine preview pass ?screen=<id> with normal login.
+    """
+
+    permission_classes = [HasAPIKeyOrIsAuthenticated]
+
+    def get(self, request, pk):
+        system = get_object_or_404(
+            WayfindingSystem.objects.select_related("branch__suborganisation"),
+            pk=pk,
+        )
+        if hasattr(request, "api_key_obj"):
+            if request.api_key_obj.branch_id != system.branch_id:
+                return Response({"detail": "API key not valid for this branch."}, 403)
+        elif not user_can_access_branch(request.user, system.branch):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        screen = None
+        display_id = request.query_params.get("display")
+        screen_id = request.query_params.get("screen")
+        if display_id:
+            display = get_object_or_404(
+                DisplayWebsite, pk=display_id, branch=system.branch
+            )
+            screen = WayfindingScreen.objects.filter(
+                map__system=system, display=display
+            ).first()
+        elif screen_id:
+            screen = get_object_or_404(
+                WayfindingScreen, pk=screen_id, map__system=system
+            )
+        return Response(services.player_payload(system, screen, request))
+
+
+class WayfindingDisplayGroupsAPIView(APIView):
+    """Points of view for the display groups' Wayfinding sections."""
+
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def get(self, request, branch):
+        return Response(services.display_group_points_of_view(branch))
+
+
+class WayfindingDisplayGroupAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @handle_branch_request
+    def put(self, request, branch, group_pk):
+        group = get_object_or_404(DisplayWebsiteGroup, pk=group_pk, branch=branch)
+        try:
+            services.assign_points_of_view(group, request.data.get("assignments"))
+        except services.SaveError as error:
+            return Response({"errors": error.errors}, status=400)
+        return Response(services.display_group_points_of_view(branch))

@@ -1104,3 +1104,280 @@ def delete_system(system):
         if map_.display_image:
             map_.display_image.delete(save=False)
     system.delete()
+
+
+# --------------------------------------------------------------------------
+# Player
+# --------------------------------------------------------------------------
+
+
+def _theme(system):
+    """Display settings with custom colors and font resolved for the player."""
+    from app.models import CustomFont
+
+    display_settings = normalize_display_settings(system.display_settings)[0]
+    organisation = system.branch.suborganisation.organisation
+    color_ids = [c for c in display_settings["colors"].values() if c is not None]
+    hexes = dict(
+        CustomColor.objects.filter(
+            id__in=color_ids, organisation=organisation
+        ).values_list("id", "hex_value")
+    )
+    font = None
+    if display_settings["font"]:
+        font = {"family": display_settings["font"], "url": None}
+        for custom in CustomFont.objects.filter(organisation=organisation):
+            if custom.css_family == display_settings["font"]:
+                font["url"] = custom.font_url
+                break
+    return {
+        **display_settings,
+        "colors": {
+            role: hexes.get(color_id)
+            for role, color_id in display_settings["colors"].items()
+        },
+        "font": font,
+    }
+
+
+def player_payload(system, screen=None, request=None, today=None):
+    """Everything a display needs, for one point of view.
+
+    With a screen marker, only the POIs reachable from it are included, with
+    their route options. Without one, all POIs are listed and there are no
+    routes (WAYFINDING_SPEC.md §7.1).
+    """
+    from datetime import date, timedelta
+
+    today = today or date.today()
+    maps = list(
+        WayfindingMap.objects.filter(system=system)
+        .select_related("image")
+        .order_by("building", "level", "id")
+    )
+    routes = (system.routes or {}).get(str(screen.id), {}) if screen else {}
+    pois = WayfindingPOI.objects.filter(map__system=system).select_related("logo")
+    if screen is not None:
+        pois = [p for p in pois if str(p.id) in routes]
+    exceptions = WayfindingHoursException.objects.filter(
+        system=system, date_to__gte=today - timedelta(days=1)
+    ).prefetch_related("pois")
+    connectors = FloorConnector.objects.filter(system=system).prefetch_related("stops")
+    return {
+        "system": {
+            "id": system.id,
+            "name": system.name,
+            "updated_at": system.updated_at.isoformat(),
+            "default_language": system.default_language,
+            "languages": system.languages or [system.default_language],
+            "timezone": system.timezone,
+            "building_hours": system.building_hours or {},
+            "logo_url": file_url(request, system.logo.file) if system.logo else None,
+            "reference_map": reference_map_id(system),
+            "theme": _theme(system),
+        },
+        "maps": [
+            {
+                "id": m.id,
+                "name": m.name,
+                "level": m.level,
+                "kind": m.kind,
+                "building": m.building,
+                "rotation": m.rotation,
+                "image_url": file_url(request, m.display_image)
+                or file_url(request, m.image.file),
+                "image_width": m.image_width,
+                "image_height": m.image_height,
+                "metres_per_width": m.metres_per_width,
+            }
+            for m in maps
+        ],
+        "categories": [
+            serialize_category(c)
+            for c in WayfindingCategory.objects.filter(system=system)
+        ],
+        "pois": [
+            {
+                key: value
+                for key, value in serialize_poi(request, p).items()
+                if key != "logo"
+            }
+            for p in pois
+        ],
+        "connectors": [
+            {
+                "id": c["id"],
+                "name": c["name"],
+                "type": c["type"],
+                "stops": c["stops"],
+            }
+            for c in map(serialize_connector, connectors)
+        ],
+        "exceptions": [serialize_exception(e) for e in exceptions],
+        "pov": (
+            {
+                "id": screen.id,
+                "name": screen.name,
+                "map": screen.map_id,
+                "x": screen.x,
+                "y": screen.y,
+                "rotation": screen.rotation,
+            }
+            if screen
+            else None
+        ),
+        "routes": routes,
+    }
+
+
+# --------------------------------------------------------------------------
+# Points of view per display group
+# --------------------------------------------------------------------------
+
+
+def _slideshow_ids_of_group_content(group, now):
+    """Slideshows that can play on a group: default and scheduled content."""
+    from app.models import (
+        RecurringScheduledContent,
+        ScheduledContent,
+        SlideshowPlaylistItem,
+    )
+
+    slideshow_ids = set()
+    playlist_ids = set()
+    if group.default_slideshow_id:
+        slideshow_ids.add(group.default_slideshow_id)
+    if group.default_playlist_id:
+        playlist_ids.add(group.default_playlist_id)
+    for content in ScheduledContent.objects.filter(
+        display_website_group=group, end_time__gte=now
+    ):
+        slideshow_ids.add(content.slideshow_id)
+        playlist_ids.add(content.playlist_id)
+    for content in RecurringScheduledContent.objects.filter(
+        display_website_group=group
+    ):
+        if content.active_until is None or content.active_until >= now.date():
+            slideshow_ids.add(content.slideshow_id)
+            playlist_ids.add(content.playlist_id)
+    playlist_ids.discard(None)
+    slideshow_ids.update(
+        SlideshowPlaylistItem.objects.filter(
+            slideshow_playlist_id__in=playlist_ids
+        ).values_list("slideshow_id", flat=True)
+    )
+    slideshow_ids.discard(None)
+    return slideshow_ids
+
+
+def group_wayfinding_system_ids(group, now=None):
+    """Wayfinding systems shown by any content that can play on a group."""
+    from django.utils import timezone
+
+    from app.models import SlideshowWayfindingSystem
+
+    now = now or timezone.now()
+    ids = set(
+        SlideshowWayfindingSystem.objects.filter(
+            slideshow_id__in=_slideshow_ids_of_group_content(group, now)
+        ).values_list("wayfinding_system_id", flat=True)
+    )
+    if group.default_wayfinding_system_id:
+        ids.add(group.default_wayfinding_system_id)
+    return sorted(ids)
+
+
+def display_group_points_of_view(branch):
+    """Data for the display groups' Wayfinding sections (§8.3)."""
+    from app.models import DisplayWebsiteGroup
+
+    groups = [
+        {"id": group.id, "system_ids": group_wayfinding_system_ids(group)}
+        for group in DisplayWebsiteGroup.objects.filter(branch=branch)
+    ]
+    used = {pk for group in groups for pk in group["system_ids"]}
+    systems = []
+    for system in WayfindingSystem.objects.filter(id__in=used).order_by("name"):
+        maps = list(
+            WayfindingMap.objects.filter(system=system).order_by(
+                "building", "level", "id"
+            )
+        )
+        systems.append(
+            {
+                "id": system.id,
+                "name": system.name,
+                "maps": [{"id": m.id, "name": m.name} for m in maps],
+                "screens": [
+                    {
+                        "id": s.id,
+                        "name": s.name,
+                        "map": s.map_id,
+                        "display": s.display_id,
+                    }
+                    for s in WayfindingScreen.objects.filter(
+                        map__system=system
+                    ).order_by("name")
+                ],
+            }
+        )
+    return {"groups": groups, "systems": systems}
+
+
+def assign_points_of_view(group, assignments):
+    """Set which screen marker each display in the group stands at.
+
+    assignments: [{"display", "system", "screen" (or None to clear)}]. A
+    marker already linked to another display is moved. Raises SaveError.
+    """
+    errors = []
+    if not isinstance(assignments, list):
+        raise SaveError(["assignments must be a list."])
+    group_displays = set(
+        DisplayWebsite.objects.filter(display_website_group=group).values_list(
+            "id", flat=True
+        )
+    )
+    allowed_systems = set(group_wayfinding_system_ids(group))
+    cleaned = []
+    for item in assignments:
+        if not isinstance(item, dict):
+            errors.append("Every assignment must be an object.")
+            continue
+        display, system_id, screen_id = (
+            item.get("display"),
+            item.get("system"),
+            item.get("screen"),
+        )
+        if display not in group_displays:
+            errors.append("The display isn't in this group.")
+            continue
+        if system_id not in allowed_systems:
+            errors.append("The wayfinding system isn't used by this group.")
+            continue
+        screen = None
+        if screen_id is not None:
+            screen = WayfindingScreen.objects.filter(
+                pk=screen_id, map__system_id=system_id
+            ).first()
+            if screen is None:
+                errors.append("The screen marker wasn't found.")
+                continue
+        cleaned.append((display, system_id, screen))
+    if errors:
+        raise SaveError(errors)
+    changed = set()
+    with transaction.atomic():
+        for display, system_id, screen in cleaned:
+            WayfindingScreen.objects.filter(
+                map__system_id=system_id, display_id=display
+            ).update(display=None)
+            if screen is not None:
+                screen.display_id = display
+                screen.save(update_fields=["display"])
+            changed.add(system_id)
+        for system in WayfindingSystem.objects.filter(id__in=changed):
+            # Bump the version so an editor open on this system doesn't
+            # silently overwrite the new links on its next save.
+            system.save(update_fields=["updated_at"])
+            notify_screens(system)
