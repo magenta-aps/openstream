@@ -176,7 +176,13 @@ export function payloadFromDraft(
       x: s.x,
       y: s.y,
     })),
-    pois: system.pois.map((p) => ({ id: p.id, map: p.map, x: p.x, y: p.y })),
+    pois: system.pois.map((p) => ({
+      id: p.id,
+      map: p.map,
+      x: p.x,
+      y: p.y,
+      entrance: p.entrance_direction ?? null,
+    })),
     connectors: system.connectors,
   };
   const screen =

@@ -175,6 +175,23 @@ class SystemCrudTests(WayfindingAPITestCase):
         self.assertTrue(any("missing node" in e for e in errors), errors)
         self.assertFalse(WayfindingMap.objects.exists())
 
+    def test_entrance_direction_is_saved_and_validated(self):
+        system = self.create()
+        payload = self.basic_payload(system)
+        payload["pois"][0]["entrance_direction"] = 270
+        saved = self.save(system["id"], payload)
+        self.assertEqual(saved["pois"][0]["entrance_direction"], 270)
+        self.assertEqual(
+            services.snapshot(WayfindingSystem.objects.get())["pois"][0]["entrance"],
+            270,
+        )
+        saved["pois"][0]["entrance_direction"] = None
+        again = self.save(system["id"], saved)
+        self.assertIsNone(again["pois"][0]["entrance_direction"])
+        again["pois"][0]["entrance_direction"] = 360
+        errors = self.save(system["id"], again, expect=400)["errors"]
+        self.assertTrue(any("entrance" in e for e in errors), errors)
+
     def test_map_image_from_another_organisation_is_rejected(self):
         other_org = Organisation.objects.create(name="Other")
         other_branch = Branch.objects.create(

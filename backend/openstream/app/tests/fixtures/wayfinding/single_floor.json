@@ -322,7 +322,8 @@
    },
    "lonely_connectors": [],
    "two_way_escalators": [],
-   "uncalibrated_maps": []
+   "uncalibrated_maps": [],
+   "entrance_fallbacks": []
   }
  }
 }

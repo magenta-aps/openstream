@@ -1825,6 +1825,12 @@ class WayfindingPOI(models.Model):
     name = models.CharField(max_length=255)
     x = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
     y = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    # The direction the entrance faces, degrees clockwise relative to the
+    # image. Routes join the first walkway in that direction; null = the
+    # nearest walkway.
+    entrance_direction = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=ROTATION_VALIDATORS
+    )
     # RESTRICT, not PROTECT: a category in use can't be deleted on its own,
     # but deleting the whole system takes its POIs and categories together.
     category = models.ForeignKey(

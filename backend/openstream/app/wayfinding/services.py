@@ -165,6 +165,7 @@ def serialize_poi(request, poi):
         "name": poi.name,
         "x": poi.x,
         "y": poi.y,
+        "entrance_direction": poi.entrance_direction,
         "category": poi.category_id,
         "icon": poi.icon,
         "logo": poi.logo_id,
@@ -266,7 +267,13 @@ def snapshot(system):
             for s in WayfindingScreen.objects.filter(map__system=system).order_by("id")
         ],
         "pois": [
-            {"id": p.id, "map": p.map_id, "x": p.x, "y": p.y}
+            {
+                "id": p.id,
+                "map": p.map_id,
+                "x": p.x,
+                "y": p.y,
+                "entrance": p.entrance_direction,
+            }
             for p in WayfindingPOI.objects.filter(map__system=system).order_by("id")
         ],
         "connectors": [
@@ -683,6 +690,8 @@ def save_system(system, payload, force=False):
         if str(item.get("category")) not in referenced_categories:
             errors.append(f"{label}: a category is required.")
         _coordinate(errors, label, item)
+        if item.get("entrance_direction") is not None:
+            _rotation(errors, f"{label} entrance", item["entrance_direction"])
         _text(errors, f"{label} icon", item.get("icon"), 64, required=False)
         _text(
             errors, f"{label} description", item.get("description"), 255, required=False
@@ -863,6 +872,7 @@ def save_system(system, payload, force=False):
                 poi.name = item["name"].strip()
                 poi.x = float(item["x"])
                 poi.y = float(item["y"])
+                poi.entrance_direction = item.get("entrance_direction")
                 poi.icon = (item.get("icon") or "").strip()
                 poi.logo = logo_documents.get(item.get("logo"))
                 poi.description = (item.get("description") or "").strip()

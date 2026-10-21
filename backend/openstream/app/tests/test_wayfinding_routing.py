@@ -57,6 +57,20 @@ class RoutingBehaviourTests(SimpleTestCase):
         self.assertNotIn("poi:12", attachments)
         self.assertNotIn("12", compute_routes(self.single)["1"])
 
+    def test_entrance_joins_the_walkway_it_faces(self):
+        # The shop's back path is closer, but its entrance faces the hall.
+        snapshot = load_fixture("entrances")["snapshot"]
+        attachments = attach_pins(snapshot)
+        self.assertEqual(attachments["poi:10"]["edge"], "e3")
+        self.assertTrue(attachments["poi:10"]["facing"])
+        self.assertEqual(attachments["poi:11"]["edge"], "e1")
+        self.assertNotIn("facing", attachments["poi:11"])
+
+    def test_entrance_facing_nothing_falls_back_to_the_nearest_walkway(self):
+        snapshot = load_fixture("entrances")["snapshot"]
+        self.assertEqual(attach_pins(snapshot)["poi:12"]["edge"], "e1")
+        self.assertEqual(analyze(snapshot)["entrance_fallbacks"], ["12"])
+
     def test_same_floor_route_has_only_the_default_option(self):
         options = compute_routes(self.multi)["1"]["23"]
         self.assertEqual([o["kind"] for o in options], ["default"])

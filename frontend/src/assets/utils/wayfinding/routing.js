@@ -92,6 +92,47 @@ function project(point, a, b) {
 }
 
 export const pinKey = (kind, id) => `${kind}:${id}`;
+
+/** Where a ray from origin first crosses segment a-b, or null. */
+function rayHit(origin, direction, a, b) {
+  const [dx, dy] = direction;
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const denominator = dx * ey - dy * ex;
+  if (Math.abs(denominator) <= EPSILON) return null;
+  const wx = a[0] - origin[0];
+  const wy = a[1] - origin[1];
+  const s = (wx * ey - wy * ex) / denominator;
+  let t = (wx * dy - wy * dx) / denominator;
+  if (s < -EPSILON || t < -EPSILON || t > 1 + EPSILON) return null;
+  t = Math.max(0, Math.min(1, t));
+  return {
+    distance: Math.max(0, s),
+    t,
+    point: [a[0] + t * ex, a[1] + t * ey],
+  };
+}
+
+/** Entrance directions of POIs that have one: Map(pin key -> unit vector). */
+function entrances(snapshot) {
+  const result = new Map();
+  for (const poi of snapshot.pois || []) {
+    if (poi.entrance === null || poi.entrance === undefined) continue;
+    const angle = (poi.entrance * Math.PI) / 180;
+    result.set(pinKey("poi", poi.id), [Math.sin(angle), -Math.cos(angle)]);
+  }
+  return result;
+}
+
+function attachment(map, edgeId, t, point, distance) {
+  return {
+    edge: edgeId,
+    t,
+    x: point[0] / (map.width || 1),
+    y: point[1] / (map.height || 1),
+    distance,
+  };
+}
 export const stopKey = (connectorId, mapId) => `stop:${connectorId}:${mapId}`;
 const nodeKey = (mapId, nodeId) => `n:${mapId}:${nodeId}`;
 
@@ -135,10 +176,13 @@ function pins(snapshot) {
 
 /**
  * Where each pin joins its map's walkway network:
- * Map(pin key -> {edge, t, x, y, distance}). Unconnected pins are left out.
+ * Map(pin key -> {edge, t, x, y, distance, facing?}). Unconnected pins are
+ * left out. A POI with an entrance direction joins where it faces (see
+ * attach_pins() in routing.py).
  */
 export function attachPins(snapshot) {
   const maps = mapById(snapshot);
+  const directions = entrances(snapshot);
   const attachments = new Map();
   for (const [key, mapId, x, y] of pins(snapshot)) {
     const map = maps.get(mapId);
@@ -146,7 +190,9 @@ export function attachPins(snapshot) {
     const walkways = map.walkways || {};
     const nodes = new Map((walkways.nodes || []).map((n) => [n.id, n]));
     const point = pixel(map, x, y);
-    let best = null;
+    const direction = directions.get(key);
+    let nearest = null;
+    let facing = null;
     const edges = [...(walkways.edges || [])].sort((a, b) =>
       compareStrings(String(a.id), String(b.id)),
     );
@@ -154,25 +200,36 @@ export function attachPins(snapshot) {
       const a = nodes.get(edge.a);
       const b = nodes.get(edge.b);
       if (!a || !b) continue;
-      const projection = project(
-        point,
-        pixel(map, a.x, a.y),
-        pixel(map, b.x, b.y),
-      );
-      if (best === null || projection.distance < best.distance - EPSILON) {
-        best = {
-          edge: edge.id,
-          t: projection.t,
-          x: projection.point[0] / (map.width || 1),
-          y: projection.point[1] / (map.height || 1),
-          distance: projection.distance,
-        };
+      const pa = pixel(map, a.x, a.y);
+      const pb = pixel(map, b.x, b.y);
+      const projection = project(point, pa, pb);
+      if (
+        nearest === null ||
+        projection.distance < nearest.distance - EPSILON
+      ) {
+        nearest = attachment(
+          map,
+          edge.id,
+          projection.t,
+          projection.point,
+          projection.distance,
+        );
+      }
+      const hit = direction && rayHit(point, direction, pa, pb);
+      if (
+        hit &&
+        (facing === null || hit.distance < facing.distance - EPSILON)
+      ) {
+        facing = attachment(map, edge.id, hit.t, hit.point, hit.distance);
       }
     }
-    if (best === null) continue;
     const diagonal = Math.hypot(map.width || 1, map.height || 1);
-    if (best.distance > MAX_CONNECTOR_FRACTION * diagonal + EPSILON) continue;
-    attachments.set(key, best);
+    const reach = MAX_CONNECTOR_FRACTION * diagonal + EPSILON;
+    if (facing !== null && facing.distance <= reach) {
+      attachments.set(key, { ...facing, facing: true });
+    } else if (nearest !== null && nearest.distance <= reach) {
+      attachments.set(key, nearest);
+    }
   }
   return attachments;
 }
@@ -575,6 +632,14 @@ export function analyze(snapshot, routes = computeRoutes(snapshot)) {
           .map((m) => String(m.id))
           .sort(compareStrings)
       : [],
+    entrance_fallbacks: (snapshot.pois || [])
+      .filter((poi) => {
+        if (poi.entrance === null || poi.entrance === undefined) return false;
+        const attached = attachments.get(pinKey("poi", poi.id));
+        return attached && !attached.facing;
+      })
+      .map((poi) => String(poi.id))
+      .sort(compareStrings),
   };
 }
 

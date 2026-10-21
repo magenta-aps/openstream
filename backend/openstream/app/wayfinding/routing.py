@@ -9,12 +9,14 @@ the database and can be mirrored exactly in the frontend
                 "walkways": {"nodes": [{"id", "x", "y"}],
                              "edges": [{"id", "a", "b"}]}}],
       "screens": [{"id", "map", "x", "y"}],
-      "pois": [{"id", "map", "x", "y"}],
+      "pois": [{"id", "map", "x", "y", "entrance"}],
       "connectors": [{"id", "type", "direction", "base_cost",
                       "cost_per_level", "stops": [{"map", "x", "y"}]}],
     }
 
-Positions are normalized (0..1) to their map image. Distances are measured in
+A POI's optional "entrance" is the direction its entrance faces, degrees
+clockwise relative to the image (0 = up). Positions are normalized (0..1) to
+their map image. Distances are measured in
 metres: x * width and y * height give aspect-correct pixels, and the map's
 scale turns pixels into metres (see metres_per_pixel()).
 
@@ -138,6 +140,37 @@ def _project(point, a, b):
     return t, (px, py), math.hypot(point[0] - px, point[1] - py)
 
 
+def _ray_hit(origin, direction, a, b):
+    """Where a ray from origin first crosses segment a-b: (s, t, (px, py)).
+
+    s is the distance along the ray (direction is a unit vector), t the
+    position along a->b. None when the ray misses or runs parallel.
+    """
+    dx, dy = direction
+    ex, ey = b[0] - a[0], b[1] - a[1]
+    denominator = dx * ey - dy * ex
+    if abs(denominator) <= EPSILON:
+        return None
+    wx, wy = a[0] - origin[0], a[1] - origin[1]
+    s = (wx * ey - wy * ex) / denominator
+    t = (wx * dy - wy * dx) / denominator
+    if s < -EPSILON or t < -EPSILON or t > 1 + EPSILON:
+        return None
+    t = max(0.0, min(1.0, t))
+    return max(0.0, s), t, (a[0] + t * ex, a[1] + t * ey)
+
+
+def _entrances(snapshot):
+    """Entrance directions of POIs that have one: {pin key: unit vector}."""
+    entrances = {}
+    for poi in snapshot.get("pois", []):
+        if poi.get("entrance") is None:
+            continue
+        angle = math.radians(poi["entrance"])
+        entrances[pin_key("poi", poi["id"])] = (math.sin(angle), -math.cos(angle))
+    return entrances
+
+
 def pin_key(kind, pin_id):
     return f"{kind}:{pin_id}"
 
@@ -196,9 +229,14 @@ def attach_pins(snapshot):
 
     Returns {pin key: {"edge": edge id, "t": position along a->b,
     "x", "y": normalized projection, "distance": pixels}} for connected pins;
-    pins with no walkway within reach are left out.
+    pins with no walkway within reach are left out. A POI with an entrance
+    direction joins where a ray in that direction first hits a walkway
+    ("facing": True), so a shop opens onto the hall it faces even when a
+    narrow side path is closer; when the ray hits nothing within reach, it
+    falls back to the nearest walkway.
     """
     maps = _map_by_id(snapshot)
+    entrances = _entrances(snapshot)
     attachments = {}
     for key, map_id, x, y in _pins(snapshot):
         map_ = maps.get(map_id)
@@ -207,29 +245,37 @@ def attach_pins(snapshot):
         walkways = map_.get("walkways") or {}
         nodes = {n["id"]: n for n in walkways.get("nodes", [])}
         point = _pixel(map_, x, y)
-        best = None
+        direction = entrances.get(key)
+        nearest = None
+        facing = None
         for edge in sorted(walkways.get("edges", []), key=lambda e: str(e["id"])):
             a, b = nodes.get(edge["a"]), nodes.get(edge["b"])
             if a is None or b is None:
                 continue
-            t, projection, distance = _project(
-                point, _pixel(map_, a["x"], a["y"]), _pixel(map_, b["x"], b["y"])
-            )
-            if best is None or distance < best["distance"] - EPSILON:
-                best = {
-                    "edge": edge["id"],
-                    "t": t,
-                    "x": projection[0] / (map_.get("width") or 1),
-                    "y": projection[1] / (map_.get("height") or 1),
-                    "distance": distance,
-                }
-        if best is None:
-            continue
+            pa, pb = _pixel(map_, a["x"], a["y"]), _pixel(map_, b["x"], b["y"])
+            t, projection, distance = _project(point, pa, pb)
+            if nearest is None or distance < nearest["distance"] - EPSILON:
+                nearest = _attachment(map_, edge["id"], t, projection, distance)
+            hit = direction and _ray_hit(point, direction, pa, pb)
+            if hit and (facing is None or hit[0] < facing["distance"] - EPSILON):
+                facing = _attachment(map_, edge["id"], hit[1], hit[2], hit[0])
         diagonal = math.hypot(map_.get("width") or 1, map_.get("height") or 1)
-        if best["distance"] > MAX_CONNECTOR_FRACTION * diagonal + EPSILON:
-            continue
-        attachments[key] = best
+        reach = MAX_CONNECTOR_FRACTION * diagonal + EPSILON
+        if facing is not None and facing["distance"] <= reach:
+            attachments[key] = {**facing, "facing": True}
+        elif nearest is not None and nearest["distance"] <= reach:
+            attachments[key] = nearest
     return attachments
+
+
+def _attachment(map_, edge_id, t, point, distance):
+    return {
+        "edge": edge_id,
+        "t": t,
+        "x": point[0] / (map_.get("width") or 1),
+        "y": point[1] / (map_.get("height") or 1),
+        "distance": distance,
+    }
 
 
 def build_graph(snapshot, attachments=None):
@@ -543,7 +589,9 @@ def analyze(snapshot):
     Returns {"unconnected": [pin keys], "unreachable_pois": {poi id: [screen
     ids that can't reach it]}, "lonely_connectors": [connector ids with fewer
     than two stops], "two_way_escalators": [connector ids],
-    "uncalibrated_maps": [map ids, only when some maps are calibrated]}.
+    "uncalibrated_maps": [map ids, only when some maps are calibrated],
+    "entrance_fallbacks": [POI ids whose entrance faces no walkway, so they
+    use the nearest one]}.
     """
     attachments = attach_pins(snapshot)
     unconnected = sorted(
@@ -577,6 +625,13 @@ def analyze(snapshot):
             if calibrated
             else []
         ),
+        "entrance_fallbacks": sorted(
+            str(poi["id"])
+            for poi in snapshot.get("pois", [])
+            if poi.get("entrance") is not None
+            and pin_key("poi", poi["id"]) in attachments
+            and not attachments[pin_key("poi", poi["id"])].get("facing")
+        ),
     }
 
 
@@ -588,4 +643,5 @@ def issue_count(analysis):
         + len(analysis["lonely_connectors"])
         + len(analysis["two_way_escalators"])
         + len(analysis["uncalibrated_maps"])
+        + len(analysis["entrance_fallbacks"])
     )

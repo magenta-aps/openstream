@@ -280,7 +280,8 @@
    ],
    "uncalibrated_maps": [
     "8"
-   ]
+   ],
+   "entrance_fallbacks": []
   }
  }
 }
