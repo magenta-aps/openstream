@@ -67,6 +67,12 @@ export function derived() {
 const nameOf = (list, id) =>
   list.find((item) => String(item.id) === String(id))?.name || "";
 
+// Other modules add their own hints (e.g. translation completeness).
+const issueProviders = [];
+export function addIssueProvider(provider) {
+  issueProviders.push(provider);
+}
+
 /**
  * Human-readable issues: [{severity: "error" | "warning" | "info", message,
  * target: {kind, id, map} | null, map}]. Errors are things visitors will
@@ -204,6 +210,7 @@ export function issues() {
       });
     }
   }
+  for (const provider of issueProviders) list.push(...provider());
   return list;
 }
 

@@ -149,3 +149,24 @@ describe("viewRotation", () => {
     expect(viewRotation(null, null, { rotation: 90 })).toBe(0);
   });
 });
+
+describe("theme", async () => {
+  const { contrastRatio, meetsAA, readableOn, themeColors } = await import(
+    "../../../src/assets/utils/wayfinding/theme.js"
+  );
+
+  it("fills missing roles with the built-in colours", () => {
+    expect(themeColors({ primary: "#ff0000" })).toMatchObject({
+      primary: "#ff0000",
+      background: "#ffffff",
+    });
+  });
+
+  it("computes WCAG contrast", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21);
+    expect(meetsAA("#777777", "#ffffff")).toBe(false);
+    expect(meetsAA("#595959", "#ffffff")).toBe(true);
+    expect(readableOn("#2c285a")).toBe("#ffffff");
+    expect(readableOn("#ffec00")).toBe("#000000");
+  });
+});

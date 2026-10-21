@@ -146,6 +146,38 @@ function renderRow(category, dialog, pendingDelete) {
   );
   row.append(preview, color, iconSelect, name, amenity, count, controls);
 
+  // Names in the other enabled languages.
+  const languages = state.system.languages.filter(
+    (language) => language !== state.system.default_language,
+  );
+  if (languages.length) {
+    const translations = element("div", "wf-category-translations");
+    for (const language of languages) {
+      const input = textInput(
+        category.translations?.[language]?.name || "",
+        (value) =>
+          edit(
+            (system) => {
+              const target = system.categories.find(
+                (c) => c.id === category.id,
+              );
+              target.translations = {
+                ...target.translations,
+                [language]: { ...target.translations?.[language], name: value },
+              };
+            },
+            { merge: `category-${category.id}-${language}` },
+          ),
+        { maxLength: 100, placeholder: category.name },
+      );
+      const label = element("span", "small text-muted", language.toUpperCase());
+      translations.append(label, input);
+    }
+    const wrapper = element("div");
+    wrapper.append(row, translations);
+    if (pendingDelete.id !== category.id) return wrapper;
+  }
+
   if (pendingDelete.id === category.id) {
     const others = sorted().filter((c) => c.id !== category.id);
     const confirm = element("div", "wf-category-delete");

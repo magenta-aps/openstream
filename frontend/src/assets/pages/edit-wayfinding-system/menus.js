@@ -16,7 +16,11 @@ export function addMenu({ label, iconName, onClick, items, order = 0 }) {
     );
     toggle.type = "button";
     toggle.dataset.bsToggle = "dropdown";
-    toggle.append(icon(iconName), document.createTextNode(` ${label}`));
+    toggle.title = label;
+    toggle.append(
+      icon(iconName),
+      element("span", "wf-menu-label", ` ${label}`),
+    );
     const menu = element("ul", "dropdown-menu");
     for (const item of items) {
       const li = element("li");
@@ -30,7 +34,8 @@ export function addMenu({ label, iconName, onClick, items, order = 0 }) {
   } else {
     node = element("button", "btn btn-sm btn-outline-secondary");
     node.type = "button";
-    node.append(icon(iconName), document.createTextNode(` ${label}`));
+    node.title = label;
+    node.append(icon(iconName), element("span", "wf-menu-label", ` ${label}`));
     node.addEventListener("click", onClick);
   }
   node.dataset.order = order;
@@ -47,7 +52,8 @@ export function addAction({ label, iconName, onClick, id }) {
   const node = element("button", "btn btn-sm btn-outline-primary");
   node.type = "button";
   if (id) node.id = id;
-  node.append(icon(iconName), document.createTextNode(` ${label}`));
+  node.title = label;
+  node.append(icon(iconName), element("span", "wf-menu-label", ` ${label}`));
   node.addEventListener("click", onClick);
   container.insertBefore(node, document.getElementById("wf-save"));
   return node;

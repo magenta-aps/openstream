@@ -10180,5 +10180,149 @@
     "sv": "via byggnadens öppettider",
     "de": "über die Öffnungszeiten des Gebäudes",
     "no": "via bygningens åpningstider"
+  },
+  "%(language)s: %(places)s / %(total)s places, %(categories)s / %(categoryTotal)s categories": {
+    "da": "%(language)s: %(places)s / %(total)s steder, %(categories)s / %(categoryTotal)s kategorier",
+    "sv": "%(language)s: %(places)s / %(total)s platser, %(categories)s / %(categoryTotal)s kategorier",
+    "de": "%(language)s: %(places)s / %(total)s Orte, %(categories)s / %(categoryTotal)s Kategorien",
+    "no": "%(language)s: %(places)s / %(total)s steder, %(categories)s / %(categoryTotal)s kategorier"
+  },
+  "%(language)s: %(translated)s / %(total)s places translated.": {
+    "da": "%(language)s: %(translated)s / %(total)s steder er oversat.",
+    "sv": "%(language)s: %(translated)s / %(total)s platser är översatta.",
+    "de": "%(language)s: %(translated)s / %(total)s Orte übersetzt.",
+    "no": "%(language)s: %(translated)s / %(total)s steder er oversatt."
+  },
+  "15 to 120 seconds. Busy places want less, places where people read more want more.": {
+    "da": "15 til 120 sekunder. Travle steder bør have mindre, steder hvor folk læser mere, bør have mere.",
+    "sv": "15 till 120 sekunder. Livliga platser behöver mindre, platser där folk läser mer behöver mer.",
+    "de": "15 bis 120 Sekunden. Belebte Orte brauchen weniger, Orte, an denen mehr gelesen wird, mehr.",
+    "no": "15 til 120 sekunder. Travle steder trenger mindre, steder der folk leser mer, trenger mer."
+  },
+  "A slightly dimmed map makes pins and routes stand out.": {
+    "da": "Et let nedtonet kort får nåle og ruter til at træde frem.",
+    "sv": "En något nedtonad karta gör att nålar och rutter syns bättre.",
+    "de": "Eine leicht abgedunkelte Karte lässt Markierungen und Routen hervortreten.",
+    "no": "Et litt nedtonet kart får nåler og ruter til å tre frem."
+  },
+  "Accent (selected place, highlights)": {
+    "da": "Accent (valgt sted, fremhævninger)",
+    "sv": "Accent (vald plats, markeringar)",
+    "de": "Akzent (ausgewählter Ort, Hervorhebungen)",
+    "no": "Aksent (valgt sted, uthevinger)"
+  },
+  "Add custom colours under Fonts & Colour Scheme to use your own colours.": {
+    "da": "Tilføj egne farver under Skrifttyper og farveskema for at bruge dine egne farver.",
+    "sv": "Lägg till egna färger under Typsnitt och färgschema för att använda dina egna färger.",
+    "de": "Fügen Sie unter Schriften & Farbschema eigene Farben hinzu, um sie zu verwenden.",
+    "no": "Legg til egne farger under Skrifttyper og fargeskjema for å bruke dine egne farger."
+  },
+  "Default font": {
+    "da": "Standardskrifttype",
+    "sv": "Standardtypsnitt",
+    "de": "Standardschrift",
+    "no": "Standard skrifttype"
+  },
+  "Default language": {
+    "da": "Standardsprog",
+    "sv": "Standardspråk",
+    "de": "Standardsprache",
+    "no": "Standardspråk"
+  },
+  "Dim the map image": {
+    "da": "Nedton kortbilledet",
+    "sv": "Tona ned kartbilden",
+    "de": "Kartenbild abdunkeln",
+    "no": "Ton ned kartbildet"
+  },
+  "Display settings": {
+    "da": "Visningsindstillinger",
+    "sv": "Visningsinställningar",
+    "de": "Anzeigeeinstellungen",
+    "no": "Visningsinnstillinger"
+  },
+  "Enabled languages": {
+    "da": "Aktiverede sprog",
+    "sv": "Aktiverade språk",
+    "de": "Aktivierte Sprachen",
+    "no": "Aktiverte språk"
+  },
+  "Find your way": {
+    "da": "Find vej",
+    "sv": "Hitta rätt",
+    "de": "Wegweiser",
+    "no": "Finn frem"
+  },
+  "Font": {
+    "da": "Skrifttype",
+    "sv": "Typsnitt",
+    "de": "Schrift",
+    "no": "Skrifttype"
+  },
+  "Languages": {
+    "da": "Sprog",
+    "sv": "Språk",
+    "de": "Sprachen",
+    "no": "Språk"
+  },
+  "Panel background": {
+    "da": "Panelets baggrund",
+    "sv": "Panelens bakgrund",
+    "de": "Hintergrund des Bereichs",
+    "no": "Panelets bakgrunn"
+  },
+  "Panel position on landscape screens": {
+    "da": "Panelets placering på skærme i landskabsformat",
+    "sv": "Panelens placering på liggande skärmar",
+    "de": "Position des Bereichs auf Querformat-Bildschirmen",
+    "no": "Panelets plassering på liggende skjermer"
+  },
+  "Panel text": {
+    "da": "Panelets tekst",
+    "sv": "Panelens text",
+    "de": "Text des Bereichs",
+    "no": "Panelets tekst"
+  },
+  "Place names, descriptions and categories are entered in this language.": {
+    "da": "Stednavne, beskrivelser og kategorier indtastes på dette sprog.",
+    "sv": "Platsnamn, beskrivningar och kategorier anges på det här språket.",
+    "de": "Ortsnamen, Beschreibungen und Kategorien werden in dieser Sprache eingegeben.",
+    "no": "Stedsnavn, beskrivelser og kategorier skrives på dette språket."
+  },
+  "Primary (You are here, route, buttons)": {
+    "da": "Primær (Du er her, rute, knapper)",
+    "sv": "Primär (Du är här, rutt, knappar)",
+    "de": "Primär (Sie sind hier, Route, Schaltflächen)",
+    "no": "Primær (Du er her, rute, knapper)"
+  },
+  "Reset after (seconds without touch)": {
+    "da": "Nulstil efter (sekunder uden berøring)",
+    "sv": "Återställ efter (sekunder utan beröring)",
+    "de": "Zurücksetzen nach (Sekunden ohne Berührung)",
+    "no": "Tilbakestill etter (sekunder uten berøring)"
+  },
+  "The panel text is hard to read on its background (contrast %(ratio)s:1, at least 4.5:1 is recommended).": {
+    "da": "Panelets tekst er svær at læse på baggrunden (kontrast %(ratio)s:1, mindst 4,5:1 anbefales).",
+    "sv": "Panelens text är svår att läsa mot bakgrunden (kontrast %(ratio)s:1, minst 4,5:1 rekommenderas).",
+    "de": "Der Text ist auf dem Hintergrund schwer lesbar (Kontrast %(ratio)s:1, mindestens 4,5:1 empfohlen).",
+    "no": "Panelets tekst er vanskelig å lese mot bakgrunnen (kontrast %(ratio)s:1, minst 4,5:1 anbefales)."
+  },
+  "Translated": {
+    "da": "Oversat",
+    "sv": "Översatt",
+    "de": "Übersetzt",
+    "no": "Oversatt"
+  },
+  "Translations": {
+    "da": "Oversættelser",
+    "sv": "Översättningar",
+    "de": "Übersetzungen",
+    "no": "Oversettelser"
+  },
+  "Visitors can switch the display between the enabled languages. Place names and descriptions can be translated; anything not translated is shown in the default language.": {
+    "da": "Besøgende kan skifte skærmen mellem de aktiverede sprog. Stednavne og beskrivelser kan oversættes; alt, der ikke er oversat, vises på standardsproget.",
+    "sv": "Besökare kan växla skärmen mellan de aktiverade språken. Platsnamn och beskrivningar kan översättas; allt som inte är översatt visas på standardspråket.",
+    "de": "Besucher können die Anzeige zwischen den aktivierten Sprachen umschalten. Ortsnamen und Beschreibungen lassen sich übersetzen; nicht Übersetztes erscheint in der Standardsprache.",
+    "no": "Besøkende kan bytte skjermen mellom de aktiverte språkene. Stedsnavn og beskrivelser kan oversettes; alt som ikke er oversatt, vises på standardspråket."
   }
 }
