@@ -376,6 +376,8 @@ export function getAvailableElementTypes() {
       icon: "extension",
     },
     { type: "qrcode", name: gettext("QR Code"), icon: "qr_code" },
+    // Not convertible to or from other types (it has no defaults entry).
+    { type: "wayfinding", name: gettext("Wayfinding"), icon: "explore" },
     // Note: placeholder is not included here as it should only be available for creation, not conversion
   ];
 }

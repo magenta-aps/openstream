@@ -130,10 +130,12 @@ export async function mountWayfinding(
     apiKey = null,
     token = null,
     source = "wayfinding",
+    interactive = true,
   },
 ) {
   let version = "";
   const view = new WayfindingView(container, {
+    interactive,
     onBusyChange: (busy) => setBusy(source, busy),
     imageUrl: (url, map) => cachedImageUrl(url, map, version),
   });

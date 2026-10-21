@@ -10672,5 +10672,35 @@
     "sv": "nu en annan skärm",
     "de": "jetzt ein anderer Bildschirm",
     "no": "nå en annen skjerm"
+  },
+  "Choose a wayfinding system": {
+    "da": "Vælg et wayfinding-system",
+    "sv": "Välj ett vägvisningssystem",
+    "de": "Wählen Sie ein Wegeleitsystem",
+    "no": "Velg et veivisningssystem"
+  },
+  "Edit wayfinding system": {
+    "da": "Redigér wayfinding-system",
+    "sv": "Redigera vägvisningssystem",
+    "de": "Wegeleitsystem bearbeiten",
+    "no": "Rediger veivisningssystem"
+  },
+  "Only for this preview. On a display, the position comes from the display (Manage Displays).": {
+    "da": "Kun til denne forhåndsvisning. På en skærm kommer placeringen fra skærmen (Administrér skærme).",
+    "sv": "Bara för den här förhandsvisningen. På en skärm kommer placeringen från skärmen (Hantera skärmar).",
+    "de": "Nur für diese Vorschau. Auf einem Bildschirm kommt die Position vom Bildschirm (Bildschirme verwalten).",
+    "no": "Bare for denne forhåndsvisningen. På en skjerm kommer plasseringen fra skjermen (Administrer skjermer)."
+  },
+  "Preview from": {
+    "da": "Forhåndsvis fra",
+    "sv": "Förhandsgranska från",
+    "de": "Vorschau von",
+    "no": "Forhåndsvis fra"
+  },
+  "Wayfinding system": {
+    "da": "Wayfinding-system",
+    "sv": "Vägvisningssystem",
+    "de": "Wegeleitsystem",
+    "no": "Veivisningssystem"
   }
 }

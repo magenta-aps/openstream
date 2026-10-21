@@ -87,6 +87,13 @@ export class WayfindingView {
     this.renderControls();
   }
 
+  /** Move the view into another container, keeping its state. */
+  attachTo(container) {
+    if (this.root.parentElement === container) return;
+    this.container = container;
+    container.appendChild(this.root);
+  }
+
   destroy() {
     clearInterval(this.statusTimer);
     clearTimeout(this.idleTimer);

@@ -46,6 +46,7 @@ import { initTiptapTextbox } from "./modules/elements/tiptapTextbox.js";
 import { initVideoElement } from "./modules/elements/videoElement.js";
 import { initPlaceholderElement } from "./modules/elements/placeholderElement.js";
 import { initQRCodeElement } from "./modules/elements/qrcodeElement.js";
+import { initWayfindingElement } from "./modules/elements/wayfindingElement.js";
 import {
   initActivationModal,
   openActivationModal,
@@ -125,6 +126,7 @@ const initCommonEditorFeatures = () => {
   initLockElement();
   initPlaceholderElement();
   initQRCodeElement();
+  initWayfindingElement();
   initAddElementMenu();
 };
 

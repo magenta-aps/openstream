@@ -238,6 +238,7 @@ function getElementTypeIcon(type) {
     table: "table",
     placeholder: "crop_free",
     qrcode: "qr_code",
+    wayfinding: "explore",
     box: "crop_din",
   };
   return iconMap[type] || "help";
@@ -259,6 +260,7 @@ function createRenderState(container) {
 function getElementFallbackName(elData) {
   if (elData.type === "tiptap-textbox") return gettext("Textbox");
   if (elData.type === "iframe-embed") return gettext("Iframe");
+  if (elData.type === "wayfinding") return gettext("Wayfinding");
   if (elData.type === "iframe" && elData.isDynamic && elData.integrationName) {
     return elData.integrationName;
   }
