@@ -191,6 +191,10 @@ means placing a pin.
   - Opening hours (structured, see below)
   - Search keywords (optional, comma separated synonyms, e.g. "WC, restroom,
     lavatory" for a toilet)
+  - Entrance (optional): "The entrance faces a direction", with an angle. The
+    pin shows an arrow with a pink handle to drag, like a screen's direction.
+    Turning it on starts from the direction the POI joins the walkway now, so
+    nothing moves until the arrow is turned (§5.6).
   - Translations tab: name, description, opening hours note and keywords per
     enabled language (§7.7)
 - **Bulk editing:** the objects panel (§5.9) has a table view of all POIs
@@ -384,9 +388,15 @@ system, and **stops** placed on each map.
 - **Max connector length:** if the nearest walkway is further than a fixed
   threshold (15% of the image diagonal), the pin is treated as *not connected* and
   flagged (§5.7).
-- **Manual anchor (optional, later):** the admin can drag the walkway end of
-  the connector edge to choose a different attachment point, e.g. when the
-  nearest corridor is on the other side of a wall.
+- **Entrance direction (POIs):** the closest walkway isn't always the one a
+  place opens onto. A shop between a narrow back path and a wide hall (whose
+  walkway runs down the middle, further away) would otherwise get routes to
+  its back. A POI can therefore have an entrance direction (degrees clockwise
+  relative to the image, like a screen's direction). The POI then joins the
+  network where a ray in that direction first hits a walkway edge, within the
+  max connector length. If the ray hits nothing, the POI falls back to the
+  nearest walkway and gets a warning (§5.7). Without a direction, the POI
+  joins the nearest walkway as above.
 
 ### 5.7 Validation
 
@@ -403,6 +413,7 @@ results on the canvas and in a side panel:
 | Escalator with direction `both` | Warning: escalators are normally one-way |
 | Map that can't be reached from any other map | Warning on that map's tab |
 | Some maps have a scale and others don't | Warning on the uncalibrated maps |
+| POI whose entrance direction faces no walkway | Warning: it falls back to the nearest walkway (§5.6) |
 | Screen marker without linked display | Info hint (not an error) |
 
 Saving is always allowed. Validation is guidance, not a blocker. Unreachable
@@ -1282,6 +1293,8 @@ class WayfindingPOI(models.Model):
     name = CharField(max_length=255)
     x = FloatField()
     y = FloatField()
+    # Degrees clockwise relative to the image; null = join the nearest walkway.
+    entrance_direction = PositiveSmallIntegerField(null=True, blank=True)
     category = FK(WayfindingCategory, related_name="pois", on_delete=PROTECT)
     icon = CharField(max_length=32, blank=True)  # blank = category icon
     logo = FK(Document, null=True, blank=True, on_delete=SET_NULL)

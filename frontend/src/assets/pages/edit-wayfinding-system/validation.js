@@ -34,7 +34,13 @@ function draftSnapshot(system = state.system) {
       x: s.x,
       y: s.y,
     })),
-    pois: system.pois.map((p) => ({ id: p.id, map: p.map, x: p.x, y: p.y })),
+    pois: system.pois.map((p) => ({
+      id: p.id,
+      map: p.map,
+      x: p.x,
+      y: p.y,
+      entrance: p.entrance_direction ?? null,
+    })),
     connectors: system.connectors.map((c) => ({
       id: c.id,
       type: c.type,
@@ -178,6 +184,19 @@ export function issues() {
       ).replace("%(name)s", nameOf(system.maps, mapId)),
       target: null,
       map: mapId,
+    });
+  }
+
+  for (const poiId of analysis.entrance_fallbacks) {
+    const poi = system.pois.find((p) => String(p.id) === poiId);
+    if (!poi) continue;
+    list.push({
+      severity: "warning",
+      message: gettext(
+        "The entrance of %(name)s doesn't face a walkway, so routes go to the nearest one.",
+      ).replace("%(name)s", poi.name),
+      target: { kind: "poi", id: poi.id },
+      map: poi.map,
     });
   }
 

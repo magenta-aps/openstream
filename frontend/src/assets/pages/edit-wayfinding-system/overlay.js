@@ -146,6 +146,7 @@ export function renderOverlay(canvas) {
     color,
     label,
     rotation,
+    entrance,
   }) => {
     const [left, top] = toScreen(x, y);
     const item = { kind, id, map: map.id };
@@ -159,19 +160,23 @@ export function renderOverlay(canvas) {
     pin.dataset.kind = kind;
     pin.dataset.id = id;
     pin.dataset.map = map.id;
-    if (rotation !== undefined) {
-      const cone = document.createElement("div");
-      cone.className = "wf-cone";
-      cone.style.transform = `rotate(${rotation}deg)`;
+    // A screen's view cone or a place's entrance arrow, with a handle to
+    // turn it.
+    const direction = (className, degrees) => {
+      const pointer = document.createElement("div");
+      pointer.className = className;
+      pointer.style.transform = `rotate(${degrees}deg)`;
       const handle = document.createElement("div");
       handle.className = "wf-rotate-handle";
       handle.dataset.kind = kind;
       handle.dataset.id = id;
       handle.dataset.map = map.id;
       handle.dataset.handle = "rotate";
-      cone.appendChild(handle);
-      pin.appendChild(cone);
-    }
+      pointer.appendChild(handle);
+      pin.appendChild(pointer);
+    };
+    if (rotation !== undefined) direction("wf-cone", rotation);
+    if (entrance !== undefined) direction("wf-entrance", entrance);
     const body = document.createElement("div");
     body.className = "wf-pin-body";
     if (color) body.style.background = color;
@@ -219,6 +224,7 @@ export function renderOverlay(canvas) {
         icon: placeIcon(poi, category),
         color: category?.color,
         label: state.layers.labels ? poi.name : "",
+        entrance: poi.entrance_direction ?? undefined,
       });
     }
   }

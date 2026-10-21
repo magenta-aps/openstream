@@ -9,6 +9,7 @@ import { PLACE_ICONS } from "../../utils/wayfinding/icons.js";
 import { documentUrl, loadDisplays } from "./api.js";
 import { clamp01 } from "./canvas.js";
 import { iconLabel } from "./iconLabels.js";
+import { pinKey } from "../../utils/wayfinding/routing.js";
 import { registerProperties } from "./panel.js";
 import {
   currentMap,
@@ -19,10 +20,17 @@ import {
   state,
   temporaryId,
 } from "./state.js";
-import { angleTo, deleteSelection, registerTool } from "./tools.js";
+import {
+  deleteSelection,
+  isTurnHandle,
+  registerTool,
+  turnTo,
+} from "./tools.js";
 import { registerModule } from "./toolRegistry.js";
+import { derived } from "./validation.js";
 import {
   button,
+  checkbox,
   element,
   field,
   heading,
@@ -60,8 +68,7 @@ const screenTool = {
   pointerDown({ point, target }) {
     if (target?.kind === "screen") {
       select(target);
-      if (target.handle === "rotate")
-        rotating = { id: target.id, sequence: Date.now() };
+      if (isTurnHandle(target)) rotating = { target, sequence: Date.now() };
       return;
     }
     const id = temporaryId("screen");
@@ -80,29 +87,18 @@ const screenTool = {
     });
     select({ kind: "screen", id });
   },
-  pointerMove({ event, canvas }) {
-    if (!rotating) return;
-    const screen = byId(state.system.screens, rotating.id);
-    const rotation = angleTo(
-      canvas,
-      [screen.x, screen.y],
-      event,
-      event.shiftKey,
-    );
-    edit(
-      (system) => {
-        byId(system.screens, rotating.id).rotation = rotation;
-      },
-      { merge: `rotate-${rotating.sequence}` },
-    );
-  },
-  pointerUp() {
-    rotating = null;
-  },
-  cancel() {
-    rotating = null;
-  },
+  pointerMove: turnWhileRotating,
+  pointerUp: stopRotating,
+  cancel: stopRotating,
 };
+
+function turnWhileRotating({ event, canvas }) {
+  if (rotating) turnTo(canvas, rotating.target, event, rotating.sequence);
+}
+
+function stopRotating() {
+  rotating = null;
+}
 
 /** The category new places get: the last one used, else the first. */
 function defaultCategory() {
@@ -122,6 +118,7 @@ const poiTool = {
   pointerDown({ point, target }) {
     if (target?.kind === "poi") {
       select(target);
+      if (isTurnHandle(target)) rotating = { target, sequence: Date.now() };
       return;
     }
     const category = defaultCategory();
@@ -141,6 +138,7 @@ const poiTool = {
         ),
         x: clamp01(point[0]),
         y: clamp01(point[1]),
+        entrance_direction: null,
         category,
         icon: "",
         logo: null,
@@ -155,6 +153,9 @@ const poiTool = {
     });
     select({ kind: "poi", id });
   },
+  pointerMove: turnWhileRotating,
+  pointerUp: stopRotating,
+  cancel: stopRotating,
 };
 
 // ---------------------------------------------------------------------------
@@ -191,6 +192,80 @@ function positionFields(container, list, item) {
   container.appendChild(row);
 }
 
+/** A slider and a number box for a direction in degrees (0-359). */
+function angleControl(value, onChange) {
+  const row = element("div", "d-flex gap-2 align-items-center");
+  const range = element("input", "form-range flex-grow-1");
+  range.type = "range";
+  range.min = 0;
+  range.max = 359;
+  range.value = value;
+  const number = numberInput(
+    value,
+    (typed) => {
+      const degrees = ((Math.round(typed) % 360) + 360) % 360;
+      range.value = degrees;
+      onChange(degrees);
+    },
+    { min: 0, max: 359 },
+  );
+  number.style.width = "5rem";
+  range.addEventListener("input", () => {
+    number.value = range.value;
+    onChange(Number(range.value));
+  });
+  row.append(range, number);
+  row.setValue = (degrees) => {
+    range.value = degrees;
+    number.value = degrees;
+  };
+  return row;
+}
+
+/** The direction from a place to where it joins the walkways now. */
+function currentJoinDirection(poi) {
+  const attachment = derived().attachments.get(pinKey("poi", poi.id));
+  const map = byId(state.system.maps, poi.map);
+  if (!attachment || !map) return 0;
+  const dx = (attachment.x - poi.x) * (map.image_width || 1);
+  const dy = (attachment.y - poi.y) * (map.image_height || 1);
+  if (Math.hypot(dx, dy) < 1e-9) return 0;
+  const degrees = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+  return (degrees + 360) % 360;
+}
+
+function entranceFields(container, poi) {
+  const facing =
+    poi.entrance_direction !== null && poi.entrance_direction !== undefined;
+  const angle = angleControl(poi.entrance_direction ?? 0, (degrees) =>
+    editField("pois", poi.id, "entrance_direction", degrees),
+  );
+  angle.hidden = !facing;
+  const toggle = checkbox(
+    gettext("The entrance faces a direction"),
+    facing,
+    (checked) => {
+      // Start from where the place joins now, so nothing moves until the
+      // arrow is turned.
+      const degrees = checked ? currentJoinDirection(poi) : null;
+      editField("pois", poi.id, "entrance_direction", degrees);
+      angle.setValue(degrees ?? 0);
+      angle.hidden = !checked;
+    },
+  );
+  const wrapper = element("div");
+  wrapper.append(toggle, angle);
+  container.appendChild(
+    field(
+      gettext("Entrance"),
+      wrapper,
+      gettext(
+        "Routes go to the nearest walkway. If the entrance faces a wider hall further away, turn on this option and drag the pink handle towards the entrance.",
+      ),
+    ),
+  );
+}
+
 function deleteButton(label) {
   const wrapper = element("div", "mt-3");
   wrapper.appendChild(
@@ -211,31 +286,12 @@ function renderScreen(container, [selected]) {
     ),
   );
 
-  const rotation = element("div", "d-flex gap-2 align-items-center");
-  const range = element("input", "form-range flex-grow-1");
-  range.type = "range";
-  range.min = 0;
-  range.max = 359;
-  range.value = screen.rotation;
-  const number = numberInput(
-    screen.rotation,
-    (value) => {
-      const degrees = ((Math.round(value) % 360) + 360) % 360;
-      range.value = degrees;
-      editField("screens", screen.id, "rotation", degrees);
-    },
-    { min: 0, max: 359 },
-  );
-  number.style.width = "5rem";
-  range.addEventListener("input", () => {
-    number.value = range.value;
-    editField("screens", screen.id, "rotation", Number(range.value));
-  });
-  rotation.append(range, number);
   container.appendChild(
     field(
       gettext("Direction the viewer faces (degrees)"),
-      rotation,
+      angleControl(screen.rotation, (degrees) =>
+        editField("screens", screen.id, "rotation", degrees),
+      ),
       gettext(
         "Drag the pink handle on the map, or type the angle. Shift snaps to 15°.",
       ),
@@ -394,6 +450,7 @@ function renderPoi(container, [selected]) {
     ),
   );
   for (const section of poiSections) section(container, poi);
+  entranceFields(container, poi);
   positionFields(container, "pois", poi);
   container.appendChild(deleteButton(gettext("Delete place")));
 }

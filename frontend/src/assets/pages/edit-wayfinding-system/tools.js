@@ -259,7 +259,7 @@ function setPosition(system, item, x, y) {
 }
 
 /** Rotation in degrees (clockwise from up) from a pin to the pointer. */
-export function angleTo(canvas, from, event, snap) {
+function angleTo(canvas, from, event, snap) {
   const rect = canvas.viewport.getBoundingClientRect();
   const [sx, sy] = canvas.toScreen(from[0], from[1]);
   const dx = event.clientX - rect.left - sx;
@@ -269,9 +269,35 @@ export function angleTo(canvas, from, event, snap) {
   return Math.round((angle + 360) % 360);
 }
 
+// The direction a turnable pin points: a screen's view, a place's entrance.
+const TURNABLE = {
+  screen: ["screens", "rotation"],
+  poi: ["pois", "entrance_direction"],
+};
+
+/** True for the rotate handle of a pin that can be turned. */
+export const isTurnHandle = (target) =>
+  target?.handle === "rotate" && Boolean(TURNABLE[target.kind]);
+
+/** Point the pin `target` at the pointer; one undo step per `sequence`. */
+export function turnTo(canvas, target, event, sequence) {
+  const [list, field] = TURNABLE[target.kind];
+  const sameId = (o) => String(o.id) === String(target.id);
+  const pin = state.system[list].find(sameId);
+  if (!pin) return;
+  const degrees = angleTo(canvas, [pin.x, pin.y], event, event.shiftKey);
+  edit(
+    (system) => {
+      const draft = system[list].find(sameId);
+      if (draft) draft[field] = degrees;
+    },
+    { merge: `rotate-${sequence}` },
+  );
+}
+
 const selectTool = {
   pointerDown({ event, point, target, canvas }) {
-    if (target?.handle === "rotate" && target.kind === "screen") {
+    if (isTurnHandle(target)) {
       dragSequence += 1;
       drag = { type: "rotate", target, sequence: dragSequence };
       select(target);
@@ -314,23 +340,7 @@ const selectTool = {
       return;
     }
     if (drag.type === "rotate") {
-      const screen = findSelected(drag.target);
-      if (!screen) return;
-      const rotation = angleTo(
-        canvas,
-        [screen.x, screen.y],
-        event,
-        event.shiftKey,
-      );
-      edit(
-        (system) => {
-          const target = system.screens.find(
-            (s) => String(s.id) === String(drag.target.id),
-          );
-          if (target) target.rotation = rotation;
-        },
-        { merge: `rotate-${drag.sequence}` },
-      );
+      turnTo(canvas, drag.target, event, drag.sequence);
       return;
     }
     if (drag.type === "move") {
