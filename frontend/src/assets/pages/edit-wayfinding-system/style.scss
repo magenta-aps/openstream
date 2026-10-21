@@ -771,3 +771,68 @@
   opacity: 0.5;
   mix-blend-mode: multiply;
 }
+
+.wf-week {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.wf-week-row {
+  display: grid;
+  grid-template-columns: 7rem 6rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid $lighter-gray;
+}
+
+.wf-week-day {
+  font-weight: 600;
+  padding-top: 0.2rem;
+}
+
+.wf-week-intervals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.wf-interval {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  input[type="time"] {
+    width: 7rem;
+  }
+}
+
+.wf-place-picker {
+  max-height: 40vh;
+  overflow-y: auto;
+  border: 1px solid $light-gray;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.wf-place-group {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-top: 0.5rem;
+}
+
+.wf-place-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) 1fr 1.5fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding-left: 0.5rem;
+}
+
+.wf-poi-hours {
+  margin: 0.75rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid $lighter-gray;
+}

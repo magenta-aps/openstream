@@ -7,3 +7,4 @@ import "./objects.js";
 import "./preview.js";
 import "./connectors.js";
 import "./mapScale.js";
+import "./openingHours.js";

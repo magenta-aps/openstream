@@ -9874,5 +9874,311 @@
     "sv": "Bara uppåt",
     "de": "Nur aufwärts",
     "no": "Bare opp"
+  },
+  "Add exception": {
+    "da": "Tilføj undtagelse",
+    "sv": "Lägg till undantag",
+    "de": "Ausnahme hinzufügen",
+    "no": "Legg til unntak"
+  },
+  "Add exception…": {
+    "da": "Tilføj undtagelse…",
+    "sv": "Lägg till undantag…",
+    "de": "Ausnahme hinzufügen…",
+    "no": "Legg til unntak…"
+  },
+  "Add interval": {
+    "da": "Tilføj tidsrum",
+    "sv": "Lägg till tidsintervall",
+    "de": "Zeitraum hinzufügen",
+    "no": "Legg til tidsrom"
+  },
+  "All floors": {
+    "da": "Alle etager",
+    "sv": "Alla våningar",
+    "de": "Alle Etagen",
+    "no": "Alle etasjer"
+  },
+  "Always open": {
+    "da": "Altid åbent",
+    "sv": "Alltid öppet",
+    "de": "Immer geöffnet",
+    "no": "Alltid åpent"
+  },
+  "An interval can't start and end at the same time.": {
+    "da": "Et tidsrum kan ikke starte og slutte på samme tid.",
+    "sv": "Ett tidsintervall kan inte börja och sluta samtidigt.",
+    "de": "Ein Zeitraum kann nicht zur selben Zeit beginnen und enden.",
+    "no": "Et tidsrom kan ikke starte og slutte samtidig."
+  },
+  "Applies to": {
+    "da": "Gælder for",
+    "sv": "Gäller för",
+    "de": "Gilt für",
+    "no": "Gjelder for"
+  },
+  "Building + %(count)s places": {
+    "da": "Bygning + %(count)s steder",
+    "sv": "Byggnad + %(count)s platser",
+    "de": "Gebäude + %(count)s Orte",
+    "no": "Bygning + %(count)s steder"
+  },
+  "Building hours": {
+    "da": "Bygningens åbningstider",
+    "sv": "Byggnadens öppettider",
+    "de": "Öffnungszeiten des Gebäudes",
+    "no": "Bygningens åpningstider"
+  },
+  "Building hours (included above)": {
+    "da": "Bygningens åbningstider (med ovenfor)",
+    "sv": "Byggnadens öppettider (ingår ovan)",
+    "de": "Öffnungszeiten des Gebäudes (oben enthalten)",
+    "no": "Bygningens åpningstider (inkludert ovenfor)"
+  },
+  "Closed": {
+    "da": "Lukket",
+    "sv": "Stängt",
+    "de": "Geschlossen",
+    "no": "Stengt"
+  },
+  "Copy Monday to all weekdays": {
+    "da": "Kopiér mandag til alle hverdage",
+    "sv": "Kopiera måndag till alla vardagar",
+    "de": "Montag auf alle Wochentage kopieren",
+    "no": "Kopier mandag til alle hverdager"
+  },
+  "Dates": {
+    "da": "Datoer",
+    "sv": "Datum",
+    "de": "Daten",
+    "no": "Datoer"
+  },
+  "Delete this exception?": {
+    "da": "Slet denne undtagelse?",
+    "sv": "Ta bort det här undantaget?",
+    "de": "Diese Ausnahme löschen?",
+    "no": "Slette dette unntaket?"
+  },
+  "Duplicate for next year": {
+    "da": "Duplikér til næste år",
+    "sv": "Duplicera till nästa år",
+    "de": "Für nächstes Jahr duplizieren",
+    "no": "Dupliser til neste år"
+  },
+  "E.g. Christmas Day": {
+    "da": "F.eks. Juledag",
+    "sv": "T.ex. Juldagen",
+    "de": "Z. B. 1. Weihnachtstag",
+    "no": "F.eks. Første juledag"
+  },
+  "E.g. The kitchen closes 30 minutes earlier": {
+    "da": "F.eks. Køkkenet lukker 30 minutter før",
+    "sv": "T.ex. Köket stänger 30 minuter tidigare",
+    "de": "Z. B. Die Küche schließt 30 Minuten früher",
+    "no": "F.eks. Kjøkkenet stenger 30 minutter tidligere"
+  },
+  "Edit exception": {
+    "da": "Redigér undtagelse",
+    "sv": "Redigera undantag",
+    "de": "Ausnahme bearbeiten",
+    "no": "Rediger unntak"
+  },
+  "Edit opening hours": {
+    "da": "Redigér åbningstider",
+    "sv": "Redigera öppettider",
+    "de": "Öffnungszeiten bearbeiten",
+    "no": "Rediger åpningstider"
+  },
+  "Everything that follows the building hours (%(count)s places)": {
+    "da": "Alt, der følger bygningens åbningstider (%(count)s steder)",
+    "sv": "Allt som följer byggnadens öppettider (%(count)s platser)",
+    "de": "Alles, was den Öffnungszeiten des Gebäudes folgt (%(count)s Orte)",
+    "no": "Alt som følger bygningens åpningstider (%(count)s steder)"
+  },
+  "Exceptions": {
+    "da": "Undtagelser",
+    "sv": "Undantag",
+    "de": "Ausnahmen",
+    "no": "Unntak"
+  },
+  "Fill in both times.": {
+    "da": "Udfyld begge tidspunkter.",
+    "sv": "Fyll i båda tiderna.",
+    "de": "Füllen Sie beide Zeiten aus.",
+    "no": "Fyll ut begge tidspunktene."
+  },
+  "Hours": {
+    "da": "Tider",
+    "sv": "Tider",
+    "de": "Zeiten",
+    "no": "Tider"
+  },
+  "Label": {
+    "da": "Betegnelse",
+    "sv": "Etikett",
+    "de": "Bezeichnung",
+    "no": "Betegnelse"
+  },
+  "Label (%(language)s)": {
+    "da": "Betegnelse (%(language)s)",
+    "sv": "Etikett (%(language)s)",
+    "de": "Bezeichnung (%(language)s)",
+    "no": "Betegnelse (%(language)s)"
+  },
+  "New exception": {
+    "da": "Ny undtagelse",
+    "sv": "Nytt undantag",
+    "de": "Neue Ausnahme",
+    "no": "Nytt unntak"
+  },
+  "No exceptions.": {
+    "da": "Ingen undtagelser.",
+    "sv": "Inga undantag.",
+    "de": "Keine Ausnahmen.",
+    "no": "Ingen unntak."
+  },
+  "No hours": {
+    "da": "Ingen åbningstider",
+    "sv": "Inga öppettider",
+    "de": "Keine Öffnungszeiten",
+    "no": "Ingen åpningstider"
+  },
+  "No places match.": {
+    "da": "Ingen steder passer.",
+    "sv": "Inga platser matchar.",
+    "de": "Keine passenden Orte.",
+    "no": "Ingen steder passer."
+  },
+  "Note": {
+    "da": "Bemærkning",
+    "sv": "Anmärkning",
+    "de": "Hinweis",
+    "no": "Merknad"
+  },
+  "Opening hour exceptions": {
+    "da": "Undtagelser fra åbningstider",
+    "sv": "Undantag från öppettider",
+    "de": "Ausnahmen von den Öffnungszeiten",
+    "no": "Unntak fra åpningstider"
+  },
+  "Opening hours": {
+    "da": "Åbningstider",
+    "sv": "Öppettider",
+    "de": "Öffnungszeiten",
+    "no": "Åpningstider"
+  },
+  "Opening hours are in this timezone, wherever the display's clock is set.": {
+    "da": "Åbningstiderne gælder i denne tidszone, uanset hvordan skærmens ur er indstillet.",
+    "sv": "Öppettiderna gäller i den här tidszonen, oavsett hur skärmens klocka är inställd.",
+    "de": "Die Öffnungszeiten gelten in dieser Zeitzone, unabhängig von der Uhr des Bildschirms.",
+    "no": "Åpningstidene gjelder i denne tidssonen, uansett hvordan skjermens klokke er stilt."
+  },
+  "Own hours": {
+    "da": "Egne åbningstider",
+    "sv": "Egna öppettider",
+    "de": "Eigene Öffnungszeiten",
+    "no": "Egne åpningstider"
+  },
+  "Past": {
+    "da": "Tidligere",
+    "sv": "Tidigare",
+    "de": "Vergangen",
+    "no": "Tidligere"
+  },
+  "Places that haven't been saved yet aren't listed. Save the system first.": {
+    "da": "Steder, der ikke er gemt endnu, vises ikke. Gem systemet først.",
+    "sv": "Platser som inte har sparats än visas inte. Spara systemet först.",
+    "de": "Noch nicht gespeicherte Orte werden nicht angezeigt. Speichern Sie zuerst das System.",
+    "no": "Steder som ikke er lagret ennå, vises ikke. Lagre systemet først."
+  },
+  "Remove this place": {
+    "da": "Fjern dette sted",
+    "sv": "Ta bort den här platsen",
+    "de": "Diesen Ort entfernen",
+    "no": "Fjern dette stedet"
+  },
+  "Same as building": {
+    "da": "Som bygningen",
+    "sv": "Som byggnaden",
+    "de": "Wie das Gebäude",
+    "no": "Som bygningen"
+  },
+  "Save exception": {
+    "da": "Gem undtagelse",
+    "sv": "Spara undantag",
+    "de": "Ausnahme speichern",
+    "no": "Lagre unntak"
+  },
+  "Select all shown": {
+    "da": "Vælg alle viste",
+    "sv": "Markera alla visade",
+    "de": "Alle angezeigten auswählen",
+    "no": "Velg alle viste"
+  },
+  "Set opening hours…": {
+    "da": "Angiv åbningstider…",
+    "sv": "Ange öppettider…",
+    "de": "Öffnungszeiten festlegen…",
+    "no": "Angi åpningstider…"
+  },
+  "Special hours": {
+    "da": "Særlige åbningstider",
+    "sv": "Särskilda öppettider",
+    "de": "Sonderöffnungszeiten",
+    "no": "Spesielle åpningstider"
+  },
+  "The default opening hours of every place that follows the building hours. Closing days and special hours are entered as exceptions.": {
+    "da": "Standardåbningstiderne for alle steder, der følger bygningens åbningstider. Lukkedage og særlige åbningstider indtastes som undtagelser.",
+    "sv": "Standardöppettiderna för alla platser som följer byggnadens öppettider. Stängda dagar och särskilda öppettider anges som undantag.",
+    "de": "Die Standardöffnungszeiten aller Orte, die den Öffnungszeiten des Gebäudes folgen. Schließtage und Sonderöffnungszeiten werden als Ausnahmen eingetragen.",
+    "no": "Standard åpningstider for alle steder som følger bygningens åpningstider. Stengte dager og spesielle åpningstider legges inn som unntak."
+  },
+  "The exception couldn't be deleted.": {
+    "da": "Undtagelsen kunne ikke slettes.",
+    "sv": "Undantaget kunde inte tas bort.",
+    "de": "Die Ausnahme konnte nicht gelöscht werden.",
+    "no": "Unntaket kunne ikke slettes."
+  },
+  "The exception couldn't be saved.": {
+    "da": "Undtagelsen kunne ikke gemmes.",
+    "sv": "Undantaget kunde inte sparas.",
+    "de": "Die Ausnahme konnte nicht gespeichert werden.",
+    "no": "Unntaket kunne ikke lagres."
+  },
+  "The intervals overlap.": {
+    "da": "Tidsrummene overlapper.",
+    "sv": "Tidsintervallen överlappar.",
+    "de": "Die Zeiträume überschneiden sich.",
+    "no": "Tidsrommene overlapper."
+  },
+  "Upcoming": {
+    "da": "Kommende",
+    "sv": "Kommande",
+    "de": "Bevorstehend",
+    "no": "Kommende"
+  },
+  "also in “%(label)s”": {
+    "da": "også i “%(label)s”",
+    "sv": "även i ”%(label)s”",
+    "de": "auch in „%(label)s“",
+    "no": "også i «%(label)s»"
+  },
+  "select all": {
+    "da": "vælg alle",
+    "sv": "markera alla",
+    "de": "alle auswählen",
+    "no": "velg alle"
+  },
+  "until the next morning": {
+    "da": "til næste morgen",
+    "sv": "till nästa morgon",
+    "de": "bis zum nächsten Morgen",
+    "no": "til neste morgen"
+  },
+  "via building hours": {
+    "da": "via bygningens åbningstider",
+    "sv": "via byggnadens öppettider",
+    "de": "über die Öffnungszeiten des Gebäudes",
+    "no": "via bygningens åpningstider"
   }
 }
