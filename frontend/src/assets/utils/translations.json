@@ -8879,12 +8879,6 @@
     "de": "Ebene %(level)s",
     "no": "Nivå %(level)s"
   },
-  "Map": {
-    "da": "Kort",
-    "sv": "Karta",
-    "de": "Karte",
-    "no": "Kart"
-  },
   "Map opacity": {
     "da": "Kortets synlighed",
     "sv": "Kartans opacitet",
