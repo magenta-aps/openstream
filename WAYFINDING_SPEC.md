@@ -873,9 +873,12 @@ no non-interactive mode.
   the map until someone touches the screen. The first touch removes it and
   also acts on what it touched, so tapping a place straight away shows its
   route.
-- Tapping a POI on the map shows its route (§7.4), with its opening status
-  and opening hours. When there is no route from this screen, the place card
-  is shown instead.
+- Tapping a POI on the map or in a list (search results, categories, A–Z)
+  shows its route straight away (§7.4), with its opening status and opening
+  hours, also when the POI is on another floor. A list row for same-named
+  POIs routes to the nearest one and lists the others under "Other
+  locations". When there is no route from this screen, the place card is
+  shown instead.
 - Viewers can pan and zoom the map with the usual gestures (drag, pinch).
   The map stays rotated to the POV (§7.2); free rotation by gesture is
   disabled.

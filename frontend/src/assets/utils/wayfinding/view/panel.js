@@ -158,7 +158,7 @@ function placeRow(view, group) {
   return tapButton(
     "wfv-row",
     [placeVisual(view, poi), text, icon("chevron_right")],
-    () => view.openPlace(pois.map((p) => p.id)),
+    () => view.goTo(pois.map((p) => p.id)),
   );
 }
 
@@ -630,27 +630,25 @@ function renderRoute(view, body) {
     card.appendChild(stepper);
   }
 
-  if (view.state.nearestOf) {
-    const others = view.model
-      .poisIn(view.state.nearestOf)
-      .filter((p) => p.id !== poi.id && view.model.options(p).length)
-      .sort(
-        (a, b) =>
-          view.model.cost(a, view.accessible) -
-          view.model.cost(b, view.accessible),
-      );
-    if (others.length) {
+  const candidates = view.state.nearestOf
+    ? view.model.poisIn(view.state.nearestOf)
+    : view.state.alternatives.map((id) => view.model.poi(id)).filter(Boolean);
+  const others = candidates
+    .filter((p) => p.id !== poi.id && view.model.options(p).length)
+    .sort(
+      (a, b) =>
+        view.model.cost(a, view.accessible) -
+        view.model.cost(b, view.accessible),
+    );
+  if (others.length) {
+    card.appendChild(el("h3", "wfv-other-title", wgettext("Other locations")));
+    for (const other of others) {
       card.appendChild(
-        el("h3", "wfv-other-title", wgettext("Other locations")),
+        placeRow(view, {
+          name: `${localized(other, "name", view.lang)}${view.model.maps.length > 1 ? ` · ${view.model.map(other.map)?.name}` : ""}`,
+          pois: [other],
+        }),
       );
-      for (const other of others) {
-        card.appendChild(
-          placeRow(view, {
-            name: `${localized(other, "name", view.lang)}${view.model.maps.length > 1 ? ` · ${view.model.map(other.map)?.name}` : ""}`,
-            pois: [other],
-          }),
-        );
-      }
     }
   }
   body.appendChild(card);

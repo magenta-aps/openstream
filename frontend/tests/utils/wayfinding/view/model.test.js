@@ -211,4 +211,26 @@ describe("tapping a place on the map", async () => {
     expect(view.state.screen).toBe("place");
     view.destroy();
   });
+
+  it("goes from a list straight to the route, also on another floor", async () => {
+    // Screen 1 is on map 1; place 20 is on map 3.
+    const { view } = mount(1);
+    view.goTo([20]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(view.state.screen).toBe("route");
+    expect(view.state.routePoi).toBe(20);
+    view.destroy();
+  });
+
+  it("routes to the nearest of same-named places and lists the others", async () => {
+    const { view, container } = mount(1);
+    view.goTo([20, 23]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(view.state.screen).toBe("route");
+    // Place 23 is on the screen's own map, so it's the nearest.
+    expect(view.state.routePoi).toBe(23);
+    expect(container.textContent).toContain("Other locations");
+    expect(container.textContent).toContain("Place 20");
+    view.destroy();
+  });
 });

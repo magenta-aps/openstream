@@ -37,6 +37,8 @@ const initialState = () => ({
   poiIds: [],
   routePoi: null,
   nearestOf: null,
+  // Other places the route card lists (same-named places in other spots).
+  alternatives: [],
   optionIndex: 0,
   legIndex: 0,
   mapId: null,
@@ -261,7 +263,24 @@ export class WayfindingView {
     this.mapView.centerOn(poi.x, poi.y);
   }
 
-  showRoute(poi, { nearestOf = null } = {}) {
+  /**
+   * Go to one of `poiIds` (a list row: same-named places): the route to the
+   * nearest, listing the others, or the place card when none has a route.
+   */
+  goTo(poiIds) {
+    const pois = poiIds.map((id) => this.model.poi(id)).filter(Boolean);
+    const reachable = pois.filter((p) => this.model.options(p).length);
+    const poi = this.model.nearest(reachable, this.accessible, this.now());
+    if (!poi) {
+      this.openPlace(poiIds);
+      return;
+    }
+    this.showRoute(poi, {
+      alternatives: reachable.filter((p) => p !== poi).map((p) => p.id),
+    });
+  }
+
+  showRoute(poi, { nearestOf = null, alternatives = [] } = {}) {
     const options = this.model.options(poi);
     if (!options.length) {
       this.openPlace([poi.id]);
@@ -271,6 +290,7 @@ export class WayfindingView {
       screen: "route",
       routePoi: poi.id,
       nearestOf,
+      alternatives,
       keyboard: false,
       optionIndex: this.model.preferredOption(poi, this.accessible),
     });
