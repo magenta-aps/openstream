@@ -146,8 +146,8 @@ means placing a pin.
 
 ### 5.2 Walkway tool
 
-- **Click** to add vertices, **double-click** or **Enter** to finish the
-  polyline, **Esc** to cancel the current polyline.
+- **Click** to add vertices, **double-click**, **Enter** or **Esc** to finish
+  the polyline. What's drawn stays; each segment is its own undo step.
 - **Snapping:** a new vertex within a snap radius (fixed, 12 screen pixels) of
   an existing node snaps onto it. A vertex near an existing edge snaps onto the
   edge and splits it into two edges with a new node in between.

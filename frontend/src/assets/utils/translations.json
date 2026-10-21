@@ -9107,12 +9107,6 @@
     "de": "Gehweg",
     "no": "Gangvei"
   },
-  "Click to add points. Double-click or Enter to finish, Esc to cancel. Hold Shift for straight lines.": {
-    "da": "Klik for at tilføje punkter. Dobbeltklik eller tryk Enter for at afslutte, Esc for at annullere. Hold Shift nede for lige linjer.",
-    "sv": "Klicka för att lägga till punkter. Dubbelklicka eller tryck Enter för att avsluta, Esc för att avbryta. Håll ned Skift för raka linjer.",
-    "de": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Beenden, Esc zum Abbrechen. Umschalttaste für gerade Linien gedrückt halten.",
-    "no": "Klikk for å legge til punkter. Dobbeltklikk eller trykk Enter for å avslutte, Esc for å avbryte. Hold inne Shift for rette linjer."
-  },
   "%(count)s places": {
     "da": "%(count)s steder",
     "sv": "%(count)s platser",
@@ -10702,5 +10696,11 @@
     "sv": "Vägvisningssystem",
     "de": "Wegeleitsystem",
     "no": "Veivisningssystem"
+  },
+  "Click to add points. Double-click, Enter or Esc to finish. Hold Shift for straight lines.": {
+    "da": "Klik for at tilføje punkter. Dobbeltklik, tryk Enter eller Esc for at afslutte. Hold Shift nede for lige linjer.",
+    "sv": "Klicka för att lägga till punkter. Dubbelklicka, tryck Enter eller Esc för att avsluta. Håll ned Skift för raka linjer.",
+    "de": "Klicken, um Punkte hinzuzufügen. Doppelklick, Enter oder Esc zum Beenden. Umschalttaste für gerade Linien gedrückt halten.",
+    "no": "Klikk for å legge til punkter. Dobbeltklikk, trykk Enter eller Esc for å avslutte. Hold inne Shift for rette linjer."
   }
 }

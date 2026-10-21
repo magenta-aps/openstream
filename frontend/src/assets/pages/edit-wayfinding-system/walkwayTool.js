@@ -1,11 +1,11 @@
 /**
  * The walkway tool (WAYFINDING_SPEC.md §5.2): click to add points, double-click
- * or Enter to finish, Esc to cancel, Shift for 0°/45°/90° lines. Points snap
+ * Enter or Esc to finish, Shift for 0°/45°/90° lines. Points snap
  * onto nearby nodes and edges, and crossings are joined automatically.
  */
 import { gettext } from "../../utils/locales.js";
 import { addOverlayExtra } from "./overlay.js";
-import { currentMap, edit, notify, state, undo, walkwayId } from "./state.js";
+import { currentMap, edit, notify, state, walkwayId } from "./state.js";
 import { registerTool } from "./tools.js";
 import { registerModule } from "./toolRegistry.js";
 import {
@@ -20,7 +20,6 @@ const SNAP_PIXELS = 12;
 const FRESH_MILLISECONDS = 1500;
 
 let lastNodeId = null;
-let editsInPolyline = 0;
 let preview = null;
 let canvasRef = null;
 
@@ -66,20 +65,14 @@ function markFresh(ids) {
 
 function finish() {
   lastNodeId = null;
-  editsInPolyline = 0;
   preview = null;
   notify("walkway");
-}
-
-function cancel() {
-  for (let i = 0; i < editsInPolyline; i += 1) undo();
-  finish();
 }
 
 const walkwayTool = {
   hint: () =>
     gettext(
-      "Click to add points. Double-click or Enter to finish, Esc to cancel. Hold Shift for straight lines.",
+      "Click to add points. Double-click, Enter or Esc to finish. Hold Shift for straight lines.",
     ),
 
   pointerDown({ event, point }) {
@@ -101,7 +94,6 @@ const walkwayTool = {
         created = result.created;
       }
     });
-    editsInPolyline += 1;
     if (target.type === "edge") created.push(nodeId);
     if (created.length) markFresh(created);
     lastNodeId = nodeId;
@@ -118,12 +110,9 @@ const walkwayTool = {
   },
 
   keyDown(event) {
-    if (event.key === "Enter") {
+    // Esc keeps what's drawn, like Enter: each segment can be undone.
+    if (event.key === "Enter" || (event.key === "Escape" && lastNodeId)) {
       finish();
-      return true;
-    }
-    if (event.key === "Escape" && lastNodeId) {
-      cancel();
       return true;
     }
     return false;
