@@ -26,6 +26,14 @@ from app.models import (
     SlideshowPlayerAPIKey,
     OrganisationAPIAccess,
     RegisteredSlideTypes,
+    WayfindingSystem,
+    WayfindingMap,
+    WayfindingScreen,
+    WayfindingCategory,
+    WayfindingPOI,
+    WayfindingHoursException,
+    FloorConnector,
+    FloorConnectorStop,
 )
 
 ###############################################################################
@@ -184,6 +192,8 @@ class DisplayWebsiteGroupAdmin(admin.ModelAdmin):
             return f"Slideshow: {obj.default_slideshow.name}"
         if obj.default_playlist:
             return f"Playlist: {obj.default_playlist.name}"
+        if obj.default_wayfinding_system:
+            return f"Wayfinding: {obj.default_wayfinding_system.name}"
         return "None"
 
     default_content_display.short_description = "Default Content"
@@ -385,3 +395,67 @@ class RegisteredSlideTypesAdmin(admin.ModelAdmin):
         return obj.get_slide_type_id_display()
 
     get_slide_type_name.short_description = "Slide Type Name"
+
+
+###############################################################################
+# Wayfinding
+###############################################################################
+
+
+class WayfindingMapInline(admin.TabularInline):
+    model = WayfindingMap
+    extra = 0
+    fields = ("name", "image", "level", "kind", "building", "rotation")
+
+
+@admin.register(WayfindingSystem)
+class WayfindingSystemAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "branch", "default_language", "updated_at")
+    list_filter = ("branch",)
+    search_fields = ("name",)
+    inlines = [WayfindingMapInline]
+    readonly_fields = ("routes",)
+
+
+@admin.register(WayfindingMap)
+class WayfindingMapAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "system", "level", "kind", "building")
+    list_filter = ("system",)
+
+
+@admin.register(WayfindingScreen)
+class WayfindingScreenAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "map", "rotation", "display")
+    list_filter = ("map__system",)
+
+
+@admin.register(WayfindingCategory)
+class WayfindingCategoryAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "system", "is_amenity", "position")
+    list_filter = ("system",)
+
+
+@admin.register(WayfindingPOI)
+class WayfindingPOIAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "map", "category", "hours_mode")
+    list_filter = ("map__system",)
+    search_fields = ("name", "keywords")
+
+
+@admin.register(WayfindingHoursException)
+class WayfindingHoursExceptionAdmin(admin.ModelAdmin):
+    list_display = ("id", "label", "system", "date_from", "date_to")
+    list_filter = ("system",)
+    filter_horizontal = ("pois",)
+
+
+class FloorConnectorStopInline(admin.TabularInline):
+    model = FloorConnectorStop
+    extra = 0
+
+
+@admin.register(FloorConnector)
+class FloorConnectorAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "system", "type", "direction")
+    list_filter = ("system", "type")
+    inlines = [FloorConnectorStopInline]

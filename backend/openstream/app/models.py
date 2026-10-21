@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import (
+    MaxValueValidator,
     MinLengthValidator,
     MinValueValidator,
     ProhibitNullCharactersValidator,
@@ -437,6 +438,18 @@ class Slideshow(models.Model):
     # Track when this slideshow was last edited (auto-updated on save)
     updated_at = models.DateTimeField(auto_now=True)
 
+    # The wayfinding systems used by wayfinding elements in the *published*
+    # version. Derived by the backend on publish (see
+    # app.wayfinding.usage.sync_slideshow_wayfinding_systems); never written by
+    # the client. The display group UI reads it to know which systems need a
+    # point of view per display.
+    wayfinding_systems = models.ManyToManyField(
+        "WayfindingSystem",
+        blank=True,
+        related_name="slideshows",
+        through="SlideshowWayfindingSystem",
+    )
+
     # The version currently released to screens. `slideshow_data` above is the
     # live working copy (continuously autosaved by the collab sidecar); screens
     # read from this published snapshot instead, so edits only go live on
@@ -748,6 +761,15 @@ class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
         blank=True,
         related_name="default_playlist_groups",
     )
+    # Wayfinding is only supported as default content, never in schedules.
+    # PROTECT: a system can't be deleted while a group shows it.
+    default_wayfinding_system = models.ForeignKey(
+        "WayfindingSystem",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="default_wayfinding_groups",
+    )
 
     # Aspect ratio for this display group - only displays with matching aspect ratios can be added
     aspect_ratio = models.CharField(
@@ -758,12 +780,36 @@ class DisplayWebsiteGroup(AspectRatioValidatorMixin, models.Model):
 
     def clean(self):
         # Ensure exactly one is set
-        if (self.default_slideshow is None and self.default_playlist is None) or (
-            self.default_slideshow is not None and self.default_playlist is not None
+        default_contents = [
+            self.default_slideshow,
+            self.default_playlist,
+            self.default_wayfinding_system,
+        ]
+        if sum(content is not None for content in default_contents) != 1:
+            raise ValidationError(
+                "Exactly one of default_slideshow, default_playlist or "
+                "default_wayfinding_system must be set."
+            )
+
+        # Scheduled content on a wayfinding group is override only, so a group
+        # can't switch to wayfinding while combined schedules would silently
+        # change meaning.
+        if (
+            self.default_wayfinding_system is not None
+            and self.branch_id is not None
+            and self.default_wayfinding_system.branch_id != self.branch_id
         ):
             raise ValidationError(
-                "Exactly one of default_slideshow or default_playlist must be set."
+                "The wayfinding system must belong to the same branch as the group."
             )
+
+        if self.default_wayfinding_system is not None and self.pk:
+            combined = combined_scheduled_content_descriptions(self)
+            if combined:
+                raise ValidationError(
+                    "Wayfinding can't be combined with other content. Switch "
+                    "these scheduled entries to override first: " + "; ".join(combined)
+                )
 
         # Validate aspect ratio compatibility with default content
         if self.default_slideshow:
@@ -862,8 +908,37 @@ class DisplayWebsite(AspectRatioValidatorMixin, models.Model):
 ###############################################################################
 
 
+def combined_scheduled_content_descriptions(group):
+    """Human-readable list of the group's schedules that combine with default."""
+    descriptions = []
+    for scheduled in ScheduledContent.objects.filter(
+        display_website_group=group, combine_with_default=True
+    ).select_related("slideshow", "playlist"):
+        descriptions.append(str(scheduled))
+    for recurring in RecurringScheduledContent.objects.filter(
+        display_website_group=group, combine_with_default=True
+    ).select_related("slideshow", "playlist"):
+        descriptions.append(str(recurring))
+    return descriptions
+
+
 class ContentValidationMixin:
     """Mixin to validate content selection and aspect ratios."""
+
+    def clean_wayfinding_override(self):
+        """Scheduled content on a wayfinding group must replace it, not combine."""
+        group = self.display_website_group
+        if (
+            self.combine_with_default
+            and group is not None
+            and group.default_wayfinding_system_id is not None
+        ):
+            raise ValidationError(
+                {
+                    "combine_with_default": "Wayfinding can't be combined with "
+                    "other content."
+                }
+            )
 
     def clean_content_and_ratios(self):
         # 1. Validate exactly one content source
@@ -922,6 +997,7 @@ class ScheduledContent(ContentValidationMixin, models.Model):
 
         # 1. Run Shared Validation (Content Source & Aspect Ratios)
         self.clean_content_and_ratios()
+        self.clean_wayfinding_override()
 
         # 2. Run ScheduledContent Specific Validation
         if self.start_time is None or self.end_time is None:
@@ -1007,6 +1083,7 @@ class RecurringScheduledContent(ContentValidationMixin, models.Model):
 
         # 1. Run Shared Validation (Content Source & Aspect Ratios)
         self.clean_content_and_ratios()
+        self.clean_wayfinding_override()
 
         # 2. Run RecurringContent Specific Validation
         if self.start_time >= self.end_time:
@@ -1558,3 +1635,320 @@ class RegisteredSlideTypes(models.Model):
     def __str__(self):
         display_name = self.name or self.get_slide_type_id_display()
         return f"{self.organisation.name} - {display_name} (ID: {self.slide_type_id})"
+
+
+###############################################################################
+# Wayfinding
+###############################################################################
+
+# Languages the wayfinding display UI supports (UI strings + on-screen keyboard
+# layout + search normalisation). Adding one is a data task: translations and a
+# keyboard layout on the frontend, then the code here.
+WAYFINDING_LANGUAGES = ("da", "en")
+
+# Coordinates are normalized to the map image: (0, 0) top-left, (1, 1)
+# bottom-right.
+NORMALIZED_COORDINATE_VALIDATORS = [MinValueValidator(0.0), MaxValueValidator(1.0)]
+ROTATION_VALIDATORS = [MaxValueValidator(359)]
+
+
+def default_wayfinding_languages():
+    return ["da"]
+
+
+class WayfindingSystem(models.Model):
+    """A set of maps (floors, outdoor areas) sharing one routing graph."""
+
+    branch = models.ForeignKey(
+        Branch, on_delete=models.CASCADE, related_name="wayfinding_systems"
+    )
+    name = models.CharField(max_length=255)
+    # Display appearance: title, panel_side, map_dim, colors (custom color
+    # ids per role), font (css_family), idle_timeout. See
+    # app.wayfinding.settings for the defaults and validation.
+    display_settings = models.JSONField(default=dict, blank=True)
+    # A real FK (not inside display_settings) so document usage checks find it.
+    logo = models.ForeignKey(
+        Document,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    default_language = models.CharField(max_length=8, default="da")
+    languages = models.JSONField(default=default_wayfinding_languages, blank=True)
+    # IANA timezone the opening hours are expressed in.
+    timezone = models.CharField(max_length=64, default=default_content_timezone)
+    # Weekly opening hours for POIs whose hours_mode is "building":
+    # {"mon": [["10:00", "20:00"]], ..., "sun": []}. [] means closed; an
+    # interval whose end is <= its start crosses midnight.
+    building_hours = models.JSONField(default=dict, blank=True)
+    # Precomputed screen -> POI route options, rebuilt on every save. See
+    # app.wayfinding.routing.compute_routes for the format.
+    routes = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = (("branch", "name"),)
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        if self.default_language not in WAYFINDING_LANGUAGES:
+            raise ValidationError(
+                {"default_language": f"Unsupported language: {self.default_language}"}
+            )
+        languages = self.languages or []
+        unsupported = [lang for lang in languages if lang not in WAYFINDING_LANGUAGES]
+        if unsupported:
+            raise ValidationError(
+                {"languages": f"Unsupported languages: {', '.join(unsupported)}"}
+            )
+        if self.default_language not in languages:
+            raise ValidationError(
+                {"languages": "The default language must be enabled."}
+            )
+
+
+class WayfindingMap(models.Model):
+    """One uploaded image: a floor of a building, or an outdoor area."""
+
+    class Kind(models.TextChoices):
+        INDOOR = "indoor", _("Indoor")
+        OUTDOOR = "outdoor", _("Outdoor")
+
+    system = models.ForeignKey(
+        WayfindingSystem, on_delete=models.CASCADE, related_name="maps"
+    )
+    name = models.CharField(max_length=255)
+    image = models.ForeignKey(
+        Document, on_delete=models.PROTECT, related_name="wayfinding_maps"
+    )
+    # Downscaled copy of the image for the player (long edge capped), and the
+    # intrinsic size of the image. The size makes distances aspect-correct.
+    display_image = models.FileField(
+        upload_to="wayfinding/", max_length=255, null=True, blank=True
+    )
+    image_width = models.PositiveIntegerField(default=0)
+    image_height = models.PositiveIntegerField(default=0)
+    level = models.SmallIntegerField(default=0)
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.INDOOR)
+    building = models.CharField(max_length=255, blank=True)
+    # Metres per unit of image width; null = uncalibrated.
+    metres_per_width = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(0.0)]
+    )
+    # Rotation offset relative to the system's reference map (the first map
+    # added), degrees clockwise. Always 0 for the reference map.
+    rotation = models.PositiveSmallIntegerField(
+        default=0, validators=ROTATION_VALIDATORS
+    )
+    # {"nodes": [{"id": "n1", "x": 0.12, "y": 0.40}],
+    #  "edges": [{"id": "e1", "a": "n1", "b": "n2"}]}
+    walkways = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        unique_together = (("system", "name"),)
+        ordering = ["building", "level", "id"]
+
+    def __str__(self):
+        return f"{self.system.name} / {self.name}"
+
+
+class WayfindingScreen(models.Model):
+    """A pin on a map that stands for a physical screen."""
+
+    map = models.ForeignKey(
+        WayfindingMap, on_delete=models.CASCADE, related_name="screens"
+    )
+    name = models.CharField(max_length=255)
+    x = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    y = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    # The direction the viewer faces, degrees clockwise relative to the image.
+    rotation = models.PositiveSmallIntegerField(
+        default=0, validators=ROTATION_VALIDATORS
+    )
+    # The point-of-view link: the display that stands at this marker. Edited
+    # from the editor and from the display group UI. Unique per system
+    # (validated in app.wayfinding.services, since it spans maps).
+    display = models.ForeignKey(
+        DisplayWebsite,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wayfinding_screens",
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class WayfindingCategory(models.Model):
+    system = models.ForeignKey(
+        WayfindingSystem, on_delete=models.CASCADE, related_name="categories"
+    )
+    name = models.CharField(max_length=100)
+    icon = models.CharField(max_length=64, blank=True)
+    color = models.CharField(max_length=7, default="#486373")
+    # Amenities are quick buttons on the display that route to the nearest POI.
+    is_amenity = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+    # {"en": {"name": "..."}}; the default language lives in the normal fields.
+    translations = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        unique_together = (("system", "name"),)
+        ordering = ["position", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class WayfindingPOI(models.Model):
+    class HoursMode(models.TextChoices):
+        BUILDING = "building", _("Same as building")
+        OWN = "own", _("Own hours")
+        ALWAYS_OPEN = "always_open", _("Always open")
+        NONE = "none", _("No hours")
+
+    map = models.ForeignKey(
+        WayfindingMap, on_delete=models.CASCADE, related_name="pois"
+    )
+    name = models.CharField(max_length=255)
+    x = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    y = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    category = models.ForeignKey(
+        WayfindingCategory, on_delete=models.PROTECT, related_name="pois"
+    )
+    # Blank = use the category's icon.
+    icon = models.CharField(max_length=64, blank=True)
+    logo = models.ForeignKey(
+        Document,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wayfinding_poi_logos",
+    )
+    description = models.CharField(max_length=255, blank=True)
+    hours_mode = models.CharField(
+        max_length=16, choices=HoursMode.choices, default=HoursMode.BUILDING
+    )
+    # Weekly schedule, same format as WayfindingSystem.building_hours. Only
+    # used when hours_mode is "own".
+    opening_hours = models.JSONField(default=dict, blank=True)
+    opening_hours_note = models.CharField(max_length=255, blank=True)
+    keywords = models.CharField(max_length=500, blank=True)
+    # {"en": {"name", "description", "opening_hours_note", "keywords"}};
+    # missing fields fall back to the default language.
+    translations = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        unique_together = (("map", "name"),)
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class WayfindingHoursException(models.Model):
+    """Closed days or special hours, entered once and applied to many POIs."""
+
+    system = models.ForeignKey(
+        WayfindingSystem, on_delete=models.CASCADE, related_name="hours_exceptions"
+    )
+    date_from = models.DateField()
+    date_to = models.DateField()  # inclusive
+    # [] = closed; otherwise [["10:00", "14:00"], ...] on every day in range.
+    intervals = models.JSONField(default=list, blank=True)
+    label = models.CharField(max_length=100, blank=True)
+    translations = models.JSONField(default=dict, blank=True)
+    applies_to_building_hours = models.BooleanField(default=False)
+    pois = models.ManyToManyField(
+        WayfindingPOI, blank=True, related_name="hours_exceptions"
+    )
+
+    class Meta:
+        ordering = ["date_from", "id"]
+
+    def __str__(self):
+        return f"{self.label or 'Exception'} {self.date_from}–{self.date_to}"
+
+    def clean(self):
+        if self.date_to and self.date_from and self.date_to < self.date_from:
+            raise ValidationError(
+                {"date_to": "The end date must not be before the start date."}
+            )
+
+
+class FloorConnector(models.Model):
+    """A way of moving between maps: stairs, elevator, escalator, ramp, exit."""
+
+    class Type(models.TextChoices):
+        ELEVATOR = "elevator", _("Elevator")
+        STAIRS = "stairs", _("Stairs")
+        ESCALATOR = "escalator", _("Escalator")
+        RAMP = "ramp", _("Ramp")
+        EXIT = "exit", _("Exit / entrance")
+
+    class Direction(models.TextChoices):
+        BOTH = "both", _("Both ways")
+        UP_ONLY = "up_only", _("Up only")
+        DOWN_ONLY = "down_only", _("Down only")
+
+    system = models.ForeignKey(
+        WayfindingSystem, on_delete=models.CASCADE, related_name="floor_connectors"
+    )
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=16, choices=Type.choices)
+    direction = models.CharField(
+        max_length=16, choices=Direction.choices, default=Direction.BOTH
+    )
+    # Prefilled from the type's defaults (app.wayfinding.routing.CONNECTOR_DEFAULTS)
+    # and editable per connector. Costs are "equivalent walking metres".
+    base_cost = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    cost_per_level = models.FloatField(default=0, validators=[MinValueValidator(0.0)])
+    step_free = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = (("system", "name"),)
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class FloorConnectorStop(models.Model):
+    connector = models.ForeignKey(
+        FloorConnector, on_delete=models.CASCADE, related_name="stops"
+    )
+    map = models.ForeignKey(
+        WayfindingMap, on_delete=models.CASCADE, related_name="connector_stops"
+    )
+    x = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    y = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+
+    class Meta:
+        unique_together = (("connector", "map"),)
+
+    def __str__(self):
+        return f"{self.connector.name} @ {self.map.name}"
+
+
+class SlideshowWayfindingSystem(models.Model):
+    """Through model for Slideshow.wayfinding_systems.
+
+    PROTECT on the system side: a system used by a published slideshow can't
+    be deleted.
+    """
+
+    slideshow = models.ForeignKey(Slideshow, on_delete=models.CASCADE)
+    wayfinding_system = models.ForeignKey(WayfindingSystem, on_delete=models.PROTECT)
+
+    class Meta:
+        unique_together = (("slideshow", "wayfinding_system"),)
