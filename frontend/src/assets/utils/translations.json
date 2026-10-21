@@ -10324,5 +10324,239 @@
     "sv": "Besökare kan växla skärmen mellan de aktiverade språken. Platsnamn och beskrivningar kan översättas; allt som inte är översatt visas på standardspråket.",
     "de": "Besucher können die Anzeige zwischen den aktivierten Sprachen umschalten. Ortsnamen und Beschreibungen lassen sich übersetzen; nicht Übersetztes erscheint in der Standardsprache.",
     "no": "Besøkende kan bytte skjermen mellom de aktiverte språkene. Stedsnavn og beskrivelser kan oversettes; alt som ikke er oversatt, vises på standardspråket."
+  },
+  "%(count)s locations": {
+    "da": "%(count)s steder",
+    "sv": "%(count)s platser",
+    "de": "%(count)s Standorte",
+    "no": "%(count)s steder"
+  },
+  "Accessibility mode": {
+    "da": "Tilgængelighedstilstand",
+    "sv": "Tillgänglighetsläge",
+    "de": "Barrierefreier Modus",
+    "no": "Tilgjengelighetsmodus"
+  },
+  "A–Z directory": {
+    "da": "A–Å-oversigt",
+    "sv": "A–Ö-register",
+    "de": "A–Z-Verzeichnis",
+    "no": "A–Å-oversikt"
+  },
+  "Back": {
+    "da": "Tilbage",
+    "sv": "Tillbaka",
+    "de": "Zurück",
+    "no": "Tilbake"
+  },
+  "Closed today": {
+    "da": "Lukket i dag",
+    "sv": "Stängt i dag",
+    "de": "Heute geschlossen",
+    "no": "Stengt i dag"
+  },
+  "Closed today · %(label)s": {
+    "da": "Lukket i dag · %(label)s",
+    "sv": "Stängt i dag · %(label)s",
+    "de": "Heute geschlossen · %(label)s",
+    "no": "Stengt i dag · %(label)s"
+  },
+  "Closed · opens %(day)s %(time)s": {
+    "da": "Lukket · åbner %(day)s kl. %(time)s",
+    "sv": "Stängt · öppnar %(day)s kl. %(time)s",
+    "de": "Geschlossen · öffnet %(day)s um %(time)s",
+    "no": "Stengt · åpner %(day)s kl. %(time)s"
+  },
+  "Closed · opens %(time)s": {
+    "da": "Lukket · åbner kl. %(time)s",
+    "sv": "Stängt · öppnar kl. %(time)s",
+    "de": "Geschlossen · öffnet um %(time)s",
+    "no": "Stengt · åpner kl. %(time)s"
+  },
+  "Closed · opens tomorrow %(time)s": {
+    "da": "Lukket · åbner i morgen kl. %(time)s",
+    "sv": "Stängt · öppnar i morgon kl. %(time)s",
+    "de": "Geschlossen · öffnet morgen um %(time)s",
+    "no": "Stengt · åpner i morgen kl. %(time)s"
+  },
+  "Closes soon · %(time)s": {
+    "da": "Lukker snart · %(time)s",
+    "sv": "Stänger snart · %(time)s",
+    "de": "Schließt bald · %(time)s",
+    "no": "Stenger snart · %(time)s"
+  },
+  "Go in through %(connector)s": {
+    "da": "Gå ind ad %(connector)s",
+    "sv": "Gå in genom %(connector)s",
+    "de": "Gehen Sie durch %(connector)s hinein",
+    "no": "Gå inn gjennom %(connector)s"
+  },
+  "Go out through %(connector)s": {
+    "da": "Gå ud ad %(connector)s",
+    "sv": "Gå ut genom %(connector)s",
+    "de": "Gehen Sie durch %(connector)s hinaus",
+    "no": "Gå ut gjennom %(connector)s"
+  },
+  "Home": {
+    "da": "Start",
+    "sv": "Start",
+    "de": "Start",
+    "no": "Start"
+  },
+  "Landscape (1920 × 1080)": {
+    "da": "Landskab (1920 × 1080)",
+    "sv": "Liggande (1920 × 1080)",
+    "de": "Querformat (1920 × 1080)",
+    "no": "Liggende (1920 × 1080)"
+  },
+  "Nearest %(category)s": {
+    "da": "Nærmeste: %(category)s",
+    "sv": "Närmaste: %(category)s",
+    "de": "Nächstgelegen: %(category)s",
+    "no": "Nærmeste: %(category)s"
+  },
+  "Next": {
+    "da": "Næste",
+    "sv": "Nästa",
+    "de": "Weiter",
+    "no": "Neste"
+  },
+  "No places found for “%(query)s”": {
+    "da": "Ingen steder fundet for “%(query)s”",
+    "sv": "Inga platser hittades för ”%(query)s”",
+    "de": "Keine Orte gefunden für „%(query)s“",
+    "no": "Ingen steder funnet for «%(query)s»"
+  },
+  "No screen (no You are here)": {
+    "da": "Ingen skærm (intet Du er her)",
+    "sv": "Ingen skärm (inget Du är här)",
+    "de": "Kein Bildschirm (kein Sie sind hier)",
+    "no": "Ingen skjerm (ikke Du er her)"
+  },
+  "Open · closes %(time)s": {
+    "da": "Åbent · lukker kl. %(time)s",
+    "sv": "Öppet · stänger kl. %(time)s",
+    "de": "Geöffnet · schließt um %(time)s",
+    "no": "Åpent · stenger kl. %(time)s"
+  },
+  "Other locations": {
+    "da": "Andre steder",
+    "sv": "Andra platser",
+    "de": "Andere Standorte",
+    "no": "Andre steder"
+  },
+  "Portrait (1080 × 1920)": {
+    "da": "Portræt (1080 × 1920)",
+    "sv": "Stående (1080 × 1920)",
+    "de": "Hochformat (1080 × 1920)",
+    "no": "Stående (1080 × 1920)"
+  },
+  "Previous": {
+    "da": "Forrige",
+    "sv": "Föregående",
+    "de": "Zurück",
+    "no": "Forrige"
+  },
+  "Resolution": {
+    "da": "Opløsning",
+    "sv": "Upplösning",
+    "de": "Auflösung",
+    "no": "Oppløsning"
+  },
+  "Search places…": {
+    "da": "Søg efter steder…",
+    "sv": "Sök platser…",
+    "de": "Orte suchen…",
+    "no": "Søk etter steder…"
+  },
+  "Show route": {
+    "da": "Vis vej",
+    "sv": "Visa vägen",
+    "de": "Route anzeigen",
+    "no": "Vis vei"
+  },
+  "Small landscape (1280 × 800)": {
+    "da": "Lille landskab (1280 × 800)",
+    "sv": "Liten liggande (1280 × 800)",
+    "de": "Kleines Querformat (1280 × 800)",
+    "no": "Liten liggende (1280 × 800)"
+  },
+  "Space": {
+    "da": "Mellemrum",
+    "sv": "Mellanslag",
+    "de": "Leertaste",
+    "no": "Mellomrom"
+  },
+  "Take %(connector)s to %(floor)s": {
+    "da": "Tag %(connector)s til %(floor)s",
+    "sv": "Ta %(connector)s till %(floor)s",
+    "de": "Nehmen Sie %(connector)s nach %(floor)s",
+    "no": "Ta %(connector)s til %(floor)s"
+  },
+  "Take the escalator down to %(floor)s": {
+    "da": "Tag rulletrappen ned til %(floor)s",
+    "sv": "Ta rulltrappan ned till %(floor)s",
+    "de": "Nehmen Sie die Rolltreppe hinunter nach %(floor)s",
+    "no": "Ta rulletrappen ned til %(floor)s"
+  },
+  "Take the escalator up to %(floor)s": {
+    "da": "Tag rulletrappen op til %(floor)s",
+    "sv": "Ta rulltrappan upp till %(floor)s",
+    "de": "Nehmen Sie die Rolltreppe hinauf nach %(floor)s",
+    "no": "Ta rulletrappen opp til %(floor)s"
+  },
+  "Take the stairs down to %(floor)s": {
+    "da": "Tag trappen ned til %(floor)s",
+    "sv": "Ta trappan ned till %(floor)s",
+    "de": "Nehmen Sie die Treppe hinunter nach %(floor)s",
+    "no": "Ta trappen ned til %(floor)s"
+  },
+  "Take the stairs up to %(floor)s": {
+    "da": "Tag trappen op til %(floor)s",
+    "sv": "Ta trappan upp till %(floor)s",
+    "de": "Nehmen Sie die Treppe hinauf nach %(floor)s",
+    "no": "Ta trappen opp til %(floor)s"
+  },
+  "There is no route to this place from here.": {
+    "da": "Der er ingen vej til dette sted herfra.",
+    "sv": "Det finns ingen väg till den här platsen härifrån.",
+    "de": "Von hier gibt es keinen Weg zu diesem Ort.",
+    "no": "Det finnes ingen vei til dette stedet herfra."
+  },
+  "This uses your unsaved changes. Click and drag as if it were the touch screen.": {
+    "da": "Her bruges dine ikke-gemte ændringer. Klik og træk, som var det touchskærmen.",
+    "sv": "Här används dina osparade ändringar. Klicka och dra som om det vore pekskärmen.",
+    "de": "Hier werden Ihre ungespeicherten Änderungen verwendet. Klicken und ziehen Sie wie auf dem Touchscreen.",
+    "no": "Her brukes de ulagrede endringene dine. Klikk og dra som om det var berøringsskjermen."
+  },
+  "Touch to find your way": {
+    "da": "Rør skærmen for at finde vej",
+    "sv": "Tryck på skärmen för att hitta rätt",
+    "de": "Berühren, um den Weg zu finden",
+    "no": "Trykk for å finne frem"
+  },
+  "View as screen": {
+    "da": "Vis som skærm",
+    "sv": "Visa som skärm",
+    "de": "Als Bildschirm anzeigen",
+    "no": "Vis som skjerm"
+  },
+  "Walk to %(connector)s": {
+    "da": "Gå til %(connector)s",
+    "sv": "Gå till %(connector)s",
+    "de": "Gehen Sie zu %(connector)s",
+    "no": "Gå til %(connector)s"
+  },
+  "Walk to %(place)s": {
+    "da": "Gå til %(place)s",
+    "sv": "Gå till %(place)s",
+    "de": "Gehen Sie zu %(place)s",
+    "no": "Gå til %(place)s"
+  },
+  "You are here": {
+    "da": "Du er her",
+    "sv": "Du är här",
+    "de": "Sie sind hier",
+    "no": "Du er her"
   }
 }

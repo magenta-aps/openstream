@@ -1,0 +1,946 @@
+// The wayfinding display (WAYFINDING_SPEC.md §7.3, §7.7). Sizes are in em of
+// --wfv-base, which the view sets from its own size, so the display scales
+// with the screen (or the slide element) it is shown on.
+
+.wfv {
+  --wfv-primary: #e00099;
+  --wfv-on-primary: #ffffff;
+  --wfv-accent: #2c285a;
+  --wfv-on-accent: #ffffff;
+  --wfv-background: #ffffff;
+  --wfv-text: #363839;
+  --wfv-muted: color-mix(in srgb, var(--wfv-text) 60%, transparent);
+  --wfv-line: color-mix(in srgb, var(--wfv-text) 14%, transparent);
+  --wfv-soft: color-mix(in srgb, var(--wfv-text) 6%, var(--wfv-background));
+  --wfv-touch: 3em;
+
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--wfv-font, inherit);
+  font-size: var(--wfv-base, 20px);
+  color: var(--wfv-text);
+  background: var(--wfv-background);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+
+  &.is-landscape {
+    grid-template-columns: minmax(18em, 32%) 1fr;
+    grid-template-areas: "panel map";
+
+    &.is-panel-right {
+      grid-template-columns: 1fr minmax(18em, 32%);
+      grid-template-areas: "map panel";
+    }
+  }
+
+  &.is-portrait {
+    grid-template-rows: 58% 42%;
+    grid-template-areas: "map" "panel";
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      transform 0.08s,
+      background-color 0.15s;
+
+    // Immediate feedback: kiosk touch panels can feel laggy.
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.3em;
+    line-height: 1;
+    vertical-align: middle;
+  }
+}
+
+// --- Map ------------------------------------------------------------------
+
+.wfv-map {
+  grid-area: map;
+  position: relative;
+  overflow: hidden;
+  background: var(--wfv-soft);
+}
+
+.wfv-map-canvas,
+.wfv-viewport {
+  position: absolute;
+  inset: 0;
+}
+
+.wfv-viewport {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.wfv-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+
+  &.is-animated {
+    transition: transform 0.3s ease-out;
+  }
+}
+
+.wfv-map-image {
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+.wfv-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wfv-route-outline {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wfv-route-line {
+  fill: none;
+  stroke: var(--wfv-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Dashes running along the route show the walking direction.
+.wfv-route-flow {
+  fill: none;
+  stroke: var(--wfv-on-primary);
+  stroke-linecap: round;
+  opacity: 0.85;
+  animation: wfv-flow 0.9s linear infinite;
+}
+
+@keyframes wfv-flow {
+  to {
+    stroke-dashoffset: var(--wfv-dash-offset, -20);
+  }
+}
+
+.wfv-pins {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.wfv-pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+// Counter-rotate and counter-scale so pins stay upright and the same size.
+.wfv-pin-inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%) rotate(calc(var(--wfv-angle, 0deg) * -1))
+    scale(calc(1 / var(--wfv-zoom, 1)));
+  transform-origin: 50% 50%;
+}
+
+.wfv-pin-body {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wfv-accent);
+  color: #ffffff;
+  border: 0.15em solid #ffffff;
+  box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.35);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.25em;
+  }
+}
+
+.wfv-pin-label {
+  position: absolute;
+  top: 100%;
+  margin-top: 0.2em;
+  padding: 0.05em 0.4em;
+  border-radius: 0.3em;
+  background: rgba(255, 255, 255, 0.92);
+  color: #222;
+  font-size: 0.7em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wfv-pin-poi.is-highlighted .wfv-pin-body {
+  width: 3em;
+  height: 3em;
+  outline: 0.25em solid var(--wfv-primary);
+  z-index: 2;
+}
+
+.wfv-pin-poi.is-highlighted .wfv-pin-label {
+  font-size: 0.85em;
+}
+
+.wfv-pin-stop .wfv-pin-body {
+  border-radius: 0.5em;
+  background: #6d6f72;
+  width: 1.8em;
+  height: 1.8em;
+}
+
+.wfv-pin-stop.is-active .wfv-pin-body {
+  background: var(--wfv-primary);
+  width: 2.4em;
+  height: 2.4em;
+}
+
+// "You are here": a pulsing dot with a cone pointing up.
+.wfv-pin-here {
+  z-index: 3;
+}
+
+.wfv-here-dot {
+  position: relative;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: var(--wfv-primary);
+  border: 0.25em solid #ffffff;
+  box-shadow: 0 0 0 0 var(--wfv-primary);
+  animation: wfv-pulse 2s ease-out infinite;
+}
+
+.wfv-here-cone {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 4em;
+  height: 4em;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    color-mix(in srgb, var(--wfv-primary) 45%, transparent),
+    transparent 70%
+  );
+  clip-path: polygon(50% 100%, 10% 0, 90% 0);
+  pointer-events: none;
+}
+
+.wfv-pin-here .wfv-pin-label {
+  background: var(--wfv-primary);
+  color: var(--wfv-on-primary);
+  font-size: 0.8em;
+}
+
+@keyframes wfv-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--wfv-primary) 60%, transparent);
+  }
+
+  70% {
+    box-shadow: 0 0 0 1.2em transparent;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+// Floor selector: like elevator buttons on the map edge.
+.wfv-floors {
+  position: absolute;
+  top: 1em;
+  right: 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.3em;
+  border-radius: 0.8em;
+  background: color-mix(in srgb, var(--wfv-background) 92%, transparent);
+  box-shadow: 0 0.1em 0.6em rgba(0, 0, 0, 0.18);
+}
+
+.wfv-floor {
+  position: relative;
+  min-width: var(--wfv-touch);
+  min-height: var(--wfv-touch);
+  padding: 0 0.8em;
+  border-radius: 0.6em;
+  font-weight: 600;
+  font-size: 0.85em;
+
+  &.is-active {
+    background: var(--wfv-accent);
+    color: var(--wfv-on-accent);
+  }
+}
+
+.wfv-floor-here {
+  position: absolute;
+  top: 0.35em;
+  right: 0.35em;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--wfv-primary);
+}
+
+.wfv-map-controls {
+  position: absolute;
+  right: 1em;
+  bottom: 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.wfv-control {
+  width: var(--wfv-touch);
+  height: var(--wfv-touch);
+  border-radius: 50%;
+  background: var(--wfv-background) !important;
+  box-shadow: 0 0.1em 0.5em rgba(0, 0, 0, 0.2);
+}
+
+.wfv-transition {
+  position: absolute;
+  left: 50%;
+  top: 1em;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  max-width: 80%;
+  padding: 0.7em 1.2em;
+  border-radius: 1em;
+  background: var(--wfv-accent);
+  color: var(--wfv-on-accent);
+  font-size: 1.1em;
+  font-weight: 600;
+  box-shadow: 0 0.2em 0.8em rgba(0, 0, 0, 0.25);
+}
+
+.wfv-strip {
+  position: absolute;
+  left: 1em;
+  bottom: 1em;
+  display: flex;
+  gap: 0.5em;
+  max-width: calc(100% - 6em);
+  overflow-x: auto;
+}
+
+.wfv-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.3em !important;
+  border-radius: 0.6em;
+  background: var(--wfv-background) !important;
+  box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.2);
+  font-size: 0.7em;
+  font-weight: 600;
+
+  &.is-active {
+    outline: 0.25em solid var(--wfv-primary);
+  }
+}
+
+.wfv-thumb-frame {
+  position: relative;
+  height: 4em;
+  border-radius: 0.3em;
+  overflow: hidden;
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    object-fit: fill;
+    opacity: 0.7;
+  }
+
+  polyline {
+    fill: none;
+    stroke: var(--wfv-primary);
+    stroke-width: 3;
+  }
+}
+
+// The attract prompt shown while nobody uses the display.
+.wfv-attract {
+  position: absolute;
+  left: 50%;
+  // At the top: "You are here" is often near the bottom of the map.
+  top: 8%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.8em 1.6em;
+  border-radius: 2em;
+  background: var(--wfv-accent);
+  color: var(--wfv-on-accent);
+  font-size: 1.3em;
+  font-weight: 600;
+  box-shadow: 0 0.2em 1em rgba(0, 0, 0, 0.3);
+  animation: wfv-attract 2.4s ease-in-out infinite;
+  pointer-events: none;
+
+  .material-symbols-outlined {
+    font-size: 1.6em;
+  }
+}
+
+@keyframes wfv-attract {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+// --- Panel ----------------------------------------------------------------
+
+.wfv-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--wfv-background);
+  box-shadow: 0 0 1.5em rgba(0, 0, 0, 0.12);
+  z-index: 1;
+}
+
+.wfv-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.9em 1.1em 0.4em;
+}
+
+.wfv-header-logo {
+  max-height: 2.4em;
+  max-width: 8em;
+  object-fit: contain;
+}
+
+.wfv-title {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: 700;
+  color: inherit;
+}
+
+.wfv-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.4em 1.1em 0.6em;
+  min-height: var(--wfv-touch);
+  padding: 0 1em !important;
+  border-radius: 1.6em;
+  background: var(--wfv-soft) !important;
+  text-align: left;
+
+  &.is-active {
+    outline: 0.15em solid var(--wfv-primary);
+  }
+}
+
+.wfv-placeholder {
+  color: var(--wfv-muted);
+}
+
+.wfv-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 1.1em 1em;
+  touch-action: pan-y;
+}
+
+.wfv-amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5em, 1fr));
+  gap: 0.5em;
+  margin-bottom: 1em;
+}
+
+.wfv-amenity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.5em 0.2em !important;
+  border-radius: 0.8em;
+  font-size: 0.8em;
+  font-weight: 600;
+
+  &:hover {
+    background: var(--wfv-soft);
+  }
+}
+
+.wfv-amenity-icon,
+.wfv-tile-icon,
+.wfv-place-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6em;
+  height: 2.6em;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.wfv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+  gap: 0.6em;
+  margin-bottom: 1em;
+}
+
+.wfv-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+  min-height: 5em;
+  padding: 0.8em !important;
+  border-radius: 0.9em;
+  background: var(--wfv-soft) !important;
+  text-align: left;
+  font-weight: 600;
+}
+
+.wfv-directory-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  min-height: var(--wfv-touch);
+  padding: 0 0.6em !important;
+  border-radius: 0.8em;
+  font-weight: 600;
+
+  span:nth-child(2) {
+    flex: 1;
+    text-align: left;
+  }
+}
+
+.wfv-subheader {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-bottom: 0.4em;
+}
+
+.wfv-back {
+  min-height: var(--wfv-touch);
+  padding: 0 0.6em !important;
+  border-radius: 0.8em;
+  font-weight: 600;
+}
+
+.wfv-subtitle {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.wfv-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.wfv-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  min-height: var(--wfv-touch);
+  padding: 0.5em 0.3em !important;
+  border-bottom: 1px solid var(--wfv-line) !important;
+  text-align: left;
+}
+
+.wfv-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.wfv-row-name {
+  font-weight: 600;
+}
+
+.wfv-row-details {
+  font-size: 0.8em;
+  color: var(--wfv-muted);
+}
+
+.wfv-logo {
+  width: 2.6em;
+  height: 2.6em;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 0.5em;
+  background: #ffffff;
+}
+
+.wfv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.8em;
+  font-weight: 600;
+
+  &.is-open {
+    color: #007f51;
+  }
+
+  &.is-soon {
+    color: #b25000;
+  }
+
+  &.is-closed {
+    color: #b30021;
+  }
+}
+
+.wfv-status-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wfv-directory {
+  display: flex;
+  gap: 0.4em;
+
+  .wfv-list {
+    flex: 1;
+  }
+}
+
+.wfv-letters {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+}
+
+.wfv-letter-button {
+  min-width: 2em;
+  min-height: 2em;
+  font-weight: 700;
+  font-size: 0.8em;
+}
+
+.wfv-letter {
+  padding: 0.6em 0 0.2em;
+  font-weight: 700;
+  color: var(--wfv-muted);
+}
+
+.wfv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+.wfv-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.wfv-card-title {
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.wfv-card-subtitle {
+  color: var(--wfv-muted);
+  font-size: 0.9em;
+}
+
+.wfv-description {
+  margin: 0;
+}
+
+.wfv-walk {
+  font-weight: 600;
+}
+
+.wfv-primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.4em;
+  border-radius: 1em;
+  background: var(--wfv-primary) !important;
+  color: var(--wfv-on-primary) !important;
+  font-size: 1.1em !important;
+  font-weight: 700;
+}
+
+.wfv-hours {
+  summary {
+    min-height: var(--wfv-touch);
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.wfv-week-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.15em 0;
+  font-size: 0.9em;
+
+  &.is-today {
+    font-weight: 700;
+  }
+}
+
+.wfv-exception,
+.wfv-note {
+  margin: 0.3em 0 0;
+  font-size: 0.85em;
+}
+
+.wfv-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.wfv-option {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: var(--wfv-touch);
+  padding: 0 0.9em !important;
+  border-radius: 1.5em;
+  border: 0.12em solid var(--wfv-line) !important;
+  font-weight: 600;
+  font-size: 0.9em;
+
+  &.is-active {
+    background: var(--wfv-accent) !important;
+    border-color: var(--wfv-accent) !important;
+    color: var(--wfv-on-accent);
+  }
+}
+
+.wfv-option-time {
+  font-weight: 400;
+}
+
+.wfv-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wfv-step {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5em 0.7em;
+  border-left: 0.25em solid var(--wfv-line);
+  cursor: pointer;
+
+  &.is-active {
+    border-left-color: var(--wfv-primary);
+    background: var(--wfv-soft);
+    font-weight: 600;
+  }
+
+  &.is-transition {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5em;
+    font-weight: 600;
+    color: var(--wfv-accent);
+  }
+}
+
+.wfv-step-map {
+  font-size: 0.75em;
+  color: var(--wfv-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.wfv-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font-weight: 600;
+}
+
+.wfv-step-button {
+  width: var(--wfv-touch);
+  height: var(--wfv-touch);
+  border-radius: 50%;
+  background: var(--wfv-soft) !important;
+}
+
+.wfv-other-title {
+  margin: 0.6em 0 0;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.wfv-empty {
+  color: var(--wfv-muted);
+}
+
+.wfv-keyboard {
+  padding: 0.5em;
+  background: var(--wfv-soft);
+  border-top: 1px solid var(--wfv-line);
+}
+
+.wfv-key-row {
+  display: flex;
+  gap: 0.25em;
+  margin-bottom: 0.25em;
+}
+
+.wfv-key {
+  flex: 1;
+  min-height: 2.6em;
+  border-radius: 0.5em;
+  background: var(--wfv-background) !important;
+  box-shadow: 0 0.05em 0.15em rgba(0, 0, 0, 0.2);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.wfv-key-wide {
+  flex: 1.5;
+  text-transform: none;
+}
+
+.wfv-key-space {
+  flex: 4;
+  text-transform: none;
+}
+
+.wfv-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.5em 1.1em;
+  border-top: 1px solid var(--wfv-line);
+}
+
+.wfv-spacer {
+  flex: 1;
+}
+
+.wfv-footer-button,
+.wfv-language {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: var(--wfv-touch);
+  min-width: var(--wfv-touch);
+  justify-content: center;
+  padding: 0 0.7em !important;
+  border-radius: 0.8em;
+  font-weight: 600;
+  font-size: 0.9em;
+
+  &.is-active {
+    background: var(--wfv-accent) !important;
+    color: var(--wfv-on-accent);
+  }
+}
+
+// --- Accessibility mode: everything interactive within reach from a
+// wheelchair, in the lower part of the screen.
+
+.wfv.is-accessible.is-landscape {
+  .wfv-panel {
+    justify-content: flex-end;
+  }
+
+  .wfv-panel-body {
+    flex: 0 1 auto;
+    max-height: 50%;
+  }
+
+  .wfv-floors {
+    top: auto;
+    bottom: 1em;
+    right: 5em;
+    flex-direction: row-reverse;
+  }
+}
+
+.wfv.is-accessible.is-portrait {
+  .wfv-floors {
+    top: auto;
+    bottom: 1em;
+    right: 5em;
+    flex-direction: row-reverse;
+  }
+}

@@ -33,6 +33,8 @@ import {
 const MAX_INTERVALS = 4;
 let exceptions = [];
 
+export const getExceptions = () => exceptions;
+
 const dayName = (index) =>
   [
     gettext("Monday"),

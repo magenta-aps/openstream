@@ -9,3 +9,4 @@ import "./connectors.js";
 import "./mapScale.js";
 import "./openingHours.js";
 import "./displaySettings.js";
+import "./viewAsScreen.js";

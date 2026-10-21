@@ -879,3 +879,19 @@
     max-width: 12rem;
   }
 }
+
+.wf-screen-host {
+  width: 100%;
+}
+
+.wf-screen-frame {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 0.4rem $darkest-gray;
+}
+
+.wf-screen {
+  transform-origin: 0 0;
+}

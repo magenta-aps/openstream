@@ -29,6 +29,9 @@ import {
 
 let customColors = [];
 let customFonts = [];
+
+export const getCustomColors = () => customColors;
+export const getCustomFonts = () => customFonts;
 // The display view registers a live preview here once it exists.
 const previewHooks = [];
 export function addSettingsPreview(render) {
