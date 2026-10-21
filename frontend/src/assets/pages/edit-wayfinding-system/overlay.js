@@ -129,7 +129,7 @@ export function renderOverlay(canvas) {
           cy,
           r: 6,
           class: `wf-node${isSelected(item) ? " is-selected" : ""}${
-            node.fresh ? " is-fresh" : ""
+            state.freshNodes.has(node.id) ? " is-fresh" : ""
           }`,
           "data-kind": "node",
           "data-id": node.id,

@@ -9100,5 +9100,17 @@
     "sv": "Zooma ut",
     "de": "Verkleinern",
     "no": "Zoom ut"
+  },
+  "Walkway": {
+    "da": "Gangvej",
+    "sv": "Gångväg",
+    "de": "Gehweg",
+    "no": "Gangvei"
+  },
+  "Click to add points. Double-click or Enter to finish, Esc to cancel. Hold Shift for straight lines.": {
+    "da": "Klik for at tilføje punkter. Dobbeltklik eller tryk Enter for at afslutte, Esc for at annullere. Hold Shift nede for lige linjer.",
+    "sv": "Klicka för att lägga till punkter. Dubbelklicka eller tryck Enter för att avsluta, Esc för att avbryta. Håll ned Skift för raka linjer.",
+    "de": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Beenden, Esc zum Abbrechen. Umschalttaste für gerade Linien gedrückt halten.",
+    "no": "Klikk for å legge til punkter. Dobbeltklikk eller trykk Enter for å avslutte, Esc for å avbryte. Hold inne Shift for rette linjer."
   }
 }

@@ -25,6 +25,8 @@ export const state = {
   mapOpacity: 1,
   savedJson: "",
   saving: false,
+  // Walkway nodes just created at a crossing; they pulse briefly.
+  freshNodes: new Set(),
 };
 
 const listeners = new Set();
