@@ -1,0 +1,117 @@
+{{#> base/containers/html-container title="Wayfinding editor" script-src="/src/assets/pages/edit-wayfinding-system/main.js" }}
+    {{> base/navbar/navbar_branch }}
+    {{#> base/containers/main-container }}
+        <div class="wf-editor" id="wf-editor">
+            <header class="wf-topbar">
+                <a class="btn btn-sm btn-link text-decoration-none" id="wf-back">
+                    <span class="material-symbols-outlined">arrow_back</span>{{t "Wayfinding"}}
+                </a>
+                <input type="text" class="form-control form-control-sm wf-name" id="wf-name" aria-label="{{t "Name"}}"
+                    maxlength="255">
+                <span class="wf-save-status" id="wf-save-status"></span>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-secondary" id="wf-undo" title="{{t "Undo"}} (Ctrl+Z)">
+                        <span class="material-symbols-outlined">undo</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="wf-redo"
+                        title="{{t "Redo"}} (Ctrl+Shift+Z)">
+                        <span class="material-symbols-outlined">redo</span>
+                    </button>
+                </div>
+                <div class="wf-topbar-menus" id="wf-menus"></div>
+                <div class="ms-auto d-flex gap-2" id="wf-actions">
+                    <button type="button" class="btn btn-sm btn-primary" id="wf-save">
+                        <span class="material-symbols-outlined">save</span>{{t "Save"}}
+                    </button>
+                </div>
+            </header>
+
+            <div class="wf-body">
+                <nav class="wf-toolrail" id="wf-toolrail" aria-label="{{t "Tools"}}"></nav>
+
+                <main class="wf-canvas" id="wf-viewport">
+                    <div class="wf-stage">
+                        <img class="wf-map-image" alt="" draggable="false">
+                    </div>
+                    <svg class="wf-overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+                    <div class="wf-pins"></div>
+                    <div class="wf-zoom-controls btn-group-vertical">
+                        <button type="button" class="btn btn-light btn-sm" id="wf-zoom-in" title="{{t "Zoom in"}}">
+                            <span class="material-symbols-outlined">add</span>
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm" id="wf-zoom-out" title="{{t "Zoom out"}}">
+                            <span class="material-symbols-outlined">remove</span>
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm" id="wf-zoom-fit"
+                            title="{{t "Fit to screen"}}">
+                            <span class="material-symbols-outlined">fit_screen</span>
+                        </button>
+                    </div>
+                    <div class="wf-hint" id="wf-hint"></div>
+                    <div class="wf-empty" id="wf-empty" hidden>
+                        <span class="material-symbols-outlined">map</span>
+                        <p>{{t "Start by adding a floor plan."}}</p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button type="button" class="btn btn-primary btn-sm" data-add-map="media">
+                                <span class="material-symbols-outlined">image</span>{{t "From the media library"}}
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-add-map="pdf">
+                                <span class="material-symbols-outlined">picture_as_pdf</span>{{t "Import a PDF"}}
+                            </button>
+                        </div>
+                    </div>
+                </main>
+
+                <aside class="wf-panel" id="wf-panel">
+                    <section class="wf-properties" id="wf-properties"></section>
+                    <section class="wf-panel-tabs" id="wf-panel-tabs"></section>
+                </aside>
+            </div>
+
+            <footer class="wf-floorbar">
+                <span class="fw-semibold small">{{t "Floors"}}:</span>
+                <div class="wf-floors" id="wf-floors"></div>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="dropdown"
+                        aria-expanded="false" title="{{t "Add map"}}">
+                        <span class="material-symbols-outlined">add</span>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><button type="button" class="dropdown-item" id="wf-add-map-media">
+                                <span class="material-symbols-outlined">image</span> {{t "From the media library"}}
+                            </button></li>
+                        <li><button type="button" class="dropdown-item" id="wf-add-map-pdf">
+                                <span class="material-symbols-outlined">picture_as_pdf</span> {{t "Import a PDF"}}
+                            </button></li>
+                    </ul>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="wf-map-settings"
+                    title="{{t "Map settings"}}">
+                    <span class="material-symbols-outlined">tune</span>
+                </button>
+                <div class="ms-auto d-flex align-items-center gap-3">
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                            <span class="material-symbols-outlined">layers</span>{{t "Layers"}}
+                        </button>
+                        <div class="dropdown-menu p-2" id="wf-layers"></div>
+                    </div>
+                    <label class="small d-flex align-items-center gap-2" for="wf-opacity">
+                        {{t "Map opacity"}}
+                        <input type="range" class="form-range wf-opacity" id="wf-opacity" min="0.1" max="1" step="0.05"
+                            value="1">
+                    </label>
+                </div>
+            </footer>
+        </div>
+    {{/base/containers/main-container}}
+
+    {{> pages/edit-wayfinding-system/modals/pdf-modal }}
+    {{> pages/edit-wayfinding-system/modals/map-modal }}
+
+    {{> base/content-engine/modals/media_list_modal }}
+    {{> base/content-engine/modals/media_submit_modal id="uploadMediaModal" overlayID="mediaSubmitOverlay" hasFileUpload=true cancelBtnTargetId="mediaListModal" }}
+    {{> base/content-engine/modals/media_submit_modal id="editMediaModal" hasFileUpload=false cancelBtnTargetId="mediaListModal" }}
+    {{> base/content-engine/modals/media_preview_modal returnModal="mediaListModal"}}
+{{/base/containers/html-container}}

@@ -1,0 +1,23 @@
+{{#> base/modal/modal id="wfPdfModal" size="modal-lg" }}
+    {{#*inline "header"}}
+        {{> base/modal/modal-title icon="picture_as_pdf" title="Import a PDF floor plan"}}
+        {{> base/modal/modal-header-close}}
+    {{/inline}}
+    {{#*inline "body"}}
+        <p class="text-muted small" id="wf-pdf-hint"></p>
+        <input type="file" class="form-control mb-3" id="wf-pdf-file" accept="application/pdf,.pdf">
+        <div class="text-center my-3" id="wf-pdf-loading" hidden>
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+        <div class="wf-pdf-pages" id="wf-pdf-pages"></div>
+        <p class="text-muted small mt-3 mb-0">
+            {{t "Pages are converted to high-resolution images and saved in the media library."}}
+        </p>
+    {{/inline}}
+    {{#*inline "footer"}}
+        {{> base/modal/modal-footer-close btn-text="Cancel"}}
+        <button type="button" class="btn btn-primary" id="wf-pdf-import" disabled>
+            <span class="material-symbols-outlined me-1">download</span>{{t "Import"}}
+        </button>
+    {{/inline}}
+{{/base/modal/modal}}

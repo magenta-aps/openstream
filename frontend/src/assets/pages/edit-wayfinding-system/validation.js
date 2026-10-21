@@ -1,0 +1,220 @@
+/**
+ * Live validation for the editor (WAYFINDING_SPEC.md §5.7), using the
+ * frontend twin of the backend routing engine. Results are cached until the
+ * draft changes.
+ */
+import {
+  analyze,
+  attachPins,
+  computeRoutes,
+  pinKey,
+  stopKey,
+  unreachableMaps,
+  walkwayComponents,
+} from "../../utils/wayfinding/routing.js";
+import { gettext } from "../../utils/locales.js";
+import { state } from "./state.js";
+
+let cache = { json: null, value: null };
+
+/** The routing engine's view of the draft. */
+export function draftSnapshot(system = state.system) {
+  return {
+    maps: system.maps.map((m) => ({
+      id: m.id,
+      level: m.level,
+      width: m.image_width,
+      height: m.image_height,
+      metres_per_width: m.metres_per_width,
+      walkways: m.walkways,
+    })),
+    screens: system.screens.map((s) => ({
+      id: s.id,
+      map: s.map,
+      x: s.x,
+      y: s.y,
+    })),
+    pois: system.pois.map((p) => ({ id: p.id, map: p.map, x: p.x, y: p.y })),
+    connectors: system.connectors.map((c) => ({
+      id: c.id,
+      type: c.type,
+      direction: c.direction,
+      base_cost: c.base_cost,
+      cost_per_level: c.cost_per_level,
+      stops: c.stops,
+    })),
+  };
+}
+
+/** Routes, analysis, attachments and walkway components of the draft. */
+export function derived() {
+  const json = JSON.stringify(state.system);
+  if (cache.json === json) return cache.value;
+  const snapshot = draftSnapshot();
+  const routes = computeRoutes(snapshot);
+  const value = {
+    snapshot,
+    routes,
+    analysis: analyze(snapshot, routes),
+    attachments: attachPins(snapshot),
+    components: walkwayComponents(snapshot),
+    unreachableMaps: unreachableMaps(snapshot),
+  };
+  cache = { json, value };
+  return value;
+}
+
+const nameOf = (list, id) =>
+  list.find((item) => String(item.id) === String(id))?.name || "";
+
+/**
+ * Human-readable issues: [{severity: "error" | "warning" | "info", message,
+ * target: {kind, id, map} | null, map}]. Errors are things visitors will
+ * notice; warnings and infos are hints.
+ */
+export function issues() {
+  const system = state.system;
+  const { analysis, components, unreachableMaps: lonelyMaps } = derived();
+  const list = [];
+
+  for (const key of analysis.unconnected) {
+    const [kind, ...rest] = key.split(":");
+    if (kind === "stop") {
+      const [connectorId, mapId] = rest;
+      list.push({
+        severity: "error",
+        message: gettext("%(name)s isn't near a walkway.").replace(
+          "%(name)s",
+          nameOf(system.connectors, connectorId),
+        ),
+        target: { kind: "stop", id: connectorId, map: mapId },
+        map: mapId,
+      });
+      continue;
+    }
+    const item = (kind === "screen" ? system.screens : system.pois).find(
+      (i) => String(i.id) === rest.join(":"),
+    );
+    if (!item) continue;
+    list.push({
+      severity: "error",
+      message: gettext("%(name)s isn't near a walkway.").replace(
+        "%(name)s",
+        item.name,
+      ),
+      target: { kind, id: item.id },
+      map: item.map,
+    });
+  }
+
+  for (const [poiId, screens] of Object.entries(analysis.unreachable_pois)) {
+    const poi = system.pois.find((p) => String(p.id) === poiId);
+    if (!poi || analysis.unconnected.includes(pinKey("poi", poi.id))) continue;
+    list.push({
+      severity: "error",
+      message: gettext("%(name)s can't be reached from: %(screens)s")
+        .replace("%(name)s", poi.name)
+        .replace(
+          "%(screens)s",
+          screens.map((id) => nameOf(system.screens, id)).join(", "),
+        ),
+      target: { kind: "poi", id: poi.id },
+      map: poi.map,
+    });
+  }
+
+  for (const connectorId of analysis.lonely_connectors) {
+    const connector = system.connectors.find(
+      (c) => String(c.id) === connectorId,
+    );
+    const stop = connector?.stops[0];
+    list.push({
+      severity: "warning",
+      message: gettext(
+        "%(name)s has a stop on one map only and connects nothing.",
+      ).replace("%(name)s", connector?.name || ""),
+      target: stop ? { kind: "stop", id: connector.id, map: stop.map } : null,
+      map: stop?.map ?? null,
+    });
+  }
+
+  for (const connectorId of analysis.two_way_escalators) {
+    const connector = system.connectors.find(
+      (c) => String(c.id) === connectorId,
+    );
+    list.push({
+      severity: "warning",
+      message: gettext(
+        "%(name)s goes both ways. Escalators are normally one-way.",
+      ).replace("%(name)s", connector?.name || ""),
+      target: null,
+      map: null,
+    });
+  }
+
+  for (const mapId of lonelyMaps) {
+    list.push({
+      severity: "warning",
+      message: gettext("%(name)s can't be reached from any other map.").replace(
+        "%(name)s",
+        nameOf(system.maps, mapId),
+      ),
+      target: null,
+      map: mapId,
+    });
+  }
+
+  for (const mapId of analysis.uncalibrated_maps) {
+    list.push({
+      severity: "warning",
+      message: gettext(
+        "%(name)s has no scale while other maps do. Walking times will be guesses.",
+      ).replace("%(name)s", nameOf(system.maps, mapId)),
+      target: null,
+      map: mapId,
+    });
+  }
+
+  for (const map of system.maps) {
+    const parts = new Set(components.get(map.id)?.values() || []);
+    if (parts.size > 1) {
+      list.push({
+        severity: "info",
+        message: gettext(
+          "The walkways on %(name)s are in %(count)s separate parts. That's fine if connectors join them.",
+        )
+          .replace("%(name)s", map.name)
+          .replace("%(count)s", parts.size),
+        target: null,
+        map: map.id,
+      });
+    }
+  }
+
+  for (const screen of system.screens) {
+    if (!screen.display) {
+      list.push({
+        severity: "info",
+        message: gettext("%(name)s isn't linked to a display yet.").replace(
+          "%(name)s",
+          screen.name,
+        ),
+        target: { kind: "screen", id: screen.id },
+        map: screen.map,
+      });
+    }
+  }
+  return list;
+}
+
+/** Problem state of a pin: "error", "ok" or null (no routing info). */
+export function pinStatus(kind, id, mapId) {
+  const { analysis } = derived();
+  const key = kind === "stop" ? stopKey(id, mapId) : pinKey(kind, id);
+  if (analysis.unconnected.includes(key)) return "error";
+  if (kind === "poi") {
+    if (!state.system.screens.length) return null;
+    return analysis.unreachable_pois[String(id)] ? "error" : "ok";
+  }
+  return null;
+}
