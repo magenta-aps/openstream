@@ -145,9 +145,13 @@ export class MapView {
     const maxY = Math.max(...ys);
     const boxWidth = Math.max(maxX - minX, this.width * 0.15);
     const boxHeight = Math.max(maxY - minY, this.height * 0.15);
+    // Extra room for cards over the map (the floor-change card at the top,
+    // the leg thumbnails at the bottom), as fractions of the height.
+    const padTop = MARGIN + (this.scene?.padTop || 0) * rect.height;
+    const padBottom = MARGIN + (this.scene?.padBottom || 0) * rect.height;
     const zoom = Math.min(
       (rect.width - MARGIN * 2) / boxWidth,
-      (rect.height - MARGIN * 2) / boxHeight,
+      (rect.height - padTop - padBottom) / boxHeight,
     );
     // The whole map's fit zoom bounds how far visitors can zoom out and in.
     const corners = [
@@ -168,7 +172,10 @@ export class MapView {
     );
     this.zoom = Math.min(zoom, this.fitZoom * MAX_ZOOM_FACTOR);
     this.panX = rect.width / 2 - (this.zoom * (minX + maxX)) / 2;
-    this.panY = rect.height / 2 - (this.zoom * (minY + maxY)) / 2;
+    this.panY =
+      padTop +
+      (rect.height - padTop - padBottom) / 2 -
+      (this.zoom * (minY + maxY)) / 2;
     this.apply(animate);
   }
 

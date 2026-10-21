@@ -426,6 +426,8 @@ export class WayfindingView {
       angle,
       dim: model.theme.map_dim ?? 0.15,
       route,
+      padTop: transitions[this.state.legIndex] ? 0.12 : 0,
+      padBottom: legs.length > 1 ? 0.14 : 0,
       pov:
         model.pov && String(model.pov.map) === String(map.id)
           ? model.pov
