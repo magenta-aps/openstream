@@ -149,25 +149,33 @@ def create_hashed_filename(filename, content_hash, max_length=None):
     return f"{base}-{content_hash}{ext}"
 
 
-def convert_pdf_to_png(pdf_file):
+def convert_pdf_to_png(pdf_file, page_index=0, max_edge=None, name_suffix=""):
     """
-    Converts the first page of a PDF to a PNG InMemoryUploadedFile.
-    Returns the new file object or None if conversion fails.
+    Converts one page of a PDF (the first by default) to a PNG
+    InMemoryUploadedFile.
+
+    max_edge renders the page so its longest edge is that many pixels; by
+    default the page is rendered at PyMuPDF's 72 DPI, which suits thumbnails
+    but not floor plans. name_suffix is appended to the file name (e.g. a page
+    number). Returns the new file object or None if conversion fails.
     """
     try:
         if hasattr(pdf_file, "seek"):
             pdf_file.seek(0)
         pdf_bytes = pdf_file.read()
 
-        # Convert first page to image
         doc = fitz.open(stream=pdf_bytes, filetype="pdf")
-        page = doc.load_page(0)
-        pix = page.get_pixmap()
+        page = doc.load_page(page_index)
+        if max_edge:
+            zoom = max_edge / max(page.rect.width, page.rect.height)
+            pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+        else:
+            pix = page.get_pixmap()
         img_bytes = BytesIO(pix.tobytes("png"))
 
         # Create new filename
         original_name = getattr(pdf_file, "name", "document.pdf")
-        new_name = os.path.splitext(original_name)[0] + ".png"
+        new_name = os.path.splitext(original_name)[0] + name_suffix + ".png"
 
         return InMemoryUploadedFile(
             file=img_bytes,

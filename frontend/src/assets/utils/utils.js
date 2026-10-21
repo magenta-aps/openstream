@@ -382,13 +382,16 @@ function buildUsageSection(label, icon, items, total) {
  * @param {{
  *   slideshows?: Array<{name: string, detail?: string}>, slideshows_total?: number,
  *   templates?: Array<{name: string, detail?: string}>, templates_total?: number,
+ *   wayfinding?: Array<{name: string, detail?: string}>, wayfinding_total?: number,
  * }} usage structured usage payload from the 409 response
  */
 export function showMediaUsageBlockedPopover(title, usage = {}) {
   const slideshows = usage.slideshows || [];
   const templates = usage.templates || [];
+  const wayfinding = usage.wayfinding || [];
   const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
   const templatesTotal = usage.templates_total ?? templates.length;
+  const wayfindingTotal = usage.wayfinding_total ?? wayfinding.length;
 
   const popoverId = "media-usage-blocked-popover";
   let popover = document.getElementById(popoverId);
@@ -463,6 +466,14 @@ export function showMediaUsageBlockedPopover(title, usage = {}) {
     templatesTotal,
   );
   if (templateSection) popover.appendChild(templateSection);
+
+  const wayfindingSection = buildUsageSection(
+    gettext("Wayfinding systems"),
+    "map",
+    wayfinding,
+    wayfindingTotal,
+  );
+  if (wayfindingSection) popover.appendChild(wayfindingSection);
 
   popover.showPopover();
 }
@@ -597,8 +608,10 @@ export async function showMediaInfoPopover(mediaId, branchId) {
   const usage = info.usage || {};
   const slideshows = usage.slideshows || [];
   const templates = usage.templates || [];
+  const wayfinding = usage.wayfinding || [];
   const slideshowsTotal = usage.slideshows_total ?? slideshows.length;
   const templatesTotal = usage.templates_total ?? templates.length;
+  const wayfindingTotal = usage.wayfinding_total ?? wayfinding.length;
 
   const usageHr = document.createElement("hr");
   usageHr.className = "my-2";
@@ -609,10 +622,12 @@ export async function showMediaInfoPopover(mediaId, branchId) {
   usageHeading.textContent = gettext("Used in");
   popover.appendChild(usageHeading);
 
-  if (!slideshowsTotal && !templatesTotal) {
+  if (!slideshowsTotal && !templatesTotal && !wayfindingTotal) {
     const none = document.createElement("p");
     none.className = "text-muted small fst-italic mb-0";
-    none.textContent = gettext("Not used in any slideshows or templates.");
+    none.textContent = gettext(
+      "Not used in any slideshows, templates or wayfinding systems.",
+    );
     popover.appendChild(none);
   } else {
     const slideshowSection = buildUsageSection(
@@ -630,6 +645,14 @@ export async function showMediaInfoPopover(mediaId, branchId) {
       templatesTotal,
     );
     if (templateSection) popover.appendChild(templateSection);
+
+    const wayfindingSection = buildUsageSection(
+      gettext("Wayfinding systems"),
+      "map",
+      wayfinding,
+      wayfindingTotal,
+    );
+    if (wayfindingSection) popover.appendChild(wayfindingSection);
   }
 
   popover.showPopover();

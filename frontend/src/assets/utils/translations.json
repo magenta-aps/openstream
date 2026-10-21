@@ -7571,12 +7571,6 @@
     "de": "Dateiinformationen",
     "no": "Filinformasjon"
   },
-  "Not used in any slideshows or templates.": {
-    "da": "Bruges ikke i nogen slideshows eller skabeloner.",
-    "sv": "Används inte i några slideshows eller mallar.",
-    "de": "Wird in keinen Diashows oder Vorlagen verwendet.",
-    "no": "Brukes ikke i noen slideshows eller maler."
-  },
   "Read-only": {
     "da": "Skrivebeskyttet",
     "sv": "Skrivskyddad",
@@ -8476,5 +8470,17 @@
     "sv": "Den här webbläsaren stöder inte den valda tidszonen. Välj en annan.",
     "de": "Dieser Browser unterstützt die gewählte Zeitzone nicht. Bitte wählen Sie eine andere.",
     "no": "Denne nettleseren støtter ikke den valgte tidssonen. Velg en annen."
+  },
+  "Wayfinding systems": {
+    "da": "Wayfinding-systemer",
+    "sv": "Vägvisningssystem",
+    "de": "Wegeleitsysteme",
+    "no": "Veivisningssystemer"
+  },
+  "Not used in any slideshows, templates or wayfinding systems.": {
+    "da": "Bruges ikke i nogen slideshows, skabeloner eller wayfinding-systemer.",
+    "sv": "Används inte i några slideshows, mallar eller vägvisningssystem.",
+    "de": "Wird in keinen Diashows, Vorlagen oder Wegeleitsystemen verwendet.",
+    "no": "Brukes ikke i noen slideshows, maler eller veivisningssystemer."
   }
 }

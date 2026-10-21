@@ -1686,6 +1686,8 @@ class WayfindingSystem(models.Model):
     # Precomputed screen -> POI route options, rebuilt on every save. See
     # app.wayfinding.routing.compute_routes for the format.
     routes = models.JSONField(default=dict, blank=True)
+    # Number of validation problems found on the last save (list badge).
+    issue_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1823,8 +1825,10 @@ class WayfindingPOI(models.Model):
     name = models.CharField(max_length=255)
     x = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
     y = models.FloatField(validators=NORMALIZED_COORDINATE_VALIDATORS)
+    # RESTRICT, not PROTECT: a category in use can't be deleted on its own,
+    # but deleting the whole system takes its POIs and categories together.
     category = models.ForeignKey(
-        WayfindingCategory, on_delete=models.PROTECT, related_name="pois"
+        WayfindingCategory, on_delete=models.RESTRICT, related_name="pois"
     )
     # Blank = use the category's icon.
     icon = models.CharField(max_length=64, blank=True)

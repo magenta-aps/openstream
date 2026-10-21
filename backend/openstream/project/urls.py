@@ -98,6 +98,12 @@ from app.views.users import (
     UserInfoView,
     UserLanguagePreferenceView,
 )
+from app.views.wayfinding import (
+    WayfindingPDFImportAPIView,
+    WayfindingSystemDetailAPIView,
+    WayfindingSystemDuplicateAPIView,
+    WayfindingSystemListAPIView,
+)
 
 urlpatterns = [
     ###############################################################################
@@ -479,5 +485,28 @@ urlpatterns = [
         "api/user-language-preference/",
         UserLanguagePreferenceView.as_view(),
         name="user_language_preference",
+    ),
+    ###############################################################################
+    # Wayfinding
+    ###############################################################################
+    path(
+        "api/wayfinding-systems/",
+        WayfindingSystemListAPIView.as_view(),
+        name="wayfinding_systems",
+    ),
+    path(
+        "api/wayfinding-systems/pdf-pages/",
+        WayfindingPDFImportAPIView.as_view(),
+        name="wayfinding_pdf_pages",
+    ),
+    path(
+        "api/wayfinding-systems/<int:pk>/",
+        WayfindingSystemDetailAPIView.as_view(),
+        name="wayfinding_system_detail",
+    ),
+    path(
+        "api/wayfinding-systems/<int:pk>/duplicate/",
+        WayfindingSystemDuplicateAPIView.as_view(),
+        name="wayfinding_system_duplicate",
     ),
 ]
