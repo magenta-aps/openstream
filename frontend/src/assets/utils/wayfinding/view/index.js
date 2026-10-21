@@ -67,7 +67,9 @@ export class WayfindingView {
     this.mapEl = this.root.querySelector(".wfv-map");
     this.panelEl = this.root.querySelector(".wfv-panel");
     this.mapView = new MapView(this.root.querySelector(".wfv-map-canvas"), {
-      onPoiTap: (poi) => this.openPlace([poi.id]),
+      // A tapped pin is where the visitor wants to go: show the route there
+      // (the place card when there is none).
+      onPoiTap: (poi) => this.showRoute(poi),
       onActivity: () => this.activity(),
       imageUrl: options.imageUrl,
     });
@@ -77,7 +79,9 @@ export class WayfindingView {
     this.pending = null;
     this.model = null;
 
-    this.onPointer = (event) => this.pointerDown(event);
+    // The first touch wakes the display up and also does what it touched:
+    // a visitor who taps a shop on the map expects to see the way there.
+    this.onPointer = () => this.activity();
     this.root.addEventListener("pointerdown", this.onPointer, true);
     this.resizeObserver = new ResizeObserver(() => this.layout());
     this.resizeObserver.observe(this.root);
@@ -174,18 +178,6 @@ export class WayfindingView {
 
   idleSeconds() {
     return this.model?.theme.idle_timeout || DEFAULT_IDLE_SECONDS;
-  }
-
-  pointerDown(event) {
-    if (this.options.interactive === false) return;
-    if (this.idle && !this.root.querySelector(".wfv-attract").hidden) {
-      // The first touch only wakes the display up.
-      event.preventDefault();
-      event.stopPropagation();
-      this.activity();
-      return;
-    }
-    this.activity();
   }
 
   activity() {

@@ -336,7 +336,7 @@ function renderDirectory(view, body) {
   body.appendChild(wrapper);
 }
 
-function hoursDetails(view, poi) {
+function hoursDetails(view, poi, { open = false } = {}) {
   const overview = weekOverview(
     poi,
     view.model.system,
@@ -345,6 +345,7 @@ function hoursDetails(view, poi) {
   );
   if (!overview) return null;
   const details = el("details", "wfv-hours");
+  details.open = open;
   details.appendChild(el("summary", "", wgettext("Opening hours")));
   const table = el("div", "wfv-week");
   for (const day of overview.week) {
@@ -537,7 +538,10 @@ function renderRoute(view, body) {
   top.appendChild(titles);
   card.appendChild(top);
   const badge = statusBadge(view, poi);
-  if (badge && badge.classList.contains("is-closed")) card.appendChild(badge);
+  if (badge) card.appendChild(badge);
+  // Shown open: the visitor is on their way and wants to know when it's open.
+  const hours = hoursDetails(view, poi, { open: true });
+  if (hours && poi.hours_mode !== "always_open") card.appendChild(hours);
 
   if (options.length > 1) {
     const choices = el("div", "wfv-options");

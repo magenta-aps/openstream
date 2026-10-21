@@ -870,9 +870,12 @@ no non-interactive mode.
 - **Idle state:** the map the POV screen is on, centred on "You are here",
   with the panel in its start view (search, amenities, categories). A subtle
   **attract prompt** ("Touch to find your way" with a hand icon) pulses over
-  the map until someone touches the screen. Touching anywhere removes it
-  without triggering anything else.
-- Tapping a POI in the list or on the map shows its route (§7.4).
+  the map until someone touches the screen. The first touch removes it and
+  also acts on what it touched, so tapping a place straight away shows its
+  route.
+- Tapping a POI on the map shows its route (§7.4), with its opening status
+  and opening hours. When there is no route from this screen, the place card
+  is shown instead.
 - Viewers can pan and zoom the map with the usual gestures (drag, pinch).
   The map stays rotated to the POV (§7.2); free rotation by gesture is
   disabled.

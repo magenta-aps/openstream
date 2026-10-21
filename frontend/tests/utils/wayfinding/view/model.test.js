@@ -172,3 +172,43 @@ describe("display texts", () => {
     expect(formatMinutes(null)).toBe("");
   });
 });
+
+describe("tapping a place on the map", async () => {
+  // jsdom has no layout; the view only uses this to refit the map.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    disconnect() {}
+  };
+  const { WayfindingView } = await import(
+    "../../../../src/assets/utils/wayfinding/view/index.js"
+  );
+
+  function mount(screenId) {
+    const system = draft();
+    system.pois[0].hours_mode = "own";
+    system.pois[0].opening_hours = { mon: [["10:00", "18:00"]] };
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const view = new WayfindingView(container, { interactive: true });
+    view.setData(payloadFromDraft(system, { screenId }));
+    return { view, container, poi: view.model.poi(system.pois[0].id) };
+  }
+
+  it("shows the route and the opening hours", async () => {
+    setDisplayLanguage("en");
+    const { view, container, poi } = mount(1);
+    view.mapView.onPoiTap(poi);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(view.state.screen).toBe("route");
+    expect(container.textContent).toContain("Opening hours");
+    view.destroy();
+  });
+
+  it("shows the place card when there is no route from here", async () => {
+    const { view, poi } = mount(null);
+    view.mapView.onPoiTap(poi);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(view.state.screen).toBe("place");
+    view.destroy();
+  });
+});
