@@ -699,3 +699,31 @@
     min-width: 6rem;
   }
 }
+
+.wf-preview-panel {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 22rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
+
+  .material-symbols-outlined {
+    font-size: 1rem;
+    vertical-align: middle;
+  }
+}
+
+.wf-pin.is-route-end .wf-pin-body {
+  transform: scale(1.25);
+  outline: 3px solid $primary;
+}
+
+#wf-preview.active {
+  background: $primary;
+  border-color: $primary;
+  color: $white;
+}

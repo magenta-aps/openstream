@@ -4,3 +4,4 @@ import "./walkwayTool.js";
 import "./places.js";
 import "./categories.js";
 import "./objects.js";
+import "./preview.js";

@@ -9550,5 +9550,83 @@
     "sv": "nu vid %(name)s",
     "de": "jetzt bei %(name)s",
     "no": "nå ved %(name)s"
+  },
+  "%(minutes)s min": {
+    "da": "%(minutes)s min.",
+    "sv": "%(minutes)s min",
+    "de": "%(minutes)s Min.",
+    "no": "%(minutes)s min"
+  },
+  "< 1 min": {
+    "da": "< 1 min.",
+    "sv": "< 1 min",
+    "de": "< 1 Min.",
+    "no": "< 1 min"
+  },
+  "About %(minutes)s min walk": {
+    "da": "Ca. %(minutes)s min. at gå",
+    "sv": "Ca %(minutes)s min promenad",
+    "de": "Etwa %(minutes)s Min. Fußweg",
+    "no": "Ca. %(minutes)s min å gå"
+  },
+  "Click a screen.": {
+    "da": "Klik på en skærm.",
+    "sv": "Klicka på en skärm.",
+    "de": "Klicken Sie auf einen Bildschirm.",
+    "no": "Klikk på en skjerm."
+  },
+  "From %(screen)s to %(place)s": {
+    "da": "Fra %(screen)s til %(place)s",
+    "sv": "Från %(screen)s till %(place)s",
+    "de": "Von %(screen)s nach %(place)s",
+    "no": "Fra %(screen)s til %(place)s"
+  },
+  "From %(screen)s. Now click a place.": {
+    "da": "Fra %(screen)s. Klik nu på et sted.",
+    "sv": "Från %(screen)s. Klicka nu på en plats.",
+    "de": "Von %(screen)s. Klicken Sie jetzt auf einen Ort.",
+    "no": "Fra %(screen)s. Klikk nå på et sted."
+  },
+  "Issues": {
+    "da": "Problemer",
+    "sv": "Problem",
+    "de": "Probleme",
+    "no": "Problemer"
+  },
+  "No problems found.": {
+    "da": "Ingen problemer fundet.",
+    "sv": "Inga problem hittades.",
+    "de": "Keine Probleme gefunden.",
+    "no": "Ingen problemer funnet."
+  },
+  "Route": {
+    "da": "Rute",
+    "sv": "Rutt",
+    "de": "Route",
+    "no": "Rute"
+  },
+  "Set the map scale to see walking times.": {
+    "da": "Angiv kortets målestok for at se gangtider.",
+    "sv": "Ange kartans skala för att se gångtider.",
+    "de": "Legen Sie den Kartenmaßstab fest, um Gehzeiten zu sehen.",
+    "no": "Angi kartets målestokk for å se gangtider."
+  },
+  "Then take %(connector)s to %(floor)s": {
+    "da": "Tag derefter %(connector)s til %(floor)s",
+    "sv": "Ta sedan %(connector)s till %(floor)s",
+    "de": "Dann %(connector)s nach %(floor)s nehmen",
+    "no": "Ta deretter %(connector)s til %(floor)s"
+  },
+  "There is no route between them.": {
+    "da": "Der er ingen rute mellem dem.",
+    "sv": "Det finns ingen rutt mellan dem.",
+    "de": "Es gibt keine Route zwischen ihnen.",
+    "no": "Det finnes ingen rute mellom dem."
+  },
+  "default": {
+    "da": "standard",
+    "sv": "standard",
+    "de": "Standard",
+    "no": "standard"
   }
 }
