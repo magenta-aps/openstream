@@ -105,7 +105,7 @@ export function chooseMapImage(onChosen = (id) => addMaps([id])) {
     1,
     (documentId) => onChosen(Number(documentId)),
     { file_types: MAP_IMAGE_TYPES },
-    gettext("Map"),
+    gettext("Image"),
   );
 }
 

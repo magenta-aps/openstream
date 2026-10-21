@@ -123,7 +123,7 @@ function openDisplaySettings() {
                 dialog.refresh();
               },
               { file_types: ["png", "jpeg", "jpg", "svg", "webp"] },
-              gettext("Logo"),
+              gettext("Image"),
             ),
         ),
       );

@@ -1,4 +1,5 @@
 @use "../../scss/colors" as *;
+@use "../content-engine/scss/media-modal";
 
 #main-container:has(.wf-editor) {
   display: flex;

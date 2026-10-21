@@ -312,7 +312,7 @@ function logoField(poi) {
           });
         },
         { file_types: IMAGE_TYPES },
-        gettext("Logo"),
+        gettext("Image"),
       ),
     ),
   );
