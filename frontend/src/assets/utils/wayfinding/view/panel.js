@@ -206,61 +206,58 @@ function searchField(view) {
   return field;
 }
 
+/** A round category icon with the category's name below. */
+function categoryButton(view, category, className, onTap) {
+  const badge = el("span", "wfv-amenity-icon");
+  badge.style.background = category.color;
+  badge.appendChild(icon(category.icon || "location_on"));
+  return tapButton(
+    className,
+    [
+      badge,
+      el("span", "wfv-amenity-label", localized(category, "name", view.lang)),
+    ],
+    onTap,
+  );
+}
+
 function renderHome(view, body) {
+  // One grid of buttons: amenities route to the nearest place, then the
+  // other categories. Below it, every place in those categories, or only
+  // the selected category's; tapping it again shows everything again.
   const amenities = view.model.amenities().slice(0, 6);
-  if (amenities.length) {
-    const row = el("div", "wfv-amenities");
-    for (const category of amenities) {
-      const button = tapButton(
-        "wfv-amenity",
-        [
-          (() => {
-            const badge = el("span", "wfv-amenity-icon");
-            badge.style.background = category.color;
-            badge.appendChild(icon(category.icon || "location_on"));
-            return badge;
-          })(),
-          el(
-            "span",
-            "wfv-amenity-label",
-            localized(category, "name", view.lang),
-          ),
-        ],
-        () => view.routeToNearest(category),
-      );
-      row.appendChild(button);
-    }
-    body.appendChild(row);
-  }
-  // The categories as tabs, the first selected, its places listed below.
   const tiles = view.model.tiles();
   const selected =
-    tiles.find((c) => String(c.id) === String(view.state.categoryId)) ||
-    tiles[0];
-  if (tiles.length) {
-    const grid = el("div", "wfv-tiles");
-    grid.setAttribute("role", "tablist");
-    for (const category of tiles) {
-      const tile = tapButton(
-        `wfv-tile${category === selected ? " is-active" : ""}`,
-        [
-          (() => {
-            const badge = el("span", "wfv-tile-icon");
-            badge.style.background = category.color;
-            badge.appendChild(icon(category.icon || "location_on"));
-            return badge;
-          })(),
-          el("span", "wfv-tile-label", localized(category, "name", view.lang)),
-        ],
-        () => view.setState({ categoryId: category.id }),
+    tiles.find((c) => String(c.id) === String(view.state.categoryId)) || null;
+  if (amenities.length || tiles.length) {
+    const grid = el("div", "wfv-amenities");
+    for (const category of amenities) {
+      grid.appendChild(
+        categoryButton(view, category, "wfv-amenity", () =>
+          view.routeToNearest(category),
+        ),
       );
-      tile.setAttribute("role", "tab");
-      tile.setAttribute("aria-selected", String(category === selected));
+    }
+    for (const category of tiles) {
+      const tile = categoryButton(
+        view,
+        category,
+        `wfv-amenity wfv-tile${category === selected ? " is-active" : ""}`,
+        () =>
+          view.setState({
+            categoryId: category === selected ? null : category.id,
+          }),
+      );
+      tile.setAttribute("aria-pressed", String(category === selected));
       grid.appendChild(tile);
     }
     body.appendChild(grid);
+  }
+  const shown = selected ? [selected] : tiles;
+  const pois = shown.flatMap((category) => view.model.poisIn(category.id));
+  if (pois.length) {
     const list = el("div", "wfv-list wfv-tab-list");
-    for (const group of sortedGroups(view, view.model.poisIn(selected.id))) {
+    for (const group of sortedGroups(view, pois)) {
       list.appendChild(placeRow(view, group));
     }
     body.appendChild(list);

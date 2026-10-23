@@ -381,6 +381,8 @@ export class WayfindingView {
 
   render({ fit = false } = {}) {
     if (!this.model) return Promise.resolve();
+    // The display language, so long names hyphenate correctly.
+    this.root.lang = this.lang;
     this.layout();
     this.renderPanel();
     const mapRendered = this.renderMap(fit);

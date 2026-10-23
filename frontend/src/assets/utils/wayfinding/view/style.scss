@@ -585,8 +585,18 @@
   }
 }
 
+// Names take two lines at most, so the buttons line up in even rows.
+.wfv-amenity-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-align: center;
+  hyphens: auto;
+}
+
 .wfv-amenity-icon,
-.wfv-tile-icon,
 .wfv-place-icon {
   display: flex;
   align-items: center;
@@ -598,37 +608,16 @@
   color: #ffffff;
 }
 
-// Category tabs over the list of the selected category's places.
-.wfv-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5em;
-  margin-bottom: 0.6em;
-}
+// A category whose places are listed below the buttons: ringed, with its
+// name in the accent colour.
+.wfv-tile.is-active {
+  background: var(--wfv-soft);
+  color: var(--wfv-accent);
+  font-weight: 700;
 
-.wfv-tile {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  min-height: var(--wfv-touch);
-  padding: 0.3em 1em 0.3em 0.3em !important;
-  border-radius: 999px;
-  background: var(--wfv-soft) !important;
-  text-align: left;
-  font-weight: 600;
-
-  .wfv-tile-icon {
-    width: 2.2em;
-    height: 2.2em;
-  }
-
-  &.is-active {
-    background: var(--wfv-accent) !important;
-    color: var(--wfv-on-accent);
-
-    .wfv-tile-icon {
-      background: transparent !important;
-    }
+  .wfv-amenity-icon {
+    outline: 0.2em solid var(--wfv-accent);
+    outline-offset: 0.15em;
   }
 }
 

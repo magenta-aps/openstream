@@ -805,10 +805,12 @@ per system, default left):
 - **Amenity buttons**: one large icon button per amenity category present in
   the system (max ~6, in category sort order). Tapping one routes to the
   **nearest** POI of that category (§7.6).
-- **Category tabs**: one tab per non-amenity category with icon and
-  colour, with the selected category's POIs listed below. The first
-  category is selected from the start, so visitors see places without
-  tapping anything.
+- **Category buttons**: one per non-amenity category, continuing the same
+  grid as the amenity buttons and looking the same (icon with the name
+  below, two lines at most). Below the grid, every POI in these
+  categories is listed from the start, so visitors see places without
+  tapping anything. Tapping a category narrows the list to it (the button
+  is ringed); tapping it again shows everything again.
 - **A–Z directory**: all reachable POIs alphabetically, with a letter index
   for quick scrolling.
 - Footer: **Home** (reset to idle state), **accessibility mode** (♿, §7.7)
