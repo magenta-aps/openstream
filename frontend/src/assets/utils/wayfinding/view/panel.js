@@ -232,12 +232,17 @@ function renderHome(view, body) {
     }
     body.appendChild(row);
   }
+  // The categories as tabs, the first selected, its places listed below.
   const tiles = view.model.tiles();
+  const selected =
+    tiles.find((c) => String(c.id) === String(view.state.categoryId)) ||
+    tiles[0];
   if (tiles.length) {
     const grid = el("div", "wfv-tiles");
+    grid.setAttribute("role", "tablist");
     for (const category of tiles) {
       const tile = tapButton(
-        "wfv-tile",
+        `wfv-tile${category === selected ? " is-active" : ""}`,
         [
           (() => {
             const badge = el("span", "wfv-tile-icon");
@@ -247,11 +252,18 @@ function renderHome(view, body) {
           })(),
           el("span", "wfv-tile-label", localized(category, "name", view.lang)),
         ],
-        () => view.setState({ screen: "category", categoryId: category.id }),
+        () => view.setState({ categoryId: category.id }),
       );
+      tile.setAttribute("role", "tab");
+      tile.setAttribute("aria-selected", String(category === selected));
       grid.appendChild(tile);
     }
     body.appendChild(grid);
+    const list = el("div", "wfv-list wfv-tab-list");
+    for (const group of sortedGroups(view, view.model.poisIn(selected.id))) {
+      list.appendChild(placeRow(view, group));
+    }
+    body.appendChild(list);
   }
   body.appendChild(
     tapButton(

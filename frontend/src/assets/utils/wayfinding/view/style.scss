@@ -539,24 +539,42 @@
   color: #ffffff;
 }
 
+// Category tabs over the list of the selected category's places.
 .wfv-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
-  gap: 0.6em;
-  margin-bottom: 1em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 0.6em;
 }
 
 .wfv-tile {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5em;
-  min-height: 5em;
-  padding: 0.8em !important;
-  border-radius: 0.9em;
+  min-height: var(--wfv-touch);
+  padding: 0.3em 1em 0.3em 0.3em !important;
+  border-radius: 999px;
   background: var(--wfv-soft) !important;
   text-align: left;
   font-weight: 600;
+
+  .wfv-tile-icon {
+    width: 2.2em;
+    height: 2.2em;
+  }
+
+  &.is-active {
+    background: var(--wfv-accent) !important;
+    color: var(--wfv-on-accent);
+
+    .wfv-tile-icon {
+      background: transparent !important;
+    }
+  }
+}
+
+.wfv-tab-list {
+  margin-bottom: 1em;
 }
 
 .wfv-directory-link {
