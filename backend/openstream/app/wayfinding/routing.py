@@ -9,13 +9,15 @@ the database and can be mirrored exactly in the frontend
                 "walkways": {"nodes": [{"id", "x", "y"}],
                              "edges": [{"id", "a", "b"}]}}],
       "screens": [{"id", "map", "x", "y"}],
-      "pois": [{"id", "map", "x", "y", "entrance"}],
+      "pois": [{"id", "map", "x", "y", "entrance", "doors": [{"x", "y"}]}],
       "connectors": [{"id", "type", "direction", "base_cost",
                       "cost_per_level", "stops": [{"map", "x", "y"}]}],
     }
 
 A POI's optional "entrance" is the direction its entrance faces, degrees
-clockwise relative to the image (0 = up). Positions are normalized (0..1) to
+clockwise relative to the image (0 = up). A POI with "doors" (entrances drawn
+on its outline) joins the walkways at each door instead, and its route ends at
+the nearest one; "entrance" is then unused. Positions are normalized (0..1) to
 their map image. Distances are measured in
 metres: x * width and y * height give aspect-correct pixels, and the map's
 scale turns pixels into metres (see metres_per_pixel()).
@@ -175,6 +177,18 @@ def pin_key(kind, pin_id):
     return f"{kind}:{pin_id}"
 
 
+def door_key(poi_id, index):
+    return f"door:{poi_id}:{index}"
+
+
+def poi_targets(poi):
+    """The pin keys a route to a POI may end at: its doors, else the POI."""
+    doors = poi.get("doors") or []
+    if doors:
+        return [door_key(poi["id"], index) for index in range(len(doors))]
+    return [pin_key("poi", poi["id"])]
+
+
 def stop_key(connector_id, map_id):
     return f"stop:{connector_id}:{map_id}"
 
@@ -210,7 +224,11 @@ def _pins(snapshot):
             (pin_key("screen", screen["id"]), screen["map"], screen["x"], screen["y"])
         )
     for poi in snapshot.get("pois", []):
-        pins.append((pin_key("poi", poi["id"]), poi["map"], poi["x"], poi["y"]))
+        doors = poi.get("doors") or []
+        if not doors:
+            pins.append((pin_key("poi", poi["id"]), poi["map"], poi["x"], poi["y"]))
+        for index, door in enumerate(doors):
+            pins.append((door_key(poi["id"], index), poi["map"], door["x"], door["y"]))
     for connector in snapshot.get("connectors", []):
         for stop in connector.get("stops", []):
             pins.append(
@@ -557,8 +575,14 @@ def compute_routes(snapshot):
         for kind, allowed in option_sets:
             distances, previous = dijkstra(graph, source, allowed)
             for poi in snapshot.get("pois", []):
-                target = pin_key("poi", poi["id"])
-                if target not in distances:
+                # The nearest of the POI's doors (the first on a tie).
+                target = None
+                for key in poi_targets(poi):
+                    if key in distances and (
+                        target is None or distances[key] < distances[target] - EPSILON
+                    ):
+                        target = key
+                if target is None:
                     continue
                 route = _route_from_path(
                     graph, maps, _path_steps(previous, source, target)

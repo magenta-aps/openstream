@@ -1652,6 +1652,14 @@ NORMALIZED_COORDINATE_VALIDATORS = [MinValueValidator(0.0), MaxValueValidator(1.
 ROTATION_VALIDATORS = [MaxValueValidator(359)]
 
 
+class WayfindingMarker(models.TextChoices):
+    """How a place shows on the display's map."""
+
+    PIN = "pin", _("Pin")
+    TEXT = "text", _("Text")
+    NONE = "none", _("Nothing")
+
+
 def default_wayfinding_languages():
     return ["da"]
 
@@ -1751,6 +1759,13 @@ class WayfindingMap(models.Model):
     # {"nodes": [{"id": "n1", "x": 0.12, "y": 0.40}],
     #  "edges": [{"id": "e1", "a": "n1", "b": "n2"}]}
     walkways = models.JSONField(default=dict, blank=True)
+    # How places on this map show on the display, unless a place says
+    # otherwise. "none" suits images that already name every shop.
+    poi_marker = models.CharField(
+        max_length=8,
+        choices=WayfindingMarker.choices,
+        default=WayfindingMarker.PIN,
+    )
 
     class Meta:
         unique_together = (("system", "name"),)
@@ -1830,6 +1845,16 @@ class WayfindingPOI(models.Model):
     # nearest walkway.
     entrance_direction = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=ROTATION_VALIDATORS
+    )
+    # The place's shape on the map, [{"x", "y"}, ...] (normalized), drawn on
+    # the display when it's selected. [] = no shape.
+    outline = models.JSONField(default=list, blank=True)
+    # Entrances, [{"x", "y"}, ...] (normalized). With any, routes go to the
+    # nearest entrance instead of the pin, and entrance_direction is unused.
+    doors = models.JSONField(default=list, blank=True)
+    # How the place shows on the display's map; blank = the map's default.
+    marker = models.CharField(
+        max_length=8, choices=WayfindingMarker.choices, blank=True
     )
     # RESTRICT, not PROTECT: a category in use can't be deleted on its own,
     # but deleting the whole system takes its POIs and categories together.

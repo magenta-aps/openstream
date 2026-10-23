@@ -27,6 +27,7 @@ from app.models import (
     WayfindingCategory,
     WayfindingHoursException,
     WayfindingMap,
+    WayfindingMarker,
     WayfindingPOI,
     WayfindingScreen,
     WayfindingSystem,
@@ -129,6 +130,7 @@ def serialize_map(request, map_):
         "metres_per_width": map_.metres_per_width,
         "rotation": map_.rotation,
         "walkways": map_.walkways or {"nodes": [], "edges": []},
+        "poi_marker": map_.poi_marker,
     }
 
 
@@ -166,6 +168,9 @@ def serialize_poi(request, poi):
         "x": poi.x,
         "y": poi.y,
         "entrance_direction": poi.entrance_direction,
+        "outline": poi.outline or [],
+        "doors": poi.doors or [],
+        "marker": poi.marker,
         "category": poi.category_id,
         "icon": poi.icon,
         "logo": poi.logo_id,
@@ -273,6 +278,7 @@ def snapshot(system):
                 "x": p.x,
                 "y": p.y,
                 "entrance": p.entrance_direction,
+                "doors": p.doors or [],
             }
             for p in WayfindingPOI.objects.filter(map__system=system).order_by("id")
         ],
@@ -351,6 +357,32 @@ def _coordinate(errors, label, item):
         value = item.get(axis)
         if not _is_number(value) or not 0 <= value <= 1:
             errors.append(f"{label}: {axis} must be a number from 0 to 1.")
+
+
+# Limits on a place's shape and entrances, so a payload can't grow unbounded.
+MAX_OUTLINE_POINTS = 200
+MAX_DOORS = 20
+
+
+def _points(errors, label, value, maximum, minimum=0):
+    """A list of normalized {"x", "y"} points, cleaned; [] when invalid."""
+    if value in (None, ""):
+        return []
+    if not isinstance(value, list) or not all(isinstance(p, dict) for p in value):
+        errors.append(f"{label} must be a list of points.")
+        return []
+    if len(value) > maximum:
+        errors.append(f"{label} can have at most {maximum} points.")
+        return []
+    if value and len(value) < minimum:
+        errors.append(f"{label} needs at least {minimum} points.")
+        return []
+    before = len(errors)
+    for point in value:
+        _coordinate(errors, label, point)
+    if len(errors) > before:
+        return []
+    return [{"x": float(p["x"]), "y": float(p["y"])} for p in value]
 
 
 def _rotation(errors, label, value):
@@ -638,6 +670,8 @@ def save_system(system, payload, force=False):
             errors.append(f"{label}: the scale must be a positive number.")
         _rotation(errors, label, item.get("rotation", 0))
         item["_walkways"] = _walkways(errors, label, item.get("walkways"))
+        if item.get("poi_marker", WayfindingMarker.PIN) not in WayfindingMarker.values:
+            errors.append(f"{label}: unknown place marker.")
         _text(errors, f"{label} building", item.get("building"), 255, required=False)
 
     _unique(
@@ -690,8 +724,19 @@ def save_system(system, payload, force=False):
         if str(item.get("category")) not in referenced_categories:
             errors.append(f"{label}: a category is required.")
         _coordinate(errors, label, item)
-        if item.get("entrance_direction") is not None:
+        item["_outline"] = _points(
+            errors, f"{label}: the outline", item.get("outline"), MAX_OUTLINE_POINTS, 3
+        )
+        item["_doors"] = _points(
+            errors, f"{label}: the entrances", item.get("doors"), MAX_DOORS
+        )
+        # Entrances replace the entrance direction, so it's dropped then.
+        if item["_doors"]:
+            item["entrance_direction"] = None
+        elif item.get("entrance_direction") is not None:
             _rotation(errors, f"{label} entrance", item["entrance_direction"])
+        if item.get("marker") not in (None, "", *WayfindingMarker.values):
+            errors.append(f"{label}: unknown marker.")
         _text(errors, f"{label} icon", item.get("icon"), 64, required=False)
         _text(
             errors, f"{label} description", item.get("description"), 255, required=False
@@ -797,6 +842,7 @@ def save_system(system, payload, force=False):
                 map_.metres_per_width = item.get("metres_per_width")
                 map_.rotation = item.get("rotation", 0)
                 map_.walkways = item["_walkways"]
+                map_.poi_marker = item.get("poi_marker", WayfindingMarker.PIN)
                 if image_changed or not map_.display_image or not map_.image_width:
                     try:
                         refresh_display_image(map_)
@@ -873,6 +919,9 @@ def save_system(system, payload, force=False):
                 poi.x = float(item["x"])
                 poi.y = float(item["y"])
                 poi.entrance_direction = item.get("entrance_direction")
+                poi.outline = item["_outline"]
+                poi.doors = item["_doors"]
+                poi.marker = item.get("marker") or ""
                 poi.icon = (item.get("icon") or "").strip()
                 poi.logo = logo_documents.get(item.get("logo"))
                 poi.description = (item.get("description") or "").strip()
@@ -1201,6 +1250,7 @@ def player_payload(system, screen=None, request=None, today=None):
                 "image_width": m.image_width,
                 "image_height": m.image_height,
                 "metres_per_width": m.metres_per_width,
+                "poi_marker": m.poi_marker,
             }
             for m in maps
         ],

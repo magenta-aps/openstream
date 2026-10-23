@@ -193,6 +193,49 @@ class SystemCrudTests(WayfindingAPITestCase):
         errors = self.save(system["id"], again, expect=400)["errors"]
         self.assertTrue(any("entrance" in e for e in errors), errors)
 
+    def test_outline_doors_and_marker_are_saved(self):
+        system = self.create()
+        payload = self.basic_payload(system)
+        payload["maps"][0]["poi_marker"] = "none"
+        outline = [{"x": 0.85, "y": 0.6}, {"x": 0.95, "y": 0.6}, {"x": 0.9, "y": 0.7}]
+        payload["pois"][0].update(
+            outline=outline, doors=[{"x": 0.9, "y": 0.6}], marker="text"
+        )
+        saved = self.save(system["id"], payload)
+        self.assertEqual(saved["maps"][0]["poi_marker"], "none")
+        self.assertEqual(saved["pois"][0]["outline"], outline)
+        self.assertEqual(saved["pois"][0]["doors"], [{"x": 0.9, "y": 0.6}])
+        self.assertEqual(saved["pois"][0]["marker"], "text")
+        snap = services.snapshot(WayfindingSystem.objects.get())
+        self.assertEqual(snap["pois"][0]["doors"], [{"x": 0.9, "y": 0.6}])
+        # The route ends at the door, not the pin.
+        route = WayfindingSystem.objects.get().routes
+        points = next(iter(next(iter(route.values())).values()))[0]["legs"][0]
+        self.assertEqual(points["points"][-1], [0.9, 0.6])
+
+    def test_entrances_replace_the_entrance_direction(self):
+        system = self.create()
+        payload = self.basic_payload(system)
+        # Even a direction that would be invalid on its own doesn't block saving.
+        payload["pois"][0].update(entrance_direction=360, doors=[{"x": 0.9, "y": 0.6}])
+        saved = self.save(system["id"], payload)
+        self.assertIsNone(saved["pois"][0]["entrance_direction"])
+
+    def test_outline_doors_and_marker_are_validated(self):
+        system = self.create()
+        payload = self.basic_payload(system)
+        payload["maps"][0]["poi_marker"] = "flag"
+        payload["pois"][0].update(
+            outline=[{"x": 0.1, "y": 0.1}, {"x": 0.2, "y": 0.2}],
+            doors=[{"x": 2, "y": 0.5}],
+            marker="banner",
+        )
+        errors = self.save(system["id"], payload, expect=400)["errors"]
+        self.assertTrue(any("place marker" in e for e in errors), errors)
+        self.assertTrue(any("at least 3 points" in e for e in errors), errors)
+        self.assertTrue(any("entrances: x must be" in e for e in errors), errors)
+        self.assertTrue(any("unknown marker" in e for e in errors), errors)
+
     def test_map_image_from_another_organisation_is_rejected(self):
         other_org = Organisation.objects.create(name="Other")
         other_branch = Branch.objects.create(

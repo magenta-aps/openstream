@@ -134,6 +134,14 @@ function attachment(map, edgeId, t, point, distance) {
   };
 }
 export const stopKey = (connectorId, mapId) => `stop:${connectorId}:${mapId}`;
+const doorKey = (poiId, index) => `door:${poiId}:${index}`;
+
+/** The pin keys a route to a POI may end at: its doors, else the POI. */
+function poiTargets(poi) {
+  const doors = poi.doors || [];
+  if (doors.length) return doors.map((_, index) => doorKey(poi.id, index));
+  return [pinKey("poi", poi.id)];
+}
 const nodeKey = (mapId, nodeId) => `n:${mapId}:${nodeId}`;
 
 class Graph {
@@ -164,7 +172,12 @@ function pins(snapshot) {
     result.push([pinKey("screen", screen.id), screen.map, screen.x, screen.y]);
   }
   for (const poi of snapshot.pois || []) {
-    result.push([pinKey("poi", poi.id), poi.map, poi.x, poi.y]);
+    const doors = poi.doors || [];
+    if (!doors.length)
+      result.push([pinKey("poi", poi.id), poi.map, poi.x, poi.y]);
+    doors.forEach((door, index) => {
+      result.push([doorKey(poi.id, index), poi.map, door.x, door.y]);
+    });
   }
   for (const connector of snapshot.connectors || []) {
     for (const stop of connector.stops || []) {
@@ -573,8 +586,18 @@ export function computeRoutes(snapshot) {
     for (const [kind, allowed] of optionSets) {
       const { distances, previous } = dijkstra(graph, source, allowed);
       for (const poi of snapshot.pois || []) {
-        const target = pinKey("poi", poi.id);
-        if (!distances.has(target)) continue;
+        // The nearest of the POI's doors (the first on a tie).
+        let target = null;
+        for (const key of poiTargets(poi)) {
+          if (
+            distances.has(key) &&
+            (target === null ||
+              distances.get(key) < distances.get(target) - EPSILON)
+          ) {
+            target = key;
+          }
+        }
+        if (target === null) continue;
         const route = {
           kind,
           ...routeFromPath(graph, maps, pathSteps(previous, source, target)),

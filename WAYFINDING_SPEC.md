@@ -563,7 +563,9 @@ One routing graph per **system**, built from:
 1. All walkway nodes and edges of all maps. Edge weight = length in metres
    (using the map's scale, or the shared default scale, §4).
 2. A virtual node for each screen marker, POI and FC stop, joined to its map's
-   network with a connector edge (§5.6).
+   network with a connector edge (§5.6). A POI with entrances (§5.4) gets a
+   node per entrance instead, and its route ends at whichever entrance is
+   cheapest to reach (the first listed on a tie).
 3. **Transfer edges** between the stops of each floor connector: for every
    pair of stops `(a, b)` of the same connector, an edge `a → b` is added if
    the connector's direction allows going from `level(a)` to `level(b)`.
@@ -1268,6 +1270,8 @@ class WayfindingMap(models.Model):
     # {"nodes": [{"id": "n1", "x": 0.12, "y": 0.40}, ...],
     #  "edges": [{"id": "e1", "a": "n1", "b": "n2"}, ...]}
     walkways = JSONField(default=dict)
+    # How places on this map show on the display: "pin", "text" or "none".
+    poi_marker = CharField(max_length=8, default="pin")
 
     class Meta:
         unique_together = (("system", "name"),)
@@ -1308,6 +1312,13 @@ class WayfindingPOI(models.Model):
     y = FloatField()
     # Degrees clockwise relative to the image; null = join the nearest walkway.
     entrance_direction = PositiveSmallIntegerField(null=True, blank=True)
+    # Shape, [{"x", "y"}, ...] normalized (at least 3 points, or []).
+    outline = JSONField(default=list)
+    # Entrances, [{"x", "y"}, ...]; with any, routes end at the nearest one
+    # and entrance_direction is unused.
+    doors = JSONField(default=list)
+    # "pin", "text", "none", or blank for the map's poi_marker.
+    marker = CharField(max_length=8, blank=True)
     category = FK(WayfindingCategory, related_name="pois", on_delete=PROTECT)
     icon = CharField(max_length=32, blank=True)  # blank = category icon
     logo = FK(Document, null=True, blank=True, on_delete=SET_NULL)
