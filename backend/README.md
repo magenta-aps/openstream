@@ -70,6 +70,19 @@ docker compose up -d
 
 You can now access the site at: http://localhost:8000
 
+### Demo wayfinding system
+
+To try wayfinding with realistic data, create the demo mall in a branch: three
+floors with about 130 shops and amenities, categories, walkways, screens,
+elevators and escalators (data in `app/management/wayfinding_demo/`):
+
+```shell
+docker compose exec openstream python manage.py seed_wayfinding_demo <branch id>
+```
+
+Pass `--name` to create another copy in the same branch. Link a display to one
+of its screens (the editor, or Manage Displays) to see it on a display.
+
 ### Developing with `just`
 
 The project has a `justfile`. It currently has no project-specific recipes beyond the default, which lists what's available:
