@@ -114,6 +114,19 @@
   pointer-events: none;
 }
 
+// A place's shape: invisible but tappable, highlighted when it's chosen.
+.wfv-shape {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+
+  &.is-highlighted {
+    fill: color-mix(in srgb, var(--wfv-primary) 18%, transparent);
+    stroke: var(--wfv-primary);
+    stroke-linejoin: round;
+  }
+}
+
 .wfv-route-outline {
   fill: none;
   stroke: #ffffff;
@@ -143,10 +156,13 @@
   }
 }
 
+// The pin layer covers the map: only the pins themselves catch taps, so taps
+// elsewhere reach the places' shapes underneath.
 .wfv-pins {
   position: absolute;
   top: 0;
   left: 0;
+  pointer-events: none;
 }
 
 .wfv-pin {
@@ -166,6 +182,7 @@
   transform: translate(-50%, -50%) rotate(calc(var(--wfv-angle, 0deg) * -1))
     scale(calc(1 / var(--wfv-zoom, 1)));
   transform-origin: 50% 50%;
+  pointer-events: auto;
 }
 
 .wfv-pin-body {
@@ -193,17 +210,56 @@
   }
 }
 
+// Labels are outlined text, so the floor plan shows around the letters.
+// data-side (set while placing labels) picks the side of the pin.
 .wfv-pin-label {
   position: absolute;
   top: 100%;
-  margin-top: 0.2em;
-  padding: 0.05em 0.4em;
-  border-radius: 0.3em;
-  background: rgba(255, 255, 255, 0.92);
+  margin-top: 0.15em;
   color: #222;
   font-size: 0.7em;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
+  text-shadow:
+    0 0 0.15em #ffffff,
+    0 0 0.15em #ffffff,
+    0 0 0.3em #ffffff,
+    0 0 0.3em #ffffff;
+
+  &[data-side="right"],
+  &[data-side="left"] {
+    top: 50%;
+    margin-top: 0;
+    transform: translateY(-50%);
+  }
+
+  &[data-side="right"] {
+    left: 100%;
+    margin-left: 0.3em;
+  }
+
+  &[data-side="left"] {
+    right: 100%;
+    margin-right: 0.3em;
+  }
+
+  &[data-side="above"] {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.15em;
+  }
+
+  // A name shown instead of a pin sits on the place's point.
+  &.is-text {
+    position: static;
+    margin: 0;
+    font-size: 0.75em;
+  }
+}
+
+.wfv-pin-text {
+  cursor: pointer;
 }
 
 .wfv-pin-poi.is-highlighted .wfv-pin-body {
@@ -263,9 +319,12 @@
 }
 
 .wfv-pin-here .wfv-pin-label {
+  padding: 0.05em 0.4em;
+  border-radius: 0.3em;
   background: var(--wfv-primary);
   color: var(--wfv-on-primary);
   font-size: 0.8em;
+  text-shadow: none;
 }
 
 @keyframes wfv-pulse {

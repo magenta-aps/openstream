@@ -20,12 +20,27 @@ const MAX_ZOOM_FACTOR = 5;
 const PIN_SPACING = 72;
 const SPACING_NEIGHBOURS = 10;
 const ROUTE_WIDTH = 10;
+// Where a pin's label may go, in order of preference.
+const LABEL_SIDES = ["below", "right", "left", "above"];
+// Room kept free around a label, in screen px.
+const LABEL_GAP = 2;
 
 function svg(name, attributes = {}) {
   const node = document.createElementNS(SVG, name);
   for (const [key, value] of Object.entries(attributes))
     node.setAttribute(key, value);
   return node;
+}
+
+/** Area of a polygon of normalized {x, y} points (0 for fewer than 3). */
+function polygonArea(points) {
+  if (points.length < 3) return 0;
+  let sum = 0;
+  points.forEach((a, index) => {
+    const b = points[(index + 1) % points.length];
+    sum += a.x * b.y - b.x * a.y;
+  });
+  return Math.abs(sum) / 2;
 }
 
 export class MapView {
@@ -297,6 +312,20 @@ export class MapView {
 
   drawOverlay() {
     this.overlay.replaceChildren();
+    // Places' shapes: tapping inside one opens the place, and the chosen
+    // place's shape is highlighted.
+    for (const { poi, highlighted } of this.scene.pois || []) {
+      if ((poi.outline || []).length < 3) continue;
+      const shape = svg("polygon", {
+        points: poi.outline
+          .map(({ x, y }) => `${x * this.width},${y * this.height}`)
+          .join(" "),
+        class: `wfv-shape${highlighted ? " is-highlighted" : ""}`,
+        "data-width": highlighted ? 3 : 0,
+        "data-poi": poi.id,
+      });
+      this.overlay.appendChild(shape);
+    }
     const route = this.scene.route;
     if (!route?.length) return;
     const points = route
@@ -360,8 +389,24 @@ export class MapView {
       ]);
     }
 
-    for (const { poi, category, highlighted, name, amenity } of scene.pois ||
-      []) {
+    for (const {
+      poi,
+      category,
+      highlighted,
+      name,
+      amenity,
+      marker,
+    } of scene.pois || []) {
+      // A chosen place always shows, whatever its marker.
+      if (marker === "none" && !highlighted) continue;
+      if (marker === "text" && !highlighted) {
+        const text = label(name);
+        text.classList.add("is-text");
+        this.pin("wfv-pin-poi wfv-pin-text", poi.x, poi.y, [text], {
+          poi: poi.id,
+        });
+        continue;
+      }
       const body = document.createElement("span");
       body.className = "wfv-pin-body";
       if (category?.color) body.style.background = category.color;
@@ -397,27 +442,77 @@ export class MapView {
     }
   }
 
-  /** Hide labels that overlap a label already shown (highlighted first). */
+  /**
+   * Place labels so they don't cover each other or other pins: the most
+   * important first (the chosen place and "You are here", then names shown
+   * instead of a pin, then places with a shape, biggest first), each on the
+   * first free side of its pin. Labels with no free side are hidden, except
+   * the most important ones. Zooming in makes room, so more labels show.
+   */
   resolveLabels() {
     const labels = [...this.pins.querySelectorAll(".wfv-pin-label")];
-    labels.sort(
-      (a, b) =>
-        Number(b.closest(".is-highlighted, .wfv-pin-here") !== null) -
-        Number(a.closest(".is-highlighted, .wfv-pin-here") !== null),
-    );
-    const shown = [];
-    for (const label of labels) {
-      label.hidden = false;
-      const rect = label.getBoundingClientRect();
-      const overlaps = shown.some(
+    const area = (label) => {
+      const id = label.closest("[data-poi]")?.dataset.poi;
+      const poi = this.scene?.pois?.find((e) => String(e.poi.id) === id)?.poi;
+      return poi ? polygonArea(poi.outline || []) : 0;
+    };
+    const rank = (label) => {
+      if (label.closest(".is-highlighted, .wfv-pin-here")) return 0;
+      if (label.classList.contains("is-text")) return 1;
+      return area(label) > 0 ? 2 : 3;
+    };
+    const ranked = labels
+      .map((label, order) => ({
+        label,
+        order,
+        rank: rank(label),
+        area: area(label),
+      }))
+      .sort((a, b) => a.rank - b.rank || b.area - a.area || a.order - b.order);
+    const grow = (rect) => ({
+      left: rect.left - LABEL_GAP,
+      right: rect.right + LABEL_GAP,
+      top: rect.top - LABEL_GAP,
+      bottom: rect.bottom + LABEL_GAP,
+    });
+    const overlaps = (rect, others) =>
+      others.some(
         (other) =>
           rect.left < other.right &&
           rect.right > other.left &&
           rect.top < other.bottom &&
           rect.bottom > other.top,
       );
-      if (overlaps) label.hidden = true;
-      else shown.push(rect);
+    const bodies = [
+      ...this.pins.querySelectorAll(".wfv-pin-body, .wfv-here-dot"),
+    ].map((body) => ({ body, rect: grow(body.getBoundingClientRect()) }));
+    const taken = [];
+    for (const { label, rank: importance } of ranked) {
+      label.hidden = false;
+      const own = label.parentElement.querySelector(
+        ".wfv-pin-body, .wfv-here-dot",
+      );
+      const blockers = [
+        ...taken,
+        ...bodies.filter((b) => b.body !== own).map((b) => b.rect),
+      ];
+      // A name shown instead of a pin sits on its point; others try each side.
+      const sides = label.classList.contains("is-text") ? [null] : LABEL_SIDES;
+      let placed = null;
+      for (const side of sides) {
+        if (side) label.dataset.side = side;
+        const rect = grow(label.getBoundingClientRect());
+        if (!overlaps(rect, blockers)) {
+          placed = rect;
+          break;
+        }
+      }
+      if (!placed && importance === 0) {
+        if (sides[0]) label.dataset.side = sides[0];
+        placed = grow(label.getBoundingClientRect());
+      }
+      if (placed) taken.push(placed);
+      else label.hidden = true;
     }
   }
 
@@ -436,7 +531,7 @@ export class MapView {
       this.moved = false;
       this.tapped =
         this.pointers.size === 1
-          ? event.target.closest?.(".wfv-pin-poi")
+          ? event.target.closest?.(".wfv-pin-poi, .wfv-shape")
           : null;
       this.startGesture();
     });

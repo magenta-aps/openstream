@@ -462,6 +462,7 @@ export class WayfindingView {
             highlighted: highlighted.has(String(poi.id)),
             amenity: Boolean(category?.is_amenity),
             name: localized(poi, "name", this.lang),
+            marker: poi.marker || map.poi_marker || "pin",
           };
         }),
       stops: model.connectors.flatMap((connector) =>

@@ -776,9 +776,17 @@ per system, default left):
   arbitrary uploaded images.
 - **"You are here"**: a pulsing dot in the primary colour with a direction
   cone pointing up (the way the viewer faces), and a label "You are here".
-- POI pins in their category colour with icon. Names are shown as labels
-  when there's room; on collision, lower-priority labels hide (amenities
-  show icons only).
+- POI pins in their category colour with icon, a name only, or nothing,
+  per the place's marker (§5.4). Names are outlined text (no box), so the
+  floor plan shows around them. Labels are placed most important first:
+  the chosen place and "You are here" (always shown), then names shown
+  instead of a pin, then places with an outline (biggest first), then the
+  rest. Each label takes the first free side of its pin (below, right,
+  left, above) where it covers no other label or pin, and hides when no
+  side is free, so zooming in shows more names (amenities show icons
+  only).
+- Places with an outline: the chosen place's outline is highlighted, and
+  tapping inside any outline opens that place.
 - FC stops shown with their type icon.
 - **Floor selector**: vertical stack of floor buttons on the map edge, like
   elevator buttons. The current floor is highlighted, and the viewer's own
