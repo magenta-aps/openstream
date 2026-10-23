@@ -38,6 +38,9 @@
   }
 
   &.is-portrait {
+    // One column as wide as the screen, so wide content scrolls inside it
+    // instead of widening the page.
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 58% 42%;
     grid-template-areas: "map" "panel";
   }
@@ -561,13 +564,59 @@
   overflow-y: auto;
   padding: 0 1.1em 1em;
   touch-action: pan-y;
+
+  // The home screen: the buttons and the A–Z link stay put, and only the
+  // place list between them scrolls.
+  &.has-own-scroll {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+
+    > * {
+      flex: none;
+    }
+
+    > .wfv-tab-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+
+      // Rows keep their height and scroll, instead of squeezing together.
+      > * {
+        flex: none;
+      }
+    }
+  }
 }
 
 .wfv-amenities {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5em, 1fr));
   gap: 0.5em;
   margin-bottom: 1em;
+
+  // More than two rows: the rest scrolls inside (the height is set by
+  // fitButtonGrid), fading out at the bottom until the end is reached.
+  &.is-scrollable {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 2.5em),
+      transparent
+    );
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &.is-at-end {
+    mask-image: none;
+  }
 }
 
 .wfv-amenity {
@@ -587,6 +636,9 @@
 
 // Names take two lines at most, so the buttons line up in even rows.
 .wfv-amenity-label {
+  // Room for two lines on every button, so the rows are the same height.
+  min-height: 2.5em;
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -622,7 +674,8 @@
 }
 
 .wfv-tab-list {
-  margin-bottom: 1em;
+  margin-bottom: 0.5em;
+  border-top: 1px solid var(--wfv-line);
 }
 
 .wfv-directory-link {

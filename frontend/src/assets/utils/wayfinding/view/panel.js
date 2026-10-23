@@ -221,7 +221,47 @@ function categoryButton(view, category, className, onTap) {
   );
 }
 
+/**
+ * Show at most two rows of buttons, with a peek at the third, and scroll the
+ * rest inside the grid. The scroll position survives re-renders, and the
+ * selected category is scrolled into view.
+ */
+function fitButtonGrid(view, grid) {
+  const tops = [
+    ...new Set([...grid.children].map((button) => button.offsetTop)),
+  ].sort((a, b) => a - b);
+  if (tops.length <= 2) return;
+  const row = tops[1] - tops[0];
+  grid.style.maxHeight = `${tops[2] - tops[0] + row * 0.35}px`;
+  grid.classList.add("is-scrollable");
+  const atEnd = () =>
+    grid.classList.toggle(
+      "is-at-end",
+      grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 1,
+    );
+  grid.scrollTop = view.state.buttonScroll || 0;
+  const active = grid.querySelector(".is-active");
+  if (active) {
+    const top = active.offsetTop - tops[0];
+    if (
+      top < grid.scrollTop ||
+      top + active.offsetHeight > grid.scrollTop + grid.clientHeight
+    ) {
+      grid.scrollTop = top;
+    }
+  }
+  atEnd();
+  grid.addEventListener("scroll", () => {
+    // Kept in the state (not set with setState: nothing to re-render), so
+    // the idle reset starts at the top again.
+    view.state.buttonScroll = grid.scrollTop;
+    atEnd();
+  });
+}
+
 function renderHome(view, body) {
+  // The buttons stay put while the place list scrolls on its own.
+  body.classList.add("has-own-scroll");
   // One grid of buttons: amenities route to the nearest place, then the
   // other categories. Below it, every place in those categories, or only
   // the selected category's; tapping it again shows everything again.
@@ -252,6 +292,7 @@ function renderHome(view, body) {
       grid.appendChild(tile);
     }
     body.appendChild(grid);
+    requestAnimationFrame(() => fitButtonGrid(view, grid));
   }
   const shown = selected ? [selected] : tiles;
   const pois = shown.flatMap((category) => view.model.poisIn(category.id));

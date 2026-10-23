@@ -810,7 +810,12 @@ per system, default left):
   below, two lines at most). Below the grid, every POI in these
   categories is listed from the start, so visitors see places without
   tapping anything. Tapping a category narrows the list to it (the button
-  is ringed); tapping it again shows everything again.
+  is ringed); tapping it again shows everything again. The button grid
+  shows at most two rows, with a peek at the third fading out; the rest
+  scrolls inside the grid, so the list stays in view however many
+  categories there are. The place list scrolls on its own too, between the
+  buttons and the A–Z link, so the search field and buttons never scroll
+  away.
 - **A–Z directory**: all reachable POIs alphabetically, with a letter index
   for quick scrolling.
 - Footer: **Home** (reset to idle state), **accessibility mode** (♿, §7.7)

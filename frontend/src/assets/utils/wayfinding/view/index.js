@@ -402,11 +402,17 @@ export class WayfindingView {
   }
 
   renderPanel() {
-    const scroll =
-      this.panelEl.querySelector(".wfv-panel-body")?.scrollTop || 0;
+    // The panel body scrolls, and so does the home screen's place list.
+    const scrolling = ".wfv-panel-body, .wfv-tab-list";
+    const scrolls = [...this.panelEl.querySelectorAll(scrolling)].map(
+      (element) => element.scrollTop,
+    );
     renderPanel(this, this.panelEl);
-    const body = this.panelEl.querySelector(".wfv-panel-body");
-    if (body && !this.panelScreenChanged()) body.scrollTop = scroll;
+    if (!this.panelScreenChanged()) {
+      this.panelEl.querySelectorAll(scrolling).forEach((element, index) => {
+        element.scrollTop = scrolls[index] || 0;
+      });
+    }
     this.lastScreen = `${this.state.screen}|${this.state.categoryId}|${this.state.poiIds}`;
   }
 
