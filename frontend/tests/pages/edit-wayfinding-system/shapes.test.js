@@ -11,6 +11,8 @@ import {
   activeTool,
   deleteSelection,
   placeAt,
+  startTurn,
+  turnTo,
 } from "../../../src/assets/pages/edit-wayfinding-system/tools.js";
 import { initToolModules } from "../../../src/assets/pages/edit-wayfinding-system/toolRegistry.js";
 
@@ -164,8 +166,8 @@ describe("place entrances", () => {
     press(0.9, 0.9); // far from the outline: stays where clicked
     key("Enter");
     expect(shop().doors).toEqual([
-      { x: 0.5, y: 0.4 },
-      { x: 0.9, y: 0.9 },
+      { x: 0.5, y: 0.4, direction: null },
+      { x: 0.9, y: 0.9, direction: null },
     ]);
     expect(state.tool).toBe("select");
 
@@ -176,7 +178,37 @@ describe("place entrances", () => {
 
     select({ kind: "door", id: 7, index: 1 });
     deleteSelection();
-    expect(shop().doors).toEqual([{ x: 0.5, y: 0.4 }]);
+    expect(shop().doors).toEqual([{ x: 0.5, y: 0.4, direction: null }]);
+  });
+
+  it("turns an entrance and puts it back to automatic", () => {
+    load({
+      ...system(),
+      pois: [
+        { ...system().pois[0], doors: [{ x: 0.5, y: 0.4, direction: null }] },
+      ],
+    });
+    const door = { kind: "door", id: 7, index: 0, handle: "rotate" };
+    select(door);
+    // The editor canvas: the entrance at (500, 400) px, the pointer to its right.
+    const turning = {
+      ...canvas,
+      viewport: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+    };
+    const turn = startTurn(door, { clientX: 500, clientY: 350 });
+    turnTo(turning, turn, { clientX: 600, clientY: 400, shiftKey: false });
+    expect(shop().doors[0].direction).toBe(90);
+
+    // Its arrow and panel show the manual direction, with a way back.
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const pins = document.createElement("div");
+    renderOverlay({ ...canvas, svg, pins });
+    const arrow = pins.querySelector(".wf-door .wf-entrance");
+    expect(arrow.classList.contains("is-auto")).toBe(false);
+    expect(arrow.style.transform).toBe("rotate(90deg)");
+    renderProperties();
+    buttonNamed("Back to automatic").click();
+    expect(shop().doors[0].direction).toBeNull();
   });
 
   it("draws outlines, corners and entrances on the canvas", () => {

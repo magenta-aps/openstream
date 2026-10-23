@@ -199,15 +199,18 @@ class SystemCrudTests(WayfindingAPITestCase):
         payload["maps"][0]["poi_marker"] = "none"
         outline = [{"x": 0.85, "y": 0.6}, {"x": 0.95, "y": 0.6}, {"x": 0.9, "y": 0.7}]
         payload["pois"][0].update(
-            outline=outline, doors=[{"x": 0.9, "y": 0.6}], marker="text"
+            outline=outline,
+            doors=[{"x": 0.9, "y": 0.6, "direction": 180}],
+            marker="text",
         )
         saved = self.save(system["id"], payload)
         self.assertEqual(saved["maps"][0]["poi_marker"], "none")
         self.assertEqual(saved["pois"][0]["outline"], outline)
-        self.assertEqual(saved["pois"][0]["doors"], [{"x": 0.9, "y": 0.6}])
+        door = {"x": 0.9, "y": 0.6, "direction": 180}
+        self.assertEqual(saved["pois"][0]["doors"], [door])
         self.assertEqual(saved["pois"][0]["marker"], "text")
         snap = services.snapshot(WayfindingSystem.objects.get())
-        self.assertEqual(snap["pois"][0]["doors"], [{"x": 0.9, "y": 0.6}])
+        self.assertEqual(snap["pois"][0]["doors"], [door])
         # The route ends at the door, not the pin.
         route = WayfindingSystem.objects.get().routes
         points = next(iter(next(iter(route.values())).values()))[0]["legs"][0]
@@ -235,6 +238,10 @@ class SystemCrudTests(WayfindingAPITestCase):
         self.assertTrue(any("at least 3 points" in e for e in errors), errors)
         self.assertTrue(any("entrances: x must be" in e for e in errors), errors)
         self.assertTrue(any("unknown marker" in e for e in errors), errors)
+
+        payload["pois"][0]["doors"] = [{"x": 0.9, "y": 0.6, "direction": 360}]
+        errors = self.save(system["id"], payload, expect=400)["errors"]
+        self.assertTrue(any("entrances: rotation must be" in e for e in errors), errors)
 
     def test_map_image_from_another_organisation_is_rejected(self):
         other_org = Organisation.objects.create(name="Other")

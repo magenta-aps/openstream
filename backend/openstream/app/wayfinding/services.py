@@ -385,6 +385,17 @@ def _points(errors, label, value, maximum, minimum=0):
     return [{"x": float(p["x"]), "y": float(p["y"])} for p in value]
 
 
+def _doors(errors, label, value):
+    """A place's entrances: points with an optional facing "direction"."""
+    doors = _points(errors, label, value, MAX_DOORS)
+    for door, raw in zip(doors, value or []):
+        direction = raw.get("direction")
+        door["direction"] = (
+            None if direction is None else _rotation(errors, label, direction)
+        )
+    return doors
+
+
 def _rotation(errors, label, value):
     if not _is_int(value) or not 0 <= value <= 359:
         errors.append(f"{label}: rotation must be a whole number from 0 to 359.")
@@ -727,9 +738,7 @@ def save_system(system, payload, force=False):
         item["_outline"] = _points(
             errors, f"{label}: the outline", item.get("outline"), MAX_OUTLINE_POINTS, 3
         )
-        item["_doors"] = _points(
-            errors, f"{label}: the entrances", item.get("doors"), MAX_DOORS
-        )
+        item["_doors"] = _doors(errors, f"{label}: the entrances", item.get("doors"))
         # Entrances replace the entrance direction, so it's dropped then.
         if item["_doors"]:
             item["entrance_direction"] = None

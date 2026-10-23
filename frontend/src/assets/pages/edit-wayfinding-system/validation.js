@@ -80,15 +80,31 @@ export function derived() {
 export function entranceDirection(poi, system = state.system) {
   // Entrances drawn on the place replace its direction.
   if (poi.doors?.length) return null;
-  const manual = poi.entrance_direction;
+  return pointing(poi, poi.entrance_direction, pinKey("poi", poi.id), system);
+}
+
+/** The direction one of a place's entrances faces, like entranceDirection(). */
+export function doorDirection(poi, index, system = state.system) {
+  const door = poi.doors?.[index];
+  if (!door) return null;
+  return pointing(
+    { ...door, map: poi.map },
+    door.direction,
+    doorKey(poi.id, index),
+    system,
+  );
+}
+
+/** A manual direction, or one pointing at where the pin joins a walkway. */
+function pointing(pin, manual, key, system) {
   if (manual !== null && manual !== undefined) {
     return { degrees: manual, auto: false };
   }
-  const attachment = derived().attachments.get(pinKey("poi", poi.id));
-  const map = system.maps.find((m) => String(m.id) === String(poi.map));
+  const attachment = derived().attachments.get(key);
+  const map = system.maps.find((m) => String(m.id) === String(pin.map));
   if (!attachment || !map) return null;
-  const dx = (attachment.x - poi.x) * (map.image_width || 1);
-  const dy = (attachment.y - poi.y) * (map.image_height || 1);
+  const dx = (attachment.x - pin.x) * (map.image_width || 1);
+  const dy = (attachment.y - pin.y) * (map.image_height || 1);
   if (Math.hypot(dx, dy) < 1e-9) return { degrees: 0, auto: true };
   const degrees = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
   return { degrees: (degrees + 360) % 360, auto: true };

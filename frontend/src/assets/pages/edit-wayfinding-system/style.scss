@@ -492,8 +492,23 @@ polyline.wf-draft-line {
   cursor: grab;
 }
 
-.wf-pin:not(.is-selected) .wf-rotate-handle {
+.wf-pin:not(.is-selected) .wf-rotate-handle,
+.wf-door:not(.is-selected) .wf-rotate-handle {
   display: none;
+}
+
+// An entrance's arrow is smaller and closer than a pin's.
+.wf-door .wf-entrance {
+  &::before {
+    left: -0.45rem;
+    bottom: 0.55rem;
+    width: 0.9rem;
+    height: 1.2rem;
+  }
+
+  .wf-rotate-handle {
+    top: -2.6rem;
+  }
 }
 
 .wf-zoom-controls {

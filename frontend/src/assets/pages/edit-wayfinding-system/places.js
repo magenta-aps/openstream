@@ -203,7 +203,7 @@ function positionFields(container, list, item) {
 }
 
 /** A slider and a number box for a direction in degrees (0-359). */
-function angleControl(value, onChange) {
+export function angleControl(value, onChange) {
   const row = element("div", "d-flex gap-2 align-items-center");
   const range = element("input", "form-range flex-grow-1");
   range.type = "range";

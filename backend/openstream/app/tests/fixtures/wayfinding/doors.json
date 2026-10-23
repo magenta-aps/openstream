@@ -1,5 +1,5 @@
 {
-  "description": "A shop between a north and a south hall that only meet in the east. POI 20 has a door onto each hall, so each screen is sent to the door on its own hall. POI 21 has one door onto the north hall and an entrance direction facing south, which the door overrides. POI 22 has a door too far from any walkway (unconnected) and one onto the south hall, which every route uses.",
+  "description": "A shop between a north and a south hall that only meet in the east. POI 20 has a door onto each hall, so each screen is sent to the door on its own hall. POI 21 has one door onto the north hall and an entrance direction facing south, which the door overrides. POI 22 has a door too far from any walkway (unconnected) and one onto the south hall, which every route uses. POI 23's doors have directions: the first faces the east corridor although the north hall is nearer, and the second faces nothing within reach, so it falls back to the nearest walkway (an entrance fallback).",
   "snapshot": {
     "maps": [
       {
@@ -112,6 +112,25 @@
             "y": 0.7
           }
         ]
+      },
+      {
+        "id": 23,
+        "map": 1,
+        "x": 0.8,
+        "y": 0.3,
+        "entrance": null,
+        "doors": [
+          {
+            "x": 0.8,
+            "y": 0.25,
+            "direction": 90
+          },
+          {
+            "x": 0.2,
+            "y": 0.3,
+            "direction": 180
+          }
+        ]
       }
     ],
     "connectors": []
@@ -217,6 +236,38 @@
                   [
                     0.7,
                     0.7
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "23": [
+          {
+            "kind": "default",
+            "types": [],
+            "cost": 11.0,
+            "distance": 11.0,
+            "calibrated": true,
+            "legs": [
+              {
+                "map": 1,
+                "points": [
+                  [
+                    0.1,
+                    0.18
+                  ],
+                  [
+                    0.1,
+                    0.2
+                  ],
+                  [
+                    0.2,
+                    0.2
+                  ],
+                  [
+                    0.2,
+                    0.3
                   ]
                 ]
               }
@@ -328,6 +379,42 @@
               }
             ]
           }
+        ],
+        "23": [
+          {
+            "kind": "default",
+            "types": [],
+            "cost": 73.5,
+            "distance": 73.5,
+            "calibrated": true,
+            "legs": [
+              {
+                "map": 1,
+                "points": [
+                  [
+                    0.1,
+                    0.82
+                  ],
+                  [
+                    0.1,
+                    0.8
+                  ],
+                  [
+                    0.9,
+                    0.8
+                  ],
+                  [
+                    0.9,
+                    0.25
+                  ],
+                  [
+                    0.8,
+                    0.25
+                  ]
+                ]
+              }
+            ]
+          }
         ]
       }
     },
@@ -339,7 +426,9 @@
       "lonely_connectors": [],
       "two_way_escalators": [],
       "uncalibrated_maps": [],
-      "entrance_fallbacks": []
+      "entrance_fallbacks": [
+        "23"
+      ]
     }
   }
 }

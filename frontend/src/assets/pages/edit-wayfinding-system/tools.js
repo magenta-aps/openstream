@@ -338,10 +338,17 @@ function angleTo(canvas, from, event, snap) {
   return (Math.round(angle) + 360) % 360;
 }
 
-// The direction a turnable pin points: a screen's view, a place's entrance.
+// The direction a turnable pin points: a screen's view, a place's entrance
+// direction, one of a place's entrances. Each finds the object holding the
+// direction (with the pin's position) and names the field.
+const sameIdAs = (target) => (o) => String(o.id) === String(target.id);
 const TURNABLE = {
-  screen: ["screens", "rotation"],
-  poi: ["pois", "entrance_direction"],
+  screen: [(system, t) => system.screens.find(sameIdAs(t)), "rotation"],
+  poi: [(system, t) => system.pois.find(sameIdAs(t)), "entrance_direction"],
+  door: [
+    (system, t) => system.pois.find(sameIdAs(t))?.doors?.[t.index],
+    "direction",
+  ],
 };
 
 /** True for the rotate handle of a pin that can be turned. */
@@ -375,14 +382,13 @@ export function turnTo(canvas, turn, event) {
     turn.moved = true;
   }
   const { target, sequence } = turn;
-  const [list, field] = TURNABLE[target.kind];
-  const sameId = (o) => String(o.id) === String(target.id);
-  const pin = state.system[list].find(sameId);
+  const [find, field] = TURNABLE[target.kind];
+  const pin = find(state.system, target);
   if (!pin) return;
   const degrees = angleTo(canvas, [pin.x, pin.y], event, event.shiftKey);
   edit(
     (system) => {
-      const draft = system[list].find(sameId);
+      const draft = find(system, target);
       if (draft) draft[field] = degrees;
     },
     { merge: `rotate-${sequence}` },

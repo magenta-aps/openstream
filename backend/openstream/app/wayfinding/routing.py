@@ -9,7 +9,8 @@ the database and can be mirrored exactly in the frontend
                 "walkways": {"nodes": [{"id", "x", "y"}],
                              "edges": [{"id", "a", "b"}]}}],
       "screens": [{"id", "map", "x", "y"}],
-      "pois": [{"id", "map", "x", "y", "entrance", "doors": [{"x", "y"}]}],
+      "pois": [{"id", "map", "x", "y", "entrance",
+                "doors": [{"x", "y", "direction"}]}],
       "connectors": [{"id", "type", "direction", "base_cost",
                       "cost_per_level", "stops": [{"map", "x", "y"}]}],
     }
@@ -17,7 +18,8 @@ the database and can be mirrored exactly in the frontend
 A POI's optional "entrance" is the direction its entrance faces, degrees
 clockwise relative to the image (0 = up). A POI with "doors" (entrances drawn
 on its outline) joins the walkways at each door instead, and its route ends at
-the nearest one; "entrance" is then unused. Positions are normalized (0..1) to
+the nearest one; "entrance" is then unused. A door's optional "direction"
+works like "entrance" for that door. Positions are normalized (0..1) to
 their map image. Distances are measured in
 metres: x * width and y * height give aspect-correct pixels, and the map's
 scale turns pixels into metres (see metres_per_pixel()).
@@ -162,15 +164,33 @@ def _ray_hit(origin, direction, a, b):
     return max(0.0, s), t, (a[0] + t * ex, a[1] + t * ey)
 
 
+def _facing(degrees):
+    angle = math.radians(degrees)
+    return (math.sin(angle), -math.cos(angle))
+
+
 def _entrances(snapshot):
-    """Entrance directions of POIs that have one: {pin key: unit vector}."""
+    """Directions of POIs and doors that face one: {pin key: unit vector}."""
     entrances = {}
     for poi in snapshot.get("pois", []):
-        if poi.get("entrance") is None:
-            continue
-        angle = math.radians(poi["entrance"])
-        entrances[pin_key("poi", poi["id"])] = (math.sin(angle), -math.cos(angle))
+        if poi.get("entrance") is not None:
+            entrances[pin_key("poi", poi["id"])] = _facing(poi["entrance"])
+        for index, door in enumerate(poi.get("doors") or []):
+            if door.get("direction") is not None:
+                entrances[door_key(poi["id"], index)] = _facing(door["direction"])
     return entrances
+
+
+def _faced_pins(poi):
+    """The pin keys of a POI that have a direction (the POI, or its doors)."""
+    doors = poi.get("doors") or []
+    if doors:
+        return [
+            door_key(poi["id"], index)
+            for index, door in enumerate(doors)
+            if door.get("direction") is not None
+        ]
+    return [pin_key("poi", poi["id"])] if poi.get("entrance") is not None else []
 
 
 def pin_key(kind, pin_id):
@@ -614,8 +634,8 @@ def analyze(snapshot):
     ids that can't reach it]}, "lonely_connectors": [connector ids with fewer
     than two stops], "two_way_escalators": [connector ids],
     "uncalibrated_maps": [map ids, only when some maps are calibrated],
-    "entrance_fallbacks": [POI ids whose entrance faces no walkway, so they
-    use the nearest one]}.
+    "entrance_fallbacks": [POI ids whose entrance, or one of whose doors,
+    faces no walkway, so it uses the nearest one]}.
     """
     attachments = attach_pins(snapshot)
     unconnected = sorted(
@@ -652,9 +672,10 @@ def analyze(snapshot):
         "entrance_fallbacks": sorted(
             str(poi["id"])
             for poi in snapshot.get("pois", [])
-            if poi.get("entrance") is not None
-            and pin_key("poi", poi["id"]) in attachments
-            and not attachments[pin_key("poi", poi["id"])].get("facing")
+            if any(
+                key in attachments and not attachments[key].get("facing")
+                for key in _faced_pins(poi)
+            )
         ),
     }
 

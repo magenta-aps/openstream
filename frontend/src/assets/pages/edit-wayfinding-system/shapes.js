@@ -8,9 +8,10 @@ import { gettext } from "../../utils/locales.js";
 import { clamp01 } from "./canvas.js";
 import { addOverlayExtra } from "./overlay.js";
 import { registerProperties } from "./panel.js";
-import { addPoiSection } from "./places.js";
+import { addPoiSection, angleControl } from "./places.js";
 import { edit, findSelected, notify, select, setTool, state } from "./state.js";
 import { deleteSelection, registerTool } from "./tools.js";
+import { doorDirection } from "./validation.js";
 import { registerModule } from "./toolRegistry.js";
 import { button, element, field, heading } from "./ui.js";
 
@@ -143,7 +144,7 @@ const doorTool = {
         target.entrance_direction = null;
         target.doors = [
           ...(target.doors || []),
-          { x: clamp01(x), y: clamp01(y) },
+          { x: clamp01(x), y: clamp01(y), direction: null },
         ];
       }
     });
@@ -268,12 +269,53 @@ addPoiSection((container, poi) => {
   );
 });
 
-function partPanel(title, iconName, help, deleteLabel) {
+/** Automatic until the entrance's arrow is turned; then it's manual. */
+function doorDirectionField(container, poi, index) {
+  const direction = doorDirection(poi, index);
+  const auto = !direction || direction.auto;
+  const setDirection = (degrees) =>
+    edit(
+      (system) => {
+        const door = system.pois.find((p) => p.id === poi.id)?.doors?.[index];
+        if (door) door.direction = degrees;
+      },
+      { merge: `door-${poi.id}-${index}-direction` },
+    );
+  const wrapper = element("div");
+  wrapper.appendChild(angleControl(direction?.degrees ?? 0, setDirection));
+  if (auto) {
+    wrapper.appendChild(
+      element(
+        "div",
+        "small text-muted",
+        gettext("Automatic: faces the nearest walkway."),
+      ),
+    );
+  } else {
+    const reset = button(gettext("Back to automatic"), "auto_mode", () =>
+      setDirection(null),
+    );
+    reset.classList.add("mt-1");
+    wrapper.appendChild(reset);
+  }
+  container.appendChild(
+    field(
+      gettext("Entrance direction (degrees)"),
+      wrapper,
+      gettext(
+        "Routes join the walkway the entrance faces. Drag the arrow on the map if the entrance faces a hall further away than the nearest walkway.",
+      ),
+    ),
+  );
+}
+
+function partPanel(title, iconName, help, deleteLabel, fields = null) {
   return (container, [selected]) => {
     const poi = placeById(selected.id);
     if (!findSelected(selected) || !poi) return;
     container.appendChild(heading(title, iconName));
     container.appendChild(element("p", "small text-muted", help));
+    fields?.(container, poi, Number(selected.index));
     const actions = element("div", "d-flex flex-wrap gap-2");
     actions.append(
       button(poi.name, "location_on", () =>
@@ -303,6 +345,7 @@ registerProperties(
       "Drag the entrance to move it. Routes end at the nearest entrance.",
     ),
     gettext("Delete entrance"),
+    doorDirectionField,
   ),
 );
 registerTool("outline", outlineTool);

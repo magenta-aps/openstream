@@ -210,7 +210,10 @@ means placing a pin.
     entrance joins the walkway network like a pin (§5.6), and routes end at
     the nearest entrance instead of the pin. A shop with doors onto two halls
     is reached from either side. Entrances are moved and deleted like
-    corners.
+    corners. Each entrance has its own direction, like the place's
+    entrance direction: an arrow that is automatic (pointing where it joins
+    the nearest walkway) until dragged or typed, after which the entrance
+    joins the walkway it faces (§5.6).
   - **On the display's map**: *Pin with name*, *Name only* or *Nothing*,
     defaulting to the map's setting (map settings → "Places on the
     display's map", default *Pin with name*). *Nothing* suits map images
@@ -1342,8 +1345,9 @@ class WayfindingPOI(models.Model):
     entrance_direction = PositiveSmallIntegerField(null=True, blank=True)
     # Shape, [{"x", "y"}, ...] normalized (at least 3 points, or []).
     outline = JSONField(default=list)
-    # Entrances, [{"x", "y"}, ...]; with any, routes end at the nearest one
-    # and entrance_direction is unused.
+    # Entrances, [{"x", "y", "direction"}, ...]; direction (degrees, or null
+    # for the nearest walkway) works like entrance_direction for that door.
+    # With any, routes end at the nearest one and entrance_direction is unused.
     doors = JSONField(default=list)
     # "pin", "text", "none", or blank for the map's poi_marker.
     marker = CharField(max_length=8, blank=True)

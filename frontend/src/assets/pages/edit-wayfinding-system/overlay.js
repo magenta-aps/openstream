@@ -8,7 +8,12 @@
 import { doorKey, stopKey, pinKey } from "../../utils/wayfinding/routing.js";
 import { CONNECTOR_ICONS, placeIcon } from "../../utils/wayfinding/icons.js";
 import { state, isSelected } from "./state.js";
-import { derived, entranceDirection, pinStatus } from "./validation.js";
+import {
+  derived,
+  doorDirection,
+  entranceDirection,
+  pinStatus,
+} from "./validation.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 // Distinct tints for disconnected walkway parts.
@@ -53,7 +58,7 @@ function selectedPlaceId() {
  */
 function drawPlaceShapes(map, svg, pins, toScreen) {
   const active = selectedPlaceId();
-  const handle = (className, kind, poi, index, point, content = null) => {
+  const handle = (className, kind, poi, index, point, content = []) => {
     const [left, top] = toScreen(point.x, point.y);
     const item = { kind, id: poi.id, index };
     const node = document.createElement("div");
@@ -64,7 +69,7 @@ function drawPlaceShapes(map, svg, pins, toScreen) {
     node.style.left = `${left}px`;
     node.style.top = `${top}px`;
     Object.assign(node.dataset, { kind, id: poi.id, map: map.id, index });
-    if (content) node.appendChild(content);
+    node.append(...content);
     pins.appendChild(node);
   };
   const group = svgElement("g", { class: "wf-outlines" });
@@ -87,10 +92,32 @@ function drawPlaceShapes(map, svg, pins, toScreen) {
       }
     }
     (poi.doors || []).forEach((door, index) => {
+      const content = [];
+      // The way the entrance faces, with a handle to turn it.
+      const direction = doorDirection(poi, index);
+      if (direction) {
+        const arrow = document.createElement("div");
+        arrow.className = `wf-entrance${direction.auto ? " is-auto" : ""}`;
+        arrow.style.transform = `rotate(${direction.degrees}deg)`;
+        const turn = document.createElement("div");
+        turn.className = "wf-rotate-handle";
+        for (const element of [arrow, turn]) {
+          Object.assign(element.dataset, {
+            kind: "door",
+            id: poi.id,
+            map: map.id,
+            index,
+            handle: "rotate",
+          });
+        }
+        arrow.appendChild(turn);
+        content.push(arrow);
+      }
       const symbol = document.createElement("span");
       symbol.className = "material-symbols-outlined";
       symbol.textContent = "door_front";
-      handle("wf-door", "door", poi, index, door, symbol);
+      content.push(symbol);
+      handle("wf-door", "door", poi, index, door, content);
     });
   }
   svg.appendChild(group);

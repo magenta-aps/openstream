@@ -114,14 +114,40 @@ function rayHit(origin, direction, a, b) {
 }
 
 /** Entrance directions of POIs that have one: Map(pin key -> unit vector). */
+const hasValue = (value) => value !== null && value !== undefined;
+
+function facing(degrees) {
+  const angle = (degrees * Math.PI) / 180;
+  return [Math.sin(angle), -Math.cos(angle)];
+}
+
+/** Directions of POIs and doors that face one: Map(pin key -> unit vector). */
 function entrances(snapshot) {
   const result = new Map();
   for (const poi of snapshot.pois || []) {
-    if (poi.entrance === null || poi.entrance === undefined) continue;
-    const angle = (poi.entrance * Math.PI) / 180;
-    result.set(pinKey("poi", poi.id), [Math.sin(angle), -Math.cos(angle)]);
+    if (hasValue(poi.entrance)) {
+      result.set(pinKey("poi", poi.id), facing(poi.entrance));
+    }
+    (poi.doors || []).forEach((door, index) => {
+      if (hasValue(door.direction)) {
+        result.set(doorKey(poi.id, index), facing(door.direction));
+      }
+    });
   }
   return result;
+}
+
+/** The pin keys of a POI that have a direction (the POI, or its doors). */
+function facedPins(poi) {
+  const doors = poi.doors || [];
+  if (doors.length) {
+    return doors
+      .map((door, index) =>
+        hasValue(door.direction) ? doorKey(poi.id, index) : null,
+      )
+      .filter(Boolean);
+  }
+  return hasValue(poi.entrance) ? [pinKey("poi", poi.id)] : [];
 }
 
 function attachment(map, edgeId, t, point, distance) {
@@ -656,11 +682,12 @@ export function analyze(snapshot, routes = computeRoutes(snapshot)) {
           .sort(compareStrings)
       : [],
     entrance_fallbacks: (snapshot.pois || [])
-      .filter((poi) => {
-        if (poi.entrance === null || poi.entrance === undefined) return false;
-        const attached = attachments.get(pinKey("poi", poi.id));
-        return attached && !attached.facing;
-      })
+      .filter((poi) =>
+        facedPins(poi).some((key) => {
+          const attached = attachments.get(key);
+          return attached && !attached.facing;
+        }),
+      )
       .map((poi) => String(poi.id))
       .sort(compareStrings),
   };
