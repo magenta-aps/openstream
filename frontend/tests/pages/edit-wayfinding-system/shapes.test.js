@@ -211,6 +211,31 @@ describe("place entrances", () => {
     expect(shop().doors[0].direction).toBeNull();
   });
 
+  it("shows which place a selected entrance belongs to", () => {
+    load({
+      ...system(),
+      pois: [
+        { ...system().pois[0], doors: [{ x: 0.5, y: 0.4, direction: null }] },
+      ],
+    });
+    select({ kind: "door", id: 7, index: 0 });
+    renderProperties();
+    expect(document.querySelector("#wf-properties h6").textContent).toContain(
+      "Entrance 1 of Shop",
+    );
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const pins = document.createElement("div");
+    renderOverlay({ ...canvas, svg, pins });
+    expect(svg.querySelector(".wf-owner-line")).not.toBeNull();
+    expect(pins.querySelector(".wf-pin-poi.is-owner")).not.toBeNull();
+
+    // Selecting the place itself doesn't mark it as an owner.
+    select({ kind: "poi", id: 7 });
+    renderOverlay({ ...canvas, svg, pins });
+    expect(pins.querySelector(".is-owner")).toBeNull();
+    expect(svg.querySelector(".wf-owner-line")).toBeNull();
+  });
+
   it("draws outlines, corners and entrances on the canvas", () => {
     load({
       ...system(),

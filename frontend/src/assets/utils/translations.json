@@ -10793,12 +10793,6 @@
     "de": "Jeder Ort kann dies überschreiben. Wählen Sie „Nichts“, wenn das Kartenbild bereits jedes Geschäft benennt.",
     "no": "Hvert sted kan overstyre dette. Velg ingenting hvis kartbildet allerede viser navnet på alle butikker."
   },
-  "Entrance": {
-    "da": "Indgang",
-    "sv": "Ingång",
-    "de": "Eingang",
-    "no": "Inngang"
-  },
   "Entrance %(number)s": {
     "da": "Indgang %(number)s",
     "sv": "Ingång %(number)s",
@@ -10835,12 +10829,6 @@
     "de": "Auf der Karte des Bildschirms",
     "no": "På skjermens kart"
   },
-  "Outline corner": {
-    "da": "Hjørne i omrids",
-    "sv": "Hörn i konturen",
-    "de": "Ecke des Umrisses",
-    "no": "Hjørne i omriss"
-  },
   "Pin with name": {
     "da": "Nål med navn",
     "sv": "Nål med namn",
@@ -10876,5 +10864,17 @@
     "sv": "Platsens form. Skärmen markerar den när platsen är vald, och ett tryck inuti den öppnar platsen.",
     "de": "Die Form des Ortes. Der Bildschirm hebt sie hervor, wenn der Ort ausgewählt ist, und ein Tippen darin öffnet den Ort.",
     "no": "Stedets form. Skjermen fremhever den når stedet er valgt, og et trykk inni den åpner stedet."
+  },
+  "Entrance %(number)s of %(name)s": {
+    "da": "Indgang %(number)s til %(name)s",
+    "sv": "Ingång %(number)s till %(name)s",
+    "de": "Eingang %(number)s von %(name)s",
+    "no": "Inngang %(number)s til %(name)s"
+  },
+  "Outline corner of %(name)s": {
+    "da": "Hjørne i omridset af %(name)s",
+    "sv": "Hörn i konturen av %(name)s",
+    "de": "Ecke des Umrisses von %(name)s",
+    "no": "Hjørne i omrisset av %(name)s"
   }
 }

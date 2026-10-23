@@ -52,6 +52,15 @@ function selectedPlaceId() {
   return ids.size === 1 ? [...ids][0] : null;
 }
 
+/** The place whose corner or entrance is selected (not the place itself). */
+function ownerOfSelectedPart() {
+  const parts = state.selection.filter(
+    (s) => s.kind === "vertex" || s.kind === "door",
+  );
+  const ids = new Set(parts.map((s) => String(s.id)));
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
 /**
  * Places' outlines, the corners of the selected place's outline, and every
  * place's entrances. Corners and entrances can be selected and dragged.
@@ -92,6 +101,14 @@ function drawPlaceShapes(map, svg, pins, toScreen) {
       }
     }
     (poi.doors || []).forEach((door, index) => {
+      // A selected entrance is tied to its place's pin by a dashed line.
+      if (isSelected({ kind: "door", id: poi.id, index })) {
+        const [x1, y1] = toScreen(door.x, door.y);
+        const [x2, y2] = toScreen(poi.x, poi.y);
+        group.appendChild(
+          svgElement("line", { x1, y1, x2, y2, class: "wf-owner-line" }),
+        );
+      }
       const content = [];
       // The way the entrance faces, with a handle to turn it.
       const direction = doorDirection(poi, index);
@@ -243,9 +260,11 @@ export function renderOverlay(canvas) {
     const item = { kind, id, map: map.id };
     const pin = document.createElement("div");
     const status = pinStatus(kind, id, map.id);
+    // The place a selected corner or entrance belongs to.
+    const owner = kind === "poi" && String(id) === ownerOfSelectedPart();
     pin.className = `wf-pin ${className}${isSelected(item) ? " is-selected" : ""}${
       status === "error" ? " has-error" : ""
-    }${status === "ok" ? " is-ok" : ""}`;
+    }${status === "ok" ? " is-ok" : ""}${owner ? " is-owner" : ""}`;
     pin.style.left = `${left}px`;
     pin.style.top = `${top}px`;
     pin.dataset.kind = kind;

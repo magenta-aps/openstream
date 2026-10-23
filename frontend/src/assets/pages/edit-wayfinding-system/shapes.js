@@ -309,11 +309,17 @@ function doorDirectionField(container, poi, index) {
   );
 }
 
+/**
+ * The panel of a selected corner or entrance. `title(poi, index)` names it
+ * with its place, so it's clear which place it belongs to.
+ */
 function partPanel(title, iconName, help, deleteLabel, fields = null) {
   return (container, [selected]) => {
     const poi = placeById(selected.id);
     if (!findSelected(selected) || !poi) return;
-    container.appendChild(heading(title, iconName));
+    container.appendChild(
+      heading(title(poi, Number(selected.index)), iconName),
+    );
     container.appendChild(element("p", "small text-muted", help));
     fields?.(container, poi, Number(selected.index));
     const actions = element("div", "d-flex flex-wrap gap-2");
@@ -330,7 +336,8 @@ function partPanel(title, iconName, help, deleteLabel, fields = null) {
 registerProperties(
   "vertex",
   partPanel(
-    gettext("Outline corner"),
+    (poi) =>
+      gettext("Outline corner of %(name)s").replace("%(name)s", poi.name),
     "pentagon",
     gettext("Drag the corner to move it."),
     gettext("Delete corner"),
@@ -339,7 +346,10 @@ registerProperties(
 registerProperties(
   "door",
   partPanel(
-    gettext("Entrance"),
+    (poi, index) =>
+      gettext("Entrance %(number)s of %(name)s")
+        .replace("%(number)s", index + 1)
+        .replace("%(name)s", poi.name),
     "door_front",
     gettext(
       "Drag the entrance to move it. Routes end at the nearest entrance.",

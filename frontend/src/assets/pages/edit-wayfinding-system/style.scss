@@ -304,6 +304,12 @@ polyline.wf-draft-line {
     outline-offset: 1px;
   }
 
+  // The place a selected corner or entrance belongs to.
+  &.is-owner .wf-pin-body {
+    outline: 3px dashed $primary;
+    outline-offset: 2px;
+  }
+
   &.has-error .wf-pin-body {
     border-color: $error-red;
     box-shadow: 0 0 0 3px rgba($error-red, 0.45);
@@ -361,6 +367,12 @@ polyline.wf-draft-line {
     stroke-opacity: 1;
     stroke-width: 3;
   }
+}
+
+.wf-owner-line {
+  stroke: $primary;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
 }
 
 .wf-vertex,
