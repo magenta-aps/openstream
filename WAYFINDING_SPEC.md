@@ -868,7 +868,11 @@ Wayfinding is **touch-only**: it's only used on touch displays, and there is
 no non-interactive mode.
 
 - **Idle state:** the map the POV screen is on, centred on "You are here",
-  with the panel in its start view (search, amenities, categories). A subtle
+  with the panel in its start view (search, amenities, categories). The
+  zoom depends on how close the pins are, not on the map's size: it zooms
+  in until the pins nearest "You are here" are a readable distance apart
+  on screen (within the zoom limits), so a big mall isn't shown whole with
+  its pins piled up; the panel finds the rest. A subtle
   **attract prompt** ("Touch to find your way" with a hand icon) pulses over
   the map until someone touches the screen. The first touch removes it and
   also acts on what it touched, so tapping a place straight away shows its

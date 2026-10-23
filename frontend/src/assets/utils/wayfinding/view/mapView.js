@@ -15,9 +15,10 @@ const SVG = "http://www.w3.org/2000/svg";
 // Room around what is framed, for the cards and controls over the map.
 const MARGIN = 64;
 const MAX_ZOOM_FACTOR = 5;
-// Framing a route never magnifies the image more than this (image pixels to
-// screen pixels), so small floor plans don't turn blurry.
-const MAX_FIT_MAGNIFICATION = 2;
+// The idle map zooms in until the pins nearest "You are here" are this far
+// apart on screen (a pin is 44px).
+const PIN_SPACING = 72;
+const SPACING_NEIGHBOURS = 10;
 const ROUTE_WIDTH = 10;
 
 function svg(name, attributes = {}) {
@@ -120,12 +121,31 @@ export class MapView {
     this.drawPins();
   }
 
-  /** Points of the current scene to frame: the route, else the whole map. */
+  /** Pins of the current scene in image px, "You are here" included. */
+  pinPoints() {
+    const scene = this.scene;
+    return [
+      ...(scene?.pois || []).map(({ poi }) => poi),
+      ...(scene?.stops || []).map(({ stop }) => stop),
+      ...(scene?.pov ? [scene.pov] : []),
+    ].map(({ x, y }) => [x * this.width, y * this.height]);
+  }
+
+  /**
+   * Points of the current scene to frame: the route, else "You are here"
+   * (at spacingZoom: a big mall can't be shown whole; the sidebar finds the
+   * rest), else all pins (floor plans often have wide empty margins), else
+   * the whole map.
+   */
   focusPoints() {
     const scene = this.scene;
     if (scene?.route?.length) {
       return scene.route.map(([x, y]) => [x * this.width, y * this.height]);
     }
+    if (scene?.pov)
+      return [[scene.pov.x * this.width, scene.pov.y * this.height]];
+    const pins = this.pinPoints();
+    if (pins.length > 1) return pins;
     return [
       [0, 0],
       [this.width, 0],
@@ -173,10 +193,10 @@ export class MapView {
       (rect.width - MARGIN) / mapWidth,
       (rect.height - MARGIN) / mapHeight,
     );
+    const idle = !this.scene?.route?.length && this.scene?.pov;
     this.zoom = Math.min(
-      zoom,
+      idle ? Math.max(this.spacingZoom(), this.fitZoom) : zoom,
       this.fitZoom * MAX_ZOOM_FACTOR,
-      Math.max(this.fitZoom, MAX_FIT_MAGNIFICATION),
     );
     this.panX = rect.width / 2 - (this.zoom * (minX + maxX)) / 2;
     this.panY =
@@ -184,6 +204,32 @@ export class MapView {
       (rect.height - padTop - padBottom) / 2 -
       (this.zoom * (minY + maxY)) / 2;
     this.apply(animate);
+  }
+
+  /**
+   * The zoom at which the pins around "You are here" are at least
+   * PIN_SPACING screen px from their nearest neighbour.
+   */
+  spacingZoom() {
+    const pins = this.pinPoints();
+    const [hx, hy] = [
+      this.scene.pov.x * this.width,
+      this.scene.pov.y * this.height,
+    ];
+    const gaps = pins
+      .map(([x, y], i) => ({
+        away: Math.hypot(x - hx, y - hy),
+        gap: Math.min(
+          ...pins
+            .filter((_, j) => j !== i)
+            .map(([u, v]) => Math.hypot(u - x, v - y)),
+        ),
+      }))
+      .sort((a, b) => a.away - b.away)
+      .slice(0, SPACING_NEIGHBOURS)
+      .map(({ gap }) => gap)
+      .filter((gap) => gap > 0);
+    return gaps.length ? PIN_SPACING / Math.min(...gaps) : 0;
   }
 
   refit() {
