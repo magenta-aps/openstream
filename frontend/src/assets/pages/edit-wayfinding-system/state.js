@@ -153,10 +153,15 @@ export function select(items, { add = false } = {}) {
 // nodes and edges also need their map.
 const MAP_SCOPED = new Set(["stop", "node", "edge"]);
 
+// A place's outline corners and entrances are identified by the place's id
+// and their position in its list.
+const PLACE_PARTS = { vertex: "outline", door: "doors" };
+
 const sameItem = (a, b) =>
   a.kind === b.kind &&
   String(a.id) === String(b.id) &&
-  (!MAP_SCOPED.has(a.kind) || String(a.map) === String(b.map));
+  (!MAP_SCOPED.has(a.kind) || String(a.map) === String(b.map)) &&
+  (!PLACE_PARTS[a.kind] || Number(a.index) === Number(b.index));
 
 export const isSelected = (item) =>
   state.selection.some((s) => sameItem(s, item));
@@ -179,6 +184,11 @@ export function findSelected(item) {
       return (
         connector?.stops.find((s) => String(s.map) === String(item.map)) || null
       );
+    }
+    case "vertex":
+    case "door": {
+      const poi = system.pois.find((p) => String(p.id) === String(item.id));
+      return poi?.[PLACE_PARTS[item.kind]]?.[Number(item.index)] || null;
     }
     case "node":
     case "edge": {

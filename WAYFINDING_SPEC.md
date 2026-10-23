@@ -195,7 +195,27 @@ means placing a pin.
     automatic by default (grey, pointing where the POI joins the nearest
     walkway). Dragging the arrow (or typing an angle) makes it manual (pink),
     and the POI joins the walkway it faces (§5.6). "Back to automatic" clears
-    it. A click without dragging doesn't change it.
+    it. A click without dragging doesn't change it. Hidden once the POI has
+    entrances (below), which replace it.
+  - **Outline** (optional): the place's shape, drawn as a polygon ("Draw
+    outline": click the corners, click the first corner, double-click or
+    Enter to finish, Esc cancels). Corners are selected and dragged with the
+    select tool; Delete removes a corner (removing one of the last three
+    removes the outline). Clicking inside an outline with the select tool
+    selects the place (the smallest outline when they overlap). The display
+    highlights the outline when the place is chosen, and tapping inside it
+    opens the place.
+  - **Entrances** (optional, any number): points where the place opens onto
+    a walkway ("Add entrance": clicks near the outline land on it). Each
+    entrance joins the walkway network like a pin (§5.6), and routes end at
+    the nearest entrance instead of the pin. A shop with doors onto two halls
+    is reached from either side. Entrances are moved and deleted like
+    corners.
+  - **On the display's map**: *Pin with name*, *Name only* or *Nothing*,
+    defaulting to the map's setting (map settings → "Places on the
+    display's map", default *Pin with name*). *Nothing* suits map images
+    that already name every shop; the place is still found by search and
+    shows when chosen.
   - Translations tab: name, description, opening hours note and keywords per
     enabled language (§7.7)
 - **Bulk editing:** the objects panel (§5.9) has a table view of all POIs

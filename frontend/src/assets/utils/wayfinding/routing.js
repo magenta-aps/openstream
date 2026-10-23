@@ -134,7 +134,7 @@ function attachment(map, edgeId, t, point, distance) {
   };
 }
 export const stopKey = (connectorId, mapId) => `stop:${connectorId}:${mapId}`;
-const doorKey = (poiId, index) => `door:${poiId}:${index}`;
+export const doorKey = (poiId, index) => `door:${poiId}:${index}`;
 
 /** The pin keys a route to a POI may end at: its doors, else the POI. */
 function poiTargets(poi) {

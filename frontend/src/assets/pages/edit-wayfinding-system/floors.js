@@ -76,6 +76,7 @@ async function newMap(documentId, level, taken) {
     metres_per_width: null,
     rotation: 0,
     walkways: { nodes: [], edges: [] },
+    poi_marker: "pin",
   };
 }
 

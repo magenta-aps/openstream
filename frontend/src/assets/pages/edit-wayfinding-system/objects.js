@@ -55,6 +55,11 @@ export function reveal(item) {
       ?.stops.find((s) => String(s.map) === String(item.map));
     if (object) object = { ...object, map: object.map };
   }
+  if (item.kind === "door") {
+    const poi = system.pois.find(sameId);
+    const door = poi?.doors?.[item.index];
+    if (door) object = { ...door, map: poi.map };
+  }
   if (!object) return;
   const mapId = object.map;
   if (mapId !== state.mapId) setMap(mapId);

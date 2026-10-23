@@ -323,6 +323,69 @@
   pointer-events: none;
 }
 
+// A place's outline; the selected place's is stronger and shows its corners.
+.wf-outline {
+  --wf-outline-color: #{$secondary};
+
+  fill: var(--wf-outline-color);
+  fill-opacity: 0.08;
+  stroke: var(--wf-outline-color);
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+  stroke-linejoin: round;
+
+  &.is-active {
+    fill-opacity: 0.2;
+    stroke: $primary;
+    stroke-opacity: 1;
+    stroke-width: 3;
+  }
+}
+
+.wf-vertex,
+.wf-door {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: move;
+}
+
+.wf-vertex {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid $primary;
+  background: $white;
+
+  &.is-selected {
+    background: $primary;
+  }
+}
+
+.wf-door {
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 0.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $success-green;
+  color: $white;
+  border: 2px solid $white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+
+  .material-symbols-outlined {
+    font-size: 0.85rem;
+  }
+
+  &.is-selected {
+    outline: 3px solid $primary;
+  }
+
+  &.has-error {
+    background: $error-red;
+  }
+}
+
 .wf-pin-screen .wf-pin-body {
   background: $darkest-gray;
   border-radius: 0.4rem;

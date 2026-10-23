@@ -24,7 +24,21 @@ const system = () => ({
     },
   ],
   screens: [{ id: "tmp-screen-1", map: 1, name: "Entrance", x: 0.5, y: 0.5 }],
-  pois: [{ id: 7, map: 1, name: "Shop", x: 0.2, y: 0.2 }],
+  pois: [
+    {
+      id: 7,
+      map: 1,
+      name: "Shop",
+      x: 0.2,
+      y: 0.2,
+      outline: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.3, y: 0.1 },
+        { x: 0.2, y: 0.3 },
+      ],
+      doors: [{ x: 0.2, y: 0.1 }],
+    },
+  ],
   connectors: [{ id: 3, name: "Lift", stops: [{ map: 1, x: 0.3, y: 0.3 }] }],
   categories: [],
 });
@@ -96,5 +110,18 @@ describe("editor state", () => {
     expect(state.selection).toEqual([
       { kind: "screen", id: 42, map: undefined },
     ]);
+  });
+
+  it("selects a place's outline corners and entrances by index", () => {
+    const corner = { kind: "vertex", id: "7", index: 1 };
+    select(corner);
+    expect(isSelected({ kind: "vertex", id: 7, index: 1 })).toBe(true);
+    expect(isSelected({ kind: "vertex", id: 7, index: 2 })).toBe(false);
+    expect(findSelected(corner)).toEqual({ x: 0.3, y: 0.1 });
+    expect(findSelected({ kind: "door", id: 7, index: 0 })).toEqual({
+      x: 0.2,
+      y: 0.1,
+    });
+    expect(findSelected({ kind: "door", id: 7, index: 1 })).toBeNull();
   });
 });

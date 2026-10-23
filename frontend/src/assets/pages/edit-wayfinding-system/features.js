@@ -2,6 +2,7 @@
 // when imported. main.js imports this file before initialising them.
 import "./walkwayTool.js";
 import "./places.js";
+import "./shapes.js";
 import "./categories.js";
 import "./objects.js";
 import "./preview.js";

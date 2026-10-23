@@ -7,6 +7,7 @@ import {
   analyze,
   attachPins,
   computeRoutes,
+  doorKey,
   pinKey,
   stopKey,
   unreachableMaps,
@@ -40,6 +41,7 @@ function draftSnapshot(system = state.system) {
       x: p.x,
       y: p.y,
       entrance: p.entrance_direction ?? null,
+      doors: p.doors || [],
     })),
     connectors: system.connectors.map((c) => ({
       id: c.id,
@@ -76,6 +78,8 @@ export function derived() {
  * the nearest walkway. Null when an automatic place isn't connected.
  */
 export function entranceDirection(poi, system = state.system) {
+  // Entrances drawn on the place replace its direction.
+  if (poi.doors?.length) return null;
   const manual = poi.entrance_direction;
   if (manual !== null && manual !== undefined) {
     return { degrees: manual, auto: false };
@@ -121,6 +125,20 @@ export function issues() {
         ),
         target: { kind: "stop", id: connectorId, map: mapId },
         map: mapId,
+      });
+      continue;
+    }
+    if (kind === "door") {
+      const index = rest.pop();
+      const poi = system.pois.find((p) => String(p.id) === rest.join(":"));
+      if (!poi) continue;
+      list.push({
+        severity: "error",
+        message: gettext(
+          "An entrance of %(name)s isn't near a walkway.",
+        ).replace("%(name)s", poi.name),
+        target: { kind: "door", id: poi.id, index: Number(index) },
+        map: poi.map,
       });
       continue;
     }
@@ -253,11 +271,20 @@ export function issues() {
   return list;
 }
 
-/** Problem state of a pin: "error", "ok" or null (no routing info). */
-export function pinStatus(kind, id, mapId) {
+/**
+ * Problem state of a pin: "error", "ok" or null (no routing info). A place's
+ * entrance is identified by the place's id and `index`.
+ */
+export function pinStatus(kind, id, mapId, index = null) {
   const { analysis } = derived();
-  const key = kind === "stop" ? stopKey(id, mapId) : pinKey(kind, id);
+  const key =
+    kind === "stop"
+      ? stopKey(id, mapId)
+      : kind === "door"
+        ? doorKey(id, index)
+        : pinKey(kind, id);
   if (analysis.unconnected.includes(key)) return "error";
+  if (kind === "door") return "ok";
   if (kind === "poi") {
     if (!state.system.screens.length) return null;
     return analysis.unreachable_pois[String(id)] ? "error" : "ok";

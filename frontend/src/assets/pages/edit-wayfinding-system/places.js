@@ -8,6 +8,7 @@ import { gettext } from "../../utils/locales.js";
 import { PLACE_ICONS } from "../../utils/wayfinding/icons.js";
 import { documentUrl, loadDisplays } from "./api.js";
 import { clamp01 } from "./canvas.js";
+import { addMapSettingsSection } from "./floors.js";
 import { iconLabel } from "./iconLabels.js";
 import { registerProperties } from "./panel.js";
 import {
@@ -40,6 +41,13 @@ import {
 } from "./ui.js";
 
 const IMAGE_TYPES = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
+
+/** How a place can show on the display's map (WAYFINDING_SPEC.md §7.3). */
+const MARKER_OPTIONS = () => [
+  ["pin", gettext("Pin with name")],
+  ["text", gettext("Name only")],
+  ["none", gettext("Nothing (the map image shows it)")],
+];
 
 let displays = [];
 let lastCategory = null;
@@ -138,6 +146,9 @@ const poiTool = {
         x: clamp01(point[0]),
         y: clamp01(point[1]),
         entrance_direction: null,
+        outline: [],
+        doors: [],
+        marker: "",
         category,
         icon: "",
         logo: null,
@@ -415,6 +426,32 @@ function renderPoi(container, [selected]) {
       ),
     ),
   );
+  const map = state.system.maps.find((m) => m.id === poi.map);
+  const mapDefault = MARKER_OPTIONS().find(
+    ([value]) => value === (map?.poi_marker || "pin"),
+  )?.[1];
+  container.appendChild(
+    field(
+      gettext("On the display's map"),
+      selectInput(
+        [
+          [
+            "",
+            gettext("Map default (%(marker)s)").replace(
+              "%(marker)s",
+              mapDefault,
+            ),
+          ],
+          ...MARKER_OPTIONS(),
+        ],
+        poi.marker || "",
+        (value) => editField("pois", poi.id, "marker", value),
+      ),
+      gettext(
+        "The place can always be found by search, and shows when it's chosen.",
+      ),
+    ),
+  );
   container.appendChild(field(gettext("Logo"), logoField(poi)));
   container.appendChild(
     field(
@@ -443,7 +480,8 @@ function renderPoi(container, [selected]) {
     ),
   );
   for (const section of poiSections) section(container, poi);
-  entranceFields(container, poi);
+  // Entrances drawn on the place replace its entrance direction.
+  if (!poi.doors?.length) entranceFields(container, poi);
   positionFields(container, "pois", poi);
   container.appendChild(deleteButton(gettext("Delete place")));
 }
@@ -502,6 +540,22 @@ function renderMultiple(container, selection) {
   }
   container.appendChild(deleteButton(gettext("Delete selected")));
 }
+
+addMapSettingsSection((container, map) => {
+  container.appendChild(
+    field(
+      gettext("Places on the display's map"),
+      selectInput(MARKER_OPTIONS(), map.poi_marker || "pin", (value) =>
+        edit((system) => {
+          system.maps.find((m) => m.id === map.id).poi_marker = value;
+        }),
+      ),
+      gettext(
+        "Each place can override this. Choose nothing if the map image already names every shop.",
+      ),
+    ),
+  );
+});
 
 registerProperties("screen", renderScreen);
 registerProperties("poi", renderPoi);

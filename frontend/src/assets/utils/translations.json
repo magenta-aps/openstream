@@ -10726,5 +10726,155 @@
     "sv": "Rutter går till den gångväg som entrén vetter mot. Dra pilen på kartan om entrén vetter mot en gång längre bort än närmaste gångväg.",
     "de": "Routen führen zu dem Gehweg, zu dem der Eingang zeigt. Ziehen Sie den Pfeil auf der Karte, wenn der Eingang zu einem Gang zeigt, der weiter entfernt ist als der nächste Gehweg.",
     "no": "Ruter går til gangveien inngangen vender mot. Dra pilen på kartet hvis inngangen vender mot en gang lenger unna enn nærmeste gangvei."
+  },
+  "Add entrance": {
+    "da": "Tilføj indgang",
+    "sv": "Lägg till ingång",
+    "de": "Eingang hinzufügen",
+    "no": "Legg til inngang"
+  },
+  "An entrance of %(name)s isn't near a walkway.": {
+    "da": "En indgang til %(name)s er ikke tæt på en gangvej.",
+    "sv": "En ingång till %(name)s ligger inte nära en gångväg.",
+    "de": "Ein Eingang von %(name)s liegt nicht in der Nähe eines Gehwegs.",
+    "no": "En inngang til %(name)s er ikke nær en gangvei."
+  },
+  "Click the corners of the place. Click the first corner, double-click or press Enter to finish. Esc cancels.": {
+    "da": "Klik på stedets hjørner. Klik på det første hjørne, dobbeltklik eller tryk Enter for at afslutte. Esc annullerer.",
+    "sv": "Klicka på platsens hörn. Klicka på det första hörnet, dubbelklicka eller tryck Enter för att avsluta. Esc avbryter.",
+    "de": "Klicken Sie auf die Ecken des Ortes. Klicken Sie auf die erste Ecke, doppelklicken Sie oder drücken Sie Enter zum Abschließen. Esc bricht ab.",
+    "no": "Klikk på stedets hjørner. Klikk på det første hjørnet, dobbeltklikk eller trykk Enter for å fullføre. Esc avbryter."
+  },
+  "Click where the place has an entrance; clicks near its outline land on it. Press Enter or Esc when done.": {
+    "da": "Klik hvor stedet har en indgang; klik tæt på omridset lander på det. Tryk Enter eller Esc, når du er færdig.",
+    "sv": "Klicka där platsen har en ingång; klick nära konturen hamnar på den. Tryck Enter eller Esc när du är klar.",
+    "de": "Klicken Sie dort, wo der Ort einen Eingang hat; Klicks nahe am Umriss landen darauf. Drücken Sie Enter oder Esc, wenn Sie fertig sind.",
+    "no": "Klikk der stedet har en inngang; klikk nær omrisset havner på det. Trykk Enter eller Esc når du er ferdig."
+  },
+  "Delete corner": {
+    "da": "Slet hjørne",
+    "sv": "Ta bort hörn",
+    "de": "Ecke löschen",
+    "no": "Slett hjørne"
+  },
+  "Delete entrance": {
+    "da": "Slet indgang",
+    "sv": "Ta bort ingång",
+    "de": "Eingang löschen",
+    "no": "Slett inngang"
+  },
+  "Drag the corner to move it.": {
+    "da": "Træk i hjørnet for at flytte det.",
+    "sv": "Dra i hörnet för att flytta det.",
+    "de": "Ziehen Sie die Ecke, um sie zu verschieben.",
+    "no": "Dra i hjørnet for å flytte det."
+  },
+  "Drag the corners to adjust it. Select a corner and press Delete to remove it.": {
+    "da": "Træk i hjørnerne for at justere det. Vælg et hjørne og tryk Delete for at fjerne det.",
+    "sv": "Dra i hörnen för att justera den. Markera ett hörn och tryck Delete för att ta bort det.",
+    "de": "Ziehen Sie die Ecken, um ihn anzupassen. Wählen Sie eine Ecke und drücken Sie Entf, um sie zu entfernen.",
+    "no": "Dra i hjørnene for å justere det. Velg et hjørne og trykk Delete for å fjerne det."
+  },
+  "Drag the entrance to move it. Routes end at the nearest entrance.": {
+    "da": "Træk i indgangen for at flytte den. Ruter ender ved den nærmeste indgang.",
+    "sv": "Dra i ingången för att flytta den. Rutter slutar vid närmaste ingång.",
+    "de": "Ziehen Sie den Eingang, um ihn zu verschieben. Routen enden am nächsten Eingang.",
+    "no": "Dra i inngangen for å flytte den. Ruter ender ved nærmeste inngang."
+  },
+  "Draw outline": {
+    "da": "Tegn omrids",
+    "sv": "Rita kontur",
+    "de": "Umriss zeichnen",
+    "no": "Tegn omriss"
+  },
+  "Each place can override this. Choose nothing if the map image already names every shop.": {
+    "da": "Hvert sted kan ændre dette. Vælg intet, hvis kortbilledet allerede viser navnet på alle butikker.",
+    "sv": "Varje plats kan ändra detta. Välj ingenting om kartbilden redan visar namnet på alla butiker.",
+    "de": "Jeder Ort kann dies überschreiben. Wählen Sie „Nichts“, wenn das Kartenbild bereits jedes Geschäft benennt.",
+    "no": "Hvert sted kan overstyre dette. Velg ingenting hvis kartbildet allerede viser navnet på alle butikker."
+  },
+  "Entrance": {
+    "da": "Indgang",
+    "sv": "Ingång",
+    "de": "Eingang",
+    "no": "Inngang"
+  },
+  "Entrance %(number)s": {
+    "da": "Indgang %(number)s",
+    "sv": "Ingång %(number)s",
+    "de": "Eingang %(number)s",
+    "no": "Inngang %(number)s"
+  },
+  "Entrances": {
+    "da": "Indgange",
+    "sv": "Ingångar",
+    "de": "Eingänge",
+    "no": "Innganger"
+  },
+  "Map default (%(marker)s)": {
+    "da": "Kortets standard (%(marker)s)",
+    "sv": "Kartans standard (%(marker)s)",
+    "de": "Kartenstandard (%(marker)s)",
+    "no": "Kartets standard (%(marker)s)"
+  },
+  "Name only": {
+    "da": "Kun navn",
+    "sv": "Endast namn",
+    "de": "Nur Name",
+    "no": "Bare navn"
+  },
+  "Nothing (the map image shows it)": {
+    "da": "Intet (kortbilledet viser det)",
+    "sv": "Ingenting (kartbilden visar det)",
+    "de": "Nichts (das Kartenbild zeigt es)",
+    "no": "Ingenting (kartbildet viser det)"
+  },
+  "On the display's map": {
+    "da": "På skærmens kort",
+    "sv": "På skärmens karta",
+    "de": "Auf der Karte des Bildschirms",
+    "no": "På skjermens kart"
+  },
+  "Outline corner": {
+    "da": "Hjørne i omrids",
+    "sv": "Hörn i konturen",
+    "de": "Ecke des Umrisses",
+    "no": "Hjørne i omriss"
+  },
+  "Pin with name": {
+    "da": "Nål med navn",
+    "sv": "Nål med namn",
+    "de": "Pin mit Name",
+    "no": "Nål med navn"
+  },
+  "Places on the display's map": {
+    "da": "Steder på skærmens kort",
+    "sv": "Platser på skärmens karta",
+    "de": "Orte auf der Karte des Bildschirms",
+    "no": "Steder på skjermens kart"
+  },
+  "Redraw": {
+    "da": "Tegn igen",
+    "sv": "Rita om",
+    "de": "Neu zeichnen",
+    "no": "Tegn på nytt"
+  },
+  "Routes go to the nearest entrance. Without entrances, they go to the pin.": {
+    "da": "Ruter går til den nærmeste indgang. Uden indgange går de til nålen.",
+    "sv": "Rutter går till närmaste ingång. Utan ingångar går de till nålen.",
+    "de": "Routen führen zum nächsten Eingang. Ohne Eingänge führen sie zum Pin.",
+    "no": "Ruter går til nærmeste inngang. Uten innganger går de til nålen."
+  },
+  "The place can always be found by search, and shows when it's chosen.": {
+    "da": "Stedet kan altid findes ved søgning og vises, når det er valgt.",
+    "sv": "Platsen kan alltid hittas med sökning och visas när den är vald.",
+    "de": "Der Ort ist immer über die Suche zu finden und wird angezeigt, wenn er ausgewählt ist.",
+    "no": "Stedet kan alltid finnes med søk, og vises når det er valgt."
+  },
+  "The place's shape. The display highlights it when the place is chosen, and tapping inside it opens the place.": {
+    "da": "Stedets form. Skærmen fremhæver den, når stedet er valgt, og et tryk inden i den åbner stedet.",
+    "sv": "Platsens form. Skärmen markerar den när platsen är vald, och ett tryck inuti den öppnar platsen.",
+    "de": "Die Form des Ortes. Der Bildschirm hebt sie hervor, wenn der Ort ausgewählt ist, und ein Tippen darin öffnet den Ort.",
+    "no": "Stedets form. Skjermen fremhever den når stedet er valgt, og et trykk inni den åpner stedet."
   }
 }

@@ -5,7 +5,7 @@
  * stops. Each drawn object carries data-kind/data-id/data-map so pointer
  * events can find what was hit.
  */
-import { stopKey, pinKey } from "../../utils/wayfinding/routing.js";
+import { doorKey, stopKey, pinKey } from "../../utils/wayfinding/routing.js";
 import { CONNECTOR_ICONS, placeIcon } from "../../utils/wayfinding/icons.js";
 import { state, isSelected } from "./state.js";
 import { derived, entranceDirection, pinStatus } from "./validation.js";
@@ -38,6 +38,64 @@ export function addOverlayExtra(draw) {
   extras.add(draw);
 }
 
+/** The place a selected place, corner or entrance belongs to, if one. */
+function selectedPlaceId() {
+  const kinds = new Set(["poi", "vertex", "door"]);
+  const ids = new Set(
+    state.selection.filter((s) => kinds.has(s.kind)).map((s) => String(s.id)),
+  );
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
+/**
+ * Places' outlines, the corners of the selected place's outline, and every
+ * place's entrances. Corners and entrances can be selected and dragged.
+ */
+function drawPlaceShapes(map, svg, pins, toScreen) {
+  const active = selectedPlaceId();
+  const handle = (className, kind, poi, index, point, content = null) => {
+    const [left, top] = toScreen(point.x, point.y);
+    const item = { kind, id: poi.id, index };
+    const node = document.createElement("div");
+    const status = kind === "door" && pinStatus(kind, poi.id, map.id, index);
+    node.className = `${className}${isSelected(item) ? " is-selected" : ""}${
+      status === "error" ? " has-error" : ""
+    }`;
+    node.style.left = `${left}px`;
+    node.style.top = `${top}px`;
+    Object.assign(node.dataset, { kind, id: poi.id, map: map.id, index });
+    if (content) node.appendChild(content);
+    pins.appendChild(node);
+  };
+  const group = svgElement("g", { class: "wf-outlines" });
+  for (const poi of state.system.pois) {
+    if (poi.map !== map.id) continue;
+    const outline = poi.outline || [];
+    const isActive = String(poi.id) === active;
+    if (outline.length >= 3) {
+      const shape = svgElement("polygon", {
+        points: outline.map((p) => toScreen(p.x, p.y).join(",")).join(" "),
+        class: `wf-outline${isActive ? " is-active" : ""}`,
+      });
+      const color = categoryOf(poi)?.color;
+      if (color) shape.style.setProperty("--wf-outline-color", color);
+      group.appendChild(shape);
+      if (isActive) {
+        outline.forEach((point, index) =>
+          handle("wf-vertex", "vertex", poi, index, point),
+        );
+      }
+    }
+    (poi.doors || []).forEach((door, index) => {
+      const symbol = document.createElement("span");
+      symbol.className = "material-symbols-outlined";
+      symbol.textContent = "door_front";
+      handle("wf-door", "door", poi, index, door, symbol);
+    });
+  }
+  svg.appendChild(group);
+}
+
 export function renderOverlay(canvas) {
   const svg = canvas.svg;
   const pins = canvas.pins;
@@ -64,7 +122,11 @@ export function renderOverlay(canvas) {
       if (s.map === map.id) join(pinKey("screen", s.id), s.x, s.y);
     }
     for (const p of state.system.pois) {
-      if (p.map === map.id) join(pinKey("poi", p.id), p.x, p.y);
+      if (p.map !== map.id) continue;
+      join(pinKey("poi", p.id), p.x, p.y);
+      (p.doors || []).forEach((door, index) =>
+        join(doorKey(p.id, index), door.x, door.y),
+      );
     }
     for (const c of state.system.connectors) {
       for (const stop of c.stops) {
@@ -133,6 +195,8 @@ export function renderOverlay(canvas) {
     }
     svg.appendChild(nodeGroup);
   }
+
+  if (state.layers.pois) drawPlaceShapes(map, svg, pins, toScreen);
 
   // Pins.
   const placed = [];

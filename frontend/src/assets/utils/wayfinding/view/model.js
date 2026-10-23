@@ -182,6 +182,7 @@ export function payloadFromDraft(
       x: p.x,
       y: p.y,
       entrance: p.entrance_direction ?? null,
+      doors: p.doors || [],
     })),
     connectors: system.connectors,
   };
@@ -229,6 +230,7 @@ export function payloadFromDraft(
       image_width: m.image_width,
       image_height: m.image_height,
       metres_per_width: m.metres_per_width,
+      poi_marker: m.poi_marker || "pin",
     })),
     categories: system.categories,
     pois: screen

@@ -36,7 +36,7 @@ export function registerTool(name, tool) {
 
 export const activeTool = () => tools.get(state.tool) || tools.get("select");
 
-/** What the pointer is over: {kind, id, map, handle} or null. */
+/** What the pointer is over: {kind, id, map, handle, index} or null. */
 function hitTarget(event) {
   const element = event.target.closest?.("[data-kind]");
   if (!element) return null;
@@ -45,6 +45,9 @@ function hitTarget(event) {
     id: element.dataset.id,
     map: element.dataset.map,
     handle: element.dataset.handle || null,
+    ...(element.dataset.index !== undefined && {
+      index: Number(element.dataset.index),
+    }),
   };
 }
 
@@ -58,7 +61,8 @@ function normalizeTarget(target) {
   let id = target.id;
   if (target.kind === "screen")
     id = state.system.screens.find((s) => sameId(s.id))?.id;
-  if (target.kind === "poi")
+  // A place's outline corners and entrances carry the place's id.
+  if (["poi", "vertex", "door"].includes(target.kind))
     id = state.system.pois.find((p) => sameId(p.id))?.id;
   if (target.kind === "stop")
     id = state.system.connectors.find((c) => sameId(c.id))?.id;
@@ -199,6 +203,7 @@ export function deleteSelection() {
       (s) => !screens.includes(String(s.id)),
     );
     system.pois = system.pois.filter((p) => !pois.includes(String(p.id)));
+    removePlaceParts(system, selection);
     for (const stop of selection.filter((s) => s.kind === "stop")) {
       const connector = system.connectors.find(
         (c) => String(c.id) === String(stop.id),
@@ -228,7 +233,66 @@ export function deleteSelection() {
 // Select tool: select, move, rotate, box-select; drag on empty space pans.
 // ---------------------------------------------------------------------------
 
-const movable = new Set(["screen", "poi", "stop", "node"]);
+/**
+ * Remove selected outline corners and entrances. An outline needs three
+ * corners, so removing one of the last three removes the whole outline.
+ */
+function removePlaceParts(system, selection) {
+  for (const [kind, list] of [
+    ["vertex", "outline"],
+    ["door", "doors"],
+  ]) {
+    for (const poi of system.pois) {
+      const indexes = new Set(
+        selection
+          .filter((s) => s.kind === kind && String(s.id) === String(poi.id))
+          .map((s) => Number(s.index)),
+      );
+      if (!indexes.size) continue;
+      poi[list] = (poi[list] || []).filter((_, index) => !indexes.has(index));
+      if (kind === "vertex" && poi.outline.length < 3) poi.outline = [];
+    }
+  }
+}
+
+/** True if the normalized point lies inside the polygon of {x, y} points. */
+function insidePolygon([x, y], polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    if (
+      a.y > y !== b.y > y &&
+      x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x
+    )
+      inside = !inside;
+  }
+  return inside;
+}
+
+/** The place on the current map whose outline holds the point (the smallest). */
+export function placeAt(point) {
+  const map = currentMap();
+  const area = (outline) =>
+    Math.abs(
+      outline.reduce((sum, a, index) => {
+        const b = outline[(index + 1) % outline.length];
+        return sum + a.x * b.y - b.x * a.y;
+      }, 0),
+    );
+  return (
+    state.system.pois
+      .filter(
+        (poi) =>
+          poi.map === map?.id &&
+          (poi.outline || []).length >= 3 &&
+          insidePolygon(point, poi.outline),
+      )
+      .sort((a, b) => area(a.outline) - area(b.outline))[0] || null
+  );
+}
+
+const movable = new Set(["screen", "poi", "stop", "node", "vertex", "door"]);
 let drag = null;
 let dragSequence = 0;
 
@@ -251,6 +315,10 @@ function setPosition(system, item, x, y) {
     object = system.maps
       .find((m) => String(m.id) === String(item.map))
       ?.walkways.nodes.find((n) => n.id === item.id);
+  }
+  if (item.kind === "vertex" || item.kind === "door") {
+    const poi = system.pois.find(sameId);
+    object = poi?.[item.kind === "vertex" ? "outline" : "doors"]?.[item.index];
   }
   if (object) {
     object.x = clamp01(x);
@@ -387,14 +455,18 @@ const selectTool = {
     }
   },
 
-  pointerUp({ event, canvas }) {
+  pointerUp({ event, point, canvas }) {
     if (drag?.type === "pan-or-click") {
       canvas.endPan();
       const moved = Math.hypot(
         event.clientX - drag.start[0],
         event.clientY - drag.start[1],
       );
-      if (moved < 4) select([]);
+      if (moved < 4) {
+        // A click inside a place's outline selects the place.
+        const poi = placeAt(point);
+        select(poi ? { kind: "poi", id: poi.id } : []);
+      }
     }
     if (drag?.type === "box") {
       const [x1, y1] = drag.start;
