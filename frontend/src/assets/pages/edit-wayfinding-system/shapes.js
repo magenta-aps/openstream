@@ -166,18 +166,32 @@ addOverlayExtra(({ canvas, svg, svgElement }) => {
   const points = [...drawing.points];
   if (drawing.hover) points.push(drawing.hover);
   if (!points.length) return;
-  svg.appendChild(
-    svgElement("polyline", {
-      points: points.map(([x, y]) => canvas.toScreen(x, y).join(",")).join(" "),
-      class: "wf-draft-line",
-    }),
+  const screenPoints = points
+    .map(([x, y]) => canvas.toScreen(x, y).join(","))
+    .join(" ");
+  // A light fill shows the shape so far without hiding the map under it.
+  svg.append(
+    svgElement("polygon", { points: screenPoints, class: "wf-draft-outline" }),
+    svgElement("polyline", { points: screenPoints, class: "wf-draft-line" }),
   );
-  for (const [x, y] of drawing.points) {
+  drawing.points.forEach(([x, y], index) => {
     const [cx, cy] = canvas.toScreen(x, y);
+    // The first corner closes the outline: it stands out, and more so when
+    // the pointer is close enough to close it.
+    const closes =
+      index === 0 &&
+      drawing.points.length >= 3 &&
+      drawing.hover &&
+      screenDistance(drawing.points[0], drawing.hover) <= SNAP_PIXELS;
     svg.appendChild(
-      svgElement("circle", { cx, cy, r: 5, class: "wf-snap-marker" }),
+      svgElement("circle", {
+        cx,
+        cy,
+        r: index === 0 ? 8 : 5,
+        class: `wf-snap-marker${index === 0 ? " is-first" : ""}${closes ? " is-ready" : ""}`,
+      }),
     );
-  }
+  });
 });
 
 function startTool(tool, poi) {

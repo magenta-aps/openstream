@@ -94,6 +94,29 @@ describe("place outlines", () => {
     expect(state.selection).toEqual([{ kind: "poi", id: 7 }]);
   });
 
+  it("shows the outline being drawn see-through, with the closing corner", () => {
+    buttonNamed("Draw outline").click();
+    press(0.4, 0.2);
+    press(0.6, 0.2);
+    press(0.6, 0.4);
+    const draw = () => {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      renderOverlay({ ...canvas, svg, pins: document.createElement("div") });
+      return svg;
+    };
+    activeTool().pointerMove({ point: [0.5, 0.5] });
+    let svg = draw();
+    expect(svg.querySelector("polygon.wf-draft-outline")).not.toBeNull();
+    expect(svg.querySelector(".wf-snap-marker.is-first")).not.toBeNull();
+    expect(svg.querySelector(".is-ready")).toBeNull();
+    activeTool().pointerMove({ point: [0.405, 0.2] }); // 5 px from the first
+    svg = draw();
+    expect(
+      svg.querySelector(".wf-snap-marker.is-first.is-ready"),
+    ).not.toBeNull();
+    key("Escape");
+  });
+
   it("keeps the old outline when drawing is cancelled", () => {
     buttonNamed("Draw outline").click();
     press(0.4, 0.2);

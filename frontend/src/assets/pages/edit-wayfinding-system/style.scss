@@ -221,6 +221,27 @@
   fill: none;
   stroke: $primary;
   stroke-width: 2;
+
+  // The first corner of an outline being drawn: click it to close.
+  &.is-first {
+    fill: $white;
+    stroke-width: 3;
+  }
+
+  &.is-ready {
+    fill: $primary;
+  }
+}
+
+// An outline being drawn: see-through, so the map's walls stay visible.
+.wf-draft-outline {
+  fill: $primary;
+  fill-opacity: 0.15;
+  stroke: none;
+}
+
+polyline.wf-draft-line {
+  fill: none;
 }
 
 .wf-selection-box {
