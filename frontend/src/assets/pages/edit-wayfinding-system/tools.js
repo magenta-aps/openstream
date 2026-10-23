@@ -266,7 +266,8 @@ function angleTo(canvas, from, event, snap) {
   const dy = event.clientY - rect.top - sy;
   let angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
   if (snap) angle = Math.round(angle / 15) * 15;
-  return Math.round((angle + 360) % 360);
+  // Round before wrapping, so 359.7° becomes 0, not 360.
+  return (Math.round(angle) + 360) % 360;
 }
 
 // The direction a turnable pin points: a screen's view, a place's entrance.
