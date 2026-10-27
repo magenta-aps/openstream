@@ -17,6 +17,7 @@ import { loadSlide, updateSlideElement } from "../core/renderSlide.js";
 import { selectElement } from "../core/elementSelector.js";
 import { getNewZIndex } from "../utils/domUtils.js";
 import { displayMediaModal } from "../modals/mediaModalLazy.js";
+import { VIDEO_EXTENSIONS } from "../modals/mediaModalUtils.js";
 import { showColorPalette } from "../utils/colorUtils.js";
 import { videoCacheManager } from "../core/videoCacheManager.js";
 import { getShapeSVG, shapeMap, SHAPE_LABELS } from "./shapeElement.js";
@@ -25,7 +26,6 @@ import * as bootstrap from "bootstrap";
 
 const MASK_SOURCE_EXTENSIONS = ["png", "svg"];
 const MASK_IMAGE_EXTENSIONS = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
-const MASK_VIDEO_EXTENSIONS = ["mp4", "webm"];
 
 const DEFAULT_MASK_COLOR = "#ffffff";
 const DEFAULT_MASK_FIT = "contain";
@@ -343,7 +343,7 @@ function openMaskContentPicker(kind, anchorEl = null) {
             refreshMaskElement(element);
           });
         },
-        { file_types: MASK_VIDEO_EXTENSIONS },
+        { file_types: VIDEO_EXTENSIONS },
         gettext("Video"),
       );
     });

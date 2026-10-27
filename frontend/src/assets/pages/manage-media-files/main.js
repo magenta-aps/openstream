@@ -32,6 +32,7 @@ import {
   syncFileTitleAndInput,
 } from "../content-engine/modules/modals/mediaModal.js";
 import {
+  isVideoType,
   removeTagFromMedia,
   updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModalUtils.js";
@@ -146,7 +147,6 @@ function branchForMedia(media) {
 }
 
 // Constants
-const videoExtensionsList = ["mp4", "webm"];
 const validExtensions = [
   { value: "PNG" },
   { value: "JPEG" },
@@ -386,7 +386,7 @@ function renderMediaGrid(mediaFiles) {
 
     // Conditional rendering for image vs video preview
     let previewHTML;
-    if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+    if (isVideoType(file.file_type)) {
       previewHTML = `
         <div class="preview-container checkerboard-bg">
           <video loop muted playsinline>

@@ -15,9 +15,9 @@ import {
   updateMediaAlignmentButtons,
   updateMediaSizingButtons,
 } from "../utils/mediaElementUtils.js";
-const videoExtensionsList = ["mp4", "webm"];
+import { VIDEO_EXTENSIONS } from "../modals/mediaModalUtils.js";
 // Filters for the unified media modal when picking a video
-const videoFilters = { file_types: videoExtensionsList };
+const videoFilters = { file_types: VIDEO_EXTENSIONS };
 
 function addVideoElementToSlide(videoId) {
   if (
