@@ -11,6 +11,7 @@ import {
   getSubOrgName,
   parentOrgID,
   createUrl,
+  escapeHTML,
 } from "../../utils/utils.js";
 
 /**
@@ -183,7 +184,7 @@ function renderNowPlaying(items) {
 
     // Prefer the display group name provided by the API; fall back to 'All screens'
     const groupName = item.display_website_group || gettext("All screens");
-    title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${escapeHTML(groupName)}:</span> ${escapeHTML(name)}`;
 
     left.appendChild(titleWrapper);
     left.appendChild(createCalendarEntryTime(new Date().toLocaleString()));
@@ -213,7 +214,7 @@ function renderNowPlayingGrouped(groups) {
     const name = first && first.slideshow ? first.slideshow.name : "";
 
     const groupName = group.display_website_group || gettext("All screens");
-    title.innerHTML = `<span class="text-darkest-gray">${groupName}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${escapeHTML(groupName)}:</span> ${escapeHTML(name)}`;
 
     if (items.length > 1) {
       const moreBtn = document.createElement("button");
@@ -476,7 +477,7 @@ function renderUpcoming(items) {
     const group = it.group || gettext("All screens");
     const name =
       it.content?.name || it.content?.title || gettext("Unknown content");
-    title.innerHTML = `<span class="text-darkest-gray">${group}:</span> ${name}`;
+    title.innerHTML = `<span class="text-darkest-gray">${escapeHTML(group)}:</span> ${escapeHTML(name)}`;
 
     left.appendChild(titleWrapper);
     left.appendChild(createCalendarEntryTime(formatShortDate(it.start_time)));

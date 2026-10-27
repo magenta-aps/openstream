@@ -6,6 +6,7 @@ import {
   selectedBranchID,
   showToast,
   initSignOutButton,
+  escapeHTML,
 } from "../../utils/utils";
 import { gettext } from "../../utils/locales";
 import Sortable from "sortablejs";
@@ -2454,10 +2455,10 @@ function populateDropdown(
       });
     } else {
       items.forEach((item) => {
-        dropdown.insertAdjacentHTML(
-          "beforeend",
-          `<option value="${item.id}">${item.name}</option>`,
-        );
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = item.name;
+        dropdown.appendChild(option);
       });
     }
 
@@ -2810,8 +2811,8 @@ function buildCalendarEventContent(arg) {
 
   // Split title by newline to separate group name and content
   const titleParts = arg.event.title.split("\n");
-  const groupName = titleParts[0] || "";
-  const contentName = titleParts[1] || "";
+  const groupName = escapeHTML(titleParts[0] || "");
+  const contentName = escapeHTML(titleParts[1] || "");
 
   const eventTz = arg.event.extendedProps?.timezone || null;
   const timeDisplay = buildCalendarEventTimeDisplay(
@@ -2847,7 +2848,7 @@ function buildCalendarEventContent(arg) {
                 </div>
                 ${tzBadge ? `<div class="px-1 pb-1" style="line-height: 1.1; text-align: left; font-size: 12px; opacity: 0.85;">${tzBadge}</div>` : ""}
           </div>      `
-      : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
+      : `<div style="line-height: 1.2;">${escapeHTML(arg.event.title)}</div>`;
 
   // Add a subtle striped pattern for recurring events
   const backgroundStyle = isRecurring
@@ -2875,7 +2876,7 @@ function buildCalendarEventContent(arg) {
                 </div>
                 ${tzBadge ? `<div class="px-1 pb-1" style="line-height: 1.1; text-align: left; font-size: 12px; opacity: 0.85;">${tzBadge}</div>` : ""}
           </div>      `
-      : `<div style="line-height: 1.2;">${arg.event.title}</div>`;
+      : `<div style="line-height: 1.2;">${escapeHTML(arg.event.title)}</div>`;
 
   const html = `
           <div class="fc-custom-event-block" style="${backgroundStyle} color: white; border-radius: 15px; border: 1.5px solid ${
@@ -3427,14 +3428,14 @@ function createListEventElement(event) {
       <div class="list-event-header">
         <div class="list-event-title">
           <span class="material-symbols-outlined me-2">tv_displays</span>
-          <strong>${groupName}</strong>
+          <strong>${escapeHTML(groupName)}</strong>
         </div>
         <div class="list-event-time">${timeString}</div>
       </div>
       <div class="list-event-body">
         <div class="list-event-content-name">
           <span class="material-symbols-outlined me-2">play_circle</span>
-          ${contentName}
+          ${escapeHTML(contentName)}
         </div>
         <div class="list-event-badges">
           ${multiDayIndicator}
