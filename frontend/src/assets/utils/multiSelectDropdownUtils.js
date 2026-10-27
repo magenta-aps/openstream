@@ -1,4 +1,5 @@
 import { gettext } from "./locales";
+import { escapeHTML } from "./utils";
 
 /**
  * @description Creates a chip element and adds it to a specified container with the given text and a callback for when the chip is removed.
@@ -191,9 +192,9 @@ function renderCheckboxes(dataList, container, dropdownBtnId) {
     div.className = "form-check";
     div.innerHTML = `
       <input type="checkbox" class="form-check-input multi-select-checkbox" 
-             id="${dropdownBtnId}_${item.id}" value="${item.name}" data-value-id="${item.id}">
+             id="${dropdownBtnId}_${item.id}" value="${escapeHTML(item.name)}" data-value-id="${item.id}">
       <label class="form-check-label" for="${dropdownBtnId}_${item.id}">
-        ${item.name}
+        ${escapeHTML(item.name)}
       </label>
     `;
     fragment.appendChild(div);
