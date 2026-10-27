@@ -3,6 +3,7 @@ import {
   genericFetch,
   parentOrgID,
   comparePositionThenName,
+  escapeHTML,
 } from "../../../../utils/utils";
 import * as bootstrap from "bootstrap";
 import Sortable from "sortablejs";
@@ -18,6 +19,25 @@ import {
   buildReorderUpdates,
   applyReorderUpdates,
 } from "../../../../utils/sortingUtils.js";
+
+// Escape a value for use inside a quoted CSS string, e.g. url('...').
+// escapeHTML doesn't apply here: <style> text isn't entity-decoded.
+function escapeCSSString(s) {
+  return String(s ?? "").replace(
+    /['"\\\n\r]/g,
+    (char) => `\\${char.charCodeAt(0).toString(16)} `,
+  );
+}
+
+function isHttpUrl(url) {
+  try {
+    return ["http:", "https:"].includes(
+      new URL(url, window.location.href).protocol,
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Global variables
 let fonts = [];
@@ -215,7 +235,7 @@ function renderFonts() {
     style.textContent = `
         @font-face {
           font-family: 'CustomFont-${font.id}';
-          src: url('${font.font_url}');
+          src: url('${escapeCSSString(font.font_url)}');
         }
 
         .font-preview-${font.id} {
@@ -378,8 +398,11 @@ function openEditModal(font) {
   } else {
     const curUrlEl = document.getElementById("edit-font-current-url");
     if (curUrlEl) {
-      if (font.font_url) {
-        curUrlEl.innerHTML = `<a href="${font.font_url}" target="_blank" rel="noopener noreferrer">${font.font_url}</a>`;
+      if (font.font_url && isHttpUrl(font.font_url)) {
+        curUrlEl.innerHTML = `<a href="${escapeHTML(font.font_url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(font.font_url)}</a>`;
+      } else if (font.font_url) {
+        // Show non-http(s) URLs (e.g. javascript:) as text, not as a link
+        curUrlEl.textContent = font.font_url;
       } else {
         curUrlEl.textContent = gettext("No URL stored");
       }
