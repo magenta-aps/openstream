@@ -7,7 +7,12 @@ const ROLE_LABELS = {
   suborg_admin: gettext("Suborg Admin"),
   org_admin: gettext("Org Admin"),
 };
-import { parentOrgID, showToast, createUrl } from "../../utils/utils";
+import {
+  parentOrgID,
+  showToast,
+  createUrl,
+  escapeHTML,
+} from "../../utils/utils";
 import { token } from "../../utils/utils";
 import { myUserId } from "../../utils/utils";
 import { signOut } from "../../utils/utils";
@@ -580,11 +585,11 @@ async function fetchUserMemberships(userId) {
         row.style.borderColor = "darkgrey";
         let displayText = "";
         displayText += m.suborganisation_name
-          ? m.suborganisation_name
+          ? escapeHTML(m.suborganisation_name)
           : gettext("No Suborganisation");
         displayText += " - " + (ROLE_LABELS[m.role] || m.role);
         if (m.role === "employee" && m.branch_name) {
-          displayText += " - " + m.branch_name;
+          displayText += " - " + escapeHTML(m.branch_name);
         }
         row.innerHTML = `
           <span>${displayText}</span>
@@ -879,7 +884,7 @@ function buildSuborgCardHeader(suborg, sharedBranchId) {
 
   const headerContent = document.createElement("h3");
   headerContent.className = "mb-0 text-secondary";
-  headerContent.innerHTML = `${suborg.name}`;
+  headerContent.innerHTML = `${escapeHTML(suborg.name)}`;
   cardHeader.appendChild(headerContent);
 
   const suborgButtonsContainer = document.createElement("div");
@@ -1006,7 +1011,7 @@ function buildBranchTableRow(branch, index, totalCount, suborg) {
   const row = document.createElement("tr");
 
   const branchCell = document.createElement("td");
-  branchCell.innerHTML = `${branch.name}`;
+  branchCell.innerHTML = `${escapeHTML(branch.name)}`;
   branchCell.style.fontSize = "1rem";
   applyTableCellStyle(branchCell, "25%");
 
