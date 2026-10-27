@@ -37,8 +37,14 @@ export const VIDEO_EXTENSIONS = ["MP4", "WebM"];
 
 const isImageType = (type) =>
   IMAGE_EXTENSIONS.map((e) => e.toLowerCase()).includes(type.toLowerCase());
-const isVideoType = (type) =>
-  VIDEO_EXTENSIONS.map((e) => e.toLowerCase()).includes(type.toLowerCase());
+/**
+ * Whether a file type is one of the video extensions, ignoring case.
+ * A missing type is not a video.
+ * @param {string} [type]
+ * @returns {boolean}
+ */
+export const isVideoType = (type) =>
+  VIDEO_EXTENSIONS.map((e) => e.toLowerCase()).includes(type?.toLowerCase());
 
 // Lowercase extension -> the casing the backend's file type enum expects.
 const backendFileTypes = {
