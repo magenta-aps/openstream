@@ -39,13 +39,13 @@ let intervalCounter = 0;
 
 // Day names for display
 const dayNames = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
+  gettext("Sunday"),
+  gettext("Monday"),
+  gettext("Tuesday"),
+  gettext("Wednesday"),
+  gettext("Thursday"),
+  gettext("Friday"),
+  gettext("Saturday"),
 ];
 
 // Function to create an interval element (without day name since it will be grouped)
