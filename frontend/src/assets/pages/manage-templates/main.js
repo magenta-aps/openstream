@@ -31,6 +31,7 @@ import {
   selectedSubOrgID,
   queryParams,
   showToast,
+  escapeHTML,
 } from "../../utils/utils";
 import { BASE_URL } from "../../utils/constants";
 import { gettext } from "../../utils/locales";
@@ -355,7 +356,7 @@ function renderTemplatesTable(templates) {
     if (scope !== "global") {
       const catCell = row.insertCell();
       catCell.innerHTML = `
-        <span>${t.category?.name || gettext("(None)")}</span>
+        <span>${escapeHTML(t.category?.name) || gettext("(None)")}</span>
         <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
            title="${gettext("Edit Category")}">edit</i>`;
       catCell
@@ -364,7 +365,7 @@ function renderTemplatesTable(templates) {
 
       const tagsCell = row.insertCell();
       tagsCell.innerHTML = `
-        <span>${displayTagsFirst3(t.tags)}</span>
+        <span>${escapeHTML(displayTagsFirst3(t.tags))}</span>
         <i class="material-symbols-outlined ms-1" style="cursor:pointer;"
            title="${gettext("Edit Tags")}">edit</i>`;
       tagsCell
