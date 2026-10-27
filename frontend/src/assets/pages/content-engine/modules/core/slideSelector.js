@@ -462,6 +462,10 @@ export function updateSlideSelector() {
   if (!slideSelector) {
     return;
   }
+  // Dispose tooltips before clearing, otherwise visible ones get orphaned in <body>
+  slideSelector
+    .querySelectorAll('[data-bs-toggle="tooltip"]')
+    .forEach((el) => bootstrap.Tooltip.getInstance(el)?.dispose());
   slideSelector.innerHTML = "";
 
   const slidesToRender = store.slides.map((slide, index) => ({ slide, index }));
