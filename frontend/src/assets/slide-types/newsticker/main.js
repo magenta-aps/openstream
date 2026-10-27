@@ -5,6 +5,7 @@ import { buildSlideTypeAuthHeaders } from "../shared/slideTypeCommon.js";
 import { decodeParams } from "../shared/paramSpec.js";
 import { newstickerSpec } from "../shared/paramSpecs.js";
 import { applyTheme } from "../shared/slideTheme.js";
+import { escapeHTML } from "../../utils/utils.js";
 
 const config = decodeParams(newstickerSpec);
 
@@ -79,9 +80,11 @@ document.addEventListener("DOMContentLoaded", () => {
             a.target = "_blank";
             a.innerHTML = `${
               lastCat !== feed.name
-                ? '<span class="feed_name">' + feed.name + ":</span>"
+                ? '<span class="feed_name">' +
+                  escapeHTML(feed.name) +
+                  ":</span>"
                 : ""
-            } <span class="item_title">${item.title}</span> ${item.summary ? " - " + item.summary : ""}`;
+            } <span class="item_title">${escapeHTML(item.title)}</span> ${item.summary ? " - " + escapeHTML(item.summary) : ""}`;
             lastCat = feed.name;
             frag1.appendChild(a);
             isFirst = false;

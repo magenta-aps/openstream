@@ -197,9 +197,9 @@ function buildEventViewModel(event, index, selectedLibrarySet) {
 /** Carousel item markup for the vertical layout. */
 function buildVerticalCarouselItem(vm, index) {
   return `
-        <div class="carousel-item vertical ${vm.isActive}" style="--slide-bg: url('${vm.imageUrl}')">
+        <div class="carousel-item vertical ${vm.isActive}" style="--slide-bg: url('${escapeHTML(vm.imageUrl)}')">
           <div class="col-image">
-            <img src="${vm.imageUrl}" alt="${escapeHTML(vm.title)}" class="p-1">
+            <img src="${escapeHTML(vm.imageUrl)}" alt="${escapeHTML(vm.title)}" class="p-1">
           </div>
           <div class="vertical-layout-bottom">
             <div class="vertical-layout-text">
@@ -220,10 +220,10 @@ function buildVerticalCarouselItem(vm, index) {
 /** Carousel item markup for the default (horizontal) layout. */
 function buildHorizontalCarouselItem(vm, index) {
   return `
-        <div class="carousel-item ${vm.isActive}" style="--slide-bg: url('${vm.imageUrl}')">
+        <div class="carousel-item ${vm.isActive}" style="--slide-bg: url('${escapeHTML(vm.imageUrl)}')">
           <div class="row g-0">
             <div class="col-6 col-image h-100">
-              <img src="${vm.imageUrl}" alt="${escapeHTML(vm.title)}">
+              <img src="${escapeHTML(vm.imageUrl)}" alt="${escapeHTML(vm.title)}">
             </div>
             <div class="col-6 col-info">
               ${vm.titleMarkup}
