@@ -889,7 +889,7 @@ function renderSlideshowsTable(slideshows) {
     const catCell = row.insertCell();
     const catName = ss.category ? ss.category.name : gettext("(None)");
     catCell.innerHTML = `
-      <span>${catName}</span>
+      <span>${escapeHTML(catName)}</span>
       <i class="material-symbols-outlined ms-1"
          style="cursor:pointer;" title="${gettext("Edit Category")}">
         edit
@@ -902,7 +902,7 @@ function renderSlideshowsTable(slideshows) {
     const tagsCell = row.insertCell();
     const shortTagsStr = displayTagsFirst3(ss.tags || []);
     tagsCell.innerHTML = `
-      <span>${shortTagsStr}</span>
+      <span>${escapeHTML(shortTagsStr)}</span>
       <i class="material-symbols-outlined ms-1"
          style="cursor:pointer;" title="${gettext("Edit Tags")}">
         edit
