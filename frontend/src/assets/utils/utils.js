@@ -1246,7 +1246,7 @@ function createOriginalDropdown(container, buttonText, options, checkAll) {
       `
         <li>
       <label class="form-check">
-        <input class="form-check-input extension-checkbox" type="checkbox" ${checkAll ? "checked" : ""} value="${entry.value ?? entry.id}">
+        <input class="form-check-input extension-checkbox" type="checkbox" ${checkAll ? "checked" : ""} value="${escapeHTML(entry.value ?? entry.id)}">
         <span class="form-check-label">${escapeHTML(displayText)}</span>
       </label>
     </li>
