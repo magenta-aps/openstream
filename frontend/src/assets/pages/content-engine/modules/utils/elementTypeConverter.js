@@ -5,6 +5,7 @@ import { pushCurrentSlideState } from "../core/undoRedo.js";
 import { getNewZIndex } from "./domUtils.js";
 import { getDefaultFont } from "./fontUtils.js";
 import { displayMediaModal } from "../modals/mediaModalLazy.js";
+import { VIDEO_EXTENSIONS } from "../modals/mediaModalUtils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import {
   token,
@@ -482,9 +483,6 @@ function handleMediaSelection(element, elementType) {
       gettext("Image"),
     );
   } else if (elementType === "video") {
-    // Import callback and extensions from videoElement
-    const videoExtensionsList = ["mp4", "webm"];
-
     // Create a callback that updates the element
     const updateVideoCallback = (videoId) => {
       if (
@@ -555,7 +553,7 @@ function handleMediaSelection(element, elementType) {
     displayMediaModal(
       1,
       updateVideoCallback,
-      { file_types: videoExtensionsList },
+      { file_types: VIDEO_EXTENSIONS },
       gettext("Video"),
     );
   } else if (elementType === "dynamic-element") {
