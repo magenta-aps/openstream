@@ -25,6 +25,7 @@ import {
   createMediaSubmitURL,
   extensionOptionsFor,
   fileTypesChanged,
+  isVideoType,
   orderBranches,
   removeTagFromMedia,
   splitFileName,
@@ -70,13 +71,11 @@ let currentAcceptString = "*";
 let firstOpeningFlag = true;
 let currentInputType = "Image";
 
-const videoExtensionsList = ["mp4", "webm"];
-
 /**
  * Render a media file preview (video or image) into the given container.
  */
 export function renderMediaPreviewContent(container, media) {
-  if (videoExtensionsList.includes(media["file_type"]?.toLowerCase())) {
+  if (isVideoType(media["file_type"])) {
     container.innerHTML = `
       <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
         <source src="${media["file_url"]}" type="video/${media["file_type"]?.toLowerCase()}">
@@ -343,7 +342,7 @@ export function createUploadEditModals(
  * @returns {string}
  */
 function buildMediaPreviewHTML(file) {
-  if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+  if (isVideoType(file.file_type)) {
     return `
             <video loop muted playsinline>
               <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">

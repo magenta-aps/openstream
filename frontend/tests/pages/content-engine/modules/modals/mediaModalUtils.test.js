@@ -6,6 +6,7 @@ import {
   createMediaSubmitURL,
   extensionOptionsFor,
   fileTypesChanged,
+  isVideoType,
   orderBranches,
   removeTagFromMedia,
   splitFileName,
@@ -99,6 +100,19 @@ describe("fileTypesChanged", () => {
     expect(fileTypesChanged(undefined, ["png"])).toBe(true);
     expect(fileTypesChanged(["png"], undefined)).toBe(true);
     expect(fileTypesChanged(undefined, undefined)).toBe(false);
+  });
+});
+
+describe("isVideoType", () => {
+  it("recognises the video extensions, whatever their case", () => {
+    expect(isVideoType("mp4")).toBe(true);
+    expect(isVideoType("WebM")).toBe(true);
+    expect(isVideoType("MP4")).toBe(true);
+  });
+
+  it("does not treat images or a missing type as video", () => {
+    expect(isVideoType("png")).toBe(false);
+    expect(isVideoType(undefined)).toBe(false);
   });
 });
 
