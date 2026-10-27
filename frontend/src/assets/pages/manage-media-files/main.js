@@ -188,7 +188,7 @@ function branchLabelForMedia(branchId) {
   const branch = associatedBranches.find(
     (b) => String(b.id) === String(branchId),
   );
-  return branch ? friendlyBranchName(branch.name) : "";
+  return branch ? friendlyBranchName(escapeHTML(branch.name)) : "";
 }
 
 // Initialize Bootstrap components
