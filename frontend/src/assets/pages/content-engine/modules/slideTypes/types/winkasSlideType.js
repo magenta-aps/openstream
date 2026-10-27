@@ -9,7 +9,10 @@ import {
   getDefaultSlideSettings,
 } from "../slideTypeUtils.js";
 import { gettext } from "../../../../../utils/locales.js";
-import { splitSkipValuesStrict } from "../../../../../utils/utils.js";
+import {
+  escapeHTML,
+  splitSkipValuesStrict,
+} from "../../../../../utils/utils.js";
 import { encodeParams } from "../../../../../slide-types/shared/paramSpec.js";
 import { winkasSpec } from "../../../../../slide-types/shared/paramSpecs.js";
 import { createSkippedEventsControls } from "./skippedEventsControls.js";
@@ -75,8 +78,8 @@ export const WinkasSlideType = {
           ([key, value]) => `
         <div class="col-md-6 col-lg-4 mb-2">
           <div class="form-check">
-            <input class="form-check-input sub_loc_box" type="checkbox" value="${key}" id="sub-loc-${key}" ${selectedSubLocations.includes(key) ? "checked" : ""}>
-            <label class="form-check-label" for="sub-loc-${key}">${value.name}</label>
+            <input class="form-check-input sub_loc_box" type="checkbox" value="${escapeHTML(key)}" id="sub-loc-${escapeHTML(key)}" ${selectedSubLocations.includes(key) ? "checked" : ""}>
+            <label class="form-check-label" for="sub-loc-${escapeHTML(key)}">${escapeHTML(value.name)}</label>
           </div>
         </div>
       `,
