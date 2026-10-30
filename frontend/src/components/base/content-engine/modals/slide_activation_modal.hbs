@@ -25,13 +25,19 @@
 
                 <div id="oneTimeFields">
                     <div class="mb-3">
-                        {{> base/form/label for="activationDateInput" text="Activation Date (inclusive):"}}
-                        {{> base/form/input type="date" id="activationDateInput"}}
+                        {{> base/form/label for="activationDateInput" text="Activation date and time (inclusive):"}}
+                        <div class="d-flex gap-2">
+                            {{> base/form/input type="date" id="activationDateInput"}}
+                            {{> base/form/input type="time" id="activationTimeInput"}}
+                        </div>
                     </div>
                     <div class="mb-3">
-                        {{> base/form/label for="deactivationDateInput" text="Deactivation Date (inclusive):"}}
-                        {{> base/form/input type="date" id="deactivationDateInput"}}
-                        <div class="form-text">{{t "Leave blank for no end date."}}</div>
+                        {{> base/form/label for="deactivationDateInput" text="Deactivation date and time (inclusive):"}}
+                        <div class="d-flex gap-2">
+                            {{> base/form/input type="date" id="deactivationDateInput"}}
+                            {{> base/form/input type="time" id="deactivationTimeInput"}}
+                        </div>
+                        <div class="form-text">{{t "Leave blank for no end date. Time is optional."}}</div>
                     </div>
                 </div>
 

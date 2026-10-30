@@ -25,6 +25,7 @@ import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
 import { renderHooks } from "./renderHooks.js";
 import { enterPlayerMode, refreshPlayerModeSize } from "./playerMode.js";
 import { store } from "./slideStore.js";
+import { secondsUntilNextActivationChange } from "./slideActivation.js";
 import {
   updateAllSlidesZoom,
   getCurrentZoomInfo,
@@ -343,11 +344,12 @@ function scheduleNextChangeReload(seconds) {
   if (seconds > 30 * 60) {
     return;
   }
+  const delayMs = (seconds + 3) * 1000; // buffer so the reload lands past the boundary
   nextChangeReloadTimeout = setTimeout(() => {
     if (navigator.onLine) {
       location.reload();
     }
-  }, seconds * 1000);
+  }, delayMs);
 }
 
 export function initSlideshowPlayerMode() {
@@ -579,8 +581,15 @@ async function _startSlideshowPlayer() {
   // Reload precisely when the next planned content transition is due, so
   // scheduled/recurring content appears and clears on time rather than waiting
   // for the periodic 30-minute refresh.
+  // Slide activation is client-side, so its boundaries are merged in here.
+  const serverSeconds = store.slideshowPlayerMetaData?.next_change_in_seconds;
+  const activationSeconds = secondsUntilNextActivationChange(store.slides);
   scheduleNextChangeReload(
-    store.slideshowPlayerMetaData?.next_change_in_seconds,
+    Math.min(
+      ...[serverSeconds, activationSeconds].filter(
+        (s) => typeof s === "number" && s > 0,
+      ),
+    ),
   );
 
   // Start SSE listener before entering potentially long-running playback loops
