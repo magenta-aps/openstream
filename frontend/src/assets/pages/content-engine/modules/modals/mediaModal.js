@@ -68,7 +68,6 @@ let associatedBranches = [];
 let currentPage = 1;
 let currentOnSelectCallback = null;
 let currentInitialFilters = {};
-let currentAcceptString = "*";
 let firstOpeningFlag = true;
 let currentInputType = "Image";
 
@@ -560,8 +559,6 @@ export async function displayMediaModal(
 
   currentOnSelectCallback = onSelectCallback;
   currentInitialFilters = initialFilters; // Store initial filters for pagination/refresh
-
-  currentAcceptString = acceptStringFor(initialFilters.file_types);
 
   if (firstOpeningFlag) {
     await initMediaModalInternal(); // Internal init on first open
@@ -1366,9 +1363,6 @@ function initEventListeners() {
     if (uploadBtn) {
       uploadBtn.addEventListener("click", () => {
         currentlyEditingMedia = null;
-        if (uploadMediaElements.formElements.file)
-          uploadMediaElements.formElements.file.accept = currentAcceptString;
-
         uploadMediaClicked();
       });
     }
