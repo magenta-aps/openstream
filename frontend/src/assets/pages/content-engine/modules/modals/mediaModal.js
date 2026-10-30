@@ -978,7 +978,7 @@ function uploadEditMediaClicked(mediaModal) {
 function uploadMediaClicked() {
   uploadMediaElements.label.textContent = `${gettext("Upload")} ${currentInputType.toLowerCase()}`;
   uploadMediaElements.formElements.file.accept = acceptStringFor(
-    currentInputType === "Video" ? VIDEO_EXTENSIONS : IMAGE_EXTENSIONS,
+    currentInputType === gettext("Video") ? VIDEO_EXTENSIONS : IMAGE_EXTENSIONS,
   );
 
   uploadEditMediaClicked(uploadMediaElements);
