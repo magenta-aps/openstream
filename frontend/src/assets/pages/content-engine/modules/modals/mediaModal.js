@@ -19,6 +19,7 @@ import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getBranchDisplayName } from "../../../../utils/suborgBranches.js";
 import {
+  IMAGE_EXTENSIONS,
   VIDEO_EXTENSIONS,
   acceptStringFor,
   buildMediaFilters,
@@ -976,10 +977,9 @@ function uploadEditMediaClicked(mediaModal) {
 
 function uploadMediaClicked() {
   uploadMediaElements.label.textContent = `${gettext("Upload")} ${currentInputType.toLowerCase()}`;
-  uploadMediaElements.formElements.file.accept =
-    currentInputType === "Video"
-      ? ".mp4,.webm"
-      : ".pdf,.png,.jpeg,.jpg,.svg,.gif,.webp";
+  uploadMediaElements.formElements.file.accept = acceptStringFor(
+    currentInputType === "Video" ? VIDEO_EXTENSIONS : IMAGE_EXTENSIONS,
+  );
 
   uploadEditMediaClicked(uploadMediaElements);
 }
