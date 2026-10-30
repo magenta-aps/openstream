@@ -32,7 +32,7 @@ const validExtensions = [
   { value: "WebM" },
 ];
 
-const IMAGE_EXTENSIONS = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
+export const IMAGE_EXTENSIONS = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
 export const VIDEO_EXTENSIONS = ["MP4", "WebM"];
 
 const isImageType = (type) =>
