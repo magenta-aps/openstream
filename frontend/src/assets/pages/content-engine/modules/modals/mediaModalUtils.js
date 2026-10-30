@@ -21,7 +21,7 @@ const mimeTypeMap = {
   webm: "video/webm",
 };
 
-const validExtensions = [
+export const validExtensions = [
   { value: "PNG" },
   { value: "JPEG" },
   { value: "SVG" },
