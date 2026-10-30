@@ -34,7 +34,9 @@ import {
 import {
   isVideoType,
   removeTagFromMedia,
+  toBackendFileType,
   updateSelectedMediaTags,
+  validExtensions,
 } from "../content-engine/modules/modals/mediaModalUtils.js";
 
 /**
@@ -145,18 +147,6 @@ function branchForMedia(media) {
   }
   return selectedBranchID;
 }
-
-// Constants
-const validExtensions = [
-  { value: "PNG" },
-  { value: "JPEG" },
-  { value: "SVG" },
-  { value: "PDF" },
-  { value: "MP4" },
-  { value: "GIF" },
-  { value: "WebP" },
-  { value: "WebM" },
-];
 
 // Elements
 
@@ -694,9 +684,7 @@ function getFilters() {
       ? [globalBranchId]
       : [];
   const categories = getSelectedExtensions(mediaCategoryEl);
-  const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
-    (value) => value.toLowerCase(),
-  );
+  const selectedExtensions = getSelectedExtensions(extensionSelectEl);
   const selectedTags = getSelectedExtensions(mediaTagsWrapperEl);
 
   const title = titleInput.value.trim();
@@ -720,21 +708,7 @@ function getFilters() {
   // Only add file_types if selections exist
   if (selectedExtensions.length > 0) {
     // Map frontend extension strings to backend Document.FileType values
-    const extensionMap = {
-      pdf: "pdf",
-      png: "png",
-      jpeg: "jpeg",
-      jpg: "jpeg",
-      svg: "svg",
-      gif: "gif",
-      mp4: "mp4",
-      webp: "WebP",
-      webm: "WebM",
-    };
-
-    filters.file_types = selectedExtensions
-      .map((ext) => extensionMap[ext] || ext)
-      .filter(Boolean);
+    filters.file_types = selectedExtensions.map(toBackendFileType);
   }
 
   return filters;
