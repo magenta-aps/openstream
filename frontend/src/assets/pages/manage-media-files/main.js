@@ -16,6 +16,7 @@ import {
   isSuborgSettingsScope,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
+  escapeHTML,
 } from "../../utils/utils";
 import * as bootstrap from "bootstrap";
 import { BASE_URL } from "../../utils/constants";
@@ -27,11 +28,16 @@ import {
   initPatternToggleButtons,
   refreshCategories,
   refreshModalTags,
-  removeTagFromMedia,
   renderMediaPreviewContent,
   syncFileTitleAndInput,
-  updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModal.js";
+import {
+  isVideoType,
+  removeTagFromMedia,
+  toBackendFileType,
+  updateSelectedMediaTags,
+  validExtensions,
+} from "../content-engine/modules/modals/mediaModalUtils.js";
 
 /**
  * @typedef {import("../content-engine/modules/modals/mediaModal.js").MediaModal} MediaModal
@@ -142,19 +148,6 @@ function branchForMedia(media) {
   return selectedBranchID;
 }
 
-// Constants
-const videoExtensionsList = ["mp4", "webm"];
-const validExtensions = [
-  { value: "PNG" },
-  { value: "JPEG" },
-  { value: "SVG" },
-  { value: "PDF" },
-  { value: "MP4" },
-  { value: "GIF" },
-  { value: "WebP" },
-  { value: "WebM" },
-];
-
 // Elements
 
 const { uploadMediaElements, editMediaElements } = createUploadEditModals({
@@ -187,7 +180,7 @@ function branchLabelForMedia(branchId) {
   const branch = associatedBranches.find(
     (b) => String(b.id) === String(branchId),
   );
-  return branch ? friendlyBranchName(branch.name) : "";
+  return branch ? friendlyBranchName(escapeHTML(branch.name)) : "";
 }
 
 // Initialize Bootstrap components
@@ -383,7 +376,7 @@ function renderMediaGrid(mediaFiles) {
 
     // Conditional rendering for image vs video preview
     let previewHTML;
-    if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+    if (isVideoType(file.file_type)) {
       previewHTML = `
         <div class="preview-container checkerboard-bg">
           <video loop muted playsinline>
@@ -394,14 +387,14 @@ function renderMediaGrid(mediaFiles) {
     } else {
       previewHTML = `
         <div class="preview-container checkerboard-bg">
-          <img src="${file.file_url}" alt="${file.title}">
+          <img src="${file.file_url}" alt="${escapeHTML(file.title)}">
         </div>`;
     }
 
     // Create the info section
     const infoHTML = `
       <div class="media-info d-flex flex-column mt-2">
-        <p class="media-title m-0 text-truncate" title="${file.title}.${file.file_type?.toLowerCase()}">${file.title}.${file.file_type?.toLowerCase()}</p>
+        <p class="media-title m-0 text-truncate" title="${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}">${escapeHTML(file.title)}.${file.file_type?.toLowerCase()}</p>
         ${
           isSuborgScope
             ? `<small class="text-muted d-block text-truncate" title="${branchLabelForMedia(file.branch)}">${branchLabelForMedia(file.branch)}</small>`
@@ -554,7 +547,7 @@ function openModal(mediaModal, categories) {
   categories.forEach((category) => {
     select.insertAdjacentHTML(
       "beforeend",
-      `<option value="${category.id}">${category.name}</option>`,
+      `<option value="${category.id}">${escapeHTML(category.name)}</option>`,
     );
   });
 
@@ -691,9 +684,7 @@ function getFilters() {
       ? [globalBranchId]
       : [];
   const categories = getSelectedExtensions(mediaCategoryEl);
-  const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
-    (value) => value.toLowerCase(),
-  );
+  const selectedExtensions = getSelectedExtensions(extensionSelectEl);
   const selectedTags = getSelectedExtensions(mediaTagsWrapperEl);
 
   const title = titleInput.value.trim();
@@ -717,21 +708,7 @@ function getFilters() {
   // Only add file_types if selections exist
   if (selectedExtensions.length > 0) {
     // Map frontend extension strings to backend Document.FileType values
-    const extensionMap = {
-      pdf: "pdf",
-      png: "png",
-      jpeg: "jpeg",
-      jpg: "jpeg",
-      svg: "svg",
-      gif: "gif",
-      mp4: "mp4",
-      webp: "WebP",
-      webm: "WebM",
-    };
-
-    filters.file_types = selectedExtensions
-      .map((ext) => extensionMap[ext] || ext)
-      .filter(Boolean);
+    filters.file_types = selectedExtensions.map(toBackendFileType);
   }
 
   return filters;
@@ -752,7 +729,7 @@ function renderFilter(values, targetSelector, data = null) {
 
       const el = document.createElement("p");
       el.classList = "m-0";
-      el.innerHTML = `<span class="material-symbols-outlined fs-6">add</span> ${name}`;
+      el.innerHTML = `<span class="material-symbols-outlined fs-6">add</span> ${escapeHTML(name)}`;
       wrapper.appendChild(el);
     });
 

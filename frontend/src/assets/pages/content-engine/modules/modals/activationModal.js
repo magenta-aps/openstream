@@ -1,5 +1,7 @@
 import { store } from "../core/slideStore.js";
 import { renderHooks } from "../core/renderHooks.js";
+import { oneTimeRange } from "../core/slideActivation.js";
+import { gettext } from "../../../../utils/locales.js";
 import * as bootstrap from "bootstrap";
 
 const activationModalElement = document.getElementById("slideActivationModal");
@@ -17,6 +19,8 @@ const enabledSwitch = document.getElementById("activationEnabledSwitch");
 const dateFieldsDiv = document.getElementById("activationDateFields");
 const activationDateInput = document.getElementById("activationDateInput");
 const deactivationDateInput = document.getElementById("deactivationDateInput");
+const activationTimeInput = document.getElementById("activationTimeInput");
+const deactivationTimeInput = document.getElementById("deactivationTimeInput");
 const saveButton = document.getElementById("saveActivationSettingsBtn");
 const slideIndexInput = document.getElementById("activationModalSlideIndex");
 
@@ -35,13 +39,13 @@ let intervalCounter = 0;
 
 // Day names for display
 const dayNames = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
+  gettext("Sunday"),
+  gettext("Monday"),
+  gettext("Tuesday"),
+  gettext("Wednesday"),
+  gettext("Thursday"),
+  gettext("Friday"),
+  gettext("Saturday"),
 ];
 
 // Function to create an interval element (without day name since it will be grouped)
@@ -199,28 +203,25 @@ export function openActivationModal(slideIndex) {
     oneTimeActivationRadio.checked = false;
     oneTimeFields.style.display = "none";
     recurringFields.style.display = "block";
-
-    // Load recurring data
-    const recurring = slide.recurringActivation;
-
-    // Clear and populate intervals
-    clearIntervals();
-    if (recurring.intervals && recurring.intervals.length > 0) {
-      recurring.intervals.forEach((interval) => {
-        addInterval(interval.day, interval.startTime, interval.endTime);
-      });
-    }
   } else {
     // Set to one-time mode
     oneTimeActivationRadio.checked = true;
     recurringActivationRadio.checked = false;
     oneTimeFields.style.display = "block";
     recurringFields.style.display = "none";
-
-    // Load one-time data
-    activationDateInput.value = slide.activationDate || "";
-    deactivationDateInput.value = slide.deactivationDate || "";
   }
+
+  // Load both modes so nothing is left over from the previously opened slide
+  clearIntervals();
+  (slide.recurringActivation?.intervals || []).forEach((interval) => {
+    addInterval(interval.day, interval.startTime, interval.endTime);
+  });
+  [activationDateInput.value, activationTimeInput.value = ""] = (
+    slide.activationDate || ""
+  ).split("T");
+  [deactivationDateInput.value, deactivationTimeInput.value = ""] = (
+    slide.deactivationDate || ""
+  ).split("T");
 
   // Show/hide date fields based on switch
   dateFieldsDiv.style.display = enabledSwitch.checked ? "block" : "none";
@@ -280,12 +281,12 @@ export function initActivationModal() {
 
       // Validate inputs
       if (!startTime || !endTime) {
-        alert("Please select both start and end times.");
+        alert(gettext("Please select both start and end times."));
         return;
       }
 
       if (startTime >= endTime) {
-        alert("End time must be after start time.");
+        alert(gettext("End time must be after start time."));
         return;
       }
 
@@ -311,15 +312,13 @@ export function initActivationModal() {
     // pushCurrentSlideState(); // Uncomment if you have initUndoRedo and want this action undoable
     // ---------------------------------
 
-    slide.activationEnabled = enabledSwitch.checked;
-
     if (recurringActivationRadio && recurringActivationRadio.checked) {
       // Handle recurring activation
       const intervals = getIntervals();
 
       // Validate that at least one interval is defined
-      if (intervals.length === 0) {
-        alert("Please add at least one weekly interval.");
+      if (enabledSwitch.checked && intervals.length === 0) {
+        alert(gettext("Please add at least one weekly interval."));
         return;
       }
 
@@ -332,19 +331,44 @@ export function initActivationModal() {
       slide.activationDate = null;
       slide.deactivationDate = null;
     } else {
-      // Handle one-time activation
-      slide.activationDate =
-        (activationDateInput && activationDateInput.value) || null;
-      slide.deactivationDate =
-        (deactivationDateInput && deactivationDateInput.value) || null;
+      // Handle one-time activation; stored as "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM"
 
-      // Convert dates to ensure consistency if needed, e.g., ensure they are just dates, not datetime
-      if (slide.activationDate) {
-        slide.activationDate = slide.activationDate.split("T")[0];
+      // Validate that at least an activation date or deactivation date is provided
+      if (
+        enabledSwitch.checked &&
+        !activationDateInput.value &&
+        !deactivationDateInput.value
+      ) {
+        alert(gettext("Please select an activation or deactivation date."));
+        return;
       }
-      if (slide.deactivationDate) {
-        slide.deactivationDate = slide.deactivationDate.split("T")[0];
+
+      // Validate that if a time is provided, a date must also be provided
+      if (
+        enabledSwitch.checked &&
+        ((activationTimeInput.value && !activationDateInput.value) ||
+          (deactivationTimeInput.value && !deactivationDateInput.value))
+      ) {
+        alert(gettext("Please select a date for each time."));
+        return;
       }
+      const withTime = (date, time) =>
+        date ? (time ? `${date}T${time}` : date) : null;
+      const activationDate = withTime(
+        activationDateInput.value,
+        activationTimeInput.value,
+      );
+      const deactivationDate = withTime(
+        deactivationDateInput.value,
+        deactivationTimeInput.value,
+      );
+      const { start, end } = oneTimeRange({ activationDate, deactivationDate });
+      if (enabledSwitch.checked && start && end && start > end) {
+        alert(gettext("Deactivation must be after activation."));
+        return;
+      }
+      slide.activationDate = activationDate;
+      slide.deactivationDate = deactivationDate;
 
       // Clear recurring activation data
       slide.recurringActivation = {
@@ -353,6 +377,7 @@ export function initActivationModal() {
       };
     }
 
+    slide.activationEnabled = enabledSwitch.checked;
     renderHooks.updateSlideSelector(); // Refresh the slide list UI
     if (activationModal) {
       activationModal.hide();

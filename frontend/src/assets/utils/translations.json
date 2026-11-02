@@ -2801,17 +2801,17 @@
     "de": "Wöchentlich wiederkehrende Aktivierung",
     "no": "Ukentlig gjentakende aktivering"
   },
-  "Activation Date (inclusive):": {
-    "da": "Aktivering Dato (inklusiv):",
-    "sv": "Aktiveringsdatum (inklusivt):",
-    "de": "Aktivierungsdatum (einschließlich):",
-    "no": "Aktiveringsdato (inklusiv):"
+  "Activation date and time (inclusive):": {
+    "da": "Aktiveringsdato og -tidspunkt (inklusiv):",
+    "sv": "Aktiveringsdatum och -tid (inklusivt):",
+    "de": "Aktivierungsdatum und -uhrzeit (einschließlich):",
+    "no": "Aktiveringsdato og -tidspunkt (inklusiv):"
   },
-  "Deactivation Date (inclusive):": {
-    "da": "Deaktivering Dato (inklusiv):",
-    "sv": "Avaktiveringsdatum (inklusivt):",
-    "de": "Deaktivierungsdatum (einschließlich):",
-    "no": "Deaktiveringsdato (inklusiv):"
+  "Deactivation date and time (inclusive):": {
+    "da": "Deaktiveringsdato og -tidspunkt (inklusiv):",
+    "sv": "Avaktiveringsdatum och -tid (inklusivt):",
+    "de": "Deaktivierungsdatum und -uhrzeit (einschließlich):",
+    "no": "Deaktiveringsdato og -tidspunkt (inklusiv):"
   },
   "Weekly Recurring Intervals": {
     "da": "Ugentlige Tilbagevendende Intervaller",
@@ -7061,11 +7061,47 @@
     "de": "Alle",
     "no": "Hver"
   },
-  "Leave blank for no end date.": {
-    "da": "Lad feltet stå tomt for ingen slutdato.",
-    "sv": "Lämna tomt för inget slutdatum.",
-    "de": "Leer lassen für kein Enddatum.",
-    "no": "La feltet stå tomt for ingen sluttdato."
+  "Leave blank for no end date. Time is optional.": {
+    "da": "Lad feltet stå tomt for ingen slutdato. Tidspunkt er valgfrit.",
+    "sv": "Lämna tomt för inget slutdatum. Tid är valfritt.",
+    "de": "Leer lassen für kein Enddatum. Uhrzeit ist optional.",
+    "no": "La feltet stå tomt for ingen sluttdato. Tidspunkt er valgfritt."
+  },
+  "Please add at least one weekly interval.": {
+    "da": "Tilføj mindst ét ugentligt interval.",
+    "sv": "Lägg till minst ett veckointervall.",
+    "de": "Bitte fügen Sie mindestens ein wöchentliches Intervall hinzu.",
+    "no": "Legg til minst ett ukentlig intervall."
+  },
+  "Please select a date for each time.": {
+    "da": "Vælg en dato for hvert tidspunkt.",
+    "sv": "Välj ett datum för varje tid.",
+    "de": "Bitte wählen Sie für jede Uhrzeit ein Datum.",
+    "no": "Velg en dato for hvert tidspunkt."
+  },
+  "Deactivation must be after activation.": {
+    "da": "Deaktivering skal være efter aktivering.",
+    "sv": "Avaktivering måste vara efter aktivering.",
+    "de": "Die Deaktivierung muss nach der Aktivierung liegen.",
+    "no": "Deaktivering må være etter aktivering."
+  },
+  "Please select both start and end times.": {
+    "da": "Vælg både start- og sluttidspunkt.",
+    "sv": "Välj både start- och sluttid.",
+    "de": "Bitte wählen Sie sowohl Start- als auch Endzeit.",
+    "no": "Velg både start- og sluttidspunkt."
+  },
+  "End time must be after start time.": {
+    "da": "Sluttidspunktet skal være efter starttidspunktet.",
+    "sv": "Sluttiden måste vara efter starttiden.",
+    "de": "Die Endzeit muss nach der Startzeit liegen.",
+    "no": "Sluttidspunktet må være etter starttidspunktet."
+  },
+  "Please select an activation or deactivation date.": {
+    "da": "Vælg venligst en aktiverings- eller deaktiveringsdato.",
+    "sv": "Välj ett aktiverings- eller inaktiveringsdatum.",
+    "de": "Bitte wählen Sie ein Aktivierungs- oder Deaktivierungsdatum aus.",
+    "no": "Vennligst velg en aktiverings- eller deaktiveringsdato."
   },
   "from": {
     "da": "fra",

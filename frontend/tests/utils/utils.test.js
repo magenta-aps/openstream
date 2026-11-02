@@ -161,14 +161,20 @@ describe("comparePositionThenName", () => {
   });
 
   it("compares names with locale rules, not code points", () => {
-    // localeCompare, so the Danish letters sort where a reader expects rather
-    // than after "z".
+    // localeCompare, so accented letters sort with their base letter rather
+    // than after "z". By code point "É" (U+00C9) comes after every ASCII
+    // letter, so a plain comparison would put "Esbjerg" first.
+    //
+    // The pair is chosen to sort the same in every locale: localeCompare uses
+    // the runner's default locale, and Danish-only letters do not ("Aa" is "Å"
+    // in da-DK and sorts last, so an "Aarhus"/"Ærø" pair fails on a machine
+    // with LANG=da_DK.UTF-8).
     expect(
       sorted([
-        { position: 1, name: "Ærø" },
-        { position: 1, name: "Aarhus" },
+        { position: 1, name: "Esbjerg" },
+        { position: 1, name: "Émilie" },
       ]),
-    ).toEqual(["Aarhus", "Ærø"]);
+    ).toEqual(["Émilie", "Esbjerg"]);
   });
 });
 

@@ -39,6 +39,7 @@ import {
 // Imported lazily-used: refreshSlideBackground is only called inside event
 // handlers, so the renderSlide <-> statusBar import cycle resolves fine.
 import { refreshSlideBackground } from "../core/renderSlide.js";
+import { IMAGE_EXTENSIONS } from "../modals/mediaModalUtils.js";
 
 let statusBar = null;
 let unsubscribeGridChange = null;
@@ -69,8 +70,6 @@ let movementModeCheckboxes = [];
 const BG_DEFAULT_SIZE = "contain";
 const BG_DEFAULT_REPEAT = "no-repeat";
 const BG_DEFAULT_POSITION = "center";
-
-const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "webp", "gif"];
 
 function getCurrentSlide() {
   return store.slides?.[store.currentSlideIndex] || null;
@@ -797,7 +796,7 @@ function createBackgroundControls(panel) {
         syncBackgroundControls();
         refreshSlideBackground(target);
       },
-      { file_types: imageExtensionsList },
+      { file_types: IMAGE_EXTENSIONS },
       gettext("Background Image"),
     );
   });

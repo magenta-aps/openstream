@@ -5,6 +5,7 @@ import { decodeParams } from "../shared/paramSpec.js";
 import { calendarEventsSpec } from "../shared/paramSpecs.js";
 import { applyTheme } from "../shared/slideTheme.js";
 import { asMarquee, setupStickyHeader } from "../../utils/marqueeUtils";
+import { escapeHTML } from "../../utils/utils.js";
 
 /**
  * @typedef {Object} ICSEvent
@@ -208,7 +209,7 @@ function buildEventItem(event, timeDisplay) {
 
   const metaParts = [timeDisplay];
   if (event.location) {
-    metaParts.push(event.location);
+    metaParts.push(escapeHTML(event.location));
   }
 
   const meta = document.createElement("div");

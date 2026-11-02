@@ -9,15 +9,31 @@ import {
   createCheckboxDropdown,
   createPageSelector,
   debounce,
+  escapeHTML,
   getSelectedExtensions,
   promptDelete,
   showMediaInfoPopover,
   showMediaUsageBlockedPopover,
-  updateTagSearchSuggestions,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
 import { getBranchDisplayName } from "../../../../utils/suborgBranches.js";
+import {
+  IMAGE_EXTENSIONS,
+  VIDEO_EXTENSIONS,
+  acceptStringFor,
+  buildMediaFilters,
+  createMediaSubmitURL,
+  extensionOptionsFor,
+  fileTypesChanged,
+  isVideoType,
+  orderBranches,
+  removeTagFromMedia,
+  splitFileName,
+  summariseUploadResults,
+  updateSelectedMediaTags,
+  uploadTitleFromFileName,
+} from "./mediaModalUtils.js";
 
 // Tag state for modal filters
 let modalTags = [];
@@ -42,7 +58,6 @@ const titleInput = document.querySelector("#titleSearchInput");
 const mediaOwnerEl = document.querySelector("#media-owner-wrapper");
 const mediaCategoryEl = document.querySelector("#media-category-wrapper");
 const extensionSelectEl = document.querySelector("#extension-select-wrapper");
-const tagInput = document.querySelector("#submitMediaTagsInput");
 const imageGrid = document.getElementById("imageGrid");
 
 const currentMediaTags = new Set();
@@ -53,40 +68,14 @@ let associatedBranches = [];
 let currentPage = 1;
 let currentOnSelectCallback = null;
 let currentInitialFilters = {};
-let currentAcceptString = "*";
 let firstOpeningFlag = true;
 let currentInputType = "Image";
-
-const mimeTypeMap = {
-  png: "image/png",
-  jpeg: "image/jpeg",
-  jpg: "image/jpeg",
-  svg: "image/svg+xml",
-  pdf: "application/pdf",
-  mp4: "video/mp4",
-  gif: "image/gif",
-  webp: "image/webp",
-  webm: "video/webm",
-};
-
-const validExtensions = [
-  { value: "PNG" },
-  { value: "JPEG" },
-  { value: "SVG" },
-  { value: "PDF" },
-  { value: "MP4" },
-  { value: "GIF" },
-  { value: "WebP" },
-  { value: "WebM" },
-];
-
-const videoExtensionsList = ["mp4", "webm"];
 
 /**
  * Render a media file preview (video or image) into the given container.
  */
 export function renderMediaPreviewContent(container, media) {
-  if (videoExtensionsList.includes(media["file_type"]?.toLowerCase())) {
+  if (isVideoType(media["file_type"])) {
     container.innerHTML = `
       <video loop muted autoplay controls playsinline class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">
         <source src="${media["file_url"]}" type="video/${media["file_type"]?.toLowerCase()}">
@@ -94,7 +83,7 @@ export function renderMediaPreviewContent(container, media) {
       </video>`;
   } else {
     container.innerHTML = `
-      <img src="${media["file_url"]}" alt="${media["title"]}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
+      <img src="${media["file_url"]}" alt="${escapeHTML(media["title"])}" class="object-fit-contain w-100 h-100 mh-100 mw-100 checkerboard-bg">`;
   }
 }
 
@@ -136,7 +125,6 @@ export function initPatternToggleButtons(grid, previewContainer) {
   });
 }
 
-const tagSearch = debounce(updateTagSearchSuggestions, 300);
 const updateFilteringDebounce = debounce(() => {
   if (currentOnSelectCallback) {
     displayMediaModal(1, currentOnSelectCallback, currentInitialFilters);
@@ -349,29 +337,12 @@ export function createUploadEditModals(
 }
 
 /**
- * Build the currentAcceptString from initialFilters.file_types.
- * Falls back to all known MIME types when no specific filter is supplied.
- * @param {Object} initialFilters
- */
-function updateAcceptString(initialFilters) {
-  const allowedTypes = initialFilters.file_types;
-  if (allowedTypes && Array.isArray(allowedTypes) && allowedTypes.length > 0) {
-    currentAcceptString = allowedTypes
-      .map((ext) => mimeTypeMap[ext.toLowerCase()] || `.${ext.toLowerCase()}`)
-      .join(",");
-  } else {
-    // Default: accept all known types if no specific filter is passed
-    currentAcceptString = Object.values(mimeTypeMap).join(",");
-  }
-}
-
-/**
  * Return the inline HTML for a grid-item thumbnail (video or image).
  * @param {Object} file
  * @returns {string}
  */
 function buildMediaPreviewHTML(file) {
-  if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+  if (isVideoType(file.file_type)) {
     return `
             <video loop muted playsinline>
               <source src="${file.file_url}" type="video/${file.file_type?.toLowerCase()}">
@@ -379,7 +350,7 @@ function buildMediaPreviewHTML(file) {
             </video>`;
   }
   return `
-            <img src="${file.file_url}" alt="${file.title}">`;
+            <img src="${file.file_url}" alt="${escapeHTML(file.title)}">`;
 }
 
 /**
@@ -577,7 +548,10 @@ export async function displayMediaModal(
   }
 
   // Reset filters if opening with different initialFilters than before
-  const isNewMediaType = hasMediaTypeChanged(initialFilters);
+  const isNewMediaType = fileTypesChanged(
+    currentInitialFilters.file_types,
+    initialFilters.file_types,
+  );
   if (isNewMediaType) {
     resetAllFilters();
   }
@@ -585,8 +559,6 @@ export async function displayMediaModal(
 
   currentOnSelectCallback = onSelectCallback;
   currentInitialFilters = initialFilters; // Store initial filters for pagination/refresh
-
-  updateAcceptString(initialFilters);
 
   if (firstOpeningFlag) {
     await initMediaModalInternal(); // Internal init on first open
@@ -679,56 +651,17 @@ function createExtensionSelect() {
 
   extensionSelectEl.innerHTML = "";
 
-  const imageExtensions = ["PNG", "JPEG", "SVG", "PDF", "WebP", "GIF"];
-  const videoExtensions = ["MP4", "WebM"];
+  const { extensions, uncheckAll, showSectionHeaders } = extensionOptionsFor(
+    currentInitialFilters.file_types,
+  );
 
-  // Filter extensions based on current media type
-  let filteredExtensions = [...validExtensions];
-
-  // If we have file type filters in the initial filters, use those to determine which extensions to show
-  if (
-    currentInitialFilters.file_types &&
-    currentInitialFilters.file_types.length > 0
-  ) {
-    // Extract lowercase types from the initial filters
-    const requestedTypes = currentInitialFilters.file_types.map((type) =>
-      type.toLowerCase(),
-    );
-
-    // Check if we're looking at images or videos
-    const isVideoRequest = requestedTypes.some((type) =>
-      videoExtensions.map((e) => e.toLowerCase()).includes(type),
-    );
-    const isImageRequest = requestedTypes.some((type) =>
-      imageExtensions.map((e) => e.toLowerCase()).includes(type),
-    );
-
-    // Filter extensions accordingly
-    if (isVideoRequest && !isImageRequest) {
-      // Only show video extensions
-      filteredExtensions = validExtensions.filter((ext) =>
-        videoExtensions.includes(ext.value),
-      );
-    } else if (isImageRequest && !isVideoRequest) {
-      // Only show image extensions
-      filteredExtensions = validExtensions.filter((ext) =>
-        imageExtensions.includes(ext.value),
-      );
-    }
-  }
-
-  // Create the dropdown with the filtered extensions
   createCheckboxDropdown(
     extensionSelectEl,
     gettext("File extensions"),
-    filteredExtensions,
+    extensions,
   );
 
-  // Select all checkboxes by default for the respective media type
-  if (
-    currentInitialFilters.file_types &&
-    currentInitialFilters.file_types.length > 0
-  ) {
+  if (uncheckAll) {
     // By default, DO NOT check all checkboxes, let user select specific ones
     extensionSelectEl
       .querySelectorAll(".extension-checkbox")
@@ -747,16 +680,7 @@ function createExtensionSelect() {
     updateFilteringDebounce,
   );
 
-  // Add labels for image and video sections if showing both
-  if (
-    !currentInitialFilters.file_types ||
-    (currentInitialFilters.file_types.some((t) =>
-      imageExtensions.map((e) => e.toLowerCase()).includes(t.toLowerCase()),
-    ) &&
-      currentInitialFilters.file_types.some((t) =>
-        videoExtensions.map((e) => e.toLowerCase()).includes(t.toLowerCase()),
-      ))
-  ) {
+  if (showSectionHeaders) {
     extensionSelectEl
       .querySelector("li")
       .insertAdjacentHTML("afterend", separatorComment("Images"));
@@ -765,7 +689,7 @@ function createExtensionSelect() {
     extensionSelectEl
       .querySelectorAll(".extension-checkbox")
       .forEach((checkbox) => {
-        if (videoExtensions.includes(checkbox.value) && !firstVideoLi) {
+        if (VIDEO_EXTENSIONS.includes(checkbox.value) && !firstVideoLi) {
           firstVideoLi = checkbox.closest("li");
         }
       });
@@ -788,72 +712,10 @@ async function createUploadedBySelect() {
     return;
   }
 
-  // Find the Global branch and current branch
-  const globalBranch = associatedBranches.find(
-    (b) => b.name.toLowerCase() === "global",
+  const { priorityBranches, otherBranches } = orderBranches(
+    associatedBranches,
+    selectedBranchID,
   );
-  const currentBranch = associatedBranches.find(
-    (b) => String(b.id) === String(selectedBranchID),
-  );
-  const currentSuborgId = currentBranch?.suborganisation?.id;
-
-  // The current suborg's "<Suborg> - Shared Assets" branch (suborg logos and
-  // shared template media), identified by the is_shared_assets flag.
-  const sharedAssetsBranch = associatedBranches.find(
-    (b) =>
-      b.is_shared_assets &&
-      currentSuborgId &&
-      String(b.suborganisation?.id) === String(currentSuborgId),
-  );
-
-  // Only offer branches relevant to the current suborganisation, plus the
-  // organisation-wide Global branch. Other suborgs' branches are never shown
-  // here — listing them only cluttered the picker (and made the shared-assets
-  // branches of every suborg appear identical).
-  const inScope = (b) =>
-    (globalBranch && String(b.id) === String(globalBranch.id)) ||
-    (currentSuborgId &&
-      String(b.suborganisation?.id) === String(currentSuborgId));
-  const scopedBranches = associatedBranches.filter(inScope);
-
-  // Create priority branches section: Global (org logos), the shared-assets
-  // branch (suborg logos) and the current branch (branch-specific media), all
-  // selected by default so the common sources are immediately available.
-  let priorityBranches = [];
-  const otherBranches = [];
-
-  // Add Global branch first if it exists
-  if (globalBranch) {
-    priorityBranches.push(globalBranch);
-  }
-
-  // Add the shared-assets branch if it exists and isn't already the Global branch
-  if (
-    sharedAssetsBranch &&
-    (!globalBranch || String(sharedAssetsBranch.id) !== String(globalBranch.id))
-  ) {
-    priorityBranches.push(sharedAssetsBranch);
-  }
-
-  // Add current branch if it exists and is different from the above
-  if (
-    currentBranch &&
-    !priorityBranches.some((b) => String(b.id) === String(currentBranch.id))
-  ) {
-    priorityBranches.push(currentBranch);
-  }
-
-  // Add remaining in-scope branches to other section
-  scopedBranches.forEach((branch) => {
-    const isPriority = priorityBranches.some(
-      (b) => String(b.id) === String(branch.id),
-    );
-    if (!isPriority) {
-      otherBranches.push(branch);
-    }
-  });
-
-  // Create ordered array: priority branches first, then others
   const orderedBranches = [...priorityBranches, ...otherBranches];
 
   // Render the dropdown, explicitly telling it NOT to check all by default.
@@ -954,15 +816,6 @@ export async function handleUploadSubmit(
   queryParams,
   currentMediaTags,
 ) {
-  const formData = initSubmitMediaFormData(
-    uploadModal,
-    queryParams.branch_id,
-    currentMediaTags,
-  );
-  if (!formData) {
-    return;
-  }
-
   const file = uploadModal.formElements.file;
   const files = Array.from(file.files);
   if (files.length === 0) {
@@ -972,6 +825,14 @@ export async function handleUploadSubmit(
   const isMultipleFileUpload = files.length > 1;
 
   const path = createMediaSubmitURL(queryParams);
+  // Every request gets a FormData of its own. uploadFile appends the file to
+  // the one it is given, so a shared one would carry each earlier file along.
+  const newFormData = () =>
+    initSubmitMediaFormData(
+      uploadModal,
+      queryParams.branch_id,
+      currentMediaTags,
+    );
   /** @type {Promise<void>[]} */
   let filesUploaded = [];
   if (!isMultipleFileUpload) {
@@ -981,40 +842,25 @@ export async function handleUploadSubmit(
       return false;
     }
 
-    const singleFile = uploadFile(formData, title, files.at(0), path);
+    const singleFile = uploadFile(newFormData(), title, files.at(0), path);
     filesUploaded.push(singleFile);
   } else {
     filesUploaded = files.map(async (file) => {
-      const originalName = file.name;
-
-      // The title can be at most 255 characters long.
-      let fileName = (
-        originalName.substring(0, originalName.lastIndexOf(".")) || originalName
-      ).slice(0, 255);
-
-      await uploadFile(formData, fileName, file, path);
+      await uploadFile(
+        newFormData(),
+        uploadTitleFromFileName(file.name),
+        file,
+        path,
+      );
     });
   }
 
   // handle individual rejections
   const uploadResults = await Promise.allSettled(filesUploaded);
 
-  const rejectedUploads = uploadResults.filter(
-    (result) => result.status === "rejected",
-  );
-  const rejectedUploadsAmount = rejectedUploads.length;
-
-  /** @type {{type: "Success" | "Error", msg: string}} */
-  const status = {
-    type: "Success",
-    msg: gettext("Media successfully uploaded"),
-  };
-  if (rejectedUploadsAmount > 0) {
-    console.log(rejectedUploads);
-    status.msg =
-      rejectedUploads[0].reason["message"] ||
-      `${gettext("Failed to upload files")}: ${rejectedUploadsAmount}`;
-    status.type = "Error";
+  const status = summariseUploadResults(uploadResults);
+  if (status.type === "Error") {
+    console.log(uploadResults.filter((result) => result.status === "rejected"));
   }
 
   showToast(status.msg, status.type);
@@ -1025,7 +871,7 @@ export async function handleUploadSubmit(
 /**
  * @description
  * helper function for uploading a single or multiple files
- * @param {FormData} formData
+ * @param {FormData} formData - for this file alone; the title and file are appended to it
  * @param {string} title - name of the file
  * @param {File} file
  * @param {string} path - the url path
@@ -1077,30 +923,6 @@ export async function handleEditSubmit(
 }
 
 /**
- * @typedef {Object} MediaSubmitQueryParams
- * @property {string} branch_id
- * @property {string} [organisation_id]
- */
-
-/**
- * @param {MediaSubmitQueryParams} queryParams
- * @param {string} [mediaID] - used for editing existing media
- * @returns {string}
- */
-function createMediaSubmitURL(queryParams, mediaID) {
-  const url = new URL(`${BASE_URL}/api/documents/`);
-  if (mediaID) {
-    url.pathname = `${url.pathname}${mediaID}/`;
-  }
-
-  Object.entries(queryParams).forEach(([key, value]) =>
-    url.searchParams.append(key, value),
-  );
-
-  return url.toString();
-}
-
-/**
  * @param {MediaModalUnion} mediaModal
  */
 function uploadEditMediaClicked(mediaModal) {
@@ -1113,7 +935,7 @@ function uploadEditMediaClicked(mediaModal) {
   for (const category of categories) {
     categoryEl.insertAdjacentHTML(
       "beforeend",
-      `<option value="${category.id}">${category.name}</option>`,
+      `<option value="${category.id}">${escapeHTML(category.name)}</option>`,
     );
   }
 
@@ -1152,10 +974,9 @@ function uploadEditMediaClicked(mediaModal) {
 
 function uploadMediaClicked() {
   uploadMediaElements.label.textContent = `${gettext("Upload")} ${currentInputType.toLowerCase()}`;
-  uploadMediaElements.formElements.file.accept =
-    currentInputType === "Video"
-      ? ".mp4,.webm"
-      : ".pdf,.png,.jpeg,.jpg,.svg,.gif,.webp";
+  uploadMediaElements.formElements.file.accept = acceptStringFor(
+    currentInputType === gettext("Video") ? VIDEO_EXTENSIONS : IMAGE_EXTENSIONS,
+  );
 
   uploadEditMediaClicked(uploadMediaElements);
 }
@@ -1410,7 +1231,7 @@ function displaySelectedFiles(uploadModal) {
     const fileItem = document.createElement("div");
     fileItem.className = "file-item";
     fileItem.innerHTML = `
-      <span class="file-name">${file.name}</span>
+      <span class="file-name">${escapeHTML(file.name)}</span>
       <button type="button" class="btn btn-sm btn-danger remove-file" data-index="${index}" title="${gettext("Remove file")}">
         <span class="material-symbols-outlined">close</span>
       </button>
@@ -1469,54 +1290,6 @@ export async function refreshModalTags() {
 
 /**
  * @description
- * Redisplay tagsContainer based on currentMediaTags IDs.
- * @param {MediaModalUnion} mediaModal
- * @param {Set<any>} currentMediaTags
- * @param {any[]} tags
- */
-function refreshTagListDisplay(mediaModal, currentMediaTags, tags) {
-  const tagsContainer = mediaModal.formElements.selectedTagsContainer;
-  tagsContainer.innerHTML = "";
-
-  currentMediaTags.forEach((tagId) => {
-    const tagObj = tags.find((t) => String(t.id) === tagId);
-    if (tagObj) {
-      addTagToDisplay(tagsContainer, tagObj.name, (tag) =>
-        removeTagFromMedia(mediaModal, currentMediaTags, tag, tags),
-      );
-    }
-  });
-}
-
-/**
- * @description
- * Remove a tag by name: find its ID, remove ID, refresh display and dropdown.
- * @param {MediaModalUnion} mediaModal
- * @param {Set<any>} currentMediaTags
- * @param {*} tagName
- * @param {any[]} tags
- */
-export function removeTagFromMedia(
-  mediaModal,
-  currentMediaTags,
-  tagName,
-  tags,
-) {
-  const tagObj = tags.find((t) => t.name === tagName);
-  if (tagObj) {
-    currentMediaTags.delete(String(tagObj.id));
-  }
-  // Uncheck in dropdown if present
-  const tagsSelectEl = mediaModal.formElements.tagsContainer;
-  if (tagsSelectEl) {
-    const cbElem = tagsSelectEl.querySelector(`input[value="${tagObj.id}"]`);
-    if (cbElem) cbElem.checked = false;
-  }
-  refreshTagListDisplay(mediaModal, currentMediaTags, tags);
-}
-
-/**
- * @description
  * Add a tag by name: look up its ID, store ID, and display name.
  * @param {MediaModal | UploadModal} mediaModal
  * @param {*} name - Name of the tag
@@ -1536,31 +1309,6 @@ function addTagToMediaList(mediaModal, name, tags) {
       removeTagFromMedia(mediaModal, currentMediaTags, tag, tags);
     },
   );
-}
-
-/**
- * @description
- * Sync selected checkboxes in submit modal to currentMediaTags
- * @param {MediaModalUnion} mediaModal
- * @param {Set<any>} currentMediaTags
- * @param {any[]} tags
- */
-export function updateSelectedMediaTags(mediaModal, currentMediaTags, tags) {
-  // Clear the current set of tags
-  currentMediaTags.clear();
-
-  // Get all checked checkboxes (except the toggle all checkbox)
-  const checkedBoxes = mediaModal.formElements.tagsContainer.querySelectorAll(
-    'input[type="checkbox"]:checked:not(#toggleAll)',
-  );
-
-  // Add each checked tag to the currentMediaTags set
-  checkedBoxes.forEach((checkbox) => {
-    currentMediaTags.add(checkbox.value);
-  });
-
-  // Update the visual display of tags
-  refreshTagListDisplay(mediaModal, currentMediaTags, tags);
 }
 
 // ========= HELPERS ==================
@@ -1590,69 +1338,19 @@ function getFilters() {
     console.warn("getFilters: error evaluating select-all for categories", e);
   }
 
-  // Get selected file extensions from the UI
-  const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
-    (value) => value.toLowerCase(),
-  );
-
-  // Handle file types based on user selections
-  let file_types = [];
-
-  if (selectedExtensions.length > 0) {
-    // If user has selected specific extensions, use ONLY those
-    // and ignore the initial filters
-    const extensionMap = {
-      pdf: "pdf",
-      png: "png",
-      jpeg: "jpeg",
-      jpg: "jpeg",
-      svg: "svg",
-      gif: "gif",
-      mp4: "mp4",
-      webp: "WebP",
-      webm: "WebM",
-    };
-
-    file_types = selectedExtensions.map((ext) => extensionMap[ext] || ext);
-  } else if (
-    currentInitialFilters.file_types &&
-    currentInitialFilters.file_types.length > 0
-  ) {
-    // If no extensions are selected, fall back to the initial filters
-    // Map initial filters to backend enum casing where necessary
-    const extensionMap = {
-      pdf: "pdf",
-      png: "png",
-      jpeg: "jpeg",
-      jpg: "jpeg",
-      svg: "svg",
-      gif: "gif",
-      mp4: "mp4",
-      webp: "WebP",
-      webm: "WebM",
-    };
-
-    file_types = currentInitialFilters.file_types.map((t) => {
-      const lower = String(t).toLowerCase();
-      return extensionMap[lower] || t;
-    });
-  }
-
   // Get selected tag IDs from dropdown
   const tags = getSelectedExtensions(
     document.querySelector("#media-filter-tags-wrapper"),
   );
-  const title = titleInput.value.trim();
 
-  // Create a new filter object without file_types first
-  const filters = { categories, branches, tags, title };
-
-  // Only add file_types if we have some to filter by
-  if (file_types.length > 0) {
-    filters.file_types = file_types;
-  }
-
-  return filters;
+  return buildMediaFilters({
+    categories,
+    branches,
+    tags,
+    title: titleInput.value.trim(),
+    selectedExtensions: getSelectedExtensions(extensionSelectEl),
+    initialFileTypes: currentInitialFilters.file_types,
+  });
 }
 
 // =========== EVENT LISTENERS SETUP ==============
@@ -1665,9 +1363,6 @@ function initEventListeners() {
     if (uploadBtn) {
       uploadBtn.addEventListener("click", () => {
         currentlyEditingMedia = null;
-        if (uploadMediaElements.formElements.file)
-          uploadMediaElements.formElements.file.accept = currentAcceptString;
-
         uploadMediaClicked();
       });
     }
@@ -1718,100 +1413,9 @@ function initEventListeners() {
     if (titleInput) {
       titleInput.addEventListener("input", updateFilteringDebounce);
     }
-
-    // Tag Input Suggestions
-    const tagMappings = [
-      {
-        inputField: tagInput,
-        containerId: "tagSuggestionsSubmit",
-      },
-    ];
-
-    tagMappings.forEach((tagMapping) => {
-      if (tagMapping.inputField) {
-        const handleTagSuggestionSearch = (e) => {
-          // Get the DOM element instead of using the string ID
-          const containerElement = document.getElementById(
-            tagMapping.containerId,
-          );
-          if (containerElement) {
-            tagSearch(
-              e.target.value,
-              containerElement,
-              tagMapping.inputField,
-              () => {
-                addTagToMediaList(tagInput.value);
-                tagInput.focus();
-                tagInput.select();
-              },
-              "media",
-            );
-          } else {
-            console.warn(
-              `Tag suggestion container #${tagMapping.containerId} not found`,
-            );
-          }
-        };
-
-        tagMapping.inputField.addEventListener(
-          "input",
-          handleTagSuggestionSearch,
-        );
-        tagMapping.inputField.addEventListener(
-          "focusin",
-          handleTagSuggestionSearch,
-        );
-        tagMapping.inputField.addEventListener("focusout", (_e) => {
-          // Delay hiding suggestions to allow click event on suggestion item
-          setTimeout(() => {
-            const containerElement = document.getElementById(
-              tagMapping.containerId,
-            );
-            if (containerElement) {
-              containerElement.classList.add("d-none");
-            }
-          }, 150);
-        });
-      }
-    });
   } catch (e) {
     console.warn("initEventListeners error:", e);
   }
-}
-
-// Check if media type has changed between calls
-function hasMediaTypeChanged(newFilters) {
-  // If we have file type filters in both current and new filters, check if they've changed
-  if (currentInitialFilters.file_types && newFilters.file_types) {
-    // If arrays have different lengths, they're different
-    if (
-      currentInitialFilters.file_types.length !== newFilters.file_types.length
-    ) {
-      return true;
-    }
-
-    // Compare file types - checking if they're different sets
-    const currentTypes = new Set(
-      currentInitialFilters.file_types.map((type) => type.toLowerCase()),
-    );
-    const newTypes = new Set(
-      newFilters.file_types.map((type) => type.toLowerCase()),
-    );
-
-    // Check if every type in currentTypes exists in newTypes and vice versa
-    for (const type of currentTypes) {
-      if (!newTypes.has(type)) return true;
-    }
-
-    for (const type of newTypes) {
-      if (!currentTypes.has(type)) return true;
-    }
-
-    return false; // Same file types
-  }
-
-  // If one has file types and the other doesn't, they're different
-  return !!currentInitialFilters.file_types !== !!newFilters.file_types;
 }
 
 // Reset all filter UI elements and internal state
@@ -1902,15 +1506,9 @@ function syncFileTitleAndInputUpload(uploadModal) {
 
   let fileName = fileInput.files[0]?.name;
   if (fileName) {
-    // Extract filename without extension
-    const lastDotIndex = fileName.lastIndexOf(".");
-    if (lastDotIndex !== -1) {
-      submitMediaFormElements.title.value = fileName.substring(0, lastDotIndex);
-      fileExtensionDisplay.innerHTML = fileName.substring(lastDotIndex);
-    } else {
-      submitMediaFormElements.title.value = fileName;
-      fileExtensionDisplay.innerHTML = "";
-    }
+    const { title, extension } = splitFileName(fileName);
+    submitMediaFormElements.title.value = title;
+    fileExtensionDisplay.textContent = extension;
   } else {
     submitMediaFormElements.title.value = "";
     fileExtensionDisplay.innerHTML = "";

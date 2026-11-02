@@ -426,9 +426,12 @@ export function showMediaUsageBlockedPopover(title, usage = {}) {
   headerTitle.textContent = gettext("This file can't be deleted");
   const headerSubtitle = document.createElement("p");
   headerSubtitle.className = "mb-0 text-muted small";
+  // title is user-provided: pass it via a function so "$&", "$'" etc. in the
+  // title aren't treated as replace() patterns. No HTML escaping needed since
+  // this is assigned to textContent.
   headerSubtitle.textContent = gettext(
     '"%(title)s" is still being used. Remove it from the items below first, then try deleting again.',
-  ).replace("%(title)s", title || "");
+  ).replace("%(title)s", () => title || "");
   headerText.append(headerTitle, headerSubtitle);
 
   const closeBtn = document.createElement("button");
@@ -1088,7 +1091,7 @@ export function promptDelete(
   });
 
   deleteModalEl.querySelector(".modal-body").innerHTML =
-    `${gettext("Are you sure you want to delete")} <strong>${name}</strong>? ${gettext("This action cannot be undone.")}`;
+    `${gettext("Are you sure you want to delete")} <strong>${escapeHTML(name)}</strong>? ${gettext("This action cannot be undone.")}`;
   bsDeleteModal.show();
 
   function removeLocalEvent() {
@@ -1185,8 +1188,8 @@ export function addTagToDisplay(container, tag, callBack) {
       "p-1",
     );
     tagBadge.innerHTML = `
-      ${tag}
-      <button type="button" class="btn p-0" data-id="${tag}">
+      ${escapeHTML(tag)}
+      <button type="button" class="btn p-0" data-id="${escapeHTML(tag)}">
         <span class="material-symbols-outlined">close</span>
       </button>
     `;
@@ -1198,7 +1201,7 @@ export function addTagToDisplay(container, tag, callBack) {
     // Original styling for backwards compatibility
     const tagWrapper = document.createElement("div");
     tagWrapper.classList.add("alert", "alert-info", "fw-bold", "m-1");
-    tagWrapper.innerHTML = `${tag}<button type="button" data-id="${tag}" class="btn btn-sm btn-secondary mx-3 material-symbols-outlined">delete</button>`;
+    tagWrapper.innerHTML = `${escapeHTML(tag)}<button type="button" data-id="${escapeHTML(tag)}" class="btn btn-sm btn-secondary mx-3 material-symbols-outlined">delete</button>`;
     tagWrapper
       .querySelector("button")
       .addEventListener("click", () => callBack(tag));
@@ -1237,13 +1240,14 @@ function createOriginalDropdown(container, buttonText, options, checkAll) {
 </ul>`;
   const ul = wrapper.querySelector("ul");
   options.forEach((entry) => {
+    const displayText = entry.display ?? entry.name ?? entry.value ?? entry.id;
     ul.insertAdjacentHTML(
       "beforeend",
       `
         <li>
       <label class="form-check">
-        <input class="form-check-input extension-checkbox" type="checkbox" ${checkAll ? "checked" : ""} value="${entry.value ?? entry.id}">
-        <span class="form-check-label">${entry.display ?? entry.name ?? entry.value ?? entry.id}</span>
+        <input class="form-check-input extension-checkbox" type="checkbox" ${checkAll ? "checked" : ""} value="${escapeHTML(entry.value ?? entry.id)}">
+        <span class="form-check-label">${escapeHTML(displayText)}</span>
       </label>
     </li>
     `,
@@ -1361,47 +1365,6 @@ export function setupDeleteConfirmation(
   return function cleanup() {
     inputEl.removeEventListener("input", validateInput);
   };
-}
-
-export async function updateTagSearchSuggestions(
-  query,
-  suggestionContainer,
-  inputField,
-  callBack,
-  domain = "",
-) {
-  if (!query) {
-    suggestionContainer.classList.add("d-none");
-    return;
-  }
-  const domainParam = domain ? `&domain=${domain}` : "";
-  const searchResults = await genericFetch(
-    `/api/tags/list/?search_query=${query}${domainParam}`,
-  );
-  // const suggestions = document.getElementById("tagSuggestions");
-
-  suggestionContainer.innerHTML = "";
-
-  if (searchResults.length === 0) {
-    suggestionContainer.classList.add("d-none");
-    return;
-  }
-
-  // Add new suggestions
-  searchResults.forEach((tag) => {
-    const li = document.createElement("li");
-    li.textContent = tag.name;
-    li.className = "list-group-item list-group-item-action bg-light";
-    li.style.cursor = "pointer";
-    li.addEventListener("click", () => {
-      inputField.value = tag.name;
-      suggestionContainer.classList.add("d-none");
-      callBack();
-    });
-    suggestionContainer.appendChild(li);
-  });
-
-  suggestionContainer.classList.remove("d-none");
 }
 
 /** Fetches a suborganisation's name by id, or null. */

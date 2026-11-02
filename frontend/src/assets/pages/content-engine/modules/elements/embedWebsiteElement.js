@@ -9,6 +9,7 @@ import {
   selectedBranchID,
   queryParams,
   showToast,
+  escapeHTML,
 } from "../../../../utils/utils.js";
 import { BASE_URL } from "../../../../utils/constants.js";
 import { gettext } from "../../../../utils/locales.js";
@@ -261,7 +262,7 @@ function buildEmbedWebsitePlaceholderHtml(url) {
         <div class="bg-dark p-4 rounded shadow-lg">
           <p class="fs-3 m-0">
   ${gettext("When using the native version of OpenStream (as the actual digital signage screens should), this website will be shown:")}<br><br>
-</p> <p class="fs-2 fw-bold m-0">${url.split("?")[0]}</p>
+</p> <p class="fs-2 fw-bold m-0">${escapeHTML(url.split("?")[0])}</p>
 
      <p class="fs-3 m-0"><br>
   ${gettext("If you wish to preview embedded websites in the editor, you need to install the desktop version of OpenStream. Please read the documentation for more information.")}
