@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   formatForDatetimeLocalInTz,
@@ -154,6 +154,14 @@ describe("getClientTimezone", () => {
 });
 
 describe("populateTimezoneSelect", () => {
+  // Offset labels are cached per zone for the session, filled by whichever
+  // test formats a zone first. Pin the clock for every test here so the cache
+  // never depends on the real date, nor on DST having started or ended.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -172,11 +180,7 @@ describe("populateTimezoneSelect", () => {
   });
 
   it("labels each zone with its current UTC offset", () => {
-    // Offsets are cached per zone for the session, so pin the clock to a date
-    // whose offsets every other test in this file can agree with.
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-07-01T12:00:00Z"));
-
+    // The clock is pinned to July, when New York is on summer time.
     const select = buildSelect("America/New_York");
     const label = select.selectedOptions[0].textContent;
 
