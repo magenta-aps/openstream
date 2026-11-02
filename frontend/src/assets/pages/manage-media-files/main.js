@@ -28,11 +28,16 @@ import {
   initPatternToggleButtons,
   refreshCategories,
   refreshModalTags,
-  removeTagFromMedia,
   renderMediaPreviewContent,
   syncFileTitleAndInput,
-  updateSelectedMediaTags,
 } from "../content-engine/modules/modals/mediaModal.js";
+import {
+  isVideoType,
+  removeTagFromMedia,
+  toBackendFileType,
+  updateSelectedMediaTags,
+  validExtensions,
+} from "../content-engine/modules/modals/mediaModalUtils.js";
 
 /**
  * @typedef {import("../content-engine/modules/modals/mediaModal.js").MediaModal} MediaModal
@@ -142,19 +147,6 @@ function branchForMedia(media) {
   }
   return selectedBranchID;
 }
-
-// Constants
-const videoExtensionsList = ["mp4", "webm"];
-const validExtensions = [
-  { value: "PNG" },
-  { value: "JPEG" },
-  { value: "SVG" },
-  { value: "PDF" },
-  { value: "MP4" },
-  { value: "GIF" },
-  { value: "WebP" },
-  { value: "WebM" },
-];
 
 // Elements
 
@@ -384,7 +376,7 @@ function renderMediaGrid(mediaFiles) {
 
     // Conditional rendering for image vs video preview
     let previewHTML;
-    if (videoExtensionsList.includes(file.file_type?.toLowerCase())) {
+    if (isVideoType(file.file_type)) {
       previewHTML = `
         <div class="preview-container checkerboard-bg">
           <video loop muted playsinline>
@@ -692,9 +684,7 @@ function getFilters() {
       ? [globalBranchId]
       : [];
   const categories = getSelectedExtensions(mediaCategoryEl);
-  const selectedExtensions = getSelectedExtensions(extensionSelectEl).map(
-    (value) => value.toLowerCase(),
-  );
+  const selectedExtensions = getSelectedExtensions(extensionSelectEl);
   const selectedTags = getSelectedExtensions(mediaTagsWrapperEl);
 
   const title = titleInput.value.trim();
@@ -718,21 +708,7 @@ function getFilters() {
   // Only add file_types if selections exist
   if (selectedExtensions.length > 0) {
     // Map frontend extension strings to backend Document.FileType values
-    const extensionMap = {
-      pdf: "pdf",
-      png: "png",
-      jpeg: "jpeg",
-      jpg: "jpeg",
-      svg: "svg",
-      gif: "gif",
-      mp4: "mp4",
-      webp: "WebP",
-      webm: "WebM",
-    };
-
-    filters.file_types = selectedExtensions
-      .map((ext) => extensionMap[ext] || ext)
-      .filter(Boolean);
+    filters.file_types = selectedExtensions.map(toBackendFileType);
   }
 
   return filters;

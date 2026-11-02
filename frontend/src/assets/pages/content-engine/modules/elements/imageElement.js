@@ -22,9 +22,7 @@ import {
   updateMediaAlignmentButtons,
   updateMediaSizingButtons,
 } from "../utils/mediaElementUtils.js";
-
-// Define image extensions list locally
-const imageExtensionsList = ["png", "jpeg", "jpg", "svg", "pdf", "webp", "gif"];
+import { IMAGE_EXTENSIONS } from "../modals/mediaModalUtils.js";
 
 /**
  * Fetch the file URL for an image document and apply it to the given <img>.
@@ -126,7 +124,7 @@ function initImageEventListeners() {
         1,
         addImageElementToSlide,
         {
-          file_types: imageExtensionsList,
+          file_types: IMAGE_EXTENSIONS,
         },
         gettext("Image"),
       );
@@ -168,7 +166,7 @@ export function handleAddImage() {
     1,
     addImageElementToSlide,
     {
-      file_types: imageExtensionsList,
+      file_types: IMAGE_EXTENSIONS,
     },
     gettext("Image"),
   );
