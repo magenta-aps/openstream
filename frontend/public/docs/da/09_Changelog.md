@@ -1,8 +1,10 @@
 # Ændringslog
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
-## [v. 7.xx.xx] - xx-xx-2026
-- **Tidspunkt indstilling ved slide aktivering:** Ved slide aktiverings indstillingerne under de enkelte slides i et slideshow er det nu muligt at tilføje specifikke tidspunkter på dagen, hvor et slide skal aktiveres/deaktiveres, når Engangs aktivering er valgt. Før var det kun muligt at vælge hele dage, men nu er det muligt at tilføje tidspunkter også.
+## [v. 7.17.0] - 02-11-2026
+- **Tidspunktindstilling ved slide aktivering:** Ved slide aktiveringsindstillingerne under de enkelte slides i et slideshow er det nu muligt at tilføje specifikke tidspunkter på dagen, hvor et slide skal aktiveres/deaktiveres, når Engangsaktivering er valgt. Før var det kun muligt at vælge hele dage, men nu er det muligt at tilføje tidspunkter også.
+
+- **Diverse rettelser:** En række fejlrettelser og forbedringer er blevet implementeret, med fokus på optimering ved multi-upload af mediefiler og HTML-escaping.
 
 ## [v. 7.16.0] - 20-10-2026
 - **Ny widget - Nedtælling:** En ny widget er blevet tilføjet til udvalget af integrationer og widgets. Nedtælling giver dig mulighed for at vise en nedtælling til en valgt dato og tid, og viser en besked, når nedtællingen er slut. Eksempelvis kunne det være en nedtælling til et kommende arrangement eller en årlig begivenhed som nytår. Læs mere om den nye widget [her.](#07_Edit_Content#73310-nedtlling)

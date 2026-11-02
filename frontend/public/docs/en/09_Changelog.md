@@ -1,8 +1,10 @@
 # Changelog
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
-## [v. 7.xx.xx] - xx-xx-2026
+## [v. 7.17.0] - 02-11-2026
 - **Time settings for slide activation:** In the activation settings for individual slides within a slideshow, it is now possible to specify the exact times of day when a slide should be activated or deactivated, provided the "One-time activation" option is selected. Previously, only full days could be chosen, but now specific times can be added as well.
+
+- **Various fixes:** A range of bug fixes and improvements have been implemented, with a focus on optimization of multi-upload of media files and HTML escaping.
 
 ## [v. 7.16.0] - 20-10-2026
 - **New widget - Countdown:** A new widget has been added to the selection of integrations and widgets. The countdown widget allows you to display a countdown to a specific date and time and shows a message when the countdown ends - for example, a countdown for an upcoming event or an annual occasion like New Year's. Read more about the new widget [here.](#07_Edit_Content#73310-countdown)
