@@ -23,6 +23,7 @@ from app.models import (
     TaxonomyDomain,
     SubOrganisation,
 )
+from app.document_references import extract_document_ids
 from app.serializers import (
     DocumentSerializer,
 )
@@ -36,43 +37,13 @@ from app.permissions import (
     handle_branch_request,
 )
 
-# Slide elements that can point at a media Document, and the element fields
-# (inside a slide's "elements" list) that hold the Document id:
-#   - image / video elements store the id in "content"
-#   - mask elements store the source image in "maskSourceId" and the masked
-#     image/video in "contentMediaId"
-DOCUMENT_REFERENCE_FIELDS = ("content", "maskSourceId", "contentMediaId")
-
 # Cap how many names we list in the "can't delete" message so it stays readable.
 MAX_USAGE_NAMES = 10
 
 
-def _slide_references_document(slide, id_variants):
-    """True if any element in a single slide references the document id."""
-    if not isinstance(slide, dict):
-        return False
-    for element in slide.get("elements") or []:
-        if not isinstance(element, dict):
-            continue
-        for field in DOCUMENT_REFERENCE_FIELDS:
-            if element.get(field) in id_variants:
-                return True
-    return False
-
-
-def _slide_data_references_document(slide_data, id_variants):
-    """True if this slide_data blob references the document id.
-
-    Slideshows wrap their slides in a "slides" list; a template's slide_data is
-    a single slide object (its own "elements", no "slides" wrapper), so handle
-    both shapes.
-    """
-    if not isinstance(slide_data, dict):
-        return False
-    slides = slide_data.get("slides")
-    if not isinstance(slides, list):
-        slides = [slide_data]
-    return any(_slide_references_document(slide, id_variants) for slide in slides)
+def _slide_data_references_document(slide_data, document_id):
+    """True if this slide_data blob references the document id."""
+    return document_id in extract_document_ids(slide_data)
 
 
 def _slideshow_location(slideshow):
@@ -106,9 +77,6 @@ def find_document_usage(document):
     Published versions are checked too: a document removed from a working copy
     may still be live on screens via its published snapshot.
     """
-    # Ids can appear as ints (org slideshows/templates) or strings; match both.
-    id_variants = {document.id, str(document.id)}
-
     suborganisation = getattr(document.branch, "suborganisation", None)
     organisation = getattr(suborganisation, "organisation", None)
 
@@ -130,7 +98,7 @@ def find_document_usage(document):
         template_qs = template_qs.filter(organisation=organisation)
 
     for slideshow in slideshow_qs:
-        if _slide_data_references_document(slideshow.slideshow_data, id_variants):
+        if _slide_data_references_document(slideshow.slideshow_data, document.id):
             slideshows.append(
                 {"name": slideshow.name, "detail": _slideshow_location(slideshow)}
             )
@@ -139,7 +107,7 @@ def find_document_usage(document):
     for version in version_qs:
         if version.slideshow_id in seen_slideshow_ids:
             continue
-        if _slide_data_references_document(version.slideshow_data, id_variants):
+        if _slide_data_references_document(version.slideshow_data, document.id):
             slideshows.append(
                 {
                     "name": version.slideshow.name,
@@ -150,7 +118,7 @@ def find_document_usage(document):
 
     templates = []
     for template in template_qs:
-        if _slide_data_references_document(template.slide_data, id_variants):
+        if _slide_data_references_document(template.slide_data, document.id):
             templates.append(
                 {
                     "name": template.name,
@@ -160,7 +128,7 @@ def find_document_usage(document):
 
     # Global (org-less) templates are managed centrally and shared everywhere.
     for template in GlobalSlideTemplate.objects.only("id", "name", "slide_data"):
-        if _slide_data_references_document(template.slide_data, id_variants):
+        if _slide_data_references_document(template.slide_data, document.id):
             templates.append({"name": template.name, "detail": "Global template"})
 
     return slideshows, templates
