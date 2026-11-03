@@ -98,6 +98,17 @@ from app.views.users import (
     UserInfoView,
     UserLanguagePreferenceView,
 )
+from app.views.wayfinding import (
+    WayfindingDisplayGroupAPIView,
+    WayfindingDisplayGroupsAPIView,
+    WayfindingHoursExceptionDetailAPIView,
+    WayfindingHoursExceptionListAPIView,
+    WayfindingPDFImportAPIView,
+    WayfindingPlayerAPIView,
+    WayfindingSystemDetailAPIView,
+    WayfindingSystemDuplicateAPIView,
+    WayfindingSystemListAPIView,
+)
 
 urlpatterns = [
     ###############################################################################
@@ -479,5 +490,53 @@ urlpatterns = [
         "api/user-language-preference/",
         UserLanguagePreferenceView.as_view(),
         name="user_language_preference",
+    ),
+    ###############################################################################
+    # Wayfinding
+    ###############################################################################
+    path(
+        "api/wayfinding-systems/",
+        WayfindingSystemListAPIView.as_view(),
+        name="wayfinding_systems",
+    ),
+    path(
+        "api/wayfinding-systems/pdf-pages/",
+        WayfindingPDFImportAPIView.as_view(),
+        name="wayfinding_pdf_pages",
+    ),
+    path(
+        "api/wayfinding-systems/<int:pk>/",
+        WayfindingSystemDetailAPIView.as_view(),
+        name="wayfinding_system_detail",
+    ),
+    path(
+        "api/wayfinding-systems/<int:pk>/duplicate/",
+        WayfindingSystemDuplicateAPIView.as_view(),
+        name="wayfinding_system_duplicate",
+    ),
+    path(
+        "api/wayfinding-systems/<int:system_pk>/hours-exceptions/",
+        WayfindingHoursExceptionListAPIView.as_view(),
+        name="wayfinding_hours_exceptions",
+    ),
+    path(
+        "api/wayfinding-systems/<int:system_pk>/hours-exceptions/<int:pk>/",
+        WayfindingHoursExceptionDetailAPIView.as_view(),
+        name="wayfinding_hours_exception_detail",
+    ),
+    path(
+        "api/wayfinding-systems/<int:pk>/player/",
+        WayfindingPlayerAPIView.as_view(),
+        name="wayfinding_player",
+    ),
+    path(
+        "api/wayfinding/display-groups/",
+        WayfindingDisplayGroupsAPIView.as_view(),
+        name="wayfinding_display_groups",
+    ),
+    path(
+        "api/wayfinding/display-groups/<int:group_pk>/",
+        WayfindingDisplayGroupAPIView.as_view(),
+        name="wayfinding_display_group",
     ),
 ]

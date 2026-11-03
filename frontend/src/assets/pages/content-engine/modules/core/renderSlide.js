@@ -33,6 +33,13 @@ import {
   applyFitDimensions,
 } from "../utils/zoomController.js";
 import { gettext } from "../../../../utils/locales.js";
+import { requestReload } from "../../../../utils/wayfinding/busy.js";
+import {
+  mountWayfinding,
+  rememberActiveContent,
+  rememberedActiveContent,
+  wayfindingItem,
+} from "../../../../utils/wayfinding/player.js";
 import { getResolutionForAspectRatio } from "../../../../utils/availableAspectRatios.js";
 import {
   syncGridToCurrentSlide,
@@ -347,7 +354,8 @@ function scheduleNextChangeReload(seconds) {
   const delayMs = (seconds + 3) * 1000; // buffer so the reload lands past the boundary
   nextChangeReloadTimeout = setTimeout(() => {
     if (navigator.onLine) {
-      location.reload();
+      // Waits while a visitor is using a wayfinding view.
+      requestReload();
     }
   }, delayMs);
 }
@@ -357,8 +365,9 @@ export function initSlideshowPlayerMode() {
     const interval = minutes * 60 * 1000;
     setInterval(() => {
       if (navigator.onLine) {
-        // Only refresh if online
-        location.reload();
+        // Only refresh if online, and not while a visitor uses a wayfinding
+        // view.
+        requestReload();
       }
     }, interval);
   }
@@ -387,6 +396,7 @@ function buildSlideshowPlayerMetadata(data) {
     scheduled_content_ids: data.scheduled_content_ids,
     recurring_scheduled_content_ids: data.recurring_scheduled_content_ids,
     display_website_group_id: data.display_website_group_id,
+    wayfinding_system_ids: data.wayfinding_system_ids,
     branch_id: data.branch_id,
     suborg_id: data.suborg_id,
     org_id: data.org_id,
@@ -498,26 +508,66 @@ async function fetchActiveContent(apiKey, { embedded = false } = {}) {
     }
 
     const data = await response.json();
-
-    // Metadata used for live updating set in the store for easy access.
-    store.slideshowPlayerMetaData = buildSlideshowPlayerMetadata(data);
-
-    if (data.items && data.items.length > 0) {
-      const firstSlideshow = data.items[0].slideshow;
-      store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
-      store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
-      store.slideshowMode = firstSlideshow.mode;
-    } else if (data.slideshow_data) {
-      store.slideshowMode = data.slideshow_data.mode;
-    }
-
-    const allSlides = collectActiveContentSlides(data);
-    sanitizeCollectedSlides(allSlides);
-
-    store.slides.length = 0;
-    store.slides.push(...allSlides);
+    applyActiveContent(data);
   } catch (err) {
     console.error("Fetch error:", err);
+    // Offline: a wayfinding screen keeps showing its last known content.
+    const remembered = rememberedActiveContent(queryParams.displayWebsiteId);
+    if (remembered) applyActiveContent(remembered);
+  }
+}
+
+// Put fetched active content into the store.
+function applyActiveContent(data) {
+  // Metadata used for live updating set in the store for easy access.
+  store.slideshowPlayerMetaData = buildSlideshowPlayerMetadata(data);
+
+  // Wayfinding is exclusive, full-screen content (WAYFINDING_SPEC.md §8.1).
+  const wayfinding = wayfindingItem(data);
+  store.wayfindingSystem = wayfinding ? wayfinding.wayfinding_system : null;
+  if (wayfinding) {
+    rememberActiveContent(queryParams.displayWebsiteId, data);
+    store.slides.length = 0;
+    return;
+  }
+
+  if (data.items && data.items.length > 0) {
+    const firstSlideshow = data.items[0].slideshow;
+    store.emulatedWidth = firstSlideshow.preview_width ?? 1920;
+    store.emulatedHeight = firstSlideshow.preview_height ?? 1080;
+    store.slideshowMode = firstSlideshow.mode;
+  } else if (data.slideshow_data) {
+    store.slideshowMode = data.slideshow_data.mode;
+  }
+
+  const allSlides = collectActiveContentSlides(data);
+  sanitizeCollectedSlides(allSlides);
+
+  store.slides.length = 0;
+  store.slides.push(...allSlides);
+}
+
+// Show the display group's wayfinding system full screen instead of slides.
+async function startWayfinding(apiKey) {
+  const container = document.querySelector(".preview-container");
+  if (!container) return;
+  container.replaceChildren();
+  Object.assign(container.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100vw",
+    height: "100vh",
+  });
+  try {
+    await mountWayfinding(container, {
+      systemId: store.wayfindingSystem.id,
+      displayId: queryParams.displayWebsiteId,
+      apiKey,
+      token,
+      source: "player",
+    });
+  } catch (error) {
+    console.error("Wayfinding couldn't be loaded:", error);
   }
 }
 
@@ -594,6 +644,11 @@ async function _startSlideshowPlayer() {
 
   // Start SSE listener before entering potentially long-running playback loops
   initLiveReload();
+
+  if (store.wayfindingSystem) {
+    await startWayfinding(apiKey);
+    return;
+  }
 
   await startPlaybackFromStore();
 }
@@ -703,6 +758,10 @@ async function renderContent(content, hostGen) {
     queryParams.displayWebsiteId = content.displayWebsiteId;
     await fetchActiveContent(undefined, { embedded: true });
     if (myGeneration !== store.playbackGeneration) return;
+    if (store.wayfindingSystem) {
+      await showWayfindingPreview(hostGen);
+      return;
+    }
   } else {
     const parsed =
       content.kind === "playlist"
@@ -758,6 +817,35 @@ function armReadyOnce(hostGen, myGeneration) {
 function clearStage() {
   const previewSlide = document.querySelector(".preview-slide");
   if (previewSlide) previewSlide.innerHTML = "";
+  if (previewWayfinding) {
+    previewWayfinding.view?.destroy();
+    previewWayfinding.host.remove();
+    previewWayfinding = null;
+  }
+}
+
+// A display whose group shows wayfinding, previewed in manage-displays.
+let previewWayfinding = null;
+
+async function showWayfindingPreview(hostGen) {
+  const container = document.querySelector(".preview-container");
+  if (!container) return;
+  const host = document.createElement("div");
+  Object.assign(host.style, { position: "absolute", inset: "0", zIndex: "5" });
+  container.appendChild(host);
+  previewWayfinding = { host, view: null };
+  try {
+    previewWayfinding.view = await mountWayfinding(host, {
+      systemId: store.wayfindingSystem.id,
+      displayId: queryParams.displayWebsiteId,
+      token,
+      source: "preview",
+    });
+    postRenderStatus("ready", hostGen);
+  } catch (error) {
+    console.error("Wayfinding preview couldn't be loaded:", error);
+    showRenderError(hostGen);
+  }
 }
 
 // Re-fit the current slide whenever the stage changes size. computeFitScale
@@ -957,6 +1045,8 @@ function shouldReloadForLiveEvent(data, metadata) {
       const urlParams = new URLSearchParams(window.location.search);
       return String(data.id) === String(urlParams.get("displayWebsiteId"));
     }
+    case "WayfindingSystem":
+      return includesId(metadata.wayfinding_system_ids, data.id);
     case "EmergencySlideshow": {
       const currentGroupId = metadata.display_website_group_id;
       const targetedGroupIds = Array.isArray(data.groupIds)
@@ -995,7 +1085,9 @@ function initLiveReload() {
     const metadata = store.slideshowPlayerMetaData || {};
 
     if (shouldReloadForLiveEvent(data, metadata)) {
-      window.location.reload();
+      // Emergencies take over at once; everything else waits while a
+      // visitor is using a wayfinding view.
+      requestReload({ urgent: data.model === "EmergencySlideshow" });
     }
   });
 

@@ -535,3 +535,16 @@ a {
     background: $light-gray;
   }
 }
+
+// A group's wayfinding positions (WAYFINDING_SPEC.md §8.3).
+.group-wayfinding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.375rem;
+  background: $secondary-accent-light;
+}

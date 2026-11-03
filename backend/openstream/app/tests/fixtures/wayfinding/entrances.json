@@ -1,0 +1,269 @@
+{
+ "description": "A shop between a narrow back path (closer) and a wide hall (further away). POI 10 faces the hall, 11 has no entrance direction and joins the nearest path, 13 faces the hall diagonally, and 12 faces away from every walkway, so it falls back to the nearest one.",
+ "snapshot": {
+  "maps": [
+   {
+    "id": 1,
+    "level": 0,
+    "width": 1000,
+    "height": 1000,
+    "metres_per_width": 50,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "n1",
+       "x": 0.3,
+       "y": 0.42
+      },
+      {
+       "id": "n2",
+       "x": 0.7,
+       "y": 0.42
+      },
+      {
+       "id": "n3",
+       "x": 0.7,
+       "y": 0.62
+      },
+      {
+       "id": "n4",
+       "x": 0.3,
+       "y": 0.62
+      },
+      {
+       "id": "n5",
+       "x": 0.95,
+       "y": 0.62
+      }
+     ],
+     "edges": [
+      {
+       "id": "e1",
+       "a": "n1",
+       "b": "n2"
+      },
+      {
+       "id": "e2",
+       "a": "n2",
+       "b": "n3"
+      },
+      {
+       "id": "e3",
+       "a": "n3",
+       "b": "n4"
+      },
+      {
+       "id": "e4",
+       "a": "n4",
+       "b": "n1"
+      },
+      {
+       "id": "e5",
+       "a": "n3",
+       "b": "n5"
+      }
+     ]
+    }
+   }
+  ],
+  "screens": [
+   {
+    "id": 1,
+    "map": 1,
+    "x": 0.95,
+    "y": 0.65
+   }
+  ],
+  "pois": [
+   {
+    "id": 10,
+    "map": 1,
+    "x": 0.5,
+    "y": 0.5,
+    "entrance": 180
+   },
+   {
+    "id": 11,
+    "map": 1,
+    "x": 0.5,
+    "y": 0.5,
+    "entrance": null
+   },
+   {
+    "id": 12,
+    "map": 1,
+    "x": 0.5,
+    "y": 0.35,
+    "entrance": 0
+   },
+   {
+    "id": 13,
+    "map": 1,
+    "x": 0.5,
+    "y": 0.5,
+    "entrance": 135
+   }
+  ],
+  "connectors": []
+ },
+ "expected": {
+  "routes": {
+   "1": {
+    "10": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 30.0,
+      "distance": 30.0,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.95,
+          0.65
+         ],
+         [
+          0.95,
+          0.62
+         ],
+         [
+          0.5,
+          0.62
+         ],
+         [
+          0.5,
+          0.5
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "11": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 38.0,
+      "distance": 38.0,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.95,
+          0.65
+         ],
+         [
+          0.95,
+          0.62
+         ],
+         [
+          0.7,
+          0.62
+         ],
+         [
+          0.7,
+          0.42
+         ],
+         [
+          0.5,
+          0.42
+         ],
+         [
+          0.5,
+          0.5
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "12": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 37.5,
+      "distance": 37.5,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.95,
+          0.65
+         ],
+         [
+          0.95,
+          0.62
+         ],
+         [
+          0.7,
+          0.62
+         ],
+         [
+          0.7,
+          0.42
+         ],
+         [
+          0.5,
+          0.42
+         ],
+         [
+          0.5,
+          0.35
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "13": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 26.485,
+      "distance": 26.485,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.95,
+          0.65
+         ],
+         [
+          0.95,
+          0.62
+         ],
+         [
+          0.62,
+          0.62
+         ],
+         [
+          0.5,
+          0.5
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "analysis": {
+   "unconnected": [],
+   "unreachable_pois": {},
+   "lonely_connectors": [],
+   "two_way_escalators": [],
+   "uncalibrated_maps": [],
+   "entrance_fallbacks": [
+    "12"
+   ]
+  }
+ }
+}

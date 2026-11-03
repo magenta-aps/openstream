@@ -18,6 +18,7 @@ import { handleAddEmbedWebsite } from "../elements/embedWebsiteElement.js";
 import { handleAddIframeEmbed } from "../elements/iframeEmbedElement.js";
 import { handleAddDynamicElement } from "../slideTypes/frontendSlideTypeModal.js";
 import { handleAddQRCode } from "../elements/qrcodeElement.js";
+import { handleAddWayfinding } from "../elements/wayfindingElement.js";
 
 // Maps the element types from getAvailableElementTypes() to the add-handler
 // exported by the corresponding element module.
@@ -34,6 +35,7 @@ const ADD_HANDLERS = {
   "iframe-embed": handleAddIframeEmbed,
   "dynamic-element": handleAddDynamicElement,
   qrcode: handleAddQRCode,
+  wayfinding: handleAddWayfinding,
   placeholder: addPlaceholderToSlide,
 };
 

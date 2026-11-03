@@ -1,0 +1,329 @@
+{
+ "description": "One calibrated floor with a cross-shaped corridor. POI 11 and 13 project onto the same point of edge e1, POI 12 is too far from any walkway.",
+ "snapshot": {
+  "maps": [
+   {
+    "id": 1,
+    "level": 0,
+    "width": 1000,
+    "height": 500,
+    "metres_per_width": 50,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "n1",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "n2",
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "n3",
+       "x": 0.9,
+       "y": 0.5
+      },
+      {
+       "id": "n4",
+       "x": 0.5,
+       "y": 0.1
+      },
+      {
+       "id": "n5",
+       "x": 0.5,
+       "y": 0.9
+      }
+     ],
+     "edges": [
+      {
+       "id": "e1",
+       "a": "n1",
+       "b": "n2"
+      },
+      {
+       "id": "e2",
+       "a": "n2",
+       "b": "n3"
+      },
+      {
+       "id": "e3",
+       "a": "n2",
+       "b": "n4"
+      },
+      {
+       "id": "e4",
+       "a": "n2",
+       "b": "n5"
+      }
+     ]
+    }
+   }
+  ],
+  "screens": [
+   {
+    "id": 1,
+    "map": 1,
+    "x": 0.1,
+    "y": 0.55
+   },
+   {
+    "id": 2,
+    "map": 1,
+    "x": 0.9,
+    "y": 0.45
+   }
+  ],
+  "pois": [
+   {
+    "id": 10,
+    "map": 1,
+    "x": 0.52,
+    "y": 0.12
+   },
+   {
+    "id": 11,
+    "map": 1,
+    "x": 0.3,
+    "y": 0.6
+   },
+   {
+    "id": 12,
+    "map": 1,
+    "x": 0.95,
+    "y": 0.95
+   },
+   {
+    "id": 13,
+    "map": 1,
+    "x": 0.3,
+    "y": 0.4
+   }
+  ],
+  "connectors": []
+ },
+ "expected": {
+  "routes": {
+   "1": {
+    "10": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 31.75,
+      "distance": 31.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.12
+         ],
+         [
+          0.52,
+          0.12
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "11": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 13.75,
+      "distance": 13.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.3,
+          0.5
+         ],
+         [
+          0.3,
+          0.6
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "13": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 13.75,
+      "distance": 13.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.1,
+          0.55
+         ],
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.3,
+          0.5
+         ],
+         [
+          0.3,
+          0.4
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "2": {
+    "10": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 31.75,
+      "distance": 31.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.9,
+          0.45
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.12
+         ],
+         [
+          0.52,
+          0.12
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "11": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 33.75,
+      "distance": 33.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.9,
+          0.45
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.3,
+          0.5
+         ],
+         [
+          0.3,
+          0.6
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "13": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 33.75,
+      "distance": 33.75,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 1,
+        "points": [
+         [
+          0.9,
+          0.45
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.3,
+          0.5
+         ],
+         [
+          0.3,
+          0.4
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "analysis": {
+   "unconnected": [
+    "poi:12"
+   ],
+   "unreachable_pois": {
+    "12": [
+     "1",
+     "2"
+    ]
+   },
+   "lonely_connectors": [],
+   "two_way_escalators": [],
+   "uncalibrated_maps": [],
+   "entrance_fallbacks": []
+  }
+ }
+}

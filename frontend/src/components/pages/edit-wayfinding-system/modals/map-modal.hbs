@@ -1,0 +1,58 @@
+{{#> base/modal/modal id="wfMapModal" size="modal-lg" }}
+    {{#*inline "header"}}
+        {{> base/modal/modal-title icon="tune" title="Map settings"}}
+        {{> base/modal/modal-header-close}}
+    {{/inline}}
+    {{#*inline "body"}}
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="mb-3">
+                    {{> base/form/label for="wf-map-name" text="Name"}}
+                    {{> base/form/input type="text" id="wf-map-name" placeholder="E.g. Ground floor"}}
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col">
+                        {{> base/form/label for="wf-map-level" text="Level"}}
+                        {{> base/form/input type="number" id="wf-map-level"}}
+                        <div class="form-text">{{t "0 is the ground floor, -1 the basement, 1 the first floor."}}</div>
+                    </div>
+                    <div class="col">
+                        {{> base/form/label for="wf-map-kind" text="Kind"}}
+                        <select class="form-select" id="wf-map-kind">
+                            <option value="indoor">{{t "Indoor"}}</option>
+                            <option value="outdoor">{{t "Outdoor"}}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    {{> base/form/label for="wf-map-building" text="Building (optional)"}}
+                    {{> base/form/input type="text" id="wf-map-building" placeholder="E.g. Main building"}}
+                    <div class="form-text">{{t "Groups floors when a site has several buildings, like a campus."}}</div>
+                </div>
+                <div id="wf-map-extra"></div>
+            </div>
+            <div class="col-md-5">
+                <span class="form-label d-block">{{t "Image"}}</span>
+                <img class="wf-map-preview" id="wf-map-image-preview" alt="">
+                <div class="d-flex gap-2 mt-2 flex-wrap">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="wf-map-replace-media">
+                        <span class="material-symbols-outlined">image</span>{{t "Replace image"}}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="wf-map-replace-pdf">
+                        <span class="material-symbols-outlined">picture_as_pdf</span>{{t "From a PDF"}}
+                    </button>
+                </div>
+                <div class="alert alert-warning small mt-2 mb-0" id="wf-map-image-warning" hidden></div>
+            </div>
+        </div>
+    {{/inline}}
+    {{#*inline "footer"}}
+        <button type="button" class="btn btn-outline-danger me-auto" id="wf-map-delete">
+            <span class="material-symbols-outlined me-1">delete</span>{{t "Delete map"}}
+        </button>
+        {{> base/modal/modal-footer-close btn-text="Cancel"}}
+        <button type="button" class="btn btn-primary" id="wf-map-save">
+            <span class="material-symbols-outlined me-1">check</span>{{t "Apply"}}
+        </button>
+    {{/inline}}
+{{/base/modal/modal}}

@@ -16,6 +16,7 @@ from app.models import (
     RecurringScheduledContent,
     ScheduledContent,
     SlideshowPlaylistItem,
+    SlideshowWayfindingSystem,
 )
 from app.serializers import (
     DisplayWebsiteGroupSerializer,
@@ -50,6 +51,15 @@ def _default_content_cross_org_error(branch, validated_data):
     organisation's slideshow as their group's default -- and read its content
     back through the nested read serializer. Returns an error Response or None.
     """
+    system = validated_data.get("default_wayfinding_system")
+    if system is not None and system.branch_id != branch.id:
+        return Response(
+            {
+                "detail": "The wayfinding system must belong to the same branch "
+                "as the display group."
+            },
+            status=400,
+        )
     target_org = branch_organisation_id(branch)
     for key in ("default_slideshow", "default_playlist"):
         content = validated_data.get(key)
@@ -270,7 +280,7 @@ class DisplayWebsiteGroupAPIView(APIView):
                 DisplayWebsiteGroup.objects.filter(branch=branch),
                 "default_slideshow",
                 "default_playlist",
-            )
+            ).select_related("default_wayfinding_system")
             ser = DisplayWebsiteGroupSerializer(groups, many=True)
             return Response(ser.data)
 
@@ -764,6 +774,16 @@ class GetActiveContentAPIView(APIView):
         - For playlists, the serializer is assumed to return a dict with an "items" key.
         - For manage_content, we wrap the entire slideshow data into a single playlist item.
         """
+        if content_type == "wayfinding":
+            # Wayfinding is exclusive, full-screen content: one item that the
+            # player renders as the wayfinding view instead of slides.
+            return [
+                {
+                    "id": content.id,
+                    "position": 0,
+                    "wayfinding_system": {"id": content.id, "name": content.name},
+                }
+            ]
         serializer = self.serialize_content(content, content_type)
         data = serializer.data
         if content_type == "playlist":
@@ -804,6 +824,7 @@ class GetActiveContentAPIView(APIView):
 
         slideshow_ids = set()
         playlist_ids = set()
+        wayfinding_system_ids = set()
         scheduled_ids = set()
         recurring_ids = set()
         emergency_slideshow_ids = set()
@@ -821,8 +842,16 @@ class GetActiveContentAPIView(APIView):
                         slideshow_ids.add(slideshow_id)
 
         def metadata_payload():
+            # Systems shown directly, or by wayfinding elements in the
+            # slideshows playing now: their changes reload the screen too.
+            wayfinding_system_ids.update(
+                SlideshowWayfindingSystem.objects.filter(
+                    slideshow_id__in=slideshow_ids
+                ).values_list("wayfinding_system_id", flat=True)
+            )
             return {
                 "slideshow_ids": sorted(slideshow_ids),
+                "wayfinding_system_ids": sorted(wayfinding_system_ids),
                 "slideshow_playlist_ids": sorted(playlist_ids),
                 "scheduled_content_ids": sorted(scheduled_ids),
                 "recurring_scheduled_content_ids": sorted(recurring_ids),
@@ -944,6 +973,8 @@ class GetActiveContentAPIView(APIView):
                     default_items += default_playlist_items
                     if getattr(dwg, "default_playlist_id", None):
                         playlist_ids.add(dwg.default_playlist_id)
+                # A wayfinding default is never combined: scheduled content
+                # on a wayfinding group always overrides it.
                 merged_items = merge_items(scheduled_items, default_items)
             else:
                 merged_items = scheduled_items
@@ -970,6 +1001,11 @@ class GetActiveContentAPIView(APIView):
                 default_items += default_playlist_items
                 if getattr(dwg, "default_playlist_id", None):
                     playlist_ids.add(dwg.default_playlist_id)
+            if dwg.default_wayfinding_system is not None:
+                default_items += self.get_playlist_items(
+                    dwg.default_wayfinding_system, "wayfinding"
+                )
+                wayfinding_system_ids.add(dwg.default_wayfinding_system_id)
             if not default_items:
                 return Response({"detail": "No default content found."}, status=404)
             else:
@@ -1073,6 +1109,14 @@ class BranchActiveContentAPIView(APIView):
             return SlideshowPlaylistSerializer(content, context=context).data.get(
                 "items", []
             )
+        elif content_type == "wayfinding":
+            return [
+                {
+                    "id": content.id,
+                    "position": 0,
+                    "wayfinding_system": {"id": content.id, "name": content.name},
+                }
+            ]
         return []
 
     def get(self, request):
@@ -1093,7 +1137,7 @@ class BranchActiveContentAPIView(APIView):
             DisplayWebsiteGroup.objects.filter(branch=branch),
             "default_slideshow",
             "default_playlist",
-        )
+        ).select_related("default_wayfinding_system")
         for dwg in groups:
             scheduled_qs = self.content_relations(
                 ScheduledContent.objects.filter(
@@ -1183,6 +1227,10 @@ class BranchActiveContentAPIView(APIView):
                 ):
                     default_items += self.get_playlist_items(
                         dwg.default_playlist, "playlist"
+                    )
+                if dwg.default_wayfinding_system is not None:
+                    default_items += self.get_playlist_items(
+                        dwg.default_wayfinding_system, "wayfinding"
                     )
 
                 for _it in default_items:

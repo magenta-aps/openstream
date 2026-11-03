@@ -659,6 +659,14 @@ const ELEMENT_TOOLBAR_HANDLERS = {
       populateQrcodeToolbar(dataObj);
     },
   },
+  wayfinding: {
+    icon: "explore",
+    label: () => gettext("Wayfinding"),
+    setup: (el, dataObj) => {
+      revealToolbar(".wayfinding-toolbar");
+      getElementToolbarSetup(dataObj.type)?.(dataObj);
+    },
+  },
 };
 
 /**

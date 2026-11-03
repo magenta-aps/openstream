@@ -1,0 +1,210 @@
+@use "../../../scss/colors" as *;
+
+// The media library modal (media_list_modal.hbs). Shared by every page that
+// includes the modal, so its grid looks the same everywhere.
+
+.image-box {
+  width: 250px;
+  height: 250px;
+  border: 0.5px solid $lighter-gray;
+  padding: 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+  bottom: 0;
+}
+
+/* Checkerboard background styles for media previews */
+
+/* Base style for the element that will have the pattern */
+.checkerboard-bg {
+  background-size: 20px 20px;
+
+  /* Size of the squares */
+  background-position:
+    0 0,
+    10px 10px;
+
+  /* Offset for the second layer */
+  background-repeat: repeat;
+  display: inline-block;
+  padding: 5px;
+  border: 1px solid $light-gray;
+  border-radius: 4px;
+}
+
+/* Light theme for the checkerboard */
+.checkerboard-light .checkerboard-bg {
+  background-image:
+    linear-gradient(45deg, $lighter-gray 25%, transparent 25%),
+    linear-gradient(-45deg, $lighter-gray 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, $lighter-gray 75%),
+    linear-gradient(-45deg, transparent 75%, $lighter-gray 75%);
+  background-color: $white;
+
+  /* Light background */
+}
+
+/* Dark theme for the checkerboard */
+.checkerboard-dark .checkerboard-bg {
+  background-image:
+    linear-gradient(45deg, $darkest-gray 25%, transparent 25%),
+    linear-gradient(-45deg, $darkest-gray 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, $darkest-gray 75%),
+    linear-gradient(-45deg, transparent 75%, $darkest-gray 75%);
+  background-color: $black;
+
+  /* Dark background */
+}
+
+/* Style for the image/video itself within the checkerboard */
+.checkerboard-bg img,
+.checkerboard-bg video {
+  position: relative;
+  z-index: 1;
+  display: block;
+  object-fit: contain;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: auto;
+}
+
+#imageGrid {
+  background: none;
+}
+
+#imageGrid .image-box .checkerboard-bg {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+#imageGrid .image-box .media-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+
+#imageGrid .image-box .media-title {
+  margin: 0;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin-bottom: 5px;
+
+  /* Added standard property */
+  -webkit-box-orient: vertical;
+}
+
+#imageGrid .image-box .edit-media-btn {
+  flex-shrink: 0;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+#imageGrid .image-box {
+  width: 205px;
+  height: 205px;
+  border: 1px solid $lighter-gray;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  background-color: $lightest-gray;
+  box-shadow: 0 1px 3px rgba($black, 0.1);
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+.header-divider {
+  width: 1px;
+  height: 24px;
+  background-color: #adb5bd;
+  margin: 0 0.25rem;
+}
+
+/* Improved button styling */
+#uploadNewMediaBtn {
+  font-weight: 500;
+  box-shadow: 0 2px 4px rgb(13 110 253 / 15%);
+  transition: all 0.2s ease;
+}
+
+#uploadNewMediaBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgb(13 110 253 / 25%);
+}
+
+#filterToggleBtn {
+  border-color: #0d6efd;
+  color: #0d6efd;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+#filterToggleBtn:hover {
+  background-color: #0d6efd;
+  color: white;
+  transform: translateY(-1px);
+}
+
+/* Background pattern toggle improvements */
+#backgroundPatternToggle .btn {
+  padding: 0.375rem 0.5rem;
+  border-color: #6c757d;
+}
+
+#backgroundPatternToggle .btn-check:checked + .btn {
+  background-color: #6c757d;
+  border-color: #6c757d;
+  color: white;
+}
+
+/* Search Input */
+.search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+// The content engine styles every modal header like this; other pages that
+// include the media modal get the same header for it alone.
+#mediaListModal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-bottom: 1px solid #dee2e6;
+}
+
+#mediaListModal .modal-title {
+  font-weight: 600;
+  color: #343a40;
+  margin: 0;
+}

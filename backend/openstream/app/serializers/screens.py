@@ -7,6 +7,8 @@ from app.models import (
     DisplayWebsiteGroup,
     Slideshow,
     SlideshowPlaylist,
+    WayfindingSystem,
+    combined_scheduled_content_descriptions,
 )
 
 from .content import (
@@ -40,49 +42,65 @@ class DisplayWebsiteGroupSerializer(NormalizedNameMixin, serializers.ModelSerial
         allow_null=True,
         required=False,
     )
+    default_wayfinding_system = serializers.SerializerMethodField()
+    default_wayfinding_system_id = serializers.PrimaryKeyRelatedField(
+        queryset=WayfindingSystem.objects.all(),
+        source="default_wayfinding_system",
+        write_only=True,
+        allow_null=True,
+        required=False,
+    )
+
+    DEFAULT_CONTENT_FIELDS = (
+        "default_slideshow",
+        "default_playlist",
+        "default_wayfinding_system",
+    )
 
     class Meta:
         model = DisplayWebsiteGroup
         fields = "__all__"
         read_only_fields = ("branch",)
 
+    def get_default_wayfinding_system(self, obj):
+        system = obj.default_wayfinding_system
+        return {"id": system.id, "name": system.name} if system else None
+
     def validate(self, data):
+        fields = self.DEFAULT_CONTENT_FIELDS
         if self.instance:
-            current_slideshow = self.instance.default_slideshow
-            current_playlist = self.instance.default_playlist
+            # Setting one kind of default content clears the others.
+            chosen = [f for f in fields if f in data and data[f] is not None]
+            if len(chosen) == 1:
+                for field in fields:
+                    if field != chosen[0] and field not in data:
+                        data[field] = None
+            values = {f: data.get(f, getattr(self.instance, f)) for f in fields}
+        else:
+            values = {f: data.get(f) for f in fields}
 
-            new_slideshow = data.get("default_slideshow", current_slideshow)
-            new_playlist = data.get("default_playlist", current_playlist)
-
-            if (
-                "default_slideshow" in data
-                and data["default_slideshow"] is not None
-                and "default_playlist" not in data
-            ):
-                data["default_playlist"] = None
-                new_playlist = None
-            elif (
-                "default_playlist" in data
-                and data["default_playlist"] is not None
-                and "default_slideshow" not in data
-            ):
-                data["default_slideshow"] = None
-                new_slideshow = None
-
-            if (new_slideshow is None and new_playlist is None) or (
-                new_slideshow is not None and new_playlist is not None
-            ):
-                raise serializers.ValidationError(
-                    "Exactly one of default_slideshow or default_playlist must be set."
-                )
-            return data
-
-        new_slideshow = data.get("default_slideshow")
-        new_playlist = data.get("default_playlist")
-        if (new_slideshow is None and new_playlist is None) or (
-            new_slideshow is not None and new_playlist is not None
-        ):
+        if sum(value is not None for value in values.values()) != 1:
             raise serializers.ValidationError(
-                "Exactly one of default_slideshow or default_playlist must be set."
+                "Exactly one of default_slideshow, default_playlist or "
+                "default_wayfinding_system must be set."
             )
+
+        system = values["default_wayfinding_system"]
+        if system is not None and self.instance is not None:
+            if system.branch_id != self.instance.branch_id:
+                raise serializers.ValidationError(
+                    {
+                        "default_wayfinding_system_id": "The wayfinding system "
+                        "must belong to the same branch as the group."
+                    }
+                )
+            combined = combined_scheduled_content_descriptions(self.instance)
+            if combined:
+                raise serializers.ValidationError(
+                    {
+                        "default_wayfinding_system_id": "Wayfinding can't be "
+                        "combined with other content. Switch these scheduled "
+                        "entries to override first: " + "; ".join(combined)
+                    }
+                )
         return data

@@ -1,0 +1,72 @@
+{{#> base/containers/html-container title="Wayfinding" script-src="/src/assets/pages/manage-wayfinding-systems/main.js" }}
+    {{> base/navbar/navbar_branch }}
+    {{#> base/containers/main-container }}
+        {{#> base/containers/sidebar-and-content-container pageTitle="Wayfinding" }}
+            {{#*inline "sidebarContent"}}
+                <div class="pt-1 section-buttons">
+                    <button class="btn btn-primary btn-sm" id="create-wayfinding-system-button">
+                        <span style="font-size: 1.3rem !important" class="material-symbols-outlined">add</span>
+                        <span>{{t "New wayfinding system"}}</span>
+                    </button>
+                    <hr>
+                </div>
+                <p class="text-muted small">
+                    {{t "A wayfinding system is a set of floor plans with walkways, screens and places. Visitors use it on touch screens to find their way."}}
+                </p>
+            {{/inline}}
+
+            {{#*inline "mainContent"}}
+                <div class="table-container p-3 h-100 d-flex flex-column">
+                    <div class="d-flex mb-3 py-2">
+                        <div class="position-relative w-100">
+                            <i class="material-symbols-outlined search-icon text-darkest-gray">search</i>
+                            <input type="text" id="wayfinding-search" style="border-radius: 3.125rem"
+                                class="form-control ps-5" placeholder="{{t "Search by name..."}}" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="rounded table-scroll mb-2 flex-grow-1"
+                        style="box-shadow: rgba(72, 99, 115, 0.12) 1px 1px 10px 5px; overflow: auto">
+                        <table class="table table-striped align-middle mb-0" id="wayfinding-systems-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 6rem"></th>
+                                    <th class="fs-medium semibold">{{t "Name"}}</th>
+                                    <th class="fs-medium semibold">{{t "Floors"}}</th>
+                                    <th class="fs-medium semibold">{{t "Screens"}}</th>
+                                    <th class="fs-medium semibold">{{t "Places"}}</th>
+                                    <th class="fs-medium semibold">{{t "Status"}}</th>
+                                    <th class="fs-medium semibold">{{t "Last modified"}}</th>
+                                    <th class="fs-medium semibold">{{t "Actions"}}</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <div id="wayfinding-empty" class="alert alert-primary text-center m-3 d-none" role="alert">
+                            {{t "No wayfinding systems yet. Create one to get started."}}
+                        </div>
+                    </div>
+                </div>
+            {{/inline}}
+        {{/base/containers/sidebar-and-content-container}}
+
+        {{#> base/modal/modal id="createWayfindingSystemModal" }}
+            {{#*inline "header"}}
+                {{> base/modal/modal-title icon="map" title="New wayfinding system"}}
+                {{> base/modal/modal-header-close}}
+            {{/inline}}
+            {{#*inline "body"}}
+                <form id="create-wayfinding-system-form">
+                    {{> base/form/label for="wayfinding-system-name" text="Name"}}
+                    {{> base/form/input type="text" id="wayfinding-system-name" placeholder="E.g. Town hall" required=true}}
+                    <div class="invalid-feedback" id="wayfinding-system-name-error"></div>
+                </form>
+            {{/inline}}
+            {{#*inline "footer"}}
+                {{> base/modal/modal-footer-close btn-text="Cancel"}}
+                <button type="submit" form="create-wayfinding-system-form" class="btn btn-primary">
+                    <span class="material-symbols-outlined me-1">add</span>{{t "Create"}}
+                </button>
+            {{/inline}}
+        {{/base/modal/modal}}
+    {{/base/containers/main-container}}
+{{/base/containers/html-container}}

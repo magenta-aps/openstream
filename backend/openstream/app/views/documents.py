@@ -35,6 +35,7 @@ from app.permissions import (
     user_can_access_branch,
     handle_branch_request,
 )
+from app.wayfinding.usage import document_wayfinding_usage
 
 # Slide elements that can point at a media Document, and the element fields
 # (inside a slide's "elements" list) that hold the Document id:
@@ -360,6 +361,7 @@ class DocumentAPIView(APIView):
             except Exception:
                 file_size = None
             slideshows, templates = find_document_usage(doc)
+            wayfinding = document_wayfinding_usage(doc)
             return Response(
                 {
                     "id": doc.id,
@@ -378,6 +380,8 @@ class DocumentAPIView(APIView):
                         "slideshows_total": len(slideshows),
                         "templates": templates[:MAX_USAGE_NAMES],
                         "templates_total": len(templates),
+                        "wayfinding": wayfinding[:MAX_USAGE_NAMES],
+                        "wayfinding_total": len(wayfinding),
                     },
                 },
                 status=200,
@@ -519,7 +523,8 @@ class DocumentAPIView(APIView):
         doc = get_object_or_404(Document, id=document_id, branch=branch)
 
         slideshows, templates = find_document_usage(doc)
-        if slideshows or templates:
+        wayfinding = document_wayfinding_usage(doc)
+        if slideshows or templates or wayfinding:
             return Response(
                 {
                     # Short prose fallback for any caller that doesn't render
@@ -534,6 +539,8 @@ class DocumentAPIView(APIView):
                         "slideshows_total": len(slideshows),
                         "templates": templates[:MAX_USAGE_NAMES],
                         "templates_total": len(templates),
+                        "wayfinding": wayfinding[:MAX_USAGE_NAMES],
+                        "wayfinding_total": len(wayfinding),
                     },
                 },
                 status=409,

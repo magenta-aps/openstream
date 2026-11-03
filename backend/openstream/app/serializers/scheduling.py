@@ -33,6 +33,22 @@ def _validate_timezone_value(value):
     return value
 
 
+def _reject_combining_with_wayfinding(group, combine_with_default):
+    """Scheduled content on a wayfinding group must override it.
+
+    Wayfinding is interactive full-screen content, so it's never combined into
+    a rotation with slideshows (WAYFINDING_SPEC.md §8.1).
+    """
+    if (
+        group is not None
+        and combine_with_default
+        and group.default_wayfinding_system_id is not None
+    ):
+        raise serializers.ValidationError(
+            {"combine_with_default": "Wayfinding can't be combined with other content."}
+        )
+
+
 def _reject_cross_org_content(group, slideshow, playlist):
     """Reject a slideshow/playlist from a different organisation than `group`.
 
@@ -120,6 +136,7 @@ class ScheduledContentSerializer(serializers.ModelSerializer):
         )
 
         _reject_cross_org_content(group, slideshow, playlist)
+        _reject_combining_with_wayfinding(group, combine_with_default)
 
         if start_time and end_time and group:
             # A wall-clock supplied in this request is expressed in the chosen
@@ -227,6 +244,7 @@ class RecurringScheduledContentSerializer(serializers.ModelSerializer):
         )
 
         _reject_cross_org_content(group, slideshow, playlist)
+        _reject_combining_with_wayfinding(group, combine_with_default)
 
         if weekday is not None and start_time and end_time and group and active_from:
             try:

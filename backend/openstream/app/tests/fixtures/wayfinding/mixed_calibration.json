@@ -1,0 +1,287 @@
+{
+ "description": "A calibrated and an uncalibrated map joined by stairs; a POI exactly on a walkway node, and an escalator wrongly set to both directions.",
+ "snapshot": {
+  "maps": [
+   {
+    "id": 7,
+    "level": 0,
+    "width": 1000,
+    "height": 500,
+    "metres_per_width": 40,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "a",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "b",
+       "x": 0.5,
+       "y": 0.5
+      },
+      {
+       "id": "c",
+       "x": 0.5,
+       "y": 0.2
+      }
+     ],
+     "edges": [
+      {
+       "id": "ab",
+       "a": "a",
+       "b": "b"
+      },
+      {
+       "id": "bc",
+       "a": "b",
+       "b": "c"
+      }
+     ]
+    }
+   },
+   {
+    "id": 8,
+    "level": -1,
+    "width": 2000,
+    "height": 1000,
+    "metres_per_width": null,
+    "walkways": {
+     "nodes": [
+      {
+       "id": "ua",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "ub",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "id": "ue",
+       "a": "ua",
+       "b": "ub"
+      }
+     ]
+    }
+   }
+  ],
+  "screens": [
+   {
+    "id": 5,
+    "map": 7,
+    "x": 0.1,
+    "y": 0.5
+   }
+  ],
+  "pois": [
+   {
+    "id": 30,
+    "map": 7,
+    "x": 0.5,
+    "y": 0.2
+   },
+   {
+    "id": 31,
+    "map": 8,
+    "x": 0.7,
+    "y": 0.52
+   }
+  ],
+  "connectors": [
+   {
+    "id": 9,
+    "type": "stairs",
+    "direction": "both",
+    "base_cost": 0,
+    "cost_per_level": 15,
+    "stops": [
+     {
+      "map": 7,
+      "x": 0.5,
+      "y": 0.52
+     },
+     {
+      "map": 8,
+      "x": 0.2,
+      "y": 0.5
+     }
+    ]
+   },
+   {
+    "id": 10,
+    "type": "escalator",
+    "direction": "both",
+    "base_cost": 0,
+    "cost_per_level": 8,
+    "stops": [
+     {
+      "map": 7,
+      "x": 0.12,
+      "y": 0.48
+     },
+     {
+      "map": 8,
+      "x": 0.12,
+      "y": 0.5
+     }
+    ]
+   }
+  ]
+ },
+ "expected": {
+  "routes": {
+   "5": {
+    "30": [
+     {
+      "kind": "default",
+      "types": [],
+      "cost": 22.0,
+      "distance": 22.0,
+      "calibrated": true,
+      "legs": [
+       {
+        "map": 7,
+        "points": [
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.2
+         ]
+        ]
+       }
+      ]
+     }
+    ],
+    "31": [
+     {
+      "kind": "default",
+      "types": [
+       "escalator"
+      ],
+      "cost": 56.4,
+      "distance": 48.4,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 7,
+        "points": [
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.12,
+          0.5
+         ],
+         [
+          0.12,
+          0.48
+         ]
+        ]
+       },
+       {
+        "via": 10,
+        "type": "escalator",
+        "from_map": 7,
+        "to_map": 8,
+        "levels": -1
+       },
+       {
+        "map": 8,
+        "points": [
+         [
+          0.12,
+          0.5
+         ],
+         [
+          0.7,
+          0.5
+         ],
+         [
+          0.7,
+          0.52
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "stairs",
+      "types": [
+       "stairs"
+      ],
+      "cost": 72.2,
+      "distance": 57.2,
+      "calibrated": false,
+      "legs": [
+       {
+        "map": 7,
+        "points": [
+         [
+          0.1,
+          0.5
+         ],
+         [
+          0.5,
+          0.5
+         ],
+         [
+          0.5,
+          0.52
+         ]
+        ]
+       },
+       {
+        "via": 9,
+        "type": "stairs",
+        "from_map": 7,
+        "to_map": 8,
+        "levels": -1
+       },
+       {
+        "map": 8,
+        "points": [
+         [
+          0.2,
+          0.5
+         ],
+         [
+          0.7,
+          0.5
+         ],
+         [
+          0.7,
+          0.52
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "analysis": {
+   "unconnected": [],
+   "unreachable_pois": {},
+   "lonely_connectors": [],
+   "two_way_escalators": [
+    "10"
+   ],
+   "uncalibrated_maps": [
+    "8"
+   ],
+   "entrance_fallbacks": []
+  }
+ }
+}

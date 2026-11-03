@@ -7571,12 +7571,6 @@
     "de": "Dateiinformationen",
     "no": "Filinformasjon"
   },
-  "Not used in any slideshows or templates.": {
-    "da": "Bruges ikke i nogen slideshows eller skabeloner.",
-    "sv": "Används inte i några slideshows eller mallar.",
-    "de": "Wird in keinen Diashows oder Vorlagen verwendet.",
-    "no": "Brukes ikke i noen slideshows eller maler."
-  },
   "Read-only": {
     "da": "Skrivebeskyttet",
     "sv": "Skrivskyddad",
@@ -8476,5 +8470,2411 @@
     "sv": "Den här webbläsaren stöder inte den valda tidszonen. Välj en annan.",
     "de": "Dieser Browser unterstützt die gewählte Zeitzone nicht. Bitte wählen Sie eine andere.",
     "no": "Denne nettleseren støtter ikke den valgte tidssonen. Velg en annen."
+  },
+  "Wayfinding systems": {
+    "da": "Wayfinding-systemer",
+    "sv": "Vägvisningssystem",
+    "de": "Wegeleitsysteme",
+    "no": "Veivisningssystemer"
+  },
+  "Not used in any slideshows, templates or wayfinding systems.": {
+    "da": "Bruges ikke i nogen slideshows, skabeloner eller wayfinding-systemer.",
+    "sv": "Används inte i några slideshows, mallar eller vägvisningssystem.",
+    "de": "Wird in keinen Diashows, Vorlagen oder Wegeleitsystemen verwendet.",
+    "no": "Brukes ikke i noen slideshows, maler eller veivisningssystemer."
+  },
+  "%(count)s issues": {
+    "da": "%(count)s problemer",
+    "sv": "%(count)s problem",
+    "de": "%(count)s Probleme",
+    "no": "%(count)s problemer"
+  },
+  "1 issue": {
+    "da": "1 problem",
+    "sv": "1 problem",
+    "de": "1 Problem",
+    "no": "1 problem"
+  },
+  "A wayfinding system is a set of floor plans with walkways, screens and places. Visitors use it on touch screens to find their way.": {
+    "da": "Et wayfinding-system er et sæt plantegninger med gangveje, skærme og steder. Besøgende bruger det på touchskærme til at finde vej.",
+    "sv": "Ett vägvisningssystem är en uppsättning planritningar med gångvägar, skärmar och platser. Besökare använder det på pekskärmar för att hitta rätt.",
+    "de": "Ein Wegeleitsystem ist eine Sammlung von Grundrissen mit Gehwegen, Bildschirmen und Orten. Besucher nutzen es auf Touchscreens, um sich zurechtzufinden.",
+    "no": "Et veivisningssystem er et sett plantegninger med ganger, skjermer og steder. Besøkende bruker det på berøringsskjermer for å finne frem."
+  },
+  "Display groups": {
+    "da": "Skærmgrupper",
+    "sv": "Skärmgrupper",
+    "de": "Bildschirmgruppen",
+    "no": "Skjermgrupper"
+  },
+  "E.g. Town hall": {
+    "da": "F.eks. Rådhuset",
+    "sv": "T.ex. Stadshuset",
+    "de": "Z. B. Rathaus",
+    "no": "F.eks. Rådhuset"
+  },
+  "Failed to create the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke oprettes.",
+    "sv": "Vägvisningssystemet kunde inte skapas.",
+    "de": "Das Wegeleitsystem konnte nicht erstellt werden.",
+    "no": "Veivisningssystemet kunne ikke opprettes."
+  },
+  "Failed to delete the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke slettes.",
+    "sv": "Vägvisningssystemet kunde inte tas bort.",
+    "de": "Das Wegeleitsystem konnte nicht gelöscht werden.",
+    "no": "Veivisningssystemet kunne ikke slettes."
+  },
+  "Failed to duplicate the wayfinding system.": {
+    "da": "Wayfinding-systemet kunne ikke duplikeres.",
+    "sv": "Vägvisningssystemet kunde inte dupliceras.",
+    "de": "Das Wegeleitsystem konnte nicht dupliziert werden.",
+    "no": "Veivisningssystemet kunne ikke dupliseres."
+  },
+  "Failed to load wayfinding systems.": {
+    "da": "Wayfinding-systemerne kunne ikke indlæses.",
+    "sv": "Vägvisningssystemen kunde inte läsas in.",
+    "de": "Die Wegeleitsysteme konnten nicht geladen werden.",
+    "no": "Veivisningssystemene kunne ikke lastes inn."
+  },
+  "Floors": {
+    "da": "Etager",
+    "sv": "Våningar",
+    "de": "Etagen",
+    "no": "Etasjer"
+  },
+  "Last modified": {
+    "da": "Senest ændret",
+    "sv": "Senast ändrad",
+    "de": "Zuletzt geändert",
+    "no": "Sist endret"
+  },
+  "Name is required.": {
+    "da": "Navn skal udfyldes.",
+    "sv": "Namn måste anges.",
+    "de": "Ein Name ist erforderlich.",
+    "no": "Navn må fylles ut."
+  },
+  "New wayfinding system": {
+    "da": "Nyt wayfinding-system",
+    "sv": "Nytt vägvisningssystem",
+    "de": "Neues Wegeleitsystem",
+    "no": "Nytt veivisningssystem"
+  },
+  "No wayfinding systems yet. Create one to get started.": {
+    "da": "Der er ingen wayfinding-systemer endnu. Opret et for at komme i gang.",
+    "sv": "Det finns inga vägvisningssystem än. Skapa ett för att komma igång.",
+    "de": "Noch keine Wegeleitsysteme. Erstellen Sie eines, um loszulegen.",
+    "no": "Det finnes ingen veivisningssystemer ennå. Opprett ett for å komme i gang."
+  },
+  "Not set up": {
+    "da": "Ikke sat op",
+    "sv": "Inte konfigurerad",
+    "de": "Nicht eingerichtet",
+    "no": "Ikke satt opp"
+  },
+  "OK": {
+    "da": "OK",
+    "sv": "OK",
+    "de": "OK",
+    "no": "OK"
+  },
+  "Places": {
+    "da": "Steder",
+    "sv": "Platser",
+    "de": "Orte",
+    "no": "Steder"
+  },
+  "Screens": {
+    "da": "Skærme",
+    "sv": "Skärmar",
+    "de": "Bildschirme",
+    "no": "Skjermer"
+  },
+  "Search by name...": {
+    "da": "Søg efter navn...",
+    "sv": "Sök efter namn...",
+    "de": "Nach Namen suchen...",
+    "no": "Søk etter navn..."
+  },
+  "The wayfinding system is still in use and can't be deleted.": {
+    "da": "Wayfinding-systemet er stadig i brug og kan ikke slettes.",
+    "sv": "Vägvisningssystemet används fortfarande och kan inte tas bort.",
+    "de": "Das Wegeleitsystem wird noch verwendet und kann nicht gelöscht werden.",
+    "no": "Veivisningssystemet er fortsatt i bruk og kan ikke slettes."
+  },
+  "Wayfinding": {
+    "da": "Wayfinding",
+    "sv": "Vägvisning",
+    "de": "Wegeleitung",
+    "no": "Veivisning"
+  },
+  "Wayfinding system deleted.": {
+    "da": "Wayfinding-systemet er slettet.",
+    "sv": "Vägvisningssystemet har tagits bort.",
+    "de": "Das Wegeleitsystem wurde gelöscht.",
+    "no": "Veivisningssystemet er slettet."
+  },
+  "Wayfinding system duplicated.": {
+    "da": "Wayfinding-systemet er duplikeret.",
+    "sv": "Vägvisningssystemet har duplicerats.",
+    "de": "Das Wegeleitsystem wurde dupliziert.",
+    "no": "Veivisningssystemet er duplisert."
+  },
+  "%(count)s selected": {
+    "da": "%(count)s valgt",
+    "sv": "%(count)s markerade",
+    "de": "%(count)s ausgewählt",
+    "no": "%(count)s valgt"
+  },
+  "%(name)s can't be reached from any other map.": {
+    "da": "%(name)s kan ikke nås fra noget andet kort.",
+    "sv": "%(name)s kan inte nås från någon annan karta.",
+    "de": "%(name)s ist von keiner anderen Karte aus erreichbar.",
+    "no": "%(name)s kan ikke nås fra noe annet kart."
+  },
+  "%(name)s can't be reached from: %(screens)s": {
+    "da": "%(name)s kan ikke nås fra: %(screens)s",
+    "sv": "%(name)s kan inte nås från: %(screens)s",
+    "de": "%(name)s ist nicht erreichbar von: %(screens)s",
+    "no": "%(name)s kan ikke nås fra: %(screens)s"
+  },
+  "%(name)s goes both ways. Escalators are normally one-way.": {
+    "da": "%(name)s går begge veje. Rulletrapper kører normalt kun én vej.",
+    "sv": "%(name)s går åt båda hållen. Rulltrappor går normalt bara åt ett håll.",
+    "de": "%(name)s fährt in beide Richtungen. Rolltreppen fahren normalerweise nur in eine Richtung.",
+    "no": "%(name)s går begge veier. Rulletrapper går vanligvis bare én vei."
+  },
+  "%(name)s has a stop on one map only and connects nothing.": {
+    "da": "%(name)s har kun et stop på ét kort og forbinder ikke noget.",
+    "sv": "%(name)s har bara ett stopp på en karta och förbinder ingenting.",
+    "de": "%(name)s hat nur auf einer Karte einen Halt und verbindet nichts.",
+    "no": "%(name)s har bare et stopp på ett kart og forbinder ingenting."
+  },
+  "%(name)s has no scale while other maps do. Walking times will be guesses.": {
+    "da": "%(name)s har ingen målestok, selvom andre kort har. Gangtider bliver gæt.",
+    "sv": "%(name)s saknar skala medan andra kartor har en. Gångtiderna blir gissningar.",
+    "de": "%(name)s hat keinen Maßstab, andere Karten aber schon. Gehzeiten sind dann nur Schätzungen.",
+    "no": "%(name)s har ingen målestokk, selv om andre kart har det. Gangtider blir gjetninger."
+  },
+  "%(name)s isn't linked to a display yet.": {
+    "da": "%(name)s er ikke knyttet til en skærm endnu.",
+    "sv": "%(name)s är inte kopplad till en skärm än.",
+    "de": "%(name)s ist noch keinem Bildschirm zugeordnet.",
+    "no": "%(name)s er ikke koblet til en skjerm ennå."
+  },
+  "%(name)s isn't near a walkway.": {
+    "da": "%(name)s er ikke tæt på en gangvej.",
+    "sv": "%(name)s är inte nära en gångväg.",
+    "de": "%(name)s liegt nicht in der Nähe eines Gehwegs.",
+    "no": "%(name)s er ikke i nærheten av en gangvei."
+  },
+  "0 is the ground floor, -1 the basement, 1 the first floor.": {
+    "da": "0 er stueetagen, -1 kælderen, 1 første sal.",
+    "sv": "0 är bottenvåningen, -1 källaren, 1 första våningen.",
+    "de": "0 ist das Erdgeschoss, -1 das Untergeschoss, 1 das erste Obergeschoss.",
+    "no": "0 er første etasje, -1 kjelleren, 1 andre etasje."
+  },
+  "Add a map from the media library or import a PDF.": {
+    "da": "Tilføj et kort fra mediebiblioteket, eller importér en PDF.",
+    "sv": "Lägg till en karta från mediebiblioteket eller importera en PDF.",
+    "de": "Fügen Sie eine Karte aus der Mediathek hinzu oder importieren Sie ein PDF.",
+    "no": "Legg til et kart fra mediebiblioteket, eller importer en PDF."
+  },
+  "Add map": {
+    "da": "Tilføj kort",
+    "sv": "Lägg till karta",
+    "de": "Karte hinzufügen",
+    "no": "Legg til kart"
+  },
+  "Add places": {
+    "da": "Tilføj steder",
+    "sv": "Lägg till platser",
+    "de": "Orte hinzufügen",
+    "no": "Legg til steder"
+  },
+  "Another map already has that name.": {
+    "da": "Et andet kort har allerede det navn.",
+    "sv": "En annan karta har redan det namnet.",
+    "de": "Eine andere Karte hat bereits diesen Namen.",
+    "no": "Et annet kart har allerede det navnet."
+  },
+  "Apply": {
+    "da": "Anvend",
+    "sv": "Verkställ",
+    "de": "Übernehmen",
+    "no": "Bruk"
+  },
+  "Basement %(level)s": {
+    "da": "Kælder %(level)s",
+    "sv": "Källare %(level)s",
+    "de": "Untergeschoss %(level)s",
+    "no": "Kjeller %(level)s"
+  },
+  "Building (optional)": {
+    "da": "Bygning (valgfri)",
+    "sv": "Byggnad (valfritt)",
+    "de": "Gebäude (optional)",
+    "no": "Bygning (valgfritt)"
+  },
+  "Choose the page to use.": {
+    "da": "Vælg den side, der skal bruges.",
+    "sv": "Välj sidan som ska användas.",
+    "de": "Wählen Sie die zu verwendende Seite.",
+    "no": "Velg siden som skal brukes."
+  },
+  "Choose the pages to import. Each page becomes a map, e.g. one per floor.": {
+    "da": "Vælg de sider, der skal importeres. Hver side bliver et kort, f.eks. ét pr. etage.",
+    "sv": "Välj sidorna som ska importeras. Varje sida blir en karta, t.ex. en per våning.",
+    "de": "Wählen Sie die zu importierenden Seiten. Jede Seite wird eine Karte, z. B. eine pro Etage.",
+    "no": "Velg sidene som skal importeres. Hver side blir et kart, f.eks. ett per etasje."
+  },
+  "Click a screen, then a place, to see the route.": {
+    "da": "Klik på en skærm og derefter et sted for at se ruten.",
+    "sv": "Klicka på en skärm och sedan en plats för att se rutten.",
+    "de": "Klicken Sie auf einen Bildschirm und dann auf einen Ort, um die Route zu sehen.",
+    "no": "Klikk på en skjerm og deretter et sted for å se ruten."
+  },
+  "Click to select, drag to move. Shift-click adds to the selection, Shift-drag selects an area. Drag empty space to pan.": {
+    "da": "Klik for at vælge, træk for at flytte. Shift-klik tilføjer til markeringen, Shift-træk markerer et område. Træk i et tomt område for at panorere.",
+    "sv": "Klicka för att markera, dra för att flytta. Skift-klick lägger till i markeringen, skift-dra markerar ett område. Dra i tom yta för att panorera.",
+    "de": "Klicken zum Auswählen, Ziehen zum Verschieben. Umschalt-Klick erweitert die Auswahl, Umschalt-Ziehen wählt einen Bereich. Ziehen auf leerer Fläche verschiebt die Ansicht.",
+    "no": "Klikk for å velge, dra for å flytte. Shift-klikk legger til i utvalget, Shift-dra velger et område. Dra i et tomt område for å panorere."
+  },
+  "Delete map": {
+    "da": "Slet kort",
+    "sv": "Ta bort karta",
+    "de": "Karte löschen",
+    "no": "Slett kart"
+  },
+  "Drag to move the map. Hold Space to pan with any tool.": {
+    "da": "Træk for at flytte kortet. Hold mellemrum nede for at panorere med ethvert værktøj.",
+    "sv": "Dra för att flytta kartan. Håll ned mellanslag för att panorera med valfritt verktyg.",
+    "de": "Ziehen, um die Karte zu verschieben. Halten Sie die Leertaste gedrückt, um mit jedem Werkzeug zu verschieben.",
+    "no": "Dra for å flytte kartet. Hold inne mellomrom for å panorere med et hvilket som helst verktøy."
+  },
+  "Draw lines along the corridors people can walk. Lines that cross are joined automatically.": {
+    "da": "Tegn linjer langs de gange, folk kan gå i. Linjer, der krydser hinanden, forbindes automatisk.",
+    "sv": "Rita linjer längs korridorerna där man kan gå. Linjer som korsar varandra kopplas ihop automatiskt.",
+    "de": "Zeichnen Sie Linien entlang der begehbaren Gänge. Sich kreuzende Linien werden automatisch verbunden.",
+    "no": "Tegn linjer langs gangene folk kan gå i. Linjer som krysser hverandre kobles sammen automatisk."
+  },
+  "Draw the walkways": {
+    "da": "Tegn gangvejene",
+    "sv": "Rita gångvägarna",
+    "de": "Gehwege zeichnen",
+    "no": "Tegn gangveiene"
+  },
+  "E.g. Ground floor": {
+    "da": "F.eks. Stueetage",
+    "sv": "T.ex. Bottenvåning",
+    "de": "Z. B. Erdgeschoss",
+    "no": "F.eks. Første etasje"
+  },
+  "E.g. Main building": {
+    "da": "F.eks. Hovedbygning",
+    "sv": "T.ex. Huvudbyggnad",
+    "de": "Z. B. Hauptgebäude",
+    "no": "F.eks. Hovedbygning"
+  },
+  "Everything on the map stays where it is. If the new image isn't the same plan, adjust the objects afterwards.": {
+    "da": "Alt på kortet bliver, hvor det er. Hvis det nye billede ikke er den samme plan, så justér objekterne bagefter.",
+    "sv": "Allt på kartan stannar där det är. Om den nya bilden inte är samma ritning, justera objekten efteråt.",
+    "de": "Alles auf der Karte bleibt, wo es ist. Wenn das neue Bild nicht derselbe Plan ist, passen Sie die Objekte danach an.",
+    "no": "Alt på kartet blir der det er. Hvis det nye bildet ikke er samme plan, juster objektene etterpå."
+  },
+  "Fit to screen": {
+    "da": "Tilpas til skærmen",
+    "sv": "Anpassa till skärmen",
+    "de": "An Bildschirm anpassen",
+    "no": "Tilpass skjermen"
+  },
+  "Floor %(level)s": {
+    "da": "Etage %(level)s",
+    "sv": "Våning %(level)s",
+    "de": "Etage %(level)s",
+    "no": "Etasje %(level)s"
+  },
+  "Floor connectors": {
+    "da": "Etageforbindelser",
+    "sv": "Våningsförbindelser",
+    "de": "Etagenverbindungen",
+    "no": "Etasjeforbindelser"
+  },
+  "From a PDF": {
+    "da": "Fra en PDF",
+    "sv": "Från en PDF",
+    "de": "Aus einem PDF",
+    "no": "Fra en PDF"
+  },
+  "From the media library": {
+    "da": "Fra mediebiblioteket",
+    "sv": "Från mediebiblioteket",
+    "de": "Aus der Mediathek",
+    "no": "Fra mediebiblioteket"
+  },
+  "Getting started": {
+    "da": "Kom i gang",
+    "sv": "Kom igång",
+    "de": "Erste Schritte",
+    "no": "Kom i gang"
+  },
+  "Ground floor": {
+    "da": "Stueetage",
+    "sv": "Bottenvåning",
+    "de": "Erdgeschoss",
+    "no": "Første etasje"
+  },
+  "Groups floors when a site has several buildings, like a campus.": {
+    "da": "Grupperer etager, når et område har flere bygninger, f.eks. et campus.",
+    "sv": "Grupperar våningar när ett område har flera byggnader, t.ex. ett campus.",
+    "de": "Gruppiert Etagen, wenn ein Gelände mehrere Gebäude hat, etwa ein Campus.",
+    "no": "Grupperer etasjer når et område har flere bygninger, f.eks. et campus."
+  },
+  "Import": {
+    "da": "Importér",
+    "sv": "Importera",
+    "de": "Importieren",
+    "no": "Importer"
+  },
+  "Import a PDF": {
+    "da": "Importér en PDF",
+    "sv": "Importera en PDF",
+    "de": "PDF importieren",
+    "no": "Importer en PDF"
+  },
+  "Import a PDF floor plan": {
+    "da": "Importér en plantegning som PDF",
+    "sv": "Importera en planritning som PDF",
+    "de": "Grundriss als PDF importieren",
+    "no": "Importer en plantegning som PDF"
+  },
+  "Indoor": {
+    "da": "Indendørs",
+    "sv": "Inomhus",
+    "de": "Innen",
+    "no": "Innendørs"
+  },
+  "Kind": {
+    "da": "Type",
+    "sv": "Typ",
+    "de": "Art",
+    "no": "Type"
+  },
+  "Labels": {
+    "da": "Etiketter",
+    "sv": "Etiketter",
+    "de": "Beschriftungen",
+    "no": "Etiketter"
+  },
+  "Level": {
+    "da": "Niveau",
+    "sv": "Plan",
+    "de": "Ebene",
+    "no": "Nivå"
+  },
+  "Level %(level)s": {
+    "da": "Niveau %(level)s",
+    "sv": "Plan %(level)s",
+    "de": "Ebene %(level)s",
+    "no": "Nivå %(level)s"
+  },
+  "Map opacity": {
+    "da": "Kortets synlighed",
+    "sv": "Kartans opacitet",
+    "de": "Deckkraft der Karte",
+    "no": "Kartets synlighet"
+  },
+  "Map settings": {
+    "da": "Kortindstillinger",
+    "sv": "Kartinställningar",
+    "de": "Karteneinstellungen",
+    "no": "Kartinnstillinger"
+  },
+  "Mark the destinations visitors can be guided to.": {
+    "da": "Markér de steder, besøgende kan blive vist hen til.",
+    "sv": "Markera platserna besökare kan vägledas till.",
+    "de": "Markieren Sie die Ziele, zu denen Besucher geführt werden können.",
+    "no": "Merk stedene besøkende kan vises vei til."
+  },
+  "No building": {
+    "da": "Ingen bygning",
+    "sv": "Ingen byggnad",
+    "de": "Kein Gebäude",
+    "no": "Ingen bygning"
+  },
+  "Outdoor": {
+    "da": "Udendørs",
+    "sv": "Utomhus",
+    "de": "Außen",
+    "no": "Utendørs"
+  },
+  "Page %(number)s": {
+    "da": "Side %(number)s",
+    "sv": "Sida %(number)s",
+    "de": "Seite %(number)s",
+    "no": "Side %(number)s"
+  },
+  "Pages are converted to high-resolution images and saved in the media library.": {
+    "da": "Siderne konverteres til billeder i høj opløsning og gemmes i mediebiblioteket.",
+    "sv": "Sidorna konverteras till högupplösta bilder och sparas i mediebiblioteket.",
+    "de": "Die Seiten werden in hochauflösende Bilder umgewandelt und in der Mediathek gespeichert.",
+    "no": "Sidene konverteres til bilder med høy oppløsning og lagres i mediebiblioteket."
+  },
+  "Pan": {
+    "da": "Panorér",
+    "sv": "Panorera",
+    "de": "Verschieben",
+    "no": "Panorer"
+  },
+  "Place your screens and set their direction": {
+    "da": "Placér dine skærme, og angiv deres retning",
+    "sv": "Placera dina skärmar och ange deras riktning",
+    "de": "Bildschirme platzieren und ihre Richtung festlegen",
+    "no": "Plasser skjermene dine, og angi retningen deres"
+  },
+  "Preview a route": {
+    "da": "Se en rute",
+    "sv": "Förhandsgranska en rutt",
+    "de": "Route in der Vorschau ansehen",
+    "no": "Forhåndsvis en rute"
+  },
+  "Put a marker where each physical screen stands, and turn its arrow to the way the viewer faces.": {
+    "da": "Sæt en markør, hvor hver fysisk skærm står, og drej dens pil i den retning, beskueren kigger.",
+    "sv": "Sätt en markör där varje fysisk skärm står och vrid dess pil åt det håll betraktaren tittar.",
+    "de": "Setzen Sie eine Markierung, wo jeder physische Bildschirm steht, und drehen Sie den Pfeil in die Blickrichtung des Betrachters.",
+    "no": "Sett en markør der hver fysiske skjerm står, og drei pilen i retningen den som ser på, vender."
+  },
+  "Redo": {
+    "da": "Gentag",
+    "sv": "Gör om",
+    "de": "Wiederholen",
+    "no": "Gjør om"
+  },
+  "Replace image": {
+    "da": "Erstat billede",
+    "sv": "Ersätt bild",
+    "de": "Bild ersetzen",
+    "no": "Erstatt bilde"
+  },
+  "Saved": {
+    "da": "Gemt",
+    "sv": "Sparat",
+    "de": "Gespeichert",
+    "no": "Lagret"
+  },
+  "Saved.": {
+    "da": "Gemt.",
+    "sv": "Sparat.",
+    "de": "Gespeichert.",
+    "no": "Lagret."
+  },
+  "Saved. %(count)s issue(s) need attention.": {
+    "da": "Gemt. %(count)s problem(er) kræver opmærksomhed.",
+    "sv": "Sparat. %(count)s problem behöver åtgärdas.",
+    "de": "Gespeichert. %(count)s Problem(e) erfordern Aufmerksamkeit.",
+    "no": "Lagret. %(count)s problem(er) krever oppmerksomhet."
+  },
+  "Saving…": {
+    "da": "Gemmer…",
+    "sv": "Sparar…",
+    "de": "Speichern…",
+    "no": "Lagrer…"
+  },
+  "Select and move": {
+    "da": "Vælg og flyt",
+    "sv": "Markera och flytta",
+    "de": "Auswählen und verschieben",
+    "no": "Velg og flytt"
+  },
+  "Show me": {
+    "da": "Vis mig",
+    "sv": "Visa mig",
+    "de": "Zeig es mir",
+    "no": "Vis meg"
+  },
+  "Someone else saved this wayfinding system after you opened it. Overwrite their changes with yours?": {
+    "da": "En anden har gemt dette wayfinding-system, efter du åbnede det. Vil du overskrive deres ændringer med dine?",
+    "sv": "Någon annan sparade vägvisningssystemet efter att du öppnade det. Vill du skriva över deras ändringar med dina?",
+    "de": "Jemand anderes hat dieses Wegeleitsystem gespeichert, nachdem Sie es geöffnet haben. Deren Änderungen mit Ihren überschreiben?",
+    "no": "Noen andre lagret veivisningssystemet etter at du åpnet det. Vil du overskrive endringene deres med dine?"
+  },
+  "Start by adding a floor plan.": {
+    "da": "Start med at tilføje en plantegning.",
+    "sv": "Börja med att lägga till en planritning.",
+    "de": "Fügen Sie zuerst einen Grundriss hinzu.",
+    "no": "Start med å legge til en plantegning."
+  },
+  "The PDF couldn't be read.": {
+    "da": "PDF'en kunne ikke læses.",
+    "sv": "PDF:en kunde inte läsas.",
+    "de": "Das PDF konnte nicht gelesen werden.",
+    "no": "PDF-en kunne ikke leses."
+  },
+  "The PDF pages couldn't be imported.": {
+    "da": "PDF-siderne kunne ikke importeres.",
+    "sv": "PDF-sidorna kunde inte importeras.",
+    "de": "Die PDF-Seiten konnten nicht importiert werden.",
+    "no": "PDF-sidene kunne ikke importeres."
+  },
+  "The map image couldn't be loaded.": {
+    "da": "Kortbilledet kunne ikke indlæses.",
+    "sv": "Kartbilden kunde inte läsas in.",
+    "de": "Das Kartenbild konnte nicht geladen werden.",
+    "no": "Kartbildet kunne ikke lastes inn."
+  },
+  "The new image has a different shape. Everything on the map will be stretched, so check walkways, screens and places afterwards.": {
+    "da": "Det nye billede har en anden form. Alt på kortet bliver strakt, så tjek gangveje, skærme og steder bagefter.",
+    "sv": "Den nya bilden har en annan form. Allt på kartan sträcks ut, så kontrollera gångvägar, skärmar och platser efteråt.",
+    "de": "Das neue Bild hat ein anderes Format. Alles auf der Karte wird gestreckt, prüfen Sie danach Gehwege, Bildschirme und Orte.",
+    "no": "Det nye bildet har en annen form. Alt på kartet blir strukket, så sjekk gangveier, skjermer og steder etterpå."
+  },
+  "The walkways on %(name)s are in %(count)s separate parts. That's fine if connectors join them.": {
+    "da": "Gangvejene på %(name)s består af %(count)s separate dele. Det er i orden, hvis forbindelser binder dem sammen.",
+    "sv": "Gångvägarna på %(name)s består av %(count)s separata delar. Det är okej om förbindelser knyter ihop dem.",
+    "de": "Die Gehwege auf %(name)s bestehen aus %(count)s getrennten Teilen. Das ist in Ordnung, wenn Verbindungen sie verbinden.",
+    "no": "Gangveiene på %(name)s består av %(count)s separate deler. Det er greit hvis forbindelser kobler dem sammen."
+  },
+  "The wayfinding system couldn't be loaded.": {
+    "da": "Wayfinding-systemet kunne ikke indlæses.",
+    "sv": "Vägvisningssystemet kunde inte läsas in.",
+    "de": "Das Wegeleitsystem konnte nicht geladen werden.",
+    "no": "Veivisningssystemet kunne ikke lastes inn."
+  },
+  "The wayfinding system couldn't be saved.": {
+    "da": "Wayfinding-systemet kunne ikke gemmes.",
+    "sv": "Vägvisningssystemet kunde inte sparas.",
+    "de": "Das Wegeleitsystem konnte nicht gespeichert werden.",
+    "no": "Veivisningssystemet kunne ikke lagres."
+  },
+  "Tools": {
+    "da": "Værktøjer",
+    "sv": "Verktyg",
+    "de": "Werkzeuge",
+    "no": "Verktøy"
+  },
+  "Undo": {
+    "da": "Fortryd",
+    "sv": "Ångra",
+    "de": "Rückgängig",
+    "no": "Angre"
+  },
+  "Unsaved changes": {
+    "da": "Ikke-gemte ændringer",
+    "sv": "Osparade ändringar",
+    "de": "Ungespeicherte Änderungen",
+    "no": "Ulagrede endringer"
+  },
+  "Upload a floor plan": {
+    "da": "Upload en plantegning",
+    "sv": "Ladda upp en planritning",
+    "de": "Grundriss hochladen",
+    "no": "Last opp en plantegning"
+  },
+  "Walkways": {
+    "da": "Gangveje",
+    "sv": "Gångvägar",
+    "de": "Gehwege",
+    "no": "Gangveier"
+  },
+  "Wayfinding editor": {
+    "da": "Wayfinding-editor",
+    "sv": "Redigerare för vägvisning",
+    "de": "Wegeleit-Editor",
+    "no": "Veivisningsredigering"
+  },
+  "Zoom in": {
+    "da": "Zoom ind",
+    "sv": "Zooma in",
+    "de": "Vergrößern",
+    "no": "Zoom inn"
+  },
+  "Zoom out": {
+    "da": "Zoom ud",
+    "sv": "Zooma ut",
+    "de": "Verkleinern",
+    "no": "Zoom ut"
+  },
+  "Walkway": {
+    "da": "Gangvej",
+    "sv": "Gångväg",
+    "de": "Gehweg",
+    "no": "Gangvei"
+  },
+  "%(count)s places": {
+    "da": "%(count)s steder",
+    "sv": "%(count)s platser",
+    "de": "%(count)s Orte",
+    "no": "%(count)s steder"
+  },
+  "ATM": {
+    "da": "Hæveautomat",
+    "sv": "Bankomat",
+    "de": "Geldautomat",
+    "no": "Minibank"
+  },
+  "Accessible": {
+    "da": "Handicapvenlig",
+    "sv": "Tillgänglig",
+    "de": "Barrierefrei",
+    "no": "Tilgjengelig"
+  },
+  "Add a category first.": {
+    "da": "Tilføj først en kategori.",
+    "sv": "Lägg först till en kategori.",
+    "de": "Fügen Sie zuerst eine Kategorie hinzu.",
+    "no": "Legg til en kategori først."
+  },
+  "Add another category first.": {
+    "da": "Tilføj først en anden kategori.",
+    "sv": "Lägg först till en annan kategori.",
+    "de": "Fügen Sie zuerst eine weitere Kategorie hinzu.",
+    "no": "Legg til en annen kategori først."
+  },
+  "Add category": {
+    "da": "Tilføj kategori",
+    "sv": "Lägg till kategori",
+    "de": "Kategorie hinzufügen",
+    "no": "Legg til kategori"
+  },
+  "Amenities (toilets, exits, information, ...) are quick buttons on the display that route to the nearest one. Other categories are shown as tiles and in the A–Z list.": {
+    "da": "Faciliteter (toiletter, udgange, information, ...) er genvejsknapper på skærmen, der viser vej til den nærmeste. Andre kategorier vises som felter og i A–Å-listen.",
+    "sv": "Bekvämligheter (toaletter, utgångar, information, ...) är snabbknappar på skärmen som visar vägen till den närmaste. Andra kategorier visas som rutor och i A–Ö-listan.",
+    "de": "Einrichtungen (Toiletten, Ausgänge, Information, ...) sind Schnelltasten auf dem Bildschirm, die zur nächstgelegenen führen. Andere Kategorien erscheinen als Kacheln und in der A–Z-Liste.",
+    "no": "Fasiliteter (toaletter, utganger, informasjon, ...) er hurtigknapper på skjermen som viser vei til den nærmeste. Andre kategorier vises som ruter og i A–Å-listen."
+  },
+  "Amenity": {
+    "da": "Facilitet",
+    "sv": "Bekvämlighet",
+    "de": "Einrichtung",
+    "no": "Fasilitet"
+  },
+  "Baby changing": {
+    "da": "Puslerum",
+    "sv": "Skötrum",
+    "de": "Wickelraum",
+    "no": "Stellerom"
+  },
+  "Bicycle parking": {
+    "da": "Cykelparkering",
+    "sv": "Cykelparkering",
+    "de": "Fahrradparkplatz",
+    "no": "Sykkelparkering"
+  },
+  "Bus": {
+    "da": "Bus",
+    "sv": "Buss",
+    "de": "Bus",
+    "no": "Buss"
+  },
+  "Café": {
+    "da": "Café",
+    "sv": "Kafé",
+    "de": "Café",
+    "no": "Kafé"
+  },
+  "Change the category of the selected places": {
+    "da": "Skift kategori for de valgte steder",
+    "sv": "Ändra kategori för de markerade platserna",
+    "de": "Kategorie der ausgewählten Orte ändern",
+    "no": "Endre kategori for de valgte stedene"
+  },
+  "Choose": {
+    "da": "Vælg",
+    "sv": "Välj",
+    "de": "Auswählen",
+    "no": "Velg"
+  },
+  "Choose a category": {
+    "da": "Vælg en kategori",
+    "sv": "Välj en kategori",
+    "de": "Kategorie auswählen",
+    "no": "Velg en kategori"
+  },
+  "Classroom": {
+    "da": "Klasselokale",
+    "sv": "Klassrum",
+    "de": "Klassenraum",
+    "no": "Klasserom"
+  },
+  "Click to place a place. It can be inside a room, away from the walkways.": {
+    "da": "Klik for at placere et sted. Det kan ligge inde i et rum, væk fra gangvejene.",
+    "sv": "Klicka för att placera en plats. Den kan ligga inne i ett rum, en bit från gångvägarna.",
+    "de": "Klicken, um einen Ort zu setzen. Er kann in einem Raum liegen, abseits der Gehwege.",
+    "no": "Klikk for å plassere et sted. Det kan ligge inne i et rom, unna gangveiene."
+  },
+  "Click where a physical screen stands. Then drag the pink handle to the direction the viewer faces.": {
+    "da": "Klik, hvor en fysisk skærm står. Træk derefter det lyserøde håndtag i den retning, beskueren kigger.",
+    "sv": "Klicka där en fysisk skärm står. Dra sedan det rosa handtaget åt det håll betraktaren tittar.",
+    "de": "Klicken Sie dort, wo ein physischer Bildschirm steht. Ziehen Sie dann den rosa Griff in die Blickrichtung des Betrachters.",
+    "no": "Klikk der en fysisk skjerm står. Dra deretter det rosa håndtaket i retningen den som ser på, vender."
+  },
+  "Cloakroom": {
+    "da": "Garderobe",
+    "sv": "Garderob",
+    "de": "Garderobe",
+    "no": "Garderobe"
+  },
+  "Colour": {
+    "da": "Farve",
+    "sv": "Färg",
+    "de": "Farbe",
+    "no": "Farge"
+  },
+  "Culture": {
+    "da": "Kultur",
+    "sv": "Kultur",
+    "de": "Kultur",
+    "no": "Kultur"
+  },
+  "Delete place": {
+    "da": "Slet sted",
+    "sv": "Ta bort plats",
+    "de": "Ort löschen",
+    "no": "Slett sted"
+  },
+  "Delete point": {
+    "da": "Slet punkt",
+    "sv": "Ta bort punkt",
+    "de": "Punkt löschen",
+    "no": "Slett punkt"
+  },
+  "Delete screen": {
+    "da": "Slet skærm",
+    "sv": "Ta bort skärm",
+    "de": "Bildschirm löschen",
+    "no": "Slett skjerm"
+  },
+  "Delete segment": {
+    "da": "Slet stykke",
+    "sv": "Ta bort segment",
+    "de": "Abschnitt löschen",
+    "no": "Slett segment"
+  },
+  "Direction the viewer faces (degrees)": {
+    "da": "Retning beskueren kigger (grader)",
+    "sv": "Riktning betraktaren tittar (grader)",
+    "de": "Blickrichtung des Betrachters (Grad)",
+    "no": "Retning den som ser på, vender (grader)"
+  },
+  "Drag any of them to move them together.": {
+    "da": "Træk i en af dem for at flytte dem samlet.",
+    "sv": "Dra i någon av dem för att flytta dem tillsammans.",
+    "de": "Ziehen Sie eines davon, um alle gemeinsam zu verschieben.",
+    "no": "Dra i en av dem for å flytte dem samlet."
+  },
+  "Drag the pink handle on the map, or type the angle. Shift snaps to 15°.": {
+    "da": "Træk i det lyserøde håndtag på kortet, eller skriv vinklen. Shift fastlåser til 15°.",
+    "sv": "Dra i det rosa handtaget på kartan eller skriv vinkeln. Skift låser till 15°.",
+    "de": "Ziehen Sie den rosa Griff auf der Karte oder geben Sie den Winkel ein. Umschalt rastet in 15°-Schritten ein.",
+    "no": "Dra i det rosa håndtaket på kartet, eller skriv inn vinkelen. Shift låser til 15°."
+  },
+  "Drag the point to move it. Connected walkways follow.": {
+    "da": "Træk i punktet for at flytte det. Forbundne gangveje følger med.",
+    "sv": "Dra i punkten för att flytta den. Anslutna gångvägar följer med.",
+    "de": "Ziehen Sie den Punkt, um ihn zu verschieben. Verbundene Gehwege folgen.",
+    "no": "Dra i punktet for å flytte det. Tilkoblede gangveier følger med."
+  },
+  "E.g. WC, restroom, lavatory": {
+    "da": "F.eks. WC, toilet, badeværelse",
+    "sv": "T.ex. WC, toalett, toa",
+    "de": "Z. B. WC, Klo, Waschraum",
+    "no": "F.eks. WC, do, toalett"
+  },
+  "Edit places in a table": {
+    "da": "Redigér steder i en tabel",
+    "sv": "Redigera platser i en tabell",
+    "de": "Orte in einer Tabelle bearbeiten",
+    "no": "Rediger steder i en tabell"
+  },
+  "Elevator": {
+    "da": "Elevator",
+    "sv": "Hiss",
+    "de": "Aufzug",
+    "no": "Heis"
+  },
+  "Escalator": {
+    "da": "Rulletrappe",
+    "sv": "Rulltrappa",
+    "de": "Rolltreppe",
+    "no": "Rulletrapp"
+  },
+  "Filter…": {
+    "da": "Filtrér…",
+    "sv": "Filtrera…",
+    "de": "Filtern…",
+    "no": "Filtrer…"
+  },
+  "First aid": {
+    "da": "Førstehjælp",
+    "sv": "Första hjälpen",
+    "de": "Erste Hilfe",
+    "no": "Førstehjelp"
+  },
+  "Floor": {
+    "da": "Etage",
+    "sv": "Våning",
+    "de": "Etage",
+    "no": "Etasje"
+  },
+  "Food": {
+    "da": "Mad",
+    "sv": "Mat",
+    "de": "Essen",
+    "no": "Mat"
+  },
+  "Generic": {
+    "da": "Generel",
+    "sv": "Allmän",
+    "de": "Allgemein",
+    "no": "Generell"
+  },
+  "Icon": {
+    "da": "Ikon",
+    "sv": "Ikon",
+    "de": "Symbol",
+    "no": "Ikon"
+  },
+  "Information": {
+    "da": "Information",
+    "sv": "Information",
+    "de": "Information",
+    "no": "Informasjon"
+  },
+  "Library": {
+    "da": "Bibliotek",
+    "sv": "Bibliotek",
+    "de": "Bibliothek",
+    "no": "Bibliotek"
+  },
+  "Linked display": {
+    "da": "Tilknyttet skærm",
+    "sv": "Kopplad skärm",
+    "de": "Zugeordneter Bildschirm",
+    "no": "Tilknyttet skjerm"
+  },
+  "Lockers": {
+    "da": "Skabe",
+    "sv": "Förvaringsskåp",
+    "de": "Schließfächer",
+    "no": "Oppbevaringsskap"
+  },
+  "Logo": {
+    "da": "Logo",
+    "sv": "Logotyp",
+    "de": "Logo",
+    "no": "Logo"
+  },
+  "Meeting room": {
+    "da": "Mødelokale",
+    "sv": "Mötesrum",
+    "de": "Besprechungsraum",
+    "no": "Møterom"
+  },
+  "Move and delete": {
+    "da": "Flyt og slet",
+    "sv": "Flytta och ta bort",
+    "de": "Verschieben und löschen",
+    "no": "Flytt og slett"
+  },
+  "Move its places to:": {
+    "da": "Flyt dens steder til:",
+    "sv": "Flytta dess platser till:",
+    "de": "Ihre Orte verschieben nach:",
+    "no": "Flytt stedene til:"
+  },
+  "New category": {
+    "da": "Ny kategori",
+    "sv": "Ny kategori",
+    "de": "Neue Kategorie",
+    "no": "Ny kategori"
+  },
+  "No display": {
+    "da": "Ingen skærm",
+    "sv": "Ingen skärm",
+    "de": "Kein Bildschirm",
+    "no": "Ingen skjerm"
+  },
+  "No places yet.": {
+    "da": "Ingen steder endnu.",
+    "sv": "Inga platser än.",
+    "de": "Noch keine Orte.",
+    "no": "Ingen steder ennå."
+  },
+  "Nothing found.": {
+    "da": "Intet fundet.",
+    "sv": "Inget hittades.",
+    "de": "Nichts gefunden.",
+    "no": "Ingenting funnet."
+  },
+  "Objects": {
+    "da": "Objekter",
+    "sv": "Objekt",
+    "de": "Objekte",
+    "no": "Objekter"
+  },
+  "Other words visitors might search for, separated by commas.": {
+    "da": "Andre ord, besøgende måske søger efter, adskilt af kommaer.",
+    "sv": "Andra ord besökare kan söka efter, åtskilda med kommatecken.",
+    "de": "Andere Wörter, nach denen Besucher suchen könnten, durch Kommas getrennt.",
+    "no": "Andre ord besøkende kan søke etter, skilt med komma."
+  },
+  "Parking": {
+    "da": "Parkering",
+    "sv": "Parkering",
+    "de": "Parken",
+    "no": "Parkering"
+  },
+  "Pharmacy": {
+    "da": "Apotek",
+    "sv": "Apotek",
+    "de": "Apotheke",
+    "no": "Apotek"
+  },
+  "Place": {
+    "da": "Sted",
+    "sv": "Plats",
+    "de": "Ort",
+    "no": "Sted"
+  },
+  "Same as category": {
+    "da": "Samme som kategorien",
+    "sv": "Samma som kategorin",
+    "de": "Wie die Kategorie",
+    "no": "Samme som kategorien"
+  },
+  "Screen": {
+    "da": "Skærm",
+    "sv": "Skärm",
+    "de": "Bildschirm",
+    "no": "Skjerm"
+  },
+  "Search keywords": {
+    "da": "Søgeord",
+    "sv": "Sökord",
+    "de": "Suchbegriffe",
+    "no": "Søkeord"
+  },
+  "Service desk": {
+    "da": "Servicedisk",
+    "sv": "Servicedisk",
+    "de": "Servicetheke",
+    "no": "Serviceskranke"
+  },
+  "Set category…": {
+    "da": "Angiv kategori…",
+    "sv": "Ange kategori…",
+    "de": "Kategorie festlegen…",
+    "no": "Angi kategori…"
+  },
+  "Shop": {
+    "da": "Butik",
+    "sv": "Butik",
+    "de": "Geschäft",
+    "no": "Butikk"
+  },
+  "Short description": {
+    "da": "Kort beskrivelse",
+    "sv": "Kort beskrivning",
+    "de": "Kurzbeschreibung",
+    "no": "Kort beskrivelse"
+  },
+  "Shown as a quick button that routes to the nearest one": {
+    "da": "Vises som en genvejsknap, der viser vej til den nærmeste",
+    "sv": "Visas som en snabbknapp som visar vägen till den närmaste",
+    "de": "Wird als Schnelltaste angezeigt, die zur nächstgelegenen führt",
+    "no": "Vises som en hurtigknapp som viser vei til den nærmeste"
+  },
+  "Smoking area": {
+    "da": "Rygeområde",
+    "sv": "Rökområde",
+    "de": "Raucherbereich",
+    "no": "Røykeområde"
+  },
+  "Sport": {
+    "da": "Sport",
+    "sv": "Sport",
+    "de": "Sport",
+    "no": "Sport"
+  },
+  "Stairs": {
+    "da": "Trappe",
+    "sv": "Trappa",
+    "de": "Treppe",
+    "no": "Trapp"
+  },
+  "Supermarket": {
+    "da": "Supermarked",
+    "sv": "Mataffär",
+    "de": "Supermarkt",
+    "no": "Matbutikk"
+  },
+  "The display that stands here. It can also be set per display group under Manage Displays.": {
+    "da": "Skærmen, der står her. Det kan også angives pr. skærmgruppe under Administrér skærme.",
+    "sv": "Skärmen som står här. Den kan också anges per skärmgrupp under Hantera skärmar.",
+    "de": "Der Bildschirm, der hier steht. Er kann auch pro Bildschirmgruppe unter Bildschirme verwalten festgelegt werden.",
+    "no": "Skjermen som står her. Den kan også angis per skjermgruppe under Administrer skjermer."
+  },
+  "Toilet": {
+    "da": "Toilet",
+    "sv": "Toalett",
+    "de": "Toilette",
+    "no": "Toalett"
+  },
+  "Train": {
+    "da": "Tog",
+    "sv": "Tåg",
+    "de": "Zug",
+    "no": "Tog"
+  },
+  "Walkway point": {
+    "da": "Gangvejspunkt",
+    "sv": "Gångvägspunkt",
+    "de": "Gehwegpunkt",
+    "no": "Gangveipunkt"
+  },
+  "now at %(name)s": {
+    "da": "nu ved %(name)s",
+    "sv": "nu vid %(name)s",
+    "de": "jetzt bei %(name)s",
+    "no": "nå ved %(name)s"
+  },
+  "%(minutes)s min": {
+    "da": "%(minutes)s min.",
+    "sv": "%(minutes)s min",
+    "de": "%(minutes)s Min.",
+    "no": "%(minutes)s min"
+  },
+  "< 1 min": {
+    "da": "< 1 min.",
+    "sv": "< 1 min",
+    "de": "< 1 Min.",
+    "no": "< 1 min"
+  },
+  "About %(minutes)s min walk": {
+    "da": "Ca. %(minutes)s min. at gå",
+    "sv": "Ca %(minutes)s min promenad",
+    "de": "Etwa %(minutes)s Min. Fußweg",
+    "no": "Ca. %(minutes)s min å gå"
+  },
+  "Click a screen.": {
+    "da": "Klik på en skærm.",
+    "sv": "Klicka på en skärm.",
+    "de": "Klicken Sie auf einen Bildschirm.",
+    "no": "Klikk på en skjerm."
+  },
+  "From %(screen)s to %(place)s": {
+    "da": "Fra %(screen)s til %(place)s",
+    "sv": "Från %(screen)s till %(place)s",
+    "de": "Von %(screen)s nach %(place)s",
+    "no": "Fra %(screen)s til %(place)s"
+  },
+  "From %(screen)s. Now click a place.": {
+    "da": "Fra %(screen)s. Klik nu på et sted.",
+    "sv": "Från %(screen)s. Klicka nu på en plats.",
+    "de": "Von %(screen)s. Klicken Sie jetzt auf einen Ort.",
+    "no": "Fra %(screen)s. Klikk nå på et sted."
+  },
+  "Issues": {
+    "da": "Problemer",
+    "sv": "Problem",
+    "de": "Probleme",
+    "no": "Problemer"
+  },
+  "No problems found.": {
+    "da": "Ingen problemer fundet.",
+    "sv": "Inga problem hittades.",
+    "de": "Keine Probleme gefunden.",
+    "no": "Ingen problemer funnet."
+  },
+  "Route": {
+    "da": "Rute",
+    "sv": "Rutt",
+    "de": "Route",
+    "no": "Rute"
+  },
+  "Set the map scale to see walking times.": {
+    "da": "Angiv kortets målestok for at se gangtider.",
+    "sv": "Ange kartans skala för att se gångtider.",
+    "de": "Legen Sie den Kartenmaßstab fest, um Gehzeiten zu sehen.",
+    "no": "Angi kartets målestokk for å se gangtider."
+  },
+  "Then take %(connector)s to %(floor)s": {
+    "da": "Tag derefter %(connector)s til %(floor)s",
+    "sv": "Ta sedan %(connector)s till %(floor)s",
+    "de": "Dann %(connector)s nach %(floor)s nehmen",
+    "no": "Ta deretter %(connector)s til %(floor)s"
+  },
+  "There is no route between them.": {
+    "da": "Der er ingen rute mellem dem.",
+    "sv": "Det finns ingen rutt mellan dem.",
+    "de": "Es gibt keine Route zwischen ihnen.",
+    "no": "Det finnes ingen rute mellom dem."
+  },
+  "default": {
+    "da": "standard",
+    "sv": "standard",
+    "de": "Standard",
+    "no": "standard"
+  },
+  "%(degrees)s° compared with %(reference)s.": {
+    "da": "%(degrees)s° i forhold til %(reference)s.",
+    "sv": "%(degrees)s° jämfört med %(reference)s.",
+    "de": "%(degrees)s° gegenüber %(reference)s.",
+    "no": "%(degrees)s° sammenlignet med %(reference)s."
+  },
+  "A connector only links the maps where it has a stop. All its stops are linked to each other.": {
+    "da": "En forbindelse forbinder kun de kort, hvor den har et stop. Alle dens stop er forbundet med hinanden.",
+    "sv": "En förbindelse länkar bara kartorna där den har ett stopp. Alla dess stopp är länkade till varandra.",
+    "de": "Eine Verbindung verbindet nur die Karten, auf denen sie einen Halt hat. Alle ihre Halte sind miteinander verbunden.",
+    "no": "En forbindelse kobler bare kartene der den har et stopp. Alle stoppene er koblet til hverandre."
+  },
+  "Add connector": {
+    "da": "Tilføj forbindelse",
+    "sv": "Lägg till förbindelse",
+    "de": "Verbindung hinzufügen",
+    "no": "Legg til forbindelse"
+  },
+  "Align %(name)s": {
+    "da": "Justér %(name)s",
+    "sv": "Justera %(name)s",
+    "de": "%(name)s ausrichten",
+    "no": "Juster %(name)s"
+  },
+  "Align with another map": {
+    "da": "Justér efter et andet kort",
+    "sv": "Justera mot en annan karta",
+    "de": "An einer anderen Karte ausrichten",
+    "no": "Juster etter et annet kart"
+  },
+  "Base cost (m)": {
+    "da": "Grundomkostning (m)",
+    "sv": "Grundkostnad (m)",
+    "de": "Grundkosten (m)",
+    "no": "Grunnkostnad (m)"
+  },
+  "Both ways": {
+    "da": "Begge veje",
+    "sv": "Åt båda hållen",
+    "de": "In beide Richtungen",
+    "no": "Begge veier"
+  },
+  "Calibrate scale": {
+    "da": "Kalibrér målestok",
+    "sv": "Kalibrera skala",
+    "de": "Maßstab kalibrieren",
+    "no": "Kalibrer målestokk"
+  },
+  "Click both ends of something whose length you know, e.g. a wall or a corridor.": {
+    "da": "Klik i begge ender af noget, hvis længde du kender, f.eks. en væg eller en gang.",
+    "sv": "Klicka i båda ändarna av något vars längd du känner till, t.ex. en vägg eller en korridor.",
+    "de": "Klicken Sie auf beide Enden von etwas, dessen Länge Sie kennen, z. B. eine Wand oder einen Flur.",
+    "no": "Klikk i begge ender av noe du vet lengden på, f.eks. en vegg eller en korridor."
+  },
+  "Click on the map to place its stop on this floor. Placing it again moves the stop.": {
+    "da": "Klik på kortet for at placere dens stop på denne etage. Placeres den igen, flyttes stoppet.",
+    "sv": "Klicka på kartan för att placera dess stopp på den här våningen. Placeras den igen flyttas stoppet.",
+    "de": "Klicken Sie auf die Karte, um ihren Halt auf dieser Etage zu setzen. Erneutes Setzen verschiebt den Halt.",
+    "no": "Klikk på kartet for å plassere stoppet på denne etasjen. Plasseres den igjen, flyttes stoppet."
+  },
+  "Click to place the chosen connector's stop on this floor.": {
+    "da": "Klik for at placere den valgte forbindelses stop på denne etage.",
+    "sv": "Klicka för att placera den valda förbindelsens stopp på den här våningen.",
+    "de": "Klicken Sie, um den Halt der gewählten Verbindung auf dieser Etage zu setzen.",
+    "no": "Klikk for å plassere den valgte forbindelsens stopp på denne etasjen."
+  },
+  "Compare with": {
+    "da": "Sammenlign med",
+    "sv": "Jämför med",
+    "de": "Vergleichen mit",
+    "no": "Sammenlign med"
+  },
+  "Connector": {
+    "da": "Forbindelse",
+    "sv": "Förbindelse",
+    "de": "Verbindung",
+    "no": "Forbindelse"
+  },
+  "Cost per level (m)": {
+    "da": "Omkostning pr. etage (m)",
+    "sv": "Kostnad per våning (m)",
+    "de": "Kosten pro Etage (m)",
+    "no": "Kostnad per etasje (m)"
+  },
+  "Costs are in equivalent walking metres. The router prefers a slightly longer walk over an elevator, and an elevator over many flights of stairs.": {
+    "da": "Omkostninger er i tilsvarende gåmeter. Ruteplanen foretrækker en lidt længere gåtur frem for en elevator og en elevator frem for mange trapper.",
+    "sv": "Kostnader anges i motsvarande gångmeter. Ruttplaneraren föredrar en något längre promenad framför en hiss och en hiss framför många trappor.",
+    "de": "Kosten werden in entsprechenden Gehmetern angegeben. Die Routenplanung bevorzugt einen etwas längeren Weg gegenüber einem Aufzug und einen Aufzug gegenüber vielen Treppen.",
+    "no": "Kostnader er i tilsvarende gangmeter. Ruteplanleggeren foretrekker en litt lengre gange fremfor en heis, og en heis fremfor mange trapper."
+  },
+  "Direction": {
+    "da": "Retning",
+    "sv": "Riktning",
+    "de": "Richtung",
+    "no": "Retning"
+  },
+  "Down only": {
+    "da": "Kun ned",
+    "sv": "Bara nedåt",
+    "de": "Nur abwärts",
+    "no": "Bare ned"
+  },
+  "Draw again": {
+    "da": "Tegn igen",
+    "sv": "Rita igen",
+    "de": "Neu zeichnen",
+    "no": "Tegn på nytt"
+  },
+  "Exit / entrance": {
+    "da": "Udgang / indgang",
+    "sv": "Utgång / ingång",
+    "de": "Ausgang / Eingang",
+    "no": "Utgang / inngang"
+  },
+  "Floor connector": {
+    "da": "Etageforbindelse",
+    "sv": "Våningsförbindelse",
+    "de": "Etagenverbindung",
+    "no": "Etasjeforbindelse"
+  },
+  "New connector": {
+    "da": "Ny forbindelse",
+    "sv": "Ny förbindelse",
+    "de": "Neue Verbindung",
+    "no": "Ny forbindelse"
+  },
+  "No floor connectors yet.": {
+    "da": "Ingen etageforbindelser endnu.",
+    "sv": "Inga våningsförbindelser än.",
+    "de": "Noch keine Etagenverbindungen.",
+    "no": "Ingen etasjeforbindelser ennå."
+  },
+  "No scale yet. Use the calibrate tool (K) to set it, so walking times can be shown.": {
+    "da": "Ingen målestok endnu. Brug kalibreringsværktøjet (K) til at angive den, så gangtider kan vises.",
+    "sv": "Ingen skala än. Använd kalibreringsverktyget (K) för att ange den, så att gångtider kan visas.",
+    "de": "Noch kein Maßstab. Legen Sie ihn mit dem Kalibrierwerkzeug (K) fest, damit Gehzeiten angezeigt werden können.",
+    "no": "Ingen målestokk ennå. Bruk kalibreringsverktøyet (K) for å angi den, slik at gangtider kan vises."
+  },
+  "Place a floor connector": {
+    "da": "Placér en etageforbindelse",
+    "sv": "Placera en våningsförbindelse",
+    "de": "Etagenverbindung setzen",
+    "no": "Plasser en etasjeforbindelse"
+  },
+  "Ramp": {
+    "da": "Rampe",
+    "sv": "Ramp",
+    "de": "Rampe",
+    "no": "Rampe"
+  },
+  "Real length of the line (metres)": {
+    "da": "Linjens virkelige længde (meter)",
+    "sv": "Linjens verkliga längd (meter)",
+    "de": "Tatsächliche Länge der Linie (Meter)",
+    "no": "Linjens faktiske lengde (meter)"
+  },
+  "Remove scale": {
+    "da": "Fjern målestok",
+    "sv": "Ta bort skala",
+    "de": "Maßstab entfernen",
+    "no": "Fjern målestokk"
+  },
+  "Remove this stop": {
+    "da": "Fjern dette stop",
+    "sv": "Ta bort det här stoppet",
+    "de": "Diesen Halt entfernen",
+    "no": "Fjern dette stoppet"
+  },
+  "Reset to defaults": {
+    "da": "Nulstil til standard",
+    "sv": "Återställ standardvärden",
+    "de": "Auf Standardwerte zurücksetzen",
+    "no": "Tilbakestill til standard"
+  },
+  "Rotation (degrees)": {
+    "da": "Rotation (grader)",
+    "sv": "Rotation (grader)",
+    "de": "Drehung (Grad)",
+    "no": "Rotasjon (grader)"
+  },
+  "Same position": {
+    "da": "Samme position",
+    "sv": "Samma position",
+    "de": "Gleiche Position",
+    "no": "Samme posisjon"
+  },
+  "Set scale": {
+    "da": "Angiv målestok",
+    "sv": "Ange skala",
+    "de": "Maßstab festlegen",
+    "no": "Angi målestokk"
+  },
+  "Set the map scale": {
+    "da": "Angiv kortets målestok",
+    "sv": "Ange kartans skala",
+    "de": "Kartenmaßstab festlegen",
+    "no": "Angi kartets målestokk"
+  },
+  "Show": {
+    "da": "Vis",
+    "sv": "Visa",
+    "de": "Anzeigen",
+    "no": "Vis"
+  },
+  "Stairs, elevators, escalators, ramps and exits that take visitors to another map. Create a connector once and give it a stop on every map it serves.": {
+    "da": "Trapper, elevatorer, rulletrapper, ramper og udgange, der fører besøgende til et andet kort. Opret en forbindelse én gang, og giv den et stop på hvert kort, den betjener.",
+    "sv": "Trappor, hissar, rulltrappor, ramper och utgångar som tar besökare till en annan karta. Skapa en förbindelse en gång och ge den ett stopp på varje karta den betjänar.",
+    "de": "Treppen, Aufzüge, Rolltreppen, Rampen und Ausgänge, die Besucher zu einer anderen Karte bringen. Legen Sie eine Verbindung einmal an und geben Sie ihr einen Halt auf jeder Karte, die sie bedient.",
+    "no": "Trapper, heiser, rulletrapper, ramper og utganger som tar besøkende til et annet kart. Opprett en forbindelse én gang, og gi den et stopp på hvert kart den betjener."
+  },
+  "Step-free (wheelchairs, prams)": {
+    "da": "Trinfri (kørestole, barnevogne)",
+    "sv": "Stegfri (rullstolar, barnvagnar)",
+    "de": "Stufenlos (Rollstühle, Kinderwagen)",
+    "no": "Trinnfri (rullestoler, barnevogner)"
+  },
+  "Stops": {
+    "da": "Stop",
+    "sv": "Stopp",
+    "de": "Halte",
+    "no": "Stopp"
+  },
+  "This map is %(metres)s m wide.": {
+    "da": "Dette kort er %(metres)s m bredt.",
+    "sv": "Den här kartan är %(metres)s m bred.",
+    "de": "Diese Karte ist %(metres)s m breit.",
+    "no": "Dette kartet er %(metres)s m bredt."
+  },
+  "Turn this map until it lines up with the map underneath. Shift snaps to 90°. Most floor plans only need 0, 90, 180 or 270 degrees.": {
+    "da": "Drej dette kort, til det flugter med kortet nedenunder. Shift fastlåser til 90°. De fleste plantegninger skal kun bruge 0, 90, 180 eller 270 grader.",
+    "sv": "Vrid kartan tills den ligger i linje med kartan under. Skift låser till 90°. De flesta planritningar behöver bara 0, 90, 180 eller 270 grader.",
+    "de": "Drehen Sie diese Karte, bis sie mit der darunterliegenden übereinstimmt. Umschalt rastet in 90°-Schritten ein. Die meisten Grundrisse brauchen nur 0, 90, 180 oder 270 Grad.",
+    "no": "Drei kartet til det flukter med kartet under. Shift låser til 90°. De fleste plantegninger trenger bare 0, 90, 180 eller 270 grader."
+  },
+  "Up means from a lower level to a higher one. An up and a down escalator are two connectors.": {
+    "da": "Op betyder fra et lavere niveau til et højere. En rulletrappe op og en ned er to forbindelser.",
+    "sv": "Upp betyder från ett lägre plan till ett högre. En rulltrappa upp och en ned är två förbindelser.",
+    "de": "Aufwärts heißt von einer tieferen zu einer höheren Ebene. Eine Rolltreppe aufwärts und eine abwärts sind zwei Verbindungen.",
+    "no": "Opp betyr fra et lavere nivå til et høyere. En rulletrapp opp og en ned er to forbindelser."
+  },
+  "Up only": {
+    "da": "Kun op",
+    "sv": "Bara uppåt",
+    "de": "Nur aufwärts",
+    "no": "Bare opp"
+  },
+  "Add exception": {
+    "da": "Tilføj undtagelse",
+    "sv": "Lägg till undantag",
+    "de": "Ausnahme hinzufügen",
+    "no": "Legg til unntak"
+  },
+  "Add exception…": {
+    "da": "Tilføj undtagelse…",
+    "sv": "Lägg till undantag…",
+    "de": "Ausnahme hinzufügen…",
+    "no": "Legg til unntak…"
+  },
+  "Add interval": {
+    "da": "Tilføj tidsrum",
+    "sv": "Lägg till tidsintervall",
+    "de": "Zeitraum hinzufügen",
+    "no": "Legg til tidsrom"
+  },
+  "All floors": {
+    "da": "Alle etager",
+    "sv": "Alla våningar",
+    "de": "Alle Etagen",
+    "no": "Alle etasjer"
+  },
+  "Always open": {
+    "da": "Altid åbent",
+    "sv": "Alltid öppet",
+    "de": "Immer geöffnet",
+    "no": "Alltid åpent"
+  },
+  "An interval can't start and end at the same time.": {
+    "da": "Et tidsrum kan ikke starte og slutte på samme tid.",
+    "sv": "Ett tidsintervall kan inte börja och sluta samtidigt.",
+    "de": "Ein Zeitraum kann nicht zur selben Zeit beginnen und enden.",
+    "no": "Et tidsrom kan ikke starte og slutte samtidig."
+  },
+  "Applies to": {
+    "da": "Gælder for",
+    "sv": "Gäller för",
+    "de": "Gilt für",
+    "no": "Gjelder for"
+  },
+  "Building + %(count)s places": {
+    "da": "Bygning + %(count)s steder",
+    "sv": "Byggnad + %(count)s platser",
+    "de": "Gebäude + %(count)s Orte",
+    "no": "Bygning + %(count)s steder"
+  },
+  "Building hours": {
+    "da": "Bygningens åbningstider",
+    "sv": "Byggnadens öppettider",
+    "de": "Öffnungszeiten des Gebäudes",
+    "no": "Bygningens åpningstider"
+  },
+  "Building hours (included above)": {
+    "da": "Bygningens åbningstider (med ovenfor)",
+    "sv": "Byggnadens öppettider (ingår ovan)",
+    "de": "Öffnungszeiten des Gebäudes (oben enthalten)",
+    "no": "Bygningens åpningstider (inkludert ovenfor)"
+  },
+  "Closed": {
+    "da": "Lukket",
+    "sv": "Stängt",
+    "de": "Geschlossen",
+    "no": "Stengt"
+  },
+  "Copy Monday to all weekdays": {
+    "da": "Kopiér mandag til alle hverdage",
+    "sv": "Kopiera måndag till alla vardagar",
+    "de": "Montag auf alle Wochentage kopieren",
+    "no": "Kopier mandag til alle hverdager"
+  },
+  "Dates": {
+    "da": "Datoer",
+    "sv": "Datum",
+    "de": "Daten",
+    "no": "Datoer"
+  },
+  "Delete this exception?": {
+    "da": "Slet denne undtagelse?",
+    "sv": "Ta bort det här undantaget?",
+    "de": "Diese Ausnahme löschen?",
+    "no": "Slette dette unntaket?"
+  },
+  "Duplicate for next year": {
+    "da": "Duplikér til næste år",
+    "sv": "Duplicera till nästa år",
+    "de": "Für nächstes Jahr duplizieren",
+    "no": "Dupliser til neste år"
+  },
+  "E.g. Christmas Day": {
+    "da": "F.eks. Juledag",
+    "sv": "T.ex. Juldagen",
+    "de": "Z. B. 1. Weihnachtstag",
+    "no": "F.eks. Første juledag"
+  },
+  "E.g. The kitchen closes 30 minutes earlier": {
+    "da": "F.eks. Køkkenet lukker 30 minutter før",
+    "sv": "T.ex. Köket stänger 30 minuter tidigare",
+    "de": "Z. B. Die Küche schließt 30 Minuten früher",
+    "no": "F.eks. Kjøkkenet stenger 30 minutter tidligere"
+  },
+  "Edit exception": {
+    "da": "Redigér undtagelse",
+    "sv": "Redigera undantag",
+    "de": "Ausnahme bearbeiten",
+    "no": "Rediger unntak"
+  },
+  "Edit opening hours": {
+    "da": "Redigér åbningstider",
+    "sv": "Redigera öppettider",
+    "de": "Öffnungszeiten bearbeiten",
+    "no": "Rediger åpningstider"
+  },
+  "Everything that follows the building hours (%(count)s places)": {
+    "da": "Alt, der følger bygningens åbningstider (%(count)s steder)",
+    "sv": "Allt som följer byggnadens öppettider (%(count)s platser)",
+    "de": "Alles, was den Öffnungszeiten des Gebäudes folgt (%(count)s Orte)",
+    "no": "Alt som følger bygningens åpningstider (%(count)s steder)"
+  },
+  "Exceptions": {
+    "da": "Undtagelser",
+    "sv": "Undantag",
+    "de": "Ausnahmen",
+    "no": "Unntak"
+  },
+  "Fill in both times.": {
+    "da": "Udfyld begge tidspunkter.",
+    "sv": "Fyll i båda tiderna.",
+    "de": "Füllen Sie beide Zeiten aus.",
+    "no": "Fyll ut begge tidspunktene."
+  },
+  "Hours": {
+    "da": "Tider",
+    "sv": "Tider",
+    "de": "Zeiten",
+    "no": "Tider"
+  },
+  "Label": {
+    "da": "Betegnelse",
+    "sv": "Etikett",
+    "de": "Bezeichnung",
+    "no": "Betegnelse"
+  },
+  "Label (%(language)s)": {
+    "da": "Betegnelse (%(language)s)",
+    "sv": "Etikett (%(language)s)",
+    "de": "Bezeichnung (%(language)s)",
+    "no": "Betegnelse (%(language)s)"
+  },
+  "New exception": {
+    "da": "Ny undtagelse",
+    "sv": "Nytt undantag",
+    "de": "Neue Ausnahme",
+    "no": "Nytt unntak"
+  },
+  "No exceptions.": {
+    "da": "Ingen undtagelser.",
+    "sv": "Inga undantag.",
+    "de": "Keine Ausnahmen.",
+    "no": "Ingen unntak."
+  },
+  "No hours": {
+    "da": "Ingen åbningstider",
+    "sv": "Inga öppettider",
+    "de": "Keine Öffnungszeiten",
+    "no": "Ingen åpningstider"
+  },
+  "No places match.": {
+    "da": "Ingen steder passer.",
+    "sv": "Inga platser matchar.",
+    "de": "Keine passenden Orte.",
+    "no": "Ingen steder passer."
+  },
+  "Note": {
+    "da": "Bemærkning",
+    "sv": "Anmärkning",
+    "de": "Hinweis",
+    "no": "Merknad"
+  },
+  "Opening hour exceptions": {
+    "da": "Undtagelser fra åbningstider",
+    "sv": "Undantag från öppettider",
+    "de": "Ausnahmen von den Öffnungszeiten",
+    "no": "Unntak fra åpningstider"
+  },
+  "Opening hours": {
+    "da": "Åbningstider",
+    "sv": "Öppettider",
+    "de": "Öffnungszeiten",
+    "no": "Åpningstider"
+  },
+  "Opening hours are in this timezone, wherever the display's clock is set.": {
+    "da": "Åbningstiderne gælder i denne tidszone, uanset hvordan skærmens ur er indstillet.",
+    "sv": "Öppettiderna gäller i den här tidszonen, oavsett hur skärmens klocka är inställd.",
+    "de": "Die Öffnungszeiten gelten in dieser Zeitzone, unabhängig von der Uhr des Bildschirms.",
+    "no": "Åpningstidene gjelder i denne tidssonen, uansett hvordan skjermens klokke er stilt."
+  },
+  "Own hours": {
+    "da": "Egne åbningstider",
+    "sv": "Egna öppettider",
+    "de": "Eigene Öffnungszeiten",
+    "no": "Egne åpningstider"
+  },
+  "Past": {
+    "da": "Tidligere",
+    "sv": "Tidigare",
+    "de": "Vergangen",
+    "no": "Tidligere"
+  },
+  "Places that haven't been saved yet aren't listed. Save the system first.": {
+    "da": "Steder, der ikke er gemt endnu, vises ikke. Gem systemet først.",
+    "sv": "Platser som inte har sparats än visas inte. Spara systemet först.",
+    "de": "Noch nicht gespeicherte Orte werden nicht angezeigt. Speichern Sie zuerst das System.",
+    "no": "Steder som ikke er lagret ennå, vises ikke. Lagre systemet først."
+  },
+  "Remove this place": {
+    "da": "Fjern dette sted",
+    "sv": "Ta bort den här platsen",
+    "de": "Diesen Ort entfernen",
+    "no": "Fjern dette stedet"
+  },
+  "Same as building": {
+    "da": "Som bygningen",
+    "sv": "Som byggnaden",
+    "de": "Wie das Gebäude",
+    "no": "Som bygningen"
+  },
+  "Save exception": {
+    "da": "Gem undtagelse",
+    "sv": "Spara undantag",
+    "de": "Ausnahme speichern",
+    "no": "Lagre unntak"
+  },
+  "Select all shown": {
+    "da": "Vælg alle viste",
+    "sv": "Markera alla visade",
+    "de": "Alle angezeigten auswählen",
+    "no": "Velg alle viste"
+  },
+  "Set opening hours…": {
+    "da": "Angiv åbningstider…",
+    "sv": "Ange öppettider…",
+    "de": "Öffnungszeiten festlegen…",
+    "no": "Angi åpningstider…"
+  },
+  "Special hours": {
+    "da": "Særlige åbningstider",
+    "sv": "Särskilda öppettider",
+    "de": "Sonderöffnungszeiten",
+    "no": "Spesielle åpningstider"
+  },
+  "The default opening hours of every place that follows the building hours. Closing days and special hours are entered as exceptions.": {
+    "da": "Standardåbningstiderne for alle steder, der følger bygningens åbningstider. Lukkedage og særlige åbningstider indtastes som undtagelser.",
+    "sv": "Standardöppettiderna för alla platser som följer byggnadens öppettider. Stängda dagar och särskilda öppettider anges som undantag.",
+    "de": "Die Standardöffnungszeiten aller Orte, die den Öffnungszeiten des Gebäudes folgen. Schließtage und Sonderöffnungszeiten werden als Ausnahmen eingetragen.",
+    "no": "Standard åpningstider for alle steder som følger bygningens åpningstider. Stengte dager og spesielle åpningstider legges inn som unntak."
+  },
+  "The exception couldn't be deleted.": {
+    "da": "Undtagelsen kunne ikke slettes.",
+    "sv": "Undantaget kunde inte tas bort.",
+    "de": "Die Ausnahme konnte nicht gelöscht werden.",
+    "no": "Unntaket kunne ikke slettes."
+  },
+  "The exception couldn't be saved.": {
+    "da": "Undtagelsen kunne ikke gemmes.",
+    "sv": "Undantaget kunde inte sparas.",
+    "de": "Die Ausnahme konnte nicht gespeichert werden.",
+    "no": "Unntaket kunne ikke lagres."
+  },
+  "The intervals overlap.": {
+    "da": "Tidsrummene overlapper.",
+    "sv": "Tidsintervallen överlappar.",
+    "de": "Die Zeiträume überschneiden sich.",
+    "no": "Tidsrommene overlapper."
+  },
+  "Upcoming": {
+    "da": "Kommende",
+    "sv": "Kommande",
+    "de": "Bevorstehend",
+    "no": "Kommende"
+  },
+  "also in “%(label)s”": {
+    "da": "også i “%(label)s”",
+    "sv": "även i ”%(label)s”",
+    "de": "auch in „%(label)s“",
+    "no": "også i «%(label)s»"
+  },
+  "select all": {
+    "da": "vælg alle",
+    "sv": "markera alla",
+    "de": "alle auswählen",
+    "no": "velg alle"
+  },
+  "until the next morning": {
+    "da": "til næste morgen",
+    "sv": "till nästa morgon",
+    "de": "bis zum nächsten Morgen",
+    "no": "til neste morgen"
+  },
+  "via building hours": {
+    "da": "via bygningens åbningstider",
+    "sv": "via byggnadens öppettider",
+    "de": "über die Öffnungszeiten des Gebäudes",
+    "no": "via bygningens åpningstider"
+  },
+  "%(language)s: %(places)s / %(total)s places, %(categories)s / %(categoryTotal)s categories": {
+    "da": "%(language)s: %(places)s / %(total)s steder, %(categories)s / %(categoryTotal)s kategorier",
+    "sv": "%(language)s: %(places)s / %(total)s platser, %(categories)s / %(categoryTotal)s kategorier",
+    "de": "%(language)s: %(places)s / %(total)s Orte, %(categories)s / %(categoryTotal)s Kategorien",
+    "no": "%(language)s: %(places)s / %(total)s steder, %(categories)s / %(categoryTotal)s kategorier"
+  },
+  "%(language)s: %(translated)s / %(total)s places translated.": {
+    "da": "%(language)s: %(translated)s / %(total)s steder er oversat.",
+    "sv": "%(language)s: %(translated)s / %(total)s platser är översatta.",
+    "de": "%(language)s: %(translated)s / %(total)s Orte übersetzt.",
+    "no": "%(language)s: %(translated)s / %(total)s steder er oversatt."
+  },
+  "15 to 120 seconds. Busy places want less, places where people read more want more.": {
+    "da": "15 til 120 sekunder. Travle steder bør have mindre, steder hvor folk læser mere, bør have mere.",
+    "sv": "15 till 120 sekunder. Livliga platser behöver mindre, platser där folk läser mer behöver mer.",
+    "de": "15 bis 120 Sekunden. Belebte Orte brauchen weniger, Orte, an denen mehr gelesen wird, mehr.",
+    "no": "15 til 120 sekunder. Travle steder trenger mindre, steder der folk leser mer, trenger mer."
+  },
+  "A slightly dimmed map makes pins and routes stand out.": {
+    "da": "Et let nedtonet kort får nåle og ruter til at træde frem.",
+    "sv": "En något nedtonad karta gör att nålar och rutter syns bättre.",
+    "de": "Eine leicht abgedunkelte Karte lässt Markierungen und Routen hervortreten.",
+    "no": "Et litt nedtonet kart får nåler og ruter til å tre frem."
+  },
+  "Accent (selected place, highlights)": {
+    "da": "Accent (valgt sted, fremhævninger)",
+    "sv": "Accent (vald plats, markeringar)",
+    "de": "Akzent (ausgewählter Ort, Hervorhebungen)",
+    "no": "Aksent (valgt sted, uthevinger)"
+  },
+  "Add custom colours under Fonts & Colour Scheme to use your own colours.": {
+    "da": "Tilføj egne farver under Skrifttyper og farveskema for at bruge dine egne farver.",
+    "sv": "Lägg till egna färger under Typsnitt och färgschema för att använda dina egna färger.",
+    "de": "Fügen Sie unter Schriften & Farbschema eigene Farben hinzu, um sie zu verwenden.",
+    "no": "Legg til egne farger under Skrifttyper og fargeskjema for å bruke dine egne farger."
+  },
+  "Default font": {
+    "da": "Standardskrifttype",
+    "sv": "Standardtypsnitt",
+    "de": "Standardschrift",
+    "no": "Standard skrifttype"
+  },
+  "Default language": {
+    "da": "Standardsprog",
+    "sv": "Standardspråk",
+    "de": "Standardsprache",
+    "no": "Standardspråk"
+  },
+  "Dim the map image": {
+    "da": "Nedton kortbilledet",
+    "sv": "Tona ned kartbilden",
+    "de": "Kartenbild abdunkeln",
+    "no": "Ton ned kartbildet"
+  },
+  "Display settings": {
+    "da": "Visningsindstillinger",
+    "sv": "Visningsinställningar",
+    "de": "Anzeigeeinstellungen",
+    "no": "Visningsinnstillinger"
+  },
+  "Enabled languages": {
+    "da": "Aktiverede sprog",
+    "sv": "Aktiverade språk",
+    "de": "Aktivierte Sprachen",
+    "no": "Aktiverte språk"
+  },
+  "Find your way": {
+    "da": "Find vej",
+    "sv": "Hitta rätt",
+    "de": "Wegweiser",
+    "no": "Finn frem"
+  },
+  "Font": {
+    "da": "Skrifttype",
+    "sv": "Typsnitt",
+    "de": "Schrift",
+    "no": "Skrifttype"
+  },
+  "Languages": {
+    "da": "Sprog",
+    "sv": "Språk",
+    "de": "Sprachen",
+    "no": "Språk"
+  },
+  "Panel background": {
+    "da": "Panelets baggrund",
+    "sv": "Panelens bakgrund",
+    "de": "Hintergrund des Bereichs",
+    "no": "Panelets bakgrunn"
+  },
+  "Panel position on landscape screens": {
+    "da": "Panelets placering på skærme i landskabsformat",
+    "sv": "Panelens placering på liggande skärmar",
+    "de": "Position des Bereichs auf Querformat-Bildschirmen",
+    "no": "Panelets plassering på liggende skjermer"
+  },
+  "Panel text": {
+    "da": "Panelets tekst",
+    "sv": "Panelens text",
+    "de": "Text des Bereichs",
+    "no": "Panelets tekst"
+  },
+  "Place names, descriptions and categories are entered in this language.": {
+    "da": "Stednavne, beskrivelser og kategorier indtastes på dette sprog.",
+    "sv": "Platsnamn, beskrivningar och kategorier anges på det här språket.",
+    "de": "Ortsnamen, Beschreibungen und Kategorien werden in dieser Sprache eingegeben.",
+    "no": "Stedsnavn, beskrivelser og kategorier skrives på dette språket."
+  },
+  "Primary (You are here, route, buttons)": {
+    "da": "Primær (Du er her, rute, knapper)",
+    "sv": "Primär (Du är här, rutt, knappar)",
+    "de": "Primär (Sie sind hier, Route, Schaltflächen)",
+    "no": "Primær (Du er her, rute, knapper)"
+  },
+  "Reset after (seconds without touch)": {
+    "da": "Nulstil efter (sekunder uden berøring)",
+    "sv": "Återställ efter (sekunder utan beröring)",
+    "de": "Zurücksetzen nach (Sekunden ohne Berührung)",
+    "no": "Tilbakestill etter (sekunder uten berøring)"
+  },
+  "The panel text is hard to read on its background (contrast %(ratio)s:1, at least 4.5:1 is recommended).": {
+    "da": "Panelets tekst er svær at læse på baggrunden (kontrast %(ratio)s:1, mindst 4,5:1 anbefales).",
+    "sv": "Panelens text är svår att läsa mot bakgrunden (kontrast %(ratio)s:1, minst 4,5:1 rekommenderas).",
+    "de": "Der Text ist auf dem Hintergrund schwer lesbar (Kontrast %(ratio)s:1, mindestens 4,5:1 empfohlen).",
+    "no": "Panelets tekst er vanskelig å lese mot bakgrunnen (kontrast %(ratio)s:1, minst 4,5:1 anbefales)."
+  },
+  "Translated": {
+    "da": "Oversat",
+    "sv": "Översatt",
+    "de": "Übersetzt",
+    "no": "Oversatt"
+  },
+  "Translations": {
+    "da": "Oversættelser",
+    "sv": "Översättningar",
+    "de": "Übersetzungen",
+    "no": "Oversettelser"
+  },
+  "Visitors can switch the display between the enabled languages. Place names and descriptions can be translated; anything not translated is shown in the default language.": {
+    "da": "Besøgende kan skifte skærmen mellem de aktiverede sprog. Stednavne og beskrivelser kan oversættes; alt, der ikke er oversat, vises på standardsproget.",
+    "sv": "Besökare kan växla skärmen mellan de aktiverade språken. Platsnamn och beskrivningar kan översättas; allt som inte är översatt visas på standardspråket.",
+    "de": "Besucher können die Anzeige zwischen den aktivierten Sprachen umschalten. Ortsnamen und Beschreibungen lassen sich übersetzen; nicht Übersetztes erscheint in der Standardsprache.",
+    "no": "Besøkende kan bytte skjermen mellom de aktiverte språkene. Stedsnavn og beskrivelser kan oversettes; alt som ikke er oversatt, vises på standardspråket."
+  },
+  "%(count)s locations": {
+    "da": "%(count)s steder",
+    "sv": "%(count)s platser",
+    "de": "%(count)s Standorte",
+    "no": "%(count)s steder"
+  },
+  "Accessibility mode": {
+    "da": "Tilgængelighedstilstand",
+    "sv": "Tillgänglighetsläge",
+    "de": "Barrierefreier Modus",
+    "no": "Tilgjengelighetsmodus"
+  },
+  "A–Z directory": {
+    "da": "A–Å-oversigt",
+    "sv": "A–Ö-register",
+    "de": "A–Z-Verzeichnis",
+    "no": "A–Å-oversikt"
+  },
+  "Back": {
+    "da": "Tilbage",
+    "sv": "Tillbaka",
+    "de": "Zurück",
+    "no": "Tilbake"
+  },
+  "Closed today": {
+    "da": "Lukket i dag",
+    "sv": "Stängt i dag",
+    "de": "Heute geschlossen",
+    "no": "Stengt i dag"
+  },
+  "Closed today · %(label)s": {
+    "da": "Lukket i dag · %(label)s",
+    "sv": "Stängt i dag · %(label)s",
+    "de": "Heute geschlossen · %(label)s",
+    "no": "Stengt i dag · %(label)s"
+  },
+  "Closed · opens %(day)s %(time)s": {
+    "da": "Lukket · åbner %(day)s kl. %(time)s",
+    "sv": "Stängt · öppnar %(day)s kl. %(time)s",
+    "de": "Geschlossen · öffnet %(day)s um %(time)s",
+    "no": "Stengt · åpner %(day)s kl. %(time)s"
+  },
+  "Closed · opens %(time)s": {
+    "da": "Lukket · åbner kl. %(time)s",
+    "sv": "Stängt · öppnar kl. %(time)s",
+    "de": "Geschlossen · öffnet um %(time)s",
+    "no": "Stengt · åpner kl. %(time)s"
+  },
+  "Closed · opens tomorrow %(time)s": {
+    "da": "Lukket · åbner i morgen kl. %(time)s",
+    "sv": "Stängt · öppnar i morgon kl. %(time)s",
+    "de": "Geschlossen · öffnet morgen um %(time)s",
+    "no": "Stengt · åpner i morgen kl. %(time)s"
+  },
+  "Closes soon · %(time)s": {
+    "da": "Lukker snart · %(time)s",
+    "sv": "Stänger snart · %(time)s",
+    "de": "Schließt bald · %(time)s",
+    "no": "Stenger snart · %(time)s"
+  },
+  "Go in through %(connector)s": {
+    "da": "Gå ind ad %(connector)s",
+    "sv": "Gå in genom %(connector)s",
+    "de": "Gehen Sie durch %(connector)s hinein",
+    "no": "Gå inn gjennom %(connector)s"
+  },
+  "Go out through %(connector)s": {
+    "da": "Gå ud ad %(connector)s",
+    "sv": "Gå ut genom %(connector)s",
+    "de": "Gehen Sie durch %(connector)s hinaus",
+    "no": "Gå ut gjennom %(connector)s"
+  },
+  "Home": {
+    "da": "Start",
+    "sv": "Start",
+    "de": "Start",
+    "no": "Start"
+  },
+  "Landscape (1920 × 1080)": {
+    "da": "Landskab (1920 × 1080)",
+    "sv": "Liggande (1920 × 1080)",
+    "de": "Querformat (1920 × 1080)",
+    "no": "Liggende (1920 × 1080)"
+  },
+  "Nearest %(category)s": {
+    "da": "Nærmeste: %(category)s",
+    "sv": "Närmaste: %(category)s",
+    "de": "Nächstgelegen: %(category)s",
+    "no": "Nærmeste: %(category)s"
+  },
+  "Next": {
+    "da": "Næste",
+    "sv": "Nästa",
+    "de": "Weiter",
+    "no": "Neste"
+  },
+  "No places found for “%(query)s”": {
+    "da": "Ingen steder fundet for “%(query)s”",
+    "sv": "Inga platser hittades för ”%(query)s”",
+    "de": "Keine Orte gefunden für „%(query)s“",
+    "no": "Ingen steder funnet for «%(query)s»"
+  },
+  "No screen (no You are here)": {
+    "da": "Ingen skærm (intet Du er her)",
+    "sv": "Ingen skärm (inget Du är här)",
+    "de": "Kein Bildschirm (kein Sie sind hier)",
+    "no": "Ingen skjerm (ikke Du er her)"
+  },
+  "Open · closes %(time)s": {
+    "da": "Åbent · lukker kl. %(time)s",
+    "sv": "Öppet · stänger kl. %(time)s",
+    "de": "Geöffnet · schließt um %(time)s",
+    "no": "Åpent · stenger kl. %(time)s"
+  },
+  "Other locations": {
+    "da": "Andre steder",
+    "sv": "Andra platser",
+    "de": "Andere Standorte",
+    "no": "Andre steder"
+  },
+  "Portrait (1080 × 1920)": {
+    "da": "Portræt (1080 × 1920)",
+    "sv": "Stående (1080 × 1920)",
+    "de": "Hochformat (1080 × 1920)",
+    "no": "Stående (1080 × 1920)"
+  },
+  "Previous": {
+    "da": "Forrige",
+    "sv": "Föregående",
+    "de": "Zurück",
+    "no": "Forrige"
+  },
+  "Resolution": {
+    "da": "Opløsning",
+    "sv": "Upplösning",
+    "de": "Auflösung",
+    "no": "Oppløsning"
+  },
+  "Search places…": {
+    "da": "Søg efter steder…",
+    "sv": "Sök platser…",
+    "de": "Orte suchen…",
+    "no": "Søk etter steder…"
+  },
+  "Show route": {
+    "da": "Vis vej",
+    "sv": "Visa vägen",
+    "de": "Route anzeigen",
+    "no": "Vis vei"
+  },
+  "Small landscape (1280 × 800)": {
+    "da": "Lille landskab (1280 × 800)",
+    "sv": "Liten liggande (1280 × 800)",
+    "de": "Kleines Querformat (1280 × 800)",
+    "no": "Liten liggende (1280 × 800)"
+  },
+  "Space": {
+    "da": "Mellemrum",
+    "sv": "Mellanslag",
+    "de": "Leertaste",
+    "no": "Mellomrom"
+  },
+  "Take %(connector)s to %(floor)s": {
+    "da": "Tag %(connector)s til %(floor)s",
+    "sv": "Ta %(connector)s till %(floor)s",
+    "de": "Nehmen Sie %(connector)s nach %(floor)s",
+    "no": "Ta %(connector)s til %(floor)s"
+  },
+  "Take the escalator down to %(floor)s": {
+    "da": "Tag rulletrappen ned til %(floor)s",
+    "sv": "Ta rulltrappan ned till %(floor)s",
+    "de": "Nehmen Sie die Rolltreppe hinunter nach %(floor)s",
+    "no": "Ta rulletrappen ned til %(floor)s"
+  },
+  "Take the escalator up to %(floor)s": {
+    "da": "Tag rulletrappen op til %(floor)s",
+    "sv": "Ta rulltrappan upp till %(floor)s",
+    "de": "Nehmen Sie die Rolltreppe hinauf nach %(floor)s",
+    "no": "Ta rulletrappen opp til %(floor)s"
+  },
+  "Take the stairs down to %(floor)s": {
+    "da": "Tag trappen ned til %(floor)s",
+    "sv": "Ta trappan ned till %(floor)s",
+    "de": "Nehmen Sie die Treppe hinunter nach %(floor)s",
+    "no": "Ta trappen ned til %(floor)s"
+  },
+  "Take the stairs up to %(floor)s": {
+    "da": "Tag trappen op til %(floor)s",
+    "sv": "Ta trappan upp till %(floor)s",
+    "de": "Nehmen Sie die Treppe hinauf nach %(floor)s",
+    "no": "Ta trappen opp til %(floor)s"
+  },
+  "There is no route to this place from here.": {
+    "da": "Der er ingen vej til dette sted herfra.",
+    "sv": "Det finns ingen väg till den här platsen härifrån.",
+    "de": "Von hier gibt es keinen Weg zu diesem Ort.",
+    "no": "Det finnes ingen vei til dette stedet herfra."
+  },
+  "This uses your unsaved changes. Click and drag as if it were the touch screen.": {
+    "da": "Her bruges dine ikke-gemte ændringer. Klik og træk, som var det touchskærmen.",
+    "sv": "Här används dina osparade ändringar. Klicka och dra som om det vore pekskärmen.",
+    "de": "Hier werden Ihre ungespeicherten Änderungen verwendet. Klicken und ziehen Sie wie auf dem Touchscreen.",
+    "no": "Her brukes de ulagrede endringene dine. Klikk og dra som om det var berøringsskjermen."
+  },
+  "Touch to find your way": {
+    "da": "Rør skærmen for at finde vej",
+    "sv": "Tryck på skärmen för att hitta rätt",
+    "de": "Berühren, um den Weg zu finden",
+    "no": "Trykk for å finne frem"
+  },
+  "View as screen": {
+    "da": "Vis som skærm",
+    "sv": "Visa som skärm",
+    "de": "Als Bildschirm anzeigen",
+    "no": "Vis som skjerm"
+  },
+  "Walk to %(connector)s": {
+    "da": "Gå til %(connector)s",
+    "sv": "Gå till %(connector)s",
+    "de": "Gehen Sie zu %(connector)s",
+    "no": "Gå til %(connector)s"
+  },
+  "Walk to %(place)s": {
+    "da": "Gå til %(place)s",
+    "sv": "Gå till %(place)s",
+    "de": "Gehen Sie zu %(place)s",
+    "no": "Gå til %(place)s"
+  },
+  "You are here": {
+    "da": "Du er her",
+    "sv": "Du är här",
+    "de": "Sie sind hier",
+    "no": "Du er her"
+  },
+  "Another display stands at this screen marker. Move it to this display?": {
+    "da": "En anden skærm står ved denne skærmmarkør. Vil du flytte den til denne skærm?",
+    "sv": "En annan skärm står vid den här skärmmarkören. Vill du flytta den till den här skärmen?",
+    "de": "An dieser Bildschirmmarkierung steht ein anderer Bildschirm. Auf diesen Bildschirm übertragen?",
+    "no": "En annen skjerm står ved denne skjermmarkøren. Vil du flytte den til denne skjermen?"
+  },
+  "Choose where each display stands on the map. The display then shows “You are here” and routes from there. Positions belong to the display, so they stay when it moves to another group.": {
+    "da": "Vælg, hvor hver skærm står på kortet. Skærmen viser så “Du er her” og ruter derfra. Placeringer hører til skærmen, så de bliver, hvis den flyttes til en anden gruppe.",
+    "sv": "Välj var varje skärm står på kartan. Skärmen visar då ”Du är här” och rutter därifrån. Placeringar hör till skärmen, så de följer med om den flyttas till en annan grupp.",
+    "de": "Wählen Sie, wo jeder Bildschirm auf der Karte steht. Der Bildschirm zeigt dann „Sie sind hier“ und Routen von dort. Positionen gehören zum Bildschirm und bleiben erhalten, wenn er in eine andere Gruppe verschoben wird.",
+    "no": "Velg hvor hver skjerm står på kartet. Skjermen viser da «Du er her» og ruter derfra. Plasseringer hører til skjermen, så de blir med hvis den flyttes til en annen gruppe."
+  },
+  "Default wayfinding system": {
+    "da": "Standard wayfinding-system",
+    "sv": "Standardvägvisningssystem",
+    "de": "Standard-Wegeleitsystem",
+    "no": "Standard veivisningssystem"
+  },
+  "Display": {
+    "da": "Skærm",
+    "sv": "Skärm",
+    "de": "Bildschirm",
+    "no": "Skjerm"
+  },
+  "No wayfinding systems yet": {
+    "da": "Ingen wayfinding-systemer endnu",
+    "sv": "Inga vägvisningssystem än",
+    "de": "Noch keine Wegeleitsysteme",
+    "no": "Ingen veivisningssystemer ennå"
+  },
+  "Not set": {
+    "da": "Ikke angivet",
+    "sv": "Inte angiven",
+    "de": "Nicht festgelegt",
+    "no": "Ikke angitt"
+  },
+  "Please select a wayfinding system.": {
+    "da": "Vælg et wayfinding-system.",
+    "sv": "Välj ett vägvisningssystem.",
+    "de": "Bitte wählen Sie ein Wegeleitsystem.",
+    "no": "Velg et veivisningssystem."
+  },
+  "Select a wayfinding system": {
+    "da": "Vælg et wayfinding-system",
+    "sv": "Välj ett vägvisningssystem",
+    "de": "Wegeleitsystem auswählen",
+    "no": "Velg et veivisningssystem"
+  },
+  "Set positions": {
+    "da": "Angiv placeringer",
+    "sv": "Ange placeringar",
+    "de": "Positionen festlegen",
+    "no": "Angi plasseringer"
+  },
+  "Show on map": {
+    "da": "Vis på kortet",
+    "sv": "Visa på kartan",
+    "de": "Auf der Karte zeigen",
+    "no": "Vis på kartet"
+  },
+  "Some displays have no position on the wayfinding map, so they show it without “You are here”.": {
+    "da": "Nogle skærme har ingen placering på wayfinding-kortet, så de viser det uden “Du er her”.",
+    "sv": "Några skärmar saknar placering på vägvisningskartan, så de visar den utan ”Du är här”.",
+    "de": "Einige Bildschirme haben keine Position auf der Wegeleitkarte und zeigen sie daher ohne „Sie sind hier“.",
+    "no": "Noen skjermer har ingen plassering på veivisningskartet, så de viser det uten «Du er her»."
+  },
+  "The group couldn't be saved.": {
+    "da": "Gruppen kunne ikke gemmes.",
+    "sv": "Gruppen kunde inte sparas.",
+    "de": "Die Gruppe konnte nicht gespeichert werden.",
+    "no": "Gruppen kunne ikke lagres."
+  },
+  "The position couldn't be saved.": {
+    "da": "Placeringen kunne ikke gemmes.",
+    "sv": "Placeringen kunde inte sparas.",
+    "de": "Die Position konnte nicht gespeichert werden.",
+    "no": "Plasseringen kunne ikke lagres."
+  },
+  "This group has no displays yet.": {
+    "da": "Denne gruppe har ingen skærme endnu.",
+    "sv": "Den här gruppen har inga skärmar än.",
+    "de": "Diese Gruppe hat noch keine Bildschirme.",
+    "no": "Denne gruppen har ingen skjermer ennå."
+  },
+  "Wayfinding can't be combined with other content. Scheduled content replaces it while it plays.": {
+    "da": "Wayfinding kan ikke kombineres med andet indhold. Planlagt indhold erstatter det, mens det vises.",
+    "sv": "Vägvisning kan inte kombineras med annat innehåll. Schemalagt innehåll ersätter det medan det visas.",
+    "de": "Wegeleitung kann nicht mit anderen Inhalten kombiniert werden. Geplante Inhalte ersetzen sie, solange sie laufen.",
+    "no": "Veivisning kan ikke kombineres med annet innhold. Planlagt innhold erstatter det mens det vises."
+  },
+  "Wayfinding is shown full screen. Scheduled content replaces it while it plays.": {
+    "da": "Wayfinding vises i fuld skærm. Planlagt indhold erstatter det, mens det vises.",
+    "sv": "Vägvisning visas i helskärm. Schemalagt innehåll ersätter det medan det visas.",
+    "de": "Wegeleitung wird im Vollbild gezeigt. Geplante Inhalte ersetzen sie, solange sie laufen.",
+    "no": "Veivisning vises i fullskjerm. Planlagt innhold erstatter det mens det vises."
+  },
+  "Wayfinding positions · %(group)s": {
+    "da": "Wayfinding-placeringer · %(group)s",
+    "sv": "Vägvisningsplaceringar · %(group)s",
+    "de": "Wegeleit-Positionen · %(group)s",
+    "no": "Veivisningsplasseringer · %(group)s"
+  },
+  "Wayfinding: %(placed)s of %(total)s positions set": {
+    "da": "Wayfinding: %(placed)s af %(total)s placeringer angivet",
+    "sv": "Vägvisning: %(placed)s av %(total)s placeringar angivna",
+    "de": "Wegeleitung: %(placed)s von %(total)s Positionen festgelegt",
+    "no": "Veivisning: %(placed)s av %(total)s plasseringer angitt"
+  },
+  "now another display": {
+    "da": "nu en anden skærm",
+    "sv": "nu en annan skärm",
+    "de": "jetzt ein anderer Bildschirm",
+    "no": "nå en annen skjerm"
+  },
+  "Choose a wayfinding system": {
+    "da": "Vælg et wayfinding-system",
+    "sv": "Välj ett vägvisningssystem",
+    "de": "Wählen Sie ein Wegeleitsystem",
+    "no": "Velg et veivisningssystem"
+  },
+  "Edit wayfinding system": {
+    "da": "Redigér wayfinding-system",
+    "sv": "Redigera vägvisningssystem",
+    "de": "Wegeleitsystem bearbeiten",
+    "no": "Rediger veivisningssystem"
+  },
+  "Only for this preview. On a display, the position comes from the display (Manage Displays).": {
+    "da": "Kun til denne forhåndsvisning. På en skærm kommer placeringen fra skærmen (Administrér skærme).",
+    "sv": "Bara för den här förhandsvisningen. På en skärm kommer placeringen från skärmen (Hantera skärmar).",
+    "de": "Nur für diese Vorschau. Auf einem Bildschirm kommt die Position vom Bildschirm (Bildschirme verwalten).",
+    "no": "Bare for denne forhåndsvisningen. På en skjerm kommer plasseringen fra skjermen (Administrer skjermer)."
+  },
+  "Preview from": {
+    "da": "Forhåndsvis fra",
+    "sv": "Förhandsgranska från",
+    "de": "Vorschau von",
+    "no": "Forhåndsvis fra"
+  },
+  "Wayfinding system": {
+    "da": "Wayfinding-system",
+    "sv": "Vägvisningssystem",
+    "de": "Wegeleitsystem",
+    "no": "Veivisningssystem"
+  },
+  "Click to add points. Double-click, Enter or Esc to finish. Hold Shift for straight lines.": {
+    "da": "Klik for at tilføje punkter. Dobbeltklik, tryk Enter eller Esc for at afslutte. Hold Shift nede for lige linjer.",
+    "sv": "Klicka för att lägga till punkter. Dubbelklicka, tryck Enter eller Esc för att avsluta. Håll ned Skift för raka linjer.",
+    "de": "Klicken, um Punkte hinzuzufügen. Doppelklick, Enter oder Esc zum Beenden. Umschalttaste für gerade Linien gedrückt halten.",
+    "no": "Klikk for å legge til punkter. Dobbeltklikk, trykk Enter eller Esc for å avslutte. Hold inne Shift for rette linjer."
+  },
+  "The entrance of %(name)s doesn't face a walkway, so routes go to the nearest one.": {
+    "da": "Indgangen til %(name)s vender ikke mod en gangvej, så ruterne går til den nærmeste.",
+    "sv": "Entrén till %(name)s vetter inte mot någon gångväg, så rutterna går till den närmaste.",
+    "de": "Der Eingang von %(name)s zeigt zu keinem Gehweg, daher führen Routen zum nächsten.",
+    "no": "Inngangen til %(name)s vender ikke mot en gangvei, så rutene går til den nærmeste."
+  },
+  "Automatic: faces the nearest walkway.": {
+    "da": "Automatisk: vender mod den nærmeste gangvej.",
+    "sv": "Automatiskt: vetter mot närmaste gångväg.",
+    "de": "Automatisch: zeigt zum nächsten Gehweg.",
+    "no": "Automatisk: vender mot nærmeste gangvei."
+  },
+  "Back to automatic": {
+    "da": "Tilbage til automatisk",
+    "sv": "Tillbaka till automatiskt",
+    "de": "Zurück zu automatisch",
+    "no": "Tilbake til automatisk"
+  },
+  "Entrance direction (degrees)": {
+    "da": "Indgangens retning (grader)",
+    "sv": "Entréns riktning (grader)",
+    "de": "Richtung des Eingangs (Grad)",
+    "no": "Inngangens retning (grader)"
+  },
+  "Routes join the walkway the entrance faces. Drag the arrow on the map if the entrance faces a hall further away than the nearest walkway.": {
+    "da": "Ruter går til den gangvej, indgangen vender mod. Træk pilen på kortet, hvis indgangen vender mod en gang længere væk end den nærmeste gangvej.",
+    "sv": "Rutter går till den gångväg som entrén vetter mot. Dra pilen på kartan om entrén vetter mot en gång längre bort än närmaste gångväg.",
+    "de": "Routen führen zu dem Gehweg, zu dem der Eingang zeigt. Ziehen Sie den Pfeil auf der Karte, wenn der Eingang zu einem Gang zeigt, der weiter entfernt ist als der nächste Gehweg.",
+    "no": "Ruter går til gangveien inngangen vender mot. Dra pilen på kartet hvis inngangen vender mot en gang lenger unna enn nærmeste gangvei."
+  },
+  "Add entrance": {
+    "da": "Tilføj indgang",
+    "sv": "Lägg till ingång",
+    "de": "Eingang hinzufügen",
+    "no": "Legg til inngang"
+  },
+  "An entrance of %(name)s isn't near a walkway.": {
+    "da": "En indgang til %(name)s er ikke tæt på en gangvej.",
+    "sv": "En ingång till %(name)s ligger inte nära en gångväg.",
+    "de": "Ein Eingang von %(name)s liegt nicht in der Nähe eines Gehwegs.",
+    "no": "En inngang til %(name)s er ikke nær en gangvei."
+  },
+  "Click the corners of the place. Click the first corner, double-click or press Enter to finish. Esc cancels.": {
+    "da": "Klik på stedets hjørner. Klik på det første hjørne, dobbeltklik eller tryk Enter for at afslutte. Esc annullerer.",
+    "sv": "Klicka på platsens hörn. Klicka på det första hörnet, dubbelklicka eller tryck Enter för att avsluta. Esc avbryter.",
+    "de": "Klicken Sie auf die Ecken des Ortes. Klicken Sie auf die erste Ecke, doppelklicken Sie oder drücken Sie Enter zum Abschließen. Esc bricht ab.",
+    "no": "Klikk på stedets hjørner. Klikk på det første hjørnet, dobbeltklikk eller trykk Enter for å fullføre. Esc avbryter."
+  },
+  "Click where the place has an entrance; clicks near its outline land on it. Press Enter or Esc when done.": {
+    "da": "Klik hvor stedet har en indgang; klik tæt på omridset lander på det. Tryk Enter eller Esc, når du er færdig.",
+    "sv": "Klicka där platsen har en ingång; klick nära konturen hamnar på den. Tryck Enter eller Esc när du är klar.",
+    "de": "Klicken Sie dort, wo der Ort einen Eingang hat; Klicks nahe am Umriss landen darauf. Drücken Sie Enter oder Esc, wenn Sie fertig sind.",
+    "no": "Klikk der stedet har en inngang; klikk nær omrisset havner på det. Trykk Enter eller Esc når du er ferdig."
+  },
+  "Delete corner": {
+    "da": "Slet hjørne",
+    "sv": "Ta bort hörn",
+    "de": "Ecke löschen",
+    "no": "Slett hjørne"
+  },
+  "Delete entrance": {
+    "da": "Slet indgang",
+    "sv": "Ta bort ingång",
+    "de": "Eingang löschen",
+    "no": "Slett inngang"
+  },
+  "Drag the corner to move it.": {
+    "da": "Træk i hjørnet for at flytte det.",
+    "sv": "Dra i hörnet för att flytta det.",
+    "de": "Ziehen Sie die Ecke, um sie zu verschieben.",
+    "no": "Dra i hjørnet for å flytte det."
+  },
+  "Drag the corners to adjust it. Select a corner and press Delete to remove it.": {
+    "da": "Træk i hjørnerne for at justere det. Vælg et hjørne og tryk Delete for at fjerne det.",
+    "sv": "Dra i hörnen för att justera den. Markera ett hörn och tryck Delete för att ta bort det.",
+    "de": "Ziehen Sie die Ecken, um ihn anzupassen. Wählen Sie eine Ecke und drücken Sie Entf, um sie zu entfernen.",
+    "no": "Dra i hjørnene for å justere det. Velg et hjørne og trykk Delete for å fjerne det."
+  },
+  "Drag the entrance to move it. Routes end at the nearest entrance.": {
+    "da": "Træk i indgangen for at flytte den. Ruter ender ved den nærmeste indgang.",
+    "sv": "Dra i ingången för att flytta den. Rutter slutar vid närmaste ingång.",
+    "de": "Ziehen Sie den Eingang, um ihn zu verschieben. Routen enden am nächsten Eingang.",
+    "no": "Dra i inngangen for å flytte den. Ruter ender ved nærmeste inngang."
+  },
+  "Draw outline": {
+    "da": "Tegn omrids",
+    "sv": "Rita kontur",
+    "de": "Umriss zeichnen",
+    "no": "Tegn omriss"
+  },
+  "Each place can override this. Choose nothing if the map image already names every shop.": {
+    "da": "Hvert sted kan ændre dette. Vælg intet, hvis kortbilledet allerede viser navnet på alle butikker.",
+    "sv": "Varje plats kan ändra detta. Välj ingenting om kartbilden redan visar namnet på alla butiker.",
+    "de": "Jeder Ort kann dies überschreiben. Wählen Sie „Nichts“, wenn das Kartenbild bereits jedes Geschäft benennt.",
+    "no": "Hvert sted kan overstyre dette. Velg ingenting hvis kartbildet allerede viser navnet på alle butikker."
+  },
+  "Entrance %(number)s": {
+    "da": "Indgang %(number)s",
+    "sv": "Ingång %(number)s",
+    "de": "Eingang %(number)s",
+    "no": "Inngang %(number)s"
+  },
+  "Entrances": {
+    "da": "Indgange",
+    "sv": "Ingångar",
+    "de": "Eingänge",
+    "no": "Innganger"
+  },
+  "Map default (%(marker)s)": {
+    "da": "Kortets standard (%(marker)s)",
+    "sv": "Kartans standard (%(marker)s)",
+    "de": "Kartenstandard (%(marker)s)",
+    "no": "Kartets standard (%(marker)s)"
+  },
+  "Name only": {
+    "da": "Kun navn",
+    "sv": "Endast namn",
+    "de": "Nur Name",
+    "no": "Bare navn"
+  },
+  "Nothing (the map image shows it)": {
+    "da": "Intet (kortbilledet viser det)",
+    "sv": "Ingenting (kartbilden visar det)",
+    "de": "Nichts (das Kartenbild zeigt es)",
+    "no": "Ingenting (kartbildet viser det)"
+  },
+  "On the display's map": {
+    "da": "På skærmens kort",
+    "sv": "På skärmens karta",
+    "de": "Auf der Karte des Bildschirms",
+    "no": "På skjermens kart"
+  },
+  "Pin with name": {
+    "da": "Nål med navn",
+    "sv": "Nål med namn",
+    "de": "Pin mit Name",
+    "no": "Nål med navn"
+  },
+  "Places on the display's map": {
+    "da": "Steder på skærmens kort",
+    "sv": "Platser på skärmens karta",
+    "de": "Orte auf der Karte des Bildschirms",
+    "no": "Steder på skjermens kart"
+  },
+  "Redraw": {
+    "da": "Tegn igen",
+    "sv": "Rita om",
+    "de": "Neu zeichnen",
+    "no": "Tegn på nytt"
+  },
+  "Routes go to the nearest entrance. Without entrances, they go to the pin.": {
+    "da": "Ruter går til den nærmeste indgang. Uden indgange går de til nålen.",
+    "sv": "Rutter går till närmaste ingång. Utan ingångar går de till nålen.",
+    "de": "Routen führen zum nächsten Eingang. Ohne Eingänge führen sie zum Pin.",
+    "no": "Ruter går til nærmeste inngang. Uten innganger går de til nålen."
+  },
+  "The place can always be found by search, and shows when it's chosen.": {
+    "da": "Stedet kan altid findes ved søgning og vises, når det er valgt.",
+    "sv": "Platsen kan alltid hittas med sökning och visas när den är vald.",
+    "de": "Der Ort ist immer über die Suche zu finden und wird angezeigt, wenn er ausgewählt ist.",
+    "no": "Stedet kan alltid finnes med søk, og vises når det er valgt."
+  },
+  "The place's shape. The display highlights it when the place is chosen, and tapping inside it opens the place.": {
+    "da": "Stedets form. Skærmen fremhæver den, når stedet er valgt, og et tryk inden i den åbner stedet.",
+    "sv": "Platsens form. Skärmen markerar den när platsen är vald, och ett tryck inuti den öppnar platsen.",
+    "de": "Die Form des Ortes. Der Bildschirm hebt sie hervor, wenn der Ort ausgewählt ist, und ein Tippen darin öffnet den Ort.",
+    "no": "Stedets form. Skjermen fremhever den når stedet er valgt, og et trykk inni den åpner stedet."
+  },
+  "Entrance %(number)s of %(name)s": {
+    "da": "Indgang %(number)s til %(name)s",
+    "sv": "Ingång %(number)s till %(name)s",
+    "de": "Eingang %(number)s von %(name)s",
+    "no": "Inngang %(number)s til %(name)s"
+  },
+  "Outline corner of %(name)s": {
+    "da": "Hjørne i omridset af %(name)s",
+    "sv": "Hörn i konturen av %(name)s",
+    "de": "Ecke des Umrisses von %(name)s",
+    "no": "Hjørne i omrisset av %(name)s"
   }
 }

@@ -30,6 +30,10 @@ import {
   disposeEditorForElement,
 } from "./tiptapTextbox.js";
 import { _renderVideo, setupVideoAlignmentState } from "./videoElement.js";
+import {
+  _renderWayfinding,
+  setupWayfindingToolbar,
+} from "./wayfindingElement.js";
 
 registerElementRenderer("tiptap-textbox", _renderTiptapTextbox);
 registerElementRenderer("embed-website", _renderEmbedWebsite);
@@ -44,6 +48,7 @@ registerElementRenderer("html", _renderHtmlElement);
 registerElementRenderer("table", _renderTable);
 registerElementRenderer("placeholder", _renderPlaceholder);
 registerElementRenderer("qrcode", _renderQRCode);
+registerElementRenderer("wayfinding", _renderWayfinding);
 
 registerElementToolbarSetup("image", setupImageToolbarState);
 registerElementToolbarSetup("tiptap-textbox", updateTiptapToolbarState);
@@ -52,6 +57,7 @@ registerElementToolbarSetup("mask", setupMaskToolbar);
 registerElementToolbarSetup("table", setupTableToolbar);
 registerElementToolbarSetup("qrcode", setupQRCodeToolbar);
 registerElementToolbarSetup("iframe-embed", setupIframeEmbedToolbar);
+registerElementToolbarSetup("wayfinding", setupWayfindingToolbar);
 
 registerElementEditorFinalizer("tiptap-textbox", finalizeEditorForElement);
 registerElementEditorDisposer("tiptap-textbox", disposeEditorForElement);

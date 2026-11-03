@@ -1,5 +1,6 @@
 import threading
 from django.conf import settings
+from django.db import transaction
 from django.db.models.signals import m2m_changed, post_save, post_delete, pre_delete
 from django.dispatch import receiver
 from django.utils import timezone
@@ -146,3 +147,29 @@ def notify_express_on_emergency_groups_change(sender, instance, action, **kwargs
         return
 
     notify_express_of_change(sender=EmergencySlideshow, instance=instance)
+
+
+def notify_wayfinding_change(system):
+    """Tell screens that a wayfinding system's data changed.
+
+    Sent after the transaction commits, so a screen that refetches straight
+    away sees the saved data. Screens match the event against the
+    wayfinding_system_ids in their active-content metadata, and only reload
+    once the wayfinding view is idle.
+    """
+    express_refresh_url = getattr(settings, "EXPRESS_REFRESH_URL", None)
+    if not express_refresh_url:
+        return
+    params = {
+        "reason": "WayfindingSystem",
+        "object_id": system.pk,
+        "branch_id": system.branch_id,
+    }
+
+    def send():
+        try:
+            requests.get(express_refresh_url, params=params, timeout=2)
+        except Exception as e:
+            print(f"Failed to notify Express: {e}")
+
+    transaction.on_commit(send)
