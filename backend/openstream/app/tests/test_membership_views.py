@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from rest_framework.test import APITestCase
@@ -466,3 +468,78 @@ class SuborgAdminCrossOrgMembershipTests(APITestCase):
                 user=newcomer, suborganisation=self.suborg_b
             ).exists()
         )
+
+
+@patch("app.views.users.revoke_keycloak_org_roles")
+class KombitMembershipTests(APITestCase):
+    """Memberships from FK Adgangsstyring are managed in KOMBIT, not here."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(
+            name="Test Kommune",
+            organisation_number="25052943",
+            context_handler_managed=True,
+        )
+        self.suborg = SubOrganisation.objects.create(
+            name="Skoler", organisation=self.org
+        )
+        self.admin = User.objects.create_user(username="admin")
+        OrganisationMembership.objects.create(
+            user=self.admin, organisation=self.org, role="org_admin"
+        )
+        self.ch_user = User.objects.create_user(username="ch_user")
+        self.kombit = OrganisationMembership.objects.create(
+            user=self.ch_user,
+            organisation=self.org,
+            role="org_user",
+            source=OrganisationMembership.Source.CONTEXT_HANDLER,
+        )
+        self.client.force_authenticate(user=self.admin)
+
+    def test_a_kombit_membership_cannot_be_removed(self, revoke):
+        response = self.client.delete(f"/api/memberships/{self.kombit.id}/")
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(OrganisationMembership.objects.filter(pk=self.kombit.pk))
+
+    def test_manual_roles_can_still_be_added_alongside(self, revoke):
+        response = self.client.post(
+            "/api/memberships/",
+            {
+                "user": self.ch_user.id,
+                "organisation": self.org.id,
+                "suborganisation": self.suborg.id,
+                "role": "suborg_admin",
+                "source": "context_handler",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["source"], "manual")
+
+    def test_a_manual_grant_of_the_same_role_coexists(self, revoke):
+        OrganisationMembership.objects.create(
+            user=self.ch_user, organisation=self.org, role="org_user"
+        )
+
+        self.assertEqual(
+            OrganisationMembership.objects.filter(
+                user=self.ch_user, role="org_user"
+            ).count(),
+            2,
+        )
+
+    def test_removing_the_user_keeps_their_kombit_memberships(self, revoke):
+        manual = OrganisationMembership.objects.create(
+            user=self.ch_user,
+            organisation=self.org,
+            suborganisation=self.suborg,
+            role="suborg_admin",
+        )
+
+        response = self.client.delete(f"/api/users/{self.ch_user.id}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(OrganisationMembership.objects.filter(pk=manual.pk))
+        self.assertTrue(OrganisationMembership.objects.filter(pk=self.kombit.pk))

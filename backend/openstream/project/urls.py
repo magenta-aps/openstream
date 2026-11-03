@@ -1,9 +1,13 @@
 from django.contrib import admin
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from osauth.views import (
     AccountConsoleAPIView,
     AuthCodeAPIView,
+    ContextHandlerAuthCodeAPIView,
+    ContextHandlerSignInAPIView,
+    SignInOrganisationsAPIView,
     SignInViewAPIView,
     SignOutAPIView,
 )
@@ -159,6 +163,7 @@ urlpatterns = [
     # Auth (app.views.auth + osauth.views)
     ###############################################################################
     path("api/token/validate/", ValidateTokenView.as_view(), name="token_validate"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/branch-api-key", BranchAPIKeyView.as_view(), name="branch_api_key"),
     path(
         "api/frontdesk_ltk_borgerservice_api_key",
@@ -166,8 +171,23 @@ urlpatterns = [
         name="frontdesk_api_key",
     ),
     path("auth/signin/", SignInViewAPIView.as_view(), name="osauth_signin"),
+    path(
+        "auth/signin/organisations/",
+        SignInOrganisationsAPIView.as_view(),
+        name="osauth_signin_organisations",
+    ),
+    path(
+        "auth/signin/context-handler/",
+        ContextHandlerSignInAPIView.as_view(),
+        name="osauth_signin_context_handler",
+    ),
     path("auth/account/", AccountConsoleAPIView.as_view(), name="osauth_account"),
     path("auth/code/", AuthCodeAPIView.as_view(), name="osauth_code"),
+    path(
+        "auth/code/context-handler/",
+        ContextHandlerAuthCodeAPIView.as_view(),
+        name="osauth_code_context_handler",
+    ),
     path("auth/signout/api", SignOutAPIView.as_view(), name="osauth_signout_api"),
     ###############################################################################
     # Content (app.views.content)

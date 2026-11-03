@@ -8,8 +8,8 @@ from app.models import Branch, BranchURLCollectionItem, Organisation, SubOrganis
 class OrganisationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organisation
-        fields = ["id", "name", "uri_name"]
-        read_only_fields = ["uri_name"]
+        fields = ["id", "name", "uri_name", "context_handler_managed"]
+        read_only_fields = ["uri_name", "context_handler_managed"]
 
 
 class BranchURLCollectionItemSerializer(serializers.ModelSerializer):
@@ -29,6 +29,7 @@ class SubOrganisationSerializer(serializers.ModelSerializer):
         model = SubOrganisation
         fields = [
             "id",
+            "uuid",
             "name",
             "organisation",
             "organisation_id",
@@ -53,6 +54,7 @@ class BranchSerializer(serializers.ModelSerializer):
         model = Branch
         fields = [
             "id",
+            "uuid",
             "name",
             "suborganisation",
             "suborganisation_id",

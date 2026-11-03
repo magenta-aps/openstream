@@ -959,6 +959,12 @@
     "de": "Niederlassung",
     "no": "Avdeling"
   },
+  "ID": {
+    "da": "ID",
+    "sv": "ID",
+    "de": "ID",
+    "no": "ID"
+  },
   "No branches found.": {
     "da": "Ingen afdelinger fundet.",
     "sv": "Inga avdelningar hittades.",
@@ -1384,6 +1390,12 @@
     "sv": "Klart",
     "de": "Erfolgreich",
     "no": "Vellykket"
+  },
+  "Failed to copy ID.": {
+    "da": "Kunne ikke kopiere ID.",
+    "sv": "Det gick inte att kopiera ID.",
+    "de": "ID konnte nicht kopiert werden.",
+    "no": "Kunne ikke kopiere ID."
   },
   "Failed to copy URL.": {
     "da": "Kunne ikke kopiere URL.",
@@ -10876,5 +10888,101 @@
     "sv": "Hörn i konturen av %(name)s",
     "de": "Ecke des Umrisses von %(name)s",
     "no": "Hjørne i omrisset av %(name)s"
+  },
+  "Choose your organisation": {
+    "da": "Vælg din organisation",
+    "sv": "Välj din organisation",
+    "de": "Wählen Sie Ihre Organisation",
+    "no": "Velg din organisasjon"
+  },
+  "Choose your organisation from a list": {
+    "da": "Vælg din organisation fra en liste",
+    "sv": "Välj din organisation från en lista",
+    "de": "Wählen Sie Ihre Organisation aus einer Liste",
+    "no": "Velg din organisasjon fra en liste"
+  },
+  "Direct login": {
+    "da": "Direkte login",
+    "sv": "Direkt inloggning",
+    "de": "Direkte Anmeldung",
+    "no": "Direkte innlogging"
+  },
+  "For municipalities using Fælleskommunal Adgangsstyring": {
+    "da": "For kommuner, der bruger Fælleskommunal Adgangsstyring",
+    "sv": "För kommuner som använder Fælleskommunal Adgangsstyring",
+    "de": "Für Kommunen, die Fælleskommunal Adgangsstyring nutzen",
+    "no": "For kommuner som bruker Fælleskommunal Adgangsstyring"
+  },
+  "Last used": {
+    "da": "Senest brugt",
+    "sv": "Senast använd",
+    "de": "Zuletzt verwendet",
+    "no": "Sist brukt"
+  },
+  "No organisations match your search.": {
+    "da": "Ingen organisationer matcher din søgning.",
+    "sv": "Inga organisationer matchar din sökning.",
+    "de": "Keine Organisationen entsprechen Ihrer Suche.",
+    "no": "Ingen organisasjoner samsvarer med søket ditt."
+  },
+  "Sign-in options": {
+    "da": "Loginmuligheder",
+    "sv": "Inloggningsalternativ",
+    "de": "Anmeldeoptionen",
+    "no": "Innloggingsalternativer"
+  },
+  "Your FK Adgangsstyring login gives no access to OpenStream. Ask your municipality to assign you a role.": {
+    "da": "Dit login via FK Adgangsstyring giver ikke adgang til OpenStream. Bed din kommune om at tildele dig en rolle.",
+    "sv": "Din inloggning via FK Adgangsstyring ger ingen åtkomst till OpenStream. Be din kommun att tilldela dig en roll.",
+    "de": "Ihre Anmeldung über FK Adgangsstyring gewährt keinen Zugang zu OpenStream. Bitten Sie Ihre Kommune, Ihnen eine Rolle zuzuweisen.",
+    "no": "Innloggingen din via FK Adgangsstyring gir ikke tilgang til OpenStream. Be kommunen din om å tildele deg en rolle."
+  },
+  "The list of organisations could not be loaded. Please try again.": {
+    "da": "Listen over organisationer kunne ikke indlæses. Prøv igen.",
+    "sv": "Listan över organisationer kunde inte läsas in. Försök igen.",
+    "de": "Die Liste der Organisationen konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "no": "Listen over organisasjoner kunne ikke lastes inn. Prøv igjen."
+  },
+  "This organisation is managed by FK Adgangsstyring": {
+    "da": "Denne organisation administreres af FK Adgangsstyring",
+    "sv": "Den här organisationen hanteras av FK Adgangsstyring",
+    "de": "Diese Organisation wird über FK Adgangsstyring verwaltet",
+    "no": "Denne organisasjonen administreres av FK Adgangsstyring"
+  },
+  "Do not add roles here for users who sign in through FK Adgangsstyring. Their roles come from your municipality: in FK Administration, assign OpenStream's system roles to your job function roles, and use constraints to limit them to specific suborganisations or branches.": {
+    "da": "Tilføj ikke roller her for brugere, der logger ind via FK Adgangsstyring. Deres roller kommer fra jeres kommune: Tildel OpenStreams brugersystemroller til jeres jobfunktionsroller i FK Administration, og brug dataafgrænsninger til at begrænse dem til bestemte underorganisationer eller afdelinger.",
+    "sv": "Lägg inte till roller här för användare som loggar in via FK Adgangsstyring. Deras roller kommer från er kommun: tilldela OpenStreams systemroller till era jobbfunktionsroller i FK Administration och använd begränsningar för att begränsa dem till specifika underorganisationer eller avdelningar.",
+    "de": "Fügen Sie hier keine Rollen für Benutzer hinzu, die sich über FK Adgangsstyring anmelden. Ihre Rollen kommen von Ihrer Kommune: Weisen Sie in FK Administration die Systemrollen von OpenStream Ihren Jobfunktionsrollen zu und beschränken Sie sie mit Einschränkungen auf bestimmte Unterorganisationen oder Abteilungen.",
+    "no": "Ikke legg til roller her for brukere som logger inn via FK Adgangsstyring. Rollene deres kommer fra kommunen: tildel OpenStreams systemroller til jobbfunksjonsrollene deres i FK Administration, og bruk avgrensninger for å begrense dem til bestemte underorganisasjoner eller avdelinger."
+  },
+  "Roles marked KOMBIT come from FK Adgangsstyring and can only be changed in FK Administration.": {
+    "da": "Roller markeret KOMBIT kommer fra FK Adgangsstyring og kan kun ændres i FK Administration.",
+    "sv": "Roller märkta KOMBIT kommer från FK Adgangsstyring och kan bara ändras i FK Administration.",
+    "de": "Mit KOMBIT markierte Rollen stammen aus FK Adgangsstyring und können nur in FK Administration geändert werden.",
+    "no": "Roller merket KOMBIT kommer fra FK Adgangsstyring og kan bare endres i FK Administration."
+  },
+  "Managed in KOMBIT": {
+    "da": "Administreres i KOMBIT",
+    "sv": "Hanteras i KOMBIT",
+    "de": "In KOMBIT verwaltet",
+    "no": "Administreres i KOMBIT"
+  },
+  "This role comes from FK Adgangsstyring and is managed by the municipality in KOMBIT.": {
+    "da": "Denne rolle kommer fra FK Adgangsstyring og administreres af kommunen i KOMBIT.",
+    "sv": "Den här rollen kommer från FK Adgangsstyring och hanteras av kommunen i KOMBIT.",
+    "de": "Diese Rolle stammt aus FK Adgangsstyring und wird von der Kommune in KOMBIT verwaltet.",
+    "no": "Denne rollen kommer fra FK Adgangsstyring og administreres av kommunen i KOMBIT."
+  },
+  "OpenStream: system roles and constraints": {
+    "da": "OpenStream: brugersystemroller og dataafgrænsninger",
+    "sv": "OpenStream: systemroller och begränsningar",
+    "de": "OpenStream: Systemrollen und Einschränkungen",
+    "no": "OpenStream: systemroller og avgrensninger"
+  },
+  "KOMBIT: user system roles and constraints": {
+    "da": "KOMBIT: brugersystemroller og dataafgrænsninger",
+    "sv": "KOMBIT: användarsystemroller och begränsningar",
+    "de": "KOMBIT: Benutzersystemrollen und Einschränkungen",
+    "no": "KOMBIT: brukersystemroller og avgrensninger"
   }
 }

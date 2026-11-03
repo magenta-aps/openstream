@@ -305,9 +305,24 @@ const start = async () => {
 
         const segments = pathname.split('/').filter(Boolean)
 
+        // The root URL is the landing page, where the user chooses between FK
+        // Adgangsstyring and Direct Login (see DESIGN.md).
+        if (segments.length === 0) {
+            req.pageContext = { orgName: null, page: 'index' }
+            return next()
+        }
+
         // Allow /select-organisation, /connect-screen, and /open-screen without org name
         if (segments.length === 1 && !segments[0].includes('.')) {
             const page = segments[0]
+
+            // The sign-in choice lives at the root now. Without this, the bare
+            // /sign-in would be taken for an organisation named "sign-in".
+            if (page === 'sign-in') {
+                const queryIndex = req.originalUrl.indexOf('?')
+                const queryString = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : ''
+                return res.redirect(302, `/${queryString}`)
+            }
 
             if (page === 'select-organisation' || page === 'connect-screen' || page === 'open-screen') {
                 req.pageContext = { orgName: null, page }
@@ -457,7 +472,7 @@ const start = async () => {
                 // nothing on the client fills them in, so a request with no
                 // usable token — or a branch this caller may not see — renders
                 // them empty rather than late.
-                username: userInfo.username,
+                displayName: userInfo.displayName,
                 branchName,
                 // The organisation-wide settings context is stored under the name
                 // "Global" but shown as "Global Settings"; the relabel lives in

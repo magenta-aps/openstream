@@ -83,7 +83,7 @@ function syncManageBranchSelectVisibility() {
 function createUserListItem(u) {
   const item = document.createElement("button");
   item.className = "list-group-item list-group-item-action";
-  item.textContent = u.username;
+  item.textContent = u.display_name;
   item.addEventListener("click", () => {
     currentSelectedUserId = u.id;
     displayUserDetails(u);
@@ -420,6 +420,27 @@ function showManageUsersModal() {
     return;
   }
   fetchOrgUsers(orgId);
+  showContextHandlerRolesWarning(orgId);
+}
+
+// Roles of FK Adgangsstyring users belong in FK Administration, so admins of a
+// Context Handler managed organisation are warned before adding any here.
+async function showContextHandlerRolesWarning(orgId) {
+  const warning = document.getElementById("contextHandlerRolesWarning");
+  warning.classList.add("d-none");
+  try {
+    const resp = await fetch(`${BASE_URL}/api/organisations/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return;
+    const organisations = await resp.json();
+    const org = organisations.find((o) =>
+      organisationMatches(o.id, o.uri_name, o.name, orgId),
+    );
+    warning.classList.toggle("d-none", !org?.context_handler_managed);
+  } catch (error) {
+    console.error("Failed to load organisation:", error);
+  }
 }
 
 async function fetchOrgUsers(orgId) {
@@ -528,10 +549,10 @@ async function confirmDeleteUser(userObj) {
   document.getElementById("deleteUserName").value = userObj.username;
 
   // Set up modal content
-  const requiredText = `${gettext("Remove")} ${userObj.username}`;
+  const requiredText = `${gettext("Remove")} ${userObj.display_name}`;
   messageEl.textContent = `${gettext(
     "Are you sure you want to remove user",
-  )} '${userObj.username}' ${gettext("from the organization")}?`;
+  )} '${userObj.display_name}' ${gettext("from the organization")}?`;
   textToTypeEl.textContent = requiredText;
 
   // Use the utility function for delete confirmation setup
@@ -563,13 +584,18 @@ async function fetchUserMemberships(userId) {
     const memberships = await resp.json();
     const container = document.getElementById("membershipListContainer");
     container.innerHTML = "";
+    // Only manual memberships can be removed; KOMBIT ones are managed by the
+    // municipality and come back on the next FK Adgangsstyring sign-in.
+    if (!memberships.some((m) => !isKombitMembership(m))) {
+      document.getElementById("deleteUserBtn").style.display = "none";
+    }
     const orgAdminMemberships = memberships.filter(
       (m) => m.role === "org_admin",
     );
     if (orgAdminMemberships.length > 0) {
       container.innerHTML = `<div class="fw-bold mt-2">${gettext(
         "Organisation Admin",
-      )}</div>`;
+      )}${orgAdminMemberships.some(isKombitMembership) ? kombitBadge() : ""}</div>`;
       document.getElementById("addSuborgMembershipContainer").style.display =
         "none";
       return;
@@ -591,15 +617,28 @@ async function fetchUserMemberships(userId) {
         if (m.role === "employee" && m.branch_name) {
           displayText += " - " + escapeHTML(m.branch_name);
         }
-        row.innerHTML = `
-          <span>${displayText}</span>
-          <button class="btn btn-sm btn-warning d-flex align-items-center"><span class="material-symbols-outlined">
-cancel
-</span>&nbsp;${gettext("Remove Access")}</button>
-        `;
-        row.querySelector("button").addEventListener("click", () => {
-          removeMembership(m.id, userId);
-        });
+        const label = document.createElement("span");
+        label.textContent = displayText;
+        row.appendChild(label);
+        if (isKombitMembership(m)) {
+          label.insertAdjacentHTML("beforeend", kombitBadge());
+          row.insertAdjacentHTML(
+            "beforeend",
+            `<span class="text-muted d-flex align-items-center"><span class="material-symbols-outlined me-1">lock</span>${gettext(
+              "Managed in KOMBIT",
+            )}</span>`,
+          );
+        } else {
+          row.insertAdjacentHTML(
+            "beforeend",
+            `<button class="btn btn-sm btn-warning d-flex align-items-center"><span class="material-symbols-outlined">cancel</span>&nbsp;${gettext(
+              "Remove Access",
+            )}</button>`,
+          );
+          row.querySelector("button").addEventListener("click", () => {
+            removeMembership(m.id, userId);
+          });
+        }
         container.appendChild(row);
       });
     } else {
@@ -638,6 +677,13 @@ cancel
     console.error(gettext("Error fetching memberships:"), error);
   }
 }
+
+const isKombitMembership = (m) => m.source === "context_handler";
+
+const kombitBadge = () =>
+  `<span class="badge bg-info text-dark ms-2" title="${gettext(
+    "This role comes from FK Adgangsstyring and is managed by the municipality in KOMBIT.",
+  )}">KOMBIT</span>`;
 
 async function removeMembership(membershipId, userId) {
   try {
@@ -875,6 +921,56 @@ function getSharedAssetsBranchId(suborg) {
   return suborg.branches?.find((branch) => branch.is_shared_assets)?.id ?? null;
 }
 
+// A small icon button that copies `value` to the clipboard, for the suborg and
+// branch UUIDs someone configuring an IdP has to paste into its privileges.
+// The icon turns into a check mark for a moment as confirmation.
+function buildCopyIdButton(value) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn btn-link copy-id-btn text-muted";
+  btn.title = gettext("Copy");
+  btn.setAttribute("aria-label", gettext("Copy"));
+
+  const icon = document.createElement("span");
+  icon.className = "material-symbols-outlined";
+  icon.textContent = "content_copy";
+  btn.appendChild(icon);
+
+  btn.onclick = async function (e) {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch (err) {
+      console.error("Failed to copy: ", err);
+      showToast(gettext("Failed to copy ID."), gettext("Error"));
+      return;
+    }
+    icon.textContent = "check";
+    btn.title = gettext("Copied!");
+    setTimeout(() => {
+      icon.textContent = "content_copy";
+      btn.title = gettext("Copy");
+    }, 1500);
+  };
+
+  return btn;
+}
+
+// `label` followed by a copy button for `value`, kept on one line with the
+// button centred on the text.
+function buildCopyableId(label, value, extraClasses = "") {
+  const wrapper = document.createElement("span");
+  wrapper.className = `copyable-id text-muted ${extraClasses}`;
+
+  const text = document.createElement("span");
+  text.className = "font-monospace";
+  text.textContent = label;
+  wrapper.appendChild(text);
+  wrapper.appendChild(buildCopyIdButton(value));
+
+  return wrapper;
+}
+
 // Build the card header element containing the suborg title and action buttons.
 function buildSuborgCardHeader(suborg, sharedBranchId) {
   const isAdmin = isActingUserOrgAdmin || suborg.user_role === "suborg_admin";
@@ -882,10 +978,23 @@ function buildSuborgCardHeader(suborg, sharedBranchId) {
   const cardHeader = document.createElement("div");
   cardHeader.className = "d-flex align-items-center mx-1 mb-3";
 
+  // Name and UUID stacked, so the UUID gets a line of its own instead of
+  // pushing the header past the action buttons.
+  const titleBlock = document.createElement("div");
+  titleBlock.className = "d-flex flex-column me-3";
+
   const headerContent = document.createElement("h3");
   headerContent.className = "mb-0 text-secondary";
   headerContent.innerHTML = `${escapeHTML(suborg.name)}`;
-  cardHeader.appendChild(headerContent);
+  titleBlock.appendChild(headerContent);
+
+  // The UUID is shown because an identity provider will name suborgs by it in
+  // the privileges it asserts, so whoever configures the IdP needs to read it
+  // off here.
+  titleBlock.appendChild(
+    buildCopyableId(`${gettext("ID")}: ${suborg.uuid}`, suborg.uuid, "small"),
+  );
+  cardHeader.appendChild(titleBlock);
 
   const suborgButtonsContainer = document.createElement("div");
   suborgButtonsContainer.className = "d-flex align-items-center ms-auto";
@@ -986,8 +1095,9 @@ function buildBranchTableHeader() {
   }
 
   headerRow.appendChild(makeHeaderCell(gettext("Branch"), "25%"));
+  headerRow.appendChild(makeHeaderCell(gettext("ID"), "30%"));
   headerRow.appendChild(makeHeaderCell(gettext("Actions"), "25%"));
-  headerRow.appendChild(makeHeaderCell("", "50%"));
+  headerRow.appendChild(makeHeaderCell("", "20%"));
   thead.appendChild(headerRow);
   return thead;
 }
@@ -1014,6 +1124,12 @@ function buildBranchTableRow(branch, index, totalCount, suborg) {
   branchCell.innerHTML = `${escapeHTML(branch.name)}`;
   branchCell.style.fontSize = "1rem";
   applyTableCellStyle(branchCell, "25%");
+
+  // Shown for the same reason as the suborg UUID in the card header: an IdP
+  // will grant access to a branch by it.
+  const idCell = document.createElement("td");
+  idCell.appendChild(buildCopyableId(branch.uuid, branch.uuid));
+  applyTableCellStyle(idCell, "30%");
 
   const actionsCell = document.createElement("td");
   applyTableCellStyle(actionsCell, "25%");
@@ -1063,9 +1179,10 @@ arrow_outward
   actionsCell.appendChild(actionDiv);
 
   const fillerCell = document.createElement("td");
-  applyTableCellStyle(fillerCell, "50%");
+  applyTableCellStyle(fillerCell, "20%");
 
   row.appendChild(branchCell);
+  row.appendChild(idCell);
   row.appendChild(actionsCell);
   row.appendChild(fillerCell);
   return row;
