@@ -388,7 +388,12 @@ SLIDESHOW_MODE_CHOICES = (
 
 
 class DocumentReferencesMixin:
-    """Keeps referenced_document_ids in sync with the slide JSON on save()."""
+    """Keeps referenced_document_ids in sync with the slide JSON on save().
+
+    Writes that skip save() (queryset update(), bulk_create(), loaddata, raw
+    SQL) leave it out of date: set it yourself, or run
+    `manage.py rebuild_document_references` afterwards.
+    """
 
     slide_data_field = None  # set per model
 

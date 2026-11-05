@@ -12,8 +12,20 @@ Where a slide references a Document:
     image/video in "contentMediaId"
 
 Ids may be stored as ints or numeric strings; both are normalised to int.
+
+The slide models store the result in `referenced_document_ids` on save();
+sync_document_references() recomputes it for rows written some other way, or
+after this extractor changes. Run it with the `rebuild_document_references`
+management command (`--check` only reports); see that command's docstring for
+when it's needed.
 """
 
+from django.db import transaction
+
+# Changing what counts as a reference only affects rows saved afterwards. If
+# the change matters for data already stored (a field that was missed, or ids
+# the frontend already writes), run `manage.py rebuild_document_references`
+# after deploying it, or call sync_document_references() from a data migration.
 MEDIA_CONTENT_ELEMENT_TYPES = ("image", "video")
 ELEMENT_REFERENCE_FIELDS = ("maskSourceId", "contentMediaId")
 SLIDE_REFERENCE_FIELDS = ("backgroundImage",)
@@ -77,3 +89,44 @@ def extract_document_ids(slide_data):
     for slide in slides:
         _extract_from_slide(slide, ids)
     return ids
+
+
+# Slide JSON can run to megabytes per row, so rows are read a handful at a time.
+SYNC_CHUNK_SIZE = 20
+
+
+def sync_document_references(Model, field, *, check=False, chunk_size=SYNC_CHUNK_SIZE):
+    """Recompute referenced_document_ids from `field` on every row of Model.
+
+    Returns ``(checked, out_of_date_pks)``. With ``check=True`` nothing is
+    written. Otherwise each batch is re-read under select_for_update() and
+    written in the same transaction, so a save that lands meanwhile can't have
+    its ids overwritten with ids computed from older JSON.
+
+    Takes the model and field explicitly so migrations can pass historical
+    models, which don't carry the live models' save() or slide_data_field.
+    Writes with bulk_update(), so `updated_at` is not bumped and no post_save
+    fires.
+    """
+    pks = list(Model.objects.order_by("pk").values_list("pk", flat=True))
+    out_of_date = []
+    for start in range(0, len(pks), chunk_size):
+        batch = pks[start : start + chunk_size]
+        with transaction.atomic():
+            rows = (
+                Model.objects.filter(pk__in=batch)
+                .only("pk", field, "referenced_document_ids")
+                .order_by("pk")
+            )
+            if not check:
+                rows = rows.select_for_update()
+            changed = []
+            for obj in rows:
+                ids = sorted(extract_document_ids(getattr(obj, field)))
+                if obj.referenced_document_ids != ids:
+                    obj.referenced_document_ids = ids
+                    changed.append(obj)
+            out_of_date.extend(obj.pk for obj in changed)
+            if changed and not check:
+                Model.objects.bulk_update(changed, ["referenced_document_ids"])
+    return len(pks), out_of_date
