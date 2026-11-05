@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -16,14 +16,12 @@ from app.models import (
     GlobalSlideTemplate,
     Slideshow,
     SlideshowPlayerAPIKey,
-    SlideshowVersion,
     SlideTemplate,
     Category,
     Tag,
     TaxonomyDomain,
     SubOrganisation,
 )
-from app.document_references import extract_document_ids
 from app.serializers import (
     DocumentSerializer,
 )
@@ -39,11 +37,6 @@ from app.permissions import (
 
 # Cap how many names we list in the "can't delete" message so it stays readable.
 MAX_USAGE_NAMES = 10
-
-
-def _slide_data_references_document(slide_data, document_id):
-    """True if this slide_data blob references the document id."""
-    return document_id in extract_document_ids(slide_data)
 
 
 def _slideshow_location(slideshow):
@@ -70,66 +63,77 @@ def find_document_usage(document):
     """Find slideshows and templates that reference ``document``.
 
     Document references live as ids inside slide JSON rather than as DB
-    relations, so we scan the slide blobs in the document's organisation.
+    relations. Each slide model stores the ids its JSON references in
+    ``referenced_document_ids`` (kept in sync on save, GIN-indexed), so this
+    is a handful of indexed lookups rather than a scan of the JSON.
     Returns ``(slideshows, templates)`` as ordered, de-duplicated lists of
     ``{"name": ..., "detail": ...}`` dicts, where ``detail`` locates the item
     (suborg/branch for slideshows; org/suborg/global scope for templates).
     Published versions are checked too: a document removed from a working copy
-    may still be live on screens via its published snapshot.
+    may still be live on screens via its published snapshot. A slideshow whose
+    only references are in older versions (neither the working copy nor the
+    current published version) also gets ``"earlier_version_only": True``.
     """
     suborganisation = getattr(document.branch, "suborganisation", None)
     organisation = getattr(suborganisation, "organisation", None)
+    references_document = [document.id]
 
-    slideshows = []
-    seen_slideshow_ids = set()
-
-    slideshow_qs = Slideshow.objects.select_related("branch__suborganisation")
-    version_qs = SlideshowVersion.objects.select_related(
-        "slideshow__branch__suborganisation"
+    slideshow_qs = Slideshow.objects.select_related("branch__suborganisation").defer(
+        "slideshow_data"
     )
-    template_qs = SlideTemplate.objects.select_related("suborganisation")
+    template_qs = SlideTemplate.objects.select_related("suborganisation").defer(
+        "slide_data"
+    )
     if organisation is not None:
         slideshow_qs = slideshow_qs.filter(
             branch__suborganisation__organisation=organisation
         )
-        version_qs = version_qs.filter(
-            slideshow__branch__suborganisation__organisation=organisation
-        )
         template_qs = template_qs.filter(organisation=organisation)
 
-    for slideshow in slideshow_qs:
-        if _slide_data_references_document(slideshow.slideshow_data, document.id):
-            slideshows.append(
-                {"name": slideshow.name, "detail": _slideshow_location(slideshow)}
-            )
-            seen_slideshow_ids.add(slideshow.id)
+    slideshows = []
+    seen_slideshow_ids = set()
+    for slideshow in slideshow_qs.filter(
+        referenced_document_ids__contains=references_document
+    ):
+        slideshows.append(
+            {"name": slideshow.name, "detail": _slideshow_location(slideshow)}
+        )
+        seen_slideshow_ids.add(slideshow.id)
 
-    for version in version_qs:
-        if version.slideshow_id in seen_slideshow_ids:
-            continue
-        if _slide_data_references_document(version.slideshow_data, document.id):
-            slideshows.append(
-                {
-                    "name": version.slideshow.name,
-                    "detail": _slideshow_location(version.slideshow),
-                }
+    # Slideshows whose working copy no longer uses the document but a
+    # published version still does. distinct(): several versions can match.
+    for slideshow in (
+        slideshow_qs.filter(
+            versions__referenced_document_ids__contains=references_document
+        )
+        .exclude(id__in=seen_slideshow_ids)
+        .annotate(
+            in_published_version=ExpressionWrapper(
+                Q(
+                    published_version__referenced_document_ids__contains=references_document
+                ),
+                output_field=BooleanField(),
             )
-            seen_slideshow_ids.add(version.slideshow_id)
+        )
+        .distinct()
+    ):
+        entry = {"name": slideshow.name, "detail": _slideshow_location(slideshow)}
+        if not slideshow.in_published_version:
+            entry["earlier_version_only"] = True
+        slideshows.append(entry)
 
-    templates = []
-    for template in template_qs:
-        if _slide_data_references_document(template.slide_data, document.id):
-            templates.append(
-                {
-                    "name": template.name,
-                    "detail": _slide_template_location(template),
-                }
-            )
+    templates = [
+        {"name": template.name, "detail": _slide_template_location(template)}
+        for template in template_qs.filter(
+            referenced_document_ids__contains=references_document
+        )
+    ]
 
     # Global (org-less) templates are managed centrally and shared everywhere.
-    for template in GlobalSlideTemplate.objects.only("id", "name", "slide_data"):
-        if _slide_data_references_document(template.slide_data, document.id):
-            templates.append({"name": template.name, "detail": "Global template"})
+    for template in GlobalSlideTemplate.objects.filter(
+        referenced_document_ids__contains=references_document
+    ).only("id", "name"):
+        templates.append({"name": template.name, "detail": "Global template"})
 
     return slideshows, templates
 

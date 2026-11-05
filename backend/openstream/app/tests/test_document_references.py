@@ -4,6 +4,7 @@ from rest_framework.test import APITestCase
 from app.document_references import extract_document_ids
 from app.models import (
     Branch,
+    Document,
     GlobalSlideTemplate,
     Organisation,
     SlideTemplate,
@@ -11,6 +12,7 @@ from app.models import (
     SlideshowVersion,
     SubOrganisation,
 )
+from app.views.documents import find_document_usage
 
 
 class ExtractDocumentIdsTests(SimpleTestCase):
@@ -294,3 +296,200 @@ class CollabPersistReferencedDocumentIdsTests(APITestCase):
 
         template.refresh_from_db()
         self.assertEqual(template.referenced_document_ids, [6])
+
+
+class FindDocumentUsageTests(TestCase):
+    """find_document_usage() looks references up via referenced_document_ids."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+        # A file name only: nothing here reads the file itself.
+        self.document = Document.objects.create(
+            title="Logo", branch=self.branch, file="uploads/logo.png"
+        )
+        self.doc_id = self.document.id
+
+    def make_slideshow(self, name, slideshow_data, branch=None):
+        return Slideshow.objects.create(
+            name=name, branch=branch or self.branch, slideshow_data=slideshow_data
+        )
+
+    def names(self, entries):
+        return [entry["name"] for entry in entries]
+
+    def test_finds_every_kind_of_reference(self):
+        self.make_slideshow("Element", image_deck(self.doc_id))
+        self.make_slideshow(
+            "Background",
+            {"slides": [{"backgroundImage": str(self.doc_id), "elements": []}]},
+        )
+        SlideTemplate.objects.create(
+            name="Mask template",
+            organisation=self.org,
+            suborganisation=self.suborg,
+            slide_data={"elements": [{"type": "mask", "contentMediaId": self.doc_id}]},
+        )
+        GlobalSlideTemplate.objects.create(
+            name="Global",
+            slide_data={"backgroundImage": self.doc_id, "elements": []},
+        )
+
+        slideshows, templates = find_document_usage(self.document)
+
+        self.assertEqual(
+            slideshows,
+            [
+                {"name": "Background", "detail": "Suborg A1 / Branch A1"},
+                {"name": "Element", "detail": "Suborg A1 / Branch A1"},
+            ],
+        )
+        self.assertEqual(
+            templates,
+            [
+                {
+                    "name": "Mask template",
+                    "detail": "Suborganisation template · Suborg A1",
+                },
+                {"name": "Global", "detail": "Global template"},
+            ],
+        )
+
+    def test_ignores_content_that_does_not_reference_the_document(self):
+        self.make_slideshow("Other image", image_deck(self.doc_id + 1))
+        self.make_slideshow(
+            "Text",
+            {
+                "slides": [
+                    {
+                        "elements": [
+                            {"type": "tiptap-textbox", "content": str(self.doc_id)}
+                        ]
+                    }
+                ]
+            },
+        )
+
+        self.assertEqual(find_document_usage(self.document), ([], []))
+
+    def test_published_version_counts_once_per_slideshow(self):
+        """Removed from the working copy but still live via published versions."""
+        slideshow = self.make_slideshow("Lobby loop", image_deck())
+        for name in ("v1", "v2"):
+            SlideshowVersion.objects.create(
+                slideshow=slideshow,
+                name=name,
+                slideshow_data=image_deck(self.doc_id),
+            )
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(self.names(slideshows), ["Lobby loop"])
+
+    def test_flags_slideshow_used_only_in_an_earlier_version(self):
+        slideshow = self.make_slideshow("Lobby loop", image_deck())
+        SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(self.doc_id)
+        )
+        slideshow.published_version = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v2", slideshow_data=image_deck()
+        )
+        slideshow.save()
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(
+            slideshows,
+            [
+                {
+                    "name": "Lobby loop",
+                    "detail": "Suborg A1 / Branch A1",
+                    "earlier_version_only": True,
+                }
+            ],
+        )
+
+    def test_current_published_version_is_not_flagged(self):
+        """Removed from the working copy but not republished yet: still live."""
+        slideshow = self.make_slideshow("Lobby loop", image_deck())
+        slideshow.published_version = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(self.doc_id)
+        )
+        slideshow.save()
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(
+            slideshows, [{"name": "Lobby loop", "detail": "Suborg A1 / Branch A1"}]
+        )
+
+    def test_current_published_version_is_not_flagged(self):
+        slideshow = self.make_slideshow("Lobby loop", image_deck())
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(self.doc_id)
+        )
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(
+            slideshows, [{"name": "Lobby loop", "detail": "Suborg A1 / Branch A1"}]
+        )
+
+    def test_earlier_version_only_is_flagged(self):
+        """Only an older version uses it; the published one has moved on."""
+        slideshow = self.make_slideshow("Lobby loop", image_deck())
+        SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(self.doc_id)
+        )
+        current = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v2", slideshow_data=image_deck()
+        )
+        slideshow.published_version = current
+        slideshow.save(update_fields=["published_version"])
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(
+            slideshows,
+            [
+                {
+                    "name": "Lobby loop",
+                    "detail": "Suborg A1 / Branch A1",
+                    "earlier_version_only": True,
+                }
+            ],
+        )
+
+    def test_working_copy_and_version_count_once(self):
+        slideshow = self.make_slideshow("Lobby loop", image_deck(self.doc_id))
+        SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(self.doc_id)
+        )
+
+        slideshows, _ = find_document_usage(self.document)
+
+        self.assertEqual(self.names(slideshows), ["Lobby loop"])
+
+    def test_scoped_to_the_documents_organisation(self):
+        other_org = Organisation.objects.create(name="Org B")
+        other_suborg = SubOrganisation.objects.create(
+            name="Suborg B1", organisation=other_org
+        )
+        other_branch = Branch.objects.create(
+            name="Branch B1", suborganisation=other_suborg
+        )
+        self.make_slideshow("Elsewhere", image_deck(self.doc_id), other_branch)
+        SlideTemplate.objects.create(
+            name="Elsewhere template",
+            organisation=other_org,
+            slide_data={"backgroundImage": self.doc_id},
+        )
+
+        self.assertEqual(find_document_usage(self.document), ([], []))

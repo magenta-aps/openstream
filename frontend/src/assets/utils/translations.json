@@ -7577,6 +7577,12 @@
     "de": "Wird in keinen Diashows oder Vorlagen verwendet.",
     "no": "Brukes ikke i noen slideshows eller maler."
   },
+  "(used in an earlier published version)": {
+    "da": "(bruges i en tidligere publiceret version)",
+    "sv": "(används i en tidigare publicerad version)",
+    "de": "(wird in einer früher veröffentlichten Version verwendet)",
+    "no": "(brukes i en tidligere publisert versjon)"
+  },
   "Read-only": {
     "da": "Skrivebeskyttet",
     "sv": "Skrivskyddad",

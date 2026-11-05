@@ -347,6 +347,15 @@ function buildUsageSection(label, icon, items, total) {
     nameEl.textContent = name;
     li.appendChild(nameEl);
 
+    // Only an old published version still uses the file, so it isn't visible
+    // in the slideshow anymore; say so to avoid a confusing "in use" listing.
+    if (typeof item !== "string" && item.earlier_version_only) {
+      const noteEl = document.createElement("span");
+      noteEl.className = "text-muted fw-normal ms-1";
+      noteEl.textContent = gettext("(used in an earlier published version)");
+      nameEl.appendChild(noteEl);
+    }
+
     if (detail) {
       const detailEl = document.createElement("div");
       detailEl.className = "text-muted";
@@ -380,7 +389,8 @@ function buildUsageSection(label, icon, items, total) {
  *
  * @param {string} title the media file's title
  * @param {{
- *   slideshows?: Array<{name: string, detail?: string}>, slideshows_total?: number,
+ *   slideshows?: Array<{name: string, detail?: string, earlier_version_only?: boolean}>,
+ *   slideshows_total?: number,
  *   templates?: Array<{name: string, detail?: string}>, templates_total?: number,
  * }} usage structured usage payload from the 409 response
  */
