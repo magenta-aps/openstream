@@ -70,9 +70,16 @@ def cache_emergency_slideshow_groups(sender, instance, **kwargs):
 # show. The collab sidecar persists these on every autosave; screens render the
 # published snapshot (see Slideshow.published_version), so a save touching only
 # these must NOT trigger a screen refresh. Publishing writes `published_version`
-# (not in this set), so it still notifies.
+# (not in this set), so it still notifies. `referenced_document_ids` is derived
+# from `slideshow_data`, and save() adds it to any save that writes the JSON.
 _SLIDESHOW_WORKING_COPY_FIELDS = frozenset(
-    {"slideshow_data", "preview_width", "preview_height", "updated_at"}
+    {
+        "slideshow_data",
+        "referenced_document_ids",
+        "preview_width",
+        "preview_height",
+        "updated_at",
+    }
 )
 
 

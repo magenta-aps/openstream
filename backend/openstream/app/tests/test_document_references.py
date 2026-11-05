@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APITestCase
 
@@ -247,6 +249,29 @@ class CollabPersistReferencedDocumentIdsTests(APITestCase):
 
         slideshow.refresh_from_db()
         self.assertEqual(slideshow.referenced_document_ids, [2, 3])
+
+    @override_settings(EXPRESS_REFRESH_URL="http://express.test/refresh")
+    def test_slideshow_persist_does_not_refresh_screens(self):
+        """save() adds referenced_document_ids to update_fields; an autosave
+        must still count as a working-copy-only save, which screens ignore."""
+        slideshow = Slideshow.objects.create(
+            name="Lobby loop", branch=self.branch, slideshow_data=image_deck(1)
+        )
+
+        with mock.patch("app.signals.requests.get") as notify:
+            self.persist(
+                f"/api/collab/persist/{slideshow.pk}/",
+                {"slideshow_data": image_deck(2)},
+            )
+            notify.assert_not_called()
+
+            # Publishing still refreshes screens.
+            version = SlideshowVersion.objects.create(
+                slideshow=slideshow, name="v1", slideshow_data=image_deck(2)
+            )
+            slideshow.published_version = version
+            slideshow.save(update_fields=["published_version"])
+            notify.assert_called_once()
 
     def test_org_template_persist(self):
         template = SlideTemplate.objects.create(
