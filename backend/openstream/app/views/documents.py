@@ -325,12 +325,16 @@ class DocumentAPIView(APIView):
             branch_obj = doc.branch
             suborg = getattr(branch_obj, "suborganisation", None)
             org = getattr(suborg, "organisation", None)
-            # file.size hits storage (a HEAD request against S3); only do it
-            # here, on demand, never on the list endpoint. Tolerate failures.
-            try:
-                file_size = doc.file.size if doc.file else None
-            except Exception:
-                file_size = None
+            # Stored when the file is saved. Documents from before that are
+            # filled by backfill_document_file_sizes; until then, read it from
+            # storage once (a HEAD request against S3) and keep the result.
+            file_size = doc.file_size
+            if file_size is None and doc.file:
+                try:
+                    file_size = doc.store_file_size()
+                except Exception:
+                    logger.warning("Could not read the size of document %s", doc.pk)
+                    file_size = None
             slideshows, templates = find_document_usage(doc)
             return Response(
                 {

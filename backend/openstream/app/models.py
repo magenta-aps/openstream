@@ -1265,6 +1265,10 @@ class Document(models.Model):
         max_length=255, validators=[ProhibitNullCharactersValidator()]
     )
     file = models.FileField(upload_to="uploads/", max_length=255)
+    # Size in bytes, set by save() whenever a new file is stored, so reading it
+    # needs no storage request. Null for documents stored before this field
+    # existed, until backfill_document_file_sizes or store_file_size() fills it.
+    file_size = models.BigIntegerField(null=True, blank=True, editable=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     tags = models.ManyToManyField(Tag, blank=True)
     category = models.ForeignKey(
@@ -1313,6 +1317,10 @@ class Document(models.Model):
             generate_content_hash(self.file),
             max_length=file_field.max_length - len(file_field.upload_to),
         )
+        # The new file hasn't been written to storage yet, so its size comes
+        # from the upload itself, with no storage request. A file assigned by
+        # name is already in storage; leave its size for store_file_size().
+        self.file_size = None if self.file._committed else self.file.size
 
         # 4. PDFs wait for background conversion to a PNG thumbnail; all
         # other files are completed immediately.
@@ -1322,6 +1330,22 @@ class Document(models.Model):
             self.processing_status = self.ProcessingStatus.COMPLETED
 
         super().save(*args, **kwargs)
+
+    def store_file_size(self):
+        """Read the file's size from storage and save it if it is still unset.
+
+        Costs one storage request (a HEAD against S3), so it is only for
+        documents whose file_size is null. Only writes while the row still
+        points at the same file, so it can't record the old file's size over
+        a replacement saved meanwhile. Storage errors (e.g. a missing file)
+        are raised to the caller.
+        """
+        size = self.file.storage.size(self.file.name)
+        Document.objects.filter(
+            pk=self.pk, file=self.file.name, file_size__isnull=True
+        ).update(file_size=size)
+        self.file_size = size
+        return size
 
     def delete(self, *args, **kwargs):
         # Several Document rows can point at the same stored object: uploading
