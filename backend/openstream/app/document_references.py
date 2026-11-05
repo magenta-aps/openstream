@@ -18,19 +18,23 @@ MEDIA_CONTENT_ELEMENT_TYPES = ("image", "video")
 ELEMENT_REFERENCE_FIELDS = ("maskSourceId", "contentMediaId")
 SLIDE_REFERENCE_FIELDS = ("backgroundImage",)
 
+# Document ids are bigints. Slide JSON is client-written, so anything larger
+# can't be a real id, and storing it would make the save fail.
+MAX_DOCUMENT_ID = 2**63 - 1
+
 
 def _normalise_id(value):
     """Return ``value`` as a positive int Document id, or None."""
     # bool is an int subclass; True must not become Document 1.
     if isinstance(value, bool):
         return None
-    if isinstance(value, int):
-        return value if value > 0 else None
     if isinstance(value, str):
         value = value.strip()
-        if value.isdecimal() and value.isascii():
-            number = int(value)
-            return number if number > 0 else None
+        if not (value.isdecimal() and value.isascii()):
+            return None
+        value = int(value)
+    if isinstance(value, int) and 0 < value <= MAX_DOCUMENT_ID:
+        return value
     return None
 
 

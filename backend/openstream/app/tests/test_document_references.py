@@ -1,6 +1,16 @@
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase, override_settings
+from rest_framework.test import APITestCase
 
 from app.document_references import extract_document_ids
+from app.models import (
+    Branch,
+    GlobalSlideTemplate,
+    Organisation,
+    SlideTemplate,
+    Slideshow,
+    SlideshowVersion,
+    SubOrganisation,
+)
 
 
 class ExtractDocumentIdsTests(SimpleTestCase):
@@ -76,6 +86,8 @@ class ExtractDocumentIdsTests(SimpleTestCase):
                 {"type": "image", "content": -3},
                 {"type": "image", "content": 2.0},
                 {"type": "image", "content": "²"},
+                {"type": "image", "content": 2**63},
+                {"type": "image", "content": "99999999999999999999"},
                 {"type": "mask", "maskSourceId": False, "contentMediaId": {}},
             ],
         }
@@ -93,3 +105,192 @@ class ExtractDocumentIdsTests(SimpleTestCase):
         ):
             with self.subTest(data=data):
                 self.assertEqual(extract_document_ids(data), set())
+
+
+def image_deck(*doc_ids):
+    """A slideshow_data blob with one image element per id."""
+    return {
+        "slides": [
+            {"elements": [{"type": "image", "content": doc_id} for doc_id in doc_ids]}
+        ]
+    }
+
+
+class ReferencedDocumentIdsOnSaveTests(TestCase):
+    """The models' save() keeps referenced_document_ids in sync with the JSON."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+    def stored_ids(self, obj):
+        """The ids as written to the database, not as held on the instance."""
+        return (
+            type(obj)
+            .objects.values_list("referenced_document_ids", flat=True)
+            .get(pk=obj.pk)
+        )
+
+    def make_slideshow(self, slideshow_data):
+        return Slideshow.objects.create(
+            name="Lobby loop", branch=self.branch, slideshow_data=slideshow_data
+        )
+
+    def test_create_fills_every_model(self):
+        slideshow = self.make_slideshow(image_deck(2, "1"))
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(3)
+        )
+        template = SlideTemplate.objects.create(
+            name="Org template",
+            organisation=self.org,
+            slide_data={"elements": [{"type": "mask", "maskSourceId": 4}]},
+        )
+        global_template = GlobalSlideTemplate.objects.create(
+            name="Global template",
+            slide_data={"backgroundImage": 5, "elements": []},
+        )
+
+        self.assertEqual(self.stored_ids(slideshow), [1, 2])
+        self.assertEqual(self.stored_ids(version), [3])
+        self.assertEqual(self.stored_ids(template), [4])
+        self.assertEqual(self.stored_ids(global_template), [5])
+
+    def test_save_with_update_fields_writes_the_ids(self):
+        slideshow = self.make_slideshow(image_deck(1))
+
+        slideshow.slideshow_data = image_deck(7, 8)
+        slideshow.save(update_fields=["slideshow_data", "updated_at"])
+
+        self.assertEqual(self.stored_ids(slideshow), [7, 8])
+
+    def test_save_with_update_fields_on_template_writes_the_ids(self):
+        template = SlideTemplate.objects.create(
+            name="Org template", organisation=self.org, slide_data={}
+        )
+
+        template.slide_data = {"backgroundImage": "9", "elements": []}
+        template.save(update_fields=["slide_data"])
+
+        self.assertEqual(self.stored_ids(template), [9])
+
+    def test_removing_media_empties_the_ids(self):
+        slideshow = self.make_slideshow(image_deck(1))
+
+        slideshow.slideshow_data = {"slides": [{"elements": []}]}
+        slideshow.save()
+
+        self.assertEqual(self.stored_ids(slideshow), [])
+
+    def test_save_of_other_fields_leaves_the_ids_alone(self):
+        """A save that doesn't write the JSON mustn't write ids derived from it.
+
+        Otherwise an unsaved in-memory edit to the JSON would leak into the
+        ids, and the two would disagree in the database.
+        """
+        slideshow = self.make_slideshow(image_deck(1))
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow, name="v1", slideshow_data=image_deck(1)
+        )
+
+        slideshow.slideshow_data = image_deck(2)
+        slideshow.published_version = version
+        slideshow.save(update_fields=["published_version"])
+
+        self.assertEqual(self.stored_ids(slideshow), [1])
+
+
+@override_settings(COLLAB_SERVER_API_KEY="test-collab-key")
+class CollabPersistReferencedDocumentIdsTests(APITestCase):
+    """The collab sidecar's write-back, the main write path, stores the ids."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+    def persist(self, url, payload):
+        response = self.client.patch(
+            url, payload, format="json", HTTP_X_COLLAB_KEY="test-collab-key"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_slideshow_persist(self):
+        slideshow = Slideshow.objects.create(
+            name="Lobby loop", branch=self.branch, slideshow_data=image_deck(1)
+        )
+
+        self.persist(
+            f"/api/collab/persist/{slideshow.pk}/",
+            {
+                "slideshow_data": {
+                    "slides": [
+                        {
+                            "backgroundImage": 3,
+                            "elements": [{"type": "video", "content": "2"}],
+                        }
+                    ]
+                }
+            },
+        )
+
+        slideshow.refresh_from_db()
+        self.assertEqual(slideshow.referenced_document_ids, [2, 3])
+
+    def test_org_template_persist(self):
+        template = SlideTemplate.objects.create(
+            name="Org template", organisation=self.org, slide_data={}
+        )
+
+        self.persist(
+            f"/api/collab/persist-template/org/{template.pk}/",
+            {
+                "slides": [
+                    {
+                        "elements": [
+                            {"type": "mask", "maskSourceId": 4, "contentMediaId": 5}
+                        ]
+                    }
+                ]
+            },
+        )
+
+        template.refresh_from_db()
+        self.assertEqual(template.referenced_document_ids, [4, 5])
+
+    def test_global_template_persist(self):
+        """Global templates persist image media as direct URLs, not ids.
+
+        The collab write-back resolves image/mask element ids to file URLs, so
+        those don't count as references. backgroundImage isn't resolved and
+        stays an id.
+        """
+        template = GlobalSlideTemplate.objects.create(
+            name="Global template", slide_data={}
+        )
+
+        self.persist(
+            f"/api/collab/persist-template/global/{template.pk}/",
+            {
+                "slides": [
+                    {
+                        "backgroundImage": 6,
+                        "elements": [
+                            {"type": "image", "content": "https://cdn.example/a.png"}
+                        ],
+                    }
+                ]
+            },
+        )
+
+        template.refresh_from_db()
+        self.assertEqual(template.referenced_document_ids, [6])

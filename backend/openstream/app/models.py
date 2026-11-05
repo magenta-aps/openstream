@@ -4,6 +4,8 @@ import uuid
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.postgres.fields import ArrayField
+from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.core.validators import (
     MinLengthValidator,
@@ -14,6 +16,8 @@ from django.db import models, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+
+from app.document_references import extract_document_ids
 
 from .utils import (
     calculate_aspect_ratio,
@@ -383,7 +387,23 @@ SLIDESHOW_MODE_CHOICES = (
 )
 
 
-class Slideshow(models.Model):
+class DocumentReferencesMixin:
+    """Keeps referenced_document_ids in sync with the slide JSON on save()."""
+
+    slide_data_field = None  # set per model
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or self.slide_data_field in update_fields:
+            self.referenced_document_ids = sorted(
+                extract_document_ids(getattr(self, self.slide_data_field))
+            )
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "referenced_document_ids"}
+        super().save(*args, **kwargs)
+
+
+class Slideshow(DocumentReferencesMixin, models.Model):
     name = models.CharField(max_length=255)
 
     # Optional foreign key to Category
@@ -449,8 +469,18 @@ class Slideshow(models.Model):
         related_name="+",
     )
 
+    slide_data_field = "slideshow_data"  # for DocumentReferencesMixin
+
+    # The set of Document ids referenced by this slideshow's slideshow_data
+    referenced_document_ids = ArrayField(
+        models.BigIntegerField(), default=list, blank=True, editable=False
+    )
+
     class Meta:
         ordering = ["name"]
+        indexes = [
+            GinIndex(fields=["referenced_document_ids"], name="slideshow_ref_docs_gin")
+        ]
 
     def __str__(self):
         return self.name
@@ -461,7 +491,7 @@ class Slideshow(models.Model):
         return calculate_aspect_ratio(self.preview_width, self.preview_height)
 
 
-class SlideshowVersion(models.Model):
+class SlideshowVersion(DocumentReferencesMixin, models.Model):
     """An immutable published snapshot of a Slideshow.
 
     Each publish creates one row capturing the working copy at that moment.
@@ -496,14 +526,26 @@ class SlideshowVersion(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    slide_data_field = "slideshow_data"  # for DocumentReferencesMixin
+
+    # The set of Document ids referenced by this slideshow's slideshow_data
+    referenced_document_ids = ArrayField(
+        models.BigIntegerField(), default=list, blank=True, editable=False
+    )
+
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            GinIndex(
+                fields=["referenced_document_ids"], name="slideshowversion_ref_docs_gin"
+            )
+        ]
 
     def __str__(self):
         return f"{self.name} @ {self.created_at:%Y-%m-%d %H:%M}"
 
 
-class SlideTemplate(models.Model):
+class SlideTemplate(DocumentReferencesMixin, models.Model):
     organisation = models.ForeignKey(
         Organisation, on_delete=models.CASCADE, related_name="slide_templates"
     )
@@ -548,14 +590,26 @@ class SlideTemplate(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    slide_data_field = "slide_data"  # for DocumentReferencesMixin
+
+    # The set of Document ids referenced by this slideshow's slide_data
+    referenced_document_ids = ArrayField(
+        models.BigIntegerField(), default=list, blank=True, editable=False
+    )
+
     class Meta:
         ordering = ["name"]
+        indexes = [
+            GinIndex(
+                fields=["referenced_document_ids"], name="slidetemplate_ref_docs_gin"
+            )
+        ]
 
     def __str__(self):
         return self.name
 
 
-class GlobalSlideTemplate(models.Model):
+class GlobalSlideTemplate(DocumentReferencesMixin, models.Model):
     """Org-less template managed centrally by the application team."""
 
     name = models.CharField(max_length=255)
@@ -581,8 +635,20 @@ class GlobalSlideTemplate(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    slide_data_field = "slide_data"  # for DocumentReferencesMixin
+
+    # The set of Document ids referenced by this slideshow's slide_data
+    referenced_document_ids = ArrayField(
+        models.BigIntegerField(), default=list, blank=True, editable=False
+    )
+
     class Meta:
         ordering = ["name"]
+        indexes = [
+            GinIndex(
+                fields=["referenced_document_ids"], name="globaltemplate_ref_docs_gin"
+            )
+        ]
 
     def __str__(self):
         return self.name

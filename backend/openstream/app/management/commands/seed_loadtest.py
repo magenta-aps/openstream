@@ -33,6 +33,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from app.document_references import extract_document_ids
 from app.models import (
     Branch,
     DisplayWebsite,
@@ -243,6 +244,9 @@ class Command(BaseCommand):
         )
         encoded = json.dumps(deck)
         self.stdout.write(f"deck size: {len(encoded) / 1e6:.2f} MB")
+        # bulk_create() skips save(), which is what normally derives this, and
+        # every slideshow gets the same deck, so derive it once here.
+        referenced_document_ids = sorted(extract_document_ids(deck))
 
         # Built and inserted in batches: at these deck sizes, holding every
         # instance in memory first is what would fall over, not the insert.
@@ -253,6 +257,7 @@ class Command(BaseCommand):
                     name=f"{self.run_tag} slideshow {i}",
                     branch=branch,
                     slideshow_data=json.loads(encoded),
+                    referenced_document_ids=referenced_document_ids,
                 )
                 for i in range(created, min(created + 5, options["slideshows"]))
             ]

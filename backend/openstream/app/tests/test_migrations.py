@@ -1,14 +1,18 @@
 """Data-migration sweeps, exercised against rows.
 
-Migration 0078 runs during test-database setup, but on an empty database: the
-sweep collects no primary keys, so its batching loop never iterates and the
-deferred-column queryset it builds per batch is never compiled. Everything
-below the `for` in `_rows()` is therefore untested by the act of running the
-suite, which is exactly the code that touches every deck on a real install.
+Covers the one-off migrations that walk existing rows and rewrite them:
+0078 (strip persisted undo stacks), 0079 (strip invisible characters from
+names) and 0086 (backfill referenced_document_ids).
 
-These call the migration's own entry point against real rows rather than
-re-implementing the sweep, so the batching, the `.only()` projection and the
-`.update()` writes are all the ones that will run on a deploy.
+Every migration runs during test-database setup, but on an empty database: a
+sweep collects no primary keys, so its batching loop never iterates and the
+deferred-column queryset it builds per batch is never compiled. The code that
+touches every row on a real install is therefore untested by the act of
+running the suite.
+
+Each test class calls its migration's own entry point against real rows rather
+than re-implementing the sweep, so the batching, the `.only()` projection and
+the writes are the ones that will run on a deploy.
 """
 
 import importlib
@@ -431,3 +435,111 @@ class StripInvisibleCharactersFromNamesTests(TestCase):
 
         slideshow.refresh_from_db()
         self.assertEqual(slideshow.name, "Foyer")
+
+
+backfill_migration = importlib.import_module(
+    "app.migrations.0086_backfill_referenced_document_ids"
+)
+
+
+class BackfillReferencedDocumentIdsTests(TestCase):
+    """Migration 0086's one-off fill of referenced_document_ids."""
+
+    def setUp(self):
+        self.org = Organisation.objects.create(name="Org A")
+        self.suborg = SubOrganisation.objects.create(
+            name="Suborg A1", organisation=self.org
+        )
+        self.branch = Branch.objects.create(
+            name="Branch A1", suborganisation=self.suborg
+        )
+
+    def backfill(self):
+        backfill_migration.backfill_referenced_document_ids(global_apps, None)
+
+    def clear_ids(self, *objs):
+        """Reset the column the way pre-0085 rows have it.
+
+        create() goes through save(), which already fills the ids, so without
+        this the backfill would have nothing to do.
+        """
+        for obj in objs:
+            type(obj).objects.filter(pk=obj.pk).update(referenced_document_ids=[])
+
+    def make_slideshow(self, name, slides):
+        return Slideshow.objects.create(
+            name=name, branch=self.branch, slideshow_data={"slides": slides}
+        )
+
+    def test_fills_every_model(self):
+        slideshow = self.make_slideshow(
+            "Lobby loop",
+            [{"backgroundImage": 3, "elements": [{"type": "image", "content": 1}]}],
+        )
+        version = SlideshowVersion.objects.create(
+            slideshow=slideshow,
+            name="v1",
+            slideshow_data={
+                "slides": [{"elements": [{"type": "video", "content": "2"}]}]
+            },
+        )
+        template = SlideTemplate.objects.create(
+            name="Suborg template",
+            organisation=self.org,
+            suborganisation=self.suborg,
+            slide_data={"elements": [{"type": "mask", "maskSourceId": 4}]},
+        )
+        global_template = GlobalSlideTemplate.objects.create(
+            name="Global template",
+            slide_data={"backgroundImage": "5", "elements": []},
+        )
+        self.clear_ids(slideshow, version, template, global_template)
+
+        self.backfill()
+
+        for obj, expected in (
+            (slideshow, [1, 3]),
+            (version, [2]),
+            (template, [4]),
+            (global_template, [5]),
+        ):
+            obj.refresh_from_db()
+            self.assertEqual(obj.referenced_document_ids, expected)
+
+    def test_fills_past_the_first_batch(self):
+        count = backfill_migration.CHUNK_SIZE * 2 + 3
+        slideshows = [
+            self.make_slideshow(
+                f"Deck {index}",
+                [{"elements": [{"type": "image", "content": index + 1}]}],
+            )
+            for index in range(count)
+        ]
+        self.clear_ids(*slideshows)
+
+        self.backfill()
+
+        self.assertEqual(
+            list(
+                Slideshow.objects.order_by("pk").values_list(
+                    "referenced_document_ids", flat=True
+                )
+            ),
+            [[index + 1] for index in range(count)],
+        )
+
+    def test_does_not_bump_updated_at(self):
+        slideshow = self.make_slideshow(
+            "Foyer", [{"elements": [{"type": "image", "content": 1}]}]
+        )
+        self.clear_ids(slideshow)
+        before = Slideshow.objects.values_list("updated_at", flat=True).get(
+            pk=slideshow.pk
+        )
+
+        self.backfill()
+
+        after = Slideshow.objects.values_list("updated_at", flat=True).get(
+            pk=slideshow.pk
+        )
+        self.assertEqual(before, after)
