@@ -3,6 +3,10 @@
 Media references are stored only as ids inside slide JSON, never as DB
 relations. This module is the single place that knows where those ids live, so
 usage lookups (and anything that later stores the derived ids) agree on it.
+A new media-capable element or slide setting must be added here, or the files
+it uses can be deleted while still in use. (The one other list of media
+fields is _resolve_global_template_assets in views/collab.py, which turns ids
+into URLs for global templates; keep it in step.)
 
 Where a slide references a Document:
   - slide-level "backgroundImage"
@@ -26,6 +30,13 @@ from django.db import transaction
 # the change matters for data already stored (a field that was missed, or ids
 # the frontend already writes), run `manage.py rebuild_document_references`
 # after deploying it, or call sync_document_references() from a data migration.
+#
+# Data migrations that rewrite slide JSON must recompute the field too:
+# historical models don't run the live save(), and .update()/bulk_update()
+# skip it anyway. End such a migration with
+# sync_document_references(Model, field) for each model it touched, or set
+# referenced_document_ids alongside the JSON in the same write. A rewrite that
+# can't change media ids (e.g. renaming fonts) doesn't need it.
 MEDIA_CONTENT_ELEMENT_TYPES = ("image", "video")
 ELEMENT_REFERENCE_FIELDS = ("maskSourceId", "contentMediaId")
 SLIDE_REFERENCE_FIELDS = ("backgroundImage",)
