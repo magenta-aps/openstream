@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
-from app.document_references import extract_document_ids
+from app.document_references import resolve_document_ids
 
 from .utils import (
     calculate_aspect_ratio,
@@ -401,7 +401,7 @@ class DocumentReferencesMixin:
         update_fields = kwargs.get("update_fields")
         if update_fields is None or self.slide_data_field in update_fields:
             self.referenced_document_ids = sorted(
-                extract_document_ids(getattr(self, self.slide_data_field))
+                resolve_document_ids(getattr(self, self.slide_data_field))
             )
             if update_fields is not None:
                 kwargs["update_fields"] = {*update_fields, "referenced_document_ids"}

@@ -3,7 +3,12 @@ from unittest import mock
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APITestCase
 
-from app.document_references import extract_document_ids
+from app.document_references import (
+    DOCUMENT_UPLOAD_DIR,
+    extract_document_ids,
+    extract_document_references,
+    resolve_document_ids,
+)
 from app.models import (
     Branch,
     Document,
@@ -109,6 +114,109 @@ class ExtractDocumentIdsTests(SimpleTestCase):
         ):
             with self.subTest(data=data):
                 self.assertEqual(extract_document_ids(data), set())
+
+
+class ExtractDocumentFileNamesTests(SimpleTestCase):
+    """Direct media URLs, as global templates store them."""
+
+    def file_names(self, data):
+        return extract_document_references(data)[1]
+
+    def test_upload_dir_matches_the_document_model(self):
+        self.assertEqual(
+            Document._meta.get_field("file").upload_to, DOCUMENT_UPLOAD_DIR
+        )
+
+    def test_urls_in_every_reference_field(self):
+        data = {
+            "backgroundImage": "https://s3.example/bucket/uploads/bg.png",
+            "elements": [
+                {"type": "image", "content": "http://api.example/media/uploads/a.png"},
+                {"type": "video", "content": "https://s3.example/b/uploads/v.mp4"},
+                {
+                    "type": "mask",
+                    "maskSourceId": "https://s3.example/b/uploads/m.png",
+                    "contentMediaId": "https://s3.example/b/uploads/c.webp",
+                },
+            ],
+        }
+        self.assertEqual(
+            self.file_names(data),
+            {
+                "uploads/bg.png",
+                "uploads/a.png",
+                "uploads/v.mp4",
+                "uploads/m.png",
+                "uploads/c.webp",
+            },
+        )
+        self.assertEqual(extract_document_ids(data), set())
+
+    def test_url_is_unquoted_and_query_ignored(self):
+        data = {
+            "elements": [
+                {
+                    "type": "image",
+                    "content": " HTTPS://x.example/uploads/my%20logo.png?v=2#f ",
+                }
+            ]
+        }
+        self.assertEqual(self.file_names(data), {"uploads/my logo.png"})
+
+    def test_non_upload_urls_ignored(self):
+        data = {
+            "elements": [
+                {"type": "image", "content": "https://cdn.example/a.png"},
+                {"type": "image", "content": "https://x.example/myuploads/a.png"},
+                {"type": "image", "content": "https://x.example/uploads/"},
+                {"type": "image", "content": "https://x.example/uploads/sub/a.png"},
+                {"type": "image", "content": "/media/uploads/a.png"},
+                {"type": "image", "content": "ftp://x.example/uploads/a.png"},
+                {"type": "image", "content": "https://[bad/uploads/a.png"},
+                {
+                    "type": "tiptap-textbox",
+                    "content": "https://x.example/uploads/t.png",
+                },
+            ]
+        }
+        self.assertEqual(self.file_names(data), set())
+
+
+class ResolveDocumentIdsTests(TestCase):
+    def setUp(self):
+        org = Organisation.objects.create(name="Org A")
+        suborg = SubOrganisation.objects.create(name="Suborg A1", organisation=org)
+        self.branch = Branch.objects.create(name="Branch A1", suborganisation=suborg)
+        self.document = Document.objects.create(
+            title="Logo", branch=self.branch, file="uploads/logo.png"
+        )
+
+    def url(self, document):
+        return f"https://s3.example/bucket/{document.file.name}"
+
+    def test_urls_resolve_to_documents_alongside_ids(self):
+        data = {
+            "backgroundImage": 5,
+            "elements": [
+                {"type": "image", "content": self.url(self.document)},
+                {"type": "image", "content": "https://s3.example/b/uploads/gone.png"},
+            ],
+        }
+        self.assertEqual(resolve_document_ids(data), {5, self.document.pk})
+
+    def test_shared_file_name_references_every_document(self):
+        """Same upload twice gives the same hashed name; both are in use."""
+        twin = Document.objects.create(
+            title="Logo copy", branch=self.branch, file="uploads/logo.png"
+        )
+        self.assertEqual(twin.file.name, self.document.file.name)
+
+        data = {"elements": [{"type": "image", "content": self.url(self.document)}]}
+        self.assertEqual(resolve_document_ids(data), {self.document.pk, twin.pk})
+
+    def test_no_query_without_urls(self):
+        with self.assertNumQueries(0):
+            self.assertEqual(resolve_document_ids(image_deck(1)), {1})
 
 
 def image_deck(*doc_ids):
@@ -297,10 +405,13 @@ class CollabPersistReferencedDocumentIdsTests(APITestCase):
     def test_global_template_persist(self):
         """Global templates persist image media as direct URLs, not ids.
 
-        The collab write-back resolves image/mask element ids to file URLs, so
-        those don't count as references. backgroundImage isn't resolved and
-        stays an id.
+        The collab write-back resolves image/mask element ids to file URLs;
+        those URLs still count as references to their Documents. An external
+        URL is not a reference. backgroundImage isn't resolved and stays an id.
         """
+        document = Document.objects.create(
+            title="Logo", branch=self.branch, file="uploads/logo.png"
+        )
         template = GlobalSlideTemplate.objects.create(
             name="Global template", slide_data={}
         )
@@ -312,7 +423,8 @@ class CollabPersistReferencedDocumentIdsTests(APITestCase):
                     {
                         "backgroundImage": 6,
                         "elements": [
-                            {"type": "image", "content": "https://cdn.example/a.png"}
+                            {"type": "image", "content": document.pk},
+                            {"type": "image", "content": "https://cdn.example/a.png"},
                         ],
                     }
                 ]
@@ -320,7 +432,10 @@ class CollabPersistReferencedDocumentIdsTests(APITestCase):
         )
 
         template.refresh_from_db()
-        self.assertEqual(template.referenced_document_ids, [6])
+        # The id really was replaced by a URL before being stored.
+        stored_content = template.slide_data["elements"][0]["content"]
+        self.assertTrue(stored_content.startswith("http"), stored_content)
+        self.assertEqual(template.referenced_document_ids, sorted([6, document.pk]))
 
 
 class FindDocumentUsageTests(TestCase):
@@ -384,6 +499,23 @@ class FindDocumentUsageTests(TestCase):
                 {"name": "Global", "detail": "Global template"},
             ],
         )
+
+    def test_finds_global_template_using_a_direct_url(self):
+        GlobalSlideTemplate.objects.create(
+            name="Global",
+            slide_data={
+                "elements": [
+                    {
+                        "type": "image",
+                        "content": f"https://s3.example/bucket/{self.document.file.name}",
+                    }
+                ]
+            },
+        )
+
+        _, templates = find_document_usage(self.document)
+
+        self.assertEqual(templates, [{"name": "Global", "detail": "Global template"}])
 
     def test_ignores_content_that_does_not_reference_the_document(self):
         self.make_slideshow("Other image", image_deck(self.doc_id + 1))

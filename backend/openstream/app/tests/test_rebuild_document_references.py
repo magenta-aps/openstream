@@ -14,6 +14,7 @@ from django.test import TestCase
 from app.document_references import sync_document_references
 from app.models import (
     Branch,
+    Document,
     GlobalSlideTemplate,
     Organisation,
     SlideTemplate,
@@ -154,4 +155,39 @@ class RebuildDocumentReferencesTests(TestCase):
         self.assertEqual(
             [self.stored_ids(slideshow) for slideshow in slideshows],
             [[index + 10] for index in range(5)],
+        )
+
+    def test_resolves_global_template_urls_with_one_lookup_per_batch(self):
+        """Templates saved before URLs counted get their Documents back."""
+        logo = Document.objects.create(
+            title="Logo", branch=self.branch, file="uploads/logo.png"
+        )
+        banner = Document.objects.create(
+            title="Banner", branch=self.branch, file="uploads/banner.png"
+        )
+        templates = [
+            GlobalSlideTemplate.objects.create(
+                name=f"Global {document.title}",
+                slide_data={
+                    "elements": [
+                        {
+                            "type": "image",
+                            "content": f"https://s3.example/b/{document.file.name}",
+                        }
+                    ]
+                },
+            )
+            for document in (logo, banner)
+        ]
+        for template in templates:
+            self.make_stale(template)
+
+        # The pk list, then one batch: savepoint, locked read, one file-name
+        # lookup for both rows, the write, release.
+        with self.assertNumQueries(6):
+            sync_document_references(GlobalSlideTemplate, "slide_data")
+
+        self.assertEqual(
+            [self.stored_ids(template) for template in templates],
+            [[logo.pk], [banner.pk]],
         )

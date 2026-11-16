@@ -6,13 +6,14 @@
 Slideshow, SlideshowVersion, SlideTemplate and GlobalSlideTemplate store the
 media Document ids their slide JSON references in `referenced_document_ids`,
 which the media info popup and the delete check look up. Each model's save()
-derives it from the JSON with extract_document_ids, so normal editing,
+derives it from the JSON with resolve_document_ids, so normal editing,
 publishing and restoring never need this command.
 
 It is for the cases where stored ids can be out of date:
 
-- extract_document_ids changes in a way that affects data already stored:
-  fixing a field it missed (as backgroundImage once was), catching up with an
+- the extractor (document_references.py) changes in a way that affects data
+  already stored: fixing a field it missed (as backgroundImage once was, and
+  global templates' direct media URLs were), catching up with an
   element type the frontend started storing ids in before the extractor knew
   about it, or no longer counting something it used to. Rows saved before the
   change keep the old result, and published versions are never saved again.
@@ -54,7 +55,7 @@ class Command(BaseCommand):
         "Recompute referenced_document_ids from the slide JSON. save() keeps it "
         "in sync, so this is for rows written some other way (queryset "
         "update(), bulk_create(), loaddata, raw SQL) and for after "
-        "extract_document_ids changes. Only out-of-date rows are written."
+        "the extractor changes. Only out-of-date rows are written."
     )
 
     def add_arguments(self, parser):
