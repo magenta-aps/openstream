@@ -478,7 +478,11 @@ class Slideshow(DocumentReferencesMixin, models.Model):
 
     # The set of Document ids referenced by this slideshow's slideshow_data
     referenced_document_ids = ArrayField(
-        models.BigIntegerField(), default=list, blank=True, editable=False
+        models.BigIntegerField(),
+        default=list,
+        blank=True,
+        editable=False,
+        help_text="The set of Document ids referenced by this slideshow's slideshow_data",
     )
 
     class Meta:
@@ -597,9 +601,13 @@ class SlideTemplate(DocumentReferencesMixin, models.Model):
 
     slide_data_field = "slide_data"  # for DocumentReferencesMixin
 
-    # The set of Document ids referenced by this slideshow's slide_data
+    # The set of Document ids referenced by this template's slide_data
     referenced_document_ids = ArrayField(
-        models.BigIntegerField(), default=list, blank=True, editable=False
+        models.BigIntegerField(),
+        default=list,
+        blank=True,
+        editable=False,
+        help_text="The set of Document ids referenced by this template's slide_data",
     )
 
     class Meta:
@@ -642,9 +650,13 @@ class GlobalSlideTemplate(DocumentReferencesMixin, models.Model):
 
     slide_data_field = "slide_data"  # for DocumentReferencesMixin
 
-    # The set of Document ids referenced by this slideshow's slide_data
+    # The set of Document ids referenced by this template's slide_data
     referenced_document_ids = ArrayField(
-        models.BigIntegerField(), default=list, blank=True, editable=False
+        models.BigIntegerField(),
+        default=list,
+        blank=True,
+        editable=False,
+        help_text="The set of Document ids referenced by this template's slide_data",
     )
 
     class Meta:

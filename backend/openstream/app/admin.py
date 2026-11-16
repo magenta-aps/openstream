@@ -131,6 +131,7 @@ class SlideshowAdmin(admin.ModelAdmin):
     list_filter = ("branch", "category", "mode", "tags")
     search_fields = ("name",)
     filter_horizontal = ("tags",)
+    readonly_fields = ("referenced_document_ids",)
 
 
 @admin.register(SlideTemplate)
@@ -139,6 +140,7 @@ class SlideTemplateAdmin(admin.ModelAdmin):
     list_filter = ("organisation", "category", "tags")
     search_fields = ("name",)
     filter_horizontal = ("tags",)
+    readonly_fields = ("referenced_document_ids",)
 
 
 @admin.register(GlobalSlideTemplate)
@@ -146,6 +148,7 @@ class GlobalSlideTemplateAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "aspect_ratio", "is_legacy", "updated_at")
     list_filter = ("aspect_ratio", "is_legacy")
     search_fields = ("name",)
+    readonly_fields = ("referenced_document_ids",)
 
 
 ###############################################################################
