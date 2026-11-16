@@ -293,6 +293,7 @@ class DocumentAdmin(admin.ModelAdmin):
     list_display = ("id", "title", "branch", "uploaded_at")
     list_filter = ("branch", "uploaded_at")
     search_fields = ("title",)
+    readonly_fields = ("file_size",)
 
 
 ###############################################################################
