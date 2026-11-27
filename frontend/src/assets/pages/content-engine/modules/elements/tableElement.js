@@ -90,12 +90,32 @@ const TABLE_FLAG_FIELDS = [
   { control: "borderedCheckbox", prop: "bordered" },
 ];
 
+// Cell text is stored as plain text with "\n" for the line breaks the user
+// typed. pre-line shows those "\n" as line breaks while still collapsing runs
+// of spaces, so tables without line breaks look exactly as before.
+const CELL_WHITE_SPACE = "pre-line";
+
+/**
+ * Read an edited cell's text, turning the user's line breaks into "\n".
+ *
+ * textContent can't be used: pressing Enter in a contentEditable cell inserts
+ * markup, not a newline character — <br> in Chrome, a <div> per line in
+ * Firefox — and textContent drops that markup, gluing the lines together.
+ * innerText converts both to "\n". Trailing newlines are dropped: browsers add
+ * a placeholder break after a final Enter, so "End⏎" reads back as "End\n\n".
+ */
+export function readCellText(cell) {
+  const text = cell.innerText ?? cell.textContent;
+  return text.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+}
+
 /**
  * Create a styled header cell for a table element.
  */
 function createTableHeaderCell(cellText, element, isInteractivePlayback) {
   const th = document.createElement("th");
   th.textContent = cellText;
+  th.style.whiteSpace = CELL_WHITE_SPACE;
   th.style.padding = "8px";
   th.style.fontSize = `${element.headerFontSize || 2.3}rem`;
   th.style.fontFamily = withEmojiFallback(
@@ -127,6 +147,7 @@ function createTableHeaderCell(cellText, element, isInteractivePlayback) {
 function createTableBodyCell(cellText, element, isInteractivePlayback) {
   const td = document.createElement("td");
   td.textContent = cellText;
+  td.style.whiteSpace = CELL_WHITE_SPACE;
   td.style.padding = "8px";
   td.style.fontSize = `${element.rowFontSize || 1.7}rem`;
   td.style.fontFamily = withEmojiFallback(
@@ -764,6 +785,22 @@ function updateTableSizing(tableElement, element) {
   });
 }
 
+/**
+ * Put a cell into edit mode as plain-text editable. With "plaintext-only" the
+ * browser itself inserts a real "\n" on Enter (Chrome and Firefox alike, with
+ * the native undo history intact) and pastes formatted text as plain text, so
+ * cells never collect <br>/<div>/<span> markup. Firefox only supports it from
+ * version 136; older browsers throw on the unknown value, so fall back to
+ * "true" there — readCellText still turns their markup into "\n".
+ */
+function makeCellEditable(cell) {
+  try {
+    cell.contentEditable = "plaintext-only";
+  } catch {
+    cell.contentEditable = "true";
+  }
+}
+
 function setupTableCellEditMode(cell, element, isInteractivePlayback) {
   // Only enable edit mode in edit mode, not during playback
   if (isInteractivePlayback || queryParams.mode === "playback") {
@@ -800,7 +837,7 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
       clearAllTableCellIndicators();
 
       // Set this cell to edit mode
-      cell.contentEditable = "true";
+      makeCellEditable(cell);
       cell.focus();
       isInEditMode = true;
 
@@ -811,14 +848,14 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
 
   // Mouse down during edit mode should not propagate to prevent dragging
   cell.addEventListener("mousedown", (e) => {
-    if (isInEditMode && cell.contentEditable === "true") {
+    if (isInEditMode && cell.isContentEditable) {
       e.stopPropagation();
     }
   });
 
   // Click handler to keep focus when clicking inside the active cell
   cell.addEventListener("click", (e) => {
-    if (isInEditMode && cell.contentEditable === "true") {
+    if (isInEditMode && cell.isContentEditable) {
       e.stopPropagation();
       // Ensure the cell stays focused when clicking inside it
       if (document.activeElement !== cell) {
@@ -1044,7 +1081,11 @@ function updateCellData(element, cell) {
   ) {
     // Save previous state for undo functionality
     pushCurrentSlideState();
-    element.data[rowIndex][cellIndex] = cell.textContent;
+    const text = readCellText(cell);
+    element.data[rowIndex][cellIndex] = text;
+    // Re-render the cell from the saved text so the editor shows exactly what
+    // the screens will (and the browser's <br>/<div> markup is cleared out).
+    cell.textContent = text;
   }
 }
 

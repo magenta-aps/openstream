@@ -19,6 +19,7 @@ import { _renderBlur } from "../element_formatting/blur.js";
 import { _renderGrayscale } from "../element_formatting/grayscale.js";
 import { getElementRenderer } from "../elements/elementRendererRegistry.js";
 import { getMaxFontSizeFromHtml } from "../utils/fontUtils.js";
+import { EDITABLE_SELECTOR } from "../utils/domUtils.js";
 // Interaction modules (selection, drag/resize, slide selector, player, lock
 // indicators) are called through renderHooks to avoid import cycles — they are
 // wired in at startup by registerRenderHooks() in main.js.
@@ -1417,9 +1418,7 @@ function attachEditorInteractions(container, el) {
   if (!el.isSelectionBlocked) {
     container.addEventListener("click", (ev) => {
       // Check if we're clicking within a contentEditable element that's already in edit mode
-      const clickedEditableElement = ev.target.closest(
-        '[contenteditable="true"]',
-      );
+      const clickedEditableElement = ev.target.closest(EDITABLE_SELECTOR);
 
       // If clicking within an already-editable element, don't trigger selection
       if (clickedEditableElement && clickedEditableElement.isContentEditable) {

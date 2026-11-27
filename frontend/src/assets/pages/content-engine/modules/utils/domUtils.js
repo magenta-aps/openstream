@@ -1,5 +1,10 @@
 import { store } from "../core/slideStore.js";
 
+// Matches an element in text-edit mode. Table cells edit as "plaintext-only"
+// (see tableElement.js), so matching only contenteditable="true" misses them.
+export const EDITABLE_SELECTOR =
+  '[contenteditable="true"], [contenteditable="plaintext-only"]';
+
 // Helper function to get all persistent elements across all slides
 function getAllPersistentElements() {
   const persistentElements = [];

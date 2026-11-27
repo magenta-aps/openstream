@@ -1,6 +1,7 @@
 import { store } from "./slideStore.js";
 // Removed import { openElementLinkModal } from "../modals/linkModal.js";
 import { setupMuteButtons } from "../utils/mediaElementUtils.js";
+import { EDITABLE_SELECTOR } from "../utils/domUtils.js";
 import { acquireSelectionLock, releaseLock } from "./collab/collabLocks.js";
 import {
   getElementToolbarSetup,
@@ -414,9 +415,7 @@ function exitOtherContentEditables(
   previousElement,
   shouldSkipTiptapFinalize,
 ) {
-  const activeEditableElements = document.querySelectorAll(
-    '[contenteditable="true"]',
-  );
+  const activeEditableElements = document.querySelectorAll(EDITABLE_SELECTOR);
   activeEditableElements.forEach((editableEl) => {
     // CodeMirror manages its own contenteditable state; skip it (see deselectElement).
     if (editableEl.closest(".cm-editor")) return;
@@ -845,9 +844,7 @@ export function deselectElement() {
     }
 
     // Exit edit mode for any currently contentEditable elements before deselecting
-    const activeEditableElements = document.querySelectorAll(
-      '[contenteditable="true"]',
-    );
+    const activeEditableElements = document.querySelectorAll(EDITABLE_SELECTOR);
     activeEditableElements.forEach((editableEl) => {
       // CodeMirror manages its own contenteditable state; force-clearing it
       // permanently breaks the HTML-element editor, so skip it here.
