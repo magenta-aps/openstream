@@ -426,12 +426,9 @@ function updateTableStructureDOM(element) {
   thead.innerHTML = "";
   tbody.innerHTML = "";
 
-  // Recreate header row
+  // Recreate header row (row heights are set by updateTableSizing below)
   if (data.length > 0) {
     const headerRow = document.createElement("tr");
-    if (element.cellSizing === "even") {
-      headerRow.style.height = `${100 / data.length}%`;
-    }
     data[0].forEach((cellText) => {
       // false = not in playback mode
       headerRow.appendChild(createTableHeaderCell(cellText, element, false));
@@ -456,9 +453,6 @@ function updateTableStructureDOM(element) {
   // Recreate body rows
   for (let i = 1; i < data.length; i++) {
     const row = document.createElement("tr");
-    if (element.cellSizing === "even") {
-      row.style.height = `${100 / data.length}%`;
-    }
     data[i].forEach((cellText) => {
       // false = not in playback mode
       row.appendChild(createTableBodyCell(cellText, element, false));
@@ -744,24 +738,30 @@ function updateTableColors(tableElement, element) {
   updateTableClasses(tableElement, element);
 }
 
+/**
+ * Apply the table's height and row heights for its cell sizing mode.
+ *
+ * "even": the table fills the element; the header row stays as tall as its
+ * content and the body rows share the remaining height. The header row gets
+ * `height: 1px` (a row never shrinks below its content, so this means "content
+ * height") and the body rows get no height at all. This is the only setup that
+ * measured identically in Chrome and Firefox:
+ *   - percentage row heights (the old `100/n %` on every row) made Firefox
+ *     give the header the same height as the body rows, while Chrome ignored
+ *     the header's percentage, so the editor (Chrome) and screens (Firefox)
+ *     differed;
+ *   - percentages on the body rows only make Firefox overflow the element;
+ *   - no heights at all lets Firefox grow the header too.
+ */
 function updateTableSizing(tableElement, element) {
-  if (element.cellSizing === "even") {
-    tableElement.style.height = "100%";
-    // Apply even height to all rows
-    const rows = tableElement.querySelectorAll("tr");
-    const rowHeight = `${100 / rows.length}%`;
-    rows.forEach((row) => {
-      row.style.height = rowHeight;
-    });
-  } else {
-    // Auto sizing - remove fixed constraints
-    tableElement.style.height = "auto";
-    // Remove height constraints from rows
-    const rows = tableElement.querySelectorAll("tr");
-    rows.forEach((row) => {
-      row.style.height = "";
-    });
-  }
+  const even = element.cellSizing === "even";
+  tableElement.style.height = even ? "100%" : "auto";
+  tableElement.querySelectorAll("thead tr").forEach((row) => {
+    row.style.height = even ? "1px" : "";
+  });
+  tableElement.querySelectorAll("tbody tr").forEach((row) => {
+    row.style.height = "";
+  });
 }
 
 function setupTableCellEditMode(cell, element, isInteractivePlayback) {
@@ -995,12 +995,9 @@ function appendTableSections(table, el, isInteractivePlayback) {
 
   const data = el.data || generateTableData(el.rows || 3, el.cols || 3);
 
-  // Create header row
+  // Create header row (row heights are set by updateTableSizing)
   if (data.length > 0) {
     const headerRow = document.createElement("tr");
-    if (el.cellSizing === "even") {
-      headerRow.style.height = `${100 / data.length}%`;
-    }
     data[0].forEach((cellText) => {
       headerRow.appendChild(
         createTableHeaderCell(cellText, el, isInteractivePlayback),
@@ -1012,9 +1009,6 @@ function appendTableSections(table, el, isInteractivePlayback) {
   // Create body rows
   for (let i = 1; i < data.length; i++) {
     const row = document.createElement("tr");
-    if (el.cellSizing === "even") {
-      row.style.height = `${100 / data.length}%`;
-    }
     data[i].forEach((cellText) => {
       row.appendChild(createTableBodyCell(cellText, el, isInteractivePlayback));
     });
@@ -1031,6 +1025,7 @@ export function _renderTable(el, container, isInteractivePlayback) {
   migrateTableProperties(el);
   applyTableStyles(table, el);
   appendTableSections(table, el, isInteractivePlayback);
+  updateTableSizing(table, el);
 
   container.appendChild(table);
 }
