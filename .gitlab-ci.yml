@@ -6,6 +6,8 @@ include:
     ref: master
     file:
       - /gitlab-ci-templates/common/rules.v1.yml
+      - /gitlab-ci-templates/common/conventional-commits-meta.v1.yml
+      - /gitlab-ci-templates/common/docker-release-meta.v1.yml
       - /gitlab-ci-templates/common/config-updater-meta.v1.yml
       - /gitlab-ci-templates/common/saltbert.v1.yml
   # Repo-local Kaniko build template. Replaces docker-build-meta.v2.yml so we
@@ -22,32 +24,65 @@ stages:
 variables:
   DOCKERFILE: $CI_PROJECT_DIR/backend/docker/Dockerfile
   IMAGE_SHA: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHA}
-  RELEASE_IMAGE: magentaaps/openstream
-  RELEASE_IMAGE_TAG: ${RELEASE_IMAGE}:${CI_COMMIT_TAG}
-  RELEASE_IMAGE_LATEST: ${RELEASE_IMAGE}:latest
+  # Docker Hub repository of the backend image, read by docker-release-meta's
+  # .release-version. The other images override it per job.
+  RELEASE_REGISTRY_IMAGE: magentaaps/openstream
   CONTEXT: $CI_PROJECT_DIR/backend
   FRONTEND_DOCKERFILE: $CI_PROJECT_DIR/frontend/Dockerfile
   FRONTEND_IMAGE_SHA: ${CI_REGISTRY_IMAGE}:frontend-${CI_COMMIT_SHA}
   FRONTEND_RELEASE_IMAGE: magentaaps/openstream-frontend
-  FRONTEND_RELEASE_IMAGE_TAG: ${FRONTEND_RELEASE_IMAGE}:${CI_COMMIT_TAG}
-  FRONTEND_RELEASE_IMAGE_LATEST: ${FRONTEND_RELEASE_IMAGE}:latest
   FRONTEND_CONTEXT: $CI_PROJECT_DIR/frontend
   POLLING_DOCKERFILE: $CI_PROJECT_DIR/polling-server/Dockerfile
   POLLING_IMAGE_SHA: ${CI_REGISTRY_IMAGE}:polling-${CI_COMMIT_SHA}
   POLLING_RELEASE_IMAGE: magentaaps/openstream-polling
-  POLLING_RELEASE_IMAGE_TAG: ${POLLING_RELEASE_IMAGE}:${CI_COMMIT_TAG}
-  POLLING_RELEASE_IMAGE_LATEST: ${POLLING_RELEASE_IMAGE}:latest
   POLLING_CONTEXT: $CI_PROJECT_DIR/polling-server
   COLLAB_DOCKERFILE: $CI_PROJECT_DIR/collab-server/Dockerfile
   COLLAB_IMAGE_SHA: ${CI_REGISTRY_IMAGE}:collab-${CI_COMMIT_SHA}
   COLLAB_RELEASE_IMAGE: magentaaps/openstream-collab
-  COLLAB_RELEASE_IMAGE_TAG: ${COLLAB_RELEASE_IMAGE}:${CI_COMMIT_TAG}
-  COLLAB_RELEASE_IMAGE_LATEST: ${COLLAB_RELEASE_IMAGE}:latest
   COLLAB_CONTEXT: $CI_PROJECT_DIR/collab-server
+
+# Conditions
+#############
+
+.if-default-branch-refs: &if-default-branch-refs
+  if: '$CI_COMMIT_BRANCH == "master"'
+
+.if-tag: &if-tag
+  if: '$CI_COMMIT_TAG'
+
+.if-merge-request: &if-merge-request
+  if: '$CI_MERGE_REQUEST_IID'
+
+# Pipelines run for merge requests, master and tags only, so a branch with an
+# open merge request does not get a second, branch pipeline.
+workflow:
+  rules:
+    - <<: *if-tag
+    - <<: *if-default-branch-refs
+    - <<: *if-merge-request
 
 #############
 #  Linting  #
 #############
+
+# On merge requests: fail if any commit message is not a conventional commit.
+lint:commits:
+  extends: .lint:commits
+
+# On merge requests: fail if any commit message lacks a [#<case number>]
+# reference, like m-sync and salt-automation.
+lint:case-number:
+  stage: lint
+  image: docker.io/library/alpine:3.22
+  needs: []
+  interruptible: true
+  variables:
+    GIT_DEPTH: 100
+  script:
+    - apk add git
+    - git log $CI_MERGE_REQUEST_DIFF_BASE_SHA..$CI_COMMIT_SHA --extended-regexp --invert-grep --exit-code --grep '\[#[0-9]+\]' || { echo "Commit(s) above are missing a [#<case number>] reference. Exiting."; exit 1; }
+  rules:
+    - <<: *if-merge-request
 
 # Linting base template
 .lint-default: &lint-default
@@ -213,126 +248,70 @@ Build Collab Server image:
 #  Release  #
 #############
 
-.release-default: &release-default
-  stage: release
-  image: alpine
+# On master: semantic-release works out the next version from the
+# conventional commits since the last X.Y.Z tag, and creates the tag and the
+# GitLab release. That tag starts a tag pipeline, which builds the images and
+# runs the jobs below. Waits for the tests, so a red master is not released.
+release:semantic-commit:
+  extends: .release:semantic-commit
+  needs: [Django Tests, Frontend Tests]
+
+# On an X.Y.Z tag: "Generate release tags" (docker-release-meta) writes the
+# Docker Hub tags (X.Y.Z, X.Y, X, latest), and each job below copies its image
+# from the GitLab registry to Docker Hub under all of them.
+Release version:
+  extends: .release-version
+  needs: [Build app image, Generate release tags]
+
+Release Frontend version:
+  extends: .release-version
+  needs: [Build Frontend image, Generate release tags]
   variables:
-    GIT_STRATEGY: none  # We do not need the source code
-  before_script: [apk add skopeo]
+    CI_IMAGE: ${FRONTEND_IMAGE_SHA}
+    RELEASE_IMAGE: ${FRONTEND_RELEASE_IMAGE}
 
-Release versioned tag:
-  <<: *release-default
-  extends: [.rules:semver-all]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${IMAGE_SHA}"
-      "docker://${RELEASE_IMAGE_TAG}"
+Release Polling Server version:
+  extends: .release-version
+  needs: [Build Polling Server image, Generate release tags]
+  variables:
+    CI_IMAGE: ${POLLING_IMAGE_SHA}
+    RELEASE_IMAGE: ${POLLING_RELEASE_IMAGE}
 
-Release latest tag:
-  <<: *release-default
-  extends: [.rules:semver-core]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${IMAGE_SHA}"
-      "docker://${RELEASE_IMAGE_LATEST}"
-
-Release Frontend versioned tag:
-  <<: *release-default
-  extends: [.rules:semver-all]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${FRONTEND_IMAGE_SHA}"
-      "docker://${FRONTEND_RELEASE_IMAGE_TAG}"
-
-Release Frontend latest tag:
-  <<: *release-default
-  extends: [.rules:semver-core]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${FRONTEND_IMAGE_SHA}"
-      "docker://${FRONTEND_RELEASE_IMAGE_LATEST}"
-
-Release Polling Server versioned tag:
-  <<: *release-default
-  extends: [.rules:semver-all]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${POLLING_IMAGE_SHA}"
-      "docker://${POLLING_RELEASE_IMAGE_TAG}"
-
-Release Polling Server latest tag:
-  <<: *release-default
-  extends: [.rules:semver-core]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${POLLING_IMAGE_SHA}"
-      "docker://${POLLING_RELEASE_IMAGE_LATEST}"
-
-Release Collab Server versioned tag:
-  <<: *release-default
-  extends: [.rules:semver-all]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${COLLAB_IMAGE_SHA}"
-      "docker://${COLLAB_RELEASE_IMAGE_TAG}"
-
-Release Collab Server latest tag:
-  <<: *release-default
-  extends: [.rules:semver-core]
-  script:
-    - skopeo copy --src-creds=${CI_REGISTRY_USER}:${CI_REGISTRY_PASSWORD}
-      --dest-creds=${RELEASE_REGISTRY_USER}:${RELEASE_REGISTRY_PASSWORD}
-      "docker://${COLLAB_IMAGE_SHA}"
-      "docker://${COLLAB_RELEASE_IMAGE_LATEST}"
+Release Collab Server version:
+  extends: .release-version
+  needs: [Build Collab Server image, Generate release tags]
+  variables:
+    CI_IMAGE: ${COLLAB_IMAGE_SHA}
+    RELEASE_IMAGE: ${COLLAB_RELEASE_IMAGE}
 
 ############
 #  Deploy  #
 ############
 
-# Note: deploy stage is inherited/extended
+# One manual button per server, on X.Y.Z tag pipelines. Each POSTs
+# $CI_COMMIT_TAG to config-updater, which tells Salt to pull *every* openstream
+# image at that tag, so each button waits for all four release jobs.
 
-# The deploy jobs POST $CI_COMMIT_TAG to config-updater, which tells Salt to
-# pull *every* openstream image at that tag. So each one must wait for all four
-# release jobs, not just the backend — otherwise the play button lights up as
-# soon as the backend copy finishes and Salt can be pointed at image tags the
-# remaining skopeo copies have not pushed yet.
-
-openstream testing update version salt:
-  extends: [.rules:semver-all, .config:endpoint-with-tag]
+.update-version-salt:
+  extends: [.rules:semver-core, .config:endpoint-with-tag]
   needs:
-    - Release versioned tag
-    - Release Frontend versioned tag
-    - Release Polling Server versioned tag
-    - Release Collab Server versioned tag
+    - Release version
+    - Release Frontend version
+    - Release Polling Server version
+    - Release Collab Server version
   when: manual
+
+Release test:
+  extends: .update-version-salt
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-test
 
-openstream staging update version salt:
-  extends: [.rules:semver-all, .config:endpoint-with-tag]
-  needs:
-    - Release versioned tag
-    - Release Frontend versioned tag
-    - Release Polling Server versioned tag
-    - Release Collab Server versioned tag
-  when: manual
+Release staging:
+  extends: .update-version-salt
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-staging
 
-openstream prod update version salt:
-  extends: [.rules:semver-core, .config:endpoint-with-tag]
-  needs:
-    - Release latest tag
-    - Release Frontend latest tag
-    - Release Polling Server latest tag
-    - Release Collab Server latest tag
-  when: manual
+Release production:
+  extends: .update-version-salt
   variables:
     ENDPOINT: os2bpc/salt/openstream-update-production
