@@ -519,6 +519,24 @@ DDF_EVENT_API_URLS = {
                 {"name": "Tølløse Bibliotek", "branch_id": 77},
             ],
         },
+        "Ishøj": {
+            "base_url": "https://www.ishojbib.dk/api/v1",
+            "libraries": [
+                {"name": "Kulturium Ishøj Bibliotek", "branch_id": 28},
+            ],
+        },
+        "Gribskov": {
+            "base_url": "https://www.gribskovbib.dk/api/v1",
+            "libraries": [
+                {"name": "Helsinge Bibliotek", "branch_id": 10},
+                {"name": "Gilleleje Bibliotek", "branch_id": 11},
+                {"name": "BLIK - Græsted Bibliotek", "branch_id": 12},
+                {
+                    "name": "Tisvilde minibibliotek på Skt. Helene Skole",
+                    "branch_id": 168,
+                },
+            ],
+        },
     },
 }
 
