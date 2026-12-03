@@ -771,7 +771,8 @@ function updateTableColors(tableElement, element) {
  *     give the header the same height as the body rows, while Chrome ignored
  *     the header's percentage, so the editor (Chrome) and screens (Firefox)
  *     differed;
- *   - percentages on the body rows only make Firefox overflow the element;
+ *   - no heights on the body rows grows a row with more text even when equal
+ *     rows would fit, so the body rows get explicit heights (fitEvenRows);
  *   - no heights at all lets Firefox grow the header too.
  */
 function updateTableSizing(tableElement, element) {
@@ -782,6 +783,58 @@ function updateTableSizing(tableElement, element) {
   });
   tableElement.querySelectorAll("tbody tr").forEach((row) => {
     row.style.height = "";
+  });
+  fitEvenRows(tableElement);
+}
+
+/**
+ * "even": give the body rows equal shares of the height the header leaves. A
+ * row whose text needs more than its share gets exactly its content height and
+ * the other rows share what is left, so no row gets whitespace beyond the
+ * equal share.
+ *
+ * The heights are set in px, not left to the browser: with auto (or percentage)
+ * row heights Chrome and Firefox spread the spare height differently — Firefox
+ * gave most of it to the row with the most text, and with percentages it also
+ * overflowed the element. With explicit px heights that add up to the table
+ * height, both browsers lay the rows out the same.
+ *
+ * Content heights are measured with the table at `height: auto` (rows at their
+ * natural height). Measuring uses getBoundingClientRect so subpixel heights
+ * aren't rounded, and `scale` converts back to CSS px when the slide is scaled
+ * with a transform.
+ */
+function fitEvenRows(table) {
+  const rows = [...(table.tBodies[0]?.rows ?? [])];
+  if (table.style.height !== "100%" || !rows.length) return; // not in even mode or no rows to size
+
+  const heightOf = (el) => el.getBoundingClientRect().height;
+  for (const row of rows) row.style.height = "";
+  table.style.height = "auto";
+  const contentHeights = rows.map(heightOf);
+  // Header plus (collapsed) borders: everything that isn't body row content.
+  const fixedHeight =
+    heightOf(table) - contentHeights.reduce((sum, h) => sum + h, 0);
+  table.style.height = "100%";
+  const tableHeight = heightOf(table);
+  if (!tableHeight) return; // not laid out yet; the ResizeObserver reruns it
+
+  const scale = table.offsetHeight / tableHeight || 1;
+  const heights = [...contentHeights];
+  let space = tableHeight - fixedHeight;
+  let open = rows.map((_, i) => i);
+  while (open.length) {
+    const share = space / open.length;
+    const tall = open.filter((i) => contentHeights[i] > share);
+    if (!tall.length) {
+      for (const i of open) heights[i] = share;
+      break;
+    }
+    for (const i of tall) space -= contentHeights[i];
+    open = open.filter((i) => contentHeights[i] <= share);
+  }
+  rows.forEach((row, i) => {
+    row.style.height = `${heights[i] * scale}px`;
   });
 }
 
@@ -1065,6 +1118,16 @@ export function _renderTable(el, container, isInteractivePlayback) {
   updateTableSizing(table, el);
 
   container.appendChild(table);
+
+  // fitEvenRows needs layout: rerun it once the table is shown, on resize, and
+  // once web fonts have loaded (they change how much space the text needs
+  // without resizing the table).
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => fitEvenRows(table));
+    observer.observe(table);
+    if (table.tHead) observer.observe(table.tHead);
+  }
+  document.fonts?.ready.then(() => fitEvenRows(table));
 }
 
 function updateCellData(element, cell) {
@@ -1086,6 +1149,7 @@ function updateCellData(element, cell) {
     // Re-render the cell from the saved text so the editor shows exactly what
     // the screens will (and the browser's <br>/<div> markup is cleared out).
     cell.textContent = text;
+    fitEvenRows(table);
   }
 }
 
