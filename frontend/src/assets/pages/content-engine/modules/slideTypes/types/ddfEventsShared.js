@@ -78,13 +78,16 @@ export function buildDdfAuthHeaders() {
  * _attachManualSelectionControls).
  *
  * Data shape contract: currentLibrariesData is the kommuner dict
- * { "MunicipalityName": { libraries: [{name}], categories: [] }, ... }
- * fetchLibrariesData stores data.kommuner (not the full API response).
+ * { "MunicipalityName": { libraries: [{name}], categories: [], locations: [] }, ... }
+ * fetchLibrariesData stores data.kommuner (not the full API response) without
+ * categories or locations; loadKommuneDetails adds them to one kommune's entry.
  */
 export const DDFEventsSharedMixin = {
   /** @type {AbortController | null} */
   _controller: null,
   _librariesData: null,
+  /** The kommune whose categories and venues are being fetched, if any. */
+  _loadingKommune: null,
   currentLibrariesData: null,
   previewElements: null,
   previewAbortController: null,
@@ -98,29 +101,48 @@ export const DDFEventsSharedMixin = {
     return buildDdfAuthHeaders();
   },
 
-  async fetchLibrariesData() {
-    if (this._librariesData) return this._librariesData;
-
+  /** GET /api/ddf/options/ and return its kommuner dict, or null on failure. */
+  async _fetchKommuner(params = {}) {
     try {
       const headers = this.buildAuthHeaders();
       headers["Content-Type"] = "application/json";
-
-      const response = await fetch(
-        `${BASE_URL}/api/ddf/options/?include_categories=true&include_locations=true`,
-        { method: "GET", headers },
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch library data: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      this._librariesData = data.kommuner;
-      return this._librariesData;
+      const query = new URLSearchParams(params);
+      const response = await fetch(`${BASE_URL}/api/ddf/options/?${query}`, {
+        headers,
+      });
+      if (!response.ok) throw new Error(response.statusText);
+      return (await response.json()).kommuner;
     } catch (error) {
-      console.error("Error fetching library data:", error);
-      return {};
+      console.error("Error fetching DDF options:", error);
+      return null;
     }
+  },
+
+  // Categories and venues are left out: the server derives them from each
+  // kommune's events, so asking for all of them fetches every kommune's events.
+  // loadKommuneDetails gets them for the kommune that is chosen.
+  async fetchLibrariesData() {
+    // A failed fetch leaves _librariesData null, so the next call retries.
+    return (this._librariesData ??= await this._fetchKommuner()) ?? {};
+  },
+
+  /** Add one kommune's categories and venues to its _librariesData entry. */
+  async loadKommuneDetails(kommune) {
+    const kommuneData = this._librariesData?.[kommune];
+    if (!kommuneData || kommuneData.categories) return;
+    this._loadingKommune = kommune;
+    const kommuner = await this._fetchKommuner({
+      kommune,
+      include_categories: true,
+      include_locations: true,
+    });
+    if (this._loadingKommune === kommune) this._loadingKommune = null;
+    Object.assign(kommuneData, kommuner?.[kommune]);
+  },
+
+  /** `message`, or "Loading..." while this kommune's details are fetched. */
+  _detailsMessage(kommune, message) {
+    return this._loadingKommune === kommune ? gettext("Loading...") : message;
   },
 
   initializeManualSelection(config) {
@@ -715,8 +737,9 @@ export const DDFEventsSharedMixin = {
       selectedValues: selectedCategories,
       getItems: (municipalityData) => municipalityData?.categories || [],
       selectPrompt: gettext("Select a municipality to load categories."),
-      emptyMessage: gettext(
-        "No categories are available for the selected municipality.",
+      emptyMessage: this._detailsMessage(
+        selectedMunicipality,
+        gettext("No categories are available for the selected municipality."),
       ),
       onComplete: () => {
         this.syncCategorySelectAllState();
@@ -754,8 +777,11 @@ export const DDFEventsSharedMixin = {
         return [...available, ...missing];
       },
       selectPrompt: gettext("Select a municipality to load venues."),
-      emptyMessage: gettext(
-        "No events at other venues are available for the selected municipality.",
+      emptyMessage: this._detailsMessage(
+        selectedMunicipality,
+        gettext(
+          "No events at other venues are available for the selected municipality.",
+        ),
       ),
       decorateItem: ({ input, label, name }) => {
         const shouldDisable =
@@ -1485,10 +1511,13 @@ export const DDFEventsSharedMixin = {
   _attachKommuneListeners({ signal, kommuneSelect }) {
     kommuneSelect.addEventListener(
       "change",
-      (event) => {
-        this.updateLibraryOptions(event.target.value, []);
-        this.updateCategoryOptions(event.target.value, []);
-        this.updateLocationOptions(event.target.value, []);
+      async (event) => {
+        const kommune = event.target.value;
+        // Started first, so the options below already show "Loading...".
+        const detailsLoaded = this.loadKommuneDetails(kommune);
+        this.updateLibraryOptions(kommune, []);
+        this.updateCategoryOptions(kommune, []);
+        this.updateLocationOptions(kommune, []);
 
         if (this.getSelectionMode() === "manual") {
           this.clearManualSelection();
@@ -1498,6 +1527,12 @@ export const DDFEventsSharedMixin = {
         }
 
         this.schedulePreviewRefresh(100);
+
+        await detailsLoaded;
+        // Another kommune may have been picked, or the form closed, meanwhile.
+        if (signal.aborted || kommuneSelect.value !== kommune) return;
+        this.updateCategoryOptions(kommune, []);
+        this.updateLocationOptions(kommune, []);
       },
       { signal },
     );
@@ -1779,6 +1814,7 @@ export const DDFEventsSharedMixin = {
       const librariesData = await this.fetchLibrariesData();
       this.currentLibrariesData = librariesData;
       const config = this.getDefaultConfig(existingConfig);
+      await this.loadKommuneDetails(config.kommune);
       this.initializeManualSelection(config);
 
       return await loadFormTemplateWithCallback(templatePath, formTitle, () => {
