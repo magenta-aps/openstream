@@ -1,0 +1,19 @@
+{{! Organisation-wide integration settings; no suborg-settings variant. }}
+{{#> base/containers/html-container title="Manage Integrations" script-src="/src/assets/pages/manage-integrations/main.js" }}
+    {{> base/navbar/navbar_global_settings }}
+    {{#> base/containers/main-container }}
+        <section class="p-5">
+            <h1 class="mb-4">{{t "Manage Integrations"}}</h1>
+            <div class="card shadow-xl rounded-4 border-0 p-4" style="max-width: 40rem;">
+                <h3 class="text-secondary">{{t "DDF (Det Digitale Folkebibliotek)"}}</h3>
+                <label for="ddf-default-kommune" class="form-label">{{t "Default municipality"}}</label>
+                <select id="ddf-default-kommune" class="form-select" disabled>
+                    <option value="">{{t "No default"}}</option>
+                </select>
+                <div class="form-text">
+                    {{t "New DDF event and opening hours slides start with this municipality selected. Existing slides are not changed."}}
+                </div>
+            </div>
+        </section>
+    {{/ base/containers/main-container }}
+{{/ base/containers/html-container }}

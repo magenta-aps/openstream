@@ -8,12 +8,16 @@ import dateutil.parser
 from django.core.cache import cache
 import copy
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.permissions import (
     authorise_integration_request,
+    get_organisation_from_identifier,
+    user_belongs_to_organisation,
+    user_is_admin_in_org,
 )
 from app.utils import (
     _normalize_text,
@@ -122,6 +126,47 @@ class DDFEventOptionsAPIView(APIView):
             "opening_hours_path"
         ]
         return Response(response_payload)
+
+
+class DDFSettingsAPIView(APIView):
+    """The municipality an organisation's new DDF slides start on.
+
+    Members read it (the slide editor does); organisation admins set it.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _organisation(self, request, admin):
+        organisation = get_organisation_from_identifier(
+            request.query_params.get("organisation_id")
+        )
+        if not organisation:
+            raise NotFound("Organization not found.")
+        allowed = user_is_admin_in_org if admin else user_belongs_to_organisation
+        if not allowed(request.user, organisation):
+            raise PermissionDenied()
+        return organisation
+
+    def _response(self, organisation):
+        return Response(
+            {
+                "default_kommune": organisation.ddf_default_kommune,
+                "kommuner": list(DDF_KOMMUNER),
+            }
+        )
+
+    def get(self, request):
+        return self._response(self._organisation(request, admin=False))
+
+    def patch(self, request):
+        organisation = self._organisation(request, admin=True)
+        kommune = request.data.get("default_kommune")
+        # A list, not the dict: an unhashable value must be a 400, not a 500.
+        if kommune not in [*DDF_KOMMUNER, ""]:
+            raise ValidationError({"default_kommune": "Not a supported municipality."})
+        organisation.ddf_default_kommune = kommune
+        organisation.save(update_fields=["ddf_default_kommune"])
+        return self._response(organisation)
 
 
 class DDFEventAPIView(APIView):

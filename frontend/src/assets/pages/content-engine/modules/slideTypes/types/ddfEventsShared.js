@@ -1,6 +1,7 @@
 import { BASE_URL } from "../../../../../utils/constants.js";
 import { gettext } from "../../../../../utils/locales.js";
 import { shouldUseApiKeyInSlideTypeIframe } from "../../../../../utils/utils.js";
+import { getDefaultDdfKommune } from "../../../../../utils/ddfSettings.js";
 import {
   getDefaultSlideSettings,
   getElementChecked,
@@ -1814,6 +1815,8 @@ export const DDFEventsSharedMixin = {
       const librariesData = await this.fetchLibrariesData();
       this.currentLibrariesData = librariesData;
       const config = this.getDefaultConfig(existingConfig);
+      // A new slide starts on the organisation's default municipality.
+      config.kommune ||= await getDefaultDdfKommune(librariesData);
       await this.loadKommuneDetails(config.kommune);
       this.initializeManualSelection(config);
 

@@ -74,6 +74,13 @@ class Organisation(models.Model):
             "knows its URL, which only a realm setting there changes."
         ),
     )
+    ddf_default_kommune = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        # Not choices: editing app/ddf_libraries.py should need no migration.
+        help_text="DDF municipality new DDF slides start on. Empty: none.",
+    )
 
     def __str__(self):
         return self.name

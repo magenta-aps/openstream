@@ -8476,5 +8476,65 @@
     "sv": "Den här webbläsaren stöder inte den valda tidszonen. Välj en annan.",
     "de": "Dieser Browser unterstützt die gewählte Zeitzone nicht. Bitte wählen Sie eine andere.",
     "no": "Denne nettleseren støtter ikke den valgte tidssonen. Velg en annen."
+  },
+  "DDF (Det Digitale Folkebibliotek)": {
+    "da": "DDF (Det Digitale Folkebibliotek)",
+    "sv": "DDF (Det Digitale Folkebibliotek)",
+    "de": "DDF (Det Digitale Folkebibliotek)",
+    "no": "DDF (Det Digitale Folkebibliotek)"
+  },
+  "Default municipality": {
+    "da": "Standardkommune",
+    "sv": "Standardkommun",
+    "de": "Standardgemeinde",
+    "no": "Standardkommune"
+  },
+  "Default municipality updated": {
+    "da": "Standardkommune opdateret",
+    "sv": "Standardkommun uppdaterad",
+    "de": "Standardgemeinde aktualisiert",
+    "no": "Standardkommune oppdatert"
+  },
+  "Failed to load DDF settings.": {
+    "da": "Kunne ikke indlæse DDF-indstillinger.",
+    "sv": "Kunde inte läsa in DDF-inställningar.",
+    "de": "DDF-Einstellungen konnten nicht geladen werden.",
+    "no": "Kunne ikke laste inn DDF-innstillinger."
+  },
+  "Failed to update default municipality.": {
+    "da": "Kunne ikke opdatere standardkommune.",
+    "sv": "Kunde inte uppdatera standardkommun.",
+    "de": "Standardgemeinde konnte nicht aktualisiert werden.",
+    "no": "Kunne ikke oppdatere standardkommune."
+  },
+  "Integrations": {
+    "da": "Integrationer",
+    "sv": "Integrationer",
+    "de": "Integrationen",
+    "no": "Integrasjoner"
+  },
+  "Manage Integrations": {
+    "da": "Administrer integrationer",
+    "sv": "Hantera integrationer",
+    "de": "Integrationen verwalten",
+    "no": "Administrer integrasjoner"
+  },
+  "New DDF event and opening hours slides start with this municipality selected. Existing slides are not changed.": {
+    "da": "Nye DDF-slides med arrangementer og åbningstider starter med denne kommune valgt. Eksisterende slides ændres ikke.",
+    "sv": "Nya DDF-bilder med evenemang och öppettider startar med denna kommun vald. Befintliga bilder ändras inte.",
+    "de": "Neue DDF-Folien für Veranstaltungen und Öffnungszeiten starten mit dieser Gemeinde ausgewählt. Bestehende Folien werden nicht geändert.",
+    "no": "Nye DDF-lysbilder med arrangementer og åpningstider starter med denne kommunen valgt. Eksisterende lysbilder endres ikke."
+  },
+  "No default": {
+    "da": "Ingen standard",
+    "sv": "Ingen standard",
+    "de": "Kein Standard",
+    "no": "Ingen standard"
+  },
+  "Only organization admins can change the default municipality.": {
+    "da": "Kun organisationsadministratorer kan ændre standardkommunen.",
+    "sv": "Endast organisationsadministratörer kan ändra standardkommunen.",
+    "de": "Nur Organisationsadministratoren können die Standardgemeinde ändern.",
+    "no": "Bare organisasjonsadministratorer kan endre standardkommunen."
   }
 }

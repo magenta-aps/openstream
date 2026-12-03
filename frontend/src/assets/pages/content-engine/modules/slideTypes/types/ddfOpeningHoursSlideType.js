@@ -18,6 +18,7 @@ import {
   loadFormTemplateWithCallback,
 } from "../slideTypeUtils";
 import { buildDdfAuthHeaders } from "./ddfEventsShared";
+import { getDefaultDdfKommune } from "../../../../../utils/ddfSettings.js";
 
 /**
  * @typedef {Object} DomCtx
@@ -278,6 +279,12 @@ export const DDFOpeningHoursSlideType = {
 
     if (existingConfig) {
       this.useExistingConfig(existingConfig);
+    } else {
+      // A new slide starts on the organisation's default municipality.
+      municipalitySelectEl.value = await getDefaultDdfKommune(
+        this._municipalitiesData.kommuner,
+      );
+      this.updateLibrarySelection(municipalitySelectEl.value);
     }
   },
 
