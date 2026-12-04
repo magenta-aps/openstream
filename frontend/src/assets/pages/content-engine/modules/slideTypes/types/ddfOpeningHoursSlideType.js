@@ -612,11 +612,14 @@ export const DDFOpeningHoursSlideType = {
       /** @type {MunicipalitiesData} */
       const municipalitiesData = await response.json();
       Object.values(municipalitiesData.kommuner).forEach((kommune) => {
-        kommune.libraries = kommune.libraries.map((library) => ({
-          ...library,
-          label: library.name,
-          name: this.normalizeLibraryName(library.name),
-        }));
+        // Libraries without a branch_id have events but no opening hours.
+        kommune.libraries = kommune.libraries
+          .filter((library) => library.branch_id != null)
+          .map((library) => ({
+            ...library,
+            label: library.name,
+            name: this.normalizeLibraryName(library.name),
+          }));
       });
 
       this._municipalitiesData = municipalitiesData;

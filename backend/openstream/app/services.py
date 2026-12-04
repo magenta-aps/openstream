@@ -23,6 +23,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status
 
+from .ddf_libraries import DDF_EVENT_API_URLS
 from .utils import (
     CacheHandler,
     _normalize_text,
@@ -430,115 +431,6 @@ def validate_recurring_content(
 ###############################################################################
 # DDF (Danish Digital Library) Services
 ###############################################################################
-
-# Dictionary with external API URLs and supported libraries per kommune.
-DDF_EVENT_API_URLS = {
-    "events_path": "/events",
-    "opening_hours_path": "/opening_hours",
-    "kommuner": {
-        "Brøndby": {
-            "base_url": "https://www.brondby-bibliotekerne.dk/api/v1",
-            "libraries": [
-                {"name": "Biblioteket i Kilden", "branch_id": 10},
-                {"name": "Biblioteket i Brønden", "branch_id": 12},
-                {"name": "Brøndbyvester Bibliotek", "branch_id": 11},
-            ],
-        },
-        "København": {
-            "base_url": "https://bibliotek.kk.dk/api/v1",
-            "libraries": [
-                {"name": "Hovedbiblioteket", "branch_id": 230},
-                {"name": "BIBLIOTEKET Rentemestervej", "branch_id": 209},
-                {"name": "Bibliotekshuset", "branch_id": 228},
-                {"name": "Ørestad Bibliotek", "branch_id": 246},
-                {"name": "Blågårdens Bibliotek", "branch_id": 229},
-                {"name": "Brønshøj Bibliotek", "branch_id": 47},
-                {"name": "Christianshavns Bibliotek", "branch_id": 231},
-                {"name": "Husum Bibliotek", "branch_id": 232},
-                {"name": "Islands Brygge Bibliotek", "branch_id": 233},
-                {"name": "Kildevæld Kulturcenter", "branch_id": 234},
-                {"name": "Kulturstationen Vanløse", "branch_id": 235},
-                {"name": "Nørrebro Bibliotek", "branch_id": 236},
-                {"name": "Solvang Bibliotek", "branch_id": 238},
-                {"name": "Sundby Bibliotek", "branch_id": 239},
-                {"name": "Sydhavnens Bibliotek", "branch_id": 240},
-                {"name": "Tingbjerg Bibliotek\\Kulturhus", "branch_id": 241},
-                {"name": "Valby Bibliotek", "branch_id": 242},
-                {"name": "Vesterbro Bibliotek og Kulturhus", "branch_id": 243},
-                {"name": "Vigerslev Bibliotek", "branch_id": 244},
-                {"name": "Øbro Jagtvej Bibliotek", "branch_id": 245},
-                {"name": "Østerbro Bibliotek", "branch_id": 247},
-            ],
-        },
-        "Lyngby-Taarbaek": {
-            "base_url": "https://www.lyngbybib.dk/api/v1",
-            "libraries": [
-                {"name": "Stadsbiblioteket", "branch_id": 17},
-                {"name": "Lundtofte Bibliotek", "branch_id": 20},
-                {"name": "Taarbæk Bibliotek", "branch_id": 19},
-                {"name": "Virum Bibliotek", "branch_id": 18},
-            ],
-        },
-        "Aalborg": {
-            "base_url": "https://www.aalborgbibliotekerne.dk/api/v1",
-            "libraries": [
-                {"name": "Hals Bibliotek", "branch_id": 111},
-                {"name": "Haraldslund", "branch_id": 115},
-                {"name": "Hasseris Bibliotek", "branch_id": 117},
-                {"name": "HistorieAalborg", "branch_id": 119},
-                {"name": "Hovedbiblioteket i Aalborg", "branch_id": 170},
-                {"name": "Nibe Bibliotek", "branch_id": 121},
-                {"name": "Nørresundby Bibliotek", "branch_id": 192},
-                {"name": "Storvorde Bibliotek", "branch_id": 125},
-                {"name": "Svenstrup Bibliotek", "branch_id": 127},
-                {"name": "Trekanten - Bibliotek og Kulturhus", "branch_id": 129},
-                {"name": "Vejgaard Bibliotek", "branch_id": 135},
-                {"name": "Vodskov Bibliotek", "branch_id": 137},
-                {
-                    "name": "Biblioteksvogne, servicepunkter og bogbilen",
-                    "branch_id": 546,
-                },
-            ],
-        },
-        "Fredericia": {
-            "base_url": "https://fredericiabib.dk/api/v1",
-            "libraries": [
-                {"name": "Fredericia Bibliotek", "branch_id": 10},
-                {"name": "Taulov Bibliotek", "branch_id": 13},
-                {"name": "Bredstrup-Pjedsted Hallen", "branch_id": 38},
-                {"name": "Brugsen Egeskov", "branch_id": 37},
-                {"name": "Erritsø Idrætscenter", "branch_id": 36},
-            ],
-        },
-        "Holbæk": {
-            "base_url": "https://bibliotek.holbaek.dk/api/v1",
-            "libraries": [
-                {"name": "Holbæk Bibliotek", "branch_id": 78},
-                {"name": "Jyderup Bibliotek", "branch_id": 75},
-                {"name": "Svinninge Bibliotek", "branch_id": 76},
-                {"name": "Tølløse Bibliotek", "branch_id": 77},
-            ],
-        },
-        "Ishøj": {
-            "base_url": "https://www.ishojbib.dk/api/v1",
-            "libraries": [
-                {"name": "Kulturium Ishøj Bibliotek", "branch_id": 28},
-            ],
-        },
-        "Gribskov": {
-            "base_url": "https://www.gribskovbib.dk/api/v1",
-            "libraries": [
-                {"name": "Helsinge Bibliotek", "branch_id": 10},
-                {"name": "Gilleleje Bibliotek", "branch_id": 11},
-                {"name": "BLIK - Græsted Bibliotek", "branch_id": 12},
-                {
-                    "name": "Tisvilde minibibliotek på Skt. Helene Skole",
-                    "branch_id": 168,
-                },
-            ],
-        },
-    },
-}
 
 
 class DDFEventFetchError(Exception):

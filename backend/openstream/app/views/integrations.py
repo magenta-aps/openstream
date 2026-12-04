@@ -19,8 +19,8 @@ from app.utils import (
     _normalize_text,
     get_event_location_additional,
 )
+from app.ddf_libraries import DDF_EVENT_API_URLS
 from app.services import (
-    DDF_EVENT_API_URLS,
     DDFEventFetchError,
     fetch_cached_ddf_events,
     get_cached_ddf_categories,
