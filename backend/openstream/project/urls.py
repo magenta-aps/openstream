@@ -55,6 +55,7 @@ from app.views.integrations import (
     CalendarICSAPIView,
     DDFEventAPIView,
     DDFEventOptionsAPIView,
+    DDFSettingsAPIView,
     KMDDataAPIView,
     KMDLocationsAPIView,
     RSSToJSONAPIView,
@@ -299,6 +300,7 @@ urlpatterns = [
     # Integrations (app.views.integrations)
     ###############################################################################
     path("api/ddf/options/", DDFEventOptionsAPIView.as_view(), name="ddf_options"),
+    path("api/ddf/settings/", DDFSettingsAPIView.as_view(), name="ddf_settings"),
     path("api/ddf/events/", DDFEventAPIView.as_view(), name="ddf_events"),
     path("api/calendar-ics/", CalendarICSAPIView.as_view(), name="calendar_ics"),
     path("api/rss/rss-to-json/", RSSToJSONAPIView.as_view(), name="rss_to_json"),
