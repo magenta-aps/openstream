@@ -1,4 +1,10 @@
-"""DDF (Danish Digital Library) event API URLs and supported libraries per kommune."""
+"""DDF (Danish Digital Library) event API URLs and supported libraries per kommune.
+
+A library's ``name`` is matched against each event's ``branches`` and its
+``branch_id`` is the id the opening hours API uses. A library without a
+``branch_id`` is a branch that has events but no opening hours, so it is only
+offered for event slides.
+"""
 
 DDF_EVENT_API_URLS = {
     "events_path": "/events",
@@ -345,6 +351,7 @@ DDF_EVENT_API_URLS = {
                 {"name": "Stubbekøbing Bibliotek", "branch_id": 24},
                 {"name": "Væggerløse Bibliotek", "branch_id": 25},
                 {"name": "Borgerservice", "branch_id": 72},
+                {"name": "Servicepunkt Gedser"},
             ],
         },
         "Haderslev": {
@@ -434,6 +441,7 @@ DDF_EVENT_API_URLS = {
                 {"name": "Søvind Bibliotek", "branch_id": 16},
                 {"name": "Østbirk Bibliotek", "branch_id": 17},
                 {"name": "Horsens Bibliotek", "branch_id": 1015},
+                {"name": "Betteteket", "branch_id": 1176},
             ],
         },
         "Hvidovre": {
@@ -475,6 +483,7 @@ DDF_EVENT_API_URLS = {
                 {"name": "Eskebjerg Bibliotek", "branch_id": 16},
                 {"name": "Svebølle Kvik Bibliotek", "branch_id": 31},
                 {"name": "Sejerø Bibliotek", "branch_id": 32},
+                {"name": "Biblioteksinfo Snertinge"},
             ],
         },
         "Kerteminde": {
@@ -653,6 +662,8 @@ DDF_EVENT_API_URLS = {
                 {"name": "Egebjerg Bibliotek", "branch_id": 17},
                 {"name": "Odsherred Lokalarkiv", "branch_id": 18},
                 {"name": "Pakhusgalleriet", "branch_id": 21},
+                {"name": "Aksen - Asnæs"},
+                {"name": "Pakhuset Nykøbing Sj."},
             ],
         },
         "Randers": {
