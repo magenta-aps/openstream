@@ -90,12 +90,32 @@ const TABLE_FLAG_FIELDS = [
   { control: "borderedCheckbox", prop: "bordered" },
 ];
 
+// Cell text is stored as plain text with "\n" for the line breaks the user
+// typed. pre-line shows those "\n" as line breaks while still collapsing runs
+// of spaces, so tables without line breaks look exactly as before.
+const CELL_WHITE_SPACE = "pre-line";
+
+/**
+ * Read an edited cell's text, turning the user's line breaks into "\n".
+ *
+ * textContent can't be used: pressing Enter in a contentEditable cell inserts
+ * markup, not a newline character — <br> in Chrome, a <div> per line in
+ * Firefox — and textContent drops that markup, gluing the lines together.
+ * innerText converts both to "\n". Trailing newlines are dropped: browsers add
+ * a placeholder break after a final Enter, so "End⏎" reads back as "End\n\n".
+ */
+export function readCellText(cell) {
+  const text = cell.innerText ?? cell.textContent;
+  return text.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+}
+
 /**
  * Create a styled header cell for a table element.
  */
 function createTableHeaderCell(cellText, element, isInteractivePlayback) {
   const th = document.createElement("th");
   th.textContent = cellText;
+  th.style.whiteSpace = CELL_WHITE_SPACE;
   th.style.padding = "8px";
   th.style.fontSize = `${element.headerFontSize || 2.3}rem`;
   th.style.fontFamily = withEmojiFallback(
@@ -127,6 +147,7 @@ function createTableHeaderCell(cellText, element, isInteractivePlayback) {
 function createTableBodyCell(cellText, element, isInteractivePlayback) {
   const td = document.createElement("td");
   td.textContent = cellText;
+  td.style.whiteSpace = CELL_WHITE_SPACE;
   td.style.padding = "8px";
   td.style.fontSize = `${element.rowFontSize || 1.7}rem`;
   td.style.fontFamily = withEmojiFallback(
@@ -426,12 +447,9 @@ function updateTableStructureDOM(element) {
   thead.innerHTML = "";
   tbody.innerHTML = "";
 
-  // Recreate header row
+  // Recreate header row (row heights are set by updateTableSizing below)
   if (data.length > 0) {
     const headerRow = document.createElement("tr");
-    if (element.cellSizing === "even") {
-      headerRow.style.height = `${100 / data.length}%`;
-    }
     data[0].forEach((cellText) => {
       // false = not in playback mode
       headerRow.appendChild(createTableHeaderCell(cellText, element, false));
@@ -456,9 +474,6 @@ function updateTableStructureDOM(element) {
   // Recreate body rows
   for (let i = 1; i < data.length; i++) {
     const row = document.createElement("tr");
-    if (element.cellSizing === "even") {
-      row.style.height = `${100 / data.length}%`;
-    }
     data[i].forEach((cellText) => {
       // false = not in playback mode
       row.appendChild(createTableBodyCell(cellText, element, false));
@@ -744,23 +759,98 @@ function updateTableColors(tableElement, element) {
   updateTableClasses(tableElement, element);
 }
 
+/**
+ * Apply the table's height and row heights for its cell sizing mode.
+ *
+ * "even": the table fills the element; the header row stays as tall as its
+ * content and the body rows share the remaining height. The header row gets
+ * `height: 1px` (a row never shrinks below its content, so this means "content
+ * height") and the body rows get no height at all. This is the only setup that
+ * measured identically in Chrome and Firefox:
+ *   - percentage row heights (the old `100/n %` on every row) made Firefox
+ *     give the header the same height as the body rows, while Chrome ignored
+ *     the header's percentage, so the editor (Chrome) and screens (Firefox)
+ *     differed;
+ *   - no heights on the body rows grows a row with more text even when equal
+ *     rows would fit, so the body rows get explicit heights (fitEvenRows);
+ *   - no heights at all lets Firefox grow the header too.
+ */
 function updateTableSizing(tableElement, element) {
-  if (element.cellSizing === "even") {
-    tableElement.style.height = "100%";
-    // Apply even height to all rows
-    const rows = tableElement.querySelectorAll("tr");
-    const rowHeight = `${100 / rows.length}%`;
-    rows.forEach((row) => {
-      row.style.height = rowHeight;
-    });
-  } else {
-    // Auto sizing - remove fixed constraints
-    tableElement.style.height = "auto";
-    // Remove height constraints from rows
-    const rows = tableElement.querySelectorAll("tr");
-    rows.forEach((row) => {
-      row.style.height = "";
-    });
+  const even = element.cellSizing === "even";
+  tableElement.style.height = even ? "100%" : "auto";
+  tableElement.querySelectorAll("thead tr").forEach((row) => {
+    row.style.height = even ? "1px" : "";
+  });
+  tableElement.querySelectorAll("tbody tr").forEach((row) => {
+    row.style.height = "";
+  });
+  fitEvenRows(tableElement);
+}
+
+/**
+ * "even": give the body rows equal shares of the height the header leaves. A
+ * row whose text needs more than its share gets exactly its content height and
+ * the other rows share what is left, so no row gets whitespace beyond the
+ * equal share.
+ *
+ * The heights are set in px, not left to the browser: with auto (or percentage)
+ * row heights Chrome and Firefox spread the spare height differently — Firefox
+ * gave most of it to the row with the most text, and with percentages it also
+ * overflowed the element. With explicit px heights that add up to the table
+ * height, both browsers lay the rows out the same.
+ *
+ * Content heights are measured with the table at `height: auto` (rows at their
+ * natural height). Measuring uses getBoundingClientRect so subpixel heights
+ * aren't rounded, and `scale` converts back to CSS px when the slide is scaled
+ * with a transform.
+ */
+function fitEvenRows(table) {
+  const rows = [...(table.tBodies[0]?.rows ?? [])];
+  if (table.style.height !== "100%" || !rows.length) return; // not in even mode or no rows to size
+
+  const heightOf = (el) => el.getBoundingClientRect().height;
+  for (const row of rows) row.style.height = "";
+  table.style.height = "auto";
+  const contentHeights = rows.map(heightOf);
+  // Header plus (collapsed) borders: everything that isn't body row content.
+  const fixedHeight =
+    heightOf(table) - contentHeights.reduce((sum, h) => sum + h, 0);
+  table.style.height = "100%";
+  const tableHeight = heightOf(table);
+  if (!tableHeight) return; // not laid out yet; the ResizeObserver reruns it
+
+  const scale = table.offsetHeight / tableHeight || 1;
+  const heights = [...contentHeights];
+  let space = tableHeight - fixedHeight;
+  let open = rows.map((_, i) => i);
+  while (open.length) {
+    const share = space / open.length;
+    const tall = open.filter((i) => contentHeights[i] > share);
+    if (!tall.length) {
+      for (const i of open) heights[i] = share;
+      break;
+    }
+    for (const i of tall) space -= contentHeights[i];
+    open = open.filter((i) => contentHeights[i] <= share);
+  }
+  rows.forEach((row, i) => {
+    row.style.height = `${heights[i] * scale}px`;
+  });
+}
+
+/**
+ * Put a cell into edit mode as plain-text editable. With "plaintext-only" the
+ * browser itself inserts a real "\n" on Enter (Chrome and Firefox alike, with
+ * the native undo history intact) and pastes formatted text as plain text, so
+ * cells never collect <br>/<div>/<span> markup. Firefox only supports it from
+ * version 136; older browsers throw on the unknown value, so fall back to
+ * "true" there — readCellText still turns their markup into "\n".
+ */
+function makeCellEditable(cell) {
+  try {
+    cell.contentEditable = "plaintext-only";
+  } catch {
+    cell.contentEditable = "true";
   }
 }
 
@@ -800,7 +890,7 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
       clearAllTableCellIndicators();
 
       // Set this cell to edit mode
-      cell.contentEditable = "true";
+      makeCellEditable(cell);
       cell.focus();
       isInEditMode = true;
 
@@ -811,14 +901,14 @@ function setupTableCellEditMode(cell, element, isInteractivePlayback) {
 
   // Mouse down during edit mode should not propagate to prevent dragging
   cell.addEventListener("mousedown", (e) => {
-    if (isInEditMode && cell.contentEditable === "true") {
+    if (isInEditMode && cell.isContentEditable) {
       e.stopPropagation();
     }
   });
 
   // Click handler to keep focus when clicking inside the active cell
   cell.addEventListener("click", (e) => {
-    if (isInEditMode && cell.contentEditable === "true") {
+    if (isInEditMode && cell.isContentEditable) {
       e.stopPropagation();
       // Ensure the cell stays focused when clicking inside it
       if (document.activeElement !== cell) {
@@ -995,12 +1085,9 @@ function appendTableSections(table, el, isInteractivePlayback) {
 
   const data = el.data || generateTableData(el.rows || 3, el.cols || 3);
 
-  // Create header row
+  // Create header row (row heights are set by updateTableSizing)
   if (data.length > 0) {
     const headerRow = document.createElement("tr");
-    if (el.cellSizing === "even") {
-      headerRow.style.height = `${100 / data.length}%`;
-    }
     data[0].forEach((cellText) => {
       headerRow.appendChild(
         createTableHeaderCell(cellText, el, isInteractivePlayback),
@@ -1012,9 +1099,6 @@ function appendTableSections(table, el, isInteractivePlayback) {
   // Create body rows
   for (let i = 1; i < data.length; i++) {
     const row = document.createElement("tr");
-    if (el.cellSizing === "even") {
-      row.style.height = `${100 / data.length}%`;
-    }
     data[i].forEach((cellText) => {
       row.appendChild(createTableBodyCell(cellText, el, isInteractivePlayback));
     });
@@ -1031,8 +1115,19 @@ export function _renderTable(el, container, isInteractivePlayback) {
   migrateTableProperties(el);
   applyTableStyles(table, el);
   appendTableSections(table, el, isInteractivePlayback);
+  updateTableSizing(table, el);
 
   container.appendChild(table);
+
+  // fitEvenRows needs layout: rerun it once the table is shown, on resize, and
+  // once web fonts have loaded (they change how much space the text needs
+  // without resizing the table).
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => fitEvenRows(table));
+    observer.observe(table);
+    if (table.tHead) observer.observe(table.tHead);
+  }
+  document.fonts?.ready.then(() => fitEvenRows(table));
 }
 
 function updateCellData(element, cell) {
@@ -1049,7 +1144,12 @@ function updateCellData(element, cell) {
   ) {
     // Save previous state for undo functionality
     pushCurrentSlideState();
-    element.data[rowIndex][cellIndex] = cell.textContent;
+    const text = readCellText(cell);
+    element.data[rowIndex][cellIndex] = text;
+    // Re-render the cell from the saved text so the editor shows exactly what
+    // the screens will (and the browser's <br>/<div> markup is cleared out).
+    cell.textContent = text;
+    fitEvenRows(table);
   }
 }
 

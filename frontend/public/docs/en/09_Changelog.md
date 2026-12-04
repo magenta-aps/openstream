@@ -1,6 +1,14 @@
 # Changelog
 In this chapter, all the latest changes and corrections made in the OpenStream program are mentioned. The page is continuously updated with our releases and briefly describes what they contain.
 
+## [v. 7.18.1] - 04-12-2026
+- **Fixes for the table element:**
+    - Changes to table cells are now always saved. Previously, autosave could sometimes miss a change, so the text disappeared again when the page was reloaded or the slideshow was published.
+    - Line breaks you type in a cell with **Enter** are now saved and shown, both in the editor and on the screens. Previously, the lines were joined into one.
+    - Tables now look the same in the editor and on the screens. When **Cell size** is set to **Even**, the header row is now only as tall as its text, and the other rows share the remaining height equally. A row with a lot of text gets exactly the space its text needs, without extra whitespace. Previously, the header row could be taller on the screens than in the editor, and rows with a lot of text could get extra whitespace, especially on Firefox.
+
+- **Note on existing tables:** Tables where **Cell size** is set to **Even** may look slightly different on the screens than before, typically with a shorter header row and slightly taller rows below it. The content of the tables has not changed.
+
 ## [v. 7.17.0] - 02-11-2026
 - **Time settings for slide activation:** In the activation settings for individual slides within a slideshow, it is now possible to specify the exact times of day when a slide should be activated or deactivated, provided the "One-time activation" option is selected. Previously, only full days could be chosen, but now specific times can be added as well.
 

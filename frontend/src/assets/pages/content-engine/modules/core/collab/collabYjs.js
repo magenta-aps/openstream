@@ -103,11 +103,18 @@ function sortSlidesByPosition(slides) {
 }
 
 // Materialize the whole doc to the shape applySlideshowData() expects.
+//
+// The result is deep-cloned because Y.Map#toJSON returns plain-JSON field
+// values (a table's `data`, borderData, ...) BY REFERENCE: the very objects
+// held inside the doc. Once such a value lands in the store, an in-place edit
+// (e.g. `element.data[r][c] = text`) would also mutate the doc's copy, so the
+// next push compares the edited value against itself, sees no change, and the
+// edit never reaches the server — it is silently lost on reload/publish.
 export function materializeYDoc(ydoc) {
   const meta = ydoc.getMap("meta");
   return {
     slides: sortSlidesByPosition(
-      dedupSlidesById(ydoc.getArray("slides").toJSON()),
+      dedupSlidesById(toPlain(ydoc.getArray("slides").toJSON())),
     ),
     preview_width: meta.get("preview_width") ?? null,
     preview_height: meta.get("preview_height") ?? null,
