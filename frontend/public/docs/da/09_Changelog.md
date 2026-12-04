@@ -1,6 +1,14 @@
 # Ændringslog
 I dette kapitel vises alle de nyeste ændringer og rettelser lavet i OpenStream programmet. Siden opdateres løbende med vores udgivelser og beskriver kort, hvad de indeholder.
 
+## [v. 7.18.1] - 04-12-2026
+- **Rettelser til tabel elementet:**
+    - Ændringer i tabellens celler bliver nu altid gemt. Før kunne autogem nogle gange overse en ændring, så teksten forsvandt igen, når siden blev genindlæst, eller når slideshowet blev udgivet.
+    - Linjeskift, som du skriver i en celle med **Enter**, bliver nu gemt og vist, både i editoren og på skærmene. Før blev linjerne sat sammen til én linje.
+    - Tabeller ser nu ens ud i editoren og på skærmene. Når **Cellestørrelse** er sat til **Lige**, er overskriftsrækken nu kun så høj som dens tekst, og de øvrige rækker deler resten af højden ligeligt. En række med meget tekst får præcis den plads, teksten skal bruge, uden ekstra tomrum. Før kunne overskriftsrækken være højere på skærmene end i editoren, og rækker med meget tekst kunne få ekstra tomrum, især på Firefox.
+
+- **Bemærk ved eksisterende tabeller:** Tabeller, hvor **Cellestørrelse** er sat til **Lige**, kan se en smule anderledes ud på skærmene end før, typisk med en lavere overskriftsrække og lidt højere rækker under den. Indholdet i tabellerne er ikke ændret.
+
 ## [v. 7.17.0] - 02-11-2026
 - **Tidspunktindstilling ved slide aktivering:** Ved slide aktiveringsindstillingerne under de enkelte slides i et slideshow er det nu muligt at tilføje specifikke tidspunkter på dagen, hvor et slide skal aktiveres/deaktiveres, når Engangsaktivering er valgt. Før var det kun muligt at vælge hele dage, men nu er det muligt at tilføje tidspunkter også.
 
